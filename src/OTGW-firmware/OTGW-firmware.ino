@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.686
+**  Version  : v2.0.0-beta.691
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -444,7 +444,7 @@ void setup() {
   SetupDebugln(F("Attempting to connect to WiFi network\r"));
 
   bool forceWifiPortal = shouldForceWifiConfigPortal();
-  startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal);  // timeout 240 seconds
+  startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal);  // TASK-3618: returns at once, loopWifi() connects (no boot wait, non-blocking portal)
   bootHeapPhase(PSTR("setup-services"));
 
   if (state.net.bAPFallback) {
@@ -1186,6 +1186,35 @@ static void handlePicFlashBackgroundTasks()
 }
 
 
+// TASK-3617 (Robert, 2026-12-20): when the uplink drops, WebSocket, MQTT and webhook handling stop at once, and they
+// stay silent in the AP fallback (isUplinkUp(): Ethernet or a WiFi station, never the SoftAP). The send funnels refuse
+// while isUplinkUp() is false (mqttPublishRaw/sendMQTTData, wsTextAllNoThrow/hasWebSocketClients, handleMQTT's state
+// machine, evalWebhook and the webhook task); this edge also ends what was already open, so nothing keeps filling the
+// MQTT outbox or the /ws send queues on the heap during the outage. Reconnect: WIFI_RECONNECTED -> startWebSocket() and
+// startMQTT(), or the MQTT INIT state once handleMQTT() runs again.
+static void netLinkEdgeTick(bool netUp) {
+  static bool s_netWasUp = false;
+  if (s_netWasUp && !netUp) {
+    mqttStopOnLinkLoss();
+    const uint8_t aborted = webSocketStopOnLinkLoss();
+    DebugTf(PSTR("Network down: MQTT stopped, %u WebSocket connection(s) aborted, webhook paused\r\n"), (unsigned)aborted);
+  }
+  s_netWasUp = netUp;
+}
+
+#if HAS_DIRECT_OT
+// TASK-3521: on OT-Direct the ESP is the gateway, so the OT engine runs whether or not the network is up. Behind the
+// isNetworkUp() gate a WiFi loss stopped every master frame for about 60 s (two 30 s reconnect attempts before the AP
+// fallback), and with wifinoportal on until WiFi returned; the spec asks for a frame at least every 1 s + 15 % and reads
+// Vlow without a valid frame for 5 s or more as a heat demand (OpenTherm v4.2 p.24, p.26-27). The callers keep the
+// flash guard (no engine while an ESP or PIC flash runs) and the TCP 25238 bridge stays inside the network gate.
+static void runOTDirectEngine() {
+  if (!isOTDirectEnabled()) return;   // guards against a degraded init on the fixed OTGW32
+  loopOTDirect();                     // OT-direct GPIO poll
+  connProbe(CPROBE_POST_OTD);         // TASK-1757 AC3
+}
+#endif
+
 //===[ Do the background tasks ]===
 void doBackgroundTasks()
 {
@@ -1217,6 +1246,7 @@ void doBackgroundTasks()
   connProbe(CPROBE_FS_END);   // TASK-1995: splits the background step at the LittleFS check
   if (!isFlashing()) crashLogCacheLoop();    // TASK-3168: reboot_log.txt changed through the file manager
 
+  netLinkEdgeTick(isUplinkUp());   // TASK-3617: real uplink only, the AP fallback does not count
   if (isNetworkUp()) {
     if (state.flash.bESPactive) {
       handleEspFlashBackgroundTasks();
@@ -1233,13 +1263,8 @@ void doBackgroundTasks()
       handlePICSerial();            // OTGW/PIC handling
       connProbe(CPROBE_POST_PIC);   // TASK-1757 AC3
 #if HAS_DIRECT_OT
-      // Run the OT-direct engine only when the OT-direct hardware is active
-      // (guards against a degraded init on the fixed OTGW32).
-      if (isOTDirectEnabled()) {
-        handleOTDirectBridgeStream(); // OTGW32/TCP 25238 command bridge
-        loopOTDirect();               // OT-direct GPIO poll
-        connProbe(CPROBE_POST_OTD); // TASK-1757 AC3
-      }
+      if (isOTDirectEnabled()) handleOTDirectBridgeStream(); // OTGW32/TCP 25238 command bridge, needs the network
+      runOTDirectEngine();          // TASK-3521: also runs in the network-down branch below
 #endif
       // TASK-865.10: WebSocket serving moved onto the AsyncTCP service task — there
       // is no longer a per-loop library poll pump. handleWebSocket() now only does
@@ -1262,7 +1287,12 @@ void doBackgroundTasks()
 #endif
       loopNTP();
     }
-  } //otherwise, just wait until reconnected gracefully
+  } else {
+    // No network: the network services wait until reconnected gracefully, the OT engine does not (TASK-3521).
+#if HAS_DIRECT_OT
+    if (!isFlashing()) runOTDirectEngine();
+#endif
+  }
   yield();
   return;
 }

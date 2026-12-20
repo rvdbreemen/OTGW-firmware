@@ -4,10 +4,11 @@ title: >-
   OT-Direct: run the OT engine when the network is down, loopOTDirect() must not
   sit behind the isNetworkUp() gate (OT gap on WiFi loss about 60 s, spec limit
   1.15 s)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-17T23:07:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - bug
   - opentherm
@@ -35,8 +36,31 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 - [ ] #8 Field row: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms; or Robert records a waiver in his own words
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. doBackgroundTasks(): move loopOTDirect() + connProbe(CPROBE_POST_OTD) out of the isNetworkUp() block into its own block guarded by HAS_DIRECT_OT, !isFlashing() and isOTDirectEnabled(); position unchanged relative to handlePICSerial() when the network is up (helper runOTDirectEngine() called at the same spot and in the network-down branch). handleOTDirectBridgeStream() stays inside the gate. PIC path untouched.
+2. AC4 inventory of network sinks reachable from loopOTDirect() with file:line.
+3. Host source guard test (tests/) that fails when loopOTDirect() is only reachable inside the isNetworkUp() block.
+4. Prerelease bump, build esp32-combo, evaluate --quick, run_tests.
+5. Bench ACs 1,2,3,5 and field AC8 via the bench-tester (not possible from this cloud session).
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Related: TASK-3522 (frame gap counter and histogram) makes the gap measurement of AC1 and AC2 possible without a second OTGW; until it exists the gap is measured with an external monitor on the boiler line or the USB serial frame log. Source analysis: improvement 1 of OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md (local), code read at origin/dev 51436b73e: gate at OTGW-firmware.ino:1130, handleOTDirectBridgeStream :1149, loopOTDirect :1150, else-comment :1175. Not verified: the physical line level during the stall and the relay semantics (schematic not read).
+
+2026-12-20 (cloud session, commit 2269806): AC4 inventory, network sinks reachable from loopOTDirect() with the network down. All drop or are bounded, none waits on the network:
+- OT frames: bridgeFrameToParser()/emitSummaryLine()/synthesizeResponse() -> enqueueOTFrame() / processOT() (OTGW-Core.ino:487-500): fixed-depth FreeRTOS queue (OTGW-Core.ino:466, OT_FRAME_QUEUE_DEPTH), full -> otFrameQueueDrops++, drained in loop() by drainOTFrameQueue() (OTGW-firmware.ino, loop(), outside the network gate already).
+- MQTT: sendMQTTData() returns false when !settings.mqtt.bEnable, !mqttPublishAllowed or !MQTTclient.connected() (MQTTstuff.ino:2171-2174) -> drops; loopFlameRatio() publishes only if state.mqtt.bConnected (OTDirect.ino:2873-2879) -> drops.
+- WebSocket: sendLogToWebSocket() (webSocketStuff.ino:546-561) needs hasWebSocketClients() (otLogWs.count()>0, :264-266) and canSendWebSocket() (helperStuff.ino:1321); a client whose TCP died with the WiFi stays counted until AsyncTCP drops it, its queue is bounded by AsyncWebSocket -> queues bounded, then drops. Called from otDirectBridgeEvent() (OTDirect.ino:1066-1083).
+- TCP 25238: otDirectBridgeWriteLine() (OTDirect.ino:1089-1095) -> AsyncSimpleTelnet::write() copies into a fixed TX ring (src/libraries/SimpleTelnet/src/AsyncSimpleTelnet.h:478-541, space() check) -> drops when full or no client. handleOTDirectBridgeStream() (reads 25238) stays inside the gate.
+- REST state refresh: updateOTDirectStatus() (OTDirect.ino:1633) writes state.otd only, no I/O.
+- Debug/telnet: OTDDebug*/Debug* already run from loop() regardless of the network (SimpleTelnet, bounded).
+Not covered by reading: heap trend with a stale WebSocket client during a long outage -> AC5 bench run.
+
+2026-12-20: the AC4 sinks are now also gated on the link by TASK-3617 (Robert: no MQTT outbox or WebSocket queue filling while the network is down). Host test renamed to tests/test_otd_engine_network_down.py (family otd; test_gate.py flagged the old name as belonging to no area) and stubs netLinkEdgeTick().
+
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 <!-- SECTION:NOTES:END -->

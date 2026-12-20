@@ -127,6 +127,12 @@ static void stopAPFallback() { state.net.bAPFallback = false; }
 enum WifiSelfCause : uint8_t { WIFI_SELF_NONE, WIFI_SELF_ETHERNET, WIFI_SELF_AP_RETRY, WIFI_SELF_DEAD_LINK };
 static void wifiLinkMarkSelf(WifiSelfCause) {}
 static void wifiLinkEventsLog() {}
+// TASK-3618 boot handover and non-blocking portal (defined above the state machine in networkStuff.ino)
+struct FakePortal { int unused; };
+static FakePortal *s_wifiPortal = nullptr;
+static int g_portalTicks = 0;
+static void loopWifiPortal() { g_portalTicks++; }
+static bool wifiBootConnectPending = false;
 
 // ---- fake probe shims -------------------------------------------------------------------------
 static bool     g_pcbFail = false, g_pbufFail = false;
@@ -261,6 +267,15 @@ int main(int argc, char **argv) {
     printf("DEAD_AFTER_STALL|%u\n", (unsigned)wifiDeadProbes);
 #endif
     g_traffic = true; runFor(10 * 60);
+  } else if (!strcmp(sc, "boot_pending_down")) {   // TASK-3618: startWiFi() ran WiFi.begin() and returned, router down
+    g_wifiStatus = WL_DISCONNECTED; g_dhcpWorks = false; wifiBootConnectPending = true;
+    ev("boot"); runFor(3 * 60);
+  } else if (!strcmp(sc, "boot_pending_up")) {     // TASK-3618: the same, the router answers 5 s after setup()
+    g_wifiStatus = WL_DISCONNECTED; g_connectAt = g_ms + 5000; wifiBootConnectPending = true;
+    ev("boot"); runFor(3 * 60);
+  } else if (!strcmp(sc, "portal_running")) {      // TASK-3618: a non-blocking portal owns the radio, no station
+    static FakePortal portal; s_wifiPortal = &portal; g_wifiStatus = WL_DISCONNECTED; g_dhcpWorks = false;
+    runFor(5 * 60); printf("PORTALTICKS|%d\n", g_portalTicks);
   } else if (!strcmp(sc, "alive")) {       // clear rule: alive for 65 min
     runFor(65 * 60);
   } else {

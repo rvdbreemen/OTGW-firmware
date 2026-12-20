@@ -59,8 +59,9 @@ class WifiStrongestApTest(unittest.TestCase):
         text = (FW / "networkStuff.ino").read_text(encoding="utf-8", errors="replace")
         start = text.index("void startWiFi(")
         pos_shim = text.find(SHIM, start)
-        pos_wm = text.find("WiFiManager manageWiFi;", start)
+        pos_wm = text.find("new WiFiManager()", start)   # TASK-3618: heap object, a portal outlives startWiFi()
         self.assertNotEqual(pos_shim, -1)
+        self.assertNotEqual(pos_wm, -1)
         self.assertLess(pos_shim, pos_wm)
 
 

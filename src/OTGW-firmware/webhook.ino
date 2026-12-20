@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.686
+**  Version  : v2.0.0-beta.691
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -150,6 +150,7 @@ static bool expandPayload(const char* tmpl, char* out, size_t outLen, bool state
 static PlatformQueue webhookQueue   = nullptr;  // loop/AsyncTCP producer -> webhook task
 static PlatformTask  g_webhookTask  = nullptr;  // dedicated sender task handle
 static volatile bool webhookInFlight = false;   // ADR-057 §5: one pending transition at a time
+static bool webhookRedeliver = false;           // TASK-3617: set by the task when a link loss stopped a send (atomic access)
 // TASK-1669: the job the sender task works on lives here, not on its stack, because the same
 // 8192-byte stack also runs the weather fetch (weatherWorkerPoll) between jobs (ADR-053).
 static WebhookJob    g_webhookJob;
@@ -289,15 +290,24 @@ static void webhookTaskBody(void *arg) {
       continue;
     }
     bool sent = false;
+    bool linkLost = false;
     for (uint8_t attempt = 1; attempt <= 3 && !sent; attempt++) {
+      if (!isUplinkUp()) { linkLost = true; break; }   // TASK-3617
       sent = sendWebhookJob(job);
       if (sent) break;
       if (attempt < 3) {
         DebugTf(PSTR("Webhook: send failed, retry %u/3 in 30s\r\n"), attempt);
-        platformTaskDelay(30000); // 30 s backoff (ADR-057 §5); task blocks, loop unaffected
+        // 30 s backoff (ADR-057 §5) in 1 s steps, so a link loss stops the retry within a second (TASK-3617)
+        for (uint8_t s = 0; s < 30 && isUplinkUp(); s++) platformTaskDelay(1000);
       } else {
         DebugTln(F("Webhook: max retries reached, giving up"));
       }
+    }
+    if (linkLost) {
+      // TASK-3617: not sent because the link dropped. Ask evalWebhook() to deliver the then-current state once the
+      // network is back (latest state supersedes); set before the gate opens so the loop sees both together.
+      DebugTln(F("Webhook: network down, send stopped; the current state follows when the network is back"));
+      __atomic_store_n(&webhookRedeliver, true, __ATOMIC_RELEASE);
     }
     webhookInFlight = false; // release the gate so the next edge can enqueue
   }
@@ -406,6 +416,9 @@ void evalWebhook() {
   if (!settings.webhook.bEnabled) return;
   if (strlen(settings.webhook.sURLon) == 0 && strlen(settings.webhook.sURLoff) == 0) return;
   if (webhookQueue == nullptr) return;  // task not started yet
+  // TASK-3617: no webhook handling while the link is down. The edge is not latched, so when the network returns the
+  // next tick compares the live bit with the last delivered state and sends only if they differ.
+  if (!isUplinkUp()) return;
 
   bool bitState = evalTriggerBit();
 
@@ -415,6 +428,10 @@ void evalWebhook() {
     webhookInitialized = true;
     return;
   }
+
+  // TASK-3617: a send the task stopped at a link loss was never delivered. Un-latch it so the current state goes out,
+  // even when the bit still reads the undelivered state. Only once the task released the gate (it sets the flag first).
+  if (!webhookInFlight && __atomic_exchange_n(&webhookRedeliver, false, __ATOMIC_ACQ_REL)) webhookLastState = !bitState;
 
   // Compare against the last ACTED-ON state (not the last bit observed).
   if (bitState == webhookLastState) return;  // no edge vs last delivered state

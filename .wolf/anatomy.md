@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T19:49:40.796Z
-> Files: 186 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T20:07:40.050Z
+> Files: 190 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1042,12 +1042,16 @@
 - `test_diyless_review_fixes.py` — TASK-3531: the six findings of the PR 721 review (2026-12-18), each as a test on the real code. (~3595 tok)
 - `test_efuse_check.py` — TASK-3529 AC#1 tooling: scripts/efuse_check.py compares an `espefuse summary` with /api/v2/device/in (~1097 tok)
 - `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
+- `test_net_link_loss_services_3617.py` — TASK-3617: WebSocket, MQTT and webhook handling stop at once when the network link drops. (~2664 tok)
 - `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
+- `test_otd_tx_isr_iram_3620.py` — TASK-3620: the OpenTherm TX interrupt reaches the pin without flash code, at interrupt priority 3. (~881 tok)
+- `test_otdirect_engine_network_down.py` — TASK-3521: the OT-Direct engine runs when the network is down. (~1951 tok)
 - `test_pic_boot_command_format.py` — TASK-3480 (GitHub #713): configured PIC boot commands use the same format rule as the REST command p (~1103 tok)
 - `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
 - `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 - `test_sat_tuner_settle_gate_3575.py` — TASK-3575: does a setpoint schedule bias the SAT curve self-tune, and would a VTherm-style settle ga (~2254 tok)
+- `test_wifi_boot_nonblocking_3618.py` — TASK-3618 (route 1, 2.0.0): setup() never waits for WiFi and the config portal does not block. (~2080 tok)
 
 ## tests/fixtures/
 

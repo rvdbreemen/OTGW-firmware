@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.686
+**  Version  : v2.0.0-beta.691
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -289,9 +289,42 @@ void resetWiFiSettings(void)
 // TASK-1455: skip-portal mark, defined with the WiFi state machine below.
 static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);
 
+// TASK-3618: boot hand-over to loopWifi(). startWiFi() starts the association with the saved network and returns at
+// once; loopWifi() picks it up in WIFI_CONNECTING with a fresh 30 s attempt timer.
+static bool wifiBootConnectPending = false;
+// TASK-3618: the non-blocking WiFiManager config portal (no saved credentials). Created in startWiFi(), serviced
+// and ended by loopWifiPortal(); nullptr while no portal runs.
+static WiFiManager* s_wifiPortal = nullptr;
+
+
+static void loopWifiPortal() {
+  if (s_wifiPortal == nullptr) return;
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (state.net.eMode == NET_ETHERNET) {
+    // A wired link came up (switchToEthernet() already powered the radio down). End the portal so its web server
+    // frees port 80; handleWebserverListener() binds ours within 5 s.
+    s_wifiPortal->stopConfigPortal();
+    delete s_wifiPortal;
+    s_wifiPortal = nullptr;
+    DebugTln(F("WiFi: wired link up, config portal stopped"));
+    return;
+  }
+#endif
+  if (s_wifiPortal->process()) {
+    // Credentials saved and the network joined. Restart into the normal boot path: the services start against the
+    // new network and our web server takes port 80 back (the portal's server holds it until then).
+    DebugTln(F("WiFi: configured through the config portal, restarting to join the network"));
+    doRestart("WiFi: configured through the config portal");
+  }
+}
+
 //===========================================================================================
 void startWiFi(const char* hostname, int timeOut, bool forcePortal)
 {
+  if (s_wifiPortal != nullptr) {   // TASK-3618: a second call (telnet debug menu) while the portal runs
+    DebugTln(F("WiFi: config portal is running, startWiFi() skipped"));
+    return;
+  }
   WiFi.mode(WIFI_STA); // explicitly set mode, esp defaults to STA+AP
   wifiLinkEventsBegin();   // TASK-1446: WiFi link record (reason, AP, outages)
 
@@ -322,7 +355,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     }
   }
 
-  WiFiManager manageWiFi;
+  WiFiManager* manageWiFi = new WiFiManager();   // TASK-3618: a running portal outlives startWiFi()
   uint32_t lTime = millis();
   char thisAP[64];
   strlcpy(thisAP, hostname, sizeof(thisAP));
@@ -338,22 +371,22 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
   strlcat(thisAP, apMacStr, sizeof(thisAP));
 
   DebugTln(F("\nStart Wifi ..."));
-  manageWiFi.setDebugOutput(true);
+  manageWiFi->setDebugOutput(true);
 
   //--- set callback that gets called when connecting to previous WiFi fails, and enters Access Point mode
-  manageWiFi.setAPCallback(configModeCallback);
+  manageWiFi->setAPCallback(configModeCallback);
 
   //--- sets timeout until configuration portal gets turned off
-  manageWiFi.setConfigPortalTimeout(timeOut);  // in seconden ...
+  (void)timeOut;   // TASK-3618: no boot wait and no portal timeout any more (the portal waits for its user)
 
   //--- remove Info and Update buttons from Configuration Portal (security improvement 20230102)
   std::vector<const char *> wm_menu  = {"wifi", "exit"};
-  manageWiFi.setShowInfoUpdate(false);
-  manageWiFi.setShowInfoErase(false);
-  manageWiFi.setMenu(wm_menu);
-  manageWiFi.setHostname(hostname);
+  manageWiFi->setShowInfoUpdate(false);
+  manageWiFi->setShowInfoErase(false);
+  manageWiFi->setMenu(wm_menu);
+  manageWiFi->setHostname(hostname);
 
-  bool wifiSaved     = manageWiFi.getWiFiIsSaved();
+  bool wifiSaved     = manageWiFi->getWiFiIsSaved();
   bool wifiConnected = (WiFi.status() == WL_CONNECTED);
 
   DebugTf(PSTR("Wifi status: %s\r\n"), wifiConnected ? "Connected" : "Not connected");
@@ -367,7 +400,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     // gesture, so actually CLEAR the stored WiFi credentials here — not just force
     // the portal. Without this, old credentials survive a config-portal timeout,
     // contradicting ADR-043 ("clear saved WiFi credentials, then force the portal").
-    manageWiFi.resetSettings();
+    manageWiFi->resetSettings();
     wifiConnected = false;
     wifiSaved     = false;   // credentials are gone now; keep downstream logic consistent
   }
@@ -394,31 +427,24 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
   }
   else if (wifiSaved)
   {
-    DebugTln(F("Saved WiFi found, attempting direct connect..."));
-    int directConnectTimeout = timeOut / 2;
-    if (directConnectTimeout < 5) directConnectTimeout = 5;
-    DebugTf(PSTR("Direct connect timeout: %d sec\r\n"), directConnectTimeout);
+    // TASK-3618 (Robert, 2026-12-20: the OT engine keeps working regardless of WiFi): no wait for the saved network
+    // here. setup() used to block up to timeOut/2 (120 s) in a WiFi.status() loop before initOTDirect(), so a boot
+    // with the router still down (a power cut) sent no OpenTherm frame for two minutes. The association runs in the
+    // background and loopWifi() takes it over in WIFI_CONNECTING: two 30 s attempts, then the AP fallback (or keep
+    // retrying with wifinoportal), as for a drop at runtime (ADR-047).
+    DebugTln(F("Saved WiFi found, connecting in the background (loopWifi takes over)"));
     platformSetHostname(hostname);  // set before begin() so DHCP sends the correct hostname
     platformWifiPreferStrongestAp();
     WiFi.begin(); // use stored credentials
-    DECLARE_TIMER_SEC(timeoutWifiConnectInitial, directConnectTimeout, CATCH_UP_MISSED_TICKS);
-    while (WiFi.status() != WL_CONNECTED)
-    {
-      delay(100);
-      feedWatchDog();
-      if DUE(timeoutWifiConnectInitial) break;
-    }
-    wifiConnected = (WiFi.status() == WL_CONNECTED);
-    DebugTf(PSTR("Direct connect result: %s\r\n"), wifiConnected ? "Connected" : "Failed");
+    wifiBootConnectPending = true;
   }
   else
   {
     DebugTln(F("No saved WiFi, starting config portal."));
   }
 
-  // TASK-1455 (ADR-211): the boot after a WiFi supervisor restart opens neither the config
-  // portal nor the prerelease AP fallback while the saved network is away. setup() goes on
-  // without WiFi and loopWifi() retries the saved network every 30 s.
+  // TASK-1455 (ADR-211): the supervisor-restart mark and wifinoportal skip the portal for a saved network. Since
+  // TASK-3618 a saved network never opens the portal at boot, so the decision only clears the mark and logs.
   const bool portalSkipped = wifiSkipPortalDecide(wifiConnected, wifiSaved, forcePortal);
   if (portalSkipped)
   {
@@ -427,35 +453,24 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     else
       DebugTln(F("WiFi: not connected after a WiFi supervisor restart, skipping the config portal; loopWifi keeps retrying"));
   }
-  else if (!wifiConnected)
+  if (!wifiConnected && !wifiSaved)
   {
-    if (wifiSaved && !forcePortal) {
-      // Credentials stored but WiFi unreachable at boot: enter the AP fallback instead of blocking
-      // in the config portal (TASK-2931: also in stable builds, Robert 2026-11-19).
-      DebugTln(F("WiFi: unavailable at boot, skipping config portal -> AP fallback"));
-      startAPFallback();
-      // TASK-865.11: the OTA /update route is registered once on the
-      // AsyncWebServer in setupFSexplorer() (idempotent, guarded by
-      // _routesRegistered). Here we only keep the HTTP Basic Auth credentials
-      // current so a password change applies without re-registering the route.
-      if (settings.sHTTPpasswd[0] != '\0') {
-        httpUpdater.updateCredentials("admin", settings.sHTTPpasswd);
-      }
-      DebugTf(PSTR(" took [%lu] seconds => AP fallback\r\n"), (millis() - lTime) / 1000);
-      return;
-    }
-    DebugTln(F("Starting config portal..."));
-    if (!manageWiFi.startConfigPortal(thisAP))
-    {
-      DebugTln(F("failed to connect and hit timeout"));
-      delay(2000);  // Enough time for messages to be sent.
-      storeRebootReasonUnlessPending("WiFi: config portal timeout");   // TASK-1447
-      platformRestart();
-      delay(5000);  // Enough time to ensure we don't return.
-    }
+    // TASK-3618: no credentials (first boot, or the triple reset cleared them). The WiFiManager portal used to block
+    // setup() for timeOut (240 s) and then restart, so the OT engine never started and a wired OTGW32 never reached
+    // initEthernet(). Now it runs without blocking and without a timeout: loopWifi() services it (process()), the
+    // portal keeps port 80 until it ends, and a saved configuration restarts the unit into the normal path.
+    DebugTln(F("Starting config portal (non-blocking)..."));
+    manageWiFi->setConfigPortalBlocking(false);
+    manageWiFi->setConfigPortalTimeout(0);   // no timeout: no restart loop while nobody configures the unit
+    manageWiFi->startConfigPortal(thisAP);
+    s_wifiPortal = manageWiFi;               // owned by loopWifiPortal() from here on
+    DebugTf(PSTR(" took [%lu] seconds => config portal\r\n"), (millis() - lTime) / 1000);
+    return;
   }
-  DebugTf(PSTR("Wifi status: %s\r\n"), WiFi.status() == WL_CONNECTED ? "Connected" : "Not connected");
-  DebugTf(PSTR("Connected to: %s\r\n"), WiFi.localIP().toString().c_str());
+  delete manageWiFi;
+  manageWiFi = nullptr;
+
+  DebugTf(PSTR("Wifi status: %s\r\n"), WiFi.status() == WL_CONNECTED ? "Connected" : "Not connected (loopWifi keeps connecting)");
   // SDK auto-reconnect handles brief WiFi glitches (channel hops, momentary
   // interference) transparently at the radio level, often in <1 second.
   // loopWifi() (ADR-047) is the fallback for longer outages.
@@ -463,23 +478,13 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
   WiFi.persistent(true);
   platformWifiDisableSleep();  // keep radio always-on for a responsive web UI (TASK-817)
 
-  DebugTf(PSTR("Wifi status: %s\r\n"), WiFi.status() == WL_CONNECTED ? "Connected" : "Not connected");
-  if (WiFi.status() != WL_CONNECTED && !portalSkipped)   // a skipped boot goes on without WiFi
-  {
-    DECLARE_TIMER_SEC(timeoutWifiConnectFinal, timeOut, CATCH_UP_MISSED_TICKS);
-    while ((WiFi.status() != WL_CONNECTED))
-    {
-      delay(100);
-      feedWatchDog();
-      if DUE(timeoutWifiConnectFinal) break;
-    }
+  if (WiFi.status() == WL_CONNECTED) {   // TASK-3618: usually not yet, loopWifi() logs the connect
+    Debugln();
+    DebugT(F("Connected to " )); Debugln(WiFi.SSID());
+    DebugT(F("IP address: " ));  Debugln(WiFi.localIP());
+    DebugT(F("IP gateway: " ));  Debugln(WiFi.gatewayIP());
+    Debugln();
   }
-
-  Debugln();
-  DebugT(F("Connected to " )); Debugln(WiFi.SSID());
-  DebugT(F("IP address: " ));  Debugln(WiFi.localIP());
-  DebugT(F("IP gateway: " ));  Debugln(WiFi.gatewayIP());
-  Debugln();
 
   // Apply the configured hostname for the next DHCP exchange (renewal or
   // reconnect). No SDK DHCP calls here: the SDK manages DHCP autonomously
@@ -963,6 +968,8 @@ static bool wifiDeadLinkFailedRetry()
 
 void loopWifi() {
   wifiLinkEventsLog();   // TASK-1446: every pass, before the Ethernet early return
+  // TASK-3618: while the config portal runs it owns the radio (its AP and station); no reconnect or AP fallback.
+  if (s_wifiPortal != nullptr) { loopWifiPortal(); return; }
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
   // When wired Ethernet is the active transport, the WiFi radio is powered down
   // by switchToEthernet() (WIFI_OFF). Do not run the reconnect state machine —
@@ -977,6 +984,14 @@ void loopWifi() {
   DECLARE_TIMER_SEC(timerWifiRetry,  30, CATCH_UP_MISSED_TICKS);
   DECLARE_TIMER_SEC(timerAPRetry,   300, CATCH_UP_MISSED_TICKS);  // 5 min between AP→WiFi retries
   DECLARE_TIMER_SEC(timerAPConnWait, 30, CATCH_UP_MISSED_TICKS);  // 30 s to wait for reconnect from AP
+
+  // TASK-3618: startWiFi() started the association with the saved network and did not wait for it.
+  if (wifiBootConnectPending) {
+    wifiBootConnectPending = false;
+    wifiRetryCount = 0;
+    RESTART_TIMER(timerWifiRetry);
+    wifiState = (WiFi.status() == WL_CONNECTED) ? WIFI_RECONNECTED : WIFI_CONNECTING;
+  }
 
   switch (wifiState) {
     case WIFI_IDLE:
