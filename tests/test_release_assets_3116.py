@@ -185,6 +185,26 @@ class OldTools(unittest.TestCase):
                 self.assertEqual(calls, [])
                 self.assertNotIn("Downloading OTGW-firmware", out)
 
+    def test_every_stable_1x_tag_never_reaches_the_download_branch(self):
+        """AC1 asked for 'the oldest 1.x tag with auto-download'. There is none: probed 2026-12-20 over every stable 1.x
+        tag that has flash_otgw.sh (v1.5.0 to v1.7.11), old and new asset list, API 200 and 403: every one exits 2 in
+        an empty directory before any download or esptool call. A stable 1.x tag that starts to download shows up here,
+        and then the new-list asset names (tests above and below) are what keeps it from flashing a 2.x image."""
+        tags = subprocess.run(["git", "tag", "--list", "v1.*", "--sort=v:refname"], cwd=REPO, capture_output=True,
+                              text=True).stdout.split()
+        stable = [x for x in tags if "-" not in x and subprocess.run(
+            ["git", "cat-file", "-e", f"{x}:flash_otgw.sh"], cwd=REPO, capture_output=True).returncode == 0]
+        if len(stable) < 5:
+            self.skipTest("the 1.x tags are not in this clone")
+        for tag in stable:
+            cls = type("Probe", (OldTools,), {"TAG": tag, "runTest": lambda self: None})
+            probe = cls()
+            for names in (probe.old_list(), probe.new_list()):
+                for api in ("200", "403"):
+                    rc, out, calls = probe.run_old_tool(names, api)
+                    self.assertEqual((rc, calls), (2, []), f"{tag} api={api}: {out[-300:]}")
+                    self.assertNotIn("Downloading OTGW-firmware", out, tag)
+
     def test_new_asset_list_gives_the_1x_tool_nothing_to_pick(self):
         """The names a fixed 1.x .sh would look for: nothing in the new release matches either glob."""
         import fnmatch
