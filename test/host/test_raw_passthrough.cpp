@@ -67,6 +67,7 @@ static const int LED2 = 0;
 static void blinkLEDnow(int) {}
 static void processOT(const char*, int, bool = false, bool = false, bool = false) {}
 static void reportPendingPICRxErrors() {}
+static void serviceDeferredOTlines() {}   // TASK-3578: drainOTFrameQueue() calls it; the park is not under test here
 
 // ---- code under test, sliced ------------------------------------------------------------
 #include "raw_passthrough.inc"
