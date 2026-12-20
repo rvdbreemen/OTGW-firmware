@@ -4,11 +4,11 @@ title: >-
   Remote telemetry upload: retries with backoff up to half of the buffer time,
   per-unit random jitter, a spread after recovery and a rate-limited catch-up
   (ADR-353)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-19T16:35:04Z'
+updated_date: '2026-12-20T13:22:27Z'
 labels:
   - telemetry
   - enhancement
@@ -26,9 +26,9 @@ Robert's request of 2026-12-17 (relayed by the coordinator, his words not seen b
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 AC1 red/green host test of the schedule, pure functions in RemoteTelemetryPolicy.h compiled by a test like tests/test_remote_telemetry_policy.py: the cap rule capMs = clamp(ringBytes/2/bytesPerMs, 15 min, 240 min) for the measured per-unit classes (3.1 to 13.8 KB a minute, 20 byte entry header, ring 1536 KB, expected half-buffer 55 to 245 min), red on the current fixed 15 min cap, green on the change; the ladder reaches the cap (9 steps); the blocked, stopped and refresh cap stays 15 min (ADR-317 Part A); a skipped attempt for low heap stays 30 s with no step.
-- [ ] #2 AC2 reset rule: the step goes back to 0 only when a record was accepted (200 or a known duplicate), not at a login success; host test with a server model whose login answers 200 and whose batch route fails: red on the current code (wait stays at 30 to 60 s), green on the change (wait climbs to the cap).
-- [ ] #3 AC3 jitter: every wait comes from a per-unit generator seeded at boot from the factory MAC mixed with a hardware random value, never the telemetry id, not stored, not sent; host test: 100 simulated units get 100 different schedules, the same unit gets different schedules at two boots, equal jitter keeps every wait at 50 to 100 percent of its base.
+- [x] #1 AC1 red/green host test of the schedule, pure functions in RemoteTelemetryPolicy.h compiled by a test like tests/test_remote_telemetry_policy.py: the cap rule capMs = clamp(ringBytes/2/bytesPerMs, 15 min, 240 min) for the measured per-unit classes (3.1 to 13.8 KB a minute, 20 byte entry header, ring 1536 KB, expected half-buffer 55 to 245 min), red on the current fixed 15 min cap, green on the change; the ladder reaches the cap (9 steps); the blocked, stopped and refresh cap stays 15 min (ADR-317 Part A); a skipped attempt for low heap stays 30 s with no step.
+- [x] #2 AC2 reset rule: the step goes back to 0 only when a record was accepted (200 or a known duplicate), not at a login success; host test with a server model whose login answers 200 and whose batch route fails: red on the current code (wait stays at 30 to 60 s), green on the change (wait climbs to the cap).
+- [x] #3 AC3 jitter: every wait comes from a per-unit generator seeded at boot from the factory MAC mixed with a hardware random value, never the telemetry id, not stored, not sent; host test: 100 simulated units get 100 different schedules, the same unit gets different schedules at two boots, equal jitter keeps every wait at 50 to 100 percent of its base.
 - [ ] #4 AC4 spread after recovery: simulation of N=100 units with the same outage end (and the same-second failure of the field, 11 and 12 Dec) printing the maximum number of concurrent login starts in a 10 s window and the request rate per minute, before (current code) and after, in the task notes; the start offset of ADR-353 rule 6 is kept only if it is needed to stay under the ceiling, else dropped.
 - [ ] #5 AC8 what the collection point does with bursts is named as verified or not verified in the notes: per-IP limits read (30, 5, 120 per 60 s); not verified: Retry-After on a 429, fixed or sliding window, the request rate the NAS and the tunnel carry; the 502 and 400 of 11 Dec belong to the dashboard pull route, not to unit uploads; Robert decides the fleet ceiling C and the rate R.
 - [ ] #6 AC9 bench and field: the bench-tester runs an outage on .63 (server unreachable for a set time, then back) through the coordinator and records retry waits, recovery and drain; field proof by remote telemetry after the beta (failure-to-recovery times and the spread of first uploads after a shared failure), as a field row, not a bench wait.
@@ -92,4 +92,12 @@ Privacy baseline before unit 4 (base_*.txt) and after (u4_*.txt) all OK: id_not_
 2026-12-19 17:3x otgw-dev-2: commit 1 = 790b4836a (beta.674, local, not pushed): units 1-2 + rule 2 (cap, reset, OUT_PAUSED, stop/block guard) + guide text; commit-1 state tested before the commit (c1_*.txt, 14 files OK). Commit 2 = beta.675 (this commit): scheduled token bucket with burst max 5 (AC5 first half, AC5 not ticked: connection reuse follows) + per-unit PRNG (AC3) + guide lines. Final state tested (c2_*.txt, 16 files OK) but CPU was 54..100 % during that run (other session's run_tests), above the 80 % rule; the results are pass/fail host tests, not timings. No more test runs until the CPU is below 80 again.
 
 Coordinator 17:3x: the 503 line checks the prefix of the value of a "message" key anywhere in the body (RemoteTelemetryPolicy.h:124); a PocketBase ApiError has data {} (empty), so no other "message" key can match in practice; the architect checks it against the rule 2 sentence of 1980cd547 (sha 790b4836a). Test load: tools/limits.json allows < 90 % for test runs; the c2 run at 54..100 % is pass/fail only, no timing test failed.
+
+2026-12-20 otgw-dev-2: landed on dev as 7d2e72964 (beta.682, rules 1-3) and 410e57596 (beta.683, rules 5 and 7), pushed 14:17 after the coordinator's GO, git cherry empty. Numbers moved from 674/675 to 682/683 because other tasks landed first (landing order). Full build on 4e5b70280 (same src): SUCCESS 00:07:29, RAM 44.5 %, Flash 95.6 % (2317099/2424832 B), ino.bin sha256 402af3f97aa7...; incremental rebuild on pushed HEAD 410e57596: SUCCESS 00:03:08, ino.bin sha256 e9db38f9ba10..., flash.zip posted to #alpha-testing msg 1584199183039070238 (also covers beta.676 TASK-3213). evaluate.py --quick 115 checks 0 failed; host tests 83 passed after the rebase. Ledger OTGW-field-data/_builds/2.0.0-beta.683+410e575.md.
+
+AC1 evidence: tests/test_remote_telemetry_backoff_cap.py compiles the real capFor/rateUpdate/backoff from RemoteTelemetryPolicy.h; green 6 OK (cap = clamp(ring/2/rate, 15, 240 min) for 3.1 to 13.8 KB/min with the 20 B header and 1536 KB ring, floor before 10 min of data, ladder reaches the cap in nine steps, blocked and capturing caps 15 min). Red: at 7f74d73b0 the functions do not exist (host compile failed, wt-dev2-evidence/3516/red_ac1_7f74d73b0.txt); behavioural red test_2b on the old six-step ladder (BACKOFF_STEPS 6 tops out at 64 min, green_ac1_mutant.txt). Low-heap skip stays 30 s with no step: tests/test_remote_telemetry_heap_gate.py 5 OK unchanged.
+
+AC2 evidence: tests/test_remote_telemetry_backoff_reset.py with a server model whose login answers 200 and whose batch fails: red on the old code [60000, 60000, 60000, 60000, 60000] (red_ac2.txt), green [60000, 120000, 240000, 480000, 900000, ...] climbing to the cap; the step resets only on OUT_OK or OUT_DUPLICATE in remoteTelemetryUploadDone. AC3 evidence: tests/test_remote_telemetry_prng.py compiles the real Backoff and remoteTelemetryRandom: red 1 != 100 schedules with one hardware value on every unit (red_ac3.txt); green 6 OK: 100 units 100 schedules, two boots differ, every wait 50 to 100 % of its base, state read only inside remoteTelemetryRandom (not stored, not sent, not printed), MAC-only and hw-only mutants fail.
+
+Still open: AC5 needs one reused TLS connection per burst (burst B=5 at >=300 ms and the fixed 2.5 s gap are in, tests/test_remote_telemetry_tokens.py 5 OK, but each record still opens its own connection), follow-up task to be created via the coordinator. AC4, AC12 (simulations), AC6, AC7, AC8 (notes), AC9, AC10 (bench and field), AC11 (NAS load, Robert's condition before the beta) are not done in this lane. In Review per the landed-code rule.
 <!-- SECTION:NOTES:END -->
