@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.691
+**  Version  : v2.0.0-beta.692
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -285,6 +285,159 @@ void storeBoardModeHint(uint8_t mode) {
 }
 // [board-hint:end]
 
+#if HAS_RUNTIME_HW_DETECT
+// ===== TASK-3339 U2 (ADR-335): the combo hardware-mode resolution of setup(), moved as it was into ONE function with ONE call site.
+// No behaviour change: same statements, same order, called at the same place (after the WiFi phase, before the NTP/service start).
+// earlyI2c is the only local of setup() the block reads. The early Ethernet path of ADR-335 will call this function before startWiFi().
+static void resolveHardwareMode(bool earlyI2c) {
+  if (settings.iBoardMode == 4) {
+    // DIYLESS shields on a LOLIN S3 Mini (ADR-357 item 4, TASK-3524). Same recovery as forced OT-Direct below
+    // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
+    // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
+    // auto, persisted, so the next boot runs the normal detection.
+    // TASK-3531: the DIYLESS hint skipped the early Pro probe; run it once here, before the OT engine drives the lines.
+    if (!earlyI2c) state.hw.bClassicPro = isLolinModule() && probeProImu();
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    // The DIYLESS profile has no PIC; the recovery probe resets one on the Classic it may really be. TASK-3531 (Codex
+    // P2): on an S3 Mini Pro that reset is GPIO40 (GPIO12 is its I2C SDA), and the binding stays for the rest of the boot.
+    OTGWSerial.setResetPin(state.hw.bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST);
+    detectPIC();
+    if (isPICEnabled()) {
+      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
+      writeSettings(false);
+      storeBoardModeHint(settings.iBoardMode);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Classic %s (iBoardMode=%d)\r\n"),
+                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
+    } else if (!isDiylessModulePossible()) {
+      char model[24];
+      platformModuleName(model, sizeof(model));
+      settings.iBoardMode = 0;
+      writeSettings(false);
+      storeBoardModeHint(0);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but the module is %s%s, not a LOLIN S3 Mini -> back to auto, restarting\r\n"),
+                  model, state.hw.bClassicPro ? " with the S3 Mini Pro IMU" : "");
+      // TASK-3531: no OT interface was started and UART0 is open on a pin that may float (ADR-125). Close it and
+      // restart, so the auto detection of the next boot picks the real board at once.
+      OTGWSerial.end();
+      doRestart("DIYLESS board mode on a module that is not a LOLIN S3 Mini: back to auto");
+    } else {
+      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
+      state.hw.bDiyless = true;  // TASK-3531: identity slug diyless-s3mini (ADR-357 decision 6)
+      initOTDirect();
+      SetupDebugln(F("Board mode: DIYLESS shields on LOLIN S3 Mini (no PIC found, OT-Direct on the DIYLESS pins)"));
+    }
+  } else if (settings.iBoardMode == 2) {
+    // Forced OT-Direct. TASK-1031 recovery probe: since auto no longer persists 2
+    // (a no-PIC auto result stays iBoardMode=0), a persisted 2 is either a
+    // deliberate user force OR a legacy value stuck by the old auto-persist on a
+    // board that actually has a live PIC. Probe once, a PIC present here always
+    // means OT-Direct is wrong (OT-Direct needs the OTGW32 direct-OT transceiver;
+    // a PIC-equipped Classic board has no such path, the PIC *is* its OT
+    // interface), so correct to Classic and re-persist. A genuine OTGW32 finds no
+    // PIC and stays OT-Direct. Same UART-open/probe/close shape as the auto path
+    // below, so the ADR-125 floating-PIC-RX concern is handled identically (the
+    // UART is torn down before initOTDirect when no PIC is found).
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    OTGWSerial.setResetPin(activePicRst());
+    OTGWSerial.setProgressLed(activeLed2());
+    detectPIC();
+    if (isPICEnabled()) {
+      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
+      writeSettings(false);
+      SetupDebugf(PSTR("Board mode: forced OT-Direct but a live PIC was found -> correcting to Classic %s (iBoardMode=%d) -- TASK-1031 recovery\r\n"),
+                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
+    } else {
+      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
+      initOTDirect();
+      SetupDebugln(F("Board mode: forced OT-Direct (no PIC found, OT-Direct confirmed)"));
+    }
+  } else {
+    // The PIC UART was closed before the WiFi portal; re-open it for the probe.
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    // ADR-158: bind the PIC reset / firmware-progress-LED to the live Classic
+    // pin map (S3 Mini vs S3 Mini Pro) BEFORE detectPIC() drives them. The PIC
+    // UART (RX/TX) is identical on both modules, so only reset+LED move.
+    OTGWSerial.setResetPin(activePicRst());
+    OTGWSerial.setProgressLed(activeLed2());
+    if (settings.iBoardMode == 1 || settings.iBoardMode == 3) {
+      SetupDebugln(F("Board mode: forced PIC"));
+      detectPIC();               // sets HW_MODE_PIC, or HW_MODE_DEGRADED if dead
+    } else {
+      // AUTO (iBoardMode==0): FIRST-BOOT detection, then persist ONLY a positive
+      // Classic verdict (TASK-949 persist-once, refined by TASK-1031 to an
+      // ASYMMETRIC persist). Retry detectPIC a few times so a transient miss does
+      // not mis-detect; PIC present => persist Classic (Pro=3 / regular=1 from the
+      // IMU probe) and later boots take the forced path (line 348) whose
+      // detectPIC() re-checks the PIC each boot. No PIC after retries => run
+      // OT-Direct for this boot but do NOT persist (see below): the forced
+      // OT-Direct path skips the PIC probe, so persisting a false-negative would
+      // trap a live-PIC board in OT-Direct. iBoardMode is the soft setting: the
+      // user can still force a mode in the settings menu.
+      SetupDebugln(F("Board mode: auto, first-boot PIC detection (retried)"));
+      bool picFound = false;
+      for (uint8_t attempt = 0; attempt < 3 && !picFound; attempt++) {
+        if (attempt) delay(60);    // let the PIC settle after the prior reset / IMU-probe transient
+        detectPIC();               // resets the PIC + waits for ETX; drives only the PIC pins (benign on OTGW32)
+        picFound = isPICEnabled();
+      }
+      if (picFound) {
+        settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;   // Classic: Pro (3) or S3 Mini (1)
+        SetupDebugf(PSTR("Board mode: auto -> Classic %s (persisting iBoardMode=%d)\r\n"),
+                    state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
+      } else {
+        // No live PIC after retries. Run as OTGW32/OT-Direct for THIS boot, but do NOT
+        // persist the negative verdict (TASK-1031): the forced OT-Direct path
+        // (iBoardMode==2) skips detectPIC() entirely, so persisting a transient
+        // first-boot PIC-miss would stick a live-PIC board in OT-Direct until the user
+        // manually resets to Auto. Leaving iBoardMode=0 (auto) re-probes every boot
+        // until a PIC is seen, then persists the positive Classic verdict. A genuine
+        // OTGW32 just pays a benign PIC-NACK probe each boot.
+        if (isOtgw32HardwarePossible()) {
+          // OTGW32: no PIC is wired, so tear down UART0 BEFORE OT-Direct so a floating
+          // PIC-RX pin can't drive an RX interrupt storm (ADR-125).
+          OTGWSerial.end();
+          initOTDirect();            // sets HW_MODE_OT_DIRECT for this boot only
+          SetupDebugln(F("Board mode: auto -> no PIC -> OTGW32/OT-Direct (this boot; NOT persisted, re-probes next boot -- TASK-1031)"));
+        } else {
+          // TASK-1730: PSRAM or an S3 Mini Pro IMU means a LOLIN module in a Classic
+          // socket, so this is a Classic whose PIC did not answer: leave the OTGW32
+          // OT-Direct GPIOs alone (eMode stays HW_MODE_DEGRADED from detectPIC()).
+          // TASK-1790: keep the PIC UART open. Its RX pin is wired to the PIC, not
+          // floating, and the per-minute PR=A probe (doTaskEvery60s) can only find a
+          // PIC that came up late through an open UART; its banner reply then
+          // re-enables the PIC (applyPICBannerInfo) without a reboot.
+          SetupDebugln(F("Board mode: auto -> no PIC on a LOLIN module (Classic) -> OT-Direct not started (TASK-1730)"));
+        }
+      }
+      // Persist ONLY a positive (Classic 1/3) verdict; a no-PIC result stays
+      // iBoardMode=0 so auto-detection self-heals a transient miss on the next boot.
+      if (settings.iBoardMode != 0) writeSettings(false);
+    }
+  }
+  // The resolved mode may select the other pin map than the pre-detection
+  // default (Classic): re-pin I2C, re-attach the ledc LEDs and re-init the
+  // OLED (incl. its button pinMode) on the live pins.
+  applyResolvedComboPins();
+  // Boot-time detection result to the USB-Serial-JTAG console (ERROR level =
+  // always printed, regardless of CORE_DEBUG_LEVEL; appears next to any
+  // task_wdt lines). UART0 is muted, so it does not reach the PIC.
+  // This is the ground-truth probe: did detection find the PIC, on which pins?
+  log_e("[combo] detect: eMode=%d picEnabled=%d boardMode=%d pro=%d (RST=%d RX=%d TX=%d I2C=%d/%d)",
+        (int)state.hw.eMode, isPICEnabled() ? 1 : 0, (int)settings.iBoardMode, (int)state.hw.bClassicPro,
+        activePicRst(), PIN_PIC_RX, PIN_PIC_TX, activeI2cSda(), activeI2cScl());
+  // Durable copy of the detection result to LittleFS (/bootdetect.log),
+  // readable via FSexplorer after a power cycle when no console is attached.
+  appendBootDetectLog();
+  // TASK-1870: IPC stack low point after the PIC probe, next to the one after full init below,
+  // so a bench log shows which boot phase uses the ipc0/ipc1 stacks (ADR-225).
+  // TASK-1870.1: kept in state as well, because this line prints before a telnet client can connect.
+  state.heapdiag.iIpc0StackMinHwDetect = platformIpcStackHighWater("ipc0");
+  state.heapdiag.iIpc1StackMinHwDetect = platformIpcStackHighWater("ipc1");
+  SetupDebugf(PSTR("boot: ipc stack free min after hw detect ipc0=%ld ipc1=%ld B\r\n"),
+              (long)state.heapdiag.iIpc0StackMinHwDetect, (long)state.heapdiag.iIpc1StackMinHwDetect);
+}
+#endif
+
 //=====================================================================
 void setup() {
   captureRebootReason();  // TASK-1447: before any path that can restart (config-portal timeout)
@@ -462,151 +615,7 @@ void setup() {
   // and stuck OTDirect); it re-detects each boot and defaults to OTGW32 when no
   // live PIC + no live OT bus (bench / non-production).
 #if HAS_RUNTIME_HW_DETECT
-  if (settings.iBoardMode == 4) {
-    // DIYLESS shields on a LOLIN S3 Mini (ADR-357 item 4, TASK-3524). Same recovery as forced OT-Direct below
-    // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
-    // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
-    // auto, persisted, so the next boot runs the normal detection.
-    // TASK-3531: the DIYLESS hint skipped the early Pro probe; run it once here, before the OT engine drives the lines.
-    if (!earlyI2c) state.hw.bClassicPro = isLolinModule() && probeProImu();
-    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
-    // The DIYLESS profile has no PIC; the recovery probe resets one on the Classic it may really be. TASK-3531 (Codex
-    // P2): on an S3 Mini Pro that reset is GPIO40 (GPIO12 is its I2C SDA), and the binding stays for the rest of the boot.
-    OTGWSerial.setResetPin(state.hw.bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST);
-    detectPIC();
-    if (isPICEnabled()) {
-      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
-      writeSettings(false);
-      storeBoardModeHint(settings.iBoardMode);
-      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Classic %s (iBoardMode=%d)\r\n"),
-                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
-    } else if (!isDiylessModulePossible()) {
-      char model[24];
-      platformModuleName(model, sizeof(model));
-      settings.iBoardMode = 0;
-      writeSettings(false);
-      storeBoardModeHint(0);
-      SetupDebugf(PSTR("Board mode: DIYLESS selected but the module is %s%s, not a LOLIN S3 Mini -> back to auto, restarting\r\n"),
-                  model, state.hw.bClassicPro ? " with the S3 Mini Pro IMU" : "");
-      // TASK-3531: no OT interface was started and UART0 is open on a pin that may float (ADR-125). Close it and
-      // restart, so the auto detection of the next boot picks the real board at once.
-      OTGWSerial.end();
-      doRestart("DIYLESS board mode on a module that is not a LOLIN S3 Mini: back to auto");
-    } else {
-      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
-      state.hw.bDiyless = true;  // TASK-3531: identity slug diyless-s3mini (ADR-357 decision 6)
-      initOTDirect();
-      SetupDebugln(F("Board mode: DIYLESS shields on LOLIN S3 Mini (no PIC found, OT-Direct on the DIYLESS pins)"));
-    }
-  } else if (settings.iBoardMode == 2) {
-    // Forced OT-Direct. TASK-1031 recovery probe: since auto no longer persists 2
-    // (a no-PIC auto result stays iBoardMode=0), a persisted 2 is either a
-    // deliberate user force OR a legacy value stuck by the old auto-persist on a
-    // board that actually has a live PIC. Probe once — a PIC present here always
-    // means OT-Direct is wrong (OT-Direct needs the OTGW32 direct-OT transceiver;
-    // a PIC-equipped Classic board has no such path, the PIC *is* its OT
-    // interface), so correct to Classic and re-persist. A genuine OTGW32 finds no
-    // PIC and stays OT-Direct. Same UART-open/probe/close shape as the auto path
-    // below, so the ADR-125 floating-PIC-RX concern is handled identically (the
-    // UART is torn down before initOTDirect when no PIC is found).
-    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
-    OTGWSerial.setResetPin(activePicRst());
-    OTGWSerial.setProgressLed(activeLed2());
-    detectPIC();
-    if (isPICEnabled()) {
-      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
-      writeSettings(false);
-      SetupDebugf(PSTR("Board mode: forced OT-Direct but a live PIC was found -> correcting to Classic %s (iBoardMode=%d) -- TASK-1031 recovery\r\n"),
-                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
-    } else {
-      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
-      initOTDirect();
-      SetupDebugln(F("Board mode: forced OT-Direct (no PIC found, OT-Direct confirmed)"));
-    }
-  } else {
-    // The PIC UART was closed before the WiFi portal; re-open it for the probe.
-    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
-    // ADR-158: bind the PIC reset / firmware-progress-LED to the live Classic
-    // pin map (S3 Mini vs S3 Mini Pro) BEFORE detectPIC() drives them. The PIC
-    // UART (RX/TX) is identical on both modules, so only reset+LED move.
-    OTGWSerial.setResetPin(activePicRst());
-    OTGWSerial.setProgressLed(activeLed2());
-    if (settings.iBoardMode == 1 || settings.iBoardMode == 3) {
-      SetupDebugln(F("Board mode: forced PIC"));
-      detectPIC();               // sets HW_MODE_PIC, or HW_MODE_DEGRADED if dead
-    } else {
-      // AUTO (iBoardMode==0): FIRST-BOOT detection, then persist ONLY a positive
-      // Classic verdict (TASK-949 persist-once, refined by TASK-1031 to an
-      // ASYMMETRIC persist). Retry detectPIC a few times so a transient miss does
-      // not mis-detect; PIC present => persist Classic (Pro=3 / regular=1 from the
-      // IMU probe) and later boots take the forced path (line 348) whose
-      // detectPIC() re-checks the PIC each boot. No PIC after retries => run
-      // OT-Direct for this boot but do NOT persist (see below): the forced
-      // OT-Direct path skips the PIC probe, so persisting a false-negative would
-      // trap a live-PIC board in OT-Direct. iBoardMode is the soft setting: the
-      // user can still force a mode in the settings menu.
-      SetupDebugln(F("Board mode: auto — first-boot PIC detection (retried)"));
-      bool picFound = false;
-      for (uint8_t attempt = 0; attempt < 3 && !picFound; attempt++) {
-        if (attempt) delay(60);    // let the PIC settle after the prior reset / IMU-probe transient
-        detectPIC();               // resets the PIC + waits for ETX; drives only the PIC pins (benign on OTGW32)
-        picFound = isPICEnabled();
-      }
-      if (picFound) {
-        settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;   // Classic: Pro (3) or S3 Mini (1)
-        SetupDebugf(PSTR("Board mode: auto -> Classic %s (persisting iBoardMode=%d)\r\n"),
-                    state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
-      } else {
-        // No live PIC after retries. Run as OTGW32/OT-Direct for THIS boot, but do NOT
-        // persist the negative verdict (TASK-1031): the forced OT-Direct path
-        // (iBoardMode==2) skips detectPIC() entirely, so persisting a transient
-        // first-boot PIC-miss would stick a live-PIC board in OT-Direct until the user
-        // manually resets to Auto. Leaving iBoardMode=0 (auto) re-probes every boot
-        // until a PIC is seen, then persists the positive Classic verdict. A genuine
-        // OTGW32 just pays a benign PIC-NACK probe each boot.
-        if (isOtgw32HardwarePossible()) {
-          // OTGW32: no PIC is wired, so tear down UART0 BEFORE OT-Direct so a floating
-          // PIC-RX pin can't drive an RX interrupt storm (ADR-125).
-          OTGWSerial.end();
-          initOTDirect();            // sets HW_MODE_OT_DIRECT for this boot only
-          SetupDebugln(F("Board mode: auto -> no PIC -> OTGW32/OT-Direct (this boot; NOT persisted, re-probes next boot -- TASK-1031)"));
-        } else {
-          // TASK-1730: PSRAM or an S3 Mini Pro IMU means a LOLIN module in a Classic
-          // socket, so this is a Classic whose PIC did not answer: leave the OTGW32
-          // OT-Direct GPIOs alone (eMode stays HW_MODE_DEGRADED from detectPIC()).
-          // TASK-1790: keep the PIC UART open. Its RX pin is wired to the PIC, not
-          // floating, and the per-minute PR=A probe (doTaskEvery60s) can only find a
-          // PIC that came up late through an open UART; its banner reply then
-          // re-enables the PIC (applyPICBannerInfo) without a reboot.
-          SetupDebugln(F("Board mode: auto -> no PIC on a LOLIN module (Classic) -> OT-Direct not started (TASK-1730)"));
-        }
-      }
-      // Persist ONLY a positive (Classic 1/3) verdict; a no-PIC result stays
-      // iBoardMode=0 so auto-detection self-heals a transient miss on the next boot.
-      if (settings.iBoardMode != 0) writeSettings(false);
-    }
-  }
-  // The resolved mode may select the other pin map than the pre-detection
-  // default (Classic): re-pin I2C, re-attach the ledc LEDs and re-init the
-  // OLED (incl. its button pinMode) on the live pins.
-  applyResolvedComboPins();
-  // Boot-time detection result to the USB-Serial-JTAG console (ERROR level =
-  // always printed, regardless of CORE_DEBUG_LEVEL; appears next to any
-  // task_wdt lines). UART0 is muted, so it does not reach the PIC.
-  // This is the ground-truth probe: did detection find the PIC, on which pins?
-  log_e("[combo] detect: eMode=%d picEnabled=%d boardMode=%d pro=%d (RST=%d RX=%d TX=%d I2C=%d/%d)",
-        (int)state.hw.eMode, isPICEnabled() ? 1 : 0, (int)settings.iBoardMode, (int)state.hw.bClassicPro,
-        activePicRst(), PIN_PIC_RX, PIN_PIC_TX, activeI2cSda(), activeI2cScl());
-  // Durable copy of the detection result to LittleFS (/bootdetect.log),
-  // readable via FSexplorer after a power cycle when no console is attached.
-  appendBootDetectLog();
-  // TASK-1870: IPC stack low point after the PIC probe, next to the one after full init below,
-  // so a bench log shows which boot phase uses the ipc0/ipc1 stacks (ADR-225).
-  // TASK-1870.1: kept in state as well, because this line prints before a telnet client can connect.
-  state.heapdiag.iIpc0StackMinHwDetect = platformIpcStackHighWater("ipc0");
-  state.heapdiag.iIpc1StackMinHwDetect = platformIpcStackHighWater("ipc1");
-  SetupDebugf(PSTR("boot: ipc stack free min after hw detect ipc0=%ld ipc1=%ld B\r\n"),
-              (long)state.heapdiag.iIpc0StackMinHwDetect, (long)state.heapdiag.iIpc1StackMinHwDetect);
+  resolveHardwareMode(earlyI2c);
 #else
   // UART0 was muted at the top of setup() (TASK-1131, TASK-1217).
   detectPIC();

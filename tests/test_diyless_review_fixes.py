@@ -248,7 +248,12 @@ static void ledcDetach(uint8_t) {}
 
     # ---- finding 2 and 3: setup() structure (source gates) ---------------------------------------------
     def setup_src(self):
-        return cut(read("OTGW-firmware.ino"), "void setup()")
+        # TASK-3339 U2: the combo hardware-mode block moved out of setup() into resolveHardwareMode(); the function body is put
+        # back at its call site, so the text order is the boot order of before the move.
+        ino = read("OTGW-firmware.ino")
+        s = cut(ino, "void setup()")
+        fn = cut(ino, "static void resolveHardwareMode(bool earlyI2c)", optional=True)
+        return s.replace("resolveHardwareMode(earlyI2c);", fn, 1) if fn else s
 
     def test_boot_skips_early_i2c_on_diyless_hint(self):
         s = self.setup_src()

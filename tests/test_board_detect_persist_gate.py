@@ -114,8 +114,10 @@ def cut_setup(src: str) -> str:
     a = start_of_resolution(src)
     b = src.index(END_MARK, a)
     block = src[a:b]
-    # The cut starts after `#if HAS_RUNTIME_HW_DETECT`; check that anchor really precedes it.
-    assert "#if HAS_RUNTIME_HW_DETECT" in src[max(0, a - 120):a], "HAS_RUNTIME_HW_DETECT anchor moved"
+    # The cut starts at the first line of resolveHardwareMode() (TASK-3339 U2: the block moved out of setup() into one function)
+    # or, on a tree from before the move, after `#if HAS_RUNTIME_HW_DETECT`; check that one of the two anchors really precedes it.
+    head = src[max(0, a - 120):a]
+    assert "static void resolveHardwareMode(bool earlyI2c) {" in head or "#if HAS_RUNTIME_HW_DETECT" in head, "block anchor moved"
     helper = ""
     if "isOtgw32HardwarePossible()" in block:   # TASK-1730 gate on the auto no-PIC branch: the real helper
         m = re.search(r"inline bool isOtgw32HardwarePossible\(\) \{\n.*?\n\}\n", load(FWH), re.S)
