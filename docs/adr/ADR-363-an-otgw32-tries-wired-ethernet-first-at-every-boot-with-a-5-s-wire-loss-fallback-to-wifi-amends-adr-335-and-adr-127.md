@@ -77,7 +77,7 @@ His selection of the options of the question set, 2026-12-16 20:48 (interactive 
 
 ## Decision
 
-On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, `isOtgw32HardwarePossible()`), every boot first looks for a working wire (link plus address within the bounded wait of ADR-335 Decision 3) and uses WiFi, or the setup portal when no WiFi is stored, only when there is no working wire. This amends ADR-335 Decision 1 and its release line; ADR-335 Decisions 2 to 5 stand. The release is NOT decided here: it is Open Question 1.
+On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, `isOtgw32HardwarePossible()`), every boot first looks for a working wire (link plus address within the bounded wait of ADR-335 Decision 3) and uses WiFi, or the setup portal when no WiFi is stored, only when there is no working wire. This amends ADR-335 Decision 1 and its release line; ADR-335 Decisions 2 to 5 stand. The release is 2.0.0, decided by Robert on 2026-12-20 (Open Question 1, DM 1584236255607267372).
 
 Decision points, each from his words (labelled):
 
@@ -125,12 +125,20 @@ Decision points, each from his words (labelled):
 
 **Negative:**
 
-- Release 2.0.0 (if chosen) puts the new boot order on every OTGW32 in the stable without our own cable test (waived). A wrong flap or DHCP case can cost a wired unit its network until the WiFi fallback acts. Mitigations: stored WiFi as fallback, the Start WiFi setup button, the boot-loop guard, TASK-3482 and a tester with a cable. No OTGW32 was in production on 2026-11-28 (entry 544, a remark of Robert, not a decision).
+- Release 2.0.0 (chosen by Robert, 2026-12-20) puts the new boot order on every OTGW32 in the stable without our own cable test (waived). A wrong flap or DHCP case can cost a wired unit its network until the WiFi fallback acts. Mitigations: stored WiFi as fallback, the Start WiFi setup button, the boot-loop guard, TASK-3482 and a tester with a cable. No OTGW32 was in production on 2026-11-28 (entry 544, a remark of Robert, not a decision).
 - Wire loss now has a 5 s wait that the code does not have today.
+
+## Proposed amendment of ADR-335
+
+ADR-335 is Accepted and is NOT edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
+
+- **ADR-335 Decision 1** ("an OTGW32 without stored WiFi probes Ethernet before the portal") is replaced by Decision point 1 above: the wire is probed first at every boot, with or without stored WiFi.
+- **ADR-335 release line** ("Release stays 2.1.0") is replaced by: the wired-first boot ships in 2.0.0 (Robert, DM 1584236255607267372, "Ja in 2.0.0"). The W5500 bench of TASK-3411 stays a 2.1.0 item for ADR-335's other parts; the cable bench for the wired-first boot is waived (see Verification).
+- **ADR-335 Decisions 2 to 5** (bounded wait, no new persisted state, hardware predicate, boot-loop guard) stand unchanged.
 
 ## Open Questions
 
-- [ ] **Robert, Open Question 1, release.** Which release carries the wired-first boot?
+- [x] **Robert, Open Question 1, release. DECIDED 2026-12-20: A, 2.0.0.** Robert, DM 1584236255607267372 (REST 2026-12-20T15:49Z), verbatim: "Ja in 2.0.0". This is later than his "Release stays 2.1.0" acceptance of ADR-335 (2026-12-18), so the later answer stands for the wired-first boot. The options as asked stay below for the record.
   - **A) 2.0.0, as you decided on 2026-12-16 (Q1).** Consequence: every OTGW32 in the stable gets the new boot order without our own cable test (waived), field row TASK-3482 as safety net; TASK-3339 stays a 2.0.0 blocker; the release line "Release stays 2.1.0" of ADR-335 is amended. **Architect recommendation: A**, because it is his own recorded decision of 2026-12-16 and TASK-3339 is already planned to that scope.
   - **B) 2.1.0, as ADR-335 says, together with the W5500 bench (TASK-3411).** Consequence: no cable test gap in the stable, but a 2.0.0 OTGW32 with stored WiFi keeps WiFi first and the wired first boot stays as it is today; the plan on dev would have to be rescoped.
   - If the acceptance of ADR-335 on 2026-12-18 was meant to put it back to 2.1.0, then B stands.
