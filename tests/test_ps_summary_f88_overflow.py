@@ -54,6 +54,7 @@ struct {
       RelativeVentilation, Statusflags, StatusVH;
   uint16_t RBPflags;
 } OTcurrentSystemState;
+static bool sRBPflagsKnown = false;   // TASK-3580: publishPSSummaryFieldValue() sets it
 static uint16_t currentTrackedSeconds() { return 1; }
 static bool is_msgid_valid_for_master_topic_in_ps_summary(decltype(OTlookupitem)&) { return true; }
 static void sendMQTTData(const char* topic, const char* value) { std::printf("%s=%s\n", topic, value); }
