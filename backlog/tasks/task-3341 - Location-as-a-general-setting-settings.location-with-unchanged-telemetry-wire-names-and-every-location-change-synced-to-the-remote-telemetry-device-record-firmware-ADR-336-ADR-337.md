@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-20T14:36:50Z'
+updated_date: '2026-12-20T14:40:22Z'
 labels:
   - remote-telemetry
   - settings
@@ -156,4 +156,6 @@ AC10 and the snapshot part of AC5: new tests/test_location_chain_3341.py, Ran 8 
 Published-tag check (git grep on v2.0.0-beta.642, a published GitHub prerelease): restAPI.ino:4812 addNum(F(locationlat)) and :5081 locationlat in knownSettings, settingStuff.ino ui_locationoptout setter with the ADR-346 comment, settings.location.fLat in 5 files, rtel::locationWireName in RemoteTelemetryDevice.h and RemoteTelemetrySnapshot.h. NOT in beta.642: remoteTelemetryLocGen (slice B, the device record PATCH): git grep finds nothing. So AC3 (REST and MQTT) is in a published tag; AC6 (device record gets null) and AC10 (the PATCH) are not yet in any published tag.
 
 AC3 ticked 2026-12-20 on the coordinator's rule (code in a published tag, verified with git grep on v2.0.0-beta.642: restAPI.ino:4812 addNum locationlat, :5081 locationlat in knownSettings). Evidence is a TEXT PIN, not handler behaviour: tests/test_location_setting_3341.py test_rest_get_and_post and test_mqtt_topics_and_command_names_are_unchanged read restAPI.ino and MQTTstuff.ino; tests/test_sat_weather_location_mqtt_3016.py Ran 8 OK. The real async REST handler is not compiled on the host: its behaviour stays with the field and the bench rows. AC4, AC5, AC6 and AC10 not ticked here: they need the slice B device-record code (remoteTelemetryLocGen), which is in no published tag yet; the host evidence is in the notes above.
+
+Closes after the first public beta tag that contains remoteTelemetryLocGen (git grep on the tag); then AC4, AC5, AC6 and AC10 can be ticked on the host evidence in the notes above (coordinator 15:38). Bench AC8 and AC14 stay with the bench-tester.
 <!-- SECTION:NOTES:END -->
