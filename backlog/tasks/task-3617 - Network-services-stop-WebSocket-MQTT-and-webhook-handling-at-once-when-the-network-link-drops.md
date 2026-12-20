@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-20T17:09:00Z'
+updated_date: '2026-12-20T17:49:00Z'
 labels:
   - bug
   - network
@@ -33,6 +33,7 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 - [ ] #3 A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)
 - [x] #4 Host test on the real code: red on the old code, green on the fix
 - [ ] #5 Bench: WiFi off 120 s on an OTGW32 with MQTT, an open web UI and a webhook configured: MQTT outbox/heap does not grow, no WS sends, no webhook attempt; after WiFi returns MQTT reconnects, the UI reconnects and the webhook converges on the current state
+- [ ] #6 In AP fallback (no station link, no Ethernet) MQTT makes no connect attempt and publishes nothing, the WebSocket funnel sends nothing and no webhook is sent; isUplinkUp() is the single predicate
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,4 +50,8 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-20 cloud session: tests/test_net_link_loss_services_3617.py, 11 tests: 11 FAILED on the parent commit's four files (OTGW_*_INO overrides), 11 OK on the fix. All 98 test files that read OTGW-firmware.ino, MQTTstuff.ino, webSocketStuff.ino or webhook.ino run: 9 FAIL, each also FAIL on origin/dev 800f545 in this Linux container (pre-existing, cf. TASK-3616). test_ws_send_status/test_ws_send_nothrow got an isNetworkUp() stub (link up). evaluate.py --quick: 107 pass, 1 warn, 0 FAIL.
+
+2026-12-20 Robert (cloud session, interactive, 17:45 UTC): "Ja ik wil dat MQTT, websocket en de webhook stil blijven in de AP modus. Alleen in een echte verbinding via wifi of ethernet mag je data zenden." Decision: the gates use a new isUplinkUp() (Ethernet, or WiFi station connected), not isNetworkUp() (which counts the SoftAP fallback). In AP fallback MQTT does not connect or publish, WebSocket broadcasts nothing and the webhook does not fire.
+
+2026-12-20 AP-mode follow-up: tests/test_net_link_loss_services_3617.py now 13 tests: 12 FAILED on the parent commit's files, 13 OK on the fix (test_uplink_excludes_ap_fallback reads the current header, a structure check). 128 test files reading OTGW-firmware.ino/.h, MQTTstuff.ino, webSocketStuff.ino or webhook.ino: 11 FAIL, all on the origin/dev 800f545 baseline list (pre-existing in this container); test_otd_engine_network_down.py got an isUplinkUp() stub. evaluate.py --quick: 107 pass, 1 warn, 0 FAIL.
 <!-- SECTION:NOTES:END -->

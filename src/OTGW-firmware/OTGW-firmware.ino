@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.688
+**  Version  : v2.0.0-beta.689
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1186,10 +1186,11 @@ static void handlePicFlashBackgroundTasks()
 }
 
 
-// TASK-3617 (Robert, 2026-12-20): when the link drops, WebSocket, MQTT and webhook handling stop at once. The send
-// funnels refuse while isNetworkUp() is false (mqttPublishRaw/sendMQTTData, wsTextAllNoThrow/hasWebSocketClients,
-// evalWebhook and the webhook task); this edge also ends what was already open, so nothing keeps filling the MQTT
-// outbox or the /ws send queues on the heap during the outage. Reconnect: WIFI_RECONNECTED -> startWebSocket() and
+// TASK-3617 (Robert, 2026-12-20): when the uplink drops, WebSocket, MQTT and webhook handling stop at once, and they
+// stay silent in the AP fallback (isUplinkUp(): Ethernet or a WiFi station, never the SoftAP). The send funnels refuse
+// while isUplinkUp() is false (mqttPublishRaw/sendMQTTData, wsTextAllNoThrow/hasWebSocketClients, handleMQTT's state
+// machine, evalWebhook and the webhook task); this edge also ends what was already open, so nothing keeps filling the
+// MQTT outbox or the /ws send queues on the heap during the outage. Reconnect: WIFI_RECONNECTED -> startWebSocket() and
 // startMQTT(), or the MQTT INIT state once handleMQTT() runs again.
 static void netLinkEdgeTick(bool netUp) {
   static bool s_netWasUp = false;
@@ -1245,9 +1246,8 @@ void doBackgroundTasks()
   connProbe(CPROBE_FS_END);   // TASK-1995: splits the background step at the LittleFS check
   if (!isFlashing()) crashLogCacheLoop();    // TASK-3168: reboot_log.txt changed through the file manager
 
-  const bool netUp = isNetworkUp();
-  netLinkEdgeTick(netUp);   // TASK-3617
-  if (netUp) {
+  netLinkEdgeTick(isUplinkUp());   // TASK-3617: real uplink only, the AP fallback does not count
+  if (isNetworkUp()) {
     if (state.flash.bESPactive) {
       handleEspFlashBackgroundTasks();
     } else if (state.flash.bPICactive) {

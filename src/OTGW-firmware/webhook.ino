@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.688
+**  Version  : v2.0.0-beta.689
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -292,13 +292,13 @@ static void webhookTaskBody(void *arg) {
     bool sent = false;
     bool linkLost = false;
     for (uint8_t attempt = 1; attempt <= 3 && !sent; attempt++) {
-      if (!isNetworkUp()) { linkLost = true; break; }   // TASK-3617
+      if (!isUplinkUp()) { linkLost = true; break; }   // TASK-3617
       sent = sendWebhookJob(job);
       if (sent) break;
       if (attempt < 3) {
         DebugTf(PSTR("Webhook: send failed, retry %u/3 in 30s\r\n"), attempt);
         // 30 s backoff (ADR-057 §5) in 1 s steps, so a link loss stops the retry within a second (TASK-3617)
-        for (uint8_t s = 0; s < 30 && isNetworkUp(); s++) platformTaskDelay(1000);
+        for (uint8_t s = 0; s < 30 && isUplinkUp(); s++) platformTaskDelay(1000);
       } else {
         DebugTln(F("Webhook: max retries reached, giving up"));
       }
@@ -418,7 +418,7 @@ void evalWebhook() {
   if (webhookQueue == nullptr) return;  // task not started yet
   // TASK-3617: no webhook handling while the link is down. The edge is not latched, so when the network returns the
   // next tick compares the live bit with the last delivered state and sends only if they differ.
-  if (!isNetworkUp()) return;
+  if (!isUplinkUp()) return;
 
   bool bitState = evalTriggerBit();
 

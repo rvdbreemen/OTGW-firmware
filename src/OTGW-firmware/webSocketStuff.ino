@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.688
+**  Version  : v2.0.0-beta.689
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -263,7 +263,7 @@ static void noteWebSocketBurstEvent(uint8_t eventType) {
 
 bool hasWebSocketClients() {
   // TASK-3617: false while the link is down, so no caller composes a payload for a client that cannot be reached.
-  return wsInitialized && isNetworkUp() && (otLogWs.count() > 0);
+  return wsInitialized && isUplinkUp() && (otLogWs.count() > 0);
 }
 
 // Connected /ws clients. They share port 80 with the HTTP server, so the web
@@ -520,7 +520,7 @@ static volatile bool wsSafeBufBusy = false;
 // in ws_drops, so a stalled client is visible instead of a drop counter that stays 0.
 // --- wsNoteSendStatus begin
 static void wsNoteSendStatus(AsyncWebSocket::SendStatus st) {
-  if (st == AsyncWebSocket::DISCARDED && !isNetworkUp()) return;   // TASK-3617: a link-down drop is not a heap drop
+  if (st == AsyncWebSocket::DISCARDED && !isUplinkUp()) return;   // TASK-3617: a link-down drop is not a heap drop
   if (st != AsyncWebSocket::ENQUEUED) state.heapdiag.iWsDropsTotal++;
 }
 // --- wsNoteSendStatus end
@@ -533,7 +533,7 @@ static void wsNoteSendStatus(AsyncWebSocket::SendStatus st) {
 // state sound: the queue lock is an RAII guard and std::deque::emplace_back gives the strong guarantee (read, not run).
 static const uint32_t WS_ALLOC_LOG_INTERVAL_MS = 10000;
 static AsyncWebSocket::SendStatus wsTextAllNoThrow(const char* msg) {
-  if (!isNetworkUp()) return AsyncWebSocket::DISCARDED;   // TASK-3617: nothing to send to while the link is down
+  if (!isUplinkUp()) return AsyncWebSocket::DISCARDED;   // TASK-3617: nothing to send to while the link is down
   try {
     return otLogWs.textAll(msg);
   } catch (const std::bad_alloc&) {

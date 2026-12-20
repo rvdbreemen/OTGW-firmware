@@ -11,7 +11,7 @@ Behaviour, on the REAL code cut out of the firmware and compiled on the host wit
   * evalWebhook() (webhook.ino): with the link down it enqueues nothing and latches nothing; once the link is back it
     sends the current state if it differs, and a send that the task stopped at a link loss is redelivered.
 Source guards (no host build of espMqttClient/AsyncWebSocket): the MQTT and WebSocket send funnels and the webhook task
-refuse on !isNetworkUp(). The bench run of TASK-3617 is the proof that the outbox and the heap do not grow.
+refuse on !isUplinkUp(). The bench run of TASK-3617 is the proof that the outbox and the heap do not grow.
 
 Old-vs-fix: OTGW_MAIN_INO / OTGW_WEBHOOK_INO / OTGW_MQTT_INO / OTGW_WS_INO point at other copies; the parent commit's
 files fail every test here.
@@ -67,7 +67,7 @@ PROG = r"""
 static void DebugTf(const char*, ...) {}
 static void DebugTln(const char*) {}
 static bool g_net = true;
-static bool isNetworkUp() { return g_net; }
+static bool isUplinkUp() { return g_net; }   // Ethernet or a WiFi station; the AP fallback is false
 // --- edge tick stubs
 static int g_mqttStops = 0, g_wsAborts = 0;
 static void mqttStopOnLinkLoss() { g_mqttStops++; }
@@ -183,7 +183,7 @@ class FunnelGuards(unittest.TestCase):
     def assert_gated(self, text, head, what):
         body = braced(text, head)
         self.assertIsNotNone(body, what + " not found")
-        self.assertRegex(body, r"if\s*\(\s*!isNetworkUp\(\)\s*\)\s*return", what + " must refuse while the link is down")
+        self.assertRegex(body, r"if\s*\(\s*!isUplinkUp\(\)\s*\)\s*return", what + " must refuse while the link is down")
 
     def test_mqtt_publish_raw(self):
         self.assert_gated(MQTT, r"^bool mqttPublishRaw\(", "mqttPublishRaw()")
@@ -196,7 +196,7 @@ class FunnelGuards(unittest.TestCase):
 
     def test_ws_has_clients_false_when_down(self):
         body = braced(WS, r"^bool hasWebSocketClients\(\)\s*\{")
-        self.assertIn("isNetworkUp()", body or "", "hasWebSocketClients() must be false while the link is down")
+        self.assertIn("isUplinkUp()", body or "", "hasWebSocketClients() must be false without a real uplink")
 
     def test_mqtt_stop_forces_disconnect(self):
         body = braced(MQTT, r"^void mqttStopOnLinkLoss\(\)\s*\{")
@@ -205,12 +205,29 @@ class FunnelGuards(unittest.TestCase):
 
     def test_webhook_task_checks_link(self):
         body = braced(WEBHOOK, r"^static void webhookTaskBody\(void \*arg\)\s*\{")
-        self.assertIn("isNetworkUp()", body or "", "the webhook task must stop its send/retry on a link loss")
+        self.assertIn("isUplinkUp()", body or "", "the webhook task must stop its send/retry on a link loss")
         self.assertNotIn("platformTaskDelay(30000)", body or "", "the 30 s backoff must notice a link loss within 1 s")
 
     def test_edge_wired_in_background_tasks(self):
         body = braced(MAIN, r"^void doBackgroundTasks\(\)\s*\{")
-        self.assertIn("netLinkEdgeTick(", body or "")
+        self.assertIn("netLinkEdgeTick(isUplinkUp())", body or "", "the edge follows the real uplink, not the AP fallback")
+
+    def test_uplink_excludes_ap_fallback(self):
+        """Robert 2026-12-20: silent in AP mode, data only over a real WiFi or Ethernet link."""
+        hdr = (FW / "OTGW-firmware.h").read_text(encoding="utf-8")
+        body = braced(hdr, r"^inline bool isUplinkUp\(\)\s*\{")
+        self.assertIsNotNone(body, "isUplinkUp() not found in OTGW-firmware.h")
+        self.assertNotIn("bAPFallback", body, "the AP fallback must not count as an uplink")
+        self.assertIn("NET_ETHERNET", body)
+        self.assertIn("WL_CONNECTED", body)
+
+    def test_mqtt_state_machine_waits_without_uplink(self):
+        body = braced(MQTT, r"^void handleMQTT\(\)\s*\{") or ""
+        loop_at = body.find("MQTTclient.loop();")
+        gate_at = body.find("if (!isUplinkUp()) return;")
+        state_at = body.find("switch")
+        self.assertTrue(0 <= loop_at < gate_at, "the pump runs first so a started disconnect completes")
+        self.assertTrue(gate_at < state_at, "no connect attempt (state machine) without a real uplink")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.688
+**  Version  : v2.0.0-beta.689
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -346,7 +346,7 @@ void verifyAccessorLogLine(const char* ramMessage) {
 // the client was not connected or the Outbox was out of memory.
 // ---------------------------------------------------------------------------
 bool mqttPublishRaw(const char* topic, const uint8_t* payload, size_t len, bool retain) {
-  if (!isNetworkUp()) return false;   // TASK-3617: no PUBLISH into the outbox while the link is down
+  if (!isUplinkUp()) return false;   // TASK-3617: no PUBLISH into the outbox while the link is down
   uint16_t packetId = MQTTclient.publish(topic, /*qos=*/0, retain, payload, len);
   feedWatchDog();
   return packetId != 0;
@@ -355,7 +355,7 @@ bool mqttPublishRaw(const char* topic, const uint8_t* payload, size_t len, bool 
 // Cross-TU connected accessor (TASK-865.7). MQTTHaDiscovery.cpp cannot see the
 // file-static MQTTclient, so it tests link state through this narrow bridge.
 bool mqttIsConnected() {
-  return isNetworkUp() && MQTTclient.connected();   // TASK-3617: callers skip their compose + malloc while the link is down
+  return isUplinkUp() && MQTTclient.connected();   // TASK-3617: callers skip their compose + malloc while the link is down
 }
 
 // ---------------------------------------------------------------------------
@@ -595,7 +595,7 @@ void doMqttDisconnect() {
 }
 
 // TASK-3617: the link dropped. With UseInternalTask::NO only handleMQTT() pumps the client, and it sits behind the
-// isNetworkUp() gate, so without this the session would stay State::connected and keep taking PUBLISH packets into
+// network gate, so without this the session would stay State::connected and keep taking PUBLISH packets into
 // its outbox for the whole outage. disconnect(true) moves it to disconnectingTcp1 at once, after which publish()
 // refuses (MqttClient.cpp, publish: _state != State::connected); the two loop() passes stop the transport and,
 // once it reports closed, clear the queue and fire onMqttDisconnect. No DISCONNECT packet: the link is gone, the
@@ -1637,6 +1637,10 @@ void handleMQTT()
   connProbe(CPROBE_MQTT_POST_LOOP);  // TASK-1757 AC3
   heapBurstTick();  // TASK-1339 diagnostics: [HEAP] burst trace, no behaviour change
 
+  // TASK-3617: no connect attempt and no publish without a real uplink (the AP fallback reaches no broker). The pump
+  // above still runs, so a disconnect started by mqttStopOnLinkLoss() completes; the state machine waits here.
+  if (!isUplinkUp()) return;
+
   // Poll the discovery-verify window closer (ADR-062). Handles timeout,
   // MQTT-disconnect fast-close, and heap-abort.
   tickDiscoveryVerification();
@@ -2188,7 +2192,7 @@ bool sendMQTTData(const char* topic, const char *json, const bool retain)
 {
   if (!settings.mqtt.bEnable) return false;
   if (!mqttPublishAllowed) return false;
-  if (!isNetworkUp()) return false;               // TASK-3617: the link is down, drop before any formatting
+  if (!isUplinkUp()) return false;               // TASK-3617: the link is down, drop before any formatting
   if (!MQTTclient.connected()) { return false; }  // handleMQTT() logs disconnect and manages reconnect
   if (!isValidIP(MQTTbrokerIP)) {DebugTln(F("Error: MQTT broker IP not valid.")); return false;}
 

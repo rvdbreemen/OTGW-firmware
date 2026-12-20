@@ -64,6 +64,7 @@ struct { bool bSetupComplete; struct { bool bESPactive, bPICactive; } flash; } s
 static bool g_netUp = false, g_otdEnabled = true;
 static bool isFlashing() { return state.flash.bESPactive || state.flash.bPICactive; }
 static bool isNetworkUp() { return g_netUp; }
+static bool isUplinkUp() { return g_netUp; }   // TASK-3617 edge input; the AP fallback is out of scope here
 static bool isOTDirectEnabled() { return g_otdEnabled; }
 static HeapHealth getHeapHealth() { return HEAP_OK; }
 #define STUB(n) static void n() { rec(#n); }

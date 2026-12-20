@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.688
+**  Version  : v2.0.0-beta.689
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -793,6 +793,16 @@ inline bool isNetworkUp() {
 #endif
   if (state.net.bAPFallback) return true;  // SoftAP counts as network-up for web/telnet
   return (WiFi.status() == WL_CONNECTED);
+}
+
+// TASK-3617 (Robert, 2026-12-20): a real uplink, Ethernet or a connected WiFi station. Unlike isNetworkUp() the SoftAP
+// fallback does not count: "Alleen in een echte verbinding via wifi of ethernet mag je data zenden." MQTT, WebSocket and
+// the webhook send only while this is true; the web server itself keeps serving over the AP.
+inline bool isUplinkUp() {
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (state.net.eMode == NET_ETHERNET) return true;  // Ethernet: link was verified by loopEthernet()
+#endif
+  return (WiFi.status() == WL_CONNECTED);            // station link only; the AP fallback is not an uplink
 }
 
 // Forward declarations for Ethernet.ino helpers (defined after this header)
