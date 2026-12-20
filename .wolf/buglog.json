@@ -4370,5 +4370,23 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-19T17:10:00+01:00"
+  },
+  {
+    "id": "bug-8676",
+    "timestamp": "2026-12-20T14:50:00+01:00",
+    "error_message": "tests/test_remote_telemetry_no_addresses.py::test_g_record_kept_until_uploaded_while_upload_on: 'remoteTelemetryOutcomeKeeps(copy.seq, o)' not found in remoteTelemetryTask (red on dev since 410e57596)",
+    "file": "tests/test_remote_telemetry_no_addresses.py",
+    "root_cause": "TASK-3516 moved the keep/release verdict from remoteTelemetryTask into remoteTelemetryUploadDone(); the source pin in test_g still looked for the call text in the task body, and the 3516 lane ran only the 10 directly touched test files, not the whole remote telemetry area",
+    "fix": "test_g now checks that the task calls remoteTelemetryUploadDone(copy.seq, o, blocked) and that UploadDone checks the block and OutcomeKeeps before upRelease(); mutant with upRelease before the keep check goes red (140 not greater than 175)",
+    "tags": [
+      "remote-telemetry",
+      "source-pin",
+      "refactor",
+      "test-coverage",
+      "TASK-3516"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-20T14:50:00+01:00"
   }
 ]

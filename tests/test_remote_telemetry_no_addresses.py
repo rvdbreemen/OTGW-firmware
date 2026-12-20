@@ -99,8 +99,15 @@ class NoAddresses(unittest.TestCase):
         # TASK-3217: a record stays in the ring until the cursor passes it; only 200 and 400 release the held copy.
         t = body(self.dev, "static void remoteTelemetryTask(void *) {")
         self.assertIn("remoteTelemetryRing.upLoad(remoteTelemetrySendBuf", t)
-        self.assertIn("remoteTelemetryOutcomeKeeps(copy.seq, o)", t)
-        self.assertIn("remoteTelemetryRing.upRelease();", t)
+        # TASK-3516 moved the verdict into remoteTelemetryUploadDone(): the task hands it the seq and the outcome, and
+        # UploadDone keeps the copy on a keeping outcome (or a block) and releases it only otherwise.
+        self.assertIn("remoteTelemetryUploadDone(copy.seq, o, blocked)", t)
+        d = body(self.dev, "static void remoteTelemetryUploadDone(uint64_t seq, rtel::Outcome o, bool blocked) {")
+        keep = d.find("if (remoteTelemetryOutcomeKeeps(seq, o)) {")
+        self.assertGreaterEqual(keep, 0)
+        self.assertLess(d.find("if (blocked) { remoteTelemetryBlocked(); return; }"), keep, "a block keeps the copy")
+        self.assertIn("return;", d[keep:d.find("}", keep)], "a keeping outcome returns before the release")
+        self.assertGreater(d.find("remoteTelemetryRing.upRelease();"), keep, "the release comes only after the keep check")
         self.assertNotIn("remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF", t)
 
     def test_h_no_mac_hostname_or_email_on_any_path(self):

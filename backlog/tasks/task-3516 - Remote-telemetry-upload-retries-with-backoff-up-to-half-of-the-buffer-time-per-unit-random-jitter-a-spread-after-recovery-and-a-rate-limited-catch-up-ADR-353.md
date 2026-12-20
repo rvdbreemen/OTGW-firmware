@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-20T13:25:21Z'
+updated_date: '2026-12-20T13:50:56Z'
 labels:
   - telemetry
   - enhancement
@@ -102,4 +102,6 @@ AC2 evidence: tests/test_remote_telemetry_backoff_reset.py with a server model w
 Still open: AC5 needs one reused TLS connection per burst (burst B=5 at >=300 ms and the fixed 2.5 s gap are in, tests/test_remote_telemetry_tokens.py 5 OK, but each record still opens its own connection), follow-up task to be created via the coordinator. AC4, AC12 (simulations), AC6, AC7, AC8 (notes), AC9, AC10 (bench and field), AC11 (NAS load, Robert's condition before the beta) are not done in this lane. In Review per the landed-code rule.
 
 2026-12-20 otgw-dev-2: AC5 moved to TASK-3615 (one reused TLS connection per upload burst), on the coordinator's word 14:24. The scheduled tokens, burst B = 5 and the fixed 2.5 s gap are in (410e57596, tests/test_remote_telemetry_tokens.py 5 OK); the one-connection part is not, so AC5 stays unticked here and is done in TASK-3615.
+
+2026-12-20 otgw-dev-2: regression found by the full remote telemetry area run on the 3214 lane (1 failed, 393 passed): tests/test_remote_telemetry_no_addresses.py test_g still pinned remoteTelemetryOutcomeKeeps(copy.seq, o) in remoteTelemetryTask, which 410e57596 moved into remoteTelemetryUploadDone; red on dev since 410e57596 (test only, firmware behaviour unchanged). Fixed in a test-only commit: the pin checks the UploadDone call and that the block and the keep check come before upRelease(); green 8 passed, mutant with upRelease before the keep check red (140 not greater than 175). bug-8676. Lesson: the 3516 lane ran the 10 touched test files, not the whole area.
 <!-- SECTION:NOTES:END -->
