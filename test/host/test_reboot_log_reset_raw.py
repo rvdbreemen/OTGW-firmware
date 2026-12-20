@@ -50,8 +50,10 @@ MUTANTS = [
      [("reboot cause: %s (%x) [rst %s] %s\\r\\n\"), myTime.year()", "reboot cause: %s (%x) %s\\r\\n\"), myTime.year()"),
       ("CSTR(text), errorCode, lastResetRaw, log_line_excpt);\n  } else {", "CSTR(text), errorCode, log_line_excpt);\n  } else {")],
      ["E2", "E4"]),   # E4 checks the raw code too
+    # TASK-3531 added a second read (the stale-hint branch), so the mutant removes both and reads after the log.
     ("MC3", "the 0x26 flag is read after the reboot log", INO,
-     [("  readExtWatchdogResetFlag();   // TASK-1904: before the first feed clears it, and before the reboot log\n", ""),
+     [("    readExtWatchdogResetFlag();   // TASK-1904: before the first feed clears it, and before the reboot log\n", ""),
+      ("    WatchDogEnabled(0);\n    readExtWatchdogResetFlag();\n  }\n  storeBoardModeHint", "    WatchDogEnabled(0);\n  }\n  storeBoardModeHint"),
       ("  updateRebootLog(lastReset);\n", "  updateRebootLog(lastReset);\n  readExtWatchdogResetFlag();\n")],
      ["S1"]),
     ("MC5", "LOG_LINE_LENGTH back to 140, CRLF guard kept (the cut line still ends on its own)", HELP,
