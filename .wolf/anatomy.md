@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T17:06:12.833Z
-> Files: 188 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T18:56:42.609Z
+> Files: 189 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1050,6 +1050,7 @@
 - `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 - `test_sat_tuner_settle_gate_3575.py` — TASK-3575: does a setpoint schedule bias the SAT curve self-tune, and would a VTherm-style settle ga (~2254 tok)
+- `test_wifi_boot_nonblocking_3618.py` — TASK-3618 (route 1, 2.0.0): setup() never waits for WiFi and the config portal does not block. (~2080 tok)
 
 ## tests/fixtures/
 
