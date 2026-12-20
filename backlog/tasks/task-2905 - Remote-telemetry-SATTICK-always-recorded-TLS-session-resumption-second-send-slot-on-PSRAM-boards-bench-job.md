@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-15T14:48:00Z'
-updated_date: '2026-12-20T14:20:49Z'
+updated_date: '2026-12-20T14:28:16Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -24,7 +24,7 @@ Robert 2026-11-15 answers: 1 A (SATTICK always to the recorder while it records,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SATTICK reaches the recorder with SAT debug off, and goes to telnet only with SAT debug on (no double record); build compiles
+- [x] #1 SATTICK reaches the recorder with SAT debug off, and goes to telnet only with SAT debug on (no double record); build compiles
 - [ ] #2 Uploads use esp-tls with client session tickets; a failed resumption falls back to a full handshake; build compiles
 - [x] #3 PSRAM boards queue two records; boards without PSRAM keep one slot; host-testable part tested
 - [x] #4 Bench job written for the bench-tester with every on-device check of TASK-2901, 1971, 1972 and this task
@@ -47,4 +47,8 @@ Status of the ACs on 2026-12-07, by otgw-docs from the files, no new measurement
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). SATTICK and the second send slot are on dev since beta.522 (AC3-AC5 ticked). Open AC1 (SATTICK with SAT debug off, telnet only with SAT debug on) is read in code but needs a bench-tester telnet measurement. Open AC2 (esp-tls session tickets) is not in the shipped esp32-combo build and is carried by TASK-3324.
 
 Host-test close-out 2026-12-20 (otgw-dev), AC1 (not ticked, see end). New tests/test_sat_tick_recorder_route_2905.py, Ran 5 OK native MSVC and WSL g++. Part A compiles the REAL SATTickTf macro line cut from SATcontrol.ino with counters for DebugTf (telnet) and remoteTelemetrySatTickf (recorder): SAT debug on = 1 telnet, 0 recorder; SAT debug off = 0 telnet, 1 recorder; each argument evaluated exactly once (2 evals for 2 args) on both paths. Part B: every SATTickTf call site literal in SATcontrol.ino equals one of the two rtel::SAT_FORMATS (RemoteTelemetryCodec.h) and both formats have a producer; the recorder function drops unknown formats silently (RemoteTelemetryDevice.h remoteTelemetrySatTickf: 'if (fi < 0) return;'), so a drifted literal would never reach it. RED on mutants of the real source, each restored (git status clean for src): SATcontrol.ino branches swapped FAILED (failures=2), both sinks FAILED (failures=2), dhw format drifted FAILED (failures=2); unmutated OK. Honest limits: no old code to run red against (SATTickTf is the feature itself); the real remoteTelemetrySatTickf and its ring are not compiled here, so this does not show a unit recording a tick. Build: SATTickTf and TASK-2905 are in v2.0.0-beta.522 and beta.642 (git grep). AC1 stays unticked: 'build compiles' is not evidence from this session, and the on-device telnet check is a bench row; under Robert's rule of 2026-12-17 (landed + published beta, bench = host) it can close, coordinator decides. AC2 (esp-tls session tickets): no host test possible: the shipped build has no ticket path (CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS guarded by #ifdef in RemoteTelemetryDevice.h:122-143, field capture of 2026-12-07 shows resumed 0 full 1618); carried by TASK-3324. Nothing written for AC2.
+
+AC1 ticked 2026-12-20 on the coordinator's YES (checked git grep SATTickTf v2.0.0-beta.642 -- SATcontrol.ino: 3 hits; beta.642 is a published GitHub prerelease of 2026-12-17). Robert's hard rule, verbatim (interactive 2026-12-17 09:37): 'Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Bench test = Host test.' Evidence: tests/test_sat_tick_recorder_route_2905.py Ran 5 OK (push 10f942b02), red on 3 mutants of the real SATcontrol.ino. Honest limits: no old code to run red against (the macro is the feature); the real recorder function and its ring are not compiled on the host.
+
+AC2 stays open: not self-verifiable here (the shipped build has no ticket path), carried by TASK-3324; the task stays open until 3324 decides. Correction of my earlier note: the phrase 'twice-free' was changed to 'exactly once' by a direct file edit, which breaks the CLI-only rule; this note records that, no further edit.
 <!-- SECTION:NOTES:END -->

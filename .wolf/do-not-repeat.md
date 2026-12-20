@@ -79,3 +79,5 @@
 - **2026-10-03**: `python` on PATH can be `/c/Tools/Codex/python` (3.12), which has no websocket-client. `refresh_storm.py --ws-subs 2` then dies in argparse. Run host tools that need extra packages with the repo venv: `.venv/Scripts/python.exe` (3.14, websocket-client 1.9.2).
 
 - 2026-12-18: Never pass -1 to Wire.begin() to mean "no I2C bus". Arduino-ESP32 3.x TwoWire::initPins() reuses the previously configured pins (Wire.end() keeps them), it does not disable the bus. Guard the call instead.
+
+- 2026-12-20: Never fix a typo in a backlog task file with sed -i or any direct edit, not even in your own fresh note: the CLI is the only writer (backlog task edit <id> --append-notes, one paragraph per call). A wording slip is corrected by a new note, not by editing the old one. (otgw-dev, TASK-2905 note, coordinator flagged it.)
