@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-20T23:05:00Z'
 labels:
   - opentherm
   - performance
@@ -45,4 +45,6 @@ Robert, 2026-12-20 20:15 UTC (interactive): '2. Je mag bewust de gitlink-hook;bu
 AC5 evidence: firmware commit 3ec374d (pointer to e150abf, bump beta.691, test), pushed to claude/gallant-allen-euv97y. build.sh esp32-combo from the committed tree: build/OTGW-firmware-esp32-combo-2.0.0-beta.691+3ec374d-flash.zip, flash 95.6 % (2317271 B, +188 B against beta.690), RAM 44.5 % (unchanged). evaluate.py --quick 0 failed. Disassembly of this ELF repeats the AC1 result (per-edge calls only to 0x4037xxxx). Open for the bench-tester: AC2 (gptimer_new_timer at priority 3 succeeds on the unit, valid boiler responses), AC3 bench part (frame unchanged on the wire), AC4 (TX timing before/after, 3 runs, TASK-3522 histogram or the PIC author's instrument). Bench artifact: the zip above.
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+2026-12-20 23:04 UTC: rvdbreemen/opentherm_library master fast-forwarded 996d8fc..e150abf (git push e150abf:refs/heads/master, ls-remote confirms refs/heads/master = e150abfa5dcd71c4cf25a81017bc482105783379). No merge commit, no rewrite. The firmware gitlink on dev now points to a commit on library master. Robert's go, verbatim, in the cloud session in reply to the question naming the action and its target (merge claude/tx-isr-iram-priority e150abf into master of rvdbreemen/opentherm_library): "Yes" (interactive, 23:04). The branch claude/tx-isr-iram-priority stays for now; it is fully contained in master.
 <!-- SECTION:NOTES:END -->
