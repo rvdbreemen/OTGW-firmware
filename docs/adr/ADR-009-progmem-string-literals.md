@@ -271,7 +271,7 @@ strcmp_P(value, PSTR("ON"));
 - ADR-004: Static Buffer Allocation Strategy (overall memory management)
 
 ## References
-- PROGMEM documentation: https://www.arduino.cc/reference/en/language/variables/utilities/progmem/
+- PROGMEM documentation: https://docs.arduino.cc/language-reference/en/variables/utilities/PROGMEM/
 - ESP8266 memory layout: https://arduino-esp8266.readthedocs.io/en/latest/PROGMEM.html
 - Implementation: All `.ino` files, `Debug.h`
 - Evaluation framework: `evaluate.py` (PROGMEM checks)
