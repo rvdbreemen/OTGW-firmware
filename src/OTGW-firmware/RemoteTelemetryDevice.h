@@ -169,6 +169,7 @@ class RemoteTelemetryTls : public Stream {
     }
     return false;
   }
+  bool connected() const { return t_ != nullptr; }   // TASK-3615: a burst sends its next record on this open connection
   // keep: the exchange went well, so this connection's ticket is the one to resume next time.
   void stop(bool keep = false) {
     if (!t_) return;
@@ -948,18 +949,22 @@ void remoteTelemetryOtFrame(char letter, uint32_t frame) {
 
 // ---------------------------------------------------------------- upload
 
-static int remoteTelemetryReadStatus(RemoteTelemetryTls &c, char *body, size_t bodyCap) {
+// reuse (TASK-3615): set when the whole reply was read by its Content-Length and it did not say Connection: close, so the next
+// request may follow on the same connection.
+static int remoteTelemetryReadStatus(RemoteTelemetryTls &c, char *body, size_t bodyCap, bool *reuse = nullptr) {
   char line[160];
   size_t n = c.readBytesUntil('\n', line, sizeof(line) - 1);
   line[n] = 0;
   int status = 0;
   if (strncmp(line, "HTTP/1.", 7) == 0) status = atoi(line + 9);
   size_t contentLen = 0;
+  bool lenSeen = false, closeSeen = false;
   for (;;) {
     n = c.readBytesUntil('\n', line, sizeof(line) - 1);
     line[n] = 0;
     if (n == 0 || (n == 1 && line[0] == '\r')) break;
-    if (!strncasecmp(line, "Content-Length:", 15)) contentLen = (size_t)atol(line + 15);
+    if (!strncasecmp(line, "Content-Length:", 15)) { contentLen = (size_t)atol(line + 15); lenSeen = true; }
+    else if (!strncasecmp(line, "Connection: close", 17)) closeSeen = true;
   }
   size_t got = 0;
   while (got < contentLen) {
@@ -969,6 +974,7 @@ static int remoteTelemetryReadStatus(RemoteTelemetryTls &c, char *body, size_t b
     got++;
   }
   if (body && bodyCap) body[got < bodyCap ? got : bodyCap - 1] = 0;
+  if (reuse) *reuse = status > 0 && lenSeen && !closeSeen && got == contentLen;
   return status;
 }
 
@@ -1168,6 +1174,7 @@ static void remoteTelemetryCountPut(void *, uint8_t) {}
 // without a backoff step: it is a local condition, not the server's.
 static const uint32_t REMOTE_TELEMETRY_SKIP_RETRY_MS = 30000;
 static uint32_t remoteTelemetryConnects = 0, remoteTelemetryConnectFails = 0;
+static uint32_t remoteTelemetryReused = 0;          // TASK-3615: records sent on a connection a burst kept open (telnet only)
 static uint32_t remoteTelemetryFailHeap = 0, remoteTelemetryFailBlock = 0;
 
 static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
@@ -1202,14 +1209,14 @@ static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
 
 // ADR-337 decision 3: the location in its own PATCH on the upload connection, after the batch, never merged into the label PATCH. It counts as
 // synced only when the reply echoes the sent values. Returns true when the reply says this gateway is blocked.
-static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
+static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c, bool *reuse = nullptr) {
   if (!rtel::locDue(remoteTelemetryLoc, remoteTelemetryWanted)) return false;
   const rtel::LocNow now = remoteTelemetryLocRead();
   char path[80], body[48], reply[160];
   snprintf_P(path, sizeof(path), PSTR("/api/collections/devices/records/%s?fields=id,lat,lon"), remoteTelemetryDevId);
   rtel::locBody(body, sizeof(body), now);
   remoteTelemetryWriteJson(c, "PATCH", path, body, true);
-  const int st = remoteTelemetryReadStatus(c, reply, sizeof(reply));
+  const int st = remoteTelemetryReadStatus(c, reply, sizeof(reply), reuse);
   if (rtel::classifyReply(st, reply) == rtel::OUT_BLOCKED) return true;
   switch (rtel::locBound(remoteTelemetryLoc, rtel::locClassify(st, reply, now))) {
     case rtel::LOC_SYNCED:
@@ -1232,12 +1239,13 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
 }
 
 // Sends the copy held in the send buffer (ring.up, fmt 4 or 5 as the ring stores it). Returns the outcome; blocked is set
-// when the server says this gateway is blocked.
-static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool &blocked) {
+// when the server says this gateway is blocked. TASK-3615: c is the burst's connection; it connects when c is not open yet.
+// reusable is set when the reply left the connection usable for a next request; otherwise c is closed here.
+static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool &blocked, RemoteTelemetryTls &c, bool &reusable) {
   blocked = false;
+  reusable = false;
   uint32_t t = millis();
-  RemoteTelemetryTls c;
-  if (!remoteTelemetryConnect(c)) { remoteTelemetryLastStatus = 0; return rtel::OUT_DOWN; }
+  if (!c.connected() && !remoteTelemetryConnect(c)) { remoteTelemetryLastStatus = 0; return rtel::OUT_DOWN; }
   const size_t sendLen = u.len;
   // Read the full hash that esptool patches into the image. ESP-IDF's
   // formatted getter is limited by CONFIG_APP_RETRIEVE_LEN_ELF_SHA.
@@ -1251,6 +1259,7 @@ static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool 
   }
   buildId[64] = '\0';
   int st = 200;
+  bool reuse = false;
   for (int attempt = 0; attempt < 2; attempt++) {
     if (!remoteTelemetryToken[0]) {
       st = remoteTelemetryLogin(c, blocked);
@@ -1267,24 +1276,25 @@ static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool 
     for (size_t k = 0; k < sendLen; k++) remoteTelemetryB64Put(&s64, remoteTelemetrySendBuf[k]);
     remoteTelemetryB64End(s64);
     c.print(F("\"}"));
-    st = remoteTelemetryReadStatus(c, remoteTelemetryResp, sizeof(remoteTelemetryResp));
+    st = remoteTelemetryReadStatus(c, remoteTelemetryResp, sizeof(remoteTelemetryResp), &reuse);
     if (rtel::classifyReply(st, remoteTelemetryResp) == rtel::OUT_BLOCKED) { blocked = true; break; }
     if (rtel::classify(st) != rtel::OUT_AUTH) break;
     remoteTelemetryToken[0] = 0;                         // expired or revoked token: log in once more and resend
   }
-  if (st == 200 && !blocked && remoteTelemetryLocSyncSend(c)) blocked = true;   // ADR-337: the location, in its own PATCH after the batch
-  c.stop(st > 0);                                   // an HTTP answer came back: keep this session's ticket
+  if (st == 200 && !blocked && remoteTelemetryLocSyncSend(c, &reuse)) blocked = true;   // ADR-337: the location, in its own PATCH after the batch
   remoteTelemetryLastStatus = (uint32_t)st;
   remoteTelemetryLastMs = millis() - t;
   rtel::Outcome o = st == 409 ? rtel::OUT_REFUSED : rtel::classifyReply(st, remoteTelemetryResp);
+  reusable = reuse && !blocked;                    // the connection is usable; whether the burst goes on is rtel::burstMore's call
+  if (!reusable) c.stop(st > 0);                    // an HTTP answer came back: keep this session's ticket
   if (o == rtel::OUT_OK) remoteTelemetrySent++;
   else if (o == rtel::OUT_DUPLICATE) remoteTelemetryDuplicates++;   // TASK-3199: stored earlier; the cursor moves on, nothing was sent
   else remoteTelemetryFailed++;
   // TASK-2901: telnet only; the upload's outcome reaches the collection point as the record itself.
   remoteTelemetryMute(true);
-  DebugTf(PSTR("telemetry: seq %llu %u B fmt %u HTTP %d in %u ms; TLS resumed %u full %u, low %u/%u, min %u; conn heap %u/%u psram %u\r\n"),
+  DebugTf(PSTR("telemetry: seq %llu %u B fmt %u HTTP %d in %u ms; TLS resumed %u full %u reused %u, low %u/%u, min %u; conn heap %u/%u psram %u\r\n"),
           (unsigned long long)u.seq, (unsigned)sendLen, (unsigned)u.fmt, st, (unsigned)remoteTelemetryLastMs,
-          (unsigned)remoteTelemetryResumes, (unsigned)remoteTelemetryFullHandshakes, (unsigned)remoteTelemetryHeapLow,
+          (unsigned)remoteTelemetryResumes, (unsigned)remoteTelemetryFullHandshakes, (unsigned)remoteTelemetryReused, (unsigned)remoteTelemetryHeapLow,
           (unsigned)remoteTelemetryBlockLow, (unsigned)platformMinFreeHeap(), (unsigned)remoteTelemetryConnHeap,
           (unsigned)remoteTelemetryConnBlock, (unsigned)remoteTelemetryConnPsram);
   remoteTelemetryMute(false);
@@ -2141,6 +2151,39 @@ static bool remoteTelemetryMayUpload(uint32_t now) {
   return restInFlightNow() == 0 || !remoteTelemetryTokens.any || now - remoteTelemetryTokens.last >= rtel::TOKEN_GAP_MS;
 }
 
+// TASK-3615, ADR-353 rule 7: one burst in one call, on one TLS connection that lives in this scope only. The token refresh,
+// an Off, a stop or a lost network therefore never meet an open upload connection, and two TLS connections never overlap.
+// Between records the task yields BURST_MIN_MS and checks again; any no closes the connection.
+static void remoteTelemetrySendBurst() {
+  RemoteTelemetryTls c;
+  for (;;) {
+    bool have = false;
+    rtel::RecRing::UpCopy copy;
+    if (platformMutexLock(remoteTelemetryRingLock, 200)) {   // the copy is made under the lock, sent without it
+      have = remoteTelemetryRing.upLoad(remoteTelemetrySendBuf, rtel::REC_MAX_BYTES);
+      copy = remoteTelemetryRing.up;
+      platformMutexUnlock(remoteTelemetryRingLock);
+    }
+    if (!have) break;
+    const bool reused = c.connected();
+    rtel::tokenSpend(remoteTelemetryTokens, millis());
+    bool blocked, reusable;
+    rtel::Outcome o = remoteTelemetryUpload(copy, blocked, c, reusable);
+    // No HTTP answer on a kept connection: the server closed it while idle. No outcome, so no backoff step; the record stays
+    // held and goes with the next token on a fresh connection (a resend of a stored record is answered as a duplicate, TASK-3199).
+    if (reused && remoteTelemetryLastStatus == 0 && !blocked) break;
+    if (reused) remoteTelemetryReused++;
+    remoteTelemetryUploadDone(copy.seq, o, blocked);
+    if (!rtel::burstMore(o, reusable, remoteTelemetryTokens.run)) break;
+    platformTaskDelay(rtel::BURST_MIN_MS);
+    const uint32_t now = millis();
+    if (!rtel::tokenMay(remoteTelemetryTokens, now) || restInFlightNow() != 0) break;   // ADR-300: a web request ends the burst
+    if (!rtel::heapGateOk(platformFreeHeap(), platformMaxFreeBlock())) break;           // the same gate as before a connect
+    if (remoteTelemetrySvc != SVC_UP || remoteTelemetryStopped || !isNetworkUp()) break;
+  }
+  c.stop(true);                                      // still open only after an HTTP answer that left it usable: keep this session's ticket
+}
+
 static void remoteTelemetryTask(void *) {
   uint32_t lastClose = millis();
   uint32_t lastRate = millis();
@@ -2165,19 +2208,7 @@ static void remoteTelemetryTask(void *) {
     // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause drips out
     // instead of hitting the collection point in one burst; TASK-3516 (ADR-353 rule 7): scheduled tokens, burst B = 5.
     if (remoteTelemetrySvc == SVC_UP && !remoteTelemetryStopped && isNetworkUp() && remoteTelemetryMayUpload(millis())) {
-      bool have = false;
-      rtel::RecRing::UpCopy copy;
-      if (platformMutexLock(remoteTelemetryRingLock, 200)) {   // the copy is made under the lock, sent without it
-        have = remoteTelemetryRing.upLoad(remoteTelemetrySendBuf, rtel::REC_MAX_BYTES);
-        copy = remoteTelemetryRing.up;
-        platformMutexUnlock(remoteTelemetryRingLock);
-      }
-      if (have) {
-        rtel::tokenSpend(remoteTelemetryTokens, millis());
-        bool blocked;
-        rtel::Outcome o = remoteTelemetryUpload(copy, blocked);
-        remoteTelemetryUploadDone(copy.seq, o, blocked);
-      }
+      remoteTelemetrySendBurst();                        // TASK-3615: up to BURST_B records on one connection, closed before the loop goes on
     }
     if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937
     if (remoteTelemetrySvc == SVC_OFF) continue;         // no upload: nothing to connect

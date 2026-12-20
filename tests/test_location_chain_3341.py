@@ -57,7 +57,7 @@ static std::string g_reply;
 static void remoteTelemetryWriteJson(RemoteTelemetryTls&, const char* method, const char* path, const char* body, bool) {
   g_method = method; g_path = path; g_body = body; g_writes++;
 }
-static int remoteTelemetryReadStatus(RemoteTelemetryTls&, char* body, size_t cap) {
+static int remoteTelemetryReadStatus(RemoteTelemetryTls&, char* body, size_t cap, bool* = nullptr) {   // TASK-3615: reuse flag
   if (body && cap) { strncpy(body, g_reply.c_str(), cap - 1); body[cap - 1] = 0; }
   return g_status;
 }

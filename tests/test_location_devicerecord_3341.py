@@ -102,7 +102,7 @@ static void remoteTelemetryWriteJson(RemoteTelemetryTls&, const char* method, co
 static int g_status = 200;
 static std::string g_reply;
 static bool g_midbump = false;
-static int remoteTelemetryReadStatus(RemoteTelemetryTls&, char* body, size_t cap) {
+static int remoteTelemetryReadStatus(RemoteTelemetryTls&, char* body, size_t cap, bool* = nullptr) {
   if (g_midbump) { rtel::locBump(remoteTelemetryLoc); g_midbump = false; }   // a setter on the loop task, while the PATCH runs
   if (body && cap) { strncpy(body, g_reply.c_str(), cap - 1); body[cap - 1] = 0; }
   return g_status;
@@ -439,7 +439,7 @@ class Wiring(unittest.TestCase):
         up = dev[dev.index("static rtel::Outcome remoteTelemetryUpload("):]
         up = up[:up.index("\n}\n")]
         i_loop = up.index("for (int attempt")
-        i_send = up.index("remoteTelemetryLocSyncSend(c)")
+        i_send = up.index("remoteTelemetryLocSyncSend(c")   # TASK-3615: (c, &reuse)
         i_stop = up.index("c.stop(st > 0)")
         self.assertTrue(i_loop < i_send < i_stop, "after the batch (and its 401 retry), before the connection closes")
         self.assertRegex(up[max(0, i_send - 80):i_send], r"st == 200", "only after a stored batch")

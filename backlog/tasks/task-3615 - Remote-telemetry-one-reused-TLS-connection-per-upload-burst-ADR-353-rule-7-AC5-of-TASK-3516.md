@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T13:24:25Z'
-updated_date: '2026-12-20T14:09:01Z'
+updated_date: '2026-12-20T14:59:23Z'
 labels:
   - telemetry
   - firmware
@@ -61,3 +61,9 @@ How each AC is proven:
 Not verified on the host: real esp-tls keep-alive behaviour of the server and the tunnel (idle timeout); covered by the fallback in step 3 and by AC5.
 Open source: none needed, project-specific glue on the existing esp-tls wrapper.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented (otgw-dev-2, 2026-12-20): remoteTelemetrySendBurst() sends a burst on one local RemoteTelemetryTls; ReadStatus reports reuse (Content-Length read whole, no Connection: close); rtel::burstMore decides on the outcome (one guard only: a second guard in Upload hid mutant 1, removed); a reused connection without an HTTP answer ends the burst with no outcome (no backoff step), the record stays held. Evidence: tests/test_remote_telemetry_burst_conn.py red on 398107493 (6 failed: burst of 5 = 5 connects), green on the fix (9 passed: 1 connect, overlap 0, livepass 0); mutant burstMore-without-outcome red (test_c), mutant no-heap-check-on-reuse red (test_e). Full area (71 files, grep -l of every touched name): 633 passed, 2 planned pin updates (no_addresses test_g, queue 30-a-minute) fixed and green 18 passed; test_location_devicerecord_3341 stub/pin updated, 78 passed. evaluate --quick 114 checks, 0 failed. Costs: a silently closed kept connection spends one token; the task now blocks once per burst (same total as before).
+<!-- SECTION:NOTES:END -->

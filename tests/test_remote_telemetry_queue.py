@@ -125,7 +125,11 @@ class Queue(unittest.TestCase):
         self.assertLessEqual(burst - 1 + 60000 // gap, 30)
         task = body("static void remoteTelemetryTask(void *) {")
         self.assertIn("remoteTelemetryMayUpload(millis())", task)
-        self.assertIn("rtel::tokenSpend(remoteTelemetryTokens, millis());", task)
+        self.assertIn("remoteTelemetrySendBurst();", task)
+        burst = body("static void remoteTelemetrySendBurst() {")   # TASK-3615: every record of a burst spends a token,
+        self.assertIn("rtel::tokenSpend(remoteTelemetryTokens, millis());", burst)   # and the next one waits for tokenMay
+        self.assertIn("rtel::tokenMay(remoteTelemetryTokens, now)", burst)
+        task = task + burst
         self.assertNotRegex(task, r"upRelease\(\);\s*remoteTelemetryBackoff", "a failed upload must keep the held copy")
 
     def test_guard_limits(self):

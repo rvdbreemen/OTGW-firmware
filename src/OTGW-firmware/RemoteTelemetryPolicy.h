@@ -148,6 +148,13 @@ inline Outcome classifyReply(int status, const char *body) {
   return classify(status);
 }
 
+// TASK-3615, ADR-353 rule 7: the next record of a burst goes on the same TLS connection only when this one was stored (a
+// failure ends the burst), the reply left the connection usable (a known length, no Connection: close) and the token run is
+// still below BURST_B ("at most B records, then close"). The caller also checks the clock, the heap gate and a waiting REST request.
+inline bool burstMore(Outcome o, bool reusable, uint8_t run) {
+  return (o == OUT_OK || o == OUT_DUPLICATE) && reusable && run < BURST_B;
+}
+
 // TASK-3010 (Robert 2026-11-21, option B): the telemetry ID. The gateway hashes its MAC together with a 16-byte
 // random secret it keeps in NVS (SHA-256), and the first 50 bits of that digest, in lowercase RFC 4648 base32, are the
 // ID: 10 characters, the only identity in PocketBase and shown in the web UI. It cannot be traced back to the MAC

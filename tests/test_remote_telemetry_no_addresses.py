@@ -97,7 +97,9 @@ class NoAddresses(unittest.TestCase):
     def test_g_record_kept_until_uploaded_while_upload_on(self):
         # Code read 2026-11-21: with local recording on, a record was released before it was uploaded.
         # TASK-3217: a record stays in the ring until the cursor passes it; only 200 and 400 release the held copy.
-        t = body(self.dev, "static void remoteTelemetryTask(void *) {")
+        task = body(self.dev, "static void remoteTelemetryTask(void *) {")
+        self.assertIn("remoteTelemetrySendBurst();", task)          # TASK-3615: the send step is one burst on one connection
+        t = task + body(self.dev, "static void remoteTelemetrySendBurst() {")
         self.assertIn("remoteTelemetryRing.upLoad(remoteTelemetrySendBuf", t)
         # TASK-3516 moved the verdict into remoteTelemetryUploadDone(): the task hands it the seq and the outcome, and
         # UploadDone keeps the copy on a keeping outcome (or a block) and releases it only otherwise.
