@@ -105,7 +105,10 @@ heap-frag soak, TASK-934):
   `test/host/test_*.py` (the MSVC harnesses that compile sliced firmware sources; Windows only,
   `--no-host` leaves them out). Run it before a lane commit; a `test/host` harness that stops
   compiling after a firmware change is a stale stub, fix it in the same lane
-  (`docs/guides/test-runner.md`).
+  (`docs/guides/test-runner.md`). Without g++ on the machine the runner skips those harnesses and says so;
+  before each beta also run `python scripts/host_cpp_sweep.py` in the test slot (TASK-3614): one harness at a time
+  in WSL, PASS, FAIL or NEEDS-VS per file, exit 1 on a FAIL. NEEDS-VS (`test_local_recording_redaction.py`, MSVC
+  only) runs natively: `python test/host/test_local_recording_redaction.py` from the repo root.
 - **Only the bench-tester flashes** (maintainer directive, 2026-11-11): `otgw-bench-tester` manages every
   hardware unit on the laptop, does every USB and OTA flash and chooses the bench tests. Other agents
   request a run through the coordinator. The rules below are the bench-tester's working rules.
