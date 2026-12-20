@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:11:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2026-12-20T13:54:58Z'
 labels:
   - sat
   - integration
@@ -49,4 +49,10 @@ VTherm check (c269d8a): for over_switch the boiler's active-device count follows
 Draft question for Sergeant D (to be queued in docs/sat/decisions/open-questions.md by the coordinator; the decisions submodule is not available in this session): 'When an outside system (for example a room controller like Versatile Thermostat) closes all valves through sat/valves_open while the burner is lit, SAT now stops the burner at once. In a simulation an on/off room controller with a 5-minute cycle gave burns of 60 s and 11 starts per hour, past our 180 s minimum burn and our 3-4 starts per hour. Options: A) keep it, document it, and advise valve-based room control and a long activation delay; B) valves_open=0 waits for the 180 s minimum burn like the tolerance band does; C) count valves_open starts against the PWM start limit and hold CH off until a start is allowed; D) B plus a delay before a valves_open 0->1 start. Recommendation: D, because it keeps both protections that already exist for SAT's own decisions and costs at most 180 s of heat into closed valves (the bypass valve of the boiler must carry it).'
 
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+
+2026-12-20 architect: Q-VALVES1 was decided under the 24 hour rule as SD-AUTO-20261220-01, option A. It is our own advice, not Sergeant D's decision; his later answer beats it. The question was posted in #dev-sat-mqtt (message 1583843401281835081, 2026-12-19 14:48 local); no answer from him by 2026-12-20 14:48 local; he was told in message 1584206207239987291 (14:49 local). The register entry number follows when it is pushed.
+
+Decision: when sat/valves_open goes to 0 SAT keeps stopping the burner at once (CS 10, MM max, CH 0, PWM paused; SATcontrol.ino:9049-9063 at 94e9b3d38). No code change and no wait in the valves path. We document it (manual chapter 5, EN and NL, commit 622eba85d) and advise valve-based room control and a long activation delay in the room controller, for example Versatile Thermostat.
+
+Options B, C and D (a wait like the cold cutoff wait, ADR-350) were not chosen. If he answers one of them, the work starts with an ADR amending ADR-350 (it leaves the valves path untouched) before any code. The simulation facts stay labelled: gas boiler model only, no real installation, no heat pump measurement.
 <!-- SECTION:NOTES:END -->
