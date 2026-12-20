@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-17T23:07:09Z'
+updated_date: '2026-12-20T19:55:00Z'
 labels:
   - enhancement
   - opentherm
@@ -37,4 +37,14 @@ We cannot measure OpenTherm timing on our own bench; the only numbers come from 
 
 <!-- SECTION:NOTES:BEGIN -->
 Related: TASK-3521. Source analysis: improvement 6 of OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md (local). Later improvements that need this tool first: IRAM register-direct TX edge write, RMT TX (Proposed ADR to follow), OT task (Proposed ADR to follow). No release decision for those.
+
+OT-Thing comparison (2026-12-20, read in this session; Robert asked for it to be noted here). Conclusion: the OTGW32 runs the same OT timing mechanism as OT-Thing, so the jitter gap (25.9 vs 12.4 us, the PIC firmware author's Test 2) does not come from the way frames are sent. The baseline and ablation runs of this task should test the hypotheses below.
+
+Same: library = Phunkafizer/opentherm_library 720cee9 (OT-Thing upstream other-projects/OT-Thing-Phunkafizer/Firmware/lib/opentherm_library); our submodule src/libraries/OpenTherm is 720cee9 plus one commit 51aa68e (micros wrap, stuck TX_DATA, isReady after 2^31 us; nothing in the ISR timing path). TX: GPTimer 1 MHz, auto-reload alarm every 500 us, onTxTimer (IRAM) writes the next of 68 half bits (OpenTherm.cpp:53-104, 197-258). RX: GPIO CHANGE interrupt, micros() timestamps. Both call begin() from setup(), so both ISRs live on core 1 (OT-Thing otcontrol.cpp:278-279 via main.cpp:347; ours OTDirect.ino:1529, 1540). No own OT task in either; async_tcp on core 1 in both (CONFIG_ASYNC_TCP_RUNNING_CORE=1). Unknown: the library commit tjfs built (the OTGW32 snapshot's lib folder is an empty submodule).
+
+Shared weak spot: onTxTimer is IRAM but calls setActiveState/setIdleState = digitalWrite (flash); the GPTimer ISR is not IRAM-safe (sdkconfig has CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM only), so every flash write stalls the TX edges in both firmwares, and every portENTER_CRITICAL on core 1 (heap lock in malloc/free and heap walks) masks the OT interrupts.
+
+Differences = hypotheses to measure: (H1) more work on core 1. Ours: loopTask (doBackgroundTasks: MQTT pump, SAT, telnet, OLED, heap walks per publish and per REST request, restAPI.ino:109-110), async_tcp, plus own tasks pinned to APP_CPU_NUM by platformTaskCreatePinned(): webhook (prio 1, also the weather fetch with HTTPClient, webhook.ino:339), remote telemetry (prio 1, RemoteTelemetryDevice.h:1392), picSerial (PIC boards only, OTGW-Core.ino:946). Core 0: WiFi, lwIP, NimBLE, fswriter (TASK-1989). OT-Thing core 1: loopTask (portal, MQTT, otcontrol, sensors, display) and async_tcp only, and its loop sleeps 1 ms per pass (hwYield vTaskDelay(1), otcontrol.cpp:369-372). Cheap ablation: move webhook and telemetry to core 0 (platformTaskCreatePinnedCore, PLATFORM_CORE_PROTOCOL) for one run.
+
+(H2) GPIO ISR service flag: OT-Thing installs it with ESP_INTR_FLAG_IRAM before otcontrol.begin() (OT-Thing main.cpp:315); we install it with ARDUINO_ISR_FLAG (platform_esp32.h:1358) = 0 because CONFIG_ARDUINO_ISR_IRAM is off (esp32-hal.h:48-54), so our RX interrupt is disabled during flash windows and theirs is not. This affects receive, not the TX bit time that was measured; their handler calls non-IRAM digitalRead/micros/LED write in those windows, which looks like a crash risk rather than a gain (inference, not tested). (H3) framework: ours pinned pioarduino 55.03.35 (Arduino 3.3.5, IDF 5.5.1); OT-Thing builds against a floating 'stable', the version tjfs used is unknown (ask tjfs together with the binary and whether MQTT and web UI were active).
 <!-- SECTION:NOTES:END -->
