@@ -44,6 +44,11 @@ static bool sendMQTTData(const __FlashStringHelper* t, const char* p, const bool
   return sendMQTTData(reinterpret_cast<const char*>(t), p, r);
 }
 static void armTopologyCleanup(bool) {}
+// TASK-3579: the walk filters on these only for the daily heal (includeUnseen false); markAllMQTTConfigPending()
+// passes true, so they are never reached here.
+bool isBoilerMsgIdAckedRead(uint8_t) { return false; }
+bool isBoilerMsgIdAckedWrite(uint8_t) { return false; }
+bool isThermostatMsgIdSentWrite(uint8_t) { return false; }
 void setMQTTConfigPending(const uint8_t MSGid);   // MQTTstuff.ino declares these ahead too
 void markAllMQTTConfigPending();
 

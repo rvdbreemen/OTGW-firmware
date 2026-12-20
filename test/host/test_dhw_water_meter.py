@@ -435,6 +435,12 @@ def export_disc(out_dir):
         construct(mino, r"^static void queueNonOTDiscoveryIds\(\)\s*$"),
         construct(mino, r"^void publishNonOTDiscoveryConfigs\(\)\s*$"),
         construct(mino, r"^void setMQTTConfigPending\(const uint8_t MSGid\)\s*$"),
+        # TASK-3579: markAllMQTTConfigPending() is a thin caller of markMQTTConfigPendingImpl(true) since the daily heal
+        # (markSeen...) shares it; an older revision has the walk inline, so these are optional.
+        *([construct(mino, r"^static bool otIdCarriedValueOnBus\(uint8_t id\)\s*$"),
+           construct(mino, r"^static bool isRealOTMsgId\(uint8_t id\)\s*$"),
+           construct(mino, r"^static void markMQTTConfigPendingImpl\(bool includeUnseen\)\s*$")]
+          if any(l.startswith("static void markMQTTConfigPendingImpl(") for l in mino) else []),
         construct(mino, r"^void markAllMQTTConfigPending\(\)\s*$"),
         construct(mino, r"^static HaDevice deviceForOTId\(byte OTid\)\s*\{"),
         construct(mino, r"^void sendDHWWaterTotal\(\)\s*$"),
@@ -602,6 +608,20 @@ def requeue_report(sources):
             fn = re.search(r"(\w+)\s*\(", lines[sig]).group(1) if sig is not None else "?"
             ok = any(re.match(REQUEUE_RX, lines[j]) for j in range(i + 1, end))
             out.append((f"{name} {fn}() line {i + 1}", ok))
+    # TASK-3579 moved the walk and its clearMQTTConfigDone() into markMQTTConfigPendingImpl(), which both explicit-republish
+    # entry points call and then queue the non-OT ids themselves. The helper is covered when every call of it queues again.
+    helper = "markMQTTConfigPendingImpl"
+    if any(f"{helper}()" in label and not ok for label, ok in out):
+        out = [(label, ok) for label, ok in out if f"{helper}()" not in label]
+        for name, lines in sources:
+            for i, l in enumerate(lines):
+                if not re.match(rf"^\s+{helper}\(", l):
+                    continue
+                sig = next((j for j in range(i, -1, -1) if re.match(r"^[A-Za-z_][^;]*\(", lines[j])), None)
+                end = next((j for j in range(i, len(lines)) if re.match(r"^\}", lines[j])), len(lines))
+                fn = re.search(r"(\w+)\s*\(", lines[sig]).group(1) if sig is not None else "?"
+                out.append((f"{name} {fn}() line {i + 1} (via {helper})",
+                            any(re.match(REQUEUE_RX, lines[j]) for j in range(i + 1, end))))
     return out
 
 
