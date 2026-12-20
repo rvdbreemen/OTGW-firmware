@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T13:24:25Z'
-updated_date: '2026-12-20T14:05:01Z'
+updated_date: '2026-12-20T14:09:01Z'
 labels:
   - telemetry
   - firmware
@@ -33,3 +33,31 @@ TASK-3516 landed the scheduled catch-up tokens (burst B = 5 records at least 300
 - [ ] #4 logins per burst counted: zero extra logins while the token is valid; the refusal, cursor and duplicate rules (TASK-3363) unchanged, existing remote telemetry tests green
 - [ ] #5 bench through the coordinator: the bench-tester forces an outage on a PSRAM unit and records connects per burst and the drain rate after recovery (telnet seq/HTTP lines); when the bench cannot run it, a remote telemetry field row after the beta per the 2026-12-16 rule
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (otgw-dev-2, 2026-12-20). ADR-353 rule 7 already says "up to B records ... on one reused TLS connection" and "at most B records, then close" (docs/adr/ADR-353-*.md:115, :169): no ADR amendment needed; this task implements the text that is already Accepted.
+
+Current code (read at 741b3e38d): remoteTelemetryUpload() (RemoteTelemetryDevice.h:1236) makes a RemoteTelemetryTls on the stack, connects (remoteTelemetryConnect :1173, heap gate first), logs in when the token is empty, POSTs one batch, the location PATCH (ADR-337) on the same connection, then c.stop(st > 0) (:1276). The task loop (:2144) sleeps 500 ms per pass and sends at most one record per pass, so a burst of B = 5 is 5 passes and 5 TLS connections (resumed when CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS is set, else full). Requests already send Connection: keep-alive (:987-999). remoteTelemetryReadStatus (:951) reads the body by Content-Length only.
+
+FIELD TABLE (before code). No settings, REST or health field changes (a conn_reused health field was considered and dropped: no AC asks for it, the telnet line carries the bench evidence).
+- burst connection: a LOCAL RemoteTelemetryTls inside one call that sends the whole burst; it dies with the scope, so no other path (token refresh :2204 on its own fresh connection, user Off :2182, own network down :2184, stop or block) can find it open, and two TLS connections never overlap.
+- telnet upload line: adds "reused N" next to "TLS resumed N full N" (counter since boot, telnet only).
+- rtel::burstMore(outcome, run, reusable, more) in RemoteTelemetryPolicy.h (pure): send the next record on the same connection only when the record was stored (OUT_OK or OUT_DUPLICATE), the token run is below BURST_B, the reply allows reuse (Content-Length present, no Connection: close) and the ring holds another unsent record.
+
+Steps (each ends green):
+1. Host harness first (red): tests/test_remote_telemetry_burst_conn.py compiles the real send step and remoteTelemetryUpload with a fake RemoteTelemetryTls that counts connect(), stop(), logins and the number of live connections (asserts at most 1 at any moment), and a server model. Red on current code: a burst of 5 = 5 connects.
+2. Policy: rtel::burstMore + its truth-table test.
+3. Device, option (a): the send step becomes remoteTelemetrySendBurst(): connect once (heap gate unchanged), then per record: upLoad under the ring lock, tokenSpend, POST, UploadDone; then platformTaskDelay(BURST_MIN_MS) and re-check before the next record: burstMore, tokenMay, restInFlightNow() == 0, rtel::heapGateOk (same 12288/4096 thresholds as before a connect: the TLS buffers sit in PSRAM since ADR-313, so an open connection barely lowers internal heap; a harness case where the gate passes at connect and is asked again before record 2), svc UP, not stopped, network up. Any no closes with c.stop(st > 0) and returns to the loop. ADR-353 :115 already says the task yields between records. remoteTelemetryReadStatus reports whether the reply allows reuse. A reused connection that fails before any HTTP status (server closed the idle socket) is closed and the burst ends; the record stays held and goes on the next pass on a fresh connection; a resend after a lost reply is answered as a duplicate (TASK-3199), nothing lost or doubled.
+4. Source pins to update in the same commit (grep -l of every touched function, 741b3e38d): remoteTelemetryUpload: test_location_devicerecord_3341, test_remote_telemetry_backoff_reset, test_remote_telemetry_duplicate_reply, test_remote_telemetry_no_addresses, test_remote_telemetry_stop_resume, test_remote_telemetry_upload_outcome; remoteTelemetryTask: test_remote_telemetry_acetime_loop, local_start_leak, no_addresses, optin, psram_gate, queue, stop_resume, upload_outcome, test_rtel_two_mb_upload_and_local; remoteTelemetryMayUpload and tokenSpend: test_remote_telemetry_queue, test_remote_telemetry_tokens; remoteTelemetryUploadDone: backoff_reset, no_addresses, upload_outcome; remoteTelemetryConnect: test_remote_telemetry_heap_gate, test_tlsdyn_env_config; remoteTelemetryReadStatus: test_location_devicerecord_3341. Each pin keeps its intent (checked by order, not by call text where it moves) and the whole set runs before the push request.
+
+How each AC is proven:
+- AC1 (one connection per burst): host harness, red 5 connects on 741b3e38d, green 1 connect for 5 records.
+- AC2 (ends): host harness, one case per end (failure, heap gate before a reused record, REST in flight, run = B, ring empty, stop or Off or network down mid-burst, server closed idle socket), the live-connection counter never above 1 (also with a token refresh due mid-burst); mutants: no close on failure, no heap check on reuse.
+- AC3 (tokens and RAM floor): tests/test_remote_telemetry_tokens.py unchanged and green; reuse makes no new allocation (no connect = no esp_tls_init), and the heap gate is evaluated before every reused record (harness case); the internal RAM floor of TASK-3001 is in the allocator and unchanged.
+- AC4 (logins): harness counts logins: 0 extra per burst while the token is valid, 1 after a 401 on a reused connection; the full remote telemetry area (grep -l of every touched function in tests/) green before the push request.
+- AC5 (bench): through the coordinator, bench-tester outage on a PSRAM unit, telnet "reused N" and conn_reused per burst, drain rate after recovery; else a remote telemetry field row after the beta.
+Not verified on the host: real esp-tls keep-alive behaviour of the server and the tunnel (idle timeout); covered by the fallback in step 3 and by AC5.
+Open source: none needed, project-specific glue on the existing esp-tls wrapper.
+<!-- SECTION:PLAN:END -->
