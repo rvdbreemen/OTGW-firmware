@@ -4,10 +4,11 @@ title: >-
   OT-Direct: run the OT engine when the network is down, loopOTDirect() must not
   sit behind the isNetworkUp() gate (OT gap on WiFi loss about 60 s, spec limit
   1.15 s)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-17T23:07:00Z'
+updated_date: '2026-12-20T16:50:00Z'
 labels:
   - bug
   - opentherm
@@ -34,6 +35,16 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 - [ ] #7 A host guard test fails when loopOTDirect() is only reachable from inside an isNetworkUp() block of doBackgroundTasks() (a source guard, not proof of behaviour: the proof is the bench run above)
 - [ ] #8 Field row: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms; or Robert records a waiver in his own words
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. doBackgroundTasks(): move loopOTDirect() + connProbe(CPROBE_POST_OTD) out of the isNetworkUp() block into its own block guarded by HAS_DIRECT_OT, !isFlashing() and isOTDirectEnabled(); position unchanged relative to handlePICSerial() when the network is up (helper runOTDirectEngine() called at the same spot and in the network-down branch). handleOTDirectBridgeStream() stays inside the gate. PIC path untouched.
+2. AC4 inventory of network sinks reachable from loopOTDirect() with file:line.
+3. Host source guard test (tests/) that fails when loopOTDirect() is only reachable inside the isNetworkUp() block.
+4. Prerelease bump, build esp32-combo, evaluate --quick, run_tests.
+5. Bench ACs 1,2,3,5 and field AC8 via the bench-tester (not possible from this cloud session).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

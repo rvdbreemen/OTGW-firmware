@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.686
+**  Version  : v2.0.0-beta.687
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1186,6 +1186,19 @@ static void handlePicFlashBackgroundTasks()
 }
 
 
+#if HAS_DIRECT_OT
+// TASK-3521: on OT-Direct the ESP is the gateway, so the OT engine runs whether or not the network is up. Behind the
+// isNetworkUp() gate a WiFi loss stopped every master frame for about 60 s (two 30 s reconnect attempts before the AP
+// fallback), and with wifinoportal on until WiFi returned; the spec asks for a frame at least every 1 s + 15 % and reads
+// Vlow without a valid frame for 5 s or more as a heat demand (OpenTherm v4.2 p.24, p.26-27). The callers keep the
+// flash guard (no engine while an ESP or PIC flash runs) and the TCP 25238 bridge stays inside the network gate.
+static void runOTDirectEngine() {
+  if (!isOTDirectEnabled()) return;   // guards against a degraded init on the fixed OTGW32
+  loopOTDirect();                     // OT-direct GPIO poll
+  connProbe(CPROBE_POST_OTD);         // TASK-1757 AC3
+}
+#endif
+
 //===[ Do the background tasks ]===
 void doBackgroundTasks()
 {
@@ -1233,13 +1246,8 @@ void doBackgroundTasks()
       handlePICSerial();            // OTGW/PIC handling
       connProbe(CPROBE_POST_PIC);   // TASK-1757 AC3
 #if HAS_DIRECT_OT
-      // Run the OT-direct engine only when the OT-direct hardware is active
-      // (guards against a degraded init on the fixed OTGW32).
-      if (isOTDirectEnabled()) {
-        handleOTDirectBridgeStream(); // OTGW32/TCP 25238 command bridge
-        loopOTDirect();               // OT-direct GPIO poll
-        connProbe(CPROBE_POST_OTD); // TASK-1757 AC3
-      }
+      if (isOTDirectEnabled()) handleOTDirectBridgeStream(); // OTGW32/TCP 25238 command bridge, needs the network
+      runOTDirectEngine();          // TASK-3521: also runs in the network-down branch below
 #endif
       // TASK-865.10: WebSocket serving moved onto the AsyncTCP service task — there
       // is no longer a per-loop library poll pump. handleWebSocket() now only does
@@ -1262,7 +1270,12 @@ void doBackgroundTasks()
 #endif
       loopNTP();
     }
-  } //otherwise, just wait until reconnected gracefully
+  } else {
+    // No network: the network services wait until reconnected gracefully, the OT engine does not (TASK-3521).
+#if HAS_DIRECT_OT
+    if (!isFlashing()) runOTDirectEngine();
+#endif
+  }
   yield();
   return;
 }
