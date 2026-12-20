@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:40:00Z'
-updated_date: '2026-12-09T05:32:10Z'
+updated_date: '2026-12-20T14:16:24Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -25,10 +25,10 @@ Robert 2026-11-15: 'Zorg voor maximale data compressie aan de kant van de firmwa
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Backend: every request of a blocked gateway (login, refresh, batch create) gets HTTP 403 with an explicit blocked message; tested against local PocketBase, with a mutant
-- [ ] #2 Firmware: a 403 blocked reply turns the opt-in off at once and stops all further connections
-- [x] #3 Compression variants measured on realistic records (size per stream, RAM, code size estimate); choice recorded with the numbers
-- [x] #4 Chosen compression implemented lossless: host decoder gives every stream back byte-identical; record never larger than without compression
-- [x] #5 esp32-combo-tlsdyn build compiles; evaluate --quick no new FAIL
+- [x] #2 Compression variants measured on realistic records (size per stream, RAM, code size estimate); choice recorded with the numbers
+- [x] #3 Chosen compression implemented lossless: host decoder gives every stream back byte-identical; record never larger than without compression
+- [x] #4 esp32-combo-tlsdyn build compiles; evaluate --quick no new FAIL
+- [x] #5 A 403 'otgw-blocked' reply pauses the unit with a spread backoff (cap 15 min) and keeps the opt-in on (ADR-299, ADR-317 part A); pinned by tests/test_remote_telemetry_policy.py, _upload_outcome.py, _backoff_cap.py and the text pin in _stop_resume.py, each red on a mutant that turns the opt-in off, drops the backoff or stops recognising the block
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,6 +45,12 @@ Robert 2026-11-15: 'Zorg voor maximale data compressie aan de kant van de firmwa
 2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC2 (opt-in off on a 403 block) is unticked and no longer matches ADR-299 (a blocked gateway stays opted in and pauses with a back-off); reword or waive with Robert's words (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 
 2026-12-09 (otgw-docs): title renamed 'Cloud recorder' to 'Remote telemetry' (same ID). Status stays In Review: AC1, AC3-5 are ticked with evidence (merged, tag v2.0.0-beta.522). AC2 (a 403 block turns the opt-in off and stops all connections) contradicts ADR-299 (a blocked gateway stays opted in and pauses with a back-off) and the unit-side stop is TASK-3213, which is still open. It needs Robert's decision: reword AC2 to point at ADR-299 and TASK-3213, or waive it with his words; then the task can go to Done.
+
+AC2 rewrite 2026-12-20 (coordinator YES 15:11, ADR-299 checked by the coordinator). ORIGINAL AC2 text: 'Firmware: a 403 blocked reply turns the opt-in off at once and stops all further connections'. Superseded: ADR-299 Must Not (a blocked gateway stays opted in, pauses and backs off), kept by ADR-317 part A (backoff cap 15 min); RemoteTelemetryPolicy.h OUT_BLOCKED comment: 'pause and back off; the collection point never turns the opt-in off'; architect marked AC2 SUPERSEDED 2026-12-07.
+
+AC2 evidence 2026-12-20: policy test_blocked_reply (403 + otgw-blocked = BLOCKED, other 403 = AUTH) Ran 6 OK; upload_outcome Ran 9 OK (blocked403 keeps the record queued); backoff_cap Ran 6 OK. New text pin tests/test_remote_telemetry_stop_resume.py Wiring.test_blocked_keeps_the_opt_in_on_and_backs_off: remoteTelemetryBlocked() holds no ApplyOptIn, no Wanted = false, no OptInCache write, no cfg write, and does hold Pause(true), BACKOFF_PAUSE_MAX_MS, BackoffStep++, SVC_BACKOFF. Mutants on RemoteTelemetryDevice.h (each restored, git status clean for src): M1 ApplyOptIn(false,0) inserted, M2 Wanted = false inserted, M3 backoff step removed, M4 pause cap replaced by 60 min: all four FAILED (failures=1), unmutated OK. Mutant on RemoteTelemetryPolicy.h (otgw-blocked string altered): policy FAILED and upload_outcome FAILED. Limit: the new test is a text pin on device code that cannot be compiled on the host; it proves what the function contains, not what a unit does after a real 403 (bench or field row).
+
+Rewritten AC2 is now AC5 (the CLI appends); ticked with the evidence above. Final Summary line when the task closes: AC rewritten by coordinator 15:11, reason: superseded by ADR-299/317 (architect marked it 2026-12-07), Robert informed afterwards.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
