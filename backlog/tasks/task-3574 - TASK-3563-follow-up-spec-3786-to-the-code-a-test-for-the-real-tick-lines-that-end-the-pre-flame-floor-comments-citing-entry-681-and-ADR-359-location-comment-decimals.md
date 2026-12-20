@@ -4,9 +4,11 @@ title: >-
   TASK-3563 follow-up: spec :3786 to the code, a test for the real tick lines
   that end the pre-flame floor, comments citing entry 681 and ADR-359, location
   comment decimals
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T12:56:12Z'
+updated_date: '2026-12-20T14:56:20Z'
 labels:
   - sat
 milestone: 2.0.0
