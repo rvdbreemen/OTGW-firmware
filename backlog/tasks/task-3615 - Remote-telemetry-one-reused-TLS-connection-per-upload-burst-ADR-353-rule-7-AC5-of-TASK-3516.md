@@ -3,9 +3,11 @@ id: TASK-3615
 title: >-
   Remote telemetry: one reused TLS connection per upload burst (ADR-353 rule 7,
   AC5 of TASK-3516)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-20T13:24:25Z'
+updated_date: '2026-12-20T14:05:01Z'
 labels:
   - telemetry
   - firmware
