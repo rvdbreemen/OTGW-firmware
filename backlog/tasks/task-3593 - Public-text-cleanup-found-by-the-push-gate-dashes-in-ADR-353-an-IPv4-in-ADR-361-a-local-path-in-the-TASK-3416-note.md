@@ -3,10 +3,10 @@ id: TASK-3593
 title: >-
   Public text cleanup found by the push gate: dashes in ADR-353, an IPv4 in
   ADR-361, a local path in the TASK-3416 note
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-12-19T15:22:12Z'
-updated_date: '2026-12-19T15:41:32Z'
+updated_date: '2026-12-20T11:23:06Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -41,3 +41,9 @@ The 200-commit run of the push gate (TASK-3592, 2026-12-19) found real hits in t
 
 2026-12-19 otgw-docs, AC2 reworded on the coordinator's decision (tell-after mode of Robert; the intent is met, so no waiver). ORIGINAL AC2, verbatim: 'ADR-361 and the TASK-3416 note carry no IPv4 address and no local path; python scripts/check_push_gate.py --last 400 lists none of the three'. Why the second clause could not hold: --last N checks the ADDED lines of past commits, history is immutable, and the commits that added the dashes, the address and the path (62749144f, 51436b73e, 8d1460c96, b1004320b) stay in it; the run over the last 400 commits still shows dash 30, IPv4 4, path 2 in 17 commits. Evidence for the reworded AC2, read from the tip files: ADR-353 0 en or em dashes, ADR-361 0 IPv4 addresses, task-3416 0 local-path matches, tasks 3578 to 3584 0 dashes (checked on d988e8103). The reworded text is the new AC2; the old one was removed with the CLI.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: ADR-353 has 0 en or em dashes on the tip of origin/dev (counted 2026-12-20; the architect fixed the four separators in 0e88de8af). AC2 (reworded 2026-12-19, original clause quoted in the notes): the tip files of ADR-353, ADR-361, task-3416 and tasks 3578 to 3584 hold 0 dashes, 0 IPv4 addresses and 0 local paths (counted 2026-12-20 with the same patterns as scripts/check_push_gate.py). Pushed in ec5a34ecb and c18e8dcb4. Not covered: history keeps the older commits that added the findings, so check_push_gate.py --last 400 still lists them. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

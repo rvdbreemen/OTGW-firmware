@@ -1,11 +1,11 @@
 ---
 id: TASK-3534
 title: 'OpenTherm TX via RMT: spike for ADR-355'
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T01:25:20Z'
-updated_date: '2026-12-19T14:30:46Z'
+updated_date: '2026-12-20T11:23:16Z'
 labels:
   - opentherm
 milestone: 2.0.0
@@ -42,3 +42,9 @@ AC4 evidence: findings.md section 5 lists 8 facts needed before code: pin level 
 
 Status In Review, not Done: ACs ticked by the spike author from the findings file; the coordinator reviews. Nothing built, flashed or benched in this task. Follow-on TASK-3534.1 (3 local commits on lane poc-rmt-spike) goes to otgw-dev.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Spike closed with the four findings written in the notes: AC1 four RMT TX channels, the status pixel is the only user (platform_esp32.h lines 913 to 915); AC2 CONFIG_RMT_TX_ISR_CACHE_SAFE not set in the prebuilt sdkconfig; AC3 34 symbols fit one 48 block, a 112 line draft patch passes git apply --check against the library submodule, which has no diff; AC4 eight facts needed before code are listed. The findings file and the draft patch live in the local comms folder, not in the repo. Nothing built, flashed or benched. Not verified: the draft patch was never compiled. Follow-up: TASK-3534.1 (otgw-dev).
+<!-- SECTION:FINAL_SUMMARY:END -->
