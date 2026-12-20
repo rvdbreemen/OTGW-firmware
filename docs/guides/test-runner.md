@@ -94,5 +94,9 @@ MSYS2_ARG_CONV_EXCL='*' wsl.exe -e bash -lc "cd /mnt/d/<path to the repo> && pyt
 ```
 
 Verified on 2026-12-19: that file ran 7 tests OK in WSL (Ubuntu, g++ 13.3, Python 3.12.3) where the same file
-on the Windows host ran 5 and skipped 2. The `test/host` MSVC harnesses stay Windows only; the runner does not
-start WSL for you.
+on the Windows host ran 5 and skipped 2. The runner does not start WSL for you.
+
+The `test/host/test_*.py` harnesses build through `host_cxx_build` and also run with g++ (all but the MSVC-only
+`test_local_recording_redaction.py`). Five of them rotted unseen until a WSL sweep on 2026-12-20 (TASK-3614), so run
+`python scripts/host_cpp_sweep.py` in the test slot before each beta: it runs them one at a time in WSL (or directly on
+Linux), prints PASS, FAIL or NEEDS-VS per file and exits 1 when one FAILs. Optional words select files by name.
