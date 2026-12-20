@@ -106,7 +106,7 @@ class PwmNoReturn(unittest.TestCase):
         self.assertEqual(self.run_sc("nr", 80.0, 28.2, 18.0)["cs"], 62.0)     # harness ceiling 62.0
 
     def test_the_value_before_the_lift_is_the_previous_cs_of_the_next_tick(self):
-        # entry 596: the floor ends at flame-on, so it is not carried; the tick stores the unfloored value (SATcontrol.ino:9402-9408)
+        # entry 596: the floor ends at flame-on, so it is not carried; the tick stores the unfloored value (SATcontrol.ino:9263-9269)
         self.assertEqual(self.run_sc("nr", 22.0, 28.2, 18.0)["carry"], 18.0)
 
     # ---- unchanged ----
