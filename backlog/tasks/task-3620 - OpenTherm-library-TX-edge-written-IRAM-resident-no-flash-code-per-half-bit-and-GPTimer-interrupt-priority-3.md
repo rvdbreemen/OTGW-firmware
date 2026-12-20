@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-20T20:09:00Z'
+updated_date: '2026-12-20T20:15:00Z'
 labels:
   - opentherm
   - performance
@@ -39,4 +39,6 @@ The TX half-bit edges come from a GPTimer alarm interrupt (OpenTherm.cpp onTxTim
 AC1 evidence (this session, disassembly with xtensa-esp32s3-elf-objdump of .pio/build/esp32-combo/firmware.elf). OLD (submodule 51aa68e): onTxTimer at 0x4037557c calls __digitalWrite (0x42097360, flash) and micros (0x420951cc, flash) on every edge, plus setIdleState (0x4202ce44, flash) and gptimer_stop at the frame end. NEW (e150abf): onTxTimer at 0x4037562c calls setActiveState 0x40375540 and setIdleState 0x403755d0 (both IRAM, no call inside: a single register write) and esp_timer_get_time 0x40377ea4 (IRAM, calls systimer_hal_get_counter_value 0x40388524, IRAM). Only gptimer_stop (0x421801d8, flash) remains, once per frame after the last edge has been written. Source gate tests/test_otd_tx_isr_iram_3620.py: 3 FAIL on 51aa68e, 3 OK on e150abf. The 8 host tests that read the OpenTherm library stay green.
 
 State (2026-12-20): library commit e150abf is pushed to rvdbreemen/opentherm_library branch claude/tx-isr-iram-priority (parent 51aa68e, the commit the firmware pins). Moving the firmware's src/libraries/OpenTherm pointer was refused by the gitlink guard in .githooks/pre-commit (TASK-3460; push gate TASK-3592): a submodule pointer moves only in a coordinator commit with OTGW_GITLINK_ALLOW=1. Not bypassed; asked Robert whether to commit the pointer with that override or leave it to the coordinator. Ready for that commit: pointer to e150abf, prerelease bump, tests/test_otd_tx_isr_iram_3620.py (3 FAIL on 51aa68e, 3 OK on e150abf), then build and bench request. A local esp32-combo build with the submodule at e150abf succeeded (flash 95.6 %, RAM 44.5 %) and gave the AC1 disassembly; it was not a committed tree, so it is no bench artifact.
+
+Robert, 2026-12-20 20:15 UTC (interactive): '2. Je mag bewust de gitlink-hook;bump en test overrullen. 3. Je mag de firmware pointer zetten.' Read as: commit the submodule pointer with OTGW_GITLINK_ALLOW=1 (gitlink guard TASK-3460 overridden for this one commit), together with the prerelease bump and the test. The bump hook itself is not bypassed.
 <!-- SECTION:NOTES:END -->
