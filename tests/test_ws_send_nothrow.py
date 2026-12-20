@@ -49,6 +49,7 @@ static AsyncWebSocket otLogWs;
 struct { struct { uint32_t iWsDropsTotal = 0, iWsAllocFail = 0; } heapdiag; } state;
 static bool hasWebSocketClients() { return true; }
 static bool canSendWebSocket() { return true; }
+static bool isNetworkUp() { return true; }   // TASK-3617: link up, the gate itself is covered by test_net_link_loss_services_3617.py
 static bool wsUtf8Valid(const char* s) { return !strchr(s, '\xff'); }
 static void wsUtf8Sanitize(const char* s, char* d, size_t n) { strncpy(d, s, n - 1); d[n - 1] = 0; }
 static char wsSafeBuf[256];

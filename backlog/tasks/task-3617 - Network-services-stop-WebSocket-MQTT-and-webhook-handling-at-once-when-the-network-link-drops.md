@@ -1,0 +1,52 @@
+---
+id: TASK-3617
+title: >-
+  Network services: stop WebSocket, MQTT and webhook handling at once when the
+  network link drops
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-20T17:02:00Z'
+updated_date: '2026-12-20T17:09:00Z'
+labels:
+  - bug
+  - network
+  - mqtt
+  - websocket
+milestone: 2.0.0
+dependencies:
+  - TASK-3521
+priority: high
+ordinal: 3610000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verbinding wegvalt dan moet je gelijk stoppen met websocket en MQTT en webhook afhandeling." Since TASK-3521 the OT-Direct engine runs without a network, so frames keep reaching the consumers. MQTT runs with UseInternalTask::NO and only handleMQTT() (inside the isNetworkUp() gate) pumps it, so MQTTclient.connected() stays true after a WiFi loss and sendMQTTData() keeps adding PUBLISH packets to the outbox (heap growth path). WebSocket clients whose TCP died stay counted until AsyncTCP drops them. evalWebhook() runs from loop() regardless of the network and the webhook task retries 3x with 30 s backoff. Change: on the up->down edge of isNetworkUp() force-disconnect MQTT (disconnect(true), publish refuses from then on), abort all /ws connections (webSocketAbortAll), and gate the MQTT, WebSocket and webhook send funnels on isNetworkUp(). The webhook edge is not latched while the network is down, and a send aborted by link loss is redelivered with the current state once the network is back. Reconnect stays with the existing paths (WIFI_RECONNECTED -> startWebSocket()/startMQTT()).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 On the up->down edge of isNetworkUp() MQTT is force-disconnected and every /ws connection is aborted in the same doBackgroundTasks() pass
+- [ ] #2 While the network is down sendMQTTData()/mqttPublishRaw() return false without touching the outbox, the WebSocket broadcast funnel sends nothing and evalWebhook() enqueues nothing
+- [ ] #3 A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)
+- [x] #4 Host test on the real code: red on the old code, green on the fix
+- [ ] #5 Bench: WiFi off 120 s on an OTGW32 with MQTT, an open web UI and a webhook configured: MQTT outbox/heap does not grow, no WS sends, no webhook attempt; after WiFi returns MQTT reconnects, the UI reconnects and the webhook converges on the current state
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Edge detector netLinkEdgeTick() in doBackgroundTasks(): on up->down mqttStopOnLinkLoss() (disconnect(true) + 2x loop(), publish refuses from then on) and webSocketStopOnLinkLoss() (lwIP abort, ADR-295).
+2. Gate the funnels on isNetworkUp(): mqttPublishRaw, sendMQTTData, mqttIsConnected, wsTextAllNoThrow, hasWebSocketClients (callers skip composing), wsNoteSendStatus (a link-down drop is no heap drop).
+3. Webhook: evalWebhook does not latch while down; the task checks the link before each attempt and in 1 s steps of the 30 s backoff; a stopped send sets webhookRedeliver so the current state goes out when the link is back.
+4. Host test on the real code (edge + evalWebhook) plus funnel source guards; red on old, green on fix.
+5. Bench via the bench-tester (AC5).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-20 cloud session: tests/test_net_link_loss_services_3617.py, 11 tests: 11 FAILED on the parent commit's four files (OTGW_*_INO overrides), 11 OK on the fix. All 98 test files that read OTGW-firmware.ino, MQTTstuff.ino, webSocketStuff.ino or webhook.ino run: 9 FAIL, each also FAIL on origin/dev 800f545 in this Linux container (pre-existing, cf. TASK-3616). test_ws_send_status/test_ws_send_nothrow got an isNetworkUp() stub (link up). evaluate.py --quick: 107 pass, 1 warn, 0 FAIL.
+<!-- SECTION:NOTES:END -->

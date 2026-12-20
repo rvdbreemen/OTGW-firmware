@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.687
+**  Version  : v2.0.0-beta.688
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -355,6 +355,8 @@ void loadOtSupportFiles();                 // read /ot-thermo.json and /ot-boile
 void saveOtSupportFilesIfDirty();          // 15-min debounced atomic write
 void saveOtSupportFilesForced();           // TASK-1286: write both now (filesystem update write-back)
 void doMqttDisconnect();                 // graceful disconnect for reboot path (MQTTclient is file-static)
+void mqttStopOnLinkLoss();              // TASK-3617: force-disconnect MQTT when the network link drops
+uint8_t webSocketStopOnLinkLoss();      // TASK-3617: abort the /ws connections when the network link drops
 void doWebSocketClose();                 // close all WS clients before reboot (otLogWs not extern'd in any header)
 uint16_t webSocketClientCount();         // connected /ws clients (port 80); used by the web connection cap (ADR-188)
 void doRestart(const char* reason);      // canonical reboot path: flushSettings + prepareForReboot + ESP.restart

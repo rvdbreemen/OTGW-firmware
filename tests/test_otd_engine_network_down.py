@@ -11,7 +11,7 @@ call structure of doBackgroundTasks(), not the frame timing on the bus: that pro
 
 Old-vs-fix: OTGW_MAIN_INO points at another OTGW-firmware.ino (for example the parent commit's copy); the old file fails
 test_engine_runs_without_network.
-Run: python tests/test_otdirect_engine_network_down.py
+Run: python tests/test_otd_engine_network_down.py
 """
 import os
 import re
@@ -72,6 +72,7 @@ STUB(loopLittleFSStatus) STUB(crashLogCacheLoop) STUB(handleEspFlashBackgroundTa
 STUB(handleDebug) STUB(handleOTGWstream) STUB(handleMQTT) STUB(handleOTReplay) STUB(handlePICSerial)
 STUB(handleOTDirectBridgeStream) STUB(loopOTDirect) STUB(handleWebSocket) STUB(handleWebserverListener) STUB(loopNTP)
 STUB(yield)
+static void netLinkEdgeTick(bool) { rec("netLinkEdgeTick"); }   // TASK-3617, covered by test_net_link_loss_services_3617.py
 
 @@CODE@@
 

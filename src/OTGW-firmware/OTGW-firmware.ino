@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.687
+**  Version  : v2.0.0-beta.688
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1186,6 +1186,21 @@ static void handlePicFlashBackgroundTasks()
 }
 
 
+// TASK-3617 (Robert, 2026-12-20): when the link drops, WebSocket, MQTT and webhook handling stop at once. The send
+// funnels refuse while isNetworkUp() is false (mqttPublishRaw/sendMQTTData, wsTextAllNoThrow/hasWebSocketClients,
+// evalWebhook and the webhook task); this edge also ends what was already open, so nothing keeps filling the MQTT
+// outbox or the /ws send queues on the heap during the outage. Reconnect: WIFI_RECONNECTED -> startWebSocket() and
+// startMQTT(), or the MQTT INIT state once handleMQTT() runs again.
+static void netLinkEdgeTick(bool netUp) {
+  static bool s_netWasUp = false;
+  if (s_netWasUp && !netUp) {
+    mqttStopOnLinkLoss();
+    const uint8_t aborted = webSocketStopOnLinkLoss();
+    DebugTf(PSTR("Network down: MQTT stopped, %u WebSocket connection(s) aborted, webhook paused\r\n"), (unsigned)aborted);
+  }
+  s_netWasUp = netUp;
+}
+
 #if HAS_DIRECT_OT
 // TASK-3521: on OT-Direct the ESP is the gateway, so the OT engine runs whether or not the network is up. Behind the
 // isNetworkUp() gate a WiFi loss stopped every master frame for about 60 s (two 30 s reconnect attempts before the AP
@@ -1230,7 +1245,9 @@ void doBackgroundTasks()
   connProbe(CPROBE_FS_END);   // TASK-1995: splits the background step at the LittleFS check
   if (!isFlashing()) crashLogCacheLoop();    // TASK-3168: reboot_log.txt changed through the file manager
 
-  if (isNetworkUp()) {
+  const bool netUp = isNetworkUp();
+  netLinkEdgeTick(netUp);   // TASK-3617
+  if (netUp) {
     if (state.flash.bESPactive) {
       handleEspFlashBackgroundTasks();
     } else if (state.flash.bPICactive) {

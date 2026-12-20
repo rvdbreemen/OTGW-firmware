@@ -53,6 +53,7 @@ static uint32_t platformMaxFreeBlock() { return 0; }
 static bool g_clients = true, g_heapOk = true;
 static bool hasWebSocketClients() { return g_clients; }
 static bool canSendWebSocket() { return g_heapOk; }
+static bool isNetworkUp() { return true; }   // TASK-3617: link up, the gate itself is covered by test_net_link_loss_services_3617.py
 @CODE@
 int main(int argc, char** argv) {
   const char* sc = argv[1];

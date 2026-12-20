@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-20T16:56:00Z'
+updated_date: '2026-12-20T17:09:00Z'
 labels:
   - bug
   - opentherm
@@ -59,4 +59,6 @@ Related: TASK-3522 (frame gap counter and histogram) makes the gap measurement o
 - REST state refresh: updateOTDirectStatus() (OTDirect.ino:1633) writes state.otd only, no I/O.
 - Debug/telnet: OTDDebug*/Debug* already run from loop() regardless of the network (SimpleTelnet, bounded).
 Not covered by reading: heap trend with a stale WebSocket client during a long outage -> AC5 bench run.
+
+2026-12-20: the AC4 sinks are now also gated on the link by TASK-3617 (Robert: no MQTT outbox or WebSocket queue filling while the network is down). Host test renamed to tests/test_otd_engine_network_down.py (family otd; test_gate.py flagged the old name as belonging to no area) and stubs netLinkEdgeTick().
 <!-- SECTION:NOTES:END -->

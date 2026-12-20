@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T16:51:22.311Z
-> Files: 187 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T17:06:12.833Z
+> Files: 188 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1042,6 +1042,7 @@
 - `test_diyless_review_fixes.py` — TASK-3531: the six findings of the PR 721 review (2026-12-18), each as a test on the real code. (~3595 tok)
 - `test_efuse_check.py` — TASK-3529 AC#1 tooling: scripts/efuse_check.py compares an `espefuse summary` with /api/v2/device/in (~1097 tok)
 - `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
+- `test_net_link_loss_services_3617.py` — TASK-3617: WebSocket, MQTT and webhook handling stop at once when the network link drops. (~2664 tok)
 - `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
 - `test_otdirect_engine_network_down.py` — TASK-3521: the OT-Direct engine runs when the network is down. (~1951 tok)
 - `test_pic_boot_command_format.py` — TASK-3480 (GitHub #713): configured PIC boot commands use the same format rule as the REST command p (~1103 tok)

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.687
+**  Version  : v2.0.0-beta.688
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -262,7 +262,8 @@ static void noteWebSocketBurstEvent(uint8_t eventType) {
 }
 
 bool hasWebSocketClients() {
-  return wsInitialized && (otLogWs.count() > 0);
+  // TASK-3617: false while the link is down, so no caller composes a payload for a client that cannot be reached.
+  return wsInitialized && isNetworkUp() && (otLogWs.count() > 0);
 }
 
 // Connected /ws clients. They share port 80 with the HTTP server, so the web
@@ -465,6 +466,14 @@ void startWebSocket() {
   Debugf(PSTR("[%lu] WebSocket endpoint attached at ws://<host>/ws (port 80)\r\n"), millis());
 }
 
+// TASK-3617: the link dropped. The /ws connections that ran over it are dead; abort them in lwIP (RST, send queues
+// freed at once, as ADR-295) instead of waiting for AsyncTCP to time them out. Browsers reconnect on their own once
+// the device is reachable again (v2.js connectWs retries after 5 s). Returns the number aborted.
+uint8_t webSocketStopOnLinkLoss() {
+  if (!wsInitialized) return 0;
+  return webSocketAbortAll();
+}
+
 //===========================================================================================
 // Periodic WebSocket housekeeping (call from the main loop / background tasks)
 //===========================================================================================
@@ -511,6 +520,7 @@ static volatile bool wsSafeBufBusy = false;
 // in ws_drops, so a stalled client is visible instead of a drop counter that stays 0.
 // --- wsNoteSendStatus begin
 static void wsNoteSendStatus(AsyncWebSocket::SendStatus st) {
+  if (st == AsyncWebSocket::DISCARDED && !isNetworkUp()) return;   // TASK-3617: a link-down drop is not a heap drop
   if (st != AsyncWebSocket::ENQUEUED) state.heapdiag.iWsDropsTotal++;
 }
 // --- wsNoteSendStatus end
@@ -523,6 +533,7 @@ static void wsNoteSendStatus(AsyncWebSocket::SendStatus st) {
 // state sound: the queue lock is an RAII guard and std::deque::emplace_back gives the strong guarantee (read, not run).
 static const uint32_t WS_ALLOC_LOG_INTERVAL_MS = 10000;
 static AsyncWebSocket::SendStatus wsTextAllNoThrow(const char* msg) {
+  if (!isNetworkUp()) return AsyncWebSocket::DISCARDED;   // TASK-3617: nothing to send to while the link is down
   try {
     return otLogWs.textAll(msg);
   } catch (const std::bad_alloc&) {
