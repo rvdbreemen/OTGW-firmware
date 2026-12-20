@@ -3,11 +3,11 @@ id: TASK-3214
 title: >-
   Remote telemetry is off and not configurable on a unit without PSRAM: card
   says so, settings refuse it, onboarding skips the question
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-20T10:02:16Z'
+updated_date: '2026-12-20T13:59:11Z'
 labels:
   - telemetry
   - firmware
@@ -25,7 +25,7 @@ Robert 2026-12-02 23:51: remote telemetry must be disabled when the unit has no 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 firmware: with no PSRAM the opt-in cannot be turned on by settings, REST or MQTT/import, and an existing opt-in is ignored (off), host test red on current code then green
+- [x] #1 firmware: with no PSRAM the opt-in cannot be turned on by settings, REST or MQTT/import, and an existing opt-in is ignored (off), host test red on current code then green
 - [x] #2 web UI: on a board without PSRAM there is no Remote telemetry card and no visible header chip; with PSRAM nothing changes
 - [ ] #3 onboarding/first-run: the telemetry question/dialog is skipped with no PSRAM, shown with PSRAM; evidence on a no-PSRAM and a PSRAM unit (bench-tester)
 - [x] #4 docs and consent text consistent with the hidden card of TASK-3369: docs/guides/remote-telemetry.md says that a board without PSRAM has no Remote telemetry card and no notice and no longer quotes rtel.no_psram or the v2.js lines of the old card; the FAQ and chapter 3 of the manual stay consistent with that; the consent text is never shown on such a board
@@ -71,4 +71,10 @@ Limits, as asked by the coordinator: no build ledger line names TASK-3369, and I
 AC1 (otgw-dev-2, 2026-12-20): new rtel::effectiveOptin(stored, psram) in RemoteTelemetryPolicy.h returns 0 for a stored 1 on a board without PSRAM, else the stored value. GET /api/v2/settings (restAPI.ino addBool remotetelemetry) and the device health optin field now read back that effective value, so a no-PSRAM unit never reports the opt-in as on. Settings/REST/MQTT/import writes were already refused by the existing PSRAM gate (tests test_remote_telemetry_psram_gate, test_rtel_nopsram_unavailable, test_settings_ini_remotetelemetry_no_optin_3135 rerun green).
 
 AC1 red/green: new tests/test_remote_telemetry_optin_readback_no_psram.py (3 tests). Red on 2f82ebee5: test_2 FAIL, addBool read remoteTelemetryOptIn() == 1 raw (evidence wt-dev2-evidence/3214/red_ac1_2f82ebee5.txt). Green with the change: 3 OK (green_ac1.txt); rerun 2026-12-20 with optin, policy and psram_gate tests: 17 passed. Test 1 compiles the real effectiveOptin as a truth table; tests 2-3 are source wiring checks only (webserver and health readout do not run on the host), so the REST read-back itself is not executed on the host. Version is a local placeholder; final number 679 per _comms/build_numbers.md at rebase after 3516 lands.
+
+2026-12-20 otgw-dev-2: AC1 landed on dev as 60598c469 (beta.684), pushed 14:52 with the test-only fix 0ee65452a (bug-8676, TASK-3516 pin), git cherry empty. Full build on 87f7930c9 (same src): SUCCESS 00:07:35, RAM 44.5 %, Flash 95.6 %; incremental rebuild on 0ee65452a: SUCCESS 00:03:44, ino.bin sha256 0949a244835a..., flash.zip posted #alpha-testing msg 1584208424420245635. evaluate.py --quick 115 checks 0 failed. Full remote telemetry area run: 393 passed, the one failure was the 3516 pin, fixed. Ledger OTGW-field-data/_builds/2.0.0-beta.684+0ee6545.md.
+
+AC1 evidence: the read-back is the new part. rtel::effectiveOptin(stored, psram) (RemoteTelemetryPolicy.h) gives 0 for a stored 1 without PSRAM; GET /api/v2/settings (restAPI.ino addBool remotetelemetry) and the device health optin use it. tests/test_remote_telemetry_optin_readback_no_psram.py: red on 2f82ebee5 (test_2 FAIL, the raw remoteTelemetryOptIn() == 1 was read back; wt-dev2-evidence/3214/red_ac1_2f82ebee5.txt), green 3 OK. Test 1 compiles the real effectiveOptin as a truth table; tests 2 and 3 only check the source wiring, because the web server and health readout do not run on the host. The write side (settings, REST, MQTT and settings.ini import cannot turn it on without PSRAM) and an existing opt-in staying off (no ring, no capture, no upload) come from the existing PSRAM gate, rerun green on the merged state: test_remote_telemetry_psram_gate, test_rtel_nopsram_unavailable, test_settings_ini_remotetelemetry_no_optin_3135, test_remote_telemetry_optin (62 passed together with the 3213 and 3516 tests).
+
+Open: AC3 (onboarding skips the question without PSRAM, evidence on a no-PSRAM and a PSRAM unit) stays with the bench-tester through the coordinator. In Review per the landed-code rule.
 <!-- SECTION:NOTES:END -->
