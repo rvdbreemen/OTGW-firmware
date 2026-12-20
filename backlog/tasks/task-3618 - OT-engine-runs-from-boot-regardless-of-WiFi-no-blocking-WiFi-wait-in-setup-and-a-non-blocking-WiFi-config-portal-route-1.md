@@ -1,0 +1,47 @@
+---
+id: TASK-3618
+title: >-
+  OT engine runs from boot regardless of WiFi: no blocking WiFi wait in setup()
+  and a non-blocking WiFi config portal (route 1)
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-20T18:48:00Z'
+updated_date: '2026-12-20T18:59:00Z'
+labels:
+  - bug
+  - wifi
+  - opentherm
+  - network
+milestone: 2.0.0
+dependencies:
+  - TASK-3521
+priority: high
+ordinal: 3611000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "Het hele doel was dat de OT engine blijft werken onafhankelijk van wifi beschikbaarheid." and "Route 1 en dan testen. Als dat werkt dan is dat voor 2.0.0." TASK-3521 runs the engine when the network drops at runtime, but at boot setup() calls startWiFi(hostname, 240, ...) before initOTDirect() (OTGW-firmware.ino:447) and doBackgroundTasks() returns until bSetupComplete (:445). With saved WiFi and the router unreachable (power cut: ESP up before the router) the direct connect blocks timeOut/2 = 120 s (networkStuff.ino:397-409) before the AP fallback; with no saved WiFi the WiFiManager config portal blocks 240 s and then restarts (networkStuff.ino:456-462), so the engine never starts. Change: setup() never waits for WiFi; the reconnect goes to loopWifi() (ADR-047) and the config portal runs without blocking setup()/loop(). No ADR change expected beyond a note in ADR-047/ADR-211 if the boot decision moves; check ADR-211 and TASK-2931.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 RED on the old build: OTGW32 boots with the saved AP switched off; time from boot to the first master frame is measured and recorded (expected about 120 s or more)
+- [ ] #2 GREEN: same boot, first master frame within 10 s of boot and no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
+- [ ] #3 Boot without saved WiFi credentials: the engine runs within 10 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined
+- [ ] #4 Boot with the saved AP present: WiFi connects as before (no AP fallback at a normal boot) and MQTT, web UI and webhook come up
+- [ ] #5 setting wifinoportal and the WiFi-supervisor-restart boot (ADR-211) keep their documented behaviour
+- [x] #6 Host test on the real code: setup()/startWiFi() contain no wait loop on WiFi.status() and no blocking portal call; red on the old code
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implementation (beta.690, networkStuff.ino): startWiFi() no longer waits. With a saved network it runs WiFi.begin(), sets wifiBootConnectPending and returns; loopWifi() picks that up in WIFI_CONNECTING with a fresh 30 s attempt timer (two attempts, then the AP fallback per TASK-2931, or keep retrying with wifinoportal). The boot-time AP fallback in startWiFi() and the final WL_CONNECTED wait are gone. With no credentials (first boot or triple reset) the WiFiManager portal runs non-blocking (setConfigPortalBlocking(false), timeout 0) on a heap object s_wifiPortal; loopWifi() calls loopWifiPortal() only: process() each pass, doRestart('WiFi: configured through the config portal') after a save (no ADR-211 mark), stopConfigPortal when Ethernet comes up. A second startWiFi() while the portal runs returns at once (WiFi.mode(WIFI_STA) would end the portal AP). The ADR-211 skip decision is kept: it consumes the mark and logs.
+
+AC6 evidence (host, this session): tests/test_wifi_boot_nonblocking_3618.py 7/7 OK on the fix. On the old networkStuff.ino (git show HEAD:..., OTGW_NETWORK_INO): 3 FAIL and the loopWifi part skipped: 'rel: startWiFi() blocked setup() 120 s with the router down' and no-credentials 'RESTART at 247 s, REASON WiFi: config portal timeout, PORTAL blocking=1 tmo=240'. The loopWifi part, run on the real state machine: router down, AP fallback 55-75 s after the boot handover; router up, connects, no AP fallback; portal running, 3000 process() passes in 5 min, no AP fallback, no forced reconnect. Updated deliberately to the new behaviour: test_wifi_skip_portal.py (38 OK, the ADR-211 mark still decides the skip log and is consumed once), test_wifi_deadlink.py (stubs + 3 scenarios, 32 OK), test_reboot_reason.py, test_wifi_strongest_ap.py, test_wifi_link_record.py. Sweep of the 58 tests that read networkStuff.ino/OTGW-firmware.ino: only the 4 baseline failures remain (test_firmware_ota_path, test_pic_settings_cycle_drip, test_remote_telemetry_ap_name_3413, test_rest_gate_diag; they fail on origin/dev in this container too). test_gate fails without these changes too (test_boot_early_ethernet, test_hourly_facts, test_restack have no area). evaluate.py --quick: 0 failed.
+
+Open for the bench-tester (AC1-AC5): RED/GREEN timing to the first master frame with the AP off, the non-blocking portal live (WiFiManager process(), DNS, port 80 while our AsyncWebServer waits in handleWebserverListener), no restart after 240 s, a portal save that restarts and joins, the OLED config screen, and mDNS/NTP coming back after an offline setup(). Not host-testable: WiFiManager's real non-blocking portal.
+<!-- SECTION:NOTES:END -->

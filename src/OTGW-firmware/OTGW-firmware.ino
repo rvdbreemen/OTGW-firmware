@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.689
+**  Version  : v2.0.0-beta.690
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -444,7 +444,7 @@ void setup() {
   SetupDebugln(F("Attempting to connect to WiFi network\r"));
 
   bool forceWifiPortal = shouldForceWifiConfigPortal();
-  startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal);  // timeout 240 seconds
+  startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal);  // TASK-3618: returns at once, loopWifi() connects (no boot wait, non-blocking portal)
   bootHeapPhase(PSTR("setup-services"));
 
   if (state.net.bAPFallback) {

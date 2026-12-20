@@ -404,6 +404,10 @@ class WifiLinkRecordSourceGates(unittest.TestCase):
 
     def test_registration_and_drain_call_sites(self):
         start = self.body("void startWiFi(")
+        # TASK-3618: a guard for a running config portal comes first (WiFi.mode(WIFI_STA) would end its AP)
+        guard = start.find("if (s_wifiPortal != nullptr) {")
+        if guard >= 0:
+            start = start[start.index("}", guard) + 1:]
         lines = [l.strip() for l in start.split("\n") if l.strip()]
         self.assertEqual(lines[:2], ["WiFi.mode(WIFI_STA);", "wifiLinkEventsBegin();"])
         loop = self.body("void loopWifi() {")

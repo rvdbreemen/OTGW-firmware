@@ -200,10 +200,10 @@ class RebootReason(unittest.TestCase):
     def test_call_sites_are_wired(self):
         # Textual wiring check (the host harness cannot run setup()/startWiFi()).
         net = (HELPER_INO.parent / "networkStuff.ino").read_text(encoding="utf-8")
-        i = net.find('storeRebootReasonUnlessPending("WiFi: config portal timeout")')
-        self.assertGreater(i, 0, "portal timeout does not store its reason")
-        self.assertIn("platformRestart();", net[i:i + 200])
-        self.assertGreater(i, net.rfind("startConfigPortal", 0, i))
+        # TASK-3618: the config portal has no timeout and no restart any more; a saved configuration restarts through
+        # doRestart(), which stores its own reason.
+        self.assertNotIn('"WiFi: config portal timeout"', net)
+        self.assertIn('doRestart("WiFi: configured through the config portal")', net)
         ino = (HELPER_INO.parent / "OTGW-firmware.ino").read_text(encoding="utf-8")
         s = ino.find("void setup() {")
         self.assertGreater(s, 0)

@@ -5,8 +5,12 @@ Part 1 compiles the real boot path on the host: the skip-portal block (between t
 and the real startWiFi() are cut out of src/OTGW-firmware/networkStuff.ino and built against a fake WiFi station,
 a fake WiFiManager, an RTC_NOINIT struct that is a plain static, and a settable reset reason. Each run is one boot:
 the RTC record is loaded from the command line, captureWifiSkipPortal() runs as at the top of setup(), then
-startWiFi(). A fake config portal that times out restarts the board (the process ends with RESTART), as on the
-device. Built twice: release (no _VERSION_PRERELEASE) and prerelease (AP fallback).
+startWiFi(). TASK-3618 (non-blocking boot): startWiFi() no longer waits for the saved network and no longer runs a
+blocking portal with a timeout restart. A saved network starts WiFi.begin() and hands over to loopWifi()
+(wifiBootConnectPending); no credentials or a triple reset start the portal non-blocking (s_wifiPortal), without a
+timeout. The skip decision (ADR-211) is kept: it consumes the mark and logs. The fake portal still blocks and
+restarts when the code under test runs it blocking (the code before TASK-3618), so the old file fails here.
+Built twice: release (no _VERSION_PRERELEASE) and prerelease.
 
 Part 2 drives the real WiFi state machine of tests/test_wifi_deadlink.py (cut from "enum WifiState_t {" through
 loopWifi()) and checks that both supervisor restarts (dead link and WIFI_FAILED) write the mark, and that no other
@@ -121,7 +125,11 @@ static void startAPFallback() { g_ap++; state.net.bAPFallback = true; printf("EV
 // ---- fake WiFiManager: the portal runs its whole timeout (the station is off meanwhile) ----------
 static bool g_saved = true;
 struct WiFiManager {
-  int tmo = 0;
+  int tmo = -1;
+  bool blocking = true;
+  void setConfigPortalBlocking(bool b) { blocking = b; }
+  bool process() { return false; }
+  void stopConfigPortal() {}
   void setDebugOutput(bool) {}
   void setAPCallback(void (*)(WiFiManager *)) {}
   void setConfigPortalTimeout(int t) { tmo = t; }
@@ -133,11 +141,15 @@ struct WiFiManager {
   void resetSettings() { g_reset++; g_saved = false; }
   bool startConfigPortal(const char *) {
     g_portal++;
-    printf("EV|%u|portal\n", (unsigned)(g_ms / 1000));
-    g_ms += (uint32_t)tmo * 1000UL;
+    printf("EV|%u|portal|blocking=%d|tmo=%d\n", (unsigned)(g_ms / 1000), blocking ? 1 : 0, tmo);
+    if (!blocking) return false;   // TASK-3618: returns at once, loopWifi() calls process()
+    g_ms += (uint32_t)(tmo > 0 ? tmo : 0) * 1000UL;
     return false;   // nobody configures it and the station cannot rejoin while it runs
   }
 };
+// TASK-3618 state (defined next to loopWifi() in networkStuff.ino, outside the cut)
+static bool wifiBootConnectPending = false;
+static WiFiManager* s_wifiPortal = nullptr;
 static void configModeCallback(WiFiManager *) {}
 """
 
@@ -149,8 +161,9 @@ static void wifiMarkSkipPortal() {}
 #endif
 
 static void done(const char *tag, uint32_t t0) {
-  printf("%s|%u|portal=%d|ap=%d|auto=%d|pers=%d|sleep=%d|reset=%d|conn=%d\n", tag, (unsigned)((g_ms - t0) / 1000),
-         g_portal, g_ap, g_auto, g_pers, g_sleepOff, g_reset, WiFi.status() == WL_CONNECTED ? 1 : 0);
+  printf("%s|%u|portal=%d|ap=%d|auto=%d|pers=%d|sleep=%d|reset=%d|conn=%d|pending=%d|portalobj=%d\n", tag,
+         (unsigned)((g_ms - t0) / 1000), g_portal, g_ap, g_auto, g_pers, g_sleepOff, g_reset,
+         WiFi.status() == WL_CONNECTED ? 1 : 0, wifiBootConnectPending ? 1 : 0, s_wifiPortal != nullptr ? 1 : 0);
 }
 
 // argv: mode magic marked soft saved force apUpSec eth
@@ -213,6 +226,8 @@ def parse(out):
         k = parts[0]
         if k == "EV":
             rows["EV"].append(parts[2])
+            if parts[2] == "portal":
+                rows["PORTAL"] = {p.split("=")[0]: int(p.split("=")[1]) for p in parts[3:]}
         elif k == "LOG":
             rows["LOG"].append("|".join(parts[2:]))
         elif k == "RTC":
@@ -256,37 +271,50 @@ class SkipPortalBoot(unittest.TestCase):
         out = subprocess.run(args, capture_output=True, text=True, check=True).stdout
         return parse(out), out
 
+    SKIP_LOG = "skipping the config portal"
+
+    def assert_background_connect(self, r):
+        # TASK-3618: a saved network never opens the portal or the AP fallback at boot and setup() does not wait:
+        # WiFi.begin() runs and loopWifi() takes over (two 30 s attempts, then the AP fallback, ADR-047 / TASK-2931).
+        self.assertNotIn("portal", r["EV"], "the config portal opened for a saved network")
+        self.assertNotIn("ap_fallback", r["EV"], "startWiFi() started the AP fallback itself (loopWifi owns it)")
+        self.assertNotIn("RESTART", r)
+        self.assertIn("DONE", r)
+        self.assertLessEqual(r["DONE"]["sec"], 1, "startWiFi() blocked setup() waiting for the saved network")
+        self.assertEqual(r["DONE"]["pending"], 1, "loopWifi() is not told to take over the boot connect")
+        self.assertEqual((r["DONE"]["auto"], r["DONE"]["pers"], r["DONE"]["sleep"]), (1, 1, 1),
+                         "auto-reconnect, persistent or radio-awake not set")
+
     def assert_not_skipped(self, r):
-        # TASK-2931 (Robert, DM 1573067183825621095): the AP fallback is in stable builds too, so a boot that does not
-        # honour the skip mark and has saved credentials starts the AP fallback instead of the config portal, in both builds.
-        self.assertIn("ap_fallback", r["EV"], "the boot did not take the normal path (AP fallback)")
-        self.assertNotIn("portal", r["EV"])
+        # ADR-211: the mark is not honoured (power-on garbage, wrong value, consumed): no skip log line
+        self.assert_background_connect(r)
+        self.assertFalse(any(self.SKIP_LOG in s for s in r["LOG"]), "the mark was honoured")
 
     def assert_portal(self, r):
+        # TASK-3618: no credentials: the portal runs non-blocking without a timeout, setup() goes on, no restart loop
         self.assertIn("portal", r["EV"], "the config portal did not open")
-        self.assertIn("RESTART", r, "the portal timeout did not restart")
+        self.assertNotIn("RESTART", r, "the portal restarted the unit")
+        self.assertEqual(r["PORTAL"], {"blocking": 0, "tmo": 0}, "the portal is blocking or has a timeout")
+        self.assertIn("DONE", r, "startWiFi() did not return while the portal runs")
+        self.assertLessEqual(r["DONE"]["sec"], 1)
+        self.assertEqual(r["DONE"]["portalobj"], 1, "loopWifi() has no portal to service")
+        self.assertEqual(r["DONE"]["pending"], 0)
 
-    # AC1: supervisor restart, AP still away -> no portal, setup() goes on within the direct-connect window
+    # AC1: supervisor restart, AP still away -> no portal, setup() goes on at once
     def test_supervisor_restart_ap_away_skips_portal(self):
         r, out = self.boot(magic=SKIP_MAGIC, marked=1)
         print(out[-800:])
-        self.assertNotIn("portal", r["EV"], "portal opened on the boot after a supervisor restart")
-        self.assertNotIn("RESTART", r)
-        self.assertIn("DONE", r)
-        self.assertLessEqual(r["DONE"]["sec"], 121, "setup() blocked past the 120 s direct-connect window")
+        self.assert_background_connect(r)
         self.assertEqual(r["DONE"]["conn"], 0)
-        self.assertEqual((r["DONE"]["auto"], r["DONE"]["pers"], r["DONE"]["sleep"]), (1, 1, 1),
-                         "auto-reconnect, persistent or radio-awake not set on the skipped boot")
-        self.assertTrue(any("skipping the config portal" in s for s in r["LOG"]), "no skip log line")
+        self.assertTrue(any(self.SKIP_LOG in s for s in r["LOG"]), "no skip log line")
 
-    # The access point returns inside the direct-connect window: connected, no portal, mark consumed.
+    # The access point is up at boot: no portal, mark consumed. (Connected later, in loopWifi.)
     def test_ap_back_during_skipped_boot_window_connects(self):
-        r, _ = self.boot(magic=SKIP_MAGIC, marked=1, ap_up=60)
+        r, _ = self.boot(magic=SKIP_MAGIC, marked=1, ap_up=1)
         self.assertNotIn("portal", r["EV"])
-        self.assertEqual(r["DONE"]["conn"], 1)
         self.assertEqual(r["RTC"], (0, 0))
 
-    # AC3: power-on (RTC garbage, even garbage that matches) -> portal
+    # AC3: power-on (RTC garbage, even garbage that matches) -> mark not honoured
     def test_power_on_with_matching_garbage_opens_portal(self):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=1, soft=0)
         self.assert_not_skipped(r)
@@ -299,9 +327,7 @@ class SkipPortalBoot(unittest.TestCase):
     def test_old_rtc_layout_after_the_update_opens_portal(self):
         # TASK-1918: the new firmware keeps its RTC records 0x20 B higher (safeboot guard at 0x50000200). On the
         # first boot after the update this record (new +0x5c) reads the old FS-OTA snapshot's data[8..16):
-        # zeros after a wipe, or settings.ini text. Neither may skip the portal.
-        # the first 16 bytes writeSettings() writes (settingStuff.ino: "{\n" then the hostname key); TASK-1920 took the
-        # default settings.ini out of the filesystem image, the firmware writes the file itself
+        # zeros after a wipe, or settings.ini text. Neither may count as a mark.
         head = b'{\n  "hostname": '
         for blob in (bytes(16), head):
             with self.subTest(blob=blob):
@@ -313,7 +339,7 @@ class SkipPortalBoot(unittest.TestCase):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=7)
         self.assert_not_skipped(r)
 
-    # AC3: first install, no credentials -> portal
+    # AC3: first install, no credentials -> portal (non-blocking since TASK-3618)
     def test_no_saved_credentials_opens_portal(self):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=1, saved=0)
         self.assert_portal(r)
@@ -322,10 +348,9 @@ class SkipPortalBoot(unittest.TestCase):
     def test_triple_reset_opens_portal(self):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=1, force=1)
         self.assert_portal(r)
-        self.assertNotIn("DONE", r)
+        self.assertEqual(r["DONE"]["reset"], 1)
 
     def test_triple_reset_clears_credentials(self):
-        # force=1 runs resetSettings() before the portal; the RESTART ends the run, so check the log line
         _, out = self.boot(magic=SKIP_MAGIC, marked=1, force=1)
         self.assertIn("Triple-reset detected", out)
 
@@ -345,23 +370,20 @@ class SkipPortalBoot(unittest.TestCase):
 
     def test_second_startwifi_in_same_boot_opens_portal(self):
         r, _ = self.boot(mode="again", magic=SKIP_MAGIC, marked=1)
-        self.assertIn("DONE", r)
-        self.assertEqual(r["DONE"]["portal"], 0)
-        self.assertEqual(r["EV"].count("ap_fallback"), 1, "the telnet re-run of startWiFi() should start the AP fallback (TASK-2931)")
-        self.assertNotIn("portal", r["EV"])
+        self.assertIn("DONE2", r)
+        self.assertEqual(r["DONE2"]["portal"], 0)
+        self.assertNotIn("ap_fallback", r["EV"], "TASK-3618: startWiFi() never starts the AP fallback itself")
+        self.assertLessEqual(r["DONE2"]["sec"], 1)
 
-    # AC7 decision: in a prerelease build the mark also bypasses the boot-time AP fallback
+    # Both builds behave the same at boot since TASK-3618 (the AP fallback is loopWifi's, TASK-2931)
     def test_prerelease_marked_boot_skips_ap_fallback(self):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=1, build="pre")
-        self.assertNotIn("ap_fallback", r["EV"])
-        self.assertNotIn("portal", r["EV"])
+        self.assert_background_connect(r)
         self.assertEqual(r["DONE"]["ap"], 0)
-        self.assertLessEqual(r["DONE"]["sec"], 121)
 
     def test_prerelease_unmarked_boot_keeps_ap_fallback(self):
         r, _ = self.boot(build="pre")
-        self.assertIn("ap_fallback", r["EV"])
-        self.assertNotIn("portal", r["EV"])
+        self.assert_not_skipped(r)
 
     def test_prerelease_triple_reset_opens_portal(self):
         r, _ = self.boot(magic=SKIP_MAGIC, marked=1, force=1, build="pre")
@@ -499,7 +521,11 @@ class SkipPortalSourceGates(unittest.TestCase):
             self.assertTrue(prev.startswith("wifiMarkSkipPortal();"), "%s: previous line is %r" % (reason, prev))
         calls = re.findall(r"^\s*wifiMarkSkipPortal\(\);", strip_comments(self.net), re.M)
         self.assertEqual(len(calls), 2, "the mark is written somewhere else too")
-        self.assertEqual(len(re.findall(r"\bdoRestart\(", strip_comments(self.net))), 2,
+        # TASK-3618: the third is loopWifiPortal()'s restart after a saved portal configuration: no supervisor
+        # restart, so no mark (tests/test_wifi_boot_nonblocking_3618.py checks it carries none)
+        restarts = re.findall(r'\bdoRestart\(("[^"]*")?', strip_comments(self.net))
+        self.assertEqual(sorted(restarts), sorted(['"WiFi: connected but no traffic"', '"WiFi: too many reconnect failures"',
+                                                   '"WiFi: configured through the config portal"']),
                          "a new doRestart() in networkStuff.ino: decide whether it is a supervisor restart")
 
     def test_restart_path_adds_no_flash_write(self):
@@ -522,9 +548,10 @@ class SkipPortalSourceGates(unittest.TestCase):
         body = strip_comments(cut_startwifi(self.net))
         d = body.find("wifiSkipPortalDecide(")
         self.assertGreater(d, 0, "startWiFi() does not decide the skip")
-        self.assertLess(d, body.find("startAPFallback();"))
         self.assertLess(d, body.find("startConfigPortal("))
-        self.assertIn("if (WiFi.status() != WL_CONNECTED && !portalSkipped)", body, "final 240 s wait not skipped")
+        # TASK-3618: no wait loop and no AP fallback left in startWiFi()
+        self.assertNotIn("startAPFallback();", body)
+        self.assertNotRegex(body, r"while\s*\(\s*WiFi\.status\(\)", "startWiFi() waits for the station again")
 
 
 # ---------------------------------------------------------------------------------- TASK-1645: opt-in wifinoportal
@@ -537,21 +564,18 @@ class NoPortalSetting(unittest.TestCase):
     tearDownClass = classmethod(SkipPortalBoot.tearDownClass.__func__)
     boot = SkipPortalBoot.boot
     assert_portal = SkipPortalBoot.assert_portal
+    assert_background_connect = SkipPortalBoot.assert_background_connect
 
     def test_power_on_router_down_no_portal_no_ap(self):
         for build in ("rel", "pre"):
             r, _ = self.boot(soft=0, noportal=1, build=build)
-            self.assertNotIn("portal", r["EV"], build + ": portal opened with wifinoportal on")
-            self.assertNotIn("ap_fallback", r["EV"], build + ": AP fallback opened with wifinoportal on")
-            self.assertNotIn("RESTART", r)
+            self.assert_background_connect(r)
             self.assertEqual(r["DONE"]["conn"], 0)
-            self.assertEqual((r["DONE"]["auto"], r["DONE"]["pers"]), (1, 1), build + ": auto-reconnect not armed")
             self.assertTrue(any("Triple reset to reconfigure" in x for x in r["LOG"]), build + ": no hint in the log")
 
     def test_router_back_in_window_connects(self):
-        r, _ = self.boot(soft=0, noportal=1, ap_up=60)
+        r, _ = self.boot(soft=0, noportal=1, ap_up=1)
         self.assertNotIn("portal", r["EV"])
-        self.assertEqual(r["DONE"]["conn"], 1)
 
     def test_every_startwifi_skips_not_only_the_first(self):
         r, _ = self.boot(mode="again", soft=0, noportal=1)
@@ -570,9 +594,9 @@ class NoPortalSetting(unittest.TestCase):
             self.assertIn("Triple-reset detected", out)
 
     def test_setting_off_unchanged(self):
-        for build in ("rel", "pre"):   # TASK-2931: the AP fallback in both builds
+        for build in ("rel", "pre"):   # TASK-3618: the boot AP fallback moved to loopWifi (2x30 s, TASK-2931)
             r, _ = self.boot(soft=0, noportal=0, build=build)
-            self.assertIn("ap_fallback", r["EV"], build)
+            self.assert_background_connect(r)
 
 
 class NoPortalSettingWired(unittest.TestCase):
