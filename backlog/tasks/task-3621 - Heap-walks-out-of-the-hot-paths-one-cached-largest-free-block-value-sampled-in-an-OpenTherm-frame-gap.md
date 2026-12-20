@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T20:15:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - opentherm
   - performance
@@ -31,3 +32,9 @@ platformMaxFreeBlock() is ESP.getMaxAllocHeap() = heap_caps_get_largest_free_blo
 - [ ] #4 Behaviour kept: a REST burst under memory pressure is still refused with 503 and the MQTT pacer still holds bulk publishes when the block is small (host tests on the real gate functions with a forced cache value), ADR-300 and ADR-265 thresholds unchanged
 - [ ] #5 Bench (bench-tester): walk calls per second before and after, and the TASK-3522 TX lateness histogram before and after, 3 runs each, decision rule from the timing analysis
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+<!-- SECTION:NOTES:END -->

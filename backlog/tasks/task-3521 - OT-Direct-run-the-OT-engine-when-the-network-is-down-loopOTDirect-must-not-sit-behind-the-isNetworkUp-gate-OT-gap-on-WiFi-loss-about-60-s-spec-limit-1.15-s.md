@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-20T17:09:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - bug
   - opentherm
@@ -61,4 +61,6 @@ Related: TASK-3522 (frame gap counter and histogram) makes the gap measurement o
 Not covered by reading: heap trend with a stale WebSocket client during a long outage -> AC5 bench run.
 
 2026-12-20: the AC4 sinks are now also gated on the link by TASK-3617 (Robert: no MQTT outbox or WebSocket queue filling while the network is down). Host test renamed to tests/test_otd_engine_network_down.py (family otd; test_gate.py flagged the old name as belonging to no area) and stubs netLinkEdgeTick().
+
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 <!-- SECTION:NOTES:END -->

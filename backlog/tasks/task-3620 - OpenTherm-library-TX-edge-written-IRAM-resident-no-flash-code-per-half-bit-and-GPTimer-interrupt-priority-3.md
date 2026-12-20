@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-20T20:17:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - opentherm
   - performance
@@ -43,4 +43,6 @@ State (2026-12-20): library commit e150abf is pushed to rvdbreemen/opentherm_lib
 Robert, 2026-12-20 20:15 UTC (interactive): '2. Je mag bewust de gitlink-hook;bump en test overrullen. 3. Je mag de firmware pointer zetten.' Read as: commit the submodule pointer with OTGW_GITLINK_ALLOW=1 (gitlink guard TASK-3460 overridden for this one commit), together with the prerelease bump and the test. The bump hook itself is not bypassed.
 
 AC5 evidence: firmware commit 3ec374d (pointer to e150abf, bump beta.691, test), pushed to claude/gallant-allen-euv97y. build.sh esp32-combo from the committed tree: build/OTGW-firmware-esp32-combo-2.0.0-beta.691+3ec374d-flash.zip, flash 95.6 % (2317271 B, +188 B against beta.690), RAM 44.5 % (unchanged). evaluate.py --quick 0 failed. Disassembly of this ELF repeats the AC1 result (per-edge calls only to 0x4037xxxx). Open for the bench-tester: AC2 (gptimer_new_timer at priority 3 succeeds on the unit, valid boiler responses), AC3 bench part (frame unchanged on the wire), AC4 (TX timing before/after, 3 runs, TASK-3522 histogram or the PIC author's instrument). Bench artifact: the zip above.
+
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 <!-- SECTION:NOTES:END -->

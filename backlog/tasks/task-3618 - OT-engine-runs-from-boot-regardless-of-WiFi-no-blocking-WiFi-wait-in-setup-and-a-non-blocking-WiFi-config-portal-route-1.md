@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-20T18:59:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - bug
   - wifi
@@ -44,4 +44,6 @@ Implementation (beta.690, networkStuff.ino): startWiFi() no longer waits. With a
 AC6 evidence (host, this session): tests/test_wifi_boot_nonblocking_3618.py 7/7 OK on the fix. On the old networkStuff.ino (git show HEAD:..., OTGW_NETWORK_INO): 3 FAIL and the loopWifi part skipped: 'rel: startWiFi() blocked setup() 120 s with the router down' and no-credentials 'RESTART at 247 s, REASON WiFi: config portal timeout, PORTAL blocking=1 tmo=240'. The loopWifi part, run on the real state machine: router down, AP fallback 55-75 s after the boot handover; router up, connects, no AP fallback; portal running, 3000 process() passes in 5 min, no AP fallback, no forced reconnect. Updated deliberately to the new behaviour: test_wifi_skip_portal.py (38 OK, the ADR-211 mark still decides the skip log and is consumed once), test_wifi_deadlink.py (stubs + 3 scenarios, 32 OK), test_reboot_reason.py, test_wifi_strongest_ap.py, test_wifi_link_record.py. Sweep of the 58 tests that read networkStuff.ino/OTGW-firmware.ino: only the 4 baseline failures remain (test_firmware_ota_path, test_pic_settings_cycle_drip, test_remote_telemetry_ap_name_3413, test_rest_gate_diag; they fail on origin/dev in this container too). test_gate fails without these changes too (test_boot_early_ethernet, test_hourly_facts, test_restack have no area). evaluate.py --quick: 0 failed.
 
 Open for the bench-tester (AC1-AC5): RED/GREEN timing to the first master frame with the AP off, the non-blocking portal live (WiFiManager process(), DNS, port 80 while our AsyncWebServer waits in handleWebserverListener), no restart after 240 s, a portal save that restarts and joins, the OLED config screen, and mDNS/NTP coming back after an offline setup(). Not host-testable: WiFiManager's real non-blocking portal.
+
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 <!-- SECTION:NOTES:END -->

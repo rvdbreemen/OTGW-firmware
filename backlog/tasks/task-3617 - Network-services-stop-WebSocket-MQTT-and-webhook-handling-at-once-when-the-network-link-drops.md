@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-20T17:49:00Z'
+updated_date: '2026-12-20T20:20:00Z'
 labels:
   - bug
   - network
@@ -54,4 +54,6 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 2026-12-20 Robert (cloud session, interactive, 17:45 UTC): "Ja ik wil dat MQTT, websocket en de webhook stil blijven in de AP modus. Alleen in een echte verbinding via wifi of ethernet mag je data zenden." Decision: the gates use a new isUplinkUp() (Ethernet, or WiFi station connected), not isNetworkUp() (which counts the SoftAP fallback). In AP fallback MQTT does not connect or publish, WebSocket broadcasts nothing and the webhook does not fire.
 
 2026-12-20 AP-mode follow-up: tests/test_net_link_loss_services_3617.py now 13 tests: 12 FAILED on the parent commit's files, 13 OK on the fix (test_uplink_excludes_ap_fallback reads the current header, a structure check). 128 test files reading OTGW-firmware.ino/.h, MQTTstuff.ino, webSocketStuff.ino or webhook.ino: 11 FAIL, all on the origin/dev 800f545 baseline list (pre-existing in this container); test_otd_engine_network_down.py got an isUplinkUp() stub. evaluate.py --quick: 107 pass, 1 warn, 0 FAIL.
+
+Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 <!-- SECTION:NOTES:END -->
