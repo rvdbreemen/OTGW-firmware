@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-20T13:22:27Z'
+updated_date: '2026-12-20T13:25:21Z'
 labels:
   - telemetry
   - enhancement
@@ -100,4 +100,6 @@ AC1 evidence: tests/test_remote_telemetry_backoff_cap.py compiles the real capFo
 AC2 evidence: tests/test_remote_telemetry_backoff_reset.py with a server model whose login answers 200 and whose batch fails: red on the old code [60000, 60000, 60000, 60000, 60000] (red_ac2.txt), green [60000, 120000, 240000, 480000, 900000, ...] climbing to the cap; the step resets only on OUT_OK or OUT_DUPLICATE in remoteTelemetryUploadDone. AC3 evidence: tests/test_remote_telemetry_prng.py compiles the real Backoff and remoteTelemetryRandom: red 1 != 100 schedules with one hardware value on every unit (red_ac3.txt); green 6 OK: 100 units 100 schedules, two boots differ, every wait 50 to 100 % of its base, state read only inside remoteTelemetryRandom (not stored, not sent, not printed), MAC-only and hw-only mutants fail.
 
 Still open: AC5 needs one reused TLS connection per burst (burst B=5 at >=300 ms and the fixed 2.5 s gap are in, tests/test_remote_telemetry_tokens.py 5 OK, but each record still opens its own connection), follow-up task to be created via the coordinator. AC4, AC12 (simulations), AC6, AC7, AC8 (notes), AC9, AC10 (bench and field), AC11 (NAS load, Robert's condition before the beta) are not done in this lane. In Review per the landed-code rule.
+
+2026-12-20 otgw-dev-2: AC5 moved to TASK-3615 (one reused TLS connection per upload burst), on the coordinator's word 14:24. The scheduled tokens, burst B = 5 and the fixed 2.5 s gap are in (410e57596, tests/test_remote_telemetry_tokens.py 5 OK); the one-connection part is not, so AC5 stays unticked here and is done in TASK-3615.
 <!-- SECTION:NOTES:END -->
