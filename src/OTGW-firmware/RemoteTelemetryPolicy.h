@@ -339,6 +339,11 @@ inline bool releaseEq(const char *a, const char *b) {
   return *a == *b;
 }
 
+// TASK-3214 AC1 (Robert 2026-12-02: remote telemetry is off on a unit without PSRAM): the opt-in as it is reported. A stored
+// 1 on a board without PSRAM (an older build, or NVS copied from another board) reads as 0, because nothing runs there
+// (remoteTelemetryStart() refuses); 0 and "never asked" (2) are reported as stored, so the asked flag does not change.
+inline uint8_t effectiveOptin(uint8_t stored, bool psram) { return (stored == 1 && !psram) ? 0 : stored; }
+
 // never set: ask; off by a No in the dialog: never again; off in Settings: ask once when the release differs;
 // on: no; a board without PSRAM: never.
 inline bool askNow(bool psram, uint8_t optin, uint8_t offsrc, const char *offrel, const char *current) {

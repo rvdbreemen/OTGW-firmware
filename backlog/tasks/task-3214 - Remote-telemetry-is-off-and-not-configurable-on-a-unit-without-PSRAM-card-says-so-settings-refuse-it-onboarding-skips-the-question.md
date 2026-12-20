@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-19T16:37:08Z'
+updated_date: '2026-12-20T10:02:16Z'
 labels:
   - telemetry
   - firmware
@@ -67,4 +67,8 @@ Limits, as asked by the coordinator: no build ledger line names TASK-3369, and I
 2026-12-11 otgw-docs, follow-up line on the coordinator's order: the citation sweep of docs/guides/remote-telemetry.md (v2.js:line cites that drifted, for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) is not done now, because v2.js is still moving; it is done once, right before the stable docs pass, in the update-docs-2x release run.
 
 2026-12-19 (otgw-architect, read-only lane check, ledger OTGW-field-data/_comms/poc_lane_check_2026-12-19.md): AC1 (an existing opt-in is ignored without PSRAM) is not on origin/dev. Carriers: lane/poc-fieldproof abcb98454 (one line, restAPI.ino GET settings: remoteTelemetryOptIn() == 1 && platformHasPsram(), plus test_6_get_settings_readback_is_off_without_psram in tests/test_rtel_nopsram_unavailable.py; dev restAPI.ino:4757 still reads remoteTelemetryOptIn() == 1) and G2 of 3f7d64dcd on lane-poc-nopsram (rtel::effectiveOptin in RemoteTelemetryPolicy.h and tests/test_remote_telemetry_no_psram_gate.py, which also covers health and the badge). G1 (REST refuses an On with 409) IS on dev as TASK-3350 (restAPI.ino:5193). lane/poc-fieldproof-old (1f6520f17) is the same fix as abcb98454 (diff is version.h only). Re-apply by hand on current dev, no cherry-pick (version banners conflict); 3f7d64dcd exists only on lane-poc-nopsram.
+
+AC1 (otgw-dev-2, 2026-12-20): new rtel::effectiveOptin(stored, psram) in RemoteTelemetryPolicy.h returns 0 for a stored 1 on a board without PSRAM, else the stored value. GET /api/v2/settings (restAPI.ino addBool remotetelemetry) and the device health optin field now read back that effective value, so a no-PSRAM unit never reports the opt-in as on. Settings/REST/MQTT/import writes were already refused by the existing PSRAM gate (tests test_remote_telemetry_psram_gate, test_rtel_nopsram_unavailable, test_settings_ini_remotetelemetry_no_optin_3135 rerun green).
+
+AC1 red/green: new tests/test_remote_telemetry_optin_readback_no_psram.py (3 tests). Red on 2f82ebee5: test_2 FAIL, addBool read remoteTelemetryOptIn() == 1 raw (evidence wt-dev2-evidence/3214/red_ac1_2f82ebee5.txt). Green with the change: 3 OK (green_ac1.txt); rerun 2026-12-20 with optin, policy and psram_gate tests: 17 passed. Test 1 compiles the real effectiveOptin as a truth table; tests 2-3 are source wiring checks only (webserver and health readout do not run on the host), so the REST read-back itself is not executed on the host. Version is a local placeholder; final number 679 per _comms/build_numbers.md at rebase after 3516 lands.
 <!-- SECTION:NOTES:END -->

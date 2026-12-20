@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.683
+**  Version  : v2.0.0-beta.684
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4774,7 +4774,7 @@ void sendDeviceSettings()
 #if HAS_REMOTE_TELEMETRY
   // TASK-2937: the remote telemetry opt-in lives in NVS (not settings.ini); default off. "asked" = the user chose once,
   // "psram" = the upload is possible on this board (ADR-218). The web UI shows the question and the switch from these.
-  addBool(F("remotetelemetry"), remoteTelemetryOptIn() == 1, "b");
+  addBool(F("remotetelemetry"), rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram()) == 1, "b");   // TASK-3214: off without PSRAM
   addBool(F("remotetelemetryasked"), remoteTelemetryOptIn() != 2, "b");
   addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
 #endif

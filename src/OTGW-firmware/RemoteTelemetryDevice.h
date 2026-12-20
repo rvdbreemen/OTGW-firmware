@@ -1641,7 +1641,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
     h.ringUnsent = remoteTelemetryRing.unsentCount();
     platformMutexUnlock(remoteTelemetryRingLock);
   }
-  h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
+  h.optin = rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram());   // TASK-2937: 0 off, 1 on, 2 never asked; TASK-3214: off without PSRAM
   h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
   h.consentVer = remoteTelemetryConsentVersion();           // ADR-302 decision 1: 0 = never agreed
   h.consentAt = remoteTelemetryConsentEpoch();              // unix seconds of that Yes, 0 = unknown
