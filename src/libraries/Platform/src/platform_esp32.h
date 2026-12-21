@@ -45,6 +45,8 @@
 #include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450)
 #include <lwip/prot/icmp.h>      // icmp_echo_hdr, ICMP_ECHO/ICMP_ER (platformGatewayProbe*)
 #include <lwip/inet_chksum.h>    // inet_chksum (platformGatewayProbeSend)
+#include <lwip/dhcp.h>           // dhcp_renew, dhcp_supplied_address (platformDhcpRenew, TASK-3641)
+#include <esp_netif_net_stack.h> // esp_netif_get_netif_impl (platformDhcpRenew)
 
 // ---- ADR-123 async/FreeRTOS stack (TASK-865.4) ---------------------------
 // Foundation headers for the 2.0.0 ESP32-S3 event-driven migration. Included
@@ -567,6 +569,25 @@ inline uint16_t platformTcpActivePcbCount() {
 
 // Only response-owned waiters are excluded, matching both the live PCB and its
 // AsyncTCP owner under the core lock; address reuse cannot hide another sender.
+// [eth-dhcp-renew:start]
+// TASK-3641: ask the DHCP server for the lease this interface already holds (lwIP dhcp_renew(): one DHCPREQUEST).
+// The ACK writes the offered options again, the DNS servers among them, and binds without the address conflict
+// check. Nothing is released and the address stays in use, unlike a stop and start of the client.
+// Only for a lease that is in use (bound, renewing or rebinding); returns false when there is none or the request
+// could not be queued. A NAK from the server removes the address and starts discovery (lwIP, RFC 2131).
+inline bool platformDhcpRenew(esp_netif_t *espNetif) {
+  if (espNetif == nullptr) return false;
+  bool sent = false;
+  LOCK_TCPIP_CORE();
+  struct netif *nif = static_cast<struct netif *>(esp_netif_get_netif_impl(espNetif));
+  if (nif != nullptr && dhcp_supplied_address(nif)) {
+    sent = (dhcp_renew(nif) == ERR_OK);
+  }
+  UNLOCK_TCPIP_CORE();
+  return sent;
+}
+// [eth-dhcp-renew:end]
+
 struct PlatformTcpIdleConnection {
   const tcp_pcb* pcb;
   const void* owner;

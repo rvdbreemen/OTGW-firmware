@@ -100,6 +100,9 @@ static uint32_t g_ackDns = DNS_ETH;        // what option 6 of the ACK carries (
 static uint32_t g_dns = 0;
 static uint32_t g_linkUpAt = 0, g_linkDownAt = 0, g_wifiAssocAt = 0, g_wifiAckDelay = 0, g_wifiAckAt = 0;
 static int      g_begins = 0, g_configs = 0, g_releases = 0, g_acks = 0, g_dhcpStarts = 0, g_dnsSets = 0;
+static int      g_renews = 0, g_renewSent = 0;
+static uint32_t g_renewAckAt = 0, g_renewAckDelay = 100;
+static bool     g_renewNoNetif = false;
 static void dhcpStart() { g_dhcp = D_WAIT_ACK; g_ackAt = g_ms + g_ackDelay; g_dhcpStarts++; }
 static void modelRun() {
   if (g_linkDownAt && g_ms >= g_linkDownAt) {   // IDF: netif down stops the client and drops the address
@@ -110,6 +113,9 @@ static void modelRun() {
   }
   if (g_dhcp == D_WAIT_ACK && g_ms >= g_ackAt) { g_acks++; g_dns = g_ackDns; g_dhcp = D_CHECK; g_bindAt = g_ackAt + g_checkDelay; }
   if (g_dhcp == D_CHECK && g_ms >= g_bindAt) { g_dhcp = D_BOUND; g_hasIP = true; }
+  if (g_renewAckAt && g_ms >= g_renewAckAt) {   // the ACK in the renewing state: DNS written again, no conflict check
+    g_renewAckAt = 0; if (g_dhcp == D_BOUND) g_dns = g_ackDns;
+  }
   if (g_wifiAssocAt && g_ms >= g_wifiAssocAt) { // a WiFi association clears the shared table
     if (g_wifiOn) { g_dns = 0; g_wifiAckAt = g_ms + g_wifiAckDelay; }
     g_wifiAssocAt = 0;
@@ -123,6 +129,13 @@ struct WiFiStub {
   void begin() {}
 } WiFi;
 struct esp_netif_obj; typedef struct esp_netif_obj esp_netif_t;
+// The platform shim around lwIP dhcp_renew(): one request for the lease we hold; nothing is released or removed.
+static bool platformDhcpRenew(esp_netif_t *) {
+  g_renews++;
+  if (g_renewNoNetif || g_dhcp != D_BOUND) return false;
+  g_renewSent++; g_renewAckAt = g_ms + g_renewAckDelay;
+  return true;
+}
 struct SPIClass { SPIClass(int = 0) {} void begin(int, int, int) {} };
 #define FSPI 0
 struct W5500Driver { W5500Driver(int = 0, int = 0, int = 0) {} void setSPI(SPIClass &) {} void setSpiFreq(int) {} void setPhyAddress(int) {} };
@@ -213,14 +226,20 @@ int main(int argc, char **argv) {
     settings.eth.bStaticIP = true; g_link = false; g_linkUpAt = 60000; initEthernet(); runTo(180000);
   } else if (!strcmp(sc, "no_dns_option")) { // the DHCP server sends no DNS servers at all
     g_ackDns = 0; initEthernet(); runTo(600000);
-  } else if (!strcmp(sc, "static_no_dns")) {
-    settings.eth.bStaticIP = true; initEthernet(); g_dns = 0; runTo(300000);
+  } else if (!strcmp(sc, "static_no_dns")) {     // a fixed address without any DNS server: there is no lease to renew
+    settings.eth.bStaticIP = true; strcpy(settings.eth.sGateway, "0"); initEthernet(); runTo(300000);
+  } else if (!strcmp(sc, "no_dns_then_cable_again")) {   // the limit counts per switch to the wire
+    g_ackDns = 0; initEthernet(); runTo(200000); g_linkDownAt = 201000; g_linkUpAt = 230000; runTo(500000);
+  } else if (!strcmp(sc, "dns_lost_later")) {    // a server was seen first: that is the restore of TASK-3629, not a renew
+    initEthernet(); runTo(60000); g_dns = 0; runTo(300000);
+  } else if (!strcmp(sc, "renew_no_interface")) {
+    g_ackDns = 0; g_renewNoNetif = true; initEthernet(); runTo(600000);
   } else {
     return 3;
   }
-  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d\n",
+  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d\n",
          g_begins, g_configs, g_releases, g_acks, g_dhcpStarts, state.net.eMode == NET_ETHERNET ? 1 : 0,
-         (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0);
+         (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets);
   return 0;
 }
 """
@@ -301,8 +320,11 @@ class DhcpStartedOnce(Base):
                 self.assertEqual(self.run_sc(sc)["SUM"]["configs"], 0, "config() stops the DHCP client")
 
     def test_static_address_without_a_cable_never_switches(self):
-        s = self.run_sc("static_no_cable")["SUM"]
+        r = self.run_sc("static_no_cable")
+        s = r["SUM"]
         self.assertEqual((s["eth"], s["begins"], s["hasip"]), (0, 1, 1), "switched on the static bit without a link")
+        # Not only the end state: a switch at boot that the next poll undoes would still drop WiFi for 5 s.
+        self.assertEqual(self.logs(r, "switching to Ethernet"), [], "the wire was taken without a link, even if briefly")
 
     def test_static_address_is_configured_once(self):
         s = self.run_sc("static_boot")["SUM"]
@@ -339,6 +361,86 @@ class DhcpStartedOnce(Base):
         self.assertEqual((s["begins"], s["configs"], s["releases"], s["starts"]), (1, 0, 0, 0))
         self.assertEqual(s["eth"], 1)
         self.assertGreaterEqual(s["switchat"], 60000)
+
+
+class EmptyDnsTableRenewsTheLease(Base):
+    """Part B: on the wire with DHCP, an address, no DNS server and none remembered: ask the lease again (a renew).
+    Never a restart of the client: no release, the address stays. At most 3 per switch to the wire, 60 s apart."""
+
+    def test_wifi_association_in_the_gap_of_the_only_round_is_repaired(self):
+        # Part A cannot prevent this one: the table is cleared between the ACK and the address, before the switch.
+        r = self.run_sc("wifi_gap_round1")
+        s = r["SUM"]
+        self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the unit stays on the wire without a DNS server")
+        self.assertEqual((s["renews"], s["sent"]), (1, 1), "one renew repairs it and no second one follows")
+        self.assertEqual((s["releases"], s["configs"], s["begins"], s["hasip"]), (0, 0, 1, 1), "the address was touched")
+        self.assertEqual(self.logs(r, "lease renew"), [15000], "the first renew comes 10 s after the switch at 5 s")
+        self.assertIn("1 of 3", [t for _, t in r["LOG"] if "lease renew" in t][0])
+
+    def test_a_network_without_dns_option_gets_three_renews_and_keeps_its_address(self):
+        r = self.run_sc("no_dns_option")
+        s = r["SUM"]
+        self.assertEqual(self.logs(r, "lease renew"), [15000, 75000, 135000])
+        self.assertEqual([t.split("renew ")[1][:6] for _, t in r["LOG"] if "lease renew" in t], ["1 of 3", "2 of 3", "3 of 3"])
+        self.assertEqual((s["renews"], s["releases"], s["configs"], s["begins"], s["hasip"], s["eth"]), (3, 0, 0, 1, 1, 1))
+
+    def test_the_limit_counts_per_switch_to_the_wire(self):
+        s = self.run_sc("no_dns_then_cable_again")["SUM"]
+        self.assertEqual((s["renews"], s["releases"], s["begins"]), (6, 0, 1))
+
+    def test_a_static_address_is_never_renewed(self):
+        s = self.run_sc("static_no_dns")["SUM"]
+        self.assertEqual((s["eth"], s["dns"], s["renews"]), (1, 0, 0))
+
+    def test_a_server_seen_before_is_restored_not_renewed(self):
+        s = self.run_sc("dns_lost_later")["SUM"]
+        self.assertEqual((s["dns"], s["renews"], s["dnssets"]), (DNS_ETH, 0, 1))
+
+    def test_no_renew_while_dhcp_gave_a_server_or_before_the_wire_is_taken(self):
+        for sc in ("boot_slow", "boot_fast", "boot_very_slow", "link_later", "static_no_cable", "wifi_gap_round2"):
+            with self.subTest(sc=sc):
+                self.assertEqual(self.run_sc(sc)["SUM"]["renews"], 0)
+
+    def test_a_renew_that_cannot_be_sent_is_counted_and_said(self):
+        r = self.run_sc("renew_no_interface")
+        self.assertEqual((r["SUM"]["renews"], r["SUM"]["sent"]), (3, 0))
+        self.assertEqual(len([t for _, t in r["LOG"] if "lease renew" in t and "not sent" in t]), 3)
+
+
+class RenewShimSource(unittest.TestCase):
+    """The lwIP call lives in the Platform library, under the core lock, and only for a lease that is in use."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plat = Path(os.environ.get("OTGW_PLATFORM_H", REPO / "src" / "libraries" / "Platform" / "src" /
+                                       "platform_esp32.h")).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+    def shim(self):
+        a = self.plat.find("// [eth-dhcp-renew:start]")
+        b = self.plat.find("// [eth-dhcp-renew:end]")
+        self.assertTrue(0 <= a < b, "platformDhcpRenew() block not found in platform_esp32.h")
+        return "\n".join(l for l in self.plat[a:b].split("\n") if not l.lstrip().startswith("//"))   # code, no comments
+
+    def test_renew_runs_under_the_core_lock_for_a_supplied_address_only(self):
+        body = self.shim()
+        lock, chk, ren, unlock = (body.find(x) for x in ("LOCK_TCPIP_CORE();", "dhcp_supplied_address(", "dhcp_renew(",
+                                                         "UNLOCK_TCPIP_CORE();"))
+        self.assertTrue(0 <= lock < chk < ren < unlock, "order must be: lock, lease in use, renew, unlock")
+        for banned in ("dhcp_release", "dhcp_stop", "dhcp_start", "esp_netif_dhcpc_stop", "esp_netif_dhcpc_start"):
+            self.assertNotIn(banned, body)
+
+    def test_no_lwip_dhcp_call_in_the_sketch(self):
+        for ino in sorted((REPO / "src" / "OTGW-firmware").glob("*.ino")):
+            text = ino.read_text(encoding="utf-8", errors="replace")
+            for name in ("dhcp_renew(", "dhcp_supplied_address(", "esp_netif_dhcpc_stop(", "esp_netif_dhcpc_start("):
+                self.assertNotIn(name, text, "%s calls %s" % (ino.name, name))
+
+    def test_the_poll_and_the_renew_never_call_config_or_begin(self):
+        a = ETH.find("void loopEthernet()")
+        self.assertGreater(a, 0)
+        body = ETH[a:ETH.find("String getEthernetIPString() {")]
+        for banned in ("Ethernet.begin(", "Ethernet.config(", "startEthernet("):
+            self.assertNotIn(banned, body)
 
 
 if __name__ == "__main__":

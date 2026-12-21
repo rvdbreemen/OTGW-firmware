@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.699
+**  Version  : v2.0.0-beta.700
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -125,6 +125,38 @@ static void ethDnsRestoreIfLost() {
 }
 
 //=======================================================================
+// TASK-3641: on the wire with DHCP, an address, no DNS server and none remembered.
+// The table can be emptied between the DHCP answer and the switch to the wire (a WiFi association clears the one
+// shared table), and then there is nothing to restore. Ask the server for the same lease again: its answer carries
+// the DNS servers. A renew releases nothing and the address stays, so MQTT, the web UI and telnet keep running.
+// Limits: the first try 10 s after the switch to the wire, then at most once a minute, 3 tries per switch. A network
+// that hands out no DNS server at all gets exactly those 3 requests.
+//=======================================================================
+static const uint8_t  ETH_DNS_RENEW_MAX      = 3;
+static const uint32_t ETH_DNS_RENEW_FIRST_MS = 10000UL;
+static const uint32_t ETH_DNS_RENEW_EVERY_MS = 60000UL;
+static uint8_t  ethDnsRenewCount  = 0;
+static uint32_t ethDnsRenewMarkMs = 0;   // the switch to the wire, or the last try
+static void ethDnsRenewReset() {
+  ethDnsRenewCount  = 0;
+  ethDnsRenewMarkMs = millis();
+}
+static void ethDnsRenewIfEmpty() {
+  if (settings.eth.bStaticIP) return;                      // no lease to renew
+  if ((uint32_t)ethDnsKnown != 0) return;                  // a server was seen: ethDnsRestoreIfLost() handles it
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
+  if (ethDnsRenewCount >= ETH_DNS_RENEW_MAX) return;
+  if (!ethLinkAndAddress()) return;
+  const uint32_t wait = (ethDnsRenewCount == 0) ? ETH_DNS_RENEW_FIRST_MS : ETH_DNS_RENEW_EVERY_MS;
+  if ((uint32_t)(millis() - ethDnsRenewMarkMs) < wait) return;
+  ethDnsRenewMarkMs = millis();
+  ethDnsRenewCount++;
+  const bool sent = platformDhcpRenew(Ethernet.netif());
+  DebugTf(PSTR("Ethernet: no DNS server from DHCP, lease renew %u of %u %s\r\n"),
+          (unsigned)ethDnsRenewCount, (unsigned)ETH_DNS_RENEW_MAX, sent ? "asked" : "not sent");
+}
+
+//=======================================================================
 // Switch from WiFi to Ethernet: disconnect WiFi, update state, restart services.
 //=======================================================================
 static void switchToEthernet() {
@@ -135,6 +167,7 @@ static void switchToEthernet() {
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
   ethDnsRemember();                       // TASK-3629: the DHCP answer is fresh here, before the radio goes down
+  ethDnsRenewReset();                     // TASK-3641: the 3 renew tries count per switch to the wire
   WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
   WiFi.disconnect();
@@ -251,6 +284,7 @@ void loopEthernet() {
     Ethernet.maintain();
     ethDnsRemember();        // TASK-3629
     ethDnsRestoreIfLost();
+    ethDnsRenewIfEmpty();    // TASK-3641
   }
 }
 
