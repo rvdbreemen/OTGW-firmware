@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T14:34:07Z'
-updated_date: '2026-12-21T14:44:07Z'
+updated_date: '2026-12-21T14:46:50Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -35,6 +35,8 @@ Robert approved a pointer move of the OpenTherm library (his words, typed in the
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-21 otgw-docs. Lines opened on origin/dev e1c90460d: check_push_hygiene.py check_commit() :110-112 (register only, subject 'register pointer', no count), run_staged() :152 (any staged gitlink refused unless OTGW_GITLINK_ALLOW=1); check_push_gate.py check_gitlink() :85-92 (exactly one line and docs/sat/decisions); .githooks/commit-msg pass 0 :39-52 checks only docs/sat/decisions; check_prerelease_bump.py :45-47 counts a path under src/libraries/ by --name-only, so a library pointer commit needs its own bump. The real submodule path is src/libraries/OpenTherm (.gitmodules line 5, git ls-tree HEAD: 160000 e150abfa).
+
+2026-12-21 follow-up (coordinator's order, text only, no behaviour): the push_check.py summary line now says 'the gate allows only the register or the library pointer', and the comment in .githooks/pre-push check 5 names the library pointer. bash -n .githooks/pre-push: syntax OK; tests/test_push_check.py Ran 11 OK.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
