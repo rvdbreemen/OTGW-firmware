@@ -79,6 +79,7 @@ struct EthStub {
   IPAddress dnsServerIP() { return IPAddress(g_dns); }
   void setDnsServerIP(const IPAddress ip) { g_dns = ip.v; g_sets++; }
   int linkStatus() { return g_link; }
+  bool hasIP() { return false; }   // TASK-3641: loopEthernet() asks for the address
   int maintain() { return 0; }
 } Ethernet;
 static void wifiLinkMarkSelf(int) {}

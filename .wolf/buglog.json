@@ -4523,5 +4523,24 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8684",
+    "timestamp": "2026-12-21T15:10:00+01:00",
+    "error_message": "Ethernet at boot: DHCPRELEASE about 2 s after the first ACK, second DHCP round, DNS 0.0.0.0 until the lease renews (tester capture 2026-12-21, fw 2.0.0-beta.697)",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "loopEthernet() tested 'link up and mode WiFi' and called startEthernet(2000) again. EthernetESP32 begin(mac, timeout) on an existing interface runs config(INADDR_NONE) first: the DHCP client stops (a bound lease is released), the DNS table is cleared and DHCP restarts. A round longer than 2 s repeated it every 5 s. How the DNS servers of the second ACK get lost is not proven; a WiFi association in the gap between ACK and bind clears the shared table.",
+    "fix": "TASK-3641 A: the library's begin() runs once per boot (timeout 0); the boot wait and the 5 s poll only ask for link AND address, nothing restarts DHCP and no loop pass waits. Part B (renew when the DNS table is empty) follows.",
+    "tags": [
+      "ethernet",
+      "dhcp",
+      "dns",
+      "w5500",
+      "TASK-3641",
+      "TASK-3634"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T15:10:00+01:00"
   }
 ]

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.698
+**  Version  : v2.0.0-beta.699
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -47,41 +47,56 @@ static void deriveEthMAC() {
 }
 
 //=======================================================================
-// Initialize the Ethernet library and attempt DHCP.
-// Called once at boot, and again on hot-plug.
-// Returns true if DHCP succeeds and a link is present.
+// Start the Ethernet library ONCE and wait at most waitMs for link and address.
+// Returns true when the link is up and the interface has an address.
 // The first call installs the ESP-IDF W5500 driver, which resets the chip
 // (RST pin + MR.RST) and polls VERSIONR for up to 100 ms before it accepts
 // it; Ethernet.hardwareStatus() reports the outcome, cable or not.
+//
+// TASK-3641: the library's begin() runs once per boot. Called again on an interface that exists, begin(mac, timeout)
+// runs config(INADDR_NONE) first, which stops the DHCP client: a bound lease is released, the DNS servers are
+// cleared and DHCP starts over (tester capture 2026-12-21, fw 697: a DHCPRELEASE 2 s after the first ACK at boot).
+// The DHCP client is started by the driver at link-up and keeps running, so after the one begin() this code only
+// asks whether link and address are there. begin() gets timeout 0: the wait below is ours.
 //=======================================================================
-static bool startEthernet(uint16_t dhcpTimeoutMs) {
-  w5500Driver.setSPI(ethSPI);
-  w5500Driver.setSpiFreq(10);  // 10 MHz
-  w5500Driver.setPhyAddress(0);
-  Ethernet.init(w5500Driver);
+static bool ethBegun = false;
 
-  if (settings.eth.bStaticIP) {
-    // Static IP configuration
-    IPAddress ip, gw, sn, dns;
-    ip.fromString(settings.eth.sIPaddress);
-    gw.fromString(settings.eth.sGateway);
-    sn.fromString(settings.eth.sSubnet);
-    dns.fromString(settings.eth.sDNS);
-    // If DNS is 0.0.0.0, use gateway as DNS
-    if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
-    Ethernet.begin(ethMac, ip, dns, gw, sn);
-    DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
-            ip.toString().c_str(), gw.toString().c_str());
-  } else {
-    // DHCP
-    if (!Ethernet.begin(ethMac, dhcpTimeoutMs)) {
-      DebugTln(F("Ethernet DHCP failed"));
-      return false;
+// Link AND address, never the address alone: with a static address the library reports an address without a cable.
+static bool ethLinkAndAddress() {
+  return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
+}
+
+static bool startEthernet(uint16_t waitMs) {
+  if (!ethBegun) {
+    ethBegun = true;
+    w5500Driver.setSPI(ethSPI);
+    w5500Driver.setSpiFreq(10);  // 10 MHz
+    w5500Driver.setPhyAddress(0);
+    Ethernet.init(w5500Driver);
+
+    if (settings.eth.bStaticIP) {
+      // Static IP configuration
+      IPAddress ip, gw, sn, dns;
+      ip.fromString(settings.eth.sIPaddress);
+      gw.fromString(settings.eth.sGateway);
+      sn.fromString(settings.eth.sSubnet);
+      dns.fromString(settings.eth.sDNS);
+      // If DNS is 0.0.0.0, use gateway as DNS
+      if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
+      Ethernet.begin(ethMac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
+      DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
+              ip.toString().c_str(), gw.toString().c_str());
+      waitMs = 0;
+    } else {
+      Ethernet.begin(ethMac, 0UL);   // DHCP; returns at once
     }
   }
 
-  if (Ethernet.linkStatus() != LinkON) {
-    DebugTln(F("Ethernet: no link"));
+  const uint32_t waitStart = millis();
+  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < waitMs) delay(10);
+
+  if (!ethLinkAndAddress()) {
+    DebugTln(F("Ethernet: no link or no address yet"));
     return false;
   }
 
@@ -168,9 +183,10 @@ static void switchToWiFi() {
 // initEthernet() — called once from setup() after I2C init.
 // Same sequence as the OT-Thing reference (main.cpp setup()):
 // 1. Starts the SPI bus and derives the MAC
-// 2. Starts the W5500 driver and attempts DHCP (1s timeout); the driver
+// 2. Starts the W5500 driver and waits up to 1 s for link and address; the driver
 //    install verifies the chip, so presence is known even without a cable
-// 3. If cable is in and DHCP succeeds, switches away from WiFi
+// 3. If cable is in and the address is there, switches away from WiFi;
+//    otherwise loopEthernet() switches when it arrives (DHCP keeps running)
 //=======================================================================
 void initEthernet() {
   ethSPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
@@ -187,7 +203,7 @@ void initEthernet() {
   if (linkReady) {
     switchToEthernet();
   } else {
-    DebugTln(F("Ethernet: W5500 present but no link/DHCP — staying on WiFi"));
+    DebugTln(F("Ethernet: W5500 present, no link or address yet, staying on WiFi"));
   }
 }
 
@@ -197,7 +213,7 @@ void initEthernet() {
 // Self-guarded: returns immediately if no W5500 hardware.
 //
 // Transition logic:
-//   WiFi active + cable inserted  → DHCP → switchToEthernet() (publishes "ethernet")
+//   WiFi active + link up + address → switchToEthernet() (publishes "ethernet")
 //   Ethernet active + cable lost  → switchToWiFi()             (publishes "wifi" via loopWifi/RECONNECTED)
 //=======================================================================
 void loopEthernet() {
@@ -216,9 +232,10 @@ void loopEthernet() {
   state.net.bEthernetLink = linkUp;
 
   if (linkUp && state.net.eMode == NET_WIFI) {
-    // Cable just plugged in — try to switch to Ethernet
-    DebugTln(F("Ethernet: link detected, attempting DHCP"));
-    if (startEthernet(2000)) {
+    // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
+    // waits: the DHCP client runs since the link came up (a static address is set since boot).
+    if (Ethernet.hasIP()) {
+      DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
   } else if (!linkUp && state.net.eMode == NET_ETHERNET) {

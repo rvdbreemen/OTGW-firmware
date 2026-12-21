@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T13:51:18Z'
+updated_date: '2026-12-21T14:11:36Z'
 labels:
   - bug
   - ethernet
@@ -26,8 +26,8 @@ Field report, tester capture 2026-12-21, fw 2.0.0-beta.697+74f83da, a wired OTGW
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The code path that sends the DHCPRELEASE about 2 s after the first ACK at boot is named with file:line, and whether TASK-3339 U3b can cause it is answered from the code
-- [ ] #2 A reproduction shows the lost DNS servers on the old code (host test, or bench if only hardware shows it; say which)
+- [x] #1 The code path that sends the DHCPRELEASE about 2 s after the first ACK at boot is named with file:line, and whether TASK-3339 U3b can cause it is answered from the code
+- [x] #2 A reproduction shows the lost DNS servers on the old code (host test, or bench if only hardware shows it; say which)
 - [ ] #3 After the fix the DNS servers of the lease in use are present after boot in the same reproduction
 - [ ] #4 Field or bench: a wired unit shows its DHCP DNS servers after 10 reboots in a row
 <!-- AC:END -->
@@ -46,4 +46,6 @@ AC1, read 2026-12-21 (Arduino-esp32 3.3.5, EthernetESP32 1.0.2, esp-idf 9bb7aa84
 TASK-3339 U3b and the release: U3b does not send it. Its diff of Ethernet.ino is the version header line only (git diff ef11545af 74f83da2c --stat), line 181 dates from 2026-10-12 (74c9eaf6c) and line 221 from 2026-04-04 (5a9a584de); initEthernet() runs at OTGW-firmware.ino:694, after the boot-order block (:626-643), before and after U3b. U3b does start WiFi later on an OTGW32, which can change how often the race below hits; not excluded, not claimed.
 
 DNS loss, NOT proven: the second ACK writes the servers, then the conflict check runs for some seconds before the bind, and only after the bind switchToEthernet() remembers the server (Ethernet.ino:122, TASK-3629). One thing in the code clears the shared table in that gap: a WiFi association, esp_netif_action_connected() starts the WiFi DHCP client (esp_netif_handlers.c:48-49) and that start clears the DNS table of all interfaces (esp_netif_lwip.c:1619; one table, sdkconfig:2140 and :2832). It needs stored, reachable WiFi on the unit, which is not known. Without it no mechanism is found. The TASK-3629 fix does not catch it because the table is already empty at the switch.
+
+Part A built 2026-12-21 (Ethernet.ino): begin() runs once per boot with timeout 0; the boot wait polls link AND address; loopEthernet() switches on link up plus address and starts nothing; no config() call on the DHCP path; the static begin() also runs once. Plan B changed by the coordinator on the architect's advice: no restart of the client (it releases a good lease and removes the address, three times per boot on a network without DNS option) but a renew through lwIP dhcp_renew() in a platform shim. Evidence, host only: tests/test_eth_dhcp_once_3641.py on the old code Ran 12, FAILED (failures=16), among them 1 release at a slow boot, 24 releases in 2 minutes when a DHCP round takes 2.3 s, a WiFi association in the gap of the second round leaving DNS all zeros, and loop passes of 1700 and 2000 ms inside loopEthernet(); on the fix Ran 12 OK. Neighbours (3629, 3630, w5500, boot early Ethernet tests): 65 passed. LIMIT: the test models the library and lwIP from the source reading; cable-in-later and cable-out-and-in rely on the IDF starting DHCP at link-up, read and not run. isFlashing() pauses the poll (OTGW-firmware.ino:1265).
 <!-- SECTION:NOTES:END -->
