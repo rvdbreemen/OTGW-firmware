@@ -5,7 +5,9 @@ Per pushed commit (merge commits are skipped, as in the other pre-push checks):
 
   gitlink   No commit changes a gitlink (mode 160000), except the register pointer: exactly one gitlink line
             and it is docs/sat/decisions (other files in the same commit are fine, 200-commit run: cdde6ca39
-            "accept ADR-359 and bump register" carries the ADR and the pointer together).
+            "accept ADR-359 and bump register" carries the ADR and the pointer together). Second exception
+            (TASK-3643, Robert 2026-12-21): exactly one gitlink line at src/libraries/OpenTherm in a commit
+            whose subject contains "library pointer" (case ignored).
   dash      No en or em dash (U+2013, U+2014) in an ADDED line.
   unitid    No `otgw-<12 hex>` unit id in an ADDED line.
   ipv4      No IPv4 address in an ADDED line.
@@ -34,6 +36,7 @@ import sys
 
 ZERO = "0" * 40
 REGISTER = "docs/sat/decisions"
+LIBRARY = "src/libraries/OpenTherm"   # TASK-3643
 
 LOOPBACK = {"127.0.0.1", "0.0.0.0"}
 DASH_RE = re.compile("[\u2013\u2014]")
@@ -88,6 +91,10 @@ def check_gitlink(root, sha):
         return []
     if len(links) == 1 and links[0].split("\t")[-1] == REGISTER:
         return []   # the register pointer
+    if len(links) == 1 and links[0].split("\t")[-1] == LIBRARY:
+        subject = _git(root, "log", "-1", "--format=%s", sha).stdout.strip()
+        if "library pointer" in subject.lower():
+            return []   # TASK-3643: the OpenTherm library pointer, in a commit that says so
     return [("gitlink", "", 0, "gitlink change: " + l.split("\t")[-1] if "\t" in l else "gitlink change")
             for l in links]
 

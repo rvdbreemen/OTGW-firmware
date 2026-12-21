@@ -16,7 +16,9 @@ Checks, per non-merge commit in the range, on the ADDED lines of text files:
             8.8.4.4, 9.9.9.9) and every line in a test fixture path (tests/, fixtures/)
   gitlink   a change of a submodule pointer (mode 160000). The only pointer that may move is
             docs/sat/decisions (the private register), and only in a commit whose subject says
-            "register pointer"; every other gitlink change is a stray one
+            "register pointer". Second exception (TASK-3643, Robert 2026-12-21): src/libraries/OpenTherm, when
+            it is the only gitlink in the commit and the subject says "library pointer" (the commit also
+            needs its prerelease bump, see below). Every other gitlink change is a stray one
   bump      a commit that touches src/OTGW-firmware or src/libraries has its own _VERSION_PRERELEASE bump
             (scripts/check_prerelease_bump.py does the work, this script calls it)
 
@@ -39,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_prerelease_bump as bump  # noqa: E402
 
 REGISTER = "docs/sat/decisions"
+LIBRARY = "src/libraries/OpenTherm"   # TASK-3643: the second pointer that may move, see the gitlink check above
 DASH_RE = re.compile(r"[\u2013\u2014]")
 UNIT_RE = re.compile(r"\botgw-[0-9a-f]{12}\b")
 IPV4_RE = re.compile(r"(?<![\w.])((?:\d{1,3}\.){3}\d{1,3})(?![\w]|\.\d)")
@@ -106,10 +109,13 @@ def check_commit(root, sha):
             for m in IPV4_RE.finditer(text):
                 if not neutral_ip(m.group(1)):
                     found.append(("ipv4", path, no, m.group(1)))
-    for path in gitlink_changes(root, sha):
+    links = gitlink_changes(root, sha)
+    for path in links:
         if path == REGISTER and "register pointer" in subject.lower():
             continue
-        found.append(("gitlink", path, 0, "pointer changed outside a register pointer commit"))
+        if path == LIBRARY and len(links) == 1 and "library pointer" in subject.lower():
+            continue   # TASK-3643: the OpenTherm library pointer, alone, in a commit that says so
+        found.append(("gitlink", path, 0, "pointer changed outside a register or library pointer commit"))
     return subject, found
 
 
@@ -164,7 +170,7 @@ def run_staged(root):
     if not bad:
         return 0
     print("[gitlink] commit refused: it changes a submodule pointer: " + ", ".join(bad), file=sys.stderr)
-    print("[gitlink] A pointer moves only in the coordinator's register pointer commit "
+    print("[gitlink] A pointer moves only in the coordinator's register or library pointer commit "
           "(OTGW_GITLINK_ALLOW=1, .githooks/README.md). Unstage it: git restore --staged <path>", file=sys.stderr)
     return 1
 

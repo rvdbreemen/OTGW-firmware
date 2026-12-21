@@ -105,6 +105,39 @@ class PushGate(unittest.TestCase):
         self.r.commit("docs: two pointers")
         self.refused("gitlink")
 
+    # TASK-3643: the OpenTherm library pointer, approved by Robert 2026-12-21
+    def test_library_pointer_alone_with_the_words_is_allowed(self):
+        self.r.gitlink("src/libraries/OpenTherm")
+        self.r.commit("fix(ot): library pointer to 1234567")
+        self.allowed()
+
+    def test_library_pointer_with_other_files_is_allowed(self):
+        self.r.gitlink("src/libraries/OpenTherm")
+        self.r.write("src/OTGW-firmware/version.h", "#define _VERSION_PRERELEASE beta.2\n")
+        self.r.commit("fix(ot): Library Pointer to 1234567 with its bump")
+        self.allowed()
+
+    def test_library_pointer_without_the_words_is_refused(self):
+        self.r.gitlink("src/libraries/OpenTherm")
+        self.r.commit("fix(ot): move the OpenTherm submodule")
+        self.refused("gitlink")
+
+    def test_the_words_without_the_library_path_are_refused(self):
+        self.r.gitlink("src/libraries/SimpleTelnet")
+        self.r.commit("fix(ot): library pointer to 1234567")
+        self.refused("gitlink")
+
+    def test_library_path_prefix_is_not_the_library(self):
+        self.r.gitlink("src/libraries/OpenTherm2")
+        self.r.commit("fix(ot): library pointer to 1234567")
+        self.refused("gitlink")
+
+    def test_library_pointer_plus_another_gitlink_is_refused(self):
+        self.r.gitlink("src/libraries/OpenTherm")
+        self.r.gitlink("docs/sat/decisions")
+        self.r.commit("fix(ot): library pointer and register pointer")
+        self.refused("gitlink")
+
     # added-line patterns
     def test_em_dash_is_refused(self):
         self.r.write("docs/a.md", f"a {EMDASH} b\n")

@@ -139,6 +139,45 @@ class RangeChecks(unittest.TestCase):
         rc, out = self.r.check()
         self.assertEqual(rc, 0, out)
 
+    # TASK-3643: the OpenTherm library pointer, approved by Robert 2026-12-21. A pointer under src/libraries is a
+    # firmware change, so these commits carry a bump to keep the bump check out of the gitlink cases.
+    def _library_commit(self, paths, subject, bump=True):
+        for p in paths:
+            self.r.add_gitlink(p)
+        if bump:
+            (self.r.root / "src" / "OTGW-firmware" / "version.h").write_text(
+                "#define _VERSION_PRERELEASE beta.2\n", encoding="utf-8")
+            git(self.r.root, "add", "src/OTGW-firmware/version.h")
+        git(self.r.root, "commit", "-q", "-m", subject)
+
+    def test_green_library_pointer_commit(self):
+        self._library_commit(["src/libraries/OpenTherm"], "fix(ot): library pointer to 1234567 [no-task]")
+        rc, out = self.r.check()
+        self.assertEqual(rc, 0, out)
+
+    def test_red_library_pointer_without_the_words(self):
+        self._library_commit(["src/libraries/OpenTherm"], "fix(ot): move the OpenTherm submodule")
+        self.red("gitlink")
+
+    def test_red_the_words_without_the_library_path(self):
+        self._library_commit(["src/libraries/SimpleTelnet"], "fix(ot): library pointer to 1234567")
+        self.red("gitlink")
+
+    def test_red_library_pointer_plus_another_gitlink(self):
+        # both sets of words, two pointers: the library exception needs exactly one gitlink in the commit
+        self._library_commit(["src/libraries/OpenTherm", "docs/sat/decisions"],
+                             "fix(ot): library pointer and register pointer")
+        rc, out = self.r.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("src/libraries/OpenTherm", out)
+
+    def test_red_library_pointer_without_its_bump(self):
+        self._library_commit(["src/libraries/OpenTherm"], "fix(ot): library pointer to 1234567", bump=False)
+        rc, out = self.r.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("bump", out)
+        self.assertNotIn("gitlink", out)
+
     def test_red_missing_bump_and_green_with_bump(self):
         self.r.commit_file("src/OTGW-firmware/x.ino", "int a;\n", msg="firmware change without a bump")
         self.red("bump")
