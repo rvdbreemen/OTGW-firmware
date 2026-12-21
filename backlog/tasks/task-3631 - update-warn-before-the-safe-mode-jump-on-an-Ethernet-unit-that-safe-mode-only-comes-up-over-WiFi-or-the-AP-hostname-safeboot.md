@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:44:32Z'
-updated_date: '2026-12-21T09:48:48Z'
+updated_date: '2026-12-21T10:10:57Z'
 labels:
   - bug
   - webui
@@ -26,7 +26,19 @@ Tester report 2026-12-21, fw 642: /update advanced safe mode does not come back 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On a unit with networkmode Ethernet, /update shows before the safe-mode jump: safe mode works over WiFi or the AP <hostname>-safeboot after 30 s, not over Ethernet
-- [ ] #2 The text does not appear on a WiFi unit
-- [ ] #3 Screenshot of both cases as evidence
+- [x] #1 On a unit with networkmode Ethernet, /update shows before the safe-mode jump: safe mode works over WiFi or the AP <hostname>-safeboot after 30 s, not over Ethernet
+- [x] #2 The text does not appear on a WiFi unit
+- [x] #3 Screenshot of both cases as evidence
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+update.html already had an Ethernet note in the one-action flow (vague: 'may come up at another address') but none in the Advanced 'Restart into the firmware updater' box and confirm, which is the path the tester used. Add a pure U.safebootNetNote(s) to updLogic (text only for networkmode Ethernet, hostname fallback OTGW2), use it for the one-action note and in the manual box (own paragraph) and its confirm; on Ethernet drop 'at the same address' from the manual text. The page has no i18n (plain English like the rest of update.html). Red/green: tests/webui/update-safeboot-ethernet-3631.test.mjs (logic, source wiring, real page in Chrome against a fake gateway for Ethernet and WiFi, screenshots with OTGW_SHOT).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence (2026-12-21): node --test tests/webui/update-safeboot-ethernet-3631.test.mjs on the parent page (OTGW_UPDATE_HTML = HEAD copy): pass 1, fail 7 (the one pass is the WiFi Chrome case, correct on the old page). On the fix: pass 8, fail 0, Chrome cases included (real update.html, fake gateway, synthetic unit 'bench', networkmode Ethernet / WiFi). Mutant (netNote removed from the confirm): fail 1. All 16 tests/webui/update-*.test.mjs green on the fix; update-auto-return needed safebootNetNote in its fake OTGWUpd (it failed with 'U.safebootNetNote is not a function'; assertions untouched). Python update tests (firmware_ota_path, fs_update_keep, partition_mirrors, update_page_back_link, webui_pages): OK. Screenshots (synthetic data) kept locally in wt-dev2-evidence/3631: new-update-safeboot-ethernet-top.png and -manual.png show the note in the one-action notes and in the Advanced box before the Restart button; new-update-safeboot-wifi-top.png and -manual.png show no note and the original 'at the same address' text. Not verified: a real OTGW32 on Ethernet serving the page (the device serves the same gzipped update.html; bench time is with the epic).
+<!-- SECTION:NOTES:END -->

@@ -58,7 +58,8 @@ async function page(runResult, pathname = '/update') {
     snapshot: () => Promise.resolve({ ok: true, sb: true, appOta: false, host: 'OTGW', ip: '192.168.1.5', ver: '2.0.0', fsMatch: true, net: 'WiFi' }),
     intake: () => Promise.resolve({ app: { u8: new Uint8Array(4), name: 'a.ino.bin' }, fs: { u8: new Uint8Array(4), name: 'a.littlefs.bin' }, E: '2.0.1', G: 'abcdef1' }),
     planFor: () => ({ from: 'handover', info: 'ok', warns: [] }),
-    run: () => Promise.resolve(runResult),
+    safebootNetNote: () => '',   // TASK-3631: the page asks the logic for the Ethernet note (WiFi unit here: none)
+    run:() => Promise.resolve(runResult),
   };
   const ctx = {
     OTGWUpd: U,
