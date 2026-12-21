@@ -15903,15 +15903,19 @@
           "Judge the wire only while Ethernet is the active transport, with the gateway of the Ethernet interface as the probe target.",
           "Bind the probe pcb to the Ethernet interface while Ethernet is the active transport.",
           "Use one decision function for WiFi and Ethernet, pure enough for a host test on the real code.",
-          "Write the record before any recovery step, without hardware address, network address or host name.",
+          "Write the record before any recovery step, from the loop task, in its own slot, with a version byte, a fixed size and a cap on writes per boot, without hardware address, network address or host name.",
+          "Read the record only when the device info is asked, never in the boot path.",
+          "Post the lwIP heartbeat without blocking the loop.",
           "Keep the OT engine and SAT running in every step except the restart.",
-          "While the wire is held after a dead verdict, block every return to it (the switch; DHCP on the wire is started by the network stack and is not blocked): the existing path in loopEthernet() (Ethernet.ino:218-223) and the 30 s return of AD...",
+          "While the wire is held after a dead verdict, block every return to it (the switch; DHCP on the wire is started by the network stack and is not blocked): the existing path in loopEthernet() (Ethernet.ino:303-306) and the 30 s return of AD...",
           "Set the ADR-211 skip-portal mark before the restart of step 3 case (b).",
           "Count restarts toward the cap of 3 and stop restarting at the cap."
         ],
         "must_not": [
           "No recovery step (point 5) on dev before Robert has accepted this ADR.",
           "No per-frame hook and no rebuild of the prebuilt network libraries for a counter.",
+          "No access to non-volatile storage in setup() or in the boot path for this record.",
+          "No recovery step that fits only one open case (point 8) before a field record has named that case.",
           "No call that waits without a bound in setup() or in a loop pass.",
           "No action while a witness shows traffic, and none before the gateway has answered once.",
           "No recovery step opens the setup portal. (The boot after a restart follows ADR-211 and ADR-363, Decision point 5 step 4.)"
@@ -15922,7 +15926,9 @@
         ],
         "verification": [
           "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258 and ADR-261, WiFi and Ethernet. No ADR-330 case: that rule and its...",
-          "Host test of the record: fields, size, and no address or name in it; python scripts/checkrtclayout.py on the built ELF.",
+          "Host test of the record: fields, version byte, fixed size, own slot, the cap on writes per boot, and no address or name in it. Whether scripts/checkrtclayout.py covers a record in non-volatile storage is not known (the architect did not...",
+          "Host test or source gate: the heartbeat post does not block, the record is not read in the boot path.",
+          "A bench proof of case 2 is possible in principle: pulse the chip's reset pin on a running unit and see whether the wire stays dead with the link reported up. It is a job for the bench-tester on the coordinator's order and is not a condit...",
           "Host test or source gate: the probe pcb is bound while Ethernet is active.",
           "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi and the cap.",
           "Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit with a capture, and a remote telemetry field row (TASK-3482)."
