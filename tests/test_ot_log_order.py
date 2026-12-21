@@ -10,6 +10,7 @@ OTGW_CORE_INO points at another copy of OTGW-Core.ino (old-vs-fix). Run: python 
 """
 import os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
+import hostcc  # TASK-3645: tests/ is on sys.path (this file's own folder)
 
 REPO = Path(__file__).resolve().parent.parent
 CORE = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
@@ -160,30 +161,13 @@ int main() {
 '''
 
 
-def _vcvars():
-    vs = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vs.exists():
-        return None
-    out = subprocess.run([str(vs), "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"], capture_output=True, text=True).stdout.strip()
-    bat = Path(out) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat" if out else None
-    return bat if bat and bat.exists() else None
+def _vcvars():   # TASK-3645: one place, tests/hostcc.py
+    return hostcc.vcvars()
 
 
 def compile_cpp(cpp, exe):
-    import shutil
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc /w /Fe:"{exe}" /Fo:"{cpp.parent}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=cpp.parent, capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-6000:] + r.stderr[-1000:])
-        return exe
-    return None
+    # TASK-3645: the compiler choice lives in tests/hostcc.py (OTGW_HOST_CXX pins it)
+    return hostcc.compile_cpp(cpp, exe, cl_flags=("/w",), tail=6000)
 
 
 def run():

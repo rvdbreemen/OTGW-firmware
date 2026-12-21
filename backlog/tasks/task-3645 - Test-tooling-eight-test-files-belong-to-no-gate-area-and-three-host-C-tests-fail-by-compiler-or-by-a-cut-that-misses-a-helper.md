@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-21T16:02:42Z'
+updated_date: '2026-12-21T16:12:20Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -35,7 +35,7 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 - [x] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
 - [x] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
 - [ ] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
-- [ ] #6 python evaluate.py --quick shows no new FAIL
+- [x] #6 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,4 +48,12 @@ Part B2 done, test files only. Red before on 49750490d: MSVC 3617 Ran 9 FAILED (
 Fixes: 3617 gets __atomic_exchange_n, __atomic_store_n, __atomic_load_n and the __ATOMIC_* constants as plain-access templates under #ifdef _MSC_VER (the host test is single-threaded); ha_force_update gets a strlcpy stub under #ifdef _MSC_VER; the drip test adds a stub otgwStreamClientHoldsPIC() returning false (no port 25238 client), only when the cut calls it and does not define it. Both shims are guarded so g++ keeps its real builtins and the glibc strlcpy.
 
 Green after, same counts on both compilers: 3617 Ran 13 OK on MSVC and on g++; ha_force_update Ran 6 OK on both; drip Ran 5 OK on both. Mutant: drip stub returning true gives Ran 5 FAILED (failures=4), so the stub is what the test measures.
+
+Part B1: new tests/hostcc.py holds the compiler pick: OTGW_HOST_CXX (g++, clang++ or cl) pins it, else g++, clang++, MSVC cl via vswhere; a pinned compiler that is missing raises RuntimeError (no fallback); the first compile prints '[hostcc] compiler: <name> <path>' once to stderr. The four exported copies (test_sat_pwm_override, test_sat_published_curve, test_sat_curve_selftune, test_ot_log_order) delegate to it, so the 247 importers are unchanged; per-copy differences kept: -O2 for selftune (TASK-3020), /w and a 6000-char tail for ot_log_order. _vcvars stays in those files as a thin call, because seven other tests import it. New tests/test_hostcc.py (family hostcc added to gate.py line 10).
+
+B1 evidence: test_hostcc Ran 6 OK on MSVC and on g++ (WSL). OTGW_HOST_CXX=g++ on Windows gives 'RuntimeError: OTGW_HOST_CXX=g++ but g++ is not on PATH'. Same counts before (HEAD copy) and after on MSVC: ot_log_order 1 OK, published_curve 5 OK, pwm_override 84 OK, selftune 139 OK (skipped=1); after on g++: ot_log_order 1 OK, pwm_override 84 OK, selftune 139 OK (skipped=1), each run printed its [hostcc] line. test_gate Ran 15 OK.
+
+Open, not part of this commit: (1) test_sat_published_curve fails under g++ 13.3 before and after this change, 'isfinite was not declared in this scope; did you mean std::isfinite' at t.cpp:41, Ran 0 errors=1; MSVC passes it. A compiler difference of the same kind, for a follow-up. (2) AC2 is not ticked: 21 other test files still pick their own compiler with their own loop (grep 'for cc in (' or 'which(cc)' in tests/); moving them to hostcc is a follow-up. (3) AC5 waits for otgw-dev-2's answer: drip fails on g++ too on this source, so its pass there is unexplained.
+
+AC6: python evaluate.py --quick on 3ca60756a: Failed 0, Health Score 100.0%.
 <!-- SECTION:NOTES:END -->
