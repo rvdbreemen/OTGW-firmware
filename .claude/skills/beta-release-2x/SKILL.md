@@ -67,7 +67,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    testers zijn er ook om problemen te ontdekken." (was 8 h).
    **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening at 22:00).** Three levels:
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
-   soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
+   soak end is the publish moment); and for the FINAL release also 60 min, plus field proof from tester telemetry (since 2026-12-16; was a long run of more than 24 h, see the cap below and `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
    **Soak class small (Robert, 2026-12-16, interactive, TASK-3466).** Robert's words: "1 uur verkorten voor kleine wijzigingen" and, asked how
    long, "15 min voor klein"; on the definition: "Ja, zoals voorgesteld (Recommended)". His words of 2026-11-25 above stay as written and hold
