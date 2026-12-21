@@ -89,13 +89,13 @@ When making decisions for refactors, feature additions, or bug fixes, always rev
 ## Network Architecture and Security
 
 - **Target Environment**: Local network use only (not internet-exposed)
-- **HTTP Only**: This codebase uses HTTP only, never HTTPS
+- **HTTP Only**: The device serves HTTP only, never HTTPS
 - **WebSocket Protocol**: Always uses `ws://` protocol, never `wss://`
-- **No TLS/SSL**: The firmware does not implement TLS/SSL encryption
+- **TLS**: No inbound TLS. Outbound TLS client requests only on boards with PSRAM (ADR-218)
 - **Reverse Proxy**: While the REST API and basic Web UI can work behind a reverse proxy with HTTPS, WebSocket-based features (live OT message log) assume plain HTTP and may not function correctly via HTTPS reverse proxy
 - **Security Model**: Device should be accessed only on trusted local networks; use VPN for remote access if needed
 
-**CRITICAL**: Never add HTTPS or WSS (WebSocket Secure) protocol detection or support to this codebase. All network communication uses unencrypted HTTP and WS protocols.
+**CRITICAL**: Never add inbound HTTPS or WSS (WebSocket Secure) protocol detection or support to this codebase. The device serves plain HTTP and WS.
 
 ## Coding Conventions
 
@@ -551,7 +551,7 @@ Before implementing or modifying frontend features, verify browser support:
 ### OpenTherm Protocol
 
 - Message IDs are defined in `OTGW-Core.h`
-- Commands sent to OTGW PIC use a command queue (see `addOTWGcmdtoqueue`)
+- Commands sent to OTGW PIC use a command queue (see `addCommandToQueue()`)
 - OTGW commands are two-letter codes (e.g., `TT` for temporary temperature override, `SW` for DHW setpoint)
 - Always validate OpenTherm message format before processing
 
@@ -607,7 +607,7 @@ Before implementing or modifying frontend features, verify browser support:
 ### Command Queue
 
 - OTGW commands are queued to prevent overrunning the serial buffer
-- Use `addOTWGcmdtoqueue(command)` to queue commands
+- Use `addCommandToQueue()` to queue commands
 - Never send commands directly to Serials
 
 ### Timer Management

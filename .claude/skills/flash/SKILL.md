@@ -1,30 +1,17 @@
 ---
 name: flash
-description: Build firmware + filesystem and flash to ESP via USB. Auto-detects serial port. No user input needed.
+description: Points to the bench-tester on the 2.x line; it does not flash. On dev only the otgw-bench-tester agent flashes a unit. Use it when someone types /flash
 disable-model-invocation: true
 ---
 
-# /flash - Build and flash OTGW-firmware
+# /flash: ask the bench-tester (2.x)
 
-Build firmware and filesystem, then flash both to the connected ESP via USB.
-Fully automated, no user interaction required.
+On `dev` only `otgw-bench-tester` flashes a unit (maintainer directive, 2026-11-11). This skill builds and flashes nothing itself (TASK-2962).
 
-## Steps
+1. **Build** through the wrapper: `build.bat` (Windows) or `./build.sh`. Never `python build.py` or `python flash_esp.py`. One build at a time on the machine; announce it to the coordinating session.
+2. **Send the bench request** straight to `otgw-bench-tester`, with a copy to the coordinator: the githash, the absolute path of the flash zip, the behaviour to check, and for a bug the reproduction on the old code.
+3. **Wait** for its report before you rebuild in that worktree or push.
 
-Run these commands sequentially. Stop and report if any step fails.
+The bench-tester uses WiFi OTA first and USB only when OTA cannot work. Details: `docs/guides/agent-build-and-bench.md`, "Test automation".
 
-```bash
-cd D:\Users\Robert\Documents\GitHub\RvdB\OTGW-firmware
-python build.py
-python flash_esp.py --build --no-interactive
-```
-
-The `build.py` without flags builds both firmware AND filesystem.
-The `flash_esp.py --build --no-interactive` flashes both to the ESP without prompts, auto-detecting the serial port.
-
-## After flashing
-
-Report:
-- Build result (firmware size, filesystem size)
-- Flash result (port used, success/failure)
-- The firmware version that was flashed (from version.h)
+A user who flashes his own gateway follows `docs/guides/FLASH_GUIDE.md`. For the 1.x line (ESP8266) work in the `otgw-1.x.x` worktree.

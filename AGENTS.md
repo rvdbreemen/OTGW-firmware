@@ -95,7 +95,7 @@ Stream files instead of loading them into RAM. Files larger than roughly 2 KB sh
 
 ### HTTP and WebSocket
 
-Do not add HTTPS or WSS support in firmware. This project targets trusted LAN deployment; REST can sit behind an HTTPS reverse proxy, while WebSocket assumptions remain plain WS.
+Do not add inbound HTTPS or WSS. Outbound TLS is allowed only on boards with PSRAM (ADR-218). This project targets trusted LAN deployment; REST can sit behind an HTTPS reverse proxy, while WebSocket assumptions remain plain WS.
 
 ### ESP Platform Abstraction
 
@@ -119,7 +119,7 @@ When adding a feature that diverges per platform, write the shim or the `HAS_*` 
 - `doBackgroundTasks()` can re-enter, including while `doAutoConfigure()` is reading files. Shared scratch state needs an explicit acquisition contract, such as the ADR-090 RAII or in-use flag pattern.
 - Prefer typed control flow with `enum class` or numeric IDs. Do not use string tokens as discriminators.
 - Frontend JavaScript must support current Chrome, Firefox, and Safari plus two versions. Check element existence, use `try/catch` around `JSON.parse`, verify `response.ok`, and attach `.catch()` to async flows.
-- Web UI assets live in `src/OTGW-firmware/data/` and ship as a LittleFS image. Use `python build.py`, not direct PlatformIO, when rebuilding firmware/filesystem artifacts.
+- Web UI assets live in `src/OTGW-firmware/data/` and ship as a LittleFS image. Rebuild them with `build.bat` / `./build.sh`, never `python build.py` or PlatformIO directly.
 - The log container contract is `.ot-log-content { white-space: pre; }`; `\n` is the line separator. Prefer `textContent` over `innerHTML` for plain log text.
 
 ### Naming conventions
@@ -177,13 +177,12 @@ This project also uses adr-kit. Use the repository's adr-kit workflow when autho
 3. The pushing session messages the coordinating 2.0.0 session with tag, commit, tasks and evidence. The coordinator posts the plain-language report in #alpha-testing (several tags may share one message) and keeps the ledger `.claude/alpha-build-ledger.local.md` in the main dev tree (gitignored).
 4. Before every post the coordinator compares the ledger with `git log -G"_VERSION_PRERELEASE" origin/dev -- src/OTGW-firmware/version.h`; any tag that is neither posted nor named as covered is published with the next zip.
 
-Use `build.py` rather than calling PlatformIO directly:
+Build only through the wrapper (`build.bat` on Windows, `./build.sh` elsewhere), never `python build.py` or PlatformIO directly:
 
 ```bash
-python build.py             # firmware + filesystem, esp32-combo only (default)
-python build.py --target all  # not used on dev: combo only (maintainer 2026-10-29)
-python build.py --firmware
-python build.py --clean
+./build.sh                  # firmware + filesystem, esp32-combo only (default)
+./build.sh --firmware
+./build.sh --clean
 python evaluate.py
 python evaluate.py --quick
 ```
@@ -196,7 +195,7 @@ Run the smallest verification that proves the change, then broaden when the chan
 
 - Never write to UART0 (`Serial0`) outside OTGWSerial; on 2.x it is the PIC serial link (`Serial` is USB CDC).
 - Never flash PIC firmware over WiFi using OTmonitor; that can brick the PIC.
-- Never add HTTPS or WSS support.
+- Never add inbound HTTPS or WSS; outbound TLS only on boards with PSRAM (ADR-218).
 - Always use `addCommandToQueue()` for OTGW/PIC commands.
 - Always validate buffer sizes before string operations.
 - Always call `feedWatchDog()` in long-running loops.

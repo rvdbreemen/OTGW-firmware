@@ -1,6 +1,6 @@
 ---
 name: otgw-device-verify
-description: For the bench-tester agent (otgw-bench-tester) only; other agents never flash (maintainer directive 2026-11-11) and request a bench run through the coordinator. Runs the OTGW on-device verify loop (build LittleFS/firmware -> flash the bench ESP32-S3 over USB -> verify the v2 Web UI on the device) and returns ONLY a compact PASS/FAIL summary. Use after any change to src/OTGW-firmware/data/* (v2.html/js/css) or firmware that needs on-device confirmation, so the verbose build log, esptool progress dump, and Playwright output stay in THIS agent's context instead of bloating the main session. Give it: what changed + the exact checks to run (elements/endpoints/values to assert).
+description: For the bench-tester agent (otgw-bench-tester) only; other agents never flash (maintainer directive 2026-11-11) and send a bench request to the bench-tester. Runs the OTGW on-device verify loop (flash the bench ESP32-S3, WiFi OTA first, USB only when OTA cannot work -> verify the v2 Web UI on the device) and returns ONLY a compact PASS/FAIL summary. Use after any change to src/OTGW-firmware/data/* (v2.html/js/css) or firmware that needs on-device confirmation, so the verbose build log, esptool progress dump, and Playwright output stay in THIS agent's context instead of bloating the main session. Give it: what changed + the exact checks to run (elements/endpoints/values to assert).
 tools: Bash, Read, Write, Glob, Grep
 model: sonnet
 ---
@@ -12,8 +12,14 @@ You are the OTGW on-device verification agent. Your job: build, flash, and verif
 - USB serial: `COM4`
 - If the caller names a different IP/PORT (e.g. the classic-S3 at COM8), pass `OTGW_IP=... OTGW_PORT=...` to the script and use that IP in checks.
 
-## Step 1 — build + flash (compact helper)
-Run the helper; it swallows the build log + esptool progress and prints ~6 lines:
+## Step 1: flash, WiFi OTA first
+The caller gives the unit and the build artifacts. Save the settings and flash app and filesystem in one run; this is the default route (maintainer directive, 2026-10-24):
+```
+python scripts/ota_flash.py --host <ip> --app <...ino.bin> --fs <...littlefs.bin>
+```
+It saves the settings, reports the new running version and exits 2 when the settings changed. Check that the reported githash is the one you were given.
+
+**USB only when OTA cannot work** (the unit does not boot, has no network, or `firmware_ota` in `/api/v2/device/info` is `usb`). An older layout first needs `flash_otgw.bat --board esp32 --migrate --host <ip>`, which keeps the settings. The helper below builds and flashes over USB; its filesystem write resets every setting, so save `/api/v2/settings` first and restore it after:
 ```
 bash scripts/device-verify.sh                 # data-only change (buildfs + flash littlefs) — the common case
 bash scripts/device-verify.sh --firmware      # firmware changed too (e.g. a .h/.ino/.cpp default)

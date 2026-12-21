@@ -75,8 +75,8 @@ Static verification in ${WT} (no Chrome, one command at a time):
 3. node --test tests/webui/i18n-no-hardcoded.test.mjs (static, alone).
 4. node --test tests/webui/i18n-lang.test.mjs (static: a local http server, no Chrome; alone).
 5. python evaluate.py --quick (FAIL count).
-6. LittleFS fit: stage the pages like build.py (scripts/webui_pages.py write_pages + stage_i18n_packs on a temp copy) and report i18n/${L.code}.json.gz size, v2.html.gz size and the total staged size against the spiffs partition in the esp32-combo partitions csv (0xC0000 = 768 KiB at the time of writing).
+6. LittleFS fit: stage the pages like build.py (scripts/webui_pages.py write_pages + stage_i18n_packs on a temp copy) and report i18n/${L.code}.json.gz size, v2.html.gz size and the total staged size against the spiffs partition in the esp32-combo partitions csv (0xA0000 = 640 KiB at the time of writing, partitions_otgw_esp32.csv).
 7. Read 40 random entries side by side with English and report anything still wrong (no edits).
-Return exact counts and paths. Then list what the caller still has to do on its own: the lang-menu page test (single file, Chrome count before/after), screenshots per page (single Chrome), bump, commit, build, OTA, soak, push, alpha post.`, { label: `verify:${L.code}`, phase: 'Verify' })
+Return exact counts and paths. Then list what the caller still has to do on its own: the lang-menu page test (single file, Chrome count before/after), screenshots per page (single Chrome), bump, commit, build, bench request to the bench-tester (OTA and soak), push, alpha post.`, { label: `verify:${L.code}`, phase: 'Verify' })
 
 return { prep, translate: tr, reviews, editor, verify }

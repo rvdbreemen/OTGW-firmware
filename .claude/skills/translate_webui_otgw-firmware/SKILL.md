@@ -61,11 +61,11 @@ Ask once for the native name if you are not sure of it (e.g. Français, Español
 5. **Screenshots** with synthetic data: Home, Monitor, Settings, Advanced in the new language,
    desktop light and 375 px dark; one Chrome at a time. Look for overflow on buttons, tabs and tiles.
 6. **LittleFS fit is a hard check**: report the pack's `.json.gz` size, `v2.html.gz` and the
-   free space against the 768 KiB (0xC0000) LittleFS partition.
+   free space against the 640 KiB (0xA0000) LittleFS partition (`partitions_otgw_esp32.csv`).
 7. **Ship it** per CLAUDE.md: `bin/bump-prerelease.sh` (data/ is a firmware path), one commit with
-   the task file staged, build esp32-combo with `build.bat`, OTA a bench unit (save
-   `/api/v2/settings` first), 15-min soak, open the web UI on the device in the new language,
-   push after the coordinator's go, `bash scripts/discord-post-build.sh -m "..."`, material to the
+   the task file staged, build esp32-combo with `build.bat`, then send a bench request to `otgw-bench-tester` with a
+   copy to the coordinator (never flash a unit yourself): 15-min soak and the web UI on the device
+   in the new language. Push after its OK and the coordinator's slot, `bash scripts/discord-post-build.sh -m "..."`, material to the
    comms agent (mention the language and the flag menu).
 8. **Native reviewer.** Ask a native-speaking tester to read the pack (TASK-1724: a third
    language wanted a named native reviewer). File their corrections as a `refresh` run.
