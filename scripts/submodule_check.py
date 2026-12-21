@@ -9,6 +9,8 @@ Each submodule is recognised by one file it must contain, so an empty directory 
 Standard library only.
 """
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,3 +51,64 @@ def check(root, required=BUILD, optional=None):
         print("note: " + message(soft).replace("\n", "\n      ") + "\n      Tests that need it are skipped.",
               file=sys.stderr)
     return soft
+
+
+# TASK-3639: the build also refuses when a compiled-in submodule is checked out at another commit than the gitlink in
+# HEAD, or has modified tracked files: the image would carry a library the commit does not record (2026-12-21: OpenTherm
+# checked out at 51aa68e while HEAD recorded e150abf). Read-only: it never checks anything out.
+DRIFT_ENV = "OTGW_SUBMODULE_DRIFT_OK"
+
+
+def _git(cwd, *args):
+    try:
+        r = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _same(a, b):
+    return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
+
+
+def check_drift(root, wanted=BUILD):
+    """One line on pass, skip or refusal. Exit 2 on drift unless OTGW_SUBMODULE_DRIFT_OK holds a reason.
+    A submodule that is not checked out at all is left to check() (TASK-1725 message)."""
+    root = Path(root)
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top is None or not _same(top, root):
+        print("submodules: drift check skipped (not a git checkout or git not found)")
+        return []
+    head = _git(root, "rev-parse", "--short", "HEAD") or "?"
+    ok, drift, paths = [], [], []
+    for name, (path, marker) in wanted.items():
+        sub = root / path
+        tree = _git(root, "ls-tree", "HEAD", path)            # "160000 commit <sha>\t<path>"
+        if not tree or not (sub / marker).is_file():
+            continue                                         # no gitlink, or not checked out: check()'s business
+        want = tree.split()[2]
+        stop = _git(sub, "rev-parse", "--show-toplevel")
+        if stop is None or not _same(stop, sub):
+            continue                                         # empty dir inside the superproject: not initialised
+        have = _git(sub, "rev-parse", "HEAD") or "?"
+        dirty = _git(sub, "status", "--porcelain", "--untracked-files=no")
+        if have != want:
+            drift.append(f"{path} is checked out at {have[:7]} but HEAD {head} records {want[:7]}")
+            paths.append(path)
+        elif dirty:
+            drift.append(f"{path} at {have[:7]} has modified tracked files")
+            paths.append(path)
+        else:
+            ok.append(f"{name} {have[:7]}")
+    if not drift:
+        print("submodules: " + (", ".join(ok) if ok else "none checked") + " match HEAD " + head)
+        return []
+    reason = os.environ.get(DRIFT_ENV)
+    if reason is not None and reason.strip():
+        print(f"WARNING: submodule drift allowed ({DRIFT_ENV}={reason.strip()}): " + "; ".join(drift))
+        return drift
+    fix = " ".join(paths)
+    empty = f" ({DRIFT_ENV} is set but empty)" if reason is not None else ""
+    print("REFUSED: " + "; ".join(drift) + f". Fix: git submodule update -- {fix}. A deliberate local library "
+          f"commit: commit the gitlink, or set {DRIFT_ENV}=<reason>{empty}", file=sys.stderr)
+    sys.exit(2)

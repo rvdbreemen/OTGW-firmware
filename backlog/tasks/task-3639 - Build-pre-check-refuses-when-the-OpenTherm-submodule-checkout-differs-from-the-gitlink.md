@@ -3,9 +3,11 @@ id: TASK-3639
 title: >-
   Build pre-check refuses when the OpenTherm submodule checkout differs from the
   gitlink
-status: To Do
-assignee: []
+status: In Review
+assignee:
+  - '@claude'
 created_date: '2026-12-21T11:44:20Z'
+updated_date: '2026-12-21T12:08:59Z'
 labels:
   - tooling
   - build
@@ -23,7 +25,17 @@ On 2026-12-21 two worktrees had src/libraries/OpenTherm checked out at 51aa68e w
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The build refuses with a one-line reason and the fix command when a submodule checkout differs from its gitlink; shown red on a planted mismatch
+- [x] #1 The build refuses with a one-line reason and the fix command when a submodule checkout differs from its gitlink; shown red on a planted mismatch
 - [ ] #2 A matching checkout builds as before, and the check prints one line on pass
-- [ ] #3 No false refusal for the register submodule docs/sat/decisions, which is not built
+- [x] #3 No false refusal for the register submodule docs/sat/decisions, which is not built
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented 2026-12-21 by otgw-docs, design OK by the coordinator the same day: scripts/submodule_check.check_drift(root, BUILD), called by build.py main() right after check() and before the build lock; not called by scripts/run_tests.py. Per BUILD submodule (OpenTherm, SimpleTelnet) it compares git ls-tree HEAD <path> with the checkout's HEAD and runs git status --porcelain --untracked-files=no. Read-only, never checks anything out. One line on pass, on skip (not a git checkout) and on refusal (exit 2). The refusal names both commits, which commit HEAD is, and the fix for the drifted path only. A lane that commits the gitlink passes. OTGW_SUBMODULE_DRIFT_OK=<reason> continues with a WARNING line; an empty reason refuses. A submodule that is not initialised is left to check() and its TASK-1725 message. Guides: docs/guides/agent-build-and-bench.md and docs/guides/worktrees.md.
+
+Evidence. New tests/test_submodule_drift.py (11 tests, a throw-away superproject with a library submodule): RED on the old submodule_check.py 10 errors (no check_drift), the BUILD-set pin passed; GREEN 11 passed. tests/test_submodule_check.py still OK. Mutants, each red: no commit compare (3 failed), dirty ignored (1), blank reason accepted (1), checkout in place of refuse (3); the file was restored byte for byte (cmp). Real case in this worktree: dev HEAD prints 'submodules: OpenTherm e150abf, SimpleTelnet a1067d4 match HEAD 64a29103b' rc 0; with OpenTherm checked out at 51aa68e it prints 'REFUSED: src/libraries/OpenTherm is checked out at 51aa68e but HEAD 64a29103b records e150abf. Fix: git submodule update -- ...' rc 2; with the opt-out a WARNING line, rc 0; after git submodule update the pass line again.
+
+AC2 open: no firmware build was run (no build slot, coordinator's order 2026-12-21); the build.py call order is pinned by test_k and check_drift was run by hand on the real tree. Field evidence: the next real build on dev (otgw-dev-2, U3b) quotes its 'submodules: ... match HEAD' line; then AC2 is ticked and the task closes. AC3: test_j pins BUILD to OpenTherm and SimpleTelnet, so docs/sat/decisions is never examined; its dirty pointer in this worktree did not change the result above.
+<!-- SECTION:NOTES:END -->

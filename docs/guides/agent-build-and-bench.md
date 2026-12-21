@@ -92,6 +92,13 @@ heap-frag soak, TASK-934):
   first build, git worktrees do NOT populate submodule working trees, so
   `SimpleTelnet` (AsyncSimpleTelnet.h) and `OpenTherm` are missing otherwise and
   the sketch fails with *"No such file or directory"*.
+- **Submodule drift (TASK-3639):** `build.py` refuses (exit 2, before the build
+  lock) when OpenTherm or SimpleTelnet is checked out at another commit than
+  HEAD records, or has modified tracked files, and prints the fix
+  `git submodule update -- <path>`. It never checks anything out itself. A lane
+  that builds a deliberate local library commit either commits the gitlink or
+  sets `OTGW_SUBMODULE_DRIFT_OK=<reason>`; the build then prints a WARNING line
+  with the reason and both commits into the build log. An empty reason refuses.
 - **Static gates:** `python evaluate.py` (full) / `--quick`. Exit 0 = pass, 1 =
   FAIL, 2 = WARN>5. NOT run by build.py, run it separately. Gate unit tests:
   `python tests/test_evaluate.py` (stdlib unittest, no pytest).

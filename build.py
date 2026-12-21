@@ -3483,6 +3483,8 @@ def main():
     sys.path.insert(0, str(Path(__file__).parent.resolve() / "scripts"))
     import submodule_check
     submodule_check.check(Path(__file__).parent.resolve(), submodule_check.BUILD)
+    # TASK-3639: and refuse when one is checked out at another commit than HEAD records (read-only check).
+    submodule_check.check_drift(Path(__file__).parent.resolve(), submodule_check.BUILD)
 
     # TASK-1488: one build at a time on this machine, across all sessions and worktrees.
     import atexit
