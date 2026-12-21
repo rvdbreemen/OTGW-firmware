@@ -138,6 +138,8 @@ What this changes for this ADR: "run the wired probe before `startWiFi()`" and "
 
 **Open value, proposed by the architect, not decided by Robert:** a link that is up but gives no address. ADR-335 Decision 3 already carries a starting value of 10 s (not measured; TASK-3411 measures link-up and DHCP time). This ADR keeps 10 s as that starting value for the DHCP wait: after it the unit falls back to the stored WiFi, or opens the setup portal when none is stored. The 5 s wire-loss rule and the flap rule apply once a wire has worked, not at this first wait (TASK-3485). The PHY link-up time after a cold W5500 init is unknown until a bench measures it.
 
+**Clarification 2026-12-21 (by the architect on the coordinator's word; not Robert's words; no decision and no status changes).** The DHCP wait is non-blocking: neither `setup()` nor a loop pass waits on it. The reason is the one given above: the OT engine runs from `loop()` (`runOTDirectEngine()`, `OTGW-firmware.ino:1220`) and must not wait on the network. DHCP is started and the link and the address are checked on every loop pass against the 10 s deadline; an address in time takes the wire, the deadline passing gives the stored WiFi or the setup portal. Whether the Ethernet library keeps DHCP running after `begin()` returns was not read; the implementation (TASK-3339) must show it.
+
 ## Proposed amendment of ADR-335
 
 ADR-335 is Accepted and is not edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
