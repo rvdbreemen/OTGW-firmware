@@ -3,10 +3,11 @@ id: TASK-3645
 title: >-
   Test tooling: eight test files belong to no gate area, and three host C++
   tests fail by compiler or by a cut that misses a helper
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-21T15:56:21Z'
+updated_date: '2026-12-21T15:58:49Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -29,10 +30,16 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/test_gate.py passes on dev: every tracked test file belongs to an area or a listed family, including test_eth_dhcp_once_3641 when it lands
+- [x] #1 tests/test_gate.py passes on dev: every tracked test file belongs to an area or a listed family, including test_eth_dhcp_once_3641 when it lands
 - [ ] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
 - [ ] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
 - [ ] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
 - [ ] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
 - [ ] #6 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part A done in scripts/gate.py: the families boot eth link hourly restack added as line 10 of FULL_ONLY_FAMILIES. Red before, on origin/dev fc8509c35: 'python tests/test_gate.py' Ran 15, FAILED (failures=1), eight files listed. Green after: Ran 15, OK. gate.classify('tests/test_eth_dhcp_once_3641.py') returns 'full', so otgw-dev-2's file is covered when it lands.
+<!-- SECTION:NOTES:END -->
