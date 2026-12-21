@@ -92,6 +92,8 @@ static void sendWebSocketJSON(const char*) {}
 struct OtSlaveStub { void begin(void (*)(), void (*)()) {} void end() {} void sendResponse(unsigned long) {} } otSlave;
 struct OtMasterStub { bool isReady() { return true; } } otMaster;
 static void slaveISR() {}
+// The RMT transmitter opt-in after each OT line begin (ADR-355); not under test here.
+template <class T> static void otdEnableRmtTx(T&) {}
 static void handleSlaveRequest() {}
 
 // --- stubs for the two consumers (scheduleMasterRequest, otdAltSlotTaken)

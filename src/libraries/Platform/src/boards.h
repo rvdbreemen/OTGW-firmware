@@ -23,6 +23,7 @@
 #define BOARD_CAP_W5500         0x04   // W5500 Ethernet on the SPI pins
 #define BOARD_CAP_OUTPUT_PIN    0x08   // a hole for the user GPIO output (TASK-3120)
 #define BOARD_CAP_PIC           0x10   // PIC gateway on the board
+#define BOARD_CAP_OT_TX_RMT     0x20   // OT TX frames may be played by the RMT peripheral (ADR-355; OTGW32 only, compiled in with OPENTHERM_TX_RMT)
 #define BOARD_PROFILE_MAX_RESERVED 20  // longest reserved-pin list (OTGW32: 19) plus the -1 end mark
 
 // ---- Board selection ------------------------------------------------------
@@ -123,7 +124,7 @@
 #define HW_TYPE_NAME      "otgw32"        // Static hardware-type slug / board class (ADR-113)
 #define BOARD_NAME        "Nodoshop OTGW32 (ESP32-S3)"  // Display string (boardName())
 #define HAS_LEDC_LED      1    // LEDs PWM-dimmed via ledc (LED_BRIGHTNESS above)
-#define BOARD_FIXED_CAPS  (BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500)   // fixed OTGW32 build (ADR-357)
+#define BOARD_FIXED_CAPS  (BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500 | BOARD_CAP_OT_TX_RMT)   // fixed OTGW32 build (ADR-357)
 
 // SAT per-platform buffer sizing (ESP-abstraction Tier 3, TASK-743). ESP32-S3
 // has ample SRAM, so the SAT history buffers run much deeper than on ESP8266.
@@ -362,7 +363,7 @@ typedef uint16_t SAT_RING_IDX_T;
     { "otgw32", "Nodoshop OTGW32 (ESP32-S3)",
       PIN_I2C_SDA, PIN_I2C_SCL, PIN_BUTTON, PIN_LED1, PIN_LED2,
       PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT, PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT,
-      BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500,
+      BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500 | BOARD_CAP_OT_TX_RMT,
       { PIN_BUTTON, PIN_CONFIG_BUTTON, PIN_LED1, PIN_LED2, PIN_LED_GREEN, PIN_I2C_SCL, PIN_I2C_SDA,
         PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT, PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, PIN_STEPUP_ENABLE,
         PIN_BYPASS_RELAY, PIN_SPI_CS, PIN_SPI_INT, PIN_SPI_RST, PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, -1 } },

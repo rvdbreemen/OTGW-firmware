@@ -77,7 +77,7 @@ def find_vcvars():
     return vcvars
 
 
-def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None):
+def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None, std="c++17"):
     """TASK-3020: build a C++17 host test with MSVC cl (Windows, via vcvars) or g++/clang++ elsewhere (the NAS runs
     the suite in python:3.12-alpine + g++). Returns (ok, output). `defines` are NAME or NAME=VALUE strings."""
     exe = Path(exe)
@@ -88,7 +88,7 @@ def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None):
         bat = workdir / "_compile_host.bat"
         bat.write_text("@echo off\r\n"
                        f'call "{find_vcvars()}" >nul 2>nul\r\n'
-                       "cl /nologo /EHsc /W3 /std:c++17 /utf-8 /D_CRT_SECURE_NO_WARNINGS "
+                       f"cl /nologo /EHsc /W3 /std:{std} /utf-8 /D_CRT_SECURE_NO_WARNINGS "
                        + "".join(f"/D{d} " for d in defines)
                        + f'/Fo:"{fwd}/" /Fe:"{exe}" ' + " ".join(f'"{s}"' for s in sources) + " "
                        + " ".join(f'/I"{i}"' for i in includes) + "\r\n", encoding="ascii", newline="")
@@ -96,7 +96,7 @@ def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None):
         return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
     for cc in ("g++", "clang++"):
         if shutil.which(cc):
-            c = subprocess.run([cc, "-std=c++17", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
+            c = subprocess.run([cc, f"-std={std}", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
                                 *(f"-D{d}" for d in defines)], capture_output=True, text=True, errors="replace")
             return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
     raise SystemExit("no C++ compiler: MSVC (Windows) or g++/clang++ required")

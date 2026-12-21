@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-21T15:51:07Z'
+updated_date: '2026-12-21T16:11:02Z'
 labels:
   - enhancement
   - opentherm
@@ -129,4 +129,6 @@ GATES BEFORE ANY BENCH BUILD, 2026-12-21 10:3x (coordinator order after the arch
 2026-12-21 correction of the note above on test/host/test_override_reply.py: it had two causes, not one. With the library pointer commit in place it still failed (4 failures, 'otdPadLoop' and 'otdRmtTxWatch' not found in the slice of loopOTDirect()); the harness refusal about the checkout had hidden that. Stubs added in test/host/test_override_reply.cpp (no-ops; the suites test the reply to the thermostat, not timing or the transmitter); then Ran 4 tests OK. After the reorder (library pointer commit first, firmware commit second, on origin/dev e3a367f2a): python scripts/check_push_hygiene.py --range origin/dev..HEAD: '[hygiene] 2 commits, 0 findings'; python scripts/check_push_gate.py --range origin/dev..HEAD: '[push-gate] ok: 2 commits checked, 0 findings'; RMT host harness 73 passed and 6 passed, Ran 3 OK; test_board_cap_ot_tx_rmt Ran 6 OK; test_ot_timing_stats_3522 Ran 62 OK; test_ino_prototype_hoisting Ran 7 OK; test_push_gate Ran 34 OK; test_push_hygiene Ran 21 OK.
 
 2026-12-21 the library pointer commit standing alone (old firmware with library 1f283fa, flag off): accepted by reading, not built. With every block under OPENTHERM_TX_RMT removed, OpenTherm.cpp and OpenTherm.h at 1f283fa differ from e150abf by three added file-scope constants that nothing uses with the flag off (RMT_RECOVER_TRIES, RMT_LEAD_IN_US, TX_STALL_RMT_TIMEOUT_US) and two blank lines; git diff --shortstat e150abf 1f283fa: 2 files changed, 256 insertions(+), no deletion; the host harness compiles the real OpenTherm.cpp without the flag and passes (6 checks). Open, not built: whether our warning flags object to three unused constants with the flag off. The build of the firmware commit has the flag on, where the constants are used, so that build does not answer this point. evaluate.py --quick on the firmware commit after the reorder: 117 checks, 109 passed, 0 failed.
+
+2026-12-21 test_boot_early_ethernet.py alone: lane Ran 47 tests in 587.374s OK, plain origin/dev e3a367f2a Ran 47 tests in 533.697s OK; the timeout in the full run was the runner's 600 s limit, not a failure. Second reorder (coordinator, 17:09): the two commits moved onto the Ethernet lane that lands first, library pointer commit with bump beta.703, firmware commit with beta.704; sources unchanged apart from version strings.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.703
+**  Version  : v2.0.0-beta.704
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2600,6 +2600,9 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
+#endif
+#if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("ottiming")) == 0)  { handleDebugOtTiming(method); return; }                // TASK-3522
 #endif
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
   if (!checkHttpAuth()) return;

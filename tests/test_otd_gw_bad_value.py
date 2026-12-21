@@ -63,6 +63,10 @@ static int g_bannerLines = 0;
 static void otDirectBridgeWriteLine(const char*, size_t) { g_bannerLines++; }
 struct MockOT { void begin(void (*)()) {} void begin(void (*)(), void (*)(unsigned long, int)) {} void end() {} };
 static MockOT otMaster, otSlave;
+// The RMT transmitter opt-in after each OT line begin (ADR-355) and the TASK-3522 measuring hooks; not under test here.
+template <class T> static void otdEnableRmtTx(T&) {}
+static void otdTimingHook() {}
+static void otdPadStart() {}
 static void masterISR() {}
 static void slaveISR() {}
 static void handleSlaveRequest(unsigned long, int) {}

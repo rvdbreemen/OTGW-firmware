@@ -146,6 +146,9 @@ static void dumpDebugInfo() {
     Debugf(PSTR("boiler_state: %s\r\n"), state.otBus.bBoilerState ? "true" : "false");
     Debugf(PSTR("thermostat_state: %s\r\n"), state.otBus.bThermostatState ? "true" : "false");
     Debugf(PSTR("ps_mode: %s\r\n"), state.otBus.bPSmode ? "true" : "false");
+#if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
+    otdTimingTelnetLine();   // TASK-3522: longest gap between master frames and the stall count
+#endif
 
     Debugln(F("[state.debug]"));
     Debugf(PSTR("ot_msg: %s\r\n"), state.debug.bOTmsg ? "true" : "false");
