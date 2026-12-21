@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T16:00:15Z'
-updated_date: '2026-12-20T16:01:43Z'
+updated_date: '2026-12-21T04:55:25Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -28,3 +28,9 @@ Found 2026-12-20 by otgw-dev-2 while running the g++-only telemetry tests in WSL
 - [ ] #2 The test passes in WSL Ubuntu (g++) and the result is in the notes
 - [ ] #3 Whether the device download path is affected is stated with evidence (host test or field read)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Fix plan (otgw-dev-2 2026-12-21, from reading the code; no run yet). Likely cause: TASK-3217 (780793433, ADR-315) made rtel::ringFill return 0 when no local recording window is set: 'if (!r.winSet) return 0;' at src/OTGW-firmware/RecRing.h:236; the window is set only by RecRing::localStart (RecRing.h:177). The harness in tests/test_remote_telemetry_local_file.py (SRC, after ring.init) never calls localStart, so the download loop gets 0 bytes after the header: exactly '0 != 68'. The device path calls remoteTelemetryRing.localStart(from) when a local recording starts (RemoteTelemetryDevice.h:1593) before ringFill (:1686), so the device download is by this reading not affected: the download serves the recording window only (decision 6 in that comment). Steps: (1) red: the current file in WSL fails '0 != N' (already shown 2026-12-20); (2) test-only fix: call ring.localStart(1000) (the first seq the harness writes) right after ring.init, and keep the window open; (3) green in WSL, one single-file run, count in the notes; (4) mutant: remove the localStart line again and show red; (5) check the two other tests that set the window (test_remote_telemetry_seq_fail_closed.py, test_rtel_two_mb_upload_and_local.py) still pass; (6) the device-download claim stays a code reading unless a host test of the /download handler exists; say so. No src change, no bump.
+<!-- SECTION:PLAN:END -->
