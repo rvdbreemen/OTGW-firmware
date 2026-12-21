@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.694
+**  Version  : v2.0.0-beta.695
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -91,6 +91,25 @@ static bool startEthernet(uint16_t dhcpTimeoutMs) {
 }
 
 //=======================================================================
+// TASK-3629: keep the Ethernet DNS server. lwIP has ONE DNS table for all interfaces, and a WiFi station (re)connect
+// clears it (NetworkInterface::config() -> esp_netif dns_clear_servers), also when the entry came from the Ethernet
+// DHCP. The unit then ran on the wire with DNS 0.0.0.0 until the DHCP renewal (tester capture 2026-12-21, fw 642).
+// ethDnsRemember() keeps the server while it is set (a renewal with another server replaces it);
+// ethDnsRestoreIfLost() puts it back when the table reads 0.0.0.0. Forgotten in switchToWiFi().
+//=======================================================================
+static IPAddress ethDnsKnown;   // 0.0.0.0 = nothing remembered
+static void ethDnsRemember() {
+  IPAddress dns = Ethernet.dnsServerIP();
+  if ((uint32_t)dns != 0) ethDnsKnown = dns;
+}
+static void ethDnsRestoreIfLost() {
+  if ((uint32_t)ethDnsKnown == 0) return;
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
+  Ethernet.setDnsServerIP(ethDnsKnown);
+  DebugTln(F("Ethernet: DNS server was cleared, restored"));
+}
+
+//=======================================================================
 // Switch from WiFi to Ethernet: disconnect WiFi, update state, restart services.
 //=======================================================================
 static void switchToEthernet() {
@@ -100,6 +119,8 @@ static void switchToEthernet() {
   // set in startWiFi(); a bare WiFi.disconnect() would let auto-reconnect resurrect
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
+  ethDnsRemember();                       // TASK-3629: the DHCP answer is fresh here, before the radio goes down
+  WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
   WiFi.disconnect();
   WiFi.mode(WIFI_OFF);
@@ -130,6 +151,7 @@ static void switchToWiFi() {
   state.net.eMode = NET_WIFI;
   state.net.bEthernetLink = false;
   ethInitialized = false;
+  ethDnsKnown = IPAddress();   // TASK-3629: another network may hand out another DNS server
   // Symmetric undo of switchToEthernet()'s WIFI_OFF: power the station radio
   // back up and restore SDK auto-reconnect before begin(), otherwise begin()
   // does nothing while the radio is still off.
@@ -210,6 +232,8 @@ void loopEthernet() {
   // Keep DHCP lease alive when on Ethernet
   if (state.net.eMode == NET_ETHERNET) {
     Ethernet.maintain();
+    ethDnsRemember();        // TASK-3629
+    ethDnsRestoreIfLost();
   }
 }
 

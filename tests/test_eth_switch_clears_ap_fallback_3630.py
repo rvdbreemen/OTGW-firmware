@@ -57,7 +57,8 @@ enum { WIFI_SELF_ETHERNET = 1 };
 struct { struct { NetMode eMode; bool bEthernetLink; bool bAPFallback; char sAPSSID[32]; } net; } state;
 struct { char sHostname[41]; } settings = {"OTGW2"};
 static int g_mode = WIFI_AP_STA, g_disc = 0, g_self = 0, g_mdns = 0, g_mqtt = 0, g_ws = 0;
-struct WiFiStub { void disconnect() { g_disc++; } void mode(int m) { g_mode = m; } } WiFi;
+struct WiFiStub { void disconnect() { g_disc++; } void mode(int m) { g_mode = m; } void setAutoReconnect(bool) {} } WiFi;
+static void ethDnsRemember() {}   // TASK-3629 helper, tested in test_eth_dns_kept_3629.py
 static void wifiLinkMarkSelf(int) { g_self++; }
 static bool ethInitialized = false;
 static bool ethModePubPending = false;
