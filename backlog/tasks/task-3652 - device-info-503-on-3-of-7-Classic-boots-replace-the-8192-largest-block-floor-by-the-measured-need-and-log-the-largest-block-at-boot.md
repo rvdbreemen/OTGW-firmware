@@ -3,11 +3,11 @@ id: TASK-3652
 title: >-
   device/info 503 on 3 of 7 Classic boots: replace the 8192 largest-block floor
   by the measured need, and log the largest block at boot
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T19:15:45Z'
-updated_date: '2026-12-21T19:25:39Z'
+updated_date: '2026-12-21T20:21:13Z'
 labels:
   - bug
   - memory
@@ -28,9 +28,9 @@ Bench .63, beta.705+84239ef, 7 boots: 4 good (max_alloc 9716, 12788, 10228, 1483
 <!-- AC:BEGIN -->
 - [x] #1 The floor is derived from what device/info really allocates (largest single allocation and the allocations that must fit together), with file:line and a stated margin; 8192 is gone
 - [x] #2 Host test red on the old floor (bench values: 7668 refused) and green on the new one; a mutant that drops a term of the floor goes red
-- [ ] #3 Boot samples of the largest block (before the WiFi connect, end of setup) are kept and readable after telnet or REST comes up, also on a boot where device/info answers 503
-- [ ] #4 Static RAM delta against the 705 baseline stated in bytes (check_static_ram.py), area tests by the grep rule, evaluate --quick, push_check
-- [ ] #5 Bench .63 (bench-tester): at least 6 boots, device/info 200 on every boot, boot samples read; .76 device/info 200
+- [x] #3 Boot samples of the largest block (before the WiFi connect, end of setup) are kept and readable after telnet or REST comes up, also on a boot where device/info answers 503
+- [x] #4 Static RAM delta against the 705 baseline stated in bytes (check_static_ram.py), area tests by the grep rule, evaluate --quick, push_check
+- [x] #5 Bench .63 (bench-tester): at least 6 boots, device/info 200 on every boot, boot samples read; .76 device/info 200
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -53,4 +53,12 @@ WebSocket accept (bench factor). FACTS from sizeof in the 705 elf: AsyncWebSocke
 ADR-300 second-request rule on a 7668 boot (stated plainly, also in the CHANGELOG line): REST_RULE_BNEED is 8192 (restGateDiag.h), so with a largest block of 7668 restEffectiveInflightCap admits one request at a time (restAPI.ino ~:120 'one request is always admitted', then restRuleVerdict gives RGR_BLOCK) and a second parallel request gets the short 503. restAdvertisedInflight then reports rest_max_inflight 1 in /api/v2/health (restAPI.ino:4124 comment: 'else 1'), and the web UI follows it: data/v2.js:2656-2657 setLimit(h.rest_max_inflight). Checked by reading code only; not run in a browser on a 7668 boot (bench item).
 
 Implementation (uncommitted at writing): restGateDiag.h deviceInfoFloor()/deviceInfoAdmit() + DEVICE_INFO_FLOOR_MARGIN 1024, outside the prerelease guard; restAPI.ino DEVICE_INFO_MIN_HEAP_BLOCK constexpr after struct DeviceInfoSnap, #error if ASYNC_RESPONCE_BUFF_SIZE is missing, two static_asserts; handler uses deviceInfoAdmit. Boot samples iBootBlkPreWifi (bootStartWiFi, before startWiFi) and iBootBlkSetupEnd (after bootHeapPhase wait-mqtt): device/info hd_boot_blk_prewifi/_setupend, /api/v2/debug/restgate boot_blk_prewifi/_setupend, telnet banner 'Boot heap:' line. Note: the 8 B join OTGWState, so sizeof(DeviceInfoSnap) becomes 3136 and the floor 7032 in this build (still under the 7168 assert). Tests: tests/test_device_info_floor_3652.py Ran 7 OK; red on the 705 source (5 source problems: old define, formula, two asserts, handler); the old 8192 rule refuses 7668 in the same harness; mutants without the send-buffer term or the margin go red. test_boot_hw_before_wifi_3339 was red (host compile: its stub state had no heapdiag), stub extended with heapdiag.iBootBlkPreWifi and platformMaxFreeBlock, then Ran 4 OK. Other area tests OK: gpio_isr_early_install 5, health_no_fs_flash_ops 10, otd_pr_reports_pyotgw 15, rest_admission_rule 3, rest_advertised_inflight_3230 4, rest_cap_override 9, rest_force_starved_key 4, rest_fs_flags_loop 7, rest_gate_diag 10, rest_gate_liveness_3230 5, rest_lowheap_count 5, telnet_console_setting 10, wifi_link_record 15, espasyncws_parse_heap_floor 8, sat_status_floor 4.
+
+2026-12-21 21:2x bench result (bench-tester ledger 2.0.0-beta.706+b190fb2.md, 20:54/20:58/21:15). .63 8 boots: device/info 200 on 8 of 8; 5 boots at max_alloc 7668 (below the old 8192, above the new 7032); on each 7668 boot 20 back-to-back reads = 100 of 100 HTTP 200, no reset, rest503 0; rest_max_inflight 1 on the 7668 boots, 4 otherwise. Boot samples identical on all 8 boots: prewifi 122868, setupend 23540 (banner, device/info and restgate agree). NEW FACT for the 7668 cause: the largest block at the end of setup() is 23540 on good AND bad boots, so the split to 7668 happens AFTER setup() returns, not during boot. 15 min soak on a 7668 boot: 17/17 device/info 200, no reset, min_free constant 9020. .76 (OTGW32): device/info 200 start and end, prewifi 118772 setupend 31732, settings diff empty, crashlog empty. Pushed 055793ca7..b190fb298 21:16, public as beta.706 (tag 08cfeaf27).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+device/info answered 503 on every call on boots where the largest free block is 7668 B (3 of 7 boots of beta.705 on .63): its floor was a fixed 8192 B. The floor is now derived from what the handler allocates, snapshot plus one send buffer plus 1024 B margin (deviceInfoFloor in restGateDiag.h; DEVICE_INFO_MIN_HEAP_BLOCK constexpr after struct DeviceInfoSnap in restAPI.ino, guarded by two static_asserts). AC1: floor = sizeof(DeviceInfoSnap) + ASYNC_RESPONCE_BUFF_SIZE (2 x MSS = 2872) + 1024; gdb on the 706 elf: sizeof 3136, floor 7032; 8192 removed. AC2: tests/test_device_info_floor_3652.py Ran 7 OK; old 8192 rule refuses 7668 (red), new admits 7668 and 7024, refuses 7023; mutants without the send-buffer term or margin red; 705 source fails the source check (5 problems). AC3: iBootBlkPreWifi / iBootBlkSetupEnd shown in device/info, /api/v2/debug/restgate and the telnet banner; bench read them on all 8 .63 boots (122868 / 23540) incl. 5 boots at 7668 and on .76; no 706 boot answered 503, so the 'readable on a 503 boot' case was shown through restgate and telnet on the 7668 boots. AC4: check_static_ram 706 vs 705 delta +0 (247111), 16 area-test files OK, evaluate --quick 0 failed, push_check OK. AC5 (bench-tester ledger 20:58/20:54/21:15): .63 device/info 200 on 8 of 8 boots, 100 of 100 reads on the 7668 boots, 15 min soak 17/17; .76 200. Not changed and stated in the CHANGELOG: on a 7668 boot the ADR-300 second-request rule still admits one REST request at a time (rest_max_inflight 1, seen on the bench). Not shown: browser behaviour with a WebSocket client open on a 7668 boot. The cause of the 7668 state is not fixed here: the boot samples show setup() ends with 23540 B on good and bad boots alike, so the split happens after setup().
+<!-- SECTION:FINAL_SUMMARY:END -->
