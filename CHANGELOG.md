@@ -11,7 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Wired Ethernet at boot: the gateway no longer releases its DHCP lease and asks again a few seconds after the first answer. The DHCP client is started once; the 5 s check only looks whether link and address are there, and no loop pass waits on DHCP anymore (TASK-3641, TASK-3634). When the unit runs on the wire with DNS 0.0.0.0 and no server remembered, it asks the DHCP server for the same lease again (at most 3 times per switch to the wire, a minute apart); the address stays in use. Host tests only; not yet confirmed on a wired unit.
+- Wired Ethernet at boot: the gateway no longer releases its DHCP lease and asks again a few seconds after the first answer. The DHCP client is started once; the 5 s check only looks whether link and address are there, and no loop pass waits on DHCP anymore (TASK-3641, TASK-3634). When the unit runs on the wire with DNS 0.0.0.0 and no server remembered, it asks the DHCP server for the same lease again (at most 3 times per switch to the wire, a minute apart); the address stays in use. `/api/v2/device/info` shows what happened since boot: `eth_begins` (1 on a healthy boot), `eth_dns_renews` and `eth_dns_lost_at_switch`. Host tests only; not yet confirmed on a wired unit.
 
 ## [2.0.0-beta.694] - 2026-12-21
 

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.700
+**  Version  : v2.0.0-beta.701
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3639,6 +3639,9 @@ struct DeviceInfoSnap {
   char      ethSubnet[16];
   char      ethGateway[16];
   char      ethDns[16];
+  uint16_t  ethBegins;            // TASK-3641: counters since boot (Ethernet.ino)
+  uint16_t  ethDnsRenews;
+  uint16_t  ethDnsLostAtSwitch;
 #endif
 };
 
@@ -3709,6 +3712,9 @@ void sendDeviceInfoV2()
   strlcpy(snap->ethSubnet,  Ethernet.subnetMask().toString().c_str(),    sizeof(snap->ethSubnet));
   strlcpy(snap->ethGateway, Ethernet.gatewayIP().toString().c_str(),     sizeof(snap->ethGateway));
   strlcpy(snap->ethDns,     Ethernet.dnsServerIP().toString().c_str(),   sizeof(snap->ethDns));
+  snap->ethBegins = ethBeginCalls;
+  snap->ethDnsRenews = ethDnsRenewsTotal;
+  snap->ethDnsLostAtSwitch = ethDnsLostAtSwitch;
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3791,6 +3797,10 @@ void sendDeviceInfoV2()
     je.field(F("eth_current_subnet"),  snap->ethSubnet);
     je.field(F("eth_current_gateway"), snap->ethGateway);
     je.field(F("eth_current_dns"),     snap->ethDns);
+    // TASK-3641: what the boot did with DHCP and DNS, readable without telnet (counters since boot).
+    je.field(F("eth_begins"), snap->ethBegins);
+    je.field(F("eth_dns_renews"), snap->ethDnsRenews);
+    je.field(F("eth_dns_lost_at_switch"), snap->ethDnsLostAtSwitch);
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds
       je.field(F("ssid"), snap->st.net.sAPSSID);

@@ -186,6 +186,11 @@ static void deriveEthMAC() {}
 
 MAIN = r"""
 static uint32_t g_maxPass = 0, g_switchAt = 0;
+// TASK-3641: the three device/info counters; the old code has none, so read them through a macro that the test
+// defines only when the code declares them.
+#ifndef ETH_COUNTERS
+static unsigned ethBeginCalls = 9999, ethDnsRenewsTotal = 9999, ethDnsLostAtSwitch = 9999;
+#endif
 static void pass() {
   const NetMode before = state.net.eMode;
   g_inPass = true; g_passDelay = 0; loopEthernet(); g_inPass = false;
@@ -237,9 +242,10 @@ int main(int argc, char **argv) {
   } else {
     return 3;
   }
-  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d\n",
+  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u\n",
          g_begins, g_configs, g_releases, g_acks, g_dhcpStarts, state.net.eMode == NET_ETHERNET ? 1 : 0,
-         (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets);
+         (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets,
+         (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch);
   return 0;
 }
 """
@@ -261,7 +267,8 @@ class Base(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "e.cpp"
-        cpp.write_text(STUBS + cut(ETH) + MAIN, encoding="utf-8")
+        counters = "#define ETH_COUNTERS\n" if "ethDnsLostAtSwitch" in ETH else ""
+        cpp.write_text(STUBS + counters + cut(ETH) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("e.exe" if os.name == "nt" else "e"))
         if cls.exe is None:
             raise unittest.SkipTest("no host C++ compiler")
@@ -405,6 +412,55 @@ class EmptyDnsTableRenewsTheLease(Base):
         r = self.run_sc("renew_no_interface")
         self.assertEqual((r["SUM"]["renews"], r["SUM"]["sent"]), (3, 0))
         self.assertEqual(len([t for _, t in r["LOG"] if "lease renew" in t and "not sent" in t]), 3)
+
+
+class CountersForDeviceInfo(Base):
+    """Telnet misses the boot (no client yet), so the outcome must be readable afterwards: three counters since boot
+    in /api/v2/device/info. eth_begins must read 1; eth_dns_renews and eth_dns_lost_at_switch tell A from B."""
+
+    def counters(self, sc):
+        s = self.run_sc(sc)["SUM"]
+        return (s["c_begins"], s["c_renews"], s["c_lost"])
+
+    def test_a_clean_boot_reads_1_0_0(self):
+        for sc in ("boot_slow", "boot_fast", "boot_very_slow", "boot_round_over_2s", "link_later", "wifi_gap_round2"):
+            with self.subTest(sc=sc):
+                self.assertEqual(self.counters(sc), (1, 0, 0))
+
+    def test_dns_cleared_before_the_switch_shows_as_lost_and_renewed(self):
+        self.assertEqual(self.counters("wifi_gap_round1"), (1, 1, 1))
+
+    def test_a_network_without_dns_counts_every_switch_and_every_try(self):
+        self.assertEqual(self.counters("no_dns_option"), (1, 3, 1))
+        self.assertEqual(self.counters("no_dns_then_cable_again"), (1, 6, 2))
+
+    def test_a_renew_that_was_not_sent_still_counts_as_a_try(self):
+        self.assertEqual(self.counters("renew_no_interface"), (1, 3, 1))
+
+    def test_a_static_address_counts_its_one_begin(self):
+        self.assertEqual(self.counters("static_boot"), (1, 0, 0))
+
+
+class DeviceInfoFields(unittest.TestCase):
+    """The three counters are plain integers in device/info, inside the Ethernet block, frozen in the snapshot."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rest = (REPO / "src" / "OTGW-firmware" / "restAPI.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+
+    def test_fields_are_emitted_next_to_eth_current_dns_from_the_snapshot(self):
+        a = self.rest.find('je.field(F("eth_current_dns")')
+        self.assertGreater(a, 0)
+        block = self.rest[a:self.rest.find("#endif", a)]
+        for name, member in (("eth_begins", "snap->ethBegins"), ("eth_dns_renews", "snap->ethDnsRenews"),
+                             ("eth_dns_lost_at_switch", "snap->ethDnsLostAtSwitch")):
+            self.assertIn('je.field(F("%s"), %s)' % (name, member), block)
+
+    def test_snapshot_members_are_integers_filled_from_the_counters(self):
+        for member, counter in (("ethBegins", "ethBeginCalls"), ("ethDnsRenews", "ethDnsRenewsTotal"),
+                                ("ethDnsLostAtSwitch", "ethDnsLostAtSwitch")):
+            self.assertRegex(self.rest, r"uint16_t\s+%s;" % member)
+            self.assertIn("snap->%s = %s;" % (member, counter), self.rest)
 
 
 class RenewShimSource(unittest.TestCase):

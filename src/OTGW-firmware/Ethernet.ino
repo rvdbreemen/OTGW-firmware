@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.700
+**  Version  : v2.0.0-beta.701
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -61,6 +61,15 @@ static void deriveEthMAC() {
 //=======================================================================
 static bool ethBegun = false;
 
+// TASK-3641: counters since boot for /api/v2/device/info. The boot is not on telnet (no client is connected yet), so
+// these show afterwards what happened: eth_begins (library begin() calls, 1 on every healthy boot), eth_dns_renews
+// (lease renew tries, 0 when the DNS table was never empty) and eth_dns_lost_at_switch (switches to the wire that
+// found the DNS table at 0.0.0.0). Saturating, plain integers.
+static uint16_t ethBeginCalls      = 0;
+static uint16_t ethDnsRenewsTotal  = 0;
+static uint16_t ethDnsLostAtSwitch = 0;
+static void ethCountUp(uint16_t &c) { if (c != 0xFFFF) c++; }
+
 // Link AND address, never the address alone: with a static address the library reports an address without a cable.
 static bool ethLinkAndAddress() {
   return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
@@ -69,6 +78,7 @@ static bool ethLinkAndAddress() {
 static bool startEthernet(uint16_t waitMs) {
   if (!ethBegun) {
     ethBegun = true;
+    ethCountUp(ethBeginCalls);
     w5500Driver.setSPI(ethSPI);
     w5500Driver.setSpiFreq(10);  // 10 MHz
     w5500Driver.setPhyAddress(0);
@@ -151,6 +161,7 @@ static void ethDnsRenewIfEmpty() {
   if ((uint32_t)(millis() - ethDnsRenewMarkMs) < wait) return;
   ethDnsRenewMarkMs = millis();
   ethDnsRenewCount++;
+  ethCountUp(ethDnsRenewsTotal);
   const bool sent = platformDhcpRenew(Ethernet.netif());
   DebugTf(PSTR("Ethernet: no DNS server from DHCP, lease renew %u of %u %s\r\n"),
           (unsigned)ethDnsRenewCount, (unsigned)ETH_DNS_RENEW_MAX, sent ? "asked" : "not sent");
@@ -166,6 +177,7 @@ static void switchToEthernet() {
   // set in startWiFi(); a bare WiFi.disconnect() would let auto-reconnect resurrect
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
+  if ((uint32_t)Ethernet.dnsServerIP() == 0) ethCountUp(ethDnsLostAtSwitch);   // TASK-3641: device/info counter
   ethDnsRemember();                       // TASK-3629: the DHCP answer is fresh here, before the radio goes down
   ethDnsRenewReset();                     // TASK-3641: the 3 renew tries count per switch to the wire
   WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again

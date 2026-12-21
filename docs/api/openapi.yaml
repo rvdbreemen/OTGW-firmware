@@ -834,6 +834,10 @@ paths:
         - Diagnostic counters (`perf_*`, `hd_*`, `disc_*`) and per-interface
           network fields (`wifi_current_*`, `eth_current_*`) are also present;
           they are covered by `additionalProperties` rather than enumerated here.
+        - Ethernet counters since boot (OTGW32 only, integers): `eth_begins`
+          (Ethernet library starts, 1 on a healthy boot), `eth_dns_renews` (DHCP
+          lease renews asked because the DNS server read 0.0.0.0) and
+          `eth_dns_lost_at_switch` (switches to the wire that found no DNS server).
 
         Consumers must ignore unknown keys.
       operationId: getDeviceInfo
