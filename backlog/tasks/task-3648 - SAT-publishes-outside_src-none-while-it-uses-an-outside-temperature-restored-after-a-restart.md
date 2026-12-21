@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T16:47:41Z'
+updated_date: '2026-12-21T16:53:57Z'
 labels:
   - bug
   - sat
@@ -29,3 +30,9 @@ Field report beta.702, tester berserker in #alpha-testing (his clock, reported v
 - [ ] #2 The OpenAPI enum and description of outside_src list the new value, and the web UI Outside tile still credits Open-Meteo only for weather
 - [ ] #3 SAT control output is unchanged by the fix (same resolve order and values), shown by test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Question to the architect (coordinator 2026-12-21: keep the task, no code yet): a fourth value for outside_src (for example 'restored') changes the published contract of MQTT sat/outside_src and /api/v2/sat/status (docs/api/openapi.yaml:4659-4662, enum [sensor, weather, none]). Does that need an ADR, or is an enum extension with an OpenAPI and changelog entry enough? Points for the answer: Home Assistant or other consumers that test for 'none' would read 'restored' as a new state; the web UI tests only for 'weather' (data/v2.js:3477-3481); the alternative without a contract change is to keep 'none' and document it better, which leaves the ambiguity the tester hit.
+<!-- SECTION:NOTES:END -->

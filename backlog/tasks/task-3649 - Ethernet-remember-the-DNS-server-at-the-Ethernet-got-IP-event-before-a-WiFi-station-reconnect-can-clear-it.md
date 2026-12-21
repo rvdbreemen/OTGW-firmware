@@ -1,0 +1,43 @@
+---
+id: TASK-3649
+title: >-
+  Ethernet: remember the DNS server at the Ethernet got-IP event, before a WiFi
+  station reconnect can clear it
+status: To Do
+assignee: []
+created_date: '2026-12-21T16:51:35Z'
+updated_date: '2026-12-21T16:53:40Z'
+labels:
+  - bug
+  - ethernet
+  - network
+milestone: 2.0.0
+dependencies:
+  - TASK-3641
+priority: high
+ordinal: 3639000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up of TASK-3641 option (1), chosen by the coordinator 2026-12-21. On every boot of a wired OTGW32 with a stored WiFi network the DNS server of the Ethernet boot ACK is lost before the switch to the wire, and part B gets it back with a lease renew about 10 s after the switch (tester berserker on beta.702, after a software reset and after a power cycle, his clock: 'lease renew 1 of 3 asked', DNS back about 30 s after boot). Goal: keep the server of the boot ACK so the renew is not needed. No code before the coordinator's word; otgw-dev has the build slot.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 On a boot where a WiFi station reconnect clears the DNS table after the Ethernet address is bound, the unit runs on the wire with the DNS server of the boot ACK and sends no lease renew, proven by a host test that fails on adf36e195 and passes on the fix
+- [ ] #2 The remembered server is still forgotten in switchToWiFi() and replaced by a later DHCP answer (TASK-3629 rules unchanged), shown by the existing 3629 and 3641 tests
+- [ ] #3 The value is handed from the event task to the loop task without a torn read, by code read or test
+- [ ] #4 Field: the boot log of a wired unit with stored WiFi shows no 'lease renew' line, from a tester capture or remote telemetry
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Event order, read at framework-arduinoespressif32 3.3.5 (the package this build uses, D:/DevData/platformio/packages/framework-arduinoespressif32, package.json version 3.3.5), otgw-dev-2 2026-12-21, nothing run. Paths below are under libraries/. (1) Who clears the table: NetworkInterface::config() with no address writes 0 into all three DNS slots (Network/src/NetworkInterface.cpp:377-403, then esp_netif_set_dns_info x3 at :533-535). The station calls config() from STAClass::connect() when no static address is set (WiFi/src/STA.cpp:340), and connect() runs (a) synchronously from WiFi.begin() (WiFi/src/WiFiSTA.cpp:99-104 -> STA.cpp:300-312) and (b) from the station event handler on every ARDUINO_EVENT_WIFI_STA_DISCONNECTED that reconnects: always after the first failure, later when auto-reconnect is on and the reason is reconnectable (STA.cpp:150-165: disconnect() then connect()). A successful association (STA_CONNECTED, STA.cpp:119-129) does not call config(); the station's own DHCP answer then writes the WiFi router's DNS instead.
+
+Event order, continued. (2) Timing at boot: startWiFi's WiFi.begin() (networkStuff.ino:438) runs before initEthernet (OTGW-firmware.ino:632/:642 against :694), so that first clear comes before the Ethernet DHCP starts and cannot hit the boot ACK. What hits it is (b): a failed attempt of the stored network posts STA_DISCONNECTED and the handler reconnects through connect() -> config(), clearing the table while the unit still waits for the 5 s poll to switch. The tester's DNS 0 at the switch fits a station that keeps failing (an unreachable or slow stored network); with a station that associates, the table would hold the WiFi router's DNS instead of 0. Which of the two he has is not known (no question to the tester from me). (3) The got-IP event: esp_netif posts IP_EVENT_ETH_GOT_IP; the Arduino IP handler (NetworkInterface.cpp:49-70, registered at :305) maps it to ARDUINO_EVENT_ETH_GOT_IP (:72-95) and posts it to one queue (:157). One task, 'arduino_events', takes events from that queue in order and runs every registered callback for each (Network/src/NetworkEvents.cpp:66-75, :108-140). The station's reconnect handler is such a callback (STA.cpp:280, Network.onSysEvent), so an ETH_GOT_IP callback of ours and the station's reconnect run in the same task, one after the other, in posting order: no clear can run in the middle of our callback.
+
+Event order, consequence and limits. A callback on ARDUINO_EVENT_ETH_GOT_IP that copies Ethernet.dnsServerIP() into the remembered server (ethDnsKnown, Ethernet.ino:134-138) catches every clear that comes after the address is bound, the whole window up to the 5 s switch. It does NOT catch a clear between the DHCP ACK and the bind: lwIP writes the DNS servers when it takes the ACK, and the bind (and so the got-IP event) follows after the address conflict check of about 1 s (components/lwip/port/acd_dhcp_check.c, cerebrum; the lwIP ACK handling itself not re-read today: label estimate). That narrower gap stays with part B (the renew), which is also the host test case wifi_gap_round1. Design points for the code lane: the callback runs in the arduino_events task, not the loop task, so the hand-over needs a single 32-bit store or a lock (AC 3); it must not run on a static address (no lease) and must keep the TASK-3629 rules (forget in switchToWiFi, a later DHCP answer replaces it); B stays as the fallback. ADR-363 is touched only in that the boot order stays as it is.
+<!-- SECTION:NOTES:END -->

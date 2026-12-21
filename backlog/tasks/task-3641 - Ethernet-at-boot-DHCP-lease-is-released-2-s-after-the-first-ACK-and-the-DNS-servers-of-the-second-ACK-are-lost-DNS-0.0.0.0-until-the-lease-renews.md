@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T16:47:41Z'
+updated_date: '2026-12-21T16:53:49Z'
 labels:
   - bug
   - ethernet
@@ -79,4 +79,6 @@ Analysis of that report (read at adf36e195, nothing run). The line is ours: part
 What A can and cannot do: A (ethBegun, one DHCP start, Ethernet.ino:88-111; the poll switches on hasIP() :300-306) stops the 5 s release-and-restart. It cannot stop the WiFi station from clearing the shared table between the Ethernet ACK and the switch: that clear happens in the WiFi path, outside Ethernet.ino. The host test says so: test_wifi_association_in_the_gap_of_the_only_round_is_repaired (tests/test_eth_dhcp_once_3641.py:406-414, comment 'Part A cannot prevent this one') and test_a_wifi_network_that_is_gone_wipes_the_table_and_one_renew_repairs_it (:416-422) model exactly this order and expect one renew, '1 of 3', 10 s after the switch: the tester's log is what those tests predict. The path does not depend on a software reset: it runs on every boot of a wired unit that has a stored WiFi network, so a power cycle should look the same (not verified; his test will show it). So: the report shows B repairing as designed and A doing nothing for this case, which is what A was never meant to do. This is not a claim that anything is repaired.
 
 Options to keep the boot ACK's DNS (proposals only, nothing decided, each needs its own task and test): (1) remember the Ethernet DNS at the Ethernet got-IP event, before the WiFi association can clear it, instead of at the switch; (2) on a board that can be an OTGW32 with the W5500 present, let the boot wait for the wire cover one DHCP round (about 2 s) before the WiFi station starts; (3) leave it to B (DNS back about 10 s after the switch, as the tester saw). Option 1 touches no boot timing; option 2 delays WiFi on every wired boot and overlaps TASK-3642 and ADR-363. My lean is option 1, to be checked against the event order in arduino-esp32 first.
+
+Field report, tester berserker 17:47 local, his words via the coordinator: power cycle on beta.702 (last reset Power on), same picture: no DNS at boot, 'lease renew 1 of 3 asked', DNS set about 30 s after boot, NTP synced about 40 s after boot; outside_src 'none' again after boot (the TASK-3648 contract). So the picture does not depend on a software reset, as predicted in the analysis above; this fits the reading but it is still a reading, nothing was run. Follow-up for option (1): TASK-3649.
 <!-- SECTION:NOTES:END -->
