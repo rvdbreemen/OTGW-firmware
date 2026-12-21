@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-354"
+  - "ADR-364"
 topics:
   - "wifi"
   - "supervisor"

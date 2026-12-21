@@ -15865,6 +15865,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-364",
+      "title": "An Ethernet link that stays up but passes no traffic is detected by the gateway probe and its witnesses and recovered in rising steps (amends ADR-258, ADR-261, ADR-330 and ADR-363)",
+      "path": "ADR-364-an-ethernet-link-that-stays-up-but-passes-no-traffic-is-detected-by-the-gateway-probe-and-its-witnesses-and-recovered-in-rising-steps-amends-adr-258-adr-261-adr-330-and-adr-363.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-21",
+      "decision_summary": "Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's): while...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "gateway-probe",
+        "network-recovery",
+        "otgw32"
+      ],
+      "aliases": [
+        "ethernet dead link",
+        "link up but no traffic",
+        "wired supervisor"
+      ],
+      "components": [
+        "Dead-link supervisor of the active transport: Ethernet detection, record and recovery steps"
+      ],
+      "symbols": [
+        "handleWifiProbeVerdict",
+        "loopEthernet",
+        "platformGatewayProbeBegin",
+        "wifiLanTrafficSeen"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the wire only while Ethernet is the active transport, with the gateway of the Ethernet interface as the probe target.",
+          "Bind the probe pcb to the Ethernet interface while Ethernet is the active transport.",
+          "Use one decision function for WiFi and Ethernet, pure enough for a host test on the real code.",
+          "Write the record before any recovery step, without hardware address, network address or host name.",
+          "Keep the OT engine and SAT running in every step except the restart.",
+          "Count restarts toward the cap of 3 and stop restarting at the cap."
+        ],
+        "must_not": [
+          "No recovery step (point 5) on dev before Robert has accepted this ADR.",
+          "No per-frame hook and no rebuild of the prebuilt network libraries for a counter.",
+          "No call that waits without a bound in setup() or in a loop pass.",
+          "No action while a witness shows traffic, and none before the gateway has answered once.",
+          "No setup portal as a recovery step of a dead wire."
+        ],
+        "exceptions": [
+          "A router that drops ICMP, or a static address without a gateway, never arms the check: such a unit keeps today's behaviour.",
+          "A gateway that answers while the broker is dead is not caught. That equals today's WiFi behaviour."
+        ],
+        "verification": [
+          "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258, ADR-261 and ADR-330, WiFi and Ethernet. Each rule has a red mutant...",
+          "Host test of the record: fields, size, and no address or name in it; python scripts/checkrtclayout.py on the built ELF.",
+          "Host test or source gate: the probe pcb is bound while Ethernet is active.",
+          "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi and the cap.",
+          "Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit with a capture, and a remote telemetry field row (TASK-3482)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23405,6 +23475,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-258",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-259",
       "target": "ADR-197",
       "type": "related",
@@ -23461,6 +23537,12 @@
     {
       "source": "ADR-261",
       "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-261",
+      "target": "ADR-364",
       "type": "related",
       "resolved": true
     },
@@ -25175,6 +25257,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-330",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-331",
       "target": "ADR-078",
       "type": "related",
@@ -26131,6 +26219,54 @@
     {
       "source": "ADR-363",
       "target": "ADR-357",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-363",
       "type": "related",
       "resolved": true
     }
