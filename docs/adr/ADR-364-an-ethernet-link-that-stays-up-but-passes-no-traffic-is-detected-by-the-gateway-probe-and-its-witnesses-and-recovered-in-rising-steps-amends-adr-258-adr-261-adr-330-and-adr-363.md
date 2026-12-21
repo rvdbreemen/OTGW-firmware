@@ -84,7 +84,7 @@ An OTGW32 that runs on wired Ethernet can lose all network traffic while the cab
 
 ## Decision
 
-Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's): while Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery goes in rising steps that leave the OT engine and SAT running until the last one.
+Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's; Robert decided the times and the restart step on 2026-12-21, see Open Questions): while Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery goes in rising steps that leave the OT engine and SAT running until the last one.
 
 1. **Scope.** Only while `state.net.eMode == NET_ETHERNET` on a board with a W5500. The WiFi supervisor is unchanged while WiFi is the active transport.
 2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered AND no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258, ADR-261 and ADR-330 apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set.
@@ -160,10 +160,22 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 
 ## Open Questions
 
-- [ ] For Robert (one question, through the coordinator): how long before a silent wire counts as dead, and may the last step restart the gateway? Options: (A) the WiFi values, 8 probes of 60 s, so about 8 minutes per step and a restart after about 16 to 24 minutes, restart allowed with the cap of 3; (B) the same times, no restart: a unit without working WiFi stays unreachable until a power cycle, but the OT engine is never interrupted; (C) shorter, 4 probes, so about 4 minutes per step, restart allowed: faster recovery, but a router reboot of a few minutes can trigger a step. Architect's advice: A.
+- [x] **Robert, the time before a silent wire counts as dead and the restart step. DECIDED 2026-12-21: A.** Robert, DM 1584541320339525734 (REST 2026-12-21T12:01Z), verbatim: "A", a reply to the coordinator's DM 1584541116194357279 that listed A, B and C. Option A as put to him: the WiFi values, 8 probes of 60 s, so about 8 minutes per step, restart allowed, at most 3 times. His answer settles this question only; he did not accept the ADR with it, so the status stays Proposed. The options as asked:
+  - **A) The WiFi values:** about 8 minutes per step, restart allowed with the cap of 3. Consequence: a silent unit is reachable again after 8 to 24 minutes; the OT engine is interrupted only by the restart, for one boot, as with WiFi today. Architect's advice.
+  - **B) The same times, no restart.** Consequence: the OT engine is never interrupted, but a unit without working WiFi stays unreachable until a power cycle.
+  - **C) Shorter, about 4 minutes per step, restart allowed.** Consequence: faster recovery, but a router reboot of a few minutes can trigger a step.
 - [ ] Technical, for the implementation before acceptance: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound (fact 2)? If not, step 5.1 is dropped.
 - [ ] Technical: the size and place of the record (point 4) in the crash log and RTC budget.
 - [ ] The release of the recovery steps (point 5) is not decided.
+
+**Before acceptance** (each must be true, or the ADR text is changed first):
+
+1. The Ethernet restart of step 5.1 is shown to run without a call that waits without a bound, with the library lines cited; or step 5.1 is removed from the Decision.
+2. The record of point 4 has a named size and place, and `scripts/check_rtc_layout.py` passes (U2).
+3. The detector (U1) is on dev with its host tests green, and the note on how the bound probe leaves over the wire is cited.
+4. Robert agrees with the hold of point 5.2, because it amends point 4 of ADR-363, which he accepted.
+5. The release of the recovery steps is decided.
+6. A second reader has opened the citations of this ADR and tried to refute them.
 
 ## Related Decisions
 
