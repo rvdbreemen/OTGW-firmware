@@ -1,5 +1,5 @@
 <title>OTGW Agentic Workshop</title>
-<meta name="claude:search" content="An illustrated explainer of how the OTGW firmware is made by two people, testers and a team of ten AI agents. Meet the ten personas, see who decides what, and follow a report from Discord or GitHub to a new version, step by step. Light page with a blue pilot flame; also known as the agent team page or how we work.">
+<meta name="claude:search" content="An illustrated explainer of how the OTGW firmware is made by two people, testers and a team of ten AI agents. Meet the ten personas, see who decides what, and follow a report from Discord or GitHub to a new version, step by step. Every section links to a geek version with code and example prompts. Light page with a blue pilot flame; also known as the agent team page or how we work.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
@@ -26,7 +26,7 @@ nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px}nav a{color:#fff;pa
 .flow li{background:#fff;border-radius:12px;padding:14px 16px}
 table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden}td,th{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:15px;color:var(--mut)}
 .team{grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr))}
-.card{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.card a{font-weight:600}.card{border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
 .card header{background:var(--c);display:flex;gap:14px;align-items:center;padding:16px 18px}.card header .big{background:#fff;border-radius:50%;width:68px;height:68px;display:grid;place-items:center;flex:none}.card header small{display:block;color:var(--mut);font-size:15px}
 .card div.b{padding:16px 18px;display:grid;gap:10px;align-content:start}.card q{font-weight:600;font-size:18px;line-height:1.35}.card dl{margin:0;display:grid;gap:8px}.card dt{font-weight:700;font-size:15px}.card dd{margin:0;color:var(--mut)}
 .pick{display:flex;flex-wrap:wrap;gap:10px}.pick button{font:600 16px "Source Sans 3",sans-serif;min-height:46px;padding:8px 16px;border-radius:24px;border:2px solid var(--ag);background:#fff;color:var(--ink);cursor:pointer}.pick button[aria-pressed=true]{background:var(--ag);color:#fff}
@@ -39,12 +39,13 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
 @media(max-width:800px){.hero .in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:15px}td,th{padding:9px 10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.geek a{display:inline-block;min-height:44px;padding:9px 16px;border:2px solid currentColor;border-radius:24px;font-weight:600;text-decoration:none;color:var(--ink);background:#fff}.dark .geek a,.hero .geek a{color:#fff;background:none}.geek a:hover{text-decoration:underline}
 </style>
 
 <div class="band hero"><div class="in">
   <div class="txt"><h1>Two people decide. Ten AI colleagues build.</h1>
   <p>The OpenTherm Gateway is a small device between your thermostat and your boiler. This is how the software inside it is made: by people who set the course, testers at home, and a team of AI agents that each have one craft.</p>
-  <nav aria-label="On this page"><a href="#people">People</a><a href="#talk">Discord</a><a href="#team">The team</a><a href="#route">From report to release</a><a href="#net">Safety net</a></nav></div>
+  <nav aria-label="On this page"><a href="#people">People</a><a href="#talk">Discord</a><a href="#team">The team</a><a href="#route">From report to release</a><a href="#net">Safety net</a></nav><p class="geek"><a href="agentic-setup-geek.html#bug">🤓 Geek version: one real bug, with code</a></p></div>
   <svg id="ring" viewBox="0 0 620 560" role="img" aria-label="BlueFlame as a blue pilot flame in the middle, with the other nine agents in a circle around it"></svg>
 </div></div>
 
@@ -52,7 +53,7 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
   <div class="txt"><span class="big" aria-hidden="true">🧭</span><h3>People decide, agents do the work</h3><p>An agent may advise. It may not decide what goes public or how your heating should behave.</p></div>
   <div class="txt"><span class="big" aria-hidden="true">🧩</span><h3>One agent, one craft</h3><p>Whoever designs does not build. Whoever builds does not approve the work.</p></div>
   <div class="txt"><span class="big" aria-hidden="true">🔎</span><h3>Show it, do not claim it</h3><p>Something works only when there is a measurement or a test that proves it.</p></div>
-</div></div></div>
+</div><p class="geek"><a href="agentic-setup-geek.html#agent">🤓 Geek version: what an agent is made of</a></p></div></div>
 
 <section class="band people" id="people"><div class="in"><h2>Robert and Sergeant D each decide something else</h2>
   <div class="g" style="--m:270px">
@@ -61,7 +62,7 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
    <div class="who"><span class="big" aria-hidden="true">🏠</span><h3>Testers</h3><p><b>Bring:</b> experience and measurements from real homes.</p><p>They do not decide, but no test bench has their boiler. A wish from a tester goes to Robert.</p></div>
   </div>
   <h3>And when Sergeant D is away for a while?</h3>
-  <ol class="flow"><li><b>🔥 One question</b><br>with choices and an advice</li><li><b>⏳ 24 hours</b><br>to answer in his own time</li><li><b>🧭 Still quiet?</b><br>Robert's answer, or else our own advice</li><li><b>🎖️ His word still wins</b><br>he hears the outcome and can change it</li></ol>
+  <ol class="flow"><li><b>🔥 One question</b><br>with choices and an advice</li><li><b>⏳ 24 hours</b><br>to answer in his own time</li><li><b>🧭 Still quiet?</b><br>Robert's answer, or else our own advice</li><li><b>🎖️ His word still wins</b><br>he hears the outcome and can change it</li></ol><p class="geek"><a href="agentic-setup-geek.html#decisions">🤓 Geek version: how a decision is asked and stored</a></p>
 </div></section>
 
 <section class="band talk" id="talk"><div class="in"><h2>On Discord you meet BlueFlame 🔥</h2>
@@ -72,21 +73,22 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
     <tr><td><b>#beta-testing</b></td><td>Public test versions, for everyone who wants to try</td></tr>
     <tr><td><b>#dev-sat-mqtt</b></td><td>SAT, and how the work is going</td></tr>
     <tr><td><b>#english-support</b></td><td>Questions and help</td></tr>
-    <tr><td><b>#nederlandse-ondersteuning</b></td><td>Questions and help, in Dutch</td></tr></tbody></table>
-   <div class="txt"><h3>What you can expect</h3><ul><li>The answer first, then the explanation.</li><li>If your message is unclear, BlueFlame asks what you mean.</li><li>When something is broken, BlueFlame asks for a measurement of your system.</li><li>Never a promise about a date.</li><li>A message when your request is in a new version.</li></ul><p>GitHub works too: reports and code are welcome there. On the Dutch forum Tweakers the team only reads along.</p></div>
-  </div></div></section>
+    </tbody></table>
+   <div class="txt"><h3>What you can expect</h3><ul><li>The answer first, then the explanation.</li><li>If your message is unclear, BlueFlame asks what you mean.</li><li>When something is broken, BlueFlame asks for a measurement of your system.</li><li>Never a promise about a date.</li><li>A message when your request is in a new version.</li></ul><p>GitHub works too: reports and code are welcome there. On the Tweakers forum the team only reads along. BlueFlame writes in English.</p></div>
+  </div><p class="geek"><a href="agentic-setup-geek.html#discord">🤓 Geek version: the scripts behind a post</a></p></div></section>
 
 <section class="band" id="team"><div class="in"><h2>Meet the ten colleagues</h2>
   <p class="lead">Each one is an AI agent with a fixed name, a fixed craft and clear limits.</p>
-  <div class="g team" id="cards"></div><p class="note">The quotes are made up, to show the character of each role.</p></div></section>
+  <div class="g team" id="cards"></div><p class="note">The quotes are made up, to show the character of each role.</p><p class="geek"><a href="agentic-setup-geek.html#team">🤓 Geek version: ten roles, ten example prompts</a></p></div></section>
 
 <section class="band dark"><div class="in"><h2>They work in fixed pairs</h2><div class="g" id="pairs" style="--m:280px"></div>
-  <p>Every hand-over also says what has <b>not</b> been checked yet. And because agents restart every day and can forget, each one leaves a note for the next morning.</p></div></section>
+  <p>Every hand-over also says what has <b>not</b> been checked yet. And because agents restart every day and can forget, each one leaves a note for the next morning.</p><p class="geek"><a href="agentic-setup-geek.html#handover">🤓 Geek version: what a hand-over looks like</a></p></div></section>
 
 <section class="band" id="route"><div class="in"><h2>Follow a report to a new version</h2>
   <p class="lead">Whatever the entrance, it first becomes a task. Choose where it starts.</p>
   <div class="pick" id="pick" role="group" aria-label="Choose a starting point"></div>
   <ol class="route" id="steps" aria-live="polite"></ol>
+  <p class="geek"><a id="deep" href="agentic-setup-geek.html#routes">🤓 Geek version of this route</a></p>
   <h3>Everything on one page</h3>
   <div class="scroll plate" tabindex="0" role="region" aria-label="Overview plate, scrolls sideways"><a href="images/agentic-workflows-overview.png"><img src="images/agentic-workflows-overview.png" alt="Overview of all workflows in four phases: come in, decide, make, go out" width="2400" height="1500" loading="lazy"></a></div>
 </div></section>
@@ -95,14 +97,14 @@ code{font-size:.9em;overflow-wrap:anywhere}.note{font-size:15px;color:var(--mut)
   <div class="v" style="background:#eef7e6"><span class="big" aria-hidden="true">🌱</span><h3>Alpha</h3><p>For regular testers, as soon as an improvement passed the test on a real device.</p></div>
   <div class="v" style="background:#d6ecd8"><span class="big" aria-hidden="true">🌿</span><h3>Beta</h3><p>For everyone who wants to try. It leaves at fixed times, like a train, and first ran for an hour without problems.</p></div>
   <div class="v" style="background:#b7dcbb"><span class="big" aria-hidden="true">🌳</span><h3>Stable</h3><p>For everyone. It passed the longest test, and Robert said yes.</p></div>
-</div></div></div>
+</div><p class="geek"><a href="agentic-setup-geek.html#versions">🤓 Geek version: version numbers, hashes and the release script</a></p></div></div>
 
 <section class="band net" id="net"><div class="in"><h2>Agents always sound sure. So we check.</h2>
   <ol class="flow"><li><b>📜 House rules</b><br>everyone starts with the same agreements</li><li><b>🤖 Automatic checks</b><br>stop known mistakes and private data</li><li><b>👀 A second reader</b><br>is told to look for mistakes in the code</li><li><b>🔬 A real device</b><br>catches what only works on paper</li><li><b>🏠 Testers at home</b><br>find problems with boilers we do not have</li></ol>
-  <h3>What can still go wrong</h3><ul><li>The whole team runs on one laptop. If it is off, the work stops.</li><li>Most limits between roles are agreements. Nothing technical stops an agent that breaks one.</li><li>The team changes faster than the written rules, so some rules contradict each other. They are listed openly in the documentation.</li></ul>
+  <h3>What can still go wrong</h3><ul><li>The whole team runs on one laptop. If it is off, the work stops.</li><li>Most limits between roles are agreements. Nothing technical stops an agent that breaks one.</li><li>The team changes faster than the written rules, so some rules contradict each other.</li></ul><p class="geek"><a href="agentic-setup-geek.html#gates">🤓 Geek version: five gates, with their code</a></p>
 </div></section>
 
-<footer class="band dark" style="padding-block:36px"><div class="in"><p>As of 21 December 2026. Read more, in Dutch: <a style="color:#9fd0ff" href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/process/agentic-setup.md">how we work</a> and <a style="color:#9fd0ff" href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/process/agentic-workflows.md">all workflows</a>, with sources.</p></div></footer>
+<footer class="band dark" style="padding-block:36px"><div class="in"><p>As of 21 December 2026. Want the details? <a style="color:#9fd0ff" href="agentic-setup-geek.html">Read the geek version</a>, with code and example prompts.</p></div></footer>
 
 <script>{
 const $=i=>document.getElementById(i),H='var(--humS)',B='var(--bfS)',A='var(--agS)',G='var(--gateS)',O='var(--okS)';
@@ -117,7 +119,8 @@ const T=[
 ['🔬','Bench tester','The inspector',G,'Nice story. Now show me on a real device.','Installs new versions on real test devices and checks them. The only one who may do that.','Repair things, or test without a request.'],
 ['📚','Docs','The archivist',A,'If it is not written down, it is not finished.','Writes the manual, records decisions, and looks after the automatic checks.','Work on the firmware.'],
 ['📊','Dashboard builder','The chart maker',A,'I practise with invented numbers, not with yours.','Builds a separate overview with charts of gateways that take part.','Change the live system without a separate yes from Robert.']];
-$('cards').innerHTML=T.map(t=>`<article class="card" style="--c:${t[3]}"><header><span class="big" aria-hidden="true">${t[0]}</span><div><h3>${t[1]}</h3><small>${t[2]}</small></div></header><div class="b"><q>${t[4]}</q><dl><div><dt>Does</dt><dd>${t[5]}</dd></div><div><dt>Does not</dt><dd>${t[6]}</dd></div></dl></div></article>`).join('');
+['coordinator','blueflame','architect','ux','dev','dev2','webui','bench','docs','dashboard'].forEach((k,i)=>T[i][7]=k);
+$('cards').innerHTML=T.map(t=>`<article class="card" style="--c:${t[3]}"><header><span class="big" aria-hidden="true">${t[0]}</span><div><h3>${t[1]}</h3><small>${t[2]}</small></div></header><div class="b"><q>${t[4]}</q><dl><div><dt>Does</dt><dd>${t[5]}</dd></div><div><dt>Does not</dt><dd>${t[6]}</dd></div></dl><a style="padding:10px 0" href="agentic-setup-geek.html#team-${t[7]}">🤓 Example prompt</a></div></article>`).join('');
 $('pairs').innerHTML=[['🎨','🖥️','A sketch with exact words becomes a screen.'],['⚙️','🖥️','A list of data tells the screen builder what to show.'],['📐','⚙️','A plan is tested against reality.'],['⚙️','🔬','A new version comes back with proof, or is rejected.'],['🚦','🔥','Checked facts become a message people can read.'],['🧰','📊','Measurements that are sent become charts.']].map(p=>`<div class="txt"><span class="big" aria-hidden="true">${p[0]} → ${p[1]}</span><p>${p[2]}</p></div>`).join('');
 const make=[['⚙️ 🖥️','Make it','Show the fault in the old version, change it, show that it is gone.',A],['🤖 👀','Check it','Automatic checks first. Then a colleague looks for mistakes.',G],['🔬','Try it on a real device','Not good? Back to the makers.',G],['🌱','Alpha','Regular testers get it.',O],['🌿','Beta','Everyone who wants to can try it.',O],['🔥','Tell people','Whoever asked for it hears that it is done.',B]];
 const sort=['🚦 📐','Sort it','Do we know this already? If not, it becomes a clear task.',A],plan=['🎨 📐','Make a plan','A screen is sketched first. The plan says how it will be proven.',A];
@@ -128,7 +131,8 @@ const S={'💬 A problem on Discord':[['🏠','A tester reports it','"Since the 
 '🎁 Someone offers code':[['👥','A pull request arrives','A ready-made change from someone outside.',H],['🤖 👀','Check and read it','Automatic checks, then the team reads it in a separate folder.',G],['🔬','Try it on a real device','When it changes the firmware.',G],['🧭','Robert decides','Taking over work from someone else is always his choice.',H],['📦','Added, with your name','It goes into the next test version.',O]],
 '🔬 We find it ourselves':[['🔬 👀','A test or review finds something','Also: a confusing screen, or the daily look back.',G],['🧩','Part of the current job?','Then it is fixed now. If not, it becomes its own task.',A],sort,plan,...make]};
 const K=Object.keys(S);
-const show=k=>{$('steps').innerHTML=S[k].map(s=>`<li style="--c:${s[3]}"><span class="big" aria-hidden="true">${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></li>`).join('');for(const b of $('pick').children)b.setAttribute('aria-pressed',b.textContent===k)};
+const D=['discord','github','wish','sat','pr','own'];
+const show=k=>{$('deep').href='agentic-setup-geek.html#route-'+D[K.indexOf(k)];$('steps').innerHTML=S[k].map(s=>`<li style="--c:${s[3]}"><span class="big" aria-hidden="true">${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></li>`).join('');for(const b of $('pick').children)b.setAttribute('aria-pressed',b.textContent===k)};
 $('pick').innerHTML=K.map(k=>`<button type="button">${k}</button>`).join('');$('pick').onclick=e=>{const b=e.target.closest('button');if(b)show(b.textContent)};show(K[0]);
 const R=T.filter(t=>t[0]!=='🔥');
 $('ring').innerHTML=`<defs><linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#35d0ee"/></linearGradient><radialGradient id="w"><stop stop-color="#7cc4ff" stop-opacity=".55"/><stop offset="1" stop-color="#7cc4ff" stop-opacity="0"/></radialGradient></defs><circle cx="310" cy="270" r="190" fill="url(#w)"/><circle cx="310" cy="262" r="205" fill="none" stroke="#6fa8e6" stroke-width="2" stroke-dasharray="3 9"/>`+R.map((t,i)=>{const a=(i/9)*2*Math.PI-Math.PI/2,x=310+205*Math.cos(a)*1.12,y=250+205*Math.sin(a)+12;return`<path d="M310 270L${x} ${y}" stroke="#6fa8e6" stroke-opacity=".35" stroke-width="2"/><circle cx="${x}" cy="${y+3}" r="35" fill="#071629"/><circle cx="${x}" cy="${y}" r="35" fill="#f4f9ff"/><text class="e" x="${x}" y="${y+11}">${t[0]}</text><text x="${x}" y="${y+57}">${t[1]}</text>`}).join('')+`<ellipse cx="310" cy="352" rx="66" ry="12" fill="#071629"/><path d="M322 150C340 205 392 225 380 290C372 336 340 350 310 350C272 350 238 326 240 282C241 250 262 236 272 206C288 222 292 232 294 246C312 222 324 190 322 150Z" fill="url(#f)"/><path d="M312 246C322 274 344 288 338 316C334 336 322 344 310 344C294 344 280 334 281 314C282 292 304 278 312 246Z" fill="#eaf8ff"/><text x="310" y="390" style="font-size:20px">BlueFlame</text>`;
