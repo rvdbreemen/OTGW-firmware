@@ -91,10 +91,10 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 3. **The probe leaves over the wire.** The probe pcb is bound to the Ethernet interface with `raw_bind_netif()` while Ethernet is the active transport. It costs one call and removes the doubt of fact 1, also for a later state in which both interfaces are up.
 4. **A record at every dead verdict,** written before any recovery step: uptime, link state, the age of each witness, the dead-probe count, free heap and largest block, and the step that follows. No hardware address, no network address and no host name. It fits the existing crash log and RTC budget; the implementation names the bytes and `scripts/check_rtc_layout.py` passes.
 5. **Recovery in rising steps,** each step only after a new dead verdict (8 more unanswered probes without a witness):
-   1. *Restart the Ethernet interface* (driver stop and start, which resets the W5500, then DHCP again). No call of this step waits without a bound in `setup()` or in a loop pass (fact 2). If the library cannot do that, this step is dropped and the ADR says so before acceptance.
+   1. *Restart the Ethernet interface: dropped on 2026-12-21, not part of this proposal.* The library's `end()` waits without a time limit for the interface to report stopped (EthernetESP32 1.0.2 `Ethernet.cpp:104-116`, read by the architect and by otgw-dev-2), the loop task would be the caller, and a stuck driver is the case in which that wait is least likely to end. A stop of our own through the driver handle would skip the library's teardown, and a later start on a half-stopped object cannot be shown to work without a cabled unit. The step numbers below are kept. A bounded Ethernet restart can come back as its own task when the records of point 4 show cases for which a restart is too heavy.
    2. *Switch to the stored WiFi.* The wire is then held: the automatic return of ADR-363 point 4 (30 s of stable link) does not apply, because this link never dropped. The hold ends when the link goes down and comes up again (the cable was replugged), after 60 minutes for one new try, or at a restart. Without stored WiFi this step is skipped.
-   3. *Restart the gateway,* only when step 2 is not possible (no stored WiFi) or did not give a WiFi connection after the existing two failed attempts (about 60 s). Counted toward a cap of 3 in RTC memory, cleared after an hour of a live link, as for WiFi. At the cap: no more restarts, and step 1 at most once per 15 minutes.
-6. **The OT engine and SAT keep running** in steps 1 and 2. Step 3 interrupts them for one boot, as a WiFi supervisor restart does today.
+   3. *Restart the gateway,* only when step 2 is not possible (no stored WiFi) or did not give a WiFi connection after the existing two failed attempts (about 60 s). Counted toward a cap of 3 in RTC memory, cleared after an hour of a live link, as for WiFi. At the cap: no more restarts and no further action; the record of point 4 is still written.
+6. **The OT engine and SAT keep running** in step 2. Step 3 interrupts them for one boot, as a WiFi supervisor restart does today.
 7. **Scope split (coordinator, 2026-12-21).** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance. Point 5 waits for Robert's acceptance of this ADR.
 
 **Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules; their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". ADR-363 point 4 gets one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
@@ -138,6 +138,7 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 - **Turn on lwIP statistics.** Not chosen: it needs our own build of the prebuilt libraries, a new build dependency for one counter.
 - **Witnesses only, no probe.** Not chosen: a quiet unit (no REST client, MQTT off) would be judged dead while its network is fine.
 - **Probe the broker instead of the gateway.** Not chosen: it would close the blind spot of a dead broker, but a broker that is down or outside the local network would make a healthy wire look dead.
+- **Restart only the Ethernet interface as the first step.** Not chosen (2026-12-21): it cannot be bounded from our side, see Decision point 5 step 1.
 - **Restart at once at the first dead verdict.** Not chosen: a restart interrupts the OT engine and SAT; the cheaper steps come first.
 - **Do nothing until the cause is known.** Not chosen: the tester's unit stayed unreachable until a manual power cycle, twice, and the cause may stay unknown for a long time. The record of point 4 also helps to find it.
 
@@ -151,7 +152,7 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 
 **Negative:**
 
-- The recovery may not help. The cause is unknown; if the network stack itself is stuck, restarting the Ethernet interface does nothing and only the restart step can help. Mitigation: the steps rise, and the record shows which step ended the hang.
+- The recovery may not help. The cause is unknown. The WiFi fallback helps only when working WiFi is stored; otherwise only the restart step is left, and it interrupts the OT engine for one boot. Mitigation: the cap of 3, and the record shows which step ended the hang.
 - A false dead verdict costs a switch to WiFi or a restart. Mitigation: armed only after an answer, 8 probes, three witnesses, the cap of 3.
 - A unit that falls back to WiFi stays there for up to 60 minutes although its cable is plugged in. Mitigation: a replug ends the hold at once.
 - The probe takes the lwIP core lock from the loop task (fact 3). If a hang holds that lock the loop stops with it. Not new, but this ADR adds callers on the wire.
@@ -160,17 +161,17 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 
 ## Open Questions
 
-- [x] **Robert, the time before a silent wire counts as dead and the restart step. DECIDED 2026-12-21: A.** Robert, DM 1584541320339525734 (REST 2026-12-21T12:01Z), verbatim: "A", a reply to the coordinator's DM 1584541116194357279 that listed A, B and C. Option A as put to him: the WiFi values, 8 probes of 60 s, so about 8 minutes per step, restart allowed, at most 3 times. His answer settles this question only; he did not accept the ADR with it, so the status stays Proposed. The options as asked:
+- [x] **Robert, the time before a silent wire counts as dead and the restart step. DECIDED 2026-12-21: A.** Robert, DM 1584541320339525734 (REST 2026-12-21T12:01Z), verbatim: "A", a reply to the coordinator's DM 1584541116194357279 that listed A, B and C. Option A as put to him: the WiFi values, 8 probes of 60 s, so about 8 minutes per step, restart allowed, at most 3 times. His answer settles this question only; he did not accept the ADR with it, so the status stays Proposed. The options as asked: After his answer the Ethernet restart step was dropped (see below), so two recovery steps remain and a silent unit is reachable again after about 8 to 16 minutes instead of 8 to 24; the acceptance question tells him this.
   - **A) The WiFi values:** about 8 minutes per step, restart allowed with the cap of 3. Consequence: a silent unit is reachable again after 8 to 24 minutes; the OT engine is interrupted only by the restart, for one boot, as with WiFi today. Architect's advice.
   - **B) The same times, no restart.** Consequence: the OT engine is never interrupted, but a unit without working WiFi stays unreachable until a power cycle.
   - **C) Shorter, about 4 minutes per step, restart allowed.** Consequence: faster recovery, but a router reboot of a few minutes can trigger a step.
-- [ ] Technical, for the implementation before acceptance: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound (fact 2)? If not, step 5.1 is dropped.
+- [x] **Technical: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound? ANSWERED 2026-12-21: no, step 5.1 is dropped.** otgw-dev-2 read EthernetESP32 1.0.2 `Ethernet.cpp:50-125`: `end()` waits without a time limit (`:113-115`) and returns without teardown when the stop call fails; `begin(mac, timeout)` is bounded by its argument (`:50-63`). Not read: what the driver stop does on a chip that no longer answers (source not in the prebuilt package).
 - [ ] Technical: the size and place of the record (point 4) in the crash log and RTC budget.
 - [ ] The release of the recovery steps (point 5) is not decided.
 
 **Before acceptance** (each must be true, or the ADR text is changed first):
 
-1. The Ethernet restart of step 5.1 is shown to run without a call that waits without a bound, with the library lines cited; or step 5.1 is removed from the Decision.
+1. Done 2026-12-21: step 5.1 (restart the Ethernet interface) is removed from the Decision, see the answered question above.
 2. The record of point 4 has a named size and place, and `scripts/check_rtc_layout.py` passes (U2).
 3. The detector (U1) is on dev with its host tests green, and the note on how the bound probe leaves over the wire is cited.
 4. Robert agrees with the hold of point 5.2, because it amends point 4 of ADR-363, which he accepted.
