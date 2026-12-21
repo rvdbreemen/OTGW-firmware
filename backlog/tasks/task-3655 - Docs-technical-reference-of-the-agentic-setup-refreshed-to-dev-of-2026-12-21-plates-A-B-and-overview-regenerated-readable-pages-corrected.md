@@ -3,11 +3,11 @@ id: TASK-3655
 title: >-
   Docs: technical reference of the agentic setup refreshed to dev of 2026-12-21,
   plates A, B and overview regenerated, readable pages corrected
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T22:57:23Z'
-updated_date: '2026-12-21T22:58:19Z'
+updated_date: '2026-12-21T23:00:43Z'
 labels:
   - docs
   - process
@@ -28,8 +28,14 @@ Robert, 2026-12-21: update the documentation to the latest insights. TASK-3653 l
 - [x] #2 All Mermaid diagrams render; plates A, B and overview carry the date 2026-12-21
 - [x] #3 No private data: no ids, IP addresses, local paths or register content
 - [x] #4 evaluate.py --quick shows no new FAIL; docs, core-block and ADR governance tests pass
-- [ ] #5 Robert decides on the push to dev
+- [x] #5 Robert decides on the push to dev
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC5: Robert, interactive in the Cowork session, 2026-12-22 (answer read at 00:00): 'ja, dit mag naar dev'. No build lock was held at 00:00; no push slot was requested from the coordinator.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
