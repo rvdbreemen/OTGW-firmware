@@ -1,0 +1,10 @@
+{
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.705+84239ef.elf",
+  "note": "beta.705 84239ef68, release image without the pad capture (TASK-3651); no 702 elf exists, so this is a ratchet",
+  "sections": {
+    ".iram0.text": 100851,
+    ".dram0.data": 32516,
+    ".dram0.bss": 113744
+  },
+  "total": 247111
+}
