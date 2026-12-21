@@ -511,6 +511,7 @@ Assets are immutable after publish; the body is not.
 9. **Tag the release commit, not HEAD**: with no freeze, HEAD has usually moved on by T. `git tag -a v<semver>-beta.N <release commit>` and check `git rev-parse --short "v<semver>-beta.N^{}"` equals it.
 10. **Numbers in the notes come from the verdict file and the ledger, never from a draft** (beta.635, 2026-12-16): its body said "52 minutes" and "two more hours" before the run had finished; the live body was replaced with `gh release edit` after the real figures were known. Fill every soak placeholder (`<<...>>`) from the ledger line, grep the final file for `<<` and for em dashes, and read the live body back after any edit (the old claim is gone and the new one occurs once).
 11. **The zip post from the build worktree**: when the build was made in a lane worktree whose HEAD still equals the zip githash and `src/` is clean (beta.636: HEAD `abcfb3783`, zip `abcfb37`), run `scripts/discord-post-build.sh` from there with `OTGW_REPO` set to that worktree. If the key is already in `published-tags.txt`, post the note instead (Phase 6.1).
+12. **Loose capture tools must be uploaded BEFORE the publish** (beta.706, 2026-12-21): the release is immutable, so the bat/sh/py/wheel set could not be added after publish and the beta.706 notes had to say the tools are only inside the flash zip. Next beta: run `scripts/beta_publish.py`, which uploads the loose set to the draft before publishing, and check the draft lists them before `gh release edit --draft=false`.
 
 ## Important rules
 
