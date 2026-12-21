@@ -6,6 +6,7 @@ Switches a test can set in state.json to make the fake misbehave like GitHub can
   auth_fail, drop_asset (the last asset is not stored), shrink_asset (the first asset is cut short),
   corrupt_download (the first asset comes back with a changed byte), patch_makes_latest, delete_fails,
   drop_asset_named (the asset of that name is not stored).
+A release row can carry published_at (ISO time); a published row without it is long ago, a draft has none.
 It enforces what GitHub enforces: a body over 125000 characters is HTTP 422, --verify-tag needs the tag on origin.
 """
 import json
@@ -33,6 +34,7 @@ def out(obj):
 
 def rel_json(st, r):
     return {"id": r["id"], "tag_name": r["tag"], "draft": r["draft"], "prerelease": r["prerelease"],
+            "published_at": None if r["draft"] else r.get("published_at", "2026-01-01T00:00:00Z"),
             "assets": [{"name": n, "size": s} for n, s in r["assets"].items()]}
 
 

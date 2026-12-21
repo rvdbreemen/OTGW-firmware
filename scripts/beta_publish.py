@@ -6,6 +6,8 @@ release notes file, the tag and a short theme. Steps (each prints one line, any 
 irreversible):
 
   1. preflight    tag is a beta (not the stable), gh is logged in, the release commit is on origin/dev
+  1b. window      a real run starts between 07:00 and 22:00 (Europe/Amsterdam) and at least 3 hours after the last published 2.x
+                  beta (Robert, 2026-11-27); --window-exception "<reason>" records an exception; a dry run only reports
   2. verdict      the soak verdict file says PASS for at least 60 minutes (class small, the 15 minute soak of TASK-3466, never applies to
                   the binary that is published: the soaked binary is the published binary), and its sha256, when given, matches
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
@@ -74,6 +76,11 @@ REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
 MIN_SOAK_MINUTES = 60
 EM_DASH = "—"
+# The publish window (Robert, 2026-11-27: "Je mag publieke beta's uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur.").
+# Checked when the run starts; the publish itself follows a few minutes later.
+WINDOW_START, WINDOW_END = datetime.time(7, 0), datetime.time(22, 0)
+MIN_SPACING = datetime.timedelta(hours=3)
+WINDOW_ZONE = "Europe/Amsterdam"
 # TASK-3573: every beta body tells a unit on the old flash layout to do the one-time USB step first (the update page refuses
 # the image otherwise; a raw upload would leave the unit in safeboot). Added by make_body when the notes lack it.
 LAYOUT_LINE = "Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate), see the beta.522 notes. The update page refuses the image otherwise."
@@ -765,6 +772,46 @@ def read_ledger(path):
     return out
 
 
+def _now():
+    """The current time in the zone of the publish window. Windows without the tzdata package has no zone database: then the clock
+    zone of the machine is used, and the window line prints its UTC offset. The tests replace this function."""
+    try:
+        import zoneinfo
+        return datetime.datetime.now(zoneinfo.ZoneInfo(WINDOW_ZONE))
+    except Exception:       # ZoneInfoNotFoundError, or a Python without zoneinfo
+        return datetime.datetime.now().astimezone()
+
+
+def last_public_beta(tools, tag):
+    """(tag, published_at) of the newest published beta of the same major version, other than tag itself; None when there is none."""
+    rows = tools.api_json(f"repos/{tools.slug}/releases?per_page=100")
+    if not isinstance(rows, list):
+        raise Refuse("publish window: GitHub gave no list of releases, the 3 hour spacing cannot be checked")
+    major, best = tag.split(".")[0], None
+    for r in rows:
+        name = r.get("tag_name") or ""
+        if r.get("draft") or name == tag or not TAG_RE.match(name) or name.split(".")[0] != major:
+            continue
+        try:
+            when = datetime.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
+        except (KeyError, AttributeError, ValueError):
+            raise Refuse(f"publish window: release {name} has no readable published_at, the 3 hour spacing cannot be checked") from None
+        if best is None or when > best[1]:
+            best = (name, when)
+    return best
+
+
+def window_problems(now, last):
+    """What the publish window has against a publish at now: a list of sentences, empty when it is allowed."""
+    out = []
+    if not WINDOW_START <= now.time().replace(second=0, microsecond=0) <= WINDOW_END:
+        out.append(f"it is {now:%H:%M} (UTC{now:%z}), public betas are published between {WINDOW_START:%H:%M} and {WINDOW_END:%H:%M}")
+    if last is not None and now - last[1] < MIN_SPACING:
+        out.append(f"{last[0]} was published at {last[1].astimezone(now.tzinfo):%Y-%m-%d %H:%M}, less than 3 hours ago; the next one may go "
+                   f"from {(last[1] + MIN_SPACING).astimezone(now.tzinfo):%Y-%m-%d %H:%M}")
+    return out
+
+
 def find_draft(tools, tag):
     """The id of the draft for this tag. A draft that has no pushed tag is only visible through the list."""
     for r in tools.api_json(f"repos/{tools.slug}/releases?per_page=100") or []:
@@ -827,6 +874,27 @@ def run(args, gh_cmd):
         raise Refuse(f"release commit {commit[:9]} is not on origin/dev: push it first")
     step(1, f"preflight ok: {args.tag}, release commit {commit[:9]}"
             f"{'' if onrem.returncode == 0 else ' (not on origin/dev yet, dry run)'}")
+
+    # 1b. publish window
+    if args.window_exception is not None and not args.window_exception.strip():
+        raise Refuse("--window-exception is empty: give the reason (the hotfix and what it breaks) or the maintainer's words, quoted verbatim")
+    now = _now()
+    last = last_public_beta(tools, args.tag)
+    problems = window_problems(now, last)
+    window_fact = None
+    if not problems:
+        step("1b", f"publish window ok: {now:%H:%M} (UTC{now:%z}), last public beta {last[0] if last else '<none>'}"
+                   + ("; --window-exception given but not needed" if args.window_exception else ""))
+    elif args.window_exception:
+        window_fact = f"window EXCEPTION: {'; '.join(problems)}; reason: \"{args.window_exception.strip()}\""
+        step("1b", window_fact)
+        if not args.dry_run:
+            ledger_publish_line(semver.split("+")[0], f"{window_fact} ({args.tag})", "")
+    elif args.dry_run:
+        step("1b", f"publish window: a real run would be REFUSED now: {'; '.join(problems)}")
+    else:
+        raise Refuse(f"publish window: {'; '.join(problems)} (only a hotfix for a public beta that breaks or crashes units, or the "
+                     "maintainer, goes around it: --window-exception \"<reason>\")")
 
     # 2. verdict
     minutes = read_verdict(args.verdict, args.soaked_sha256, args.soak_waiver)
@@ -1035,7 +1103,7 @@ def run(args, gh_cmd):
             raise Refuse(f"{use_tag} became the latest release: fix this on GitHub now (edit: Set as latest = off)")
         step(8, f"published as prerelease; latest is still {latest.get('tag_name') if latest else '<none>'}")
         ledger_publish_line(semver.split("+")[0], f"PUBLISHED {use_tag} as prerelease (not latest)"
-                            + (f"; {waiver_fact}" if waiver_fact else ""), rel.get("html_url", ""))
+                            + (f"; {waiver_fact}" if waiver_fact else "") + (f"; {window_fact}" if window_fact else ""), rel.get("html_url", ""))
 
         # 9. re-download and compare
         dl = scratch / "redownload"
@@ -1080,6 +1148,8 @@ def run(args, gh_cmd):
     print(f"zip sha256: {sha256_file(local[names['zip']])}  ({names['zip']})")
     if waiver_fact:
         print(f"soak      : {waiver_fact}")
+    if window_fact:
+        print(f"window    : {window_fact}")
     if args.no_pages:
         print("pages     : SKIPPED (--no-pages): the in-app update does not offer this beta until channels.json on gh-pages names it")
     elif pages is None:
@@ -1114,6 +1184,10 @@ def main(argv=None, gh_cmd=None):
     ap.add_argument("--soak-waiver", default=None,
                     help="the maintainer's words, quoted verbatim, that allow a PASS soak under 60 min for this one publish; "
                          "recorded in the step output, the build ledger and the PUBLISHED line (soak_class small stays refused)")
+    ap.add_argument("--window-exception", default=None,
+                    help="publish outside 07:00 to 22:00 or within 3 hours of the last public beta: the reason (a hotfix for a public beta "
+                         "that breaks or crashes units) or the maintainer's words, quoted verbatim; recorded in the step output, the build "
+                         "ledger, the PUBLISHED line and the report")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")
     ap.add_argument("--build-commit", default=None,
                     help="the commit the soaked build was made from; the zip githash must be it and the release "
