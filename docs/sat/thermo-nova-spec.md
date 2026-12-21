@@ -1,4 +1,6 @@
-# SAT specification (thermo-nova, ground truth)
+# SAT specification (thermo-nova, historical reference)
+
+> **Historical (ADR-329, 2026-12-07).** This describes the code our port started from. It is not the ground truth and not the current reference: our implementation and the recorded decisions lead (ADR-292), and Alex Wijn's SAT is compared at its latest 5.x release, see `alex-sat-5.1.0-delta.md`. Read "ground truth" below as "the reference at the time".
 
 This document describes SAT (Smart Autotune Thermostat) as implemented in Alexwijn/SAT, branch `releases/thermo-nova`, commit `7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb` (2026-03-18). There is no separate specification document, so this code is the ground truth. The document is meant for Sergeant D to validate and correct.
 
