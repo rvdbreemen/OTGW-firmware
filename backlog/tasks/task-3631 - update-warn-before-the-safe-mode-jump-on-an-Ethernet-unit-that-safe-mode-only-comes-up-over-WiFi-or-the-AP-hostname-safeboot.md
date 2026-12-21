@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:44:32Z'
-updated_date: '2026-12-21T10:10:57Z'
+updated_date: '2026-12-21T10:44:06Z'
 labels:
   - bug
   - webui
@@ -41,4 +41,6 @@ update.html already had an Ethernet note in the one-action flow (vague: 'may com
 
 <!-- SECTION:NOTES:BEGIN -->
 Evidence (2026-12-21): node --test tests/webui/update-safeboot-ethernet-3631.test.mjs on the parent page (OTGW_UPDATE_HTML = HEAD copy): pass 1, fail 7 (the one pass is the WiFi Chrome case, correct on the old page). On the fix: pass 8, fail 0, Chrome cases included (real update.html, fake gateway, synthetic unit 'bench', networkmode Ethernet / WiFi). Mutant (netNote removed from the confirm): fail 1. All 16 tests/webui/update-*.test.mjs green on the fix; update-auto-return needed safebootNetNote in its fake OTGWUpd (it failed with 'U.safebootNetNote is not a function'; assertions untouched). Python update tests (firmware_ota_path, fs_update_keep, partition_mirrors, update_page_back_link, webui_pages): OK. Screenshots (synthetic data) kept locally in wt-dev2-evidence/3631: new-update-safeboot-ethernet-top.png and -manual.png show the note in the one-action notes and in the Advanced box before the Restart button; new-update-safeboot-wifi-top.png and -manual.png show no note and the original 'at the same address' text. Not verified: a real OTGW32 on Ethernet serving the page (the device serves the same gzipped update.html; bench time is with the epic).
+
+Push 2026-12-21: the push-gate refused dccebcd2f on an ipv4 hit, 192.168.4.1 at webui/update.html:420 (the new Ethernet note). Pushed with the gate's logged exception on the coordinator's word: OTGW_PREPUSH_SKIP="192.168.4.1 is the default SoftAP address of the safeboot updater (Arduino core default), already in update.html:436-437; a public constant, no user address". Gate line: "[push-gate] skipped: ... (2 commits, 1 would be refused)", 6383ea69e..dccebcd2f HEAD -> dev. safeboot/src/main.cpp does not contain the literal; the address is the Arduino core SoftAP default.
 <!-- SECTION:NOTES:END -->

@@ -4,8 +4,10 @@ title: >-
   Ethernet hot-plug DHCP attempt may block a loop pass for up to 2 s and stall
   the OT engine (startEthernet in loopEthernet)
 status: To Do
-assignee: []
+assignee:
+  - '@claude'
 created_date: '2026-12-21T10:17:33Z'
+updated_date: '2026-12-21T10:44:29Z'
 labels:
   - bug
   - ethernet
@@ -30,3 +32,9 @@ Found by reading code, NOT verified on hardware (architect, 2026-12-21, origin/d
 - [ ] #3 With the fix no loop pass waits on DHCP: the same test shows the longest pass below 1150 ms (green) and the cable is still taken when DHCP answers
 - [ ] #4 Field or bench evidence on an OTGW32 with a cable, or a waiver in Robert's own words
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Source facts (otgw-dev-2, 2026-12-21, read in EthernetESP32 1.0.2 as fetched by pioarduino for esp32-combo): Ethernet.cpp:50-63 begin(mac, timeout) calls beginETH() and then waits in while(!hasIP()) delay(10) only while timeout > 0 and not expired; begin(mac, 0) returns at once. So startEthernet(2000) in loopEthernet() can hold one loop pass up to 2 s when the link is up and DHCP is slow (the OT engine runs from loop(): runOTDirectEngine, OTGW-firmware.ino:1220, :1276, :1302). That DHCP keeps running in esp_netif after begin(mac, 0) returns is an inference (lwIP dhcpc runs on the tcpip task, not in that loop), not yet shown on hardware. Owned with TASK-3339 U5 (coordinator 2026-12-21): the fix is begin(mac, 0) plus a deadline polled every loop pass, the same mechanism U3c needs for the 10 s boot wait (ADR-363, non-blocking).
+<!-- SECTION:NOTES:END -->

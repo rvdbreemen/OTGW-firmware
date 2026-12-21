@@ -7,14 +7,14 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:41:05Z'
-updated_date: '2026-12-21T09:49:01Z'
+updated_date: '2026-12-21T10:44:21Z'
 labels:
   - bug
   - ethernet
   - network
 milestone: 2.0.0
 dependencies: []
-priority: high
+priority: medium
 ordinal: 3622000
 ---
 
@@ -30,3 +30,11 @@ Tester report with capture 2026-12-21, fw 642: after a power cycle the OTGW32 ge
 - [ ] #2 With the fix (DNS re-applied after switchToEthernet, or the ADR-363 wired-first path) the same reproduction reads the DHCP DNS and NTP syncs (green)
 - [ ] #3 Root cause named with a citation in the Arduino core or ESP-IDF source, or labelled as unverified
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Tester feedback 2026-12-21 10:48 (fw 2.0.0-beta.686): one power cycle, DNS present at once, the clock and NTP right when telnet connected, SAT did not pause. FACT for that boot only. One boot is one draw, not proof: 686 carries TASK-3618 (non-blocking boot), which changes the timing the mechanism depends on (switchToEthernet() WiFi.disconnect() with auto-reconnect on, the reconnect's config() wipes the global lwIP DNS slots, esp_netif_lwip.c:1586-1597), so the race may now fall the other way. Priority lowered from high to medium on the coordinator's word (2026-12-21) for that reason. More power cycles on 686 go through Robert's chat with the tester, not from this lane.
+
+Plan accepted by the coordinator 2026-12-21: A) cache the Ethernet DNS after DHCP and restore it in loopEthernet() when dnsIP(0) is 0.0.0.0 in Ethernet mode; C) setAutoReconnect(false) before the disconnect / WIFI_OFF in switchToEthernet(). B (DNS-per-netif sdkconfig) left out. Labelled limit: the host stub models the chain from the source reading and does not prove the real chain; real proof = a cabled unit with stored but unreachable WiFi after a power cycle (tester + field row TASK-3482). Hot-plug and the U5 return to the wire still reach the path, so A+C stay worthwhile after the 686 result.
+<!-- SECTION:NOTES:END -->
