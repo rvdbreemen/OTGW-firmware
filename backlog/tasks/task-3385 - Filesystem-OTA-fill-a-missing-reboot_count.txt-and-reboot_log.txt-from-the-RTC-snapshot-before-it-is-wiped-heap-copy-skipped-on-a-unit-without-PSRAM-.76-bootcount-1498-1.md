@@ -7,12 +7,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-11T22:23:07Z'
+updated_date: '2026-12-21T13:28:39Z'
 labels:
   - firmware
 milestone: 2.0.0
 dependencies: []
-priority: medium
+priority: high
 ordinal: 1319000
 ---
 
@@ -43,4 +43,12 @@ FACT: a heap copy is skipped when LittleFS is not mounted at start (:1009, no lo
 INFER, not shown on a unit: .63 vs .76 differ only through heap (no board switch in this code); .63 itself showed hd_min_max_block 7668 B in the TASK-3107 bench; .76 (OTGW32, OT-Direct, no PSRAM) keeps every buffer in internal RAM. FACT: the counter was intact before the flash (bootcount 1498 at 21:01, 1 after the fs step), so the counter loss happened in this flash; for the log there is no pre-flash copy. FACT: the missing '[OTA] handover to safeboot' line is explained by the log loss (requestDeferredReboot MUS:572, helperStuff.ino:822; g_rtcRebootReason helperStuff.ino:336-349, takeRebootReason :360-370 at the next main boot), no separate wipe needed. The safeboot updater source does not touch LittleFS or RTC (flashed binary on .76 not compared).
 
 2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folder rexa, report.md). The filesystem OTA of rexa at 10 Dec 20:38:02 CET printed ten lines '[OTA] <file> not kept: low heap (largest block 8180)', for the SAT state files and for the reboot count and log; the next boot (20:38:22) reported boot count 1. The report cites the code at d4c9b7a: OTGW-ModUpdateServer-esp32.h, KEEP_HEAP_RESERVE 8192 at line 1005 and a check on platformMaxFreeBlock() (the full condition was not read by otgw-docs). The coordinator's brief says the same symptom was seen on a second unit; in the 2026-12-11 daily folder the text 'not kept' occurs only in rexa/report.md, so no second unit is recorded here. No AC ticked.
+
+2026-12-21 otgw-docs, second sighting, now on the bench (coordinator raised the priority to high: 10 Dec in the field and 21 Dec on the bench, the same largest block 8180, and the same rule also guards settings.ini). Bench-tester finding on the Classic S3 bench unit with PSRAM, app and filesystem OTA from 2.0.0-beta.697 to 2.0.0-beta.698+ac97020: the boot counter read 1 after the update instead of 25. Evidence: OTGW-field-data/bench-63/beta698/telnet_boot.log (bench-tester capture 13:50:45 to 14:15; run line with the FINDING in OTGW-field-data/_builds/2.0.0-beta.698+ac97020.md). Lines read by otgw-docs in that file follow.
+
+Capture, in time order. Line 403: '[OTA] Flash start: ...littlefs.bin'. Lines 406-411: '[OTA] <file> not kept: low heap (largest block 8180)' for sat_preset, sat_energy, sat_energy_estimate, sat_pwm_state, reboot_count.txt and reboot_log.txt, then line 412 '[OTA] kept 0 bytes of runtime files on the heap'. Lines 413-414: the RTC snapshot WAS filled: 'reboot_log.txt (1909 B) does not fit the RTC snapshot (1459 B free): kept its newest 1428 B of whole lines' and 'RTC snapshot: 7393 B of settings, reboot counter and reboot log'. Line 879 '[OTA] End: success (655360 bytes)'. Lines 883-889: '[OTA] Restoring settings to filesystem', then '[Settings] State: Settings saved successfully to /settings.ini'. Line 917 after the reboot: 'Reboots: 1'. No '[OTA] Restored ... from the RTC snapshot' line in the capture.
+
+Code, read on origin/dev in src/OTGW-firmware/OTGW-ModUpdateServer-esp32.h: KEEP_LIST :982 with /reboot_count.txt at :992 (cap 16 B); KEEP_HEAP_RESERVE = 8192 at :1004; _keepFiles() :1006 skips a file when platformMaxFreeBlock() < len + KEEP_HEAP_RESERVE (:1034, log line :1036); the RTC paths kFsOtaRtcPath :303. _restoreRuntimeFiles() :888 writes settings.ini from RAM (writeSettings :890), restores only the heap copies (_restoreKeptFiles :893), and on a saved settings write wipes the whole snapshot (:896 'if (saved) fsOtaRtcWipe();'). The counter and the log in the snapshot are therefore never used on a successful upload: fsOtaRtcRestoreAtBoot() :411 fills a missing or empty counter and log (:446-459) only when the snapshot is still armed at the next boot, which it no longer is.
+
+Answers to the coordinator's two open questions, from the capture and the code above (read, not run): (1) The RTC snapshot did hold the counter (line 414), and :896 wiped it after the settings write succeeded, before anything copied the counter back; this is the gap AC2 closes. (2) settings.ini survived through the RAM copy, writeSettings() at :890 (capture lines 883-889), not through the heap copy and not through the RTC snapshot. The settings survived this time; AC1 asks for the line on the unit without PSRAM, so this capture from the PSRAM unit does not tick it. Observation by otgw-dev-2, labelled as such: the 8192 B reserve is the same for a 16 B file as for a 4780 B one. Not verified: the fix; nothing was built or run for this note.
 <!-- SECTION:NOTES:END -->
