@@ -1,0 +1,32 @@
+---
+id: TASK-3624
+title: >-
+  Web UI: measure the Monitor matrix cell id at 375 px and raise it to a
+  readable size
+status: To Do
+assignee: []
+created_date: '2026-12-21T05:04:46Z'
+labels:
+  - ux
+  - webui
+milestone: 2.0.0
+dependencies: []
+references:
+  - >-
+    OTGW-field-data/_comms/ux/ux_heuristic_review_home_settings_375_2026-12-21.md
+priority: medium
+ordinal: 3617000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+UX review 2026-12-21 finding 2. .mcellq is .55rem (8.8 px) and .5rem (8 px) at 480 px and below with negative letter spacing (v2.css:407, 413). Needs one Chrome measurement first (id length, cell width, 320 and 375 px), then a size change if confirmed. Chrome slot required.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Measured 375 px and 320 px screenshot with synthetic data shows id size and cell width in the task notes
+- [ ] #2 If the id is under 11 px, the CSS change brings it to at least 11 px without clipping at 320 px
+- [ ] #3 Screenshots before and after attached
+<!-- AC:END -->
