@@ -56,12 +56,17 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 1. The candidate is a dev commit that shipped as a beta (or rc) and passed field
    testing. Name it: `CAND=<commit>` (usually the last beta tag: `git rev-parse "v2.0.0-beta.N^{}"`).
    Everything between that beta and `CAND` must be bench-tested.
-2. Gates on the candidate: the open release blockers in the tracking task, the long run of
-   more than 24 h on the final candidate (Robert, 2026-11-25 22:00 correction: 15 min per TASK on the bench, 60 min on a public beta
-   release build, more than 24 h before the FINAL release; the long run may be field data from public betas and testers: how many units
-   at least, no restart, heap flat; the number N of units is an open question for Robert, put it to him by DM before relying on field data;
-   until he answers, the long run is a 24 h soak on a Classic + S3 Mini; the long run is on the exact production binary, and it and the other gates may run on the local production build of Phase 3b before the go), capture runs on Windows, Linux and macOS
+2. Gates on the candidate: the open release blockers in the tracking task; a **60 min soak** on the exact production
+   binary with MQTT connected, without a restart (it and the other gates may run on the local production build of
+   Phase 3b before the go); **field proof** for anything longer; and capture runs on Windows, Linux and macOS
    (TASK-1544 for the first stable). Report each as met or not met with evidence.
+   - **No validation run is longer than 60 min, also not for the stable candidate** (Robert, interactive 2026-12-16 22:06:
+     "A / altijd 60 min"; 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry").
+     This replaces the long run of more than 24 h of 2026-11-25 (TASK-3656).
+   - The field proof is row F1 of TASK-3482 (AC10 of TASK-1740): remote telemetry of tester units on the beta that carries the
+     candidate, 24 h per unit. A restart, a REST 503 or a largest free block under 8192 B in that window blocks the stable. No field
+     data is reported to Robert as no evidence, not as passed. How many units at least is an open question for Robert:
+     put it to him by DM before relying on field data.
 3. **CHECKPOINT 1** (by Discord DM via the coordinator, never as an interactive CLI question; one question per
    decision, with a recommendation. A release is a hard stop: only Robert's explicit yes as a reply to a DM that names
    the version and the action counts, TASK-1829):
@@ -149,7 +154,7 @@ Checkpoint 1 still gates every push, the tag and the publish (Robert, via the co
 
 ### Phase 4: Build and bench check
 
-The build hashes, the bench results and the long run are ledger lines written by whoever did them; this phase cites those lines, not chat.
+The build hashes, the bench results, the soak and the field proof are ledger lines written by whoever did them; this phase cites those lines, not chat.
 
 1. Announce the build; one build at a time; esp32-combo only:
    ```bash
