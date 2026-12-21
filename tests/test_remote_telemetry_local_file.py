@@ -29,6 +29,7 @@ static void put(void *, uint8_t b) { ring.byte(b); }
 int main() {
   static std::vector<uint8_t> mem(256 * 1024);
   ring.init(mem.data(), (uint32_t)mem.size());
+  ring.localStart(1000);   // TASK-3616: ringFill serves only an open local window since TASK-3217 (RecRing.h:236)
   static char line[1 << 16];
   unsigned long long seq = 1000;
   while (fgets(line, sizeof line, stdin)) {
