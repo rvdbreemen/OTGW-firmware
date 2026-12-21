@@ -13,6 +13,7 @@ related:
   - "ADR-127"
   - "ADR-201"
   - "ADR-357"
+  - "ADR-363"
 topics:
   - "ethernet"
   - "boot-order"

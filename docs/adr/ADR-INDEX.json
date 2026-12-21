@@ -15811,8 +15811,8 @@
       "title": "An OTGW32 tries wired Ethernet first at every boot with a 5 s wire-loss fallback to WiFi (amends ADR-335 and ADR-127)",
       "path": "ADR-363-an-otgw32-tries-wired-ethernet-first-at-every-boot-with-a-5-s-wire-loss-fallback-to-wifi-amends-adr-335-and-adr-127.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-20",
+      "status": "Accepted",
+      "date": "2026-12-21",
       "decision_summary": "On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO...",
       "topics": [
         "boot-order",
@@ -15847,7 +15847,7 @@
           "Change the portal path of a unit without a cable."
         ],
         "exceptions": [
-          "None. The flap counting and the release are open questions, not exceptions."
+          "None. Both open questions are decided by Robert (release 2.0.0, flap rule Option 1); only the acceptance of this ADR is open."
         ],
         "verification": [
           "Host tests on the real decision code (ADR-335 Verification), widened with a stored-WiFi boot where the wire wins; red on dev before the change, green after.",
@@ -19051,6 +19051,12 @@
     {
       "source": "ADR-127",
       "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-127",
+      "target": "ADR-363",
       "type": "related",
       "resolved": true
     },
@@ -25339,6 +25345,12 @@
     {
       "source": "ADR-335",
       "target": "ADR-357",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-363",
       "type": "related",
       "resolved": true
     },
