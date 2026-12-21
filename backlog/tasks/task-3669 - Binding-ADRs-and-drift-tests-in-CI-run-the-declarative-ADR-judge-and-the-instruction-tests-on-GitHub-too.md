@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T23:24:58Z'
+updated_date: '2026-12-21T23:31:12Z'
 labels:
   - ci
   - adr
@@ -44,3 +45,9 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F12) and
 - [ ] #4 One red run on a throwaway branch and one green run, both URLs in the notes
 - [ ] #5 The binding flag of the two Superseded ADRs is removed, or the notes say why it stays
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22: found while checking these commits: adr-judge (plugin 0.61.1 or newer) ignores the Enforcement block of ADR-163 (web asset cache control, Accepted, not binding) because it has the unknown keys version and rules. It prints a notice and exits 0, so this rule is not enforced at all. Fix the block, or remove it, when the judge goes to CI, and let CI fail on an ignored block.
+<!-- SECTION:NOTES:END -->
