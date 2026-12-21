@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-21T04:55:09Z'
 labels:
   - opentherm
   - performance
@@ -45,4 +45,8 @@ Robert, 2026-12-20 20:15 UTC (interactive): '2. Je mag bewust de gitlink-hook;bu
 AC5 evidence: firmware commit 3ec374d (pointer to e150abf, bump beta.691, test), pushed to claude/gallant-allen-euv97y. build.sh esp32-combo from the committed tree: build/OTGW-firmware-esp32-combo-2.0.0-beta.691+3ec374d-flash.zip, flash 95.6 % (2317271 B, +188 B against beta.690), RAM 44.5 % (unchanged). evaluate.py --quick 0 failed. Disassembly of this ELF repeats the AC1 result (per-edge calls only to 0x4037xxxx). Open for the bench-tester: AC2 (gptimer_new_timer at priority 3 succeeds on the unit, valid boiler responses), AC3 bench part (frame unchanged on the wire), AC4 (TX timing before/after, 3 runs, TASK-3522 histogram or the PIC author's instrument). Bench artifact: the zip above.
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+Architect note 2026-12-21 on ADR-355 (Accepted, spike first): ADR-355 Decision says an IRAM register write in onTxTimer() may make the RMT backend unnecessary if the jitter tail comes from flash cache misses, and that the TASK-3522 baseline histogram comes first. This task did that cheaper step before the baseline exists (3522 is To Do). No conflict with the ADR text; it is an ordering fact.
+
+Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build that includes this task (library e150abf). If the post-3620 histogram meets the 900 to 1150 us window with std dev below 5 us, ADR-355 is not needed and Robert may retire it through a superseding ADR. ADR-355 itself is not edited.
 <!-- SECTION:NOTES:END -->

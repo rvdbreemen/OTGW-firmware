@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-21T04:55:20Z'
 labels:
   - enhancement
   - opentherm
@@ -51,4 +51,6 @@ Differences = hypotheses to measure: (H1) more work on core 1. Ours: loopTask (d
 Correction and addition (2026-12-20, same session). (1) H1: on the OTGW32 the remote telemetry task stays dormant without the user-consent flag (no PSRAM), so on that board the extra core-1 task is mainly the webhook task. PSRAM bus contention does not apply to the OTGW32 (no PSRAM); it can on a Classic S3 with PSRAM. (2) H4, instruction cache: the Arduino libs set CONFIG_ESP32S3_INSTRUCTION_CACHE_SIZE 0x4000 (16 KB). onTxTimer calls digitalWrite, which is in flash (ARDUINO_ISR_ATTR is empty because CONFIG_ARDUINO_ISR_IRAM is off, esp32-hal-gpio.c:168), so under load each edge can take an I-cache miss; our image (about 2.3 MB) evicts more than OT-Thing's. That spreads all edges by a few us, while masking produces a tail: the histogram should separate the two. (3) H2 detail: with ESP_INTR_FLAG_IRAM the Arduino attachInterrupt path still runs flash code during a cache-off window (__onPinInterrupt esp32-hal-gpio.c:198, digitalRead :185, micros esp32-hal-misc.c:204), so copying OT-Thing's flag alone risks a 'cache disabled' panic on an RX edge during a flash write.
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+Architect note 2026-12-21 on ADR-355 and ADR-354: TASK-3620 (IRAM TX edge, GPTimer priority 3, library e150abf) landed before this baseline. Take the baseline on a build that includes 3620, and say in the ledger which build it is, so the ADR-355 spike gate (RMT only if the tail remains) and the ADR-354 gate (OT task only if the loop is the limiter) read the same numbers. TASK-3521 landed (runOTDirectEngine, OTGW-firmware.ino:1211, :1267, :1293).
 <!-- SECTION:NOTES:END -->
