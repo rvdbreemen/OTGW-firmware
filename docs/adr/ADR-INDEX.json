@@ -15903,6 +15903,8 @@
           "Use one decision function for WiFi and Ethernet, pure enough for a host test on the real code.",
           "Write the record before any recovery step, without hardware address, network address or host name.",
           "Keep the OT engine and SAT running in every step except the restart.",
+          "While the wire is held after a dead verdict, block every return to it and every DHCP start on it: the existing path in loopEthernet() (Ethernet.ino:218-223) and the 30 s return of ADR-363 point 4.",
+          "Set the ADR-211 skip-portal mark before the restart of step 3 case (b).",
           "Count restarts toward the cap of 3 and stop restarting at the cap."
         ],
         "must_not": [
@@ -15910,11 +15912,11 @@
           "No per-frame hook and no rebuild of the prebuilt network libraries for a counter.",
           "No call that waits without a bound in setup() or in a loop pass.",
           "No action while a witness shows traffic, and none before the gateway has answered once.",
-          "No setup portal as a recovery step of a dead wire."
+          "No recovery step opens the setup portal. (The boot after a restart follows ADR-211 and ADR-363, Decision point 5 step 4.)"
         ],
         "exceptions": [
           "A router that drops ICMP, or a static address without a gateway, never arms the check: such a unit keeps today's behaviour.",
-          "A gateway that answers while the broker is dead is not caught. That equals today's WiFi behaviour."
+          "A gateway that answers while the broker is dead is not caught while the heap is not starved. That equals today's WiFi behaviour. Under a starved heap ADR-330 counts a REST request without a completed response as dead even when the gatewa..."
         ],
         "verification": [
           "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258, ADR-261 and ADR-330, WiFi and Ethernet. Each rule has a red mutant...",
@@ -22277,6 +22279,12 @@
     {
       "source": "ADR-211",
       "target": "ADR-099",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-211",
+      "target": "ADR-364",
       "type": "related",
       "resolved": true
     },

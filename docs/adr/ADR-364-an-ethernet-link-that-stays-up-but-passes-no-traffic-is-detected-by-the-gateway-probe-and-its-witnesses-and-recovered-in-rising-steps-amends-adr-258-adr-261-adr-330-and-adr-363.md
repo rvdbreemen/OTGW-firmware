@@ -10,6 +10,7 @@ verified_in: []
 supersedes: []
 superseded_by: null
 related:
+  - "ADR-211"
   - "ADR-258"
   - "ADR-261"
   - "ADR-330"
@@ -70,7 +71,7 @@ An OTGW32 that runs on wired Ethernet can lose all network traffic while the cab
 
 **What can be measured on the wire** (prebuilt libraries 5.5.0+sha.9bb7aa84fe, read by the architect):
 
-- No ready receive counter: `# CONFIG_LWIP_STATS is not set` (`sdkconfig:2695`). The Ethernet command list has no statistics command (`esp_eth_driver.h:163-183`). Not opened by the architect: the lwIP option file that otgw-dev-2's reader cites for the per-interface counters.
+- No ready receive counter: `# CONFIG_LWIP_STATS is not set` (`sdkconfig:2695`). The Ethernet command list has no statistics command (`esp_eth_driver.h:163-183`). The per-interface counters are off as well: `lwipopts.h:1061-1072` and `opt.h:2323-2324`, read by otgw-docs as second reader, not by the architect.
 - Two count-it-yourself hooks exist: `esp_netif_tx_rx_event_enable()` (`esp_netif.h:119`, `CONFIG_ESP_NETIF_REPORT_DATA_TRAFFIC=y` at `sdkconfig:2136`) and `esp_eth_update_input_path()` (`esp_eth_driver.h:276`, handle through `getEthHandle()`, EthernetESP32 1.0.2 `Ethernet.h:70`).
 - The gateway address and the interface of the wire are available: `EthernetClass` is a `NetworkInterface` (`Ethernet.h:36`) with `gatewayIP()` and `netif()` (`NetworkInterface.h:71`, `:83`). The WiFi supervisor reads its gateway from the WiFi station (`platformWifiGatewayV4()`, `platform_esp32.h:157-159`), which is not the gateway of the wire.
 
@@ -78,7 +79,7 @@ An OTGW32 that runs on wired Ethernet can lose all network traffic while the cab
 
 1. The probe pcb is created with `raw_new(IP_PROTO_ICMP)` and is bound to no interface (`platform_esp32.h:745`); lwIP routing picks the interface. While the wire is active the radio is off (`WiFi.mode(WIFI_OFF)`, `Ethernet.ino:126`), so the wire should be the only route. The lwIP routing source is not in the prebuilt package and was not read. `raw_bind_netif()` exists (`raw.h:108`), and `esp_netif_get_netif_impl()` gives the lwIP interface (`esp_netif_net_stack.h:38`).
 2. `EthernetClass::begin(mac, timeout)` waits in a `delay(10)` loop until an address arrives or the timeout ends (EthernetESP32 `Ethernet.cpp:50-63`), and `EthernetClass::end()` waits in a `delay(10)` loop without a time limit until the interface reports stopped (`Ethernet.cpp:104-116`). The OT engine runs from `loop()`, so a recovery step that calls these as they are can stall it (ADR-363, clarification of 2026-12-21; TASK-3634).
-3. Every probe call takes the lwIP core lock from the loop task (`platform_esp32.h:740`, `:762`, `:791`). If the hang is a network task that holds that lock, the loop blocks there. That risk exists today as well: the health code takes the same lock (`platform_esp32.h:498`). Whether the loop kept running in the tester's hang is not in the capture.
+3. Every probe call takes the lwIP core lock from the loop task (`platform_esp32.h:740`, `:762`, `:791`). If the hang is a network task that holds that lock, the loop blocks there. That risk exists today as well: the loop task already takes the same lock, for instance for the snapshot at a new heap minimum (`platformTcpHoldSnapshot()`, `platform_esp32.h:507-520`; its comment says it is called when the loop task sees a new free-heap minimum). Whether the loop kept running in the tester's hang is not in the capture.
 
 **No hardware proof is possible on our bench:** there is no bench unit with a cable. Proof is by host test only; the tester's cabled unit and remote telemetry (TASK-3482) give the field proof.
 
@@ -90,14 +91,15 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered AND no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258, ADR-261 and ADR-330 apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set.
 3. **The probe leaves over the wire.** The probe pcb is bound to the Ethernet interface with `raw_bind_netif()` while Ethernet is the active transport. It costs one call and removes the doubt of fact 1, also for a later state in which both interfaces are up.
 4. **A record at every dead verdict,** written before any recovery step: uptime, link state, the age of each witness, the dead-probe count, free heap and largest block, and the step that follows. No hardware address, no network address and no host name. It fits the existing crash log and RTC budget; the implementation names the bytes and `scripts/check_rtc_layout.py` passes.
-5. **Recovery in rising steps,** each step only after a new dead verdict (8 more unanswered probes without a witness):
+5. **Recovery in rising steps.** A dead verdict (8 unanswered probes in a row without a witness, about 8 minutes) starts step 2, or step 3 at once when no WiFi is stored:
    1. *Restart the Ethernet interface: dropped on 2026-12-21, not part of this proposal.* The library's `end()` waits without a time limit for the interface to report stopped (EthernetESP32 1.0.2 `Ethernet.cpp:104-116`, read by the architect and by otgw-dev-2), the loop task would be the caller, and a stuck driver is the case in which that wait is least likely to end. A stop of our own through the driver handle would skip the library's teardown, and a later start on a half-stopped object cannot be shown to work without a cabled unit. The step numbers below are kept. A bounded Ethernet restart can come back as its own task when the records of point 4 show cases for which a restart is too heavy.
-   2. *Switch to the stored WiFi.* The wire is then held: the automatic return of ADR-363 point 4 (30 s of stable link) does not apply, because this link never dropped. The hold ends when the link goes down and comes up again (the cable was replugged), after 60 minutes for one new try, or at a restart. Without stored WiFi this step is skipped.
-   3. *Restart the gateway,* only when step 2 is not possible (no stored WiFi) or did not give a WiFi connection after the existing two failed attempts (about 60 s). Counted toward a cap of 3 in RTC memory, cleared after an hour of a live link, as for WiFi. At the cap: no more restarts and no further action; the record of point 4 is still written.
+   2. *Switch to the stored WiFi,* at the first dead verdict. The wire is then held, because this link never dropped. While the wire is held nothing switches back to it and nothing starts DHCP on it: not the existing return in `loopEthernet()` (`Ethernet.ino:218-223`, which today, every 5 s while WiFi is active and the link is up, calls `startEthernet(2000)` and then `switchToEthernet()`; without the hold the unit would be back on the dead wire within about 5 s, or would block a loop pass for up to 2 s in every 5 s when DHCP does not answer, TASK-3634), and not the 30 s return of ADR-363 point 4, wherever that lands. The hold ends when the link goes down and comes up again (the cable was replugged), after 60 minutes for one new try, or at a restart. The new try does not wait in a loop pass (ADR-363, clarification of 2026-12-21). The armed state of the wire is kept across the hold while the gateway address is the same, so a wire that is still dead after the return is judged again after 8 probes. Without stored WiFi this step is skipped.
+   3. *Restart the gateway.* Two cases, no other: (a) no WiFi is stored: at the first dead verdict, so after about 8 minutes; (b) WiFi is stored but step 2 gave no connection: at the moment the existing WiFi code gives up after two failed attempts, about 60 s after the switch (`networkStuff.ino:664-665`; today the AP fallback starts there), so after about 9 minutes. That moment is not a new dead verdict. When step 2 did give a WiFi connection there is no restart by this ADR: from then on the WiFi supervisor judges the WiFi link by its own rules. Counted toward a cap of 3 in RTC memory, cleared after an hour of a live link, as for WiFi. At the cap: no more restarts. Without stored WiFi the unit then takes no further action on the wire and stays silent until the network returns or the power is cycled (the WiFi supervisor at its cap still forces one reconnect per 15 minutes, `networkStuff.ino:818-828`; the wire has no such lighter action since step 1 was dropped). With stored WiFi the existing WiFi path continues at the cap (AP fallback and retries, as today). The record of point 4 is still written.
+   4. *The boot after a restart of step 3* (traced in the code, `networkStuff.ino:573-580`, `:596-604`): in case (b) the restart runs while WiFi is the active transport, so it sets the skip-portal mark of ADR-211 like the two existing supervisor restarts (`:837`, `:1063`), and the next boot opens neither the portal nor the AP fallback. In case (a) the mark is not set (it does nothing while Ethernet is active, `:575-577`) and would not apply (it needs stored WiFi, `:603`). That boot follows ADR-363: the wire first; with the link up and no address after the DHCP wait it opens the setup portal, which since TASK-3618 does not block the OT engine. This ADR does not change that rule; see Open Questions.
 6. **The OT engine and SAT keep running** in step 2. Step 3 interrupts them for one boot, as a WiFi supervisor restart does today.
 7. **Scope split (coordinator, 2026-12-21).** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance. Point 5 waits for Robert's acceptance of this ADR.
 
-**Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules; their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". ADR-363 point 4 gets one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
+**Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules; their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:218-223`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
 
 ## Decision Contract
 
@@ -108,6 +110,8 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 - Use one decision function for WiFi and Ethernet, pure enough for a host test on the real code.
 - Write the record before any recovery step, without hardware address, network address or host name.
 - Keep the OT engine and SAT running in every step except the restart.
+- While the wire is held after a dead verdict, block every return to it and every DHCP start on it: the existing path in `loopEthernet()` (`Ethernet.ino:218-223`) and the 30 s return of ADR-363 point 4.
+- Set the ADR-211 skip-portal mark before the restart of step 3 case (b).
 - Count restarts toward the cap of 3 and stop restarting at the cap.
 
 ### Must Not
@@ -116,12 +120,12 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 - No per-frame hook and no rebuild of the prebuilt network libraries for a counter.
 - No call that waits without a bound in `setup()` or in a loop pass.
 - No action while a witness shows traffic, and none before the gateway has answered once.
-- No setup portal as a recovery step of a dead wire.
+- No recovery step opens the setup portal. (The boot after a restart follows ADR-211 and ADR-363, Decision point 5 step 4.)
 
 ### Exceptions
 
 - A router that drops ICMP, or a static address without a gateway, never arms the check: such a unit keeps today's behaviour.
-- A gateway that answers while the broker is dead is not caught. That equals today's WiFi behaviour.
+- A gateway that answers while the broker is dead is not caught while the heap is not starved. That equals today's WiFi behaviour. Under a starved heap ADR-330 counts a REST request without a completed response as dead even when the gateway answers.
 
 ### Verification
 
@@ -155,18 +159,21 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 - The recovery may not help. The cause is unknown. The WiFi fallback helps only when working WiFi is stored; otherwise only the restart step is left, and it interrupts the OT engine for one boot. Mitigation: the cap of 3, and the record shows which step ended the hang.
 - A false dead verdict costs a switch to WiFi or a restart. Mitigation: armed only after an answer, 8 probes, three witnesses, the cap of 3.
 - A unit that falls back to WiFi stays there for up to 60 minutes although its cable is plugged in. Mitigation: a replug ends the hold at once.
+- A unit without stored WiFi at the cap of 3 stays silent on a dead wire until the network returns or the power is cycled. That is today's behaviour from the first minute; the cap only bounds the restarts.
 - The probe takes the lwIP core lock from the loop task (fact 3). If a hang holds that lock the loop stops with it. Not new, but this ADR adds callers on the wire.
 - More cases in the network state machine next to ADR-363 (wire first, 5 s loss, flap rule, return).
 - Nothing here is proven on hardware before a tester runs it.
 
 ## Open Questions
 
-- [x] **Robert, the time before a silent wire counts as dead and the restart step. DECIDED 2026-12-21: A.** Robert, DM 1584541320339525734 (REST 2026-12-21T12:01Z), verbatim: "A", a reply to the coordinator's DM 1584541116194357279 that listed A, B and C. Option A as put to him: the WiFi values, 8 probes of 60 s, so about 8 minutes per step, restart allowed, at most 3 times. His answer settles this question only; he did not accept the ADR with it, so the status stays Proposed. The options as asked: After his answer the Ethernet restart step was dropped (see below), so two recovery steps remain and a silent unit is reachable again after about 8 to 16 minutes instead of 8 to 24; the acceptance question tells him this.
+- [x] **Robert, the time before a silent wire counts as dead and the restart step. DECIDED 2026-12-21: A.** Robert, DM 1584541320339525734 (REST 2026-12-21T12:01Z), verbatim: "A", a reply to the coordinator's DM 1584541116194357279 that listed A, B and C. Option A as put to him: the WiFi values, 8 probes of 60 s, so about 8 minutes per step, restart allowed, at most 3 times. His answer settles this question only; he did not accept the ADR with it, so the status stays Proposed. The options as asked:
   - **A) The WiFi values:** about 8 minutes per step, restart allowed with the cap of 3. Consequence: a silent unit is reachable again after 8 to 24 minutes; the OT engine is interrupted only by the restart, for one boot, as with WiFi today. Architect's advice.
   - **B) The same times, no restart.** Consequence: the OT engine is never interrupted, but a unit without working WiFi stays unreachable until a power cycle.
   - **C) Shorter, about 4 minutes per step, restart allowed.** Consequence: faster recovery, but a router reboot of a few minutes can trigger a step.
-- [x] **Technical: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound? ANSWERED 2026-12-21: no, step 5.1 is dropped.** otgw-dev-2 read EthernetESP32 1.0.2 `Ethernet.cpp:50-125`: `end()` waits without a time limit (`:113-115`) and returns without teardown when the stop call fails; `begin(mac, timeout)` is bounded by its argument (`:50-63`). Not read: what the driver stop does on a chip that no longer answers (source not in the prebuilt package).
+  - **The consequence of A as the Decision stands now** (changed after his answer; his choice stands; the acceptance question shows him this line): the Ethernet restart step was dropped, so the options above, written for three steps, no longer describe the ladder. Now: after about 8 minutes without an answer and without a witness the unit switches to the stored WiFi and holds the wire; if that WiFi does not connect it restarts about a minute later, so after about 9 minutes. A unit without stored WiFi restarts as its first step, after about 8 minutes. At most 3 restarts; after that a unit without stored WiFi takes no further action on the wire, while on WiFi the supervisor at its cap still forces one reconnect per 15 minutes.
+- [x] **Technical: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound? ANSWERED 2026-12-21: no, step 5.1 is dropped.** otgw-dev-2 read EthernetESP32 1.0.2 `Ethernet.cpp:50-125`: `end()` waits without a time limit (`:114-116`) and returns without teardown when the stop call fails (`:109-111`); `begin(mac, timeout)` is bounded by its argument (`:50-63`). Not read: what the driver stop does on a chip that no longer answers (source not in the prebuilt package).
 - [ ] Technical: the size and place of the record (point 4) in the crash log and RTC budget.
+- [ ] Should the boot after a restart of step 3 case (a) (no stored WiFi, link up, no address) open the setup portal? As written it does, by ADR-363's own rule. The other way is a new mark that keeps the portal closed on that boot and keeps trying the wire. Architect's advice: keep it as written. The portal does not stop the OT engine, it closes when the wire gets an address, it is what any boot of such a unit does when DHCP is dead, and it gives a local way in to a unit that is otherwise unreachable; a new mark is more RTC state for no gain in reachability.
 - [ ] The release of the recovery steps (point 5) is not decided.
 
 **Before acceptance** (each must be true, or the ADR text is changed first):
@@ -176,13 +183,13 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 3. The detector (U1) is on dev with its host tests green, and the note on how the bound probe leaves over the wire is cited.
 4. Robert agrees with the hold of point 5.2, because it amends point 4 of ADR-363, which he accepted.
 5. The release of the recovery steps is decided.
-6. A second reader has opened the citations of this ADR and tried to refute them.
+6. A second reader has opened the citations of this ADR and tried to refute them. otgw-docs read origin/dev ef11545af on 2026-12-21 (every citation opened; six findings, all taken into the text); this point closes when otgw-docs has seen the changed text.
 
 ## Related Decisions
 
 - ADR-363 (wired Ethernet first at every boot): amended by point 5.2, one exception to its point 4. Its points 2 and 3 cover a link that drops; this ADR covers a link that stays up.
 - ADR-258, ADR-261, ADR-330 (starved-heap rules of the WiFi supervisor): scope widened to the active transport, rules unchanged.
-- ADR-211 (no portal after a WiFi supervisor restart): unchanged. Its mark does nothing while Ethernet is active; after a restart of step 5.3 the boot tries the wire first (ADR-363 point 1).
+- ADR-211 (no portal after a WiFi supervisor restart): applies as written. The restart of step 3 case (b) is a third supervisor restart that sets its mark; in case (a) the mark is not set and would not apply (Decision point 5 step 4).
 - ADR-335 (Ethernet before the portal without stored WiFi) and its boot-loop guard: unchanged. Step 5.3 is a software restart with its own cap.
 - ADR-356 (Proposed, relay supervisor for an OpenTherm stall): separate; this ADR never touches the OT bus.
 
