@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T22:52:00Z'
-updated_date: '2026-12-21T22:54:00Z'
+updated_date: '2026-12-21T22:57:00Z'
 labels: []
 dependencies: []
 ordinal: 3640000
@@ -36,6 +36,8 @@ One static page docs/process/agentic-setup-geek.html, excerpts cut from the sour
 
 <!-- SECTION:NOTES:BEGIN -->
 Pages also proposed for the public site: otgw-site branch claude/agentic-workshop, imported with tools/import_workshop.py.
+
+2026-12-21 fact check by three independent readers against the source: 134 claims checked, corrections applied to both pages and the workflow plate (beta soak waiver, stable gates, hook and gate scope, 24 hour rule, ADR amendments, Discord task commands, device addresses removed).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
