@@ -99,6 +99,11 @@ static uint32_t g_ackDelay = 800, g_checkDelay = 900, g_ackAt = 0, g_bindAt = 0;
 static uint32_t g_ackDns = DNS_ETH;        // what option 6 of the ACK carries (0: the server sends none)
 static uint32_t g_dns = 0;
 static uint32_t g_linkUpAt = 0, g_linkDownAt = 0, g_wifiAssocAt = 0, g_wifiAckDelay = 0, g_wifiAckAt = 0;
+// A stored WiFi network that no longer exists: the Arduino library retries the connect after every failed scan
+// (STA.cpp:152-164, NO_AP_FOUND is reconnectable at :78) and every connect runs config() on the station, which clears
+// the shared DNS table (STA.cpp:340, esp_netif_lwip.c:1987, :2091, :1619). No association is needed. Read, not run.
+static uint32_t g_wifiRetryEvery = 0, g_wifiRetryNext = 0;
+static int      g_wifiWipes = 0;
 static int      g_begins = 0, g_configs = 0, g_releases = 0, g_acks = 0, g_dhcpStarts = 0, g_dnsSets = 0;
 static int      g_renews = 0, g_renewSent = 0;
 static uint32_t g_renewAckAt = 0, g_renewAckDelay = 100;
@@ -116,6 +121,7 @@ static void modelRun() {
   if (g_renewAckAt && g_ms >= g_renewAckAt) {   // the ACK in the renewing state: DNS written again, no conflict check
     g_renewAckAt = 0; if (g_dhcp == D_BOUND) g_dns = g_ackDns;
   }
+  if (g_wifiRetryEvery && g_wifiOn && g_ms >= g_wifiRetryNext) { g_dns = 0; g_wifiWipes++; g_wifiRetryNext = g_ms + g_wifiRetryEvery; }
   if (g_wifiAssocAt && g_ms >= g_wifiAssocAt) { // a WiFi association clears the shared table
     if (g_wifiOn) { g_dns = 0; g_wifiAckAt = g_ms + g_wifiAckDelay; }
     g_wifiAssocAt = 0;
@@ -219,6 +225,9 @@ int main(int argc, char **argv) {
     settings.eth.bStaticIP = true; initEthernet(); if (state.net.eMode == NET_ETHERNET) g_switchAt = 1; runTo(120000);
   } else if (!strcmp(sc, "wifi_gap_round2")) {   // WiFi associates 6.0 s after the driver start, WiFi's own answer is slow
     g_wifiAssocAt = 6000 + 0; g_wifiAckDelay = 8000; initEthernet(); runTo(600000);
+  } else if (!strcmp(sc, "wifi_retry_no_ap")) {   // the stored network is gone: a connect attempt every 3 s until WIFI_OFF
+    g_wifiRetryEvery = 3000; g_wifiRetryNext = 3000; initEthernet(); runTo(300000);
+    printf("WIPES|%d\n", g_wifiWipes);
   } else if (!strcmp(sc, "wifi_gap_round1")) {   // WiFi associates in the check gap of the first lease
     g_wifiAssocAt = 1000; g_wifiAckDelay = 8000; initEthernet(); runTo(600000);
   } else if (!strcmp(sc, "link_later")) {    // no cable at boot, plugged in after 60 s
@@ -383,6 +392,14 @@ class EmptyDnsTableRenewsTheLease(Base):
         self.assertEqual((s["releases"], s["configs"], s["begins"], s["hasip"]), (0, 0, 1, 1), "the address was touched")
         self.assertEqual(self.logs(r, "lease renew"), [15000], "the first renew comes 10 s after the switch at 5 s")
         self.assertIn("1 of 3", [t for _, t in r["LOG"] if "lease renew" in t][0])
+
+    def test_a_wifi_network_that_is_gone_wipes_the_table_and_one_renew_repairs_it(self):
+        r = self.run_sc("wifi_retry_no_ap")
+        s = r["SUM"]
+        self.assertEqual(r["WIPES"], "1", "the model must wipe once between the ACK (0.8 s) and the switch (5 s)")
+        self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the unit stays on the wire without a DNS server")
+        self.assertEqual((s["renews"], s["sent"], s["releases"], s["hasip"]), (1, 1, 0, 1))
+        self.assertEqual((s["c_begins"], s["c_renews"], s["c_lost"]), (1, 1, 1))
 
     def test_a_network_without_dns_option_gets_three_renews_and_keeps_its_address(self):
         r = self.run_sc("no_dns_option")
