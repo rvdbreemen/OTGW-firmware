@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-21T16:36:43Z'
+updated_date: '2026-12-21T17:38:11Z'
 labels:
   - bug
   - ethernet
@@ -85,4 +85,6 @@ Measuring proposal (record at detection) after the field list, as it stands 2026
 Measuring proposal, continued. Point 4 REMOVES any idea of a transmit error count: the path has no counter (W5:59-73, E:44-66) and the TX-done timeout returns a silent ESP_FAIL (W5:652-653); a count would need our own wrapper on the netif transmit, which is left out of this record (a later design question). Point 5 FIXES the storage rules: NVS through the platformRtc shim (the earlier fsWriter-queue wording in the first proposal note is replaced by NVS, as the three write-up points already said); write only from the loop task at the trip, never from an async or event task; read lazily on the device/info request, never in the boot path (OTGW-firmware.ino:269); own slots next to the only one in use (96, OTGW-firmware.ino:54), for example 97 first trip and 98 latest trip; a version byte, a fixed size, at most one write per trip and a small cap per boot. The write must see its result: that needs TASK-3647 (platformRtcWrite always returns true, platform_esp32.h:959-966) first, or the record calls Preferences with a checked putBytes itself.
 
 Field list as it stands: record fields = version byte, uptime second of the trip, (a) tcpip heartbeat last advance, (b) frames handed to lwIP last advance (judged only while the U1b ping is armed, threshold 180 s), (c) W5500 driver task run time (task-alive only), PHYCFGR read result plus byte at the trip, link flag and interface address present yes/no. Open: safety of esp_eth_update_input_path after the netif glue attached (still not read); whether ADR-364 wants our own SPI register read (Sn_MR, Sn_SR) as a second chip witness; TASK-3647 before the record is built. Nothing of this is built; ADR-364 is Proposed.
+
+2026-12-21 18:37, coordinator relay of a tester report (#beta-testing message 1584623584654000149, tester's words, unverified): 4th network hang on record and the first on beta.702 (earlier intervals about 14h40, 11h20, 1h); this one 27 min after a power-on boot. Telnet stopped in the middle of normal OT traffic; ports 23 and 80 dead. Heap 81 kB at the end, 68 kB lowest that hour. A 'boiler no response, OT bus offline' line came right before, but the tester sees that line 30 to 80 times an hour through the whole capture, so it is no marker by itself. Setup: master mode with thermostat push and follow ON; the tester will turn those off, then try gateway mode if it still hangs. The boot after the power cycle had no DNS at boot, one renew, DNS and NTP fine within a minute (TASK-3641 part B as designed). Consequence for the U1b/record design: the shortest interval is now 27 min, so the record must work from boot, not after a warm-up.
 <!-- SECTION:NOTES:END -->
