@@ -3,10 +3,11 @@ id: TASK-3329
 title: >-
   Telnet key M: read-only internal heap block map to find what pins the largest
   free block on .63
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-09T05:06:44Z'
-updated_date: '2026-12-09T07:18:37Z'
+updated_date: '2026-12-21T18:50:07Z'
 labels:
   - sat
   - heap
@@ -33,7 +34,7 @@ Bench unit .63 (zaphod-classic-s3, boot 44, 2026-12-07 22:51, image fa4b7ba6, re
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-Plan: (1) pure formatter in a small header (free-block list to text lines, sorted by size, bounded line count, no String class) with a host test that feeds fake multi_heap_info and checks the text, red before the header exists; (2) telnet key M in handleDebug.ino calls heap_caps_get_info and the walk through the platform shim (platformXxx, no raw ifdef ESP32), read-only, output through Debugf; (3) one commit with its own prerelease bump; (4) bench: bench-tester runs M on .63 in its current 503 state BEFORE any reset and stores the output in OTGW-field-data/bench-63; (5) also run M on .76 as a healthy comparison. No new dependency: heap_caps_* is the ESP-IDF API already in the build.
+TASK-3329 port plan (2026-12-21, otgw-dev). 1) New commit on top of 84239ef68 (after the beta chain lands): take heapMapDiag.h and tests/test_heap_map_diag.py from 71106188f unchanged, re-apply the key M hook in handleDebug.ino, the print in helperStuff.ino and the include in OTGW-firmware.h by hand (the patch only fails on the banner lines), all under _VERSION_PRERELEASE like the other diagnostics; own prerelease bump. 2) Static RAM: HeapMap is about 0.9 KB of BSS in the prerelease image; scripts/check_static_ram.py will go red against the 705 baseline. Options: allocate the HeapMap from PSRAM when present and from the internal heap only while M runs (then freed: adds a transient), or accept +0.9 KB and raise the baseline in the same commit with the reason. Recommendation: allocate on key press (heap_caps_malloc before the walk, never inside the walker lock, free after printing) so a release image and an idle prerelease pay nothing; the map then reports its own allocation in the self effect. 3) Evidence: test_heap_map_diag red/green kept, plus a source check that the hook is prerelease-only and that the walker callback does not allocate; check_static_ram.py green; area tests by the grep rule (handleDebug, helperStuff); evaluate --quick. 4) Bench (bench-tester): key M three times on a LOW and on a GOOD boot of .63 and once on .76; outcomes A to E decided before the read. Not in 705.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -52,4 +53,8 @@ Outcome C, the largest block is another number (not 7664-7668) or sits in anothe
 Outcome D, several free blocks near 7.6 KB (not one): normal fragmentation spread, no single pinner. Next step: the sum is the limit, not one neighbour; look at the allocation size mix rather than at one address.
 Self effect: every dump prints its own free heap and largest block before and after; if the largest block changes across the dump, treat the first read as the evidence and the second as the cost of printing. Three dumps in a row per unit and state; one poll at a time; no REST polling during the read.
 Not claimed: the map names no owner; it does not show who allocated the neighbour, only where it is.
+
+2026-12-21 19:5x otgw-dev, picked up on the coordinator's order after TASK-3651. The code exists: commit 71106188f on lane/task-3329-heapmap (2026-12-15, never benched, never on dev): heapMapDiag.h (143 lines, pure collector fed by heap_caps_walk, no allocation inside the lock, regions with start/end, the 16 largest free blocks with used neighbours, self effect before/after), handleDebug.ino key M (4 lines), helperStuff.ino print (30 lines), OTGW-firmware.h include, tests/test_heap_map_diag.py (red 4 failures 2 errors before the header, green 10/10 after; a dropped next-neighbour mutant fails 3). The lane branch also carries unrelated local merges, so it is NOT merged: only those five files are ported. git apply of the 3 edited files fails only on the version banner lines (line 1); the header and the test are new files.
+
+New fact for reading the map (2026-12-21): maxblock 7668 is a constant across builds and boards (.63 704 and 705, .76 beta.521, ADR-165 table, 557, 698), and 705 has 1572 B less static RAM than 704 yet hit 7668 on 1 of 4 boots: it does not move with the statics. INFERENCE: it is the whole RTC FAST heap region (CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP 1; RTC FAST 8 KB at 0x600FE000, .rtc_reserved 40 B). Outcome E is added to the pre-registered reading: the 7668 block sits in the region whose start is 0x600FE000 and is that region's only free block = the RTC region is untouched and every DRAM free block is smaller; then the question is which used blocks split the DRAM free space on a low boot versus a good boot (9716 and 12788 on 705).
 <!-- SECTION:NOTES:END -->

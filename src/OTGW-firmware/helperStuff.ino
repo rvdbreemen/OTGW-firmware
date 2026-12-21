@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.706
+**  Version  : v2.0.0-beta.707
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -723,6 +723,36 @@ void tcpRingTick() {
     DebugTf(PSTR("tcpring %s\r\n"), line);
   }
 }
+
+// TASK-3329 (heapMapDiag.h): the internal heap block map, printed once per telnet key 'M' by the loop task. The map is allocated
+// on the key press (PSRAM when present, internal otherwise) and freed after the print, so it costs no static RAM; heapMapDump()
+// says so when the allocation fails. heap_caps_walk() holds the heap lock, so the callback only fills the map.
+static volatile bool s_heapMapReq = false;
+void heapMapRequestDump() { s_heapMapReq = true; }
+static bool heapMapWalker(walker_heap_into_t h, walker_block_info_t b, void* ud) {
+  heapMapBlock(*(HeapMap*)ud, (uint32_t)h.start, (uint32_t)h.end, (uint32_t)(uintptr_t)b.ptr, (uint32_t)b.size, b.used);
+  return true;
+}
+static void* heapMapAlloc(size_t n, const char** where) {
+  if (platformHasPsram()) {
+    void* p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (p != nullptr) { *where = "psram"; return p; }
+  }
+  *where = "internal";
+  return heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+static void heapMapRelease(void* p) { heap_caps_free(p); }
+static void heapMapWalkInternal(HeapMap& m) { heap_caps_walk(MALLOC_CAP_INTERNAL, heapMapWalker, &m); }
+static void heapMapEmit(const char* line) { DebugTf(PSTR("%s\r\n"), line); }
+void heapMapTick() {
+  if (!s_heapMapReq) return;
+  s_heapMapReq = false;
+  const uint32_t free0 = platformFreeHeap(), block0 = platformMaxFreeBlock();
+  heapMapDump(heapMapAlloc, heapMapRelease, heapMapWalkInternal, heapMapEmit);
+  const uint32_t free1 = platformFreeHeap(), block1 = platformMaxFreeBlock();   // after the free and the last print: the dump's own effect
+  DebugTf(PSTR("heapmap self effect: free %lu -> %lu B, largest block %lu -> %lu B (allocation, walk and prints included)\r\n"),
+          (unsigned long)free0, (unsigned long)free1, (unsigned long)block0, (unsigned long)block1);
+}
 #endif
 
 // TASK-934 soak instrumentation. Sampled once per second from doTaskEvery1s().
@@ -745,6 +775,9 @@ void sampleHeapWatermark() {
   state.heapdiag.iTcpActivePcbs = platformTcpActivePcbCount();
 #if defined(_VERSION_PRERELEASE)
   tcpRingTick();   // TASK-3119 follow-up: the 1 Hz lwIP / heap ring
+#endif
+#if defined(_VERSION_PRERELEASE)
+  heapMapTick();   // TASK-3329: the heap block map, only when the telnet key M asked for it
 #endif
 }
 
