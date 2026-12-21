@@ -83,7 +83,7 @@ Decision points, each from his words (labelled):
 
 1. **Every boot, one order.** Stored WiFi or not, the wire wins over stored WiFi. ADR-335's "no stored WiFi" term is dropped. A forced portal (triple reset or the new one-shot of point 6), the boot-loop guard (ADR-335 Decision 5) and the hardware predicate still apply.
 2. **Wire lost for longer than 5 s:** switch to WiFi when credentials are stored; with none, open the setup portal after 5 s (his choice "Na 5 s de WiFi-setup-portal openen", as relayed).
-3. **Unstable wire:** the wire counts as unstable and the WiFi path applies. How "unstable" is counted is Open Question 2; no value is decided here.
+3. **Unstable wire:** three ETH_DISCONNECTED events inside 30 s mean the wire is unstable and the WiFi path applies (Open Question 2, decided by Robert, DM 1584250306970263703: "Optie 1"). His typed rule (more than 5 cycles in 5 s) is restated to what the 2 s poll can observe; a very fast flap between two polls is missed, and a bench or tester may reopen it.
 4. **Return to the wire** automatically after 30 s of stable link, at most one switch per 30 s. The 30 s is an estimate; the bench decides the value.
 5. **"A working WiFi configuration"** means stored credentials; no new persisted flag.
 6. **Manual WiFi setup stays possible:** an Advanced action "Start WiFi setup" (one-shot flag, portal at the next boot, credentials kept); "Reset WiFi" is renamed so that it says it erases; a working wire never erases the stored WiFi.
@@ -104,7 +104,7 @@ Decision points, each from his words (labelled):
 
 ### Exceptions
 
-- None. The flap counting and the release are open questions, not exceptions.
+- None. Both open questions are decided by Robert (release 2.0.0, flap rule Option 1); only the acceptance of this ADR is open.
 
 ### Verification
 
@@ -128,13 +128,25 @@ Decision points, each from his words (labelled):
 - Release 2.0.0 (chosen by Robert, 2026-12-20) puts the new boot order on every OTGW32 in the stable without our own cable test (waived). A wrong flap or DHCP case can cost a wired unit its network until the WiFi fallback acts. Mitigations: stored WiFi as fallback, the Start WiFi setup button, the boot-loop guard, TASK-3482 and a tester with a cable. No OTGW32 was in production on 2026-11-28 (entry 544, a remark of Robert, not a decision).
 - Wire loss now has a 5 s wait that the code does not have today.
 
+## State on 2026-12-21: non-blocking WiFi boot (TASK-3618)
+
+Facts read at origin/dev a9a32daff, not run. TASK-3618 (97dccbaa1) made `startWiFi()` return at once (`OTGW-firmware.ino:447`). A saved network is handed to `loopWifi()` (`networkStuff.ino:439`); with no credentials a non-blocking WiFiManager portal without a timeout is serviced by `loopWifiPortal()` (`networkStuff.ino:300`), which stops the portal when `state.net.eMode == NET_ETHERNET` (`:303`). The premise of ADR-335's context (a blocking `startWiFi()` of 240 s followed by a restart) and of ADR-127 and ADR-036 is gone. ADR-335 Decisions 2 and 3 (probe before the portal, bounded wait) are still NOT implemented: TASK-3339 U1 (cded06252) added only pure functions, not wired into `setup()`.
+
+What this changes for this ADR: "run the wired probe before `startWiFi()`" and "open the portal after 5 s without a wire" must be read for a `startWiFi()` that no longer waits. The wire can now win after `startWiFi()` returns, and the portal already yields to a wire. Where the wired probe sits relative to the new `startWiFi()` is an implementation question for TASK-3339 (U3 re-scope by otgw-dev), not a decision change; the decisions above stand. Source comments at `OTGW-firmware.ino:432-433` and `:439` still say the portal blocks `setup()`.
+
+
+**Placement of the wired probe (otgw-dev proposal 2026-12-21, architect agrees; not run on hardware).** The probe runs before `startWiFi()` and is link-only: W5500 present and PHY link up, a few milliseconds, after the hardware-mode block is resolved (TASK-3339 U2, `resolveHardwareMode()`). Link up: skip the saved-WiFi association and the portal and hand over to `initEthernet()`, whose DHCP wait is the only wait. No link: `startWiFi()` as today (TASK-3618). The reason is TASK-3618's own: `setup()` must not wait on the network so that the OT engine is independent of WiFi (the source comment in `networkStuff.ino` quotes Robert, 2026-12-20; no message id found). A multi-second link wait before `startWiFi()`, as ADR-335 Decision 3 words it, would delay the OT engine on every OTGW32 without a cable. Placing the probe after `startWiFi()` returns was rejected: a unit with stored WiFi would associate first, which is not the order Decision point 1 asks for.
+
+**Open value, proposed by the architect, not decided by Robert:** a link that is up but gives no address. ADR-335 Decision 3 already carries a starting value of 10 s (not measured; TASK-3411 measures link-up and DHCP time). This ADR keeps 10 s as that starting value for the DHCP wait: after it the unit falls back to the stored WiFi, or opens the setup portal when none is stored. The 5 s wire-loss rule and the flap rule apply once a wire has worked, not at this first wait (TASK-3485). The PHY link-up time after a cold W5500 init is unknown until a bench measures it.
+
 ## Proposed amendment of ADR-335
 
 ADR-335 is Accepted and is NOT edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
 
 - **ADR-335 Decision 1** ("an OTGW32 without stored WiFi probes Ethernet before the portal") is replaced by Decision point 1 above: the wire is probed first at every boot, with or without stored WiFi.
 - **ADR-335 release line** ("Release stays 2.1.0") is replaced by: the wired-first boot ships in 2.0.0 (Robert, DM 1584236255607267372, "Ja in 2.0.0"). The W5500 bench of TASK-3411 stays a 2.1.0 item for ADR-335's other parts; the cable bench for the wired-first boot is waived (see Verification).
-- **ADR-335 Decisions 2 to 5** (bounded wait, no new persisted state, hardware predicate, boot-loop guard) stand unchanged.
+- **ADR-335 Decision 3** (bounded wait for link and address) is amended: the pre-`startWiFi()` probe is link-only, and the only wait is the DHCP wait of `initEthernet()` (starting value 10 s as in ADR-335, measured by TASK-3411); see the 2026-12-21 state section.
+- **ADR-335 Decisions 2, 4 and 5** (hardware-mode block, no second run after the portal, boot-loop guard) stand unchanged.
 
 ## Open Questions
 
@@ -142,7 +154,7 @@ ADR-335 is Accepted and is NOT edited. This section is the amendment text; it ta
   - **A) 2.0.0, as you decided on 2026-12-16 (Q1).** Consequence: every OTGW32 in the stable gets the new boot order without our own cable test (waived), field row TASK-3482 as safety net; TASK-3339 stays a 2.0.0 blocker; the release line "Release stays 2.1.0" of ADR-335 is amended. **Architect recommendation: A**, because it is his own recorded decision of 2026-12-16 and TASK-3339 is already planned to that scope.
   - **B) 2.1.0, as ADR-335 says, together with the W5500 bench (TASK-3411).** Consequence: no cable test gap in the stable, but a 2.0.0 OTGW32 with stored WiFi keeps WiFi first and the wired first boot stays as it is today; the plan on dev would have to be rescoped.
   - If the acceptance of ADR-335 on 2026-12-18 was meant to put it back to 2.1.0, then B stands.
-- [ ] **Robert, Open Question 2, the flap rule.** His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it is NOT taken as decided here.
+- [x] **Robert, Open Question 2, the flap rule. DECIDED 2026-12-20: Option 1.** Robert, DM 1584250306970263703 (REST 2026-12-20T16:45Z), verbatim: "Optie 1". The rule is restated to what the 2 s link poll can see: three ETH_DISCONNECTED events inside 30 s mean the wire is unstable. No library patch. The options as asked stay below for the record. His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it was NOT taken as decided on its own; his "Optie 1" above now decides it.
   - **Option 1: restate the rule in what the stock library can see:** three ETH_DISCONNECTED events inside 30 s mean unstable. Consequence: no library change, cheap, observable on the stock 2 s poll; it is not the number he typed, and a very fast flap that fits between two polls is missed. **Architect recommendation: Option 1**, then patch the poll only if a bench or a tester shows real cables flapping faster.
   - **Option 2: keep his literal rule (more than 5 down-and-up cycles in 5 s)** and make the poll fast enough to count it: lower `check_link_period_ms` to about 100 ms by a build-time patch of the registry copy (the ADR-232 pattern, `scripts/patchpiolibs.py`) or a fork. Consequence: his exact rule, but a library patch with a PHY register read over SPI every 100 ms, whose cost is NOT measured, and it needs a W5500 bench we do not have.
 

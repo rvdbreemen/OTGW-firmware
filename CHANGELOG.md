@@ -13,11 +13,17 @@ Everything on dev after the public beta.642, up to the dev banner beta.671 (buil
 - The board-mode setting is "Hardware board" with an option for DIYLESS shields on a LOLIN S3 Mini (value 4); the unit then reports hardware type `diyless-s3mini` (TASK-3525, TASK-3524, TASK-3523, TASK-3531).
 - Italian web UI, fetched from GitHub Pages after you pick it in the language menu; machine translated (TASK-3565, TASK-3566).
 - Device info shows `chip_model` and `chip_model_est` from the chip's eFuse (TASK-3521, TASK-3528).
+- SAT warns when its control setpoint does not reach the boiler (TASK-3601, GitHub issue 709): on a PIC board in gateway mode, when SAT is active with heating on and a control setpoint of 8 C or more, and no OpenTherm MsgID 1 frame goes to or comes from the boiler for 120 s, the new MQTT topic `sat/cs_not_delivered` turns `true` and the web UI shows a warning that the thermostat sends no control setpoint the gateway can replace, so SAT can only switch heating on and off. The PIC acknowledges `CS=` on the serial link in that case too, which is why this is detected from the bus. Host tests only, not tried on a bench.
+- Remote telemetry: the maintainer can stop and resume one gateway from the server (TASK-3213, ADR-317 part B). A stopped gateway keeps logging in and polling about every 15 minutes but captures nothing for the upload and sends nothing. Records captured before the stop are sent after the resume; records captured during the stop are not. A block beats a stop. `GET /api/v2/device/health` gains `stopped`, `blocked` and `poll_minutes`. The web UI does not show the stopped or blocked state yet (TASK-3591). Host tests only, not tried on a bench.
+- Orphan Home Assistant discovery configs are cleaned up once after boot (TASK-3582, TASK-3612): retained configs for OpenTherm IDs your bus never carried are cleared, paced one at a time, with a marker file so it runs once. `POST /api/v2/discovery/cleanup` starts it by hand and `GET /api/v2/discovery` reports a `cleanup` object. Ported from the 1.x fix.
 
 ### Changed
 - SAT lifts the control setpoint to the pre-flame floor (the higher of the cold setpoint and the minimum start setpoint, capped at the maximum setpoint) in the no-return start-up window before the flame (TASK-3563).
 - The daily discovery heal announces only OpenTherm IDs seen on the bus (TASK-3579).
 - The thermostat flags (ID 6) are republished about 5 seconds after their discovery config and after every republish-all (TASK-3580).
+- Remote telemetry: a paused or blocked gateway backs off up to 15 minutes between retries instead of 60 (TASK-3213, ADR-317).
+- Remote telemetry uploads a catch-up burst on ONE reused TLS connection instead of opening a connection per record (TASK-3615, ADR-353 rule 7), after the scheduled catch-up tokens of TASK-3516: a burst of 5 records at least 300 ms apart, then a fixed 2.5 s gap, at most 24 a minute. Host tests only; the field check of the reused connection is still open.
+- On a board without PSRAM the settings and the health report read the remote telemetry opt-in back as off, also when an older stored value is on (TASK-3214).
 - The T/R and B/A pairing survives a PIC answer line between the two frames (TASK-3578).
 - The firmware's own PR= polling pauses while a client is connected on port 25238 (TASK-3584).
 - Board detection reads the module type from the eFuse instead of using extra memory as the sign of a LOLIN (TASK-3528).

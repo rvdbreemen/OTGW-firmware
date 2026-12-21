@@ -68,6 +68,11 @@ On the OTGW32 the ESP32-S3 is the gateway: there is no PIC, so the OT engine (`l
 
 TASK-3521 removes the network gate in front of `loopOTDirect()`. That fixes a silence of about 60 s on WiFi loss, but not a loop that is slow for another reason (a long file system call, an MQTT publish, a REST burst).
 
+## State on 2026-12-21
+
+Facts read at origin/dev a9a32daff, not run. TASK-3521 landed: `runOTDirectEngine()` (`OTGW-firmware.ino:1211`) runs inside the network branch (`:1267`) and in the new no-network branch (`:1293`, guarded by `!isFlashing()`), so the silence of about 60 s on WiFi loss named above is fixed. TASK-3618 (non-blocking WiFi boot) and TASK-3617 (MQTT, WebSocket and webhook stop at once when the link drops) also landed. TASK-3522 (counters and the baseline histogram) is still To Do, so the gate "if the numbers say the loop is the limiter" is not met and this ADR stays Proposed. TASK-3619 (route 3, this ADR) exists for 2.1.0. TASK-3620 (IRAM TX edge, GPTimer priority 3) changes the timing baseline that TASK-3522 will measure; take the baseline on a build that includes it.
+
+
 ## Decision
 
 Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS task, pinned to the core of the OT interrupts, at a priority above the loop task and above the async TCP task. The task is woken by a task notification from the OT interrupts (frame received, frame sent, timeout) and by a short tick, and it does only what must not wait: `otMaster.process()`, `otSlave.process()`, the thermostat relay, the master scheduler and the offline logic. Everything else stays in `loop()` and talks to the task through the queues that already exist (the OT frame queue of ADR-123) and a small command ring with its own lock. Settings and mode changes keep using the atomic flags of today (`otdModeSettingChanged()`).

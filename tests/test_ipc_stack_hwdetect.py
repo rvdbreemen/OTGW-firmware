@@ -37,7 +37,10 @@ class IpcStackHwDetect(unittest.TestCase):
         cls.h = read("src/OTGW-firmware/OTGW-firmware.h")
         cls.rest = read("src/OTGW-firmware/restAPI.ino")
         a = cls.ino.find("void setup()")
-        cls.setup = cls.ino[a:cls.ino.find("\n}\n", a)]
+        # TASK-3339 U2: the hardware-detection block moved into resolveHardwareMode(), defined right before setup():
+        # the boot sequence is that function followed by setup(), in file order.
+        f = cls.ino.find("static void resolveHardwareMode(bool earlyI2c) {")
+        cls.setup = cls.ino[(f if 0 <= f < a else a):cls.ino.find("\n}\n", a)]
 
     def test_capture_after_detection_and_before_full_init_line(self):
         s = self.setup

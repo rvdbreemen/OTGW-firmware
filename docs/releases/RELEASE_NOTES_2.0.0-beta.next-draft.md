@@ -16,11 +16,27 @@ Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate)
 - **Self-tune keeps a history of its steps, for diagnosis only** (TASK-3508, TASK-3518). The tuner records its last 16 steps, a run counter of same-direction steps, the number of steps and sign flips, and a confidence value. It is shown in the REST answer `/api/v2/sat` under `curve_tune.steps`, on the MQTT topics `sat/curve_tune/steps/count`, `run`, `sign_flips`, `history` and `confidence`, and in the log lines SATTUNES and SATTUNEC. The tuner decision never reads these values. A manual change of the heating curve resets the run and the confidence. The history is kept in its own file and only counts while SAT and the tuner are on; when the tuner starts again the run and the settled count start over.
 - **BREAKING, DRAFT LINE, NOT LANDED YET (TASK-3483): the 7-day curve advice is removed.** The advice that came in with beta.504 is gone again: the REST object `curve_tune.advice_7d` in `/api/v2/sat` and the MQTT topics `sat/curve_tune/advice_7d/*` are no longer published, and the file `/sat_advice7d.json` is no longer written. If you made a sensor of your own on those topics, it shows unavailable. No Home Assistant entity was created by the firmware for them, so nothing in Home Assistant needs cleaning up. The hourly self-tune itself stays as it is. Delete this line if TASK-3483 does not land in this beta.
 
+- **SAT warns when its control setpoint does not reach the boiler** (TASK-3601, GitHub issue 709). On a PIC board a thermostat that sends no OpenTherm MsgID 1 gives SAT nothing to replace, although the PIC still acknowledges `CS=`. When SAT is active with heating on and a control setpoint of 8 C or more and no MsgID 1 frame passes for 120 s, MQTT topic `sat/cs_not_delivered` turns `true` and the web UI shows a warning. SAT then only switches heating on and off. [BENCH-TBD]
+
 ### Home Assistant and MQTT
 
 - **Daily discovery heal announces only OpenTherm IDs that were seen on your bus** (TASK-3579). Before, the daily heal re-created retained Home Assistant configs for IDs your bus never carried. Explicit "republish all" still announces everything.
 - **Thermostat flags (ID 6) are published again after their discovery config exists** (TASK-3580). Most thermostats read ID 6 only around boot, so the first publish went out before Home Assistant knew the entity, and a republish after a Home Assistant restart waited for a frame that never came. The cached value is now republished about 5 seconds after the config and after every republish-all.
 - **New setting "HA force_update" for the room and outside temperature sensors, off by default** (TASK-3581). When on, the discovery configs of the room temperature (ID 24) and the outside temperature (ID 27) carry `force_update: true`, so Home Assistant records a steady value as a fresh reading. It is meant for Home Assistant consumers outside this firmware; the built-in SAT reads the value from the bus and does not need it. Switching it only re-announces those two sensors.
+
+- **Orphan discovery configs are cleaned up once after boot** (TASK-3582, TASK-3612). Retained Home Assistant configs for OpenTherm IDs your bus never carried are cleared, one at a time, once; `POST /api/v2/discovery/cleanup` runs it by hand and `GET /api/v2/discovery` reports the state. Ported from the 1.x fix.
+
+### Remote telemetry
+
+- **A stopped gateway sends nothing, and a paused one retries sooner** (TASK-3213). The maintainer can stop and resume one gateway from the server; a stopped gateway keeps polling about every 15 minutes and captures nothing for the upload. Records from before the stop go out after the resume. A paused or blocked gateway now retries up to every 15 minutes instead of 60. The web UI does not show the stopped state yet (TASK-3591). [BENCH-TBD]
+- **A catch-up burst uses one TLS connection** (TASK-3615, after TASK-3516). Five records go over one reused connection, not five handshakes, with at least 300 ms between records and a 2.5 s gap after the burst. [BENCH-TBD]
+- **On a board without PSRAM the opt-in reads back as off** (TASK-3214). Settings and the health report no longer show telemetry as on there.
+
+### OpenTherm without WiFi (landed, NOT yet bench tested: decide at compose time)
+
+- **When the network drops, MQTT, WebSocket and webhooks stop at once** (TASK-3617). On the edge from network up to down MQTT is disconnected and refuses publishes, open WebSocket connections are aborted and webhook sends are held; a send cut off by the link loss is redelivered with the current state once the network is back. Reason: since TASK-3521 the OT-Direct engine keeps running without a network and would otherwise keep queueing data. [BENCH-TBD]
+- **Boot no longer waits for WiFi** (TASK-3618). setup() does not block on the WiFi connect or the config portal, so the OT-Direct engine starts after a power cut even when the router is not back yet; the reconnect runs from the main loop. [BENCH-TBD]
+- **OT-Direct transmit edges are timed from IRAM** (TASK-3620, OpenTherm library). The transmit timer writes the pin level and takes its timestamp without calling flash code, and its interrupt runs at a higher priority, to tighten the spread of the transmit bit time. Critical sections and flash writes can still delay an edge. [BENCH-TBD]
 
 ### OpenTherm and the PIC
 
@@ -66,6 +82,7 @@ Cross-check: every TASK id in `git log v2.0.0-beta.642..origin/dev` (74 ids at o
 
 ## Not verified yet, in plain words
 
+- TASK-3617, TASK-3618, TASK-3620, TASK-3601, TASK-3213 and TASK-3615 are host tested only; the network loss, boot without WiFi, transmit timing, warning and reused connection are not seen on a bench or in the field yet. TASK-3617, TASK-3618 and TASK-3620 are still In Progress.
 - Nothing in this range was run on a real boiler. The SAT start-up floor has host tests only.
 - The DIYLESS option and the eFuse module detection are not tried on real DIYLESS hardware. [BENCH-TBD]
 - A unit start after the change of the board-mode hint (TASK-3537). [BENCH-TBD]
