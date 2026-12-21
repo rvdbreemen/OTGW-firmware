@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-21T17:38:11Z'
+updated_date: '2026-12-21T19:27:59Z'
 labels:
   - bug
   - ethernet
@@ -87,4 +87,6 @@ Measuring proposal, continued. Point 4 REMOVES any idea of a transmit error coun
 Field list as it stands: record fields = version byte, uptime second of the trip, (a) tcpip heartbeat last advance, (b) frames handed to lwIP last advance (judged only while the U1b ping is armed, threshold 180 s), (c) W5500 driver task run time (task-alive only), PHYCFGR read result plus byte at the trip, link flag and interface address present yes/no. Open: safety of esp_eth_update_input_path after the netif glue attached (still not read); whether ADR-364 wants our own SPI register read (Sn_MR, Sn_SR) as a second chip witness; TASK-3647 before the record is built. Nothing of this is built; ADR-364 is Proposed.
 
 2026-12-21 18:37, coordinator relay of a tester report (#beta-testing message 1584623584654000149, tester's words, unverified): 4th network hang on record and the first on beta.702 (earlier intervals about 14h40, 11h20, 1h); this one 27 min after a power-on boot. Telnet stopped in the middle of normal OT traffic; ports 23 and 80 dead. Heap 81 kB at the end, 68 kB lowest that hour. A 'boiler no response, OT bus offline' line came right before, but the tester sees that line 30 to 80 times an hour through the whole capture, so it is no marker by itself. Setup: master mode with thermostat push and follow ON; the tester will turn those off, then try gateway mode if it still hangs. The boot after the power cycle had no DNS at boot, one renew, DNS and NTP fine within a minute (TASK-3641 part B as designed). Consequence for the U1b/record design: the shortest interval is now 27 min, so the record must work from boot, not after a warm-up.
+
+2026-12-21 20:27, coordinator relay (BlueFlame, #beta-testing message 1584653333841317993, tester's words, unverified): beta.702, master mode, thermostat push AND follow now OFF: hung again at 20:17:50 his clock, about 1h53 after boot; same symptom (telnet stops in the middle of normal OT traffic, ports 23 and 80 dead). His count: twice within 2 h of boot on 702; next he tries gateway mode. Hang record so far (all tester-reported): about 14h40, 11h20, 1h (earlier builds), 27 min (beta.702, push/follow ON, message 1584623584654000149), about 1h53 (beta.702, push/follow OFF). Consequence: push and follow are not the trigger. Master mode is still common to all; gateway mode is his next test. The record design (U1b) must work from boot: the shortest interval on record is 27 min.
 <!-- SECTION:NOTES:END -->
