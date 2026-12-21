@@ -83,7 +83,7 @@ Decision points, each from his words (labelled):
 
 1. **Every boot, one order.** Stored WiFi or not, the wire wins over stored WiFi. ADR-335's "no stored WiFi" term is dropped. A forced portal (triple reset or the new one-shot of point 6), the boot-loop guard (ADR-335 Decision 5) and the hardware predicate still apply.
 2. **Wire lost for longer than 5 s:** switch to WiFi when credentials are stored; with none, open the setup portal after 5 s (his choice "Na 5 s de WiFi-setup-portal openen", as relayed).
-3. **Unstable wire:** the wire counts as unstable and the WiFi path applies. How "unstable" is counted is Open Question 2; no value is decided here.
+3. **Unstable wire:** three ETH_DISCONNECTED events inside 30 s mean the wire is unstable and the WiFi path applies (Open Question 2, decided by Robert, DM 1584250306970263703: "Optie 1"). His typed rule (more than 5 cycles in 5 s) is restated to what the 2 s poll can observe; a very fast flap between two polls is missed, and a bench or tester may reopen it.
 4. **Return to the wire** automatically after 30 s of stable link, at most one switch per 30 s. The 30 s is an estimate; the bench decides the value.
 5. **"A working WiFi configuration"** means stored credentials; no new persisted flag.
 6. **Manual WiFi setup stays possible:** an Advanced action "Start WiFi setup" (one-shot flag, portal at the next boot, credentials kept); "Reset WiFi" is renamed so that it says it erases; a working wire never erases the stored WiFi.
@@ -104,7 +104,7 @@ Decision points, each from his words (labelled):
 
 ### Exceptions
 
-- None. The flap counting and the release are open questions, not exceptions.
+- None. Both open questions are decided by Robert (release 2.0.0, flap rule Option 1); only the acceptance of this ADR is open.
 
 ### Verification
 
@@ -142,7 +142,7 @@ ADR-335 is Accepted and is NOT edited. This section is the amendment text; it ta
   - **A) 2.0.0, as you decided on 2026-12-16 (Q1).** Consequence: every OTGW32 in the stable gets the new boot order without our own cable test (waived), field row TASK-3482 as safety net; TASK-3339 stays a 2.0.0 blocker; the release line "Release stays 2.1.0" of ADR-335 is amended. **Architect recommendation: A**, because it is his own recorded decision of 2026-12-16 and TASK-3339 is already planned to that scope.
   - **B) 2.1.0, as ADR-335 says, together with the W5500 bench (TASK-3411).** Consequence: no cable test gap in the stable, but a 2.0.0 OTGW32 with stored WiFi keeps WiFi first and the wired first boot stays as it is today; the plan on dev would have to be rescoped.
   - If the acceptance of ADR-335 on 2026-12-18 was meant to put it back to 2.1.0, then B stands.
-- [ ] **Robert, Open Question 2, the flap rule.** His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it is NOT taken as decided here.
+- [x] **Robert, Open Question 2, the flap rule. DECIDED 2026-12-20: Option 1.** Robert, DM 1584250306970263703 (REST 2026-12-20T16:45Z), verbatim: "Optie 1". The rule is restated to what the 2 s link poll can see: three ETH_DISCONNECTED events inside 30 s mean the wire is unstable. No library patch. The options as asked stay below for the record. His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it was NOT taken as decided on its own; his "Optie 1" above now decides it.
   - **Option 1: restate the rule in what the stock library can see:** three ETH_DISCONNECTED events inside 30 s mean unstable. Consequence: no library change, cheap, observable on the stock 2 s poll; it is not the number he typed, and a very fast flap that fits between two polls is missed. **Architect recommendation: Option 1**, then patch the poll only if a bench or a tester shows real cables flapping faster.
   - **Option 2: keep his literal rule (more than 5 down-and-up cycles in 5 s)** and make the poll fast enough to count it: lower `check_link_period_ms` to about 100 ms by a build-time patch of the registry copy (the ADR-232 pattern, `scripts/patchpiolibs.py`) or a fork. Consequence: his exact rule, but a library patch with a PHY register read over SPI every 100 ms, whose cost is NOT measured, and it needs a W5500 bench we do not have.
 
