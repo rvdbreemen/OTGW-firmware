@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.705
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2332,6 +2332,8 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("inflight"), (uint32_t)restInFlight);
     je.field(F("freeheap"), (uint32_t)platformFreeHeap());
     je.field(F("maxblock"), (uint32_t)platformMaxFreeBlock());
+    je.field(F("boot_blk_prewifi"), state.heapdiag.iBootBlkPreWifi);     // TASK-3652: readable on a boot where device/info is 503
+    je.field(F("boot_blk_setupend"), state.heapdiag.iBootBlkSetupEnd);
     je.field(F("psram_free"), restGatePsramFree());
     je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
     je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
@@ -3583,9 +3585,8 @@ void sendOTmonitorV2()
 // matching group rather than appending at the end, so related metrics
 // stay adjacent on the page. JSON object order is not an API guarantee
 // for REST consumers - they should parse by key.
-// C: Minimum contiguous heap block required to safely stream this response.
-// If maxFreeBlock is below this, return 503 instead of compounding heap pressure.
-#define DEVICE_INFO_MIN_HEAP_BLOCK  8192
+// C: the minimum contiguous heap block to stream this response is DEVICE_INFO_MIN_HEAP_BLOCK, defined after DeviceInfoSnap below
+// from the real allocations (TASK-3652, restGateDiag.h deviceInfoFloor). Below it the handler answers 503.
 
 // TASK-883: per-response snapshot for the chunked /v2/device/info emit.
 // jsonChunked.h re-runs the emit closure once per TCP window; those passes can
@@ -3649,9 +3650,17 @@ struct DeviceInfoSnap {
 #endif
 };
 
+// TASK-3652: the snapshot plus the send buffer plus DEVICE_INFO_FLOOR_MARGIN (3128 + 2872 + 1024 = 7024 B in beta.705).
+#ifndef ASYNC_RESPONCE_BUFF_SIZE
+#error "ASYNC_RESPONCE_BUFF_SIZE (ESPAsyncWebServer WebResponseImpl.h) is the send buffer the device/info floor must hold"
+#endif
+static constexpr uint32_t DEVICE_INFO_MIN_HEAP_BLOCK = deviceInfoFloor((uint32_t)sizeof(DeviceInfoSnap), (uint32_t)ASYNC_RESPONCE_BUFF_SIZE);
+static_assert(DEVICE_INFO_MIN_HEAP_BLOCK >= sizeof(DeviceInfoSnap) + ASYNC_RESPONCE_BUFF_SIZE, "the floor must hold the snapshot and the send buffer");
+static_assert(DEVICE_INFO_MIN_HEAP_BLOCK <= 7168, "device/info floor grew past 7168 B: boots whose largest block is the 7668 B region would answer 503 again (TASK-3652)");
+
 void sendDeviceInfoV2()
 {
-  if (platformMaxFreeBlock() < DEVICE_INFO_MIN_HEAP_BLOCK) {
+  if (!deviceInfoAdmit(platformMaxFreeBlock(), DEVICE_INFO_MIN_HEAP_BLOCK)) {
     sendApiBusyLowHeap();
     return;
   }
@@ -3659,7 +3668,7 @@ void sendDeviceInfoV2()
   restPerfBegin(REST_PERF_DEVICE_INFO);
 
   // Freeze every volatile input ONCE (see DeviceInfoSnap above). Allocation rides
-  // under the >=8 KB DEVICE_INFO_MIN_HEAP_BLOCK entry guard so it cannot fail the
+  // under the DEVICE_INFO_MIN_HEAP_BLOCK entry guard (snapshot + send buffer, TASK-3652) so it cannot fail the
   // way the old contiguous cbuf could; the closure owns it via shared_ptr.
   auto snap = std::make_shared<DeviceInfoSnap>();
   snap->st              = state;                         // en-bloc freeze of all state.*
@@ -3950,6 +3959,8 @@ void sendDeviceInfoV2()
     je.field(F("hd_tcp_active_pcbs"),      (uint32_t)snap->st.heapdiag.iTcpActivePcbs);
     je.field(F("hd_dip_free_heap"),        snap->st.heapdiag.iDipFreeHeap == 0xFFFFFFFF ? 0u : snap->st.heapdiag.iDipFreeHeap);
     je.field(F("hd_dip_max_block"),        snap->st.heapdiag.iDipMaxBlock);
+    je.field(F("hd_boot_blk_prewifi"),     snap->st.heapdiag.iBootBlkPreWifi);    // TASK-3652
+    je.field(F("hd_boot_blk_setupend"),    snap->st.heapdiag.iBootBlkSetupEnd);
     je.field(F("hd_dip_tx_bytes"),         snap->st.heapdiag.iDipTxBytes);
     je.field(F("hd_dip_tx_pcbs"),          (uint32_t)snap->st.heapdiag.iDipTxPcbs);
     je.field(F("hd_dip_active_pcbs"),      (uint32_t)snap->st.heapdiag.iDipActivePcbs);

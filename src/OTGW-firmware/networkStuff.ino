@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.705
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1224,6 +1224,9 @@ static void sendTelnetBanner(const char* ip)
     (unsigned)platformMinFreeHeap(),
     (unsigned)platformMaxFreeBlock(),
     (unsigned)platformFreeSketchSpace());
+  // TASK-3652: the largest block at two boot points, from before any telnet client could connect (0 = not reached)
+  _debugPrintf_P(PSTR("  Boot heap: maxBlk before WiFi %lu  at setup end %lu\r\n"),
+    (unsigned long)state.heapdiag.iBootBlkPreWifi, (unsigned long)state.heapdiag.iBootBlkSetupEnd);
   _debugPrintf_P(PSTR("  Drops: ws %lu  mqtt %lu   low/warn/crit %lu/%lu/%lu   slow %lu   maxLoopGap %lu ms\r\n"),
     (unsigned long)state.heapdiag.iWsDropsTotal,
     (unsigned long)state.heapdiag.iMqttDropsTotal,

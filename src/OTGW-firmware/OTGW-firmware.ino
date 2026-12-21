@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.705
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -441,6 +441,7 @@ static void resolveHardwareMode(bool earlyI2c) {
 // TASK-3339 U3b: the WiFi phase of setup(), in one function so the [boot-net-order] block can run it before or after the
 // hardware-mode resolution. startWiFi() returns at once (TASK-3618): loopWifi() connects, a portal is non-blocking.
 static void bootStartWiFi(bool forcePortal) {
+  state.heapdiag.iBootBlkPreWifi = platformMaxFreeBlock();   // TASK-3652: before telnet exists; shown in the banner and the APIs
   startWiFi(CSTR(settings.sHostname), 240, forcePortal);
   bootHeapPhase(PSTR("setup-services"));
   if (state.net.bAPFallback) {
@@ -757,6 +758,7 @@ void setup() {
   clearWifiPortalResetState();
   triggerPICsettingsReadout();  // Start initial PIC settings discovery cycle
   bootHeapPhase(PSTR("wait-mqtt"));  // setup() done; runs until onMqttConnect
+  state.heapdiag.iBootBlkSetupEnd = platformMaxFreeBlock();  // TASK-3652: the boot's layout decides device/info, read it here
   state.bSetupComplete = true; // ADR-036: allow doBackgroundTasks() to run service handlers
 }
 //=====================================================================
