@@ -3861,7 +3861,7 @@ flowchart LR
 
 | Onderdeel | Soort | Wat het doet | Bron |
 |---|---|---|---|
-| `/adr-kit:context <topic>` | skill | Geeft de relevante Accepted ADR's voor een onderwerp; in de cyclus sinds 2026-07-09 (TASK-708) | `CLAUDE.md:178`, `backlog/archive/tasks/task-708 - choreadr-kit-adopt-adr-kit-context-once-available-—-wire-into-agent-prompts.md:34` |
+| `/adr-kit:context <topic>` | skill | Geeft de relevante Accepted ADR's voor een onderwerp; in de cyclus sinds 2026-07-09 (TASK-708) | `CLAUDE.md:178`, `backlog/archive/tasks/task-708 - choreadr-kit-adopt-adr-kit-context-once-available-: -wire-into-agent-prompts.md:34` |
 | `bin/adr-context` | script | Zoeker achter de skill, met vijf gewogen signalen: exact trefwoord 0,40, domeintag 0,25, gerelateerde besluiten 0,15, status 0,10, recentheid 0,10 | `bin/adr-context:1-14`, `bin/adr-context:228-249` |
 | `/adr-kit:adr` | skill | Schrijft één ADR, delegeert aan `adr-generator` en draait de vier poorten; het model mag hem zelf aanroepen | `.claude/adr-kit-guide.md:29` |
 | `adr-generator` | subagent | Schrijft één volledig ADR-bestand; schrijft geen code en bewerkt geen andere bestanden. Model `sonnet` in de gevendorde kopie; het model van de geïnstalleerde versie is niet gevonden in de repo | `tools/adr-kit/agents/adr-generator.md:1-12` |
@@ -5305,7 +5305,7 @@ Wat de getallen wel en niet zeggen (naar het principe "Explain the number", `CLA
 Elk taakbestand staat in de tekst bij zijn eerste vermelding met volledig pad en daarna als `task-NNNN:regel`. De lijst hieronder bevat alle taken waarnaar de hoofdstukken 3 tot en met 14 in die korte vorm verwijzen, gesorteerd op nummer (`ls backlog/tasks backlog/archive/tasks`, 2026-11-29). Twee bestandsnamen bevatten delen van een adres van een bench-unit; die staan hier, net als in de hoofdstukken, als patroon.
 
 - `task-240`: `backlog/archive/tasks/task-240 - Fix-upgrade-to-v6.6-fails-reported-by-Tomba-on-Tweakers.md`
-- `task-708`: `backlog/archive/tasks/task-708 - choreadr-kit-adopt-adr-kit-context-once-available-—-wire-into-agent-prompts.md`
+- `task-708`: `backlog/archive/tasks/task-708*.md`
 - `task-865`: `backlog/archive/tasks/task-865 - EPIC-2.0.0-ESP32-S3-only-async-FreeRTOS-migration-ADR-123-127-128.md`
 - `task-1313`: `backlog/archive/tasks/task-1313 - Post-the-combo-flash-zip-to-alpha-testing-via-webhook-after-each-build.md`
 - `task-1412`: `backlog/tasks/task-1412 - SAT-low-load-remediation-epic-ordered-implementation-bench-acceptance-and-field-proof.md`
