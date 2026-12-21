@@ -15916,10 +15916,10 @@
         ],
         "exceptions": [
           "A router that drops ICMP, or a static address without a gateway, never arms the check: such a unit keeps today's behaviour.",
-          "A gateway that answers while the broker is dead is not caught while the heap is not starved. That equals today's WiFi behaviour. Under a starved heap ADR-330 counts a REST request without a completed response as dead even when the gatewa..."
+          "A gateway that answers while the broker is dead is not caught. That equals today's WiFi behaviour. ADR-330 will catch part of it under a starved heap (a REST request without a completed response counts as dead even when the gateway answe..."
         ],
         "verification": [
-          "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258, ADR-261 and ADR-330, WiFi and Ethernet. Each rule has a red mutant...",
+          "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258 and ADR-261, WiFi and Ethernet. No ADR-330 case: that rule and its...",
           "Host test of the record: fields, size, and no address or name in it; python scripts/checkrtclayout.py on the built ELF.",
           "Host test or source gate: the probe pcb is bound while Ethernet is active.",
           "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi and the cap.",

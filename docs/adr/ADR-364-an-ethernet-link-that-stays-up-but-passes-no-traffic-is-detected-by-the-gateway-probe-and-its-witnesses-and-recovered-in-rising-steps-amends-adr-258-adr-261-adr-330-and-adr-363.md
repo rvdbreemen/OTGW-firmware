@@ -67,7 +67,7 @@ An OTGW32 that runs on wired Ethernet can lose all network traffic while the cab
 - `loopEthernet()` runs on a 5 s timer and reads only `Ethernet.linkStatus()` (`Ethernet.ino:203-215`). A link that is up while no traffic passes is seen by nothing.
 - ADR-363 point 2 (wire lost for longer than 5 s) and point 3 (the flap rule) are about a link that drops. They do not cover a link that stays up.
 
-**What exists for WiFi.** The WiFi dead-link supervisor (TASK-1450, `networkStuff.ino:606-967`; ADR-211, ADR-258, ADR-261, ADR-330) sends 3 ICMP echo requests 2 s apart to the default gateway every 60 s (`:642-644`), through one raw ICMP pcb that exists only during the probe (`platform_esp32.h:737-800`). It is armed only after the gateway has answered once (`networkStuff.ino:776-782`, `:800`). After 8 unanswered probes in a row (`:646`, `:807`) it looks at the witnesses: MQTT connected, a REST request within 60 s, or a byte on port 25238 within 60 s (`:729-734`, `:648`); a witness means no action (`:810-816`). Without a witness it forces a reconnect (`:830-833`), and after 8 more dead probes it restarts (`:835-838`), at most 3 times, counted in RTC memory (`:649`, `:685`, `:818-828`).
+**What exists for WiFi.** The WiFi dead-link supervisor (TASK-1450, `networkStuff.ino:606-967`; ADR-211, ADR-258 and ADR-261 are in the code, `:848` and `:937`; ADR-330 is accepted and not built: no line of `src/OTGW-firmware` carries it at origin/dev 2587be629, and its task TASK-2038 is To Do for 2.1.0) sends 3 ICMP echo requests 2 s apart to the default gateway every 60 s (`:642-644`), through one raw ICMP pcb that exists only during the probe (`platform_esp32.h:737-800`). It is armed only after the gateway has answered once (`networkStuff.ino:776-782`, `:800`). After 8 unanswered probes in a row (`:646`, `:807`) it looks at the witnesses: MQTT connected, a REST request within 60 s, or a byte on port 25238 within 60 s (`:729-734`, `:648`); a witness means no action (`:810-816`). Without a witness it forces a reconnect (`:830-833`), and after 8 more dead probes it restarts (`:835-838`), at most 3 times, counted in RTC memory (`:649`, `:685`, `:818-828`).
 
 **What can be measured on the wire** (prebuilt libraries 5.5.0+sha.9bb7aa84fe, read by the architect):
 
@@ -88,7 +88,7 @@ An OTGW32 that runs on wired Ethernet can lose all network traffic while the cab
 Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's; Robert decided the times and the restart step on 2026-12-21, see Open Questions): while Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery goes in rising steps that leave the OT engine and SAT running until the last one.
 
 1. **Scope.** Only while `state.net.eMode == NET_ETHERNET` on a board with a W5500. The WiFi supervisor is unchanged while WiFi is the active transport.
-2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered AND no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258, ADR-261 and ADR-330 apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set.
+2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered AND no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258 and ADR-261, which are in the code, apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set. ADR-330 is accepted and unbuilt: its rule enters that function with TASK-2038, for both transports at once, and until then neither WiFi nor the wire has it (coordinator, 2026-12-21).
 3. **The probe leaves over the wire.** The probe pcb is bound to the Ethernet interface with `raw_bind_netif()` while Ethernet is the active transport. It costs one call and removes the doubt of fact 1, also for a later state in which both interfaces are up.
 4. **A record at every dead verdict,** written before any recovery step: uptime, link state, the age of each witness, the dead-probe count, free heap and largest block, and the step that follows. No hardware address, no network address and no host name. It fits the existing crash log and RTC budget; the implementation names the bytes and `scripts/check_rtc_layout.py` passes.
 5. **Recovery in rising steps.** A dead verdict (8 unanswered probes in a row without a witness, about 8 minutes) starts step 2, or step 3 at once when no WiFi is stored:
@@ -99,7 +99,7 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 6. **The OT engine and SAT keep running** in step 2. Step 3 interrupts them for one boot, as a WiFi supervisor restart does today.
 7. **Scope split (coordinator, 2026-12-21).** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance. Point 5 waits for Robert's acceptance of this ADR.
 
-**Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules; their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:218-223`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
+**Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules (ADR-330's is not built yet, TASK-2038); their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:218-223`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
 
 **Consequence for a user setting (named in the acceptance question):** with the no-portal setting (TASK-1645) the WiFi code today never restarts the gateway; it keeps retrying. Under this ADR a unit with that setting, a wire that was judged dead and stored WiFi that does not connect does restart (step 3 case (b)), at most 3 times. The setting keeps its meaning: no portal and no AP are opened, also not on the boot after that restart. Without this the unit would stay silent for ever.
 
@@ -127,11 +127,11 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 ### Exceptions
 
 - A router that drops ICMP, or a static address without a gateway, never arms the check: such a unit keeps today's behaviour.
-- A gateway that answers while the broker is dead is not caught while the heap is not starved. That equals today's WiFi behaviour. Under a starved heap ADR-330 counts a REST request without a completed response as dead even when the gateway answers.
+- A gateway that answers while the broker is dead is not caught. That equals today's WiFi behaviour. ADR-330 will catch part of it under a starved heap (a REST request without a completed response counts as dead even when the gateway answers), on both transports, once TASK-2038 builds it; today no code does.
 
 ### Verification
 
-- Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258, ADR-261 and ADR-330, WiFi and Ethernet. Each rule has a red mutant; red on origin/dev first where the rule is new.
+- Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258 and ADR-261, WiFi and Ethernet. No ADR-330 case: that rule and its tests come with TASK-2038. Each rule has a red mutant; red on origin/dev first where the rule is new.
 - Host test of the record: fields, size, and no address or name in it; `python scripts/check_rtc_layout.py` on the built ELF.
 - Host test or source gate: the probe pcb is bound while Ethernet is active.
 - Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi and the cap.
@@ -190,7 +190,7 @@ Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12
 ## Related Decisions
 
 - ADR-363 (wired Ethernet first at every boot): amended by point 5.2, one exception to its point 4. Its points 2 and 3 cover a link that drops; this ADR covers a link that stays up.
-- ADR-258, ADR-261, ADR-330 (starved-heap rules of the WiFi supervisor): scope widened to the active transport, rules unchanged.
+- ADR-258, ADR-261, ADR-330 (starved-heap rules of the WiFi supervisor): scope widened to the active transport, rules unchanged. ADR-258 and ADR-261 are built and move into the shared decision function with TASK-3628; ADR-330 is accepted and unbuilt (TASK-2038, 2.1.0).
 - ADR-211 (no portal after a WiFi supervisor restart): applies as written. The restart of step 3 case (b) is a third supervisor restart that sets its mark; in case (a) the mark is not set and would not apply (Decision point 5 step 4).
 - ADR-335 (Ethernet before the portal without stored WiFi) and its boot-loop guard: unchanged. Step 5.3 is a software restart with its own cap.
 - ADR-356 (Proposed, relay supervisor for an OpenTherm stall): separate; this ADR never touches the OT bus.
