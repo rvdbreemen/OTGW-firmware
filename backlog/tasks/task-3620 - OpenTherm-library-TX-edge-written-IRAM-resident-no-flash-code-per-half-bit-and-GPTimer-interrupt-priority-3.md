@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-21T04:55:09Z'
+updated_date: '2026-12-21T10:13:24Z'
 labels:
   - opentherm
   - performance
@@ -49,4 +49,6 @@ Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench or
 Architect note 2026-12-21 on ADR-355 (Accepted, spike first): ADR-355 Decision says an IRAM register write in onTxTimer() may make the RMT backend unnecessary if the jitter tail comes from flash cache misses, and that the TASK-3522 baseline histogram comes first. This task did that cheaper step before the baseline exists (3522 is To Do). No conflict with the ADR text; it is an ordering fact.
 
 Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build that includes this task (library e150abf). If the post-3620 histogram meets the 900 to 1150 us window with std dev below 5 us, ADR-355 is not needed and Robert may retire it through a superseding ADR. ADR-355 itself is not edited.
+
+2026-12-21 (otgw-dev, found during TASK-3522, order of the coordinator): the host test tests/test_otd_master_line_stale_delay.py class LibraryLine could no longer compile the library since the pointer moved to e150abf: 'OpenTherm.cpp(13): fatal error C1083: Cannot open include file: esp_idf_version.h' (Ran 3 tests, FAILED errors=1 on origin/dev 9367dd8a6). The test's stub headers lacked esp_idf_version.h, esp_timer.h, hal/gpio_ll.h and soc/gpio_struct.h, and the stub gptimer_config_t lacked intr_priority. Stubs added in the test only (the pad write is a no-op, esp_timer_get_time() reads the same fake clock as micros()); no source change. After: Ran 7 tests OK, including test_old_pin_is_red (the former pin f7d8254 still shows the stall).
 <!-- SECTION:NOTES:END -->
