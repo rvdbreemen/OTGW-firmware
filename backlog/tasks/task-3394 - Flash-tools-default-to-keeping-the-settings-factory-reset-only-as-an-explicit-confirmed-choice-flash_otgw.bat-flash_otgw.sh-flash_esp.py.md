@@ -55,5 +55,7 @@ AC1 as decided by Robert (interactive, 2026-12-19): Enter in flash_otgw.bat/.sh 
 
 Evidence 2026-12-19, lane commit on origin/dev 485876df9 base, run_tests.py test_flash test_migrate: 19 files passed, 0 failed. Red on old script: test_flash_default_keeps_settings_3394 .sh 7/7 failed, .bat 7/7 failed; test_flash_esp_settings_reset_3394 10 failures on old flash_esp.py; saved in OTGW-field-data/flash-3394-2026-12-12/. Green: .sh 7/7, .bat 7/7, flash_esp 8/8, gate 3374 13/13. Not verified: real unit (AC4 bench-tester), evaluate --quick (waits for heavy slot), red run of the rewritten 3374 gate on the old text.
 
+Rebased onto origin/dev a9a32daff as 70d6b30ed (1 conflict, flash_otgw.sh MIGRATE_KEEP_FILES, resolved to the upstream list without /sat_advice7d.json per TASK-3483). Evidence 2026-12-21, native python, sequential: python scripts/run_tests.py test_flash -> exit 0, 17 files passed, 0 failed, 2 skipped tests, 392.9s; python scripts/run_tests.py test_migrate -> exit 0, 2 files passed, 0 failed, 15.7s. Not run: evaluate --quick, full run_tests, bench AC4 (bench-tester). Local only, not pushed.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->
