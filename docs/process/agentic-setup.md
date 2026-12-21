@@ -393,7 +393,7 @@ flowchart TB
 |---|---|---|---|
 | 🌱 **Alpha** | Vaste testers | Zodra een verbetering klaar en getest is | Vers van de pers |
 | 🌿 **Beta** | Iedereen die wil meetesten | Op vaste tijden: 08:00, 13:00 en 18:00, als er een geschikte versie klaarstaat. Bij een hinderlijke fout mag er een extra tussendoor | Heeft minstens een uur foutloos gedraaid op een testkastje |
-| 🌳 **Stabiel** | Iedereen | Als 🧭 Robert ja zegt | Heeft de langste test doorstaan |
+| 🌳 **Stabiel** | Iedereen | Als 🧭 Robert ja zegt | Deed het als bèta goed bij testers thuis |
 
 Van firmware 2.0 zijn er nu alleen testversies. Een stabiele 2.0 is er nog niet.
 

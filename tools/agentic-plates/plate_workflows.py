@@ -90,8 +90,8 @@ arrow(f'M{BX + BW + 4},905 C{BX + BW + 62},905 {CX - 40},330 {CX - 7},330', 'coo
 # D: go out
 DX, DW = 1852, 476
 card(DX, 246, DW, 136, 'D1', '🏠 🌱', 'Alpha', ['for regular testers', 'after every approved change', 'in #alpha-testing'], 'ok')
-card(DX, 432, DW, 136, 'D2', '👥 🌿', 'Beta', ['for everyone who wants to test', 'ran one hour without problems', '08:00 · 13:00 · 18:00'], 'ok')
-card(DX, 618, DW, 136, 'D3', '🧭 🌳', 'Stable', ['for everyone', 'ran for more than a day', 'only after a yes from Robert'], 'crit', 'crit_soft')
+card(DX, 432, DW, 136, 'D2', '👥 🌿', 'Beta', ['for everyone who wants to test', 'normally ran one hour first', '08:00 · 13:00 · 18:00'], 'ok')
+card(DX, 618, DW, 136, 'D3', '🧭 🌳', 'Stable', ['for everyone', 'did well as a beta with testers', 'only after a yes from Robert'], 'crit', 'crit_soft')
 card(DX, 850, DW, 136, 'D4', '🔥', 'Tell people', ['who asked for it hears that it is done', 'Sergeant D hears what changed in SAT'], 'blue', 'blue_soft')
 for a, b, c in [(384, 426, 'ok'), (570, 612, 'ok'), (756, 844, 'cool')]:
     arrow(f'M{DX + DW / 2},{a} V{b}', c, 'ah-ok' if c == 'ok' else 'ah-cool')
