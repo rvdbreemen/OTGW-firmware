@@ -1,0 +1,30 @@
+---
+id: TASK-3627
+title: >-
+  GH 737: gateway-side change counter and boot id so external controllers detect
+  missed override changes
+status: To Do
+assignee: []
+created_date: '2026-12-21T09:24:08Z'
+labels:
+  - enhancement
+  - needs-maintainer-ok
+  - mqtt
+milestone: 2.1.0
+dependencies: []
+priority: low
+ordinal: 3620000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2026-12-21): external automation cannot reliably tell whether the override state changed since its last confirmed command. Reported on firmware commit 23d7cb56b5e0be81ed07225400b8394f4e1df1ae: MQTT event reports use QoS 0, no persistent buffering and no unique event sequence number, so events can be lost during a disconnect or when publishing is unavailable. A Home Assistant controller can confirm an override through TT and the PIC response but cannot detect every later change; this complicates override ownership tracking, scheduled setpoint updates and recovery after an interruption. Suggested by the reporter: a gateway-side monotonic change counter that increments on every relevant override or gateway-mode change independent of MQTT publish success, plus a boot identifier, and a status query that returns counter, boot id, current override state and current gateway mode. He asks whether this fits the architecture or whether a mechanism already exists. Not answered on GitHub yet: the maintainer decides scope first (label needs-maintainer-ok). To check before a plan: what the 2.x firmware already publishes for override and gateway mode (retained topics, REST), whether a boot identifier exists in device info, and the cost of a counter in the OT engine.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Maintainer decision recorded in the notes: accept, decline or reshape the request, with the reason
+- [ ] #2 Reply to the issue drafted for the maintainer, based on what 2.x already exposes (retained topics, REST, device info boot data), checked in code with file and line
+- [ ] #3 If accepted: a plan with ADR check, REST and MQTT contract change, host tests red then green
+<!-- AC:END -->
