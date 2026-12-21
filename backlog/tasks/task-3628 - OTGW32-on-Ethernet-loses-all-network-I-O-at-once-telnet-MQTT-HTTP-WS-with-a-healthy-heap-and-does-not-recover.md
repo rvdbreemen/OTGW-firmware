@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-21T15:12:22Z'
+updated_date: '2026-12-21T15:13:37Z'
 labels:
   - bug
   - ethernet
@@ -61,4 +61,6 @@ Case 3 reading (interface lost its address via the link-lost switch; read at lan
 Tester's DHCP server (Kea) log, his summary in his words (#beta-testing 1584587199297364131; the log lines themselves were not posted): "Kea log is pretty clear: nothing at all from the unit during the hang. No release, no discover, not even the scheduled renew. It renews every 2000s like clockwork, and in all three hangs the one renew that fell inside the hang is just missing: - 20 Dec hang 14:05: last renew 13:51:33, next due 14:24:53, next packet 21:08:49 (boot after power cycle) - 21 Dec hang 08:28: last renew 08:15:32, next due 08:48:52, next packet 09:33:59 (boot) - 21 Dec hang 15:18: last renew 14:52:31, next due 15:25:51, next packet 15:34:53 (boot) So the DHCP client is stuck too, not just MQTT/telnet/web."
 
 What the Kea log settles: case 3 (the link-lost switch with a release loop) is OUT as the cause: no release and no discover left the unit, so nothing was transmitted at all. The cause is below lwIP with the transmit path dead: case 1 (driver task or SPI) or case 2 (chip lost its configuration), not separated. The silent log does not exclude that the unit was in mode WiFi during the hang (a release would not have left a dead chip either); it says the wire was dead. The link-loss debounce of TASK-3641 (beta.702) is NOT a repair of this hang. Hang start after the last renew, from his times: 819 s (13:51:33 to 14:05:12, hang second from the capture README), 759 s (08:15:32 to 08:28:11), about 1529 s (14:52:31 to 15:18, minute only). The coordinator's first figures 833 and 1565 do not match these times. No tie to the renew moment is visible.
+
+Correction to the previous note: the third hang started at 15:18:36 (the tester's first report of today, "Hung again on 697 ... at 15:18:36", #beta-testing 1584581749705416795), so 14:52:31 to 15:18:36 is 1565 s, not about 1529 s. The three gaps after the last renew are 819 s, 759 s and 1565 s. Conclusion unchanged: no tie to the renew moment.
 <!-- SECTION:NOTES:END -->
