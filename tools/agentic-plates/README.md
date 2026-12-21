@@ -1,7 +1,7 @@
 # Agentic setup plates
 
-Generators for the two reference wireframes and the overview poster used by `docs/process/agentic-setup-reference-2026-11-29.md`, its visual version
-`agentic-setup.html` and the image brief `docs/process/agentic-setup-image-brief.md` (TASK-1984; labels refreshed to the setup on dev of 2026-11-29 in TASK-3170).
+Generators for the two reference wireframes and the overview poster used by `docs/process/agentic-setup-reference-2026-12-21.md`, its visual version
+`agentic-setup.html` and the image brief `docs/process/agentic-setup-image-brief.md` (TASK-1984; labels refreshed to the setup on dev of 2026-11-29 in TASK-3170 and of 2026-12-21 in TASK-3655).
 
 | Plate | Script | Output |
 |---|---|---|
