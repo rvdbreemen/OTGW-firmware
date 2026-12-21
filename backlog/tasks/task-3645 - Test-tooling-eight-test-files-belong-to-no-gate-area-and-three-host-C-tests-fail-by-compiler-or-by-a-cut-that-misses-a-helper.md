@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-21T16:12:20Z'
+updated_date: '2026-12-21T16:14:15Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -34,7 +34,7 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 - [ ] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
 - [x] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
 - [x] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
-- [ ] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
+- [x] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
 - [x] #6 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
@@ -56,4 +56,10 @@ B1 evidence: test_hostcc Ran 6 OK on MSVC and on g++ (WSL). OTGW_HOST_CXX=g++ on
 Open, not part of this commit: (1) test_sat_published_curve fails under g++ 13.3 before and after this change, 'isfinite was not declared in this scope; did you mean std::isfinite' at t.cpp:41, Ran 0 errors=1; MSVC passes it. A compiler difference of the same kind, for a follow-up. (2) AC2 is not ticked: 21 other test files still pick their own compiler with their own loop (grep 'for cc in (' or 'which(cc)' in tests/); moving them to hostcc is a follow-up. (3) AC5 waits for otgw-dev-2's answer: drip fails on g++ too on this source, so its pass there is unexplained.
 
 AC6: python evaluate.py --quick on 3ca60756a: Failed 0, Health Score 100.0%.
+
+AC5: otgw-dev-2 corrected itself (coordinator, 2026-12-21): test_pic_settings_cycle_drip and test_net_link_loss_services_3617 were not among the 143 files it ran; it had read 'absent from the failure list' as a pass, and its session also falls back to MSVC. So no worktree ever passed drip. Together with my g++ 13.3 run in WSL (otgwStreamClientHoldsPIC was not declared in this scope) the drip failure is the cut, not the compiler; fixed by the stub in d03a1e2d6.
+
+New fact (coordinator, 2026-12-21), no change yet: tests/test_boot_early_ethernet.py alone takes 587 s on otgw-dev's lane and 534 s on plain origin/dev (Ran 47 OK on both), against the runner's 600 s per-file limit, so under load it times out (my sweep also saw rc 124 on it). It compiles on the host inside the test. Proposal: split the file into two or three files by topic so each stays well under the limit, or raise the limit for that one file in scripts/run_tests.py (it already has a per-file table at about line 66); splitting is the sturdier choice because a larger limit only moves the cliff. Decision for the coordinator.
+
+Follow-up filed as TASK-3646 (2.0.0, low): the 21 files with their own compiler loop and test_sat_published_curve under g++. AC2 stays open here on that basis.
 <!-- SECTION:NOTES:END -->
