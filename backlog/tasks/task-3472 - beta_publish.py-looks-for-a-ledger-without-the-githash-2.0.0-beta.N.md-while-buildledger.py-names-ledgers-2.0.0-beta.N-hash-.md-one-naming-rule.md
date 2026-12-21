@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T16:22:31Z'
-updated_date: '2026-12-16T16:23:06Z'
+updated_date: '2026-12-21T23:26:36Z'
 labels:
   - tooling
   - release
@@ -32,4 +32,6 @@ scripts/beta_publish.py looks for the build ledger under a name without the gith
 
 <!-- SECTION:NOTES:BEGIN -->
 Related: TASK-3466 (soak gate in beta_publish.py), TASK-3467 (research into the build stamp, owner poc-dev: ledger naming is one of the githash users). Workaround used for beta.635: OTGW_BUILD_LEDGER_DIR with a bare-name copy. Created by the architect on the coordinator's order, plan only. Agent: Claude (otgw-architect), 2026-12-16.
+
+2026-12-22: finding F34. TASK-3683 (a second copy of the ledgers) depends on this task: the copied file must be the one the publish gate read. See docs/process/agentic-setup-reference-2026-12-21.md, chapter 13.
 <!-- SECTION:NOTES:END -->

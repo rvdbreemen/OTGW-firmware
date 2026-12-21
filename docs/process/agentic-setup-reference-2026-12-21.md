@@ -5359,6 +5359,40 @@ quadrantChart
 - **S13.4 Ernst van F12 tegenover ADR-080.** Deels opgelost: met `adr-judge` aan hebben ADR-101 en ADR-177 weer een lokale controle. ADR-080 vraagt een CI-poort of het label guideline-level (`CLAUDE.md:57`), en een lokale hook is geen van beide.
 - **S13.5 Besluit tegenover regeltekst.** F30 en F31 zijn besluiten van Robert, dus leidend in de praktijk; `CLAUDE.md` wint volgens het kernblok van elk ander instructiebestand (`CLAUDE.md:15`). Tot de tekst is bijgewerkt, wijzen de twee rangordes een andere kant op.
 
+### 13.7 Bevinding naar taak (toegevoegd 2026-12-22)
+
+De tabellen hierboven beschrijven de stand op 2026-12-21. Sindsdien heeft elke open bevinding een taak in de backlog; de taak draagt de vindplaatsen, de criteria en, waar Robert kiest, de opties met een advies. Taken met een besluit hebben het label `needs-maintainer-ok`, zodat de auto-advance ze overslaat. De actuele stand staat in de backlog, niet hier.
+
+| # | Taak | Stand op 2026-12-22 |
+|---|---|---|
+| F9 | TASK-3672 (comms-sessie), TASK-3673 (delegaties) | Besluit van Robert |
+| F10 | TASK-3658, TASK-2962 | Opgelost; TASK-2962 wacht op een volledige testrun |
+| F11 | TASK-3660 | Opgelost voor de directives sinds 2026-11-29 |
+| F12 | TASK-3669 | Besluit van Robert |
+| F13 | TASK-3658 | Opgelost |
+| F14 | TASK-3662 (shell), TASK-3670 (`main`, force-push) | Deels opgelost; rest: besluit van Robert |
+| F15 | TASK-3675 | Uitvoerbaar |
+| F16 | TASK-3674 | Besluit van Robert |
+| F17 | TASK-3679 (gidsen), TASK-3680 (Beast Mode) | Gidsen uitvoerbaar; profiel: besluit van Robert |
+| F18 | TASK-3676, TASK-2955.1 (vendored kopie) | Uitvoerbaar |
+| F19 | TASK-3677 (buglog-hook), TASK-3678 (codegraaf) | Hook uitvoerbaar; graaf: besluit van Robert |
+| F20 | TASK-3296 (bestond al) | Uitvoerbaar, besloten in ADR-329 |
+| F21 | TASK-3659 | Opgelost |
+| F22 | TASK-3681 | Uitvoerbaar, in het privé-register |
+| F24 | TASK-3682 | Uitvoerbaar |
+| F25 | TASK-3667 (plaats van de release-docs), TASK-3668 (OTGW32) | Eerste: besluit van Robert; tweede uitvoerbaar |
+| F26 | TASK-2955.1 | Uitvoerbaar |
+| F27 | TASK-3671 | Besluit van Robert |
+| F28 | TASK-3672 | Besluit van Robert |
+| F29 | TASK-3663 | **Eerst doen**, de staande toestemming dekt het |
+| F30 | TASK-3665 | Besluit van Robert, vóór de stabiele 2.0.0 |
+| F31 | TASK-3656 (24 uur in `/release-2x`), TASK-3666 | Deels opgelost; rest: besluit van Robert |
+| F32 | TASK-3664 | **Vóór 2026-12-23**, de coördinator |
+| F33 | TASK-3657 | Opgelost |
+| F34 | TASK-3683, na TASK-3472 | Besluit van Robert over de plek |
+| F35 | TASK-3661 | Opgelost |
+| F36 | TASK-3684, TASK-3464 | Uitvoerbaar |
+
 ---
 
 ## 14. Verbetervoorstellen en scenario's
@@ -5537,7 +5571,7 @@ Advies gewijzigd naar **B**. In de vorige versie was dit A, omdat Phase 0 van de
 - **S14.4 Besluit tegenover uitvoering.** Open: D5 is besloten op 2026-11-20 en niet uitgevoerd (P8).
 - **S14.5 Kernregel tegenover aanvaard ADR.** Opgelost op 2026-12-03 (F23).
 - **S14.6 Gewijzigde adviezen.** Bij vraag 6 verschilt dit document van zijn vorige versie. Geen van de adviezen is een besluit.
-- **S14.7 Voorstellen zonder taak.** Van de openstaande voorstellen hebben alleen P1 (`/flash`), P3, P8, P12, P18, P29 en P31 een taak in de backlog. De auto-advance kiest uit taken, niet uit dit document: een voorstel zonder taak wordt niet opgepakt.
+- **S14.7 Voorstellen zonder taak.** Van de openstaande voorstellen hebben alleen P1 (`/flash`), P3, P8, P12, P18, P29 en P31 een taak in de backlog. De auto-advance kiest uit taken, niet uit dit document: een voorstel zonder taak wordt niet opgepakt. Opgelost op 2026-12-22: zie §13.7.
 
 ---
 
