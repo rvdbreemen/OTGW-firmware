@@ -5361,7 +5361,7 @@ quadrantChart
 
 ### 13.7 Bevinding naar taak (toegevoegd 2026-12-22)
 
-De tabellen hierboven beschrijven de stand op 2026-12-21. Sindsdien heeft elke open bevinding een taak in de backlog; de taak draagt de vindplaatsen, de criteria en, waar Robert kiest, de opties met een advies. Taken met een besluit hebben het label `needs-maintainer-ok`, zodat de auto-advance ze overslaat. De actuele stand staat in de backlog, niet hier.
+De tabellen hierboven beschrijven de stand op 2026-12-21. Sindsdien heeft elke open bevinding een taak in de backlog; de taak draagt de vindplaatsen, de criteria en, waar Robert kiest, de opties met een advies. Taken met een besluit hebben het label `needs-maintainer-ok`, zodat de auto-advance ze overslaat. De epic TASK-3685 volgt het geheel, met één criterium per bevinding. De actuele stand staat in de backlog, niet hier.
 
 | # | Taak | Stand op 2026-12-22 |
 |---|---|---|
