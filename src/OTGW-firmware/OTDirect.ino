@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.704
+**  Version  : v2.0.0-beta.705
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -149,7 +149,18 @@ static void otdBindLinePins() {
   new (otSlaveStore) OTDSlaveLine(otdSlaveInPin(), otdSlaveOutPin(), true);
 }
 
-#if defined(_VERSION_PRERELEASE) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+// TASK-3651: the pad capture is a bench tool, compiled only with -DOTGW_PAD_CAPTURE (a bench build:
+// PLATFORMIO_BUILD_FLAGS=-DOTGW_PAD_CAPTURE). It links the RMT RX driver interrupt code into IRAM (about 1.2 KB) plus
+// its buffers (about 0.5 KB) on every board, also where it never runs: on beta.704 that moved the internal heap start
+// far enough that a Classic with PSRAM (.63) had a largest free block of 7668 B, under the 8192 B floor of
+// /api/v2/device/info (restAPI.ino DEVICE_INFO_MIN_HEAP_BLOCK), so device/info answered 503 on every call.
+#if defined(_VERSION_PRERELEASE) && defined(OTGW_PAD_CAPTURE) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+#define OTD_PAD_CAPTURE 1
+#else
+#define OTD_PAD_CAPTURE 0
+#endif
+
+#if OTD_PAD_CAPTURE
 // TASK-3522 pad capture begin (AC7)
 // An RMT RX channel listens on the pad of the boiler-side TX pin and timestamps the edges of a transmitted frame in
 // hardware (0.25 us ticks). The pad stays an output: the channel only adds an input path to it. The capture is the same
@@ -294,7 +305,7 @@ void handleDebugOtTiming(HTTPMethod method)
   bool padCleared = true;
   if (method == HTTP_POST) {
     otdTimingClear();
-#if defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+#if OTD_PAD_CAPTURE
     padCleared = otdPadClear();
 #endif
   }
@@ -321,7 +332,12 @@ void handleDebugOtTiming(HTTPMethod method)
     for (uint32_t b = 0; b < OT_TIMING_BINS; b++) je.value(s.bins[b]);
     je.endArray();
     je.endObject();
-#if defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+#if !OTD_PAD_CAPTURE
+    // TASK-3651: a build without -DOTGW_PAD_CAPTURE says so instead of leaving the object out silently.
+    je.beginObject(F("pad"));
+    je.field(F("compiled"), false);
+    je.endObject();
+#else
     // The pad capture (AC7): mid-bit periods of whole captured frames. period_bins[i] counts periods of 900 + i*10 us
     // up to the next bin, the last bin includes 1150 us; below and above are outside that window. Times in ticks of
     // 1/ticks_per_us us, mean and sd in 0.01 us. last_* is the newest capture, raw, to see why frames are bad.
@@ -330,6 +346,7 @@ void handleDebugOtTiming(HTTPMethod method)
       const bool whole = otdPadCopy(&p);
       char num[24];
       je.beginObject(F("pad"));
+      je.field(F("compiled"), true);
       je.field(F("err"), otdPadErr);
       je.field(F("torn"), (uint32_t)(whole ? 0 : 1));              // 1 = the copy may mix two states, read again
       je.field(F("clear_pending"), (uint32_t)(padCleared ? 0 : 1)); // 1 = the loop task has not cleared yet

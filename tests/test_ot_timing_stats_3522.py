@@ -326,7 +326,9 @@ def wiring_problems(otd: str, rest: str, dbg: str):
         out.append("a restart of the line would count as a stall")
     # AC7: the pad capture
     for needle in ("static void otdPadStart() {\n  if (otdPadRx", "static bool IRAM_ATTR otdPadRxDone(", "static void otdPadLoop() {\n  if (!otdPadDone)"):
-        if not any(g.startswith(PRE) for g in guard_stack(otd, needle.split("\n")[0])):
+        # TASK-3651: the capture sits under OTD_PAD_CAPTURE, which itself requires _VERSION_PRERELEASE and the bench flag
+        # (pinned by tests/test_pad_capture_gate_3651.py).
+        if not any(g.startswith(PRE) or g.startswith("#if OTD_PAD_CAPTURE") for g in guard_stack(otd, needle.split("\n")[0])):
             out.append("not inside a prerelease guard: " + needle.split("\n")[0])
     a = otd.index("// TASK-3522 pad capture begin"); b = otd.index("// TASK-3522 pad capture end")
     pad = otd[a:b]
