@@ -135,13 +135,18 @@ Facts read at origin/dev a9a32daff, not run. TASK-3618 (97dccbaa1) made `startWi
 What this changes for this ADR: "run the wired probe before `startWiFi()`" and "open the portal after 5 s without a wire" must be read for a `startWiFi()` that no longer waits. The wire can now win after `startWiFi()` returns, and the portal already yields to a wire. Where the wired probe sits relative to the new `startWiFi()` is an implementation question for TASK-3339 (U3 re-scope by otgw-dev), not a decision change; the decisions above stand. Source comments at `OTGW-firmware.ino:432-433` and `:439` still say the portal blocks `setup()`.
 
 
+**Placement of the wired probe (otgw-dev proposal 2026-12-21, architect agrees; not run on hardware).** The probe runs before `startWiFi()` and is link-only: W5500 present and PHY link up, a few milliseconds, after the hardware-mode block is resolved (TASK-3339 U2, `resolveHardwareMode()`). Link up: skip the saved-WiFi association and the portal and hand over to `initEthernet()`, whose DHCP wait is the only wait. No link: `startWiFi()` as today (TASK-3618). The reason is TASK-3618's own: `setup()` must not wait on the network so that the OT engine is independent of WiFi (the source comment in `networkStuff.ino` quotes Robert, 2026-12-20; no message id found). A multi-second link wait before `startWiFi()`, as ADR-335 Decision 3 words it, would delay the OT engine on every OTGW32 without a cable. Placing the probe after `startWiFi()` returns was rejected: a unit with stored WiFi would associate first, which is not the order Decision point 1 asks for.
+
+**Open value, proposed by the architect, not decided by Robert:** a link that is up but gives no address. ADR-335 Decision 3 already carries a starting value of 10 s (not measured; TASK-3411 measures link-up and DHCP time). This ADR keeps 10 s as that starting value for the DHCP wait: after it the unit falls back to the stored WiFi, or opens the setup portal when none is stored. The 5 s wire-loss rule and the flap rule apply once a wire has worked, not at this first wait (TASK-3485). The PHY link-up time after a cold W5500 init is unknown until a bench measures it.
+
 ## Proposed amendment of ADR-335
 
 ADR-335 is Accepted and is NOT edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
 
 - **ADR-335 Decision 1** ("an OTGW32 without stored WiFi probes Ethernet before the portal") is replaced by Decision point 1 above: the wire is probed first at every boot, with or without stored WiFi.
 - **ADR-335 release line** ("Release stays 2.1.0") is replaced by: the wired-first boot ships in 2.0.0 (Robert, DM 1584236255607267372, "Ja in 2.0.0"). The W5500 bench of TASK-3411 stays a 2.1.0 item for ADR-335's other parts; the cable bench for the wired-first boot is waived (see Verification).
-- **ADR-335 Decisions 2 to 5** (bounded wait, no new persisted state, hardware predicate, boot-loop guard) stand unchanged.
+- **ADR-335 Decision 3** (bounded wait for link and address) is amended: the pre-`startWiFi()` probe is link-only, and the only wait is the DHCP wait of `initEthernet()` (starting value 10 s as in ADR-335, measured by TASK-3411); see the 2026-12-21 state section.
+- **ADR-335 Decisions 2, 4 and 5** (hardware-mode block, no second run after the portal, boot-loop guard) stand unchanged.
 
 ## Open Questions
 
