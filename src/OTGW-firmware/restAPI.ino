@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.707
+**  Version  : v2.0.0-beta.708
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3647,6 +3647,8 @@ struct DeviceInfoSnap {
   uint16_t  ethDnsRenews;
   uint16_t  ethDnsLostAtSwitch;
   uint16_t  ethLinkBlips;
+  uint16_t  ethDnsFromGotIp;      // TASK-3649
+  uint32_t  ethDnsRestoreMs;
 #endif
 };
 
@@ -3729,6 +3731,8 @@ void sendDeviceInfoV2()
   snap->ethDnsRenews = ethDnsRenewsTotal;
   snap->ethDnsLostAtSwitch = ethDnsLostAtSwitch;
   snap->ethLinkBlips = ethLinkBlips;
+  snap->ethDnsFromGotIp = ethDnsFromGotIp;
+  snap->ethDnsRestoreMs = ethDnsRestoreMs;
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3816,6 +3820,8 @@ void sendDeviceInfoV2()
     je.field(F("eth_dns_renews"), snap->ethDnsRenews);
     je.field(F("eth_dns_lost_at_switch"), snap->ethDnsLostAtSwitch);
     je.field(F("eth_link_blips"), snap->ethLinkBlips);
+    je.field(F("eth_dns_from_gotip"), snap->ethDnsFromGotIp);   // TASK-3649
+    je.field(F("eth_dns_restore_ms"), snap->ethDnsRestoreMs);
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds
       je.field(F("ssid"), snap->st.net.sAPSSID);

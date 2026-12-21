@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.707
+**  Version  : v2.0.0-beta.708
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -69,7 +69,30 @@ static uint16_t ethBeginCalls      = 0;
 static uint16_t ethDnsRenewsTotal  = 0;
 static uint16_t ethDnsLostAtSwitch = 0;
 static uint16_t ethLinkBlips       = 0;   // TASK-3641: down samples on the wire that the debounce did not act on
+static uint16_t ethDnsFromGotIp    = 0;   // TASK-3649: switches whose empty table was refilled from the got-IP copy
+static uint32_t ethDnsRestoreMs    = 0;   // TASK-3649: last switch that needed renews: ms until a DNS server was back
 static void ethCountUp(uint16_t &c) { if (c != 0xFFFF) c++; }
+
+//=======================================================================
+// TASK-3649: keep the DNS server of the Ethernet lease from the moment the address is bound. lwIP has ONE DNS table,
+// and every reconnect of the WiFi station clears it (STAClass::connect() -> NetworkInterface::config(), arduino-esp32
+// 3.3.5 STA.cpp:340, NetworkInterface.cpp:533-535). At boot a stored network that fails reconnects inside the 5 s
+// before the poll takes the wire, so the switch found the table empty (tester, beta.702: a software reset and a power cycle).
+// The Arduino got-IP event (EthernetESP32 1.0.2 Ethernet.cpp:195, :275 -> NetworkInterface.cpp:92, :305) runs in the
+// "arduino_events" task. The read goes through the tcpip thread (esp_netif_get_dns_info, IDF 9bb7aa8
+// esp_netif_lwip.c:2177), as from the loop. The callback stores only a non-zero server, in one aligned 32-bit word that
+// the loop task reads (ethDnsRemember()). Static address: no lease, nothing stored.
+// Not covered, the renew below handles both: a clear between the DHCP ACK and the bind (the address conflict check,
+// about 1 s), and a clear that lands before this callback reads (a station reconnect queued earlier, or the WiFi DHCP
+// client start in the IDF event task); the callback then reads 0 and keeps nothing.
+//=======================================================================
+static volatile uint32_t ethDnsAtGotIp = 0;   // 0 = nothing seen; written by the event task, read by the loop task
+static void ethOnGotIp(arduino_event_t *ev) {
+  if (!ev || ev->event_id != ARDUINO_EVENT_ETH_GOT_IP) return;
+  if (settings.eth.bStaticIP) return;
+  const uint32_t dns = (uint32_t)Ethernet.dnsServerIP();
+  if (dns != 0) ethDnsAtGotIp = dns;
+}
 
 // TASK-3641: link-loss debounce. The design proposal falls back to WiFi when the wire is lost for more than 5 s; the
 // poll samples the link every 5 s, so one down sample is not 5 s of loss. The IDF reads the link from the W5500 PHY
@@ -88,6 +111,7 @@ static bool startEthernet(uint16_t waitMs) {
   if (!ethBegun) {
     ethBegun = true;
     ethCountUp(ethBeginCalls);
+    Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
     w5500Driver.setSPI(ethSPI);
     w5500Driver.setSpiFreq(10);  // 10 MHz
     w5500Driver.setPhyAddress(0);
@@ -132,48 +156,77 @@ static bool startEthernet(uint16_t waitMs) {
 // ethDnsRestoreIfLost() puts it back when the table reads 0.0.0.0. Forgotten in switchToWiFi().
 //=======================================================================
 static IPAddress ethDnsKnown;   // 0.0.0.0 = nothing remembered
-static void ethDnsRemember() {
+// The table first; when the table is empty, the copy taken at the got-IP event (TASK-3649). Returns true when the
+// copy was used.
+static bool ethDnsRemember() {
   IPAddress dns = Ethernet.dnsServerIP();
-  if ((uint32_t)dns != 0) ethDnsKnown = dns;
+  bool fromCopy = false;
+  if ((uint32_t)dns == 0) { dns = IPAddress(ethDnsAtGotIp); fromCopy = true; }
+  if ((uint32_t)dns == 0) return false;
+  ethDnsKnown = dns;
+  return fromCopy;
 }
-static void ethDnsRestoreIfLost() {
-  if ((uint32_t)ethDnsKnown == 0) return;
-  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
+static bool ethDnsRestoreIfLost() {
+  if ((uint32_t)ethDnsKnown == 0) return false;
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) return false;
   Ethernet.setDnsServerIP(ethDnsKnown);
   DebugTln(F("Ethernet: DNS server was cleared, restored"));
+  return true;
 }
 
 //=======================================================================
-// TASK-3641: on the wire with DHCP, an address, no DNS server and none remembered.
-// The table can be emptied between the DHCP answer and the switch to the wire (a WiFi association clears the one
-// shared table), and then there is nothing to restore. Ask the server for the same lease again: its answer carries
-// the DNS servers. A renew releases nothing and the address stays, so MQTT, the web UI and telnet keep running.
-// Limits: the first try 10 s after the switch to the wire, then at most once a minute, 3 tries per switch. A network
-// that hands out no DNS server at all gets exactly those 3 requests.
+// TASK-3641, schedule TASK-3649: on the wire with DHCP, an address, no DNS server and none remembered.
+// The table can be emptied between the DHCP answer and the bind of the address (the got-IP copy is taken only at the
+// bind), and then there is nothing to restore. Ask the server for the same lease again: its answer carries the DNS
+// servers. A renew releases nothing and the address stays, so MQTT, the web UI and telnet keep running.
+// Schedule per switch to the wire (Robert 2026-12-21: back within 60 s, sooner is better): the first try at the
+// switch itself, then one try per 5 s poll pass while the table stays empty, for 60 s (12 tries). After that at most
+// 3 more, a minute apart. A DHCP server that hands out no DNS server at all sees 15 renew requests per switch.
+// LIMIT: this needs a server that answers. With no answer at all the unit stays on the wire without DNS; the
+// counters (eth_dns_renews, eth_current_dns 0.0.0.0) show it.
 //=======================================================================
-static const uint8_t  ETH_DNS_RENEW_MAX      = 3;
-static const uint32_t ETH_DNS_RENEW_FIRST_MS = 10000UL;
-static const uint32_t ETH_DNS_RENEW_EVERY_MS = 60000UL;
-static uint8_t  ethDnsRenewCount  = 0;
-static uint32_t ethDnsRenewMarkMs = 0;   // the switch to the wire, or the last try
+static const uint32_t ETH_DNS_FAST_WINDOW_MS = 60000UL;   // the fast phase after the switch
+static const uint32_t ETH_DNS_FAST_GAP_MS    = 4000UL;    // under the 5 s poll: one try per pass, never a skipped pass
+static const uint32_t ETH_DNS_SLOW_GAP_MS    = 60000UL;
+static const uint8_t  ETH_DNS_SLOW_MAX       = 3;
+static uint8_t  ethDnsRenewCount  = 0;   // tries since the switch
+static uint8_t  ethDnsSlowCount   = 0;   // tries after the fast phase
+static uint32_t ethDnsSwitchMs    = 0;   // the switch to the wire
+static uint32_t ethDnsRenewMarkMs = 0;   // the last try
+static bool     ethDnsWaiting     = false;   // renews started and no DNS server back yet
 static void ethDnsRenewReset() {
-  ethDnsRenewCount  = 0;
-  ethDnsRenewMarkMs = millis();
+  ethDnsRenewCount = 0;
+  ethDnsSlowCount  = 0;
+  ethDnsWaiting    = false;
+  ethDnsSwitchMs   = millis();
 }
 static void ethDnsRenewIfEmpty() {
   if (settings.eth.bStaticIP) return;                      // no lease to renew
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) {
+    if (ethDnsWaiting) {                                   // the renew answer brought it back
+      ethDnsWaiting = false;
+      ethDnsRestoreMs = millis() - ethDnsSwitchMs;
+      DebugTf(PSTR("Ethernet: DNS server back %lu ms after the switch\r\n"), (unsigned long)ethDnsRestoreMs);
+    }
+    return;
+  }
   if ((uint32_t)ethDnsKnown != 0) return;                  // a server was seen: ethDnsRestoreIfLost() handles it
-  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
-  if (ethDnsRenewCount >= ETH_DNS_RENEW_MAX) return;
   if (!ethLinkAndAddress()) return;
-  const uint32_t wait = (ethDnsRenewCount == 0) ? ETH_DNS_RENEW_FIRST_MS : ETH_DNS_RENEW_EVERY_MS;
-  if ((uint32_t)(millis() - ethDnsRenewMarkMs) < wait) return;
-  ethDnsRenewMarkMs = millis();
-  ethDnsRenewCount++;
+  const uint32_t now = millis();
+  const bool fast = (uint32_t)(now - ethDnsSwitchMs) < ETH_DNS_FAST_WINDOW_MS;
+  if (ethDnsRenewCount > 0) {
+    if ((uint32_t)(now - ethDnsRenewMarkMs) < (fast ? ETH_DNS_FAST_GAP_MS : ETH_DNS_SLOW_GAP_MS)) return;
+    if (!fast && ethDnsSlowCount >= ETH_DNS_SLOW_MAX) return;
+  }
+  if (!fast) ethDnsSlowCount++;
+  if (ethDnsRenewCount == 0) ethDnsRestoreMs = 0;   // a new switch that needs renews: no stale time from the last one
+  ethDnsRenewMarkMs = now;
+  if (ethDnsRenewCount < 0xFF) ethDnsRenewCount++;
+  ethDnsWaiting = true;
   ethCountUp(ethDnsRenewsTotal);
   const bool sent = platformDhcpRenew(Ethernet.netif());
-  DebugTf(PSTR("Ethernet: no DNS server from DHCP, lease renew %u of %u %s\r\n"),
-          (unsigned)ethDnsRenewCount, (unsigned)ETH_DNS_RENEW_MAX, sent ? "asked" : "not sent");
+  DebugTf(PSTR("Ethernet: no DNS server from DHCP, lease renew %u, %lu s after the switch, %s\r\n"),
+          (unsigned)ethDnsRenewCount, (unsigned long)((now - ethDnsSwitchMs) / 1000UL), sent ? "asked" : "not sent");
 }
 
 //=======================================================================
@@ -187,8 +240,8 @@ static void switchToEthernet() {
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
   if ((uint32_t)Ethernet.dnsServerIP() == 0) ethCountUp(ethDnsLostAtSwitch);   // TASK-3641: device/info counter
-  ethDnsRemember();                       // TASK-3629: the DHCP answer is fresh here, before the radio goes down
-  ethDnsRenewReset();                     // TASK-3641: the 3 renew tries count per switch to the wire
+  const bool dnsFromCopy = ethDnsRemember();   // TASK-3629, TASK-3649: the table, else the copy taken at got-IP
+  ethDnsRenewReset();                     // TASK-3649: the renew schedule counts per switch to the wire
   WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
   WiFi.disconnect();
@@ -200,6 +253,10 @@ static void switchToEthernet() {
   state.net.sAPSSID[0] = '\0';
   state.net.bEthernetLink = true;
   ethInitialized = true;
+  // TASK-3649: the radio is off, so nothing clears the DNS table any more. Put the server back now, or ask the lease
+  // for it now: name lookups by the services started below work at once instead of after the next poll.
+  if (ethDnsRestoreIfLost() && dnsFromCopy) ethCountUp(ethDnsFromGotIp);
+  ethDnsRenewIfEmpty();
   // Re-register mDNS on the new interface
   startMDNS(CSTR(settings.sHostname));
   // Restart MQTT and WebSocket on the new interface.
@@ -221,6 +278,7 @@ static void switchToWiFi() {
   state.net.bEthernetLink = false;
   ethInitialized = false;
   ethDnsKnown = IPAddress();   // TASK-3629: another network may hand out another DNS server
+  ethDnsAtGotIp = 0;           // TASK-3649: the next lease brings its own copy
   // Symmetric undo of switchToEthernet()'s WIFI_OFF: power the station radio
   // back up and restore SDK auto-reconnect before begin(), otherwise begin()
   // does nothing while the radio is still off.
@@ -317,7 +375,7 @@ void loopEthernet() {
     Ethernet.maintain();
     ethDnsRemember();        // TASK-3629
     ethDnsRestoreIfLost();
-    ethDnsRenewIfEmpty();    // TASK-3641
+    ethDnsRenewIfEmpty();    // TASK-3641, schedule TASK-3649
   }
 }
 

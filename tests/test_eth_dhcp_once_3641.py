@@ -43,6 +43,7 @@ STUBS = r"""
 #include <cstring>
 #include <cstdint>
 #include <cstdarg>
+#include <cstdlib>
 #include <string>
 #define F(s) (s)
 #define PSTR(s) (s)
@@ -108,6 +109,17 @@ static int      g_begins = 0, g_configs = 0, g_releases = 0, g_acks = 0, g_dhcpS
 static int      g_renews = 0, g_renewSent = 0;
 static uint32_t g_renewAckAt = 0, g_renewAckDelay = 100;
 static bool     g_renewNoNetif = false;
+static int      g_renewLose = 0;          // TASK-3649: the answers to the first N renews get lost on the way
+static uint32_t g_dnsBackAt = 0;          // model time the table got a server again after the switch (the truth)
+// TASK-3649: the Arduino got-IP event. arduino-esp32 3.3.5 posts it when the address is bound and runs every callback
+// in one task, in order (NetworkEvents.cpp:108-140). The model calls the callback at the bind, synchronously.
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1 };
+struct arduino_event_t { arduino_event_id_t event_id; };
+static void (*g_gotIpCb)(arduino_event_t *) = nullptr;
+static int g_gotIpEvents = 0;
+struct NetworkStub {
+  int onEvent(void (*cb)(arduino_event_t *), arduino_event_id_t) { g_gotIpCb = cb; return 1; }
+} Network;
 static void dhcpStart() { g_dhcp = D_WAIT_ACK; g_ackAt = g_ms + g_ackDelay; g_dhcpStarts++; }
 static void modelRun() {
   if (g_linkDownAt && g_ms >= g_linkDownAt) {   // IDF: netif down stops the client and drops the address
@@ -117,7 +129,10 @@ static void modelRun() {
     g_linkUpAt = 0; g_link = true; if (g_netif && !g_static) dhcpStart();
   }
   if (g_dhcp == D_WAIT_ACK && g_ms >= g_ackAt) { g_acks++; g_dns = g_ackDns; g_dhcp = D_CHECK; g_bindAt = g_ackAt + g_checkDelay; }
-  if (g_dhcp == D_CHECK && g_ms >= g_bindAt) { g_dhcp = D_BOUND; g_hasIP = true; }
+  if (g_dhcp == D_CHECK && g_ms >= g_bindAt) {
+    g_dhcp = D_BOUND; g_hasIP = true;
+    if (g_gotIpCb) { arduino_event_t ev = {ARDUINO_EVENT_ETH_GOT_IP}; g_gotIpEvents++; g_gotIpCb(&ev); }
+  }
   if (g_renewAckAt && g_ms >= g_renewAckAt) {   // the ACK in the renewing state: DNS written again, no conflict check
     g_renewAckAt = 0; if (g_dhcp == D_BOUND) g_dns = g_ackDns;
   }
@@ -139,7 +154,8 @@ struct esp_netif_obj; typedef struct esp_netif_obj esp_netif_t;
 static bool platformDhcpRenew(esp_netif_t *) {
   g_renews++;
   if (g_renewNoNetif || g_dhcp != D_BOUND) return false;
-  g_renewSent++; g_renewAckAt = g_ms + g_renewAckDelay;
+  g_renewSent++;
+  if (g_renewSent > g_renewLose) g_renewAckAt = g_ms + g_renewAckDelay;   // else the answer is lost
   return true;
 }
 struct SPIClass { SPIClass(int = 0) {} void begin(int, int, int) {} };
@@ -200,6 +216,9 @@ static unsigned ethBeginCalls = 9999, ethDnsRenewsTotal = 9999, ethDnsLostAtSwit
 #ifndef ETH_BLIPS
 static unsigned ethLinkBlips = 9999;   // TASK-3641 debounce counter; older code has none
 #endif
+#ifndef ETH_GOTIP
+static unsigned ethDnsFromGotIp = 9999, ethDnsRestoreMs = 9999;   // TASK-3649; older code has none
+#endif
 static uint32_t g_leftAt = 0;          // first poll that took the unit OFF the wire
 static void pass() {
   const NetMode before = state.net.eMode;
@@ -210,7 +229,10 @@ static void pass() {
 }
 // The loop: model time in 100 ms steps, loopEthernet() does its work every 5 s (DUE is always true here).
 static void runTo(uint32_t ms) {
-  while (g_ms < ms) { g_ms += 100; modelRun(); if (g_ms % 5000 == 0) pass(); }
+  while (g_ms < ms) {
+    g_ms += 100; modelRun(); if (g_ms % 5000 == 0) pass();
+    if (g_switchAt && !g_dnsBackAt && g_dns != 0 && state.net.eMode == NET_ETHERNET) g_dnsBackAt = g_ms;
+  }
 }
 int main(int argc, char **argv) {
   if (argc < 2) return 2;
@@ -261,15 +283,26 @@ int main(int argc, char **argv) {
     g_ackDns = 0; initEthernet(); runTo(200000); g_linkDownAt = 201000; g_linkUpAt = 230000; runTo(500000);
   } else if (!strcmp(sc, "dns_lost_later")) {    // a server was seen first: that is the restore of TASK-3629, not a renew
     initEthernet(); runTo(60000); g_dns = 0; runTo(300000);
+  } else if (!strcmp(sc, "renew_lost")) {        // TASK-3649: cleared in the check gap, the first N renew answers lost
+    g_renewLose = (argc > 2) ? atoi(argv[2]) : 0;
+    g_wifiAssocAt = 1000; g_wifiAckDelay = 8000; initEthernet(); runTo(400000);
+  } else if (!strcmp(sc, "restored_then_silent")) {   // switch 1 repaired by a renew; switch 2 gets no answer at all
+    g_wifiAssocAt = 1000; g_wifiAckDelay = 8000; initEthernet(); runTo(60000);
+    g_ackDns = 0; g_renewLose = 1000; g_linkDownAt = 61000; g_linkUpAt = 90000; runTo(400000);
+  } else if (!strcmp(sc, "flap_no_dns")) {       // TASK-3649: no DNS option and a link that flaps: switch, lose, switch
+    g_ackDns = 0; initEthernet(); runTo(20000);
+    for (uint32_t t = 20000; t < 140000; t += 30000) { g_linkDownAt = t + 1000; g_linkUpAt = t + 16000; runTo(t + 30000); }
+    runTo(600000);
   } else if (!strcmp(sc, "renew_no_interface")) {
     g_ackDns = 0; g_renewNoNetif = true; initEthernet(); runTo(600000);
   } else {
     return 3;
   }
-  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u|leftat=%u|c_blips=%u\n",
+  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u|leftat=%u|c_blips=%u|c_gotip=%u|c_restorems=%u|dnsbackat=%u|gotipev=%d\n",
          g_begins, g_configs, g_releases, g_acks, g_dhcpStarts, state.net.eMode == NET_ETHERNET ? 1 : 0,
          (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets,
-         (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch, (unsigned)g_leftAt, (unsigned)ethLinkBlips);
+         (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch, (unsigned)g_leftAt, (unsigned)ethLinkBlips,
+         (unsigned)ethDnsFromGotIp, (unsigned)ethDnsRestoreMs, (unsigned)g_dnsBackAt, g_gotIpEvents);
   return 0;
 }
 """
@@ -293,6 +326,7 @@ class Base(unittest.TestCase):
         cpp = Path(cls.tmp.name) / "e.cpp"
         counters = "#define ETH_COUNTERS\n" if "ethDnsLostAtSwitch" in ETH else ""
         counters += "#define ETH_BLIPS\n" if "ethLinkBlips" in ETH else ""
+        counters += "#define ETH_GOTIP\n" if "ethDnsFromGotIp" in ETH else ""
         cpp.write_text(STUBS + counters + cut(ETH) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("e.exe" if os.name == "nt" else "e"))
         if cls.exe is None:
@@ -302,8 +336,8 @@ class Base(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_sc(self, sc):
-        out = subprocess.run([str(self.exe), sc], capture_output=True, text=True, check=True).stdout
+    def run_sc(self, sc, *args):
+        out = subprocess.run([str(self.exe), sc, *map(str, args)], capture_output=True, text=True, check=True).stdout
         rows = {"LOG": []}
         for line in out.splitlines():
             parts = line.split("|")
@@ -401,36 +435,89 @@ class DhcpStartedOnce(Base):
 
 class EmptyDnsTableRenewsTheLease(Base):
     """Part B: on the wire with DHCP, an address, no DNS server and none remembered: ask the lease again (a renew).
-    Never a restart of the client: no release, the address stays. At most 3 per switch to the wire, 60 s apart."""
+    Never a restart of the client: no release, the address stays. Schedule per switch to the wire (TASK-3649): the
+    first renew at the switch, then one per 5 s poll for 60 s (12), then at most 3 more a minute apart (15)."""
 
-    def test_wifi_association_in_the_gap_of_the_only_round_is_repaired(self):
-        # Part A cannot prevent this one: the table is cleared between the ACK and the address, before the switch.
+    FAST = [5000 + 5000 * k for k in range(12)]   # the switch is at the poll of 5 s
+    SLOW = [120000, 180000, 240000]
+
+    def test_wifi_association_in_the_gap_of_the_only_round_is_repaired_at_the_switch(self):
+        # Part A cannot prevent this one: the table is cleared between the ACK and the address, before the switch,
+        # and the got-IP copy is taken at the bind, so it holds nothing either.
         r = self.run_sc("wifi_gap_round1")
         s = r["SUM"]
         self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the unit stays on the wire without a DNS server")
         self.assertEqual((s["renews"], s["sent"]), (1, 1), "one renew repairs it and no second one follows")
         self.assertEqual((s["releases"], s["configs"], s["begins"], s["hasip"]), (0, 0, 1, 1), "the address was touched")
-        self.assertEqual(self.logs(r, "lease renew"), [15000], "the first renew comes 10 s after the switch at 5 s")
-        self.assertIn("1 of 3", [t for _, t in r["LOG"] if "lease renew" in t][0])
+        self.assertEqual(self.logs(r, "lease renew"), [5000], "the first renew comes at the switch itself")
+        self.assertLessEqual(s["dnsbackat"] - s["switchat"], 1000, "Robert 2026-12-21: back within 60 s, sooner is better")
+        self.assertEqual(s["c_restorems"], 5000, "measured at the next 5 s check")
 
-    def test_a_wifi_network_that_is_gone_wipes_the_table_and_one_renew_repairs_it(self):
+    def test_a_wifi_network_that_is_gone_is_restored_from_the_got_ip_copy_without_a_renew(self):
+        # The beta.702 boot: the table was full at the bind, a failing station reconnect wiped it before the switch.
         r = self.run_sc("wifi_retry_no_ap")
         s = r["SUM"]
-        self.assertEqual(r["WIPES"], "1", "the model must wipe once between the ACK (0.8 s) and the switch (5 s)")
+        self.assertEqual(r["WIPES"], "1", "the model must wipe once between the bind (1.7 s) and the switch (5 s)")
+        self.assertEqual(s["gotipev"], 1)
         self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the unit stays on the wire without a DNS server")
-        self.assertEqual((s["renews"], s["sent"], s["releases"], s["hasip"]), (1, 1, 0, 1))
-        self.assertEqual((s["c_begins"], s["c_renews"], s["c_lost"]), (1, 1, 1))
+        self.assertEqual((s["renews"], s["releases"], s["hasip"]), (0, 0, 1), "the copy made the renew unneeded")
+        self.assertEqual(s["dnsbackat"], s["switchat"], "the server is back in the same pass as the switch")
+        self.assertEqual((s["c_begins"], s["c_renews"], s["c_lost"], s["c_gotip"], s["c_restorems"]), (1, 0, 1, 1, 0))
 
-    def test_a_network_without_dns_option_gets_three_renews_and_keeps_its_address(self):
+    def test_a_network_without_dns_option_gets_the_fast_then_slow_schedule_and_keeps_its_address(self):
         r = self.run_sc("no_dns_option")
         s = r["SUM"]
-        self.assertEqual(self.logs(r, "lease renew"), [15000, 75000, 135000])
-        self.assertEqual([t.split("renew ")[1][:6] for _, t in r["LOG"] if "lease renew" in t], ["1 of 3", "2 of 3", "3 of 3"])
-        self.assertEqual((s["renews"], s["releases"], s["configs"], s["begins"], s["hasip"], s["eth"]), (3, 0, 0, 1, 1, 1))
+        self.assertEqual(self.logs(r, "lease renew"), self.FAST + self.SLOW)
+        self.assertEqual((s["renews"], s["releases"], s["configs"], s["begins"], s["hasip"], s["eth"]), (15, 0, 0, 1, 1, 1))
+        self.assertEqual(s["c_restorems"], 0, "no server ever came back: 0, and eth_current_dns reads 0.0.0.0")
 
     def test_the_limit_counts_per_switch_to_the_wire(self):
-        s = self.run_sc("no_dns_then_cable_again")["SUM"]
-        self.assertEqual((s["renews"], s["releases"], s["begins"]), (6, 0, 1))
+        # Switch at 5 s: 12 fast and 2 slow (120 s, 180 s) before the cable goes at 201 s (off the wire at 210 s);
+        # the cable is back at 230 s, the switch at 235 s, then the full 15 again.
+        r = self.run_sc("no_dns_then_cable_again")
+        s = r["SUM"]
+        self.assertEqual((s["renews"], s["releases"], s["begins"]), (14 + 15, 0, 1))
+        second = [t for t in self.logs(r, "lease renew") if t >= 235000]
+        self.assertEqual(second, [235000 + 5000 * k for k in range(12)] + [350000, 410000, 470000])
+
+    def test_lost_renew_answers_still_restore_within_60_s(self):
+        # Robert 2026-12-21: "binnen 60 seconden herstelt, liever sneller". The answers to the first N renews are lost
+        # (N = 0..11); the 12th try of the fast phase still falls inside 60 s. LIMIT: the server answers in the end.
+        for n in range(12):
+            with self.subTest(lost=n):
+                r = self.run_sc("renew_lost", n)
+                s = r["SUM"]
+                self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH))
+                self.assertEqual(s["renews"], n + 1, "renews must stop once the server is back")
+                self.assertLessEqual(s["dnsbackat"] - s["switchat"], 60000)
+                self.assertLessEqual(s["dnsbackat"] - s["switchat"], 5000 * n + 1000)
+
+    def test_after_60_s_without_answer_the_slow_cadence_takes_over(self):
+        r = self.run_sc("renew_lost", 13)          # try 14 is answered: the 2nd slow try at 180 s
+        s = r["SUM"]
+        self.assertEqual(self.logs(r, "lease renew"), self.FAST + [120000, 180000])
+        self.assertEqual((s["dns"], s["renews"]), (DNS_ETH, 14))
+
+    def test_a_switch_without_answer_does_not_show_the_restore_time_of_an_earlier_switch(self):
+        # Coordinator point (c): the counters must show a unit left without DNS. A time from switch 1 next to
+        # eth_current_dns 0.0.0.0 after switch 2 would say the opposite.
+        s = self.run_sc("restored_then_silent")["SUM"]
+        self.assertEqual((s["eth"], s["dns"]), (1, 0))
+        self.assertEqual(s["c_restorems"], 0)
+        self.assertEqual(s["renews"], 1 + 15)
+
+    def test_a_flapping_link_never_asks_more_than_once_per_poll(self):
+        # The DHCP server sees at most one renew per 5 s check, whatever the link does: every switch restarts the
+        # schedule, but a switch happens only at a check and the schedule never asks twice in one check.
+        r = self.run_sc("flap_no_dns")
+        times = self.logs(r, "lease renew")
+        switches = self.logs(r, "switching to Ethernet")
+        self.assertGreaterEqual(len(switches), 5, "the scenario must flap")
+        self.assertTrue(all(b - a >= 5000 for a, b in zip(times, times[1:])), times)
+        for i, t0 in enumerate(switches):
+            t1 = switches[i + 1] if i + 1 < len(switches) else 10 ** 9
+            self.assertLessEqual(len([t for t in times if t0 <= t < t1]), 15, "more than one schedule per switch")
+        self.assertEqual(r["SUM"]["releases"], 0)
 
     def test_a_static_address_is_never_renewed(self):
         s = self.run_sc("static_no_dns")["SUM"]
@@ -447,8 +534,8 @@ class EmptyDnsTableRenewsTheLease(Base):
 
     def test_a_renew_that_cannot_be_sent_is_counted_and_said(self):
         r = self.run_sc("renew_no_interface")
-        self.assertEqual((r["SUM"]["renews"], r["SUM"]["sent"]), (3, 0))
-        self.assertEqual(len([t for _, t in r["LOG"] if "lease renew" in t and "not sent" in t]), 3)
+        self.assertEqual((r["SUM"]["renews"], r["SUM"]["sent"]), (15, 0))
+        self.assertEqual(len([t for _, t in r["LOG"] if "lease renew" in t and "not sent" in t]), 15)
 
 
 class LinkLossDebounce(Base):
@@ -491,11 +578,17 @@ class CountersForDeviceInfo(Base):
         self.assertEqual(self.counters("wifi_gap_round1"), (1, 1, 1))
 
     def test_a_network_without_dns_counts_every_switch_and_every_try(self):
-        self.assertEqual(self.counters("no_dns_option"), (1, 3, 1))
-        self.assertEqual(self.counters("no_dns_then_cable_again"), (1, 6, 2))
+        self.assertEqual(self.counters("no_dns_option"), (1, 15, 1))
+        self.assertEqual(self.counters("no_dns_then_cable_again"), (1, 29, 2))
 
     def test_a_renew_that_was_not_sent_still_counts_as_a_try(self):
-        self.assertEqual(self.counters("renew_no_interface"), (1, 3, 1))
+        self.assertEqual(self.counters("renew_no_interface"), (1, 15, 1))
+
+    def test_a_clean_boot_has_no_got_ip_restore_and_no_restore_time(self):
+        for sc in ("boot_slow", "boot_fast", "link_later", "wifi_gap_round2", "static_boot"):
+            with self.subTest(sc=sc):
+                s = self.run_sc(sc)["SUM"]
+                self.assertEqual((s["c_gotip"], s["c_restorems"]), (0, 0))
 
     def test_a_static_address_counts_its_one_begin(self):
         self.assertEqual(self.counters("static_boot"), (1, 0, 0))
@@ -514,13 +607,16 @@ class DeviceInfoFields(unittest.TestCase):
         block = self.rest[a:self.rest.find("#endif", a)]
         for name, member in (("eth_begins", "snap->ethBegins"), ("eth_dns_renews", "snap->ethDnsRenews"),
                              ("eth_dns_lost_at_switch", "snap->ethDnsLostAtSwitch"),
-                             ("eth_link_blips", "snap->ethLinkBlips")):
+                             ("eth_link_blips", "snap->ethLinkBlips"),
+                             ("eth_dns_from_gotip", "snap->ethDnsFromGotIp"),
+                             ("eth_dns_restore_ms", "snap->ethDnsRestoreMs")):
             self.assertIn('je.field(F("%s"), %s)' % (name, member), block)
 
     def test_snapshot_members_are_integers_filled_from_the_counters(self):
         for member, counter in (("ethBegins", "ethBeginCalls"), ("ethDnsRenews", "ethDnsRenewsTotal"),
-                                ("ethDnsLostAtSwitch", "ethDnsLostAtSwitch"), ("ethLinkBlips", "ethLinkBlips")):
-            self.assertRegex(self.rest, r"uint16_t\s+%s;" % member)
+                                ("ethDnsLostAtSwitch", "ethDnsLostAtSwitch"), ("ethLinkBlips", "ethLinkBlips"),
+                                ("ethDnsFromGotIp", "ethDnsFromGotIp"), ("ethDnsRestoreMs", "ethDnsRestoreMs")):
+            self.assertRegex(self.rest, r"uint(16|32)_t\s+%s;" % member)
             self.assertIn("snap->%s = %s;" % (member, counter), self.rest)
 
 

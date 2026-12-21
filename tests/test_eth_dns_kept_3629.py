@@ -62,7 +62,10 @@ struct {
   struct { bool bEthernetPresent; } hw;
   struct { bool bConnected; } mqtt;
 } state;
-struct { char sHostname[41]; } settings = {"OTGW2"};
+struct { char sHostname[41]; struct { bool bStaticIP; } eth; } settings = {"OTGW2", {false}};
+// TASK-3649: the got-IP callback comes along with the counters; this harness never fires it.
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1 };
+struct arduino_event_t { arduino_event_id_t event_id; };
 
 // ---- the model: ONE global DNS slot; a disconnect with auto-reconnect on leaves a reconnect pending ----
 static uint32_t g_dns = 0;
@@ -151,8 +154,8 @@ def build(eth_text, workdir, name):
         "@@HELPERS@@": "\n".join(filter(None, (
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M) and
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M).group(0),
-            braced(eth_text, r"^static void ethDnsRemember\(\)\s*\{"),
-            braced(eth_text, r"^static void ethDnsRestoreIfLost\(\)\s*\{")))),
+            braced(eth_text, r"^static (?:void|bool) ethDnsRemember\(\)\s*\{"),
+            braced(eth_text, r"^static (?:void|bool) ethDnsRestoreIfLost\(\)\s*\{")))),
         "@@SWITCH_ETH@@": braced(eth_text, r"^static void switchToEthernet\(\)\s*\{"),
         "@@SWITCH_WIFI@@": braced(eth_text, r"^static void switchToWiFi\(\)\s*\{"),
         "@@LOOP@@": braced(eth_text, r"^void loopEthernet\(\)\s*\{"),

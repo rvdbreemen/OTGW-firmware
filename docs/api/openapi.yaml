@@ -839,7 +839,11 @@ paths:
           lease renews asked because the DNS server read 0.0.0.0) and
           `eth_dns_lost_at_switch` (switches to the wire that found no DNS server)
           and `eth_link_blips` (link read down at one 5 s check only; the unit
-          stayed on the wire).
+          stayed on the wire), `eth_dns_from_gotip` (switches whose empty DNS
+          table was refilled from the copy taken when the Ethernet address was
+          bound) and `eth_dns_restore_ms` (at the last switch that needed lease
+          renews: milliseconds from the switch until a DNS server was back,
+          measured at the 5 s check; 0 when no renew was needed yet).
 
         Consumers must ignore unknown keys.
       operationId: getDeviceInfo

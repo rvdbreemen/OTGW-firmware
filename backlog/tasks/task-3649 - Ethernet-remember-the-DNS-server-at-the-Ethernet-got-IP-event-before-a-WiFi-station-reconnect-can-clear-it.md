@@ -3,10 +3,11 @@ id: TASK-3649
 title: >-
   Ethernet: remember the DNS server at the Ethernet got-IP event, before a WiFi
   station reconnect can clear it
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-21T16:51:35Z'
-updated_date: '2026-12-21T16:53:40Z'
+updated_date: '2026-12-21T17:47:32Z'
 labels:
   - bug
   - ethernet
@@ -40,4 +41,14 @@ Event order, read at framework-arduinoespressif32 3.3.5 (the package this build 
 Event order, continued. (2) Timing at boot: startWiFi's WiFi.begin() (networkStuff.ino:438) runs before initEthernet (OTGW-firmware.ino:632/:642 against :694), so that first clear comes before the Ethernet DHCP starts and cannot hit the boot ACK. What hits it is (b): a failed attempt of the stored network posts STA_DISCONNECTED and the handler reconnects through connect() -> config(), clearing the table while the unit still waits for the 5 s poll to switch. The tester's DNS 0 at the switch fits a station that keeps failing (an unreachable or slow stored network); with a station that associates, the table would hold the WiFi router's DNS instead of 0. Which of the two he has is not known (no question to the tester from me). (3) The got-IP event: esp_netif posts IP_EVENT_ETH_GOT_IP; the Arduino IP handler (NetworkInterface.cpp:49-70, registered at :305) maps it to ARDUINO_EVENT_ETH_GOT_IP (:72-95) and posts it to one queue (:157). One task, 'arduino_events', takes events from that queue in order and runs every registered callback for each (Network/src/NetworkEvents.cpp:66-75, :108-140). The station's reconnect handler is such a callback (STA.cpp:280, Network.onSysEvent), so an ETH_GOT_IP callback of ours and the station's reconnect run in the same task, one after the other, in posting order: no clear can run in the middle of our callback.
 
 Event order, consequence and limits. A callback on ARDUINO_EVENT_ETH_GOT_IP that copies Ethernet.dnsServerIP() into the remembered server (ethDnsKnown, Ethernet.ino:134-138) catches every clear that comes after the address is bound, the whole window up to the 5 s switch. It does NOT catch a clear between the DHCP ACK and the bind: lwIP writes the DNS servers when it takes the ACK, and the bind (and so the got-IP event) follows after the address conflict check of about 1 s (components/lwip/port/acd_dhcp_check.c, cerebrum; the lwIP ACK handling itself not re-read today: label estimate). That narrower gap stays with part B (the renew), which is also the host test case wifi_gap_round1. Design points for the code lane: the callback runs in the arduino_events task, not the loop task, so the hand-over needs a single 32-bit store or a lock (AC 3); it must not run on a static address (no lease) and must keep the TASK-3629 rules (forget in switchToWiFi, a later DHCP answer replaces it); B stays as the fallback. ADR-363 is touched only in that the boot order stays as it is.
+
+2026-12-21 implementation (lane/task-3649). Got-IP: Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP) is registered once in startEthernet() before the one begin(); the callback stores a non-zero DNS server in one volatile 32-bit word; ethDnsRemember() falls back to that copy when the table reads 0.0.0.0. Source chain, read not run: EthernetESP32 1.0.2 Ethernet.cpp:195 Network.begin(), :275 initNetif(ESP_NETIF_ID_ETH + index); arduino-esp32 3.3.5 NetworkInterface.cpp:305 registers the IP_EVENT handler, :92 maps an ETH interface to ARDUINO_EVENT_ETH_GOT_IP; NetworkEvents.cpp:191-201 onEvent only appends to the list, so registration before begin() is fine; the DNS read goes through the tcpip thread (IDF 9bb7aa8 esp_netif_lwip.c:2177).
+
+Schedule per switch to the wire: the first renew in switchToEthernet() itself (after WIFI_OFF), then one per 5 s check while the table stays empty, for 60 s (12 tries), then at most 3 more 60 s apart: 15 per switch. Counters in device/info: eth_dns_from_gotip (switches refilled from the got-IP copy) and eth_dns_restore_ms (last switch that needed renews: ms from the switch until a server was back, measured at the 5 s check; reset to 0 when a new switch starts renewing, so a stale time never sits next to eth_current_dns 0.0.0.0).
+
+Coordinator point (b), what the DHCP server sees: our code sends at most one renew (a DHCPREQUEST for the lease it holds, nothing released) per 5 s check, because a switch to the wire happens only at a check and the schedule never asks twice in one check. Per switch at most 15. A link that flaps restarts the schedule per switch but never raises the rate above one per 5 s, so at most 12 a minute (host test test_a_flapping_link_never_asks_more_than_once_per_poll). On top of that the IDF runs its own DHCP round (DISCOVER/REQUEST) at every link-up; that traffic is not ours and was there before.
+
+Coordinator point (c), the limit: the 60 s holds only when the DHCP server answers a renew within the fast phase (host test: answers to the first N renews lost, N = 0..11, DNS back within 60 s, and within 5 s x N + 1 s). With no answer at all the unit stays on the wire without DNS; device/info then shows eth_current_dns 0.0.0.0, eth_dns_renews growing to 15 per switch and eth_dns_restore_ms 0. The same limit is in the CHANGELOG line. No guarantee is claimed.
+
+Bench check to ask for (wired OTGW32 only; the wired path is NOT shown until then): boot with stored but unreachable WiFi credentials and the cable in. Pass = device/info eth_dns_from_gotip >= 1 AND eth_dns_renews = 0 AND eth_current_dns not 0.0.0.0. A DNS server alone is not enough: the immediate renew would also bring it, which would mean the got-IP event did not fire on hardware.
 <!-- SECTION:NOTES:END -->

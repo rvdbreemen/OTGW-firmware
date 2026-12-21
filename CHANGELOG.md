@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Wired Ethernet DNS at boot comes back faster. The gateway now keeps the DNS server from the moment its wired address is assigned, so a failing WiFi reconnect that wipes the DNS table before the switch to the wire no longer leaves it without DNS: the server is put back at the switch itself. When nothing was kept, the gateway asks the DHCP server for the same lease at the switch and then once per 5 s check for 60 s, then at most 3 more times a minute apart (15 requests per switch on a network that hands out no DNS server; beta.706 asked 3 times, a minute apart). This brings DNS back within 60 s only when the DHCP server answers; with no answer at all the unit stays without DNS, and `/api/v2/device/info` shows it (`eth_dns_renews`, `eth_current_dns` 0.0.0.0). New in device/info: `eth_dns_from_gotip` and `eth_dns_restore_ms` (TASK-3649). Host tests only; not yet confirmed on a wired unit.
+
 ## [2.0.0-beta.706] - 2026-12-21
 
 Builds in this beta: beta.706 (previous public beta: beta.694; builds beta.695 to beta.705 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.706.md`. Soak shortened to 15 minutes by the maintainer's decision.
