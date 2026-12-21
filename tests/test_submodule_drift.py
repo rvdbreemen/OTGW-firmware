@@ -148,6 +148,20 @@ class Drift(unittest.TestCase):
         self.assertEqual(code, 0, text)
         self.assertIn("skipped", text)
 
+    def test_l_quiet_mode_returns_the_line_for_the_build_log(self):
+        # build.py opens its log after the lock; the pass or WARNING line must still reach the log (dev-2's build
+        # 74f83da2c showed the pass line on the console only, 2026-12-21).
+        git(self.sub, "checkout", "-q", self.lib_v1)
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {ENV: "epic B2"}), redirect_stdout(out), redirect_stderr(out):
+            line = sc.check_drift(self.sup, WANTED, echo=False)
+        self.assertEqual(out.getvalue(), "", "echo=False prints nothing")
+        self.assertTrue(line.startswith("WARNING: submodule drift allowed"), line)
+        git(self.sub, "checkout", "-q", self.lib_v2)
+        with redirect_stdout(out):
+            line = sc.check_drift(self.sup, WANTED, echo=False)
+        self.assertIn("match HEAD", line)
+
     def test_j_build_set_never_holds_the_register_or_other_projects(self):
         paths = [p for p, _ in sc.BUILD.values()]
         self.assertEqual(sorted(sc.BUILD), ["OpenTherm", "SimpleTelnet"])
@@ -159,6 +173,9 @@ class Drift(unittest.TestCase):
         main = bp[bp.index("def main():"):]
         self.assertLess(main.index("submodule_check.check("), main.index("submodule_check.check_drift("))
         self.assertLess(main.index("submodule_check.check_drift("), main.index("acquire_build_lock("))
+        self.assertIn("echo=False", main[main.index("submodule_check.check_drift("):main.index("acquire_build_lock(")])
+        log_at = main.index("start_build_log(")
+        self.assertRegex(main[log_at:log_at + 600], r"print\(_drift_line\)", "the drift line goes into the build log")
         rt = (ROOT / "scripts" / "run_tests.py").read_text(encoding="utf-8")
         self.assertNotIn("check_drift", rt)
 

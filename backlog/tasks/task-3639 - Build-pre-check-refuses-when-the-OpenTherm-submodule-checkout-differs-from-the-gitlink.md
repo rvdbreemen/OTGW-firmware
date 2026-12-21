@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-21T11:44:20Z'
-updated_date: '2026-12-21T12:18:32Z'
+updated_date: '2026-12-21T12:26:42Z'
 labels:
   - tooling
   - build
@@ -40,4 +40,10 @@ Evidence. New tests/test_submodule_drift.py (11 tests, a throw-away superproject
 AC2 open: no firmware build was run (no build slot, coordinator's order 2026-12-21); the build.py call order is pinned by test_k and check_drift was run by hand on the real tree. Field evidence: the next real build on dev (otgw-dev-2, U3b) quotes its 'submodules: ... match HEAD' line; then AC2 is ticked and the task closes. AC3: test_j pins BUILD to OpenTherm and SimpleTelnet, so docs/sat/decisions is never examined; its dirty pointer in this worktree did not change the result above.
 
 Follow-up 2026-12-21 (coordinator's review of 173122112): for modified tracked files the refusal no longer prints 'git submodule update', which keeps local edits; it prints 'git -C <path> status, then restore or commit the edits'. test_c extended: RED on 173122112 (1 failed), GREEN 11 passed; test_submodule_check OK; the real tree still prints the pass line.
+
+AC2 finding 2026-12-21: otgw-dev-2's build of 74f83da2c printed 'submodules: OpenTherm e150abf, SimpleTelnet a1067d4 match HEAD 74f83da2c' on the console and ended esp32-combo SUCCESS, but his log wt-dev2-3516b/build/logs/build-20261221-131357.log does not hold the line: build.py opens the log at start_build_log() after the build lock, and check_drift ran before the lock. The WARNING line of the opt-out would have missed the log as well, against the design and the guides.
+
+Fix (coordinator's OK 2026-12-21): check_drift(..., echo=False) returns the pass, skip or WARNING line without printing; build.py prints _drift_line right after start_build_log(). A refusal still prints to stderr and exits 2 before the lock (no build, no log). Tests: test_k (build.py passes echo=False and prints _drift_line after start_build_log) RED 1 failed, test_l (quiet mode returns the line, prints nothing) RED 1 error; GREEN 12 passed; test_submodule_check OK. Host proof of the file: build.start_build_log() on a temp dir plus the printed line gives 'in log: True'. Mutants red: build.py drops the log print (1 failed), echo ignored (1 failed); both files restored byte for byte (cmp).
+
+AC2 stays open until the next real build's log, after this fix lands, holds the 'submodules: ... match HEAD' line; it is quoted here with its path (coordinator's condition).
 <!-- SECTION:NOTES:END -->

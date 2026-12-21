@@ -3484,7 +3484,8 @@ def main():
     import submodule_check
     submodule_check.check(Path(__file__).parent.resolve(), submodule_check.BUILD)
     # TASK-3639: and refuse when one is checked out at another commit than HEAD records (read-only check).
-    submodule_check.check_drift(Path(__file__).parent.resolve(), submodule_check.BUILD)
+    # It prints its line after the build log opens below, so the pass or WARNING line is in the log.
+    _drift_line = submodule_check.check_drift(Path(__file__).parent.resolve(), submodule_check.BUILD, echo=False)
 
     # TASK-1488: one build at a time on this machine, across all sessions and worktrees.
     import atexit
@@ -3495,6 +3496,7 @@ def main():
     _log_path = start_build_log(Path(__file__).parent.resolve())
     atexit.register(stop_build_log, _log_path)
     print_info(f"Build log: {_log_path} (copied to build/logs/latest.log at the end)")
+    print(_drift_line)   # TASK-3639: the submodule check line, now inside the build log
 
     # Disable colors if requested or on Windows (unless ANSICON is present)
     if args.no_color or (platform.system() == "Windows" and not os.environ.get("ANSICON")):

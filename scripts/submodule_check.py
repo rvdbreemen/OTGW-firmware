@@ -71,14 +71,21 @@ def _same(a, b):
     return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
 
 
-def check_drift(root, wanted=BUILD):
+def _emit(line, echo):
+    if echo:
+        print(line)
+    return line
+
+
+def check_drift(root, wanted=BUILD, echo=True):
     """One line on pass, skip or refusal. Exit 2 on drift unless OTGW_SUBMODULE_DRIFT_OK holds a reason.
-    A submodule that is not checked out at all is left to check() (TASK-1725 message)."""
+    A submodule that is not checked out at all is left to check() (TASK-1725 message).
+    Returns the pass, skip or WARNING line; with echo=False it is not printed, so build.py can print it once
+    its log is open (the log starts after the build lock). A refusal is always printed, to stderr."""
     root = Path(root)
     top = _git(root, "rev-parse", "--show-toplevel")
     if top is None or not _same(top, root):
-        print("submodules: drift check skipped (not a git checkout or git not found)")
-        return []
+        return _emit("submodules: drift check skipped (not a git checkout or git not found)", echo)
     head = _git(root, "rev-parse", "--short", "HEAD") or "?"
     ok, drift, paths, edited = [], [], [], []
     for name, (path, marker) in wanted.items():
@@ -101,12 +108,10 @@ def check_drift(root, wanted=BUILD):
         else:
             ok.append(f"{name} {have[:7]}")
     if not drift:
-        print("submodules: " + (", ".join(ok) if ok else "none checked") + " match HEAD " + head)
-        return []
+        return _emit("submodules: " + (", ".join(ok) if ok else "none checked") + " match HEAD " + head, echo)
     reason = os.environ.get(DRIFT_ENV)
     if reason is not None and reason.strip():
-        print(f"WARNING: submodule drift allowed ({DRIFT_ENV}={reason.strip()}): " + "; ".join(drift))
-        return drift
+        return _emit(f"WARNING: submodule drift allowed ({DRIFT_ENV}={reason.strip()}): " + "; ".join(drift), echo)
     fixes = []
     if paths:
         fixes.append("git submodule update -- " + " ".join(paths))
