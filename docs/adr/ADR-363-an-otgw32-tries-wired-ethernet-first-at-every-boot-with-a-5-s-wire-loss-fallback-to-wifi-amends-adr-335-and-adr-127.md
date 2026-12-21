@@ -128,6 +128,13 @@ Decision points, each from his words (labelled):
 - Release 2.0.0 (chosen by Robert, 2026-12-20) puts the new boot order on every OTGW32 in the stable without our own cable test (waived). A wrong flap or DHCP case can cost a wired unit its network until the WiFi fallback acts. Mitigations: stored WiFi as fallback, the Start WiFi setup button, the boot-loop guard, TASK-3482 and a tester with a cable. No OTGW32 was in production on 2026-11-28 (entry 544, a remark of Robert, not a decision).
 - Wire loss now has a 5 s wait that the code does not have today.
 
+## State on 2026-12-21: non-blocking WiFi boot (TASK-3618)
+
+Facts read at origin/dev a9a32daff, not run. TASK-3618 (97dccbaa1) made `startWiFi()` return at once (`OTGW-firmware.ino:447`). A saved network is handed to `loopWifi()` (`networkStuff.ino:439`); with no credentials a non-blocking WiFiManager portal without a timeout is serviced by `loopWifiPortal()` (`networkStuff.ino:300`), which stops the portal when `state.net.eMode == NET_ETHERNET` (`:303`). The premise of ADR-335's context (a blocking `startWiFi()` of 240 s followed by a restart) and of ADR-127 and ADR-036 is gone. ADR-335 Decisions 2 and 3 (probe before the portal, bounded wait) are still NOT implemented: TASK-3339 U1 (cded06252) added only pure functions, not wired into `setup()`.
+
+What this changes for this ADR: "run the wired probe before `startWiFi()`" and "open the portal after 5 s without a wire" must be read for a `startWiFi()` that no longer waits. The wire can now win after `startWiFi()` returns, and the portal already yields to a wire. Where the wired probe sits relative to the new `startWiFi()` is an implementation question for TASK-3339 (U3 re-scope by otgw-dev), not a decision change; the decisions above stand. Source comments at `OTGW-firmware.ino:432-433` and `:439` still say the portal blocks `setup()`.
+
+
 ## Proposed amendment of ADR-335
 
 ADR-335 is Accepted and is NOT edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
