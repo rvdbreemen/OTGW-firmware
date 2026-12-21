@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-21T11:44:20Z'
-updated_date: '2026-12-21T12:08:59Z'
+updated_date: '2026-12-21T12:18:32Z'
 labels:
   - tooling
   - build
@@ -38,4 +38,6 @@ Implemented 2026-12-21 by otgw-docs, design OK by the coordinator the same day: 
 Evidence. New tests/test_submodule_drift.py (11 tests, a throw-away superproject with a library submodule): RED on the old submodule_check.py 10 errors (no check_drift), the BUILD-set pin passed; GREEN 11 passed. tests/test_submodule_check.py still OK. Mutants, each red: no commit compare (3 failed), dirty ignored (1), blank reason accepted (1), checkout in place of refuse (3); the file was restored byte for byte (cmp). Real case in this worktree: dev HEAD prints 'submodules: OpenTherm e150abf, SimpleTelnet a1067d4 match HEAD 64a29103b' rc 0; with OpenTherm checked out at 51aa68e it prints 'REFUSED: src/libraries/OpenTherm is checked out at 51aa68e but HEAD 64a29103b records e150abf. Fix: git submodule update -- ...' rc 2; with the opt-out a WARNING line, rc 0; after git submodule update the pass line again.
 
 AC2 open: no firmware build was run (no build slot, coordinator's order 2026-12-21); the build.py call order is pinned by test_k and check_drift was run by hand on the real tree. Field evidence: the next real build on dev (otgw-dev-2, U3b) quotes its 'submodules: ... match HEAD' line; then AC2 is ticked and the task closes. AC3: test_j pins BUILD to OpenTherm and SimpleTelnet, so docs/sat/decisions is never examined; its dirty pointer in this worktree did not change the result above.
+
+Follow-up 2026-12-21 (coordinator's review of 173122112): for modified tracked files the refusal no longer prints 'git submodule update', which keeps local edits; it prints 'git -C <path> status, then restore or commit the edits'. test_c extended: RED on 173122112 (1 failed), GREEN 11 passed; test_submodule_check OK; the real tree still prints the pass line.
 <!-- SECTION:NOTES:END -->

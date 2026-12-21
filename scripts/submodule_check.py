@@ -80,7 +80,7 @@ def check_drift(root, wanted=BUILD):
         print("submodules: drift check skipped (not a git checkout or git not found)")
         return []
     head = _git(root, "rev-parse", "--short", "HEAD") or "?"
-    ok, drift, paths = [], [], []
+    ok, drift, paths, edited = [], [], [], []
     for name, (path, marker) in wanted.items():
         sub = root / path
         tree = _git(root, "ls-tree", "HEAD", path)            # "160000 commit <sha>\t<path>"
@@ -97,7 +97,7 @@ def check_drift(root, wanted=BUILD):
             paths.append(path)
         elif dirty:
             drift.append(f"{path} at {have[:7]} has modified tracked files")
-            paths.append(path)
+            edited.append(path)
         else:
             ok.append(f"{name} {have[:7]}")
     if not drift:
@@ -107,8 +107,12 @@ def check_drift(root, wanted=BUILD):
     if reason is not None and reason.strip():
         print(f"WARNING: submodule drift allowed ({DRIFT_ENV}={reason.strip()}): " + "; ".join(drift))
         return drift
-    fix = " ".join(paths)
+    fixes = []
+    if paths:
+        fixes.append("git submodule update -- " + " ".join(paths))
+    for path in edited:   # a submodule update keeps local edits: name them instead
+        fixes.append(f"git -C {path} status, then restore or commit the edits")
     empty = f" ({DRIFT_ENV} is set but empty)" if reason is not None else ""
-    print("REFUSED: " + "; ".join(drift) + f". Fix: git submodule update -- {fix}. A deliberate local library "
+    print("REFUSED: " + "; ".join(drift) + f". Fix: {'; '.join(fixes)}. A deliberate local library "
           f"commit: commit the gitlink, or set {DRIFT_ENV}=<reason>{empty}", file=sys.stderr)
     sys.exit(2)

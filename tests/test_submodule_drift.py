@@ -99,6 +99,9 @@ class Drift(unittest.TestCase):
         code, text = self.run_drift()
         self.assertEqual(code, 2, text)
         self.assertIn("modified", text)
+        # A submodule update keeps local edits, so the fix names the edits instead (coordinator 2026-12-21).
+        self.assertIn(f"git -C {LIB} status", text)
+        self.assertNotIn("git submodule update", text)
 
     def test_d_untracked_file_in_the_library_is_not_drift(self):
         (self.sub / "notes.txt").write_text("x\n")
