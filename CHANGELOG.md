@@ -5,13 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.706] - 2026-12-21
+
+Builds in this beta: beta.706 (previous public beta: beta.694; builds beta.695 to beta.705 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.706.md`. Soak shortened to 15 minutes by the maintainer's decision.
+
+### Added
+
+- OTGW32: OpenTherm transmit frames are played by the RMT peripheral instead of per-edge timer interrupts. Built in with `-DOPENTHERM_TX_RMT` and used only on a board with the RMT capability (the OTGW32); every other board, and a channel that cannot be allocated, stays on the timer transmitter, which remains the fallback (TASK-3522). Bench: one unit without a boiler, sending only, no frame rejected. Not shown: the absolute bit time on the wire, reception, a boiler answering a frame sent this way, load.
+- Prerelease builds only: `GET /api/v2/debug/ottiming` reports the lateness of the transmit interrupt as a histogram, frame gaps and stalls, which transmitter each line uses and the RMT counters; `POST` clears them. The telnet state dump gets `ot_timing` and `ot_tx` lines (TASK-3522). The tool that records the transmit pad is a bench build option (`-DOTGW_PAD_CAPTURE`) and is compiled out of the release image; the endpoint then reports `pad.compiled` as false. `scripts/check_static_ram.py` checks the static memory of an image against a baseline (TASK-3651).
+
 ### Changed
 
 - Boot order, groundwork for wired Ethernet first (ADR-363): on a board that can be an OTGW32 the hardware mode is resolved before WiFi starts; a Classic keeps WiFi first. No wired probe runs before WiFi yet. One edge: an OTGW Classic with an ESP32-S3 module that is not a LOLIN S3 Mini, in automatic board mode, has its PIC probed before the WiFi setup portal on its first boot only; after that the board mode is stored and WiFi comes first again. Host tests only, not yet checked on hardware (TASK-3339).
+- The check for a WiFi link that is up but passes no traffic is one block of rules, called by the WiFi supervisor. No change in behaviour is intended; first step of the work on the wired network hang. Host tests only (TASK-3628).
 
 ### Fixed
 
 - Device info page: on some boots of a Classic with an S3 module, /api/v2/device/info answered "busy, low memory" on every call although the gateway had enough free memory. Its memory check asked for one free block of 8192 bytes; it now asks for what the page really needs (about 7 KB: its snapshot and one send buffer, plus a margin), which those boots have. On such a boot the gateway still admits only one web API request at a time (the rule for a second request is unchanged): the web UI follows the number the gateway reports and a second request in parallel gets the usual short busy answer. The largest free block at two boot points is now shown in the telnet banner and in device/info (TASK-3652).
+- Wired Ethernet: the Ethernet DNS server is kept across the switch away from WiFi and written back when it is lost, so a unit with stored but unreachable WiFi no longer runs without a DNS server until the next renewal. Host tests only; not yet confirmed on a wired unit (TASK-3629).
 - Wired Ethernet: one bad link reading no longer throws the gateway off the wire. It falls back to WiFi only when the link reads down at two 5 s checks in a row, so a real cable pull now switches at most 5 s later. A single down reading is counted in `/api/v2/device/info` as `eth_link_blips` (TASK-3641). This is not a fix for the network hang that was reported on wired units. Host tests only; not yet confirmed on a wired unit.
 - Wired Ethernet at boot: the gateway no longer releases its DHCP lease and asks again a few seconds after the first answer. The DHCP client is started once; the 5 s check only looks whether link and address are there, and no loop pass waits on DHCP anymore (TASK-3641, TASK-3634). When the unit runs on the wire with DNS 0.0.0.0 and no server remembered, it asks the DHCP server for the same lease again (at most 3 times per switch to the wire, a minute apart); the address stays in use. `/api/v2/device/info` shows what happened since boot: `eth_begins` (1 on a healthy boot), `eth_dns_renews` and `eth_dns_lost_at_switch`. Host tests only; not yet confirmed on a wired unit.
 
@@ -1683,7 +1694,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...HEAD
+[2.0.0-beta.706]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...v2.0.0-beta.706
 [2.0.0-beta.694]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...v2.0.0-beta.694
 [2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
 [2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
