@@ -10,15 +10,11 @@
 #pragma once
 #include <stdint.h>
 
-// ADR-335 Decision 3: bounded wait for link and address. Two NAMED constants. 10 s with no stored WiFi is the ADR starting value;
-// 3 s with stored WiFi is the architect's proposal. Neither is measured: the bench and the cabled tester set them (TASK-3339 AC2, AC6).
-#define BOOT_ETH_WAIT_NO_WIFI_MS     10000UL
-#define BOOT_ETH_WAIT_STORED_WIFI_MS 3000UL
-
-static inline uint32_t bootEthWaitMs(bool storedWifi)
-{
-  return storedWifi ? BOOT_ETH_WAIT_STORED_WIFI_MS : BOOT_ETH_WAIT_NO_WIFI_MS;
-}
+// ADR-363 (amends ADR-335 Decision 3): the probe before startWiFi() is link-only, and the ONLY wait is the DHCP wait once the
+// link is up. ONE named constant, the same with and without stored WiFi: 10 s, the ADR-335 starting value, not measured
+// (TASK-3411 measures link-up and DHCP time; TASK-3339 AC2). The wait is a deadline: the caller passes the time waited and
+// calls again on a later loop pass. Nothing in this file reads a clock or waits.
+#define BOOT_ETH_DHCP_WAIT_MS 10000UL
 
 // ADR-335 Decision 1: the early path (resolve the board and probe Ethernet before the portal). No forced portal, the guard allows,
 // and the pre-probe hardware check says an OTGW32 is possible. A unit WITH stored WiFi takes it only when earlyWithStoredWifi is
@@ -29,19 +25,20 @@ static inline bool bootEarlyPathAllowed(bool storedWifi, bool forcePortal, bool 
   return (!storedWifi || earlyWithStoredWifi) && !forcePortal && guardAllows && hwPossible;
 }
 
-// ADR-335 Decision 3: what the boot does with the cable, decided on the physical link first.
+// ADR-363: what the boot does with the cable, decided on the physical link first. No link means no wait at all.
 enum BootLinkOutcome : uint8_t {
-  BOOT_LINK_WAIT = 0,             // keep waiting (link or address may still come)
-  BOOT_LINK_SKIP_PORTAL = 1,      // link and address: run on Ethernet, no portal
-  BOOT_LINK_PORTAL_NO_LINK = 2,   // wait over, no link: portal as today
-  BOOT_LINK_PORTAL_NO_ADDRESS = 3 // wait over, link but no address: portal as today
+  BOOT_LINK_WAIT = 0,             // link up, no address yet, the DHCP wait still runs: ask again on a later pass
+  BOOT_LINK_SKIP_PORTAL = 1,      // link and address: run on Ethernet, no WiFi association, no portal
+  BOOT_LINK_PORTAL_NO_LINK = 2,   // no link: today's order at once (stored WiFi: startWiFi; none: the portal)
+  BOOT_LINK_PORTAL_NO_ADDRESS = 3 // link but no address when the DHCP wait ended: today's order
 };
 
 static inline BootLinkOutcome bootLinkRule(bool linkUp, bool hasAddress, uint32_t waitedMs, uint32_t waitMs)
 {
-  if (linkUp && hasAddress) return BOOT_LINK_SKIP_PORTAL;
+  if (!linkUp) return BOOT_LINK_PORTAL_NO_LINK;       // also with an address: an address without the physical link is not trusted
+  if (hasAddress) return BOOT_LINK_SKIP_PORTAL;
   if (waitedMs < waitMs) return BOOT_LINK_WAIT;
-  return linkUp ? BOOT_LINK_PORTAL_NO_ADDRESS : BOOT_LINK_PORTAL_NO_LINK;
+  return BOOT_LINK_PORTAL_NO_ADDRESS;
 }
 
 // What the boot does about the network: BOOT_NET_TODAY = the order of today (startWiFi: stored WiFi connects, none opens the
@@ -52,7 +49,7 @@ static inline BootNetChoice bootNetworkChoice(bool storedWifi, bool forcePortal,
                                               bool earlyWithStoredWifi, bool linkUp, bool hasAddress, uint32_t waitedMs)
 {
   if (!bootEarlyPathAllowed(storedWifi, forcePortal, guardAllows, hwPossible, earlyWithStoredWifi)) return BOOT_NET_TODAY;
-  switch (bootLinkRule(linkUp, hasAddress, waitedMs, bootEthWaitMs(storedWifi))) {
+  switch (bootLinkRule(linkUp, hasAddress, waitedMs, BOOT_ETH_DHCP_WAIT_MS)) {
     case BOOT_LINK_SKIP_PORTAL: return BOOT_NET_WIRE;
     case BOOT_LINK_WAIT:        return BOOT_NET_WAIT;
     default:                    return BOOT_NET_TODAY;

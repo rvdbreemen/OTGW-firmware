@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-21T10:43:23Z'
+updated_date: '2026-12-21T11:42:20Z'
 labels:
   - network
   - otdirect
@@ -127,4 +127,6 @@ Take-over 2026-12-21 (coordinator order): otgw-dev-2 (@claude) owns TASK-3339 U3
 AC2 replaced because ADR-363 is Accepted, 2026-12-21 (Robert, interactive 10:41, 'Accepteerr ADR 363'; ADR-363 Placement and the amendment of ADR-335 Decision 3: link-only probe, the DHCP wait of 10 s is the only wait; the 3 s was the architect's unmeasured proposal of 2026-12-16, never Robert's). Old AC2 verbatim: "Host test of the link rule (bootLinkRule): link plus address inside the wait skips WiFi and portal; link without address after the wait continues; no link continues; the decision uses the physical link state, not only DHCP success; the waits are two NAMED constants: 10 s with no stored WiFi (ADR-335 starting value) and 3 s with stored WiFi (architect proposal, not measured, to be confirmed on the bench and by the cabled tester).". New text proposed by the architect, 2026-12-21. AC numbers 1 and 3 to 8 unchanged.
 
 Binding U3 rules (coordinator, from the architect's answer, 2026-12-21): the 10 s DHCP wait is non-blocking, neither setup() nor a loop pass waits on it (deadline checked every pass; the OT engine runs from loop(), runOTDirectEngine OTGW-firmware.ino:1220, :1276, :1302). EthernetESP32 1.0.2 Ethernet.cpp:50-63: begin(mac, timeout) calls beginETH() and only waits in a while(!hasIP()) delay(10) loop when timeout > 0, so begin(mac, 0) returns at once (DHCP keeps running in esp_netif: inference, lwIP dhcpc is not in that loop). resolveHardwareMode() moves before startWiFi() ONLY behind isOtgw32HardwarePossible() (ADR-335 rejected the early PIC probe on a Classic; AC6).
+
+U3a done 2026-12-21 (BootEarlyPath.h, pure decisions only, no wiring; the header is not included by any firmware file yet, so the binary does not change). ADR-363: BOOT_ETH_DHCP_WAIT_MS = 10 s is the one named constant (BOOT_ETH_WAIT_NO_WIFI_MS, BOOT_ETH_WAIT_STORED_WIFI_MS and bootEthWaitMs() are gone); bootLinkRule() answers PORTAL_NO_LINK at once without a link (also with an address), SKIP_PORTAL on link plus address, WAIT while the link is up inside the wait, PORTAL_NO_ADDRESS when it ends. tests/test_boot_early_ethernet.py: the new tests against the OLD header: Ran 19, FAILED (failures=2, errors=4); on the new header: Ran 47 OK (MSVC, 650 s). New checks: the poll mode calls bootNetworkChoice() once per simulated loop pass (201 calls of 50 ms to the 10 s deadline, the wire on the pass the address arrives, on to WiFi on the pass the link drops, 1 call when there is no link), and a source check that the header holds no delay, millis or while. Mutants m1c (a shorter wait with stored WiFi), m1e (waiting for a cable that is not there) and m2 (an address trusted without the link) go red. LIMIT: this shows the DECISION is a polled deadline; that setup() and loop() really poll it without waiting is U3c wiring, not shown here. AC2 stays open until U3c.
 <!-- SECTION:NOTES:END -->
