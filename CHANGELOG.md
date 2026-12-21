@@ -5,7 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-Everything on dev after the public beta.642, up to the dev banner beta.671 (builds beta.643 to beta.671 were not public). Notes draft: `docs/releases/RELEASE_NOTES_2.0.0-beta.next-draft.md`.
+## [2.0.0-beta.694] - 2026-12-21
+
+Builds in this beta: beta.694 (previous public beta: beta.642; builds beta.643 to beta.693 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.694.md`. Soak shortened to 15 minutes by a one-time decision of the maintainer.
 
 ### Added
 - Setting "HA force_update" (default off): adds `force_update: true` to the Home Assistant discovery configs of the room (ID 24) and outside (ID 27) temperature sensors. Meant for Home Assistant consumers outside this firmware (TASK-3581).
@@ -31,15 +33,25 @@ Everything on dev after the public beta.642, up to the dev banner beta.671 (buil
 - Web UI fonts load from the OTGW site with system fonts as fallback (TASK-3570); Settings > System hides the raw location rows (TASK-3484); the Monitor OT support grid prints the message ID on every cell (TASK-3488); the Home schematic puts the setpoint line on its own row (TASK-3520).
 - The legacy PIC 4.3 hex image is removed from the file system image (TASK-3568).
 - Every beta body tells units on beta.504 or older to do the one-time USB step first (TASK-3573).
+- The OT-Direct engine keeps running when the network is down (TASK-3521). Host tests only.
+- MQTT, WebSocket and webhook handling stop when the link drops and stay silent in the access point fallback; the web server keeps serving over the access point (TASK-3617). Host tests only.
+- Boot no longer waits for WiFi or the setup portal; the reconnect runs from the main loop (TASK-3618). Host tests only.
+- OT-Direct transmit edges are written from IRAM and the GPTimer interrupt runs at priority 3 (TASK-3620, OpenTherm library). Host tests only.
+- Remote telemetry backs off up to half of the unit's buffer time (15 to 240 minutes) when the service is silent, resets only on a stored record, and sends catch-up bursts of at most 5 records, then one every 2.5 seconds (TASK-3516).
+- The update page warns a unit on Ethernet before the safe-mode jump: the safe-mode updater has no Ethernet driver (TASK-3631).
+
+### Removed
+- BREAKING: the 7-day curve advice: REST `curve_tune.advice_7d` in `/api/v2/sat`, the MQTT topics `sat/curve_tune/advice_7d/{state,days_with_data,coeff}`. The firmware no longer writes `/sat_advice7d.json`; a leftover copy (at most 448 B) stays on flash unused (TASK-3483). A sensor of your own on those topics shows unavailable. Host tests only.
 
 ### Fixed
+- A unit that fell back to the access point and then switched to Ethernet no longer reports AP Mode in device info, REST and on the display (TASK-3630). Host test only; the check on a unit is open.
 - PIC boot commands such as C2= and H2= are no longer skipped as invalid (TASK-3480).
 - A PS=1 summary field outside the f8.8 range is rejected instead of overrunning a buffer (TASK-3114).
 
 ### Internal
 - No change in behaviour, code or tests: TASK-3513, TASK-3514, TASK-3517, TASK-3509, TASK-3515, TASK-3529, TASK-3530, TASK-3538, TASK-3572.
-- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3483, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
-- Renumbered: the self-tune confidence commit names TASK-3516, now TASK-3518; TASK-3516 itself (upload schedule) has no commit on dev in this range.
+- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
+- Renumbered: the subject of the self-tune confidence commit carries TASK-3516; that work is TASK-3518. The TASK-3516 lines above are the upload schedule.
 - 1.x line only (shipped in v1.8.0-beta.1): TASK-3222, TASK-3444, TASK-3474, TASK-3475, TASK-3476, TASK-3477, TASK-3577, TASK-3478.
 - New or follow-up tasks, nothing built yet: TASK-3522, TASK-3536, TASK-3560, TASK-3561, TASK-3562, TASK-3569, TASK-3571.
 
@@ -1661,7 +1673,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...HEAD
+[2.0.0-beta.694]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...v2.0.0-beta.694
 [2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
 [2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
 [2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637
