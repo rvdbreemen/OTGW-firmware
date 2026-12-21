@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T16:00:15Z'
-updated_date: '2026-12-21T05:00:55Z'
+updated_date: '2026-12-21T09:29:50Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -41,4 +41,6 @@ Fix plan (otgw-dev-2 2026-12-21, from reading the code; no run yet). Likely caus
 Run 2026-12-21 (otgw-dev-2, WSL Ubuntu g++ 13.3, python3 tests/test_remote_telemetry_local_file.py, one file each): RED before (2026-12-20 on c9ad2000d 'AssertionError: 0 != 68'; on a clean archive of 398107493 '0 != 69'); GREEN with ring.localStart(1000) after ring.init: 'Ran 1 test ... OK' (05:56:51-05:57:07); MUTANT with that line removed again: 'AssertionError: 0 != 68', FAILED; fix restored. The two other window tests on this host: python -m pytest -q tests/test_remote_telemetry_seq_fail_closed.py tests/test_rtel_two_mb_upload_and_local.py: 18 passed. Root cause confirmed by the red/green/mutant: the harness never opened the local window that ringFill requires since TASK-3217 (RecRing.h:236). Test-only change, no src, no bump. NOT verified: the device /download path (code reading only: RemoteTelemetryDevice.h:1593 calls localStart before ringFill at :1686; no host test of the handler).
 
 Gates for e5265d27b (pushed 2026-12-21 in 0b4a9eb8d..974c49a67): no build (test-only, no src). python evaluate.py --quick was SKIPPED by the coordinator's decision (2026-12-21 06:00: 'evaluate --quick is skipped by my decision because the change is one test line proven red/green/mutant in WSL'). Push-gate: '[push-gate] ok: 4 commits checked, 0 findings'. AC3 (device download path) stays open: code reading only.
+
+AC3 (device download path) after the field reads of 2026-12-21 (otgw-dev-2): remote telemetry cannot show the local /download path, so the two tier A field rows in TASK-3615 do not bear on it. AC3 stays open; the ways to close it: a host test of the /download handler (RemoteTelemetryDevice.h:1686 with localStart at :1593), or a bench run that downloads a local recording and decodes it with tools/remote-telemetry/decode_all.py.
 <!-- SECTION:NOTES:END -->
