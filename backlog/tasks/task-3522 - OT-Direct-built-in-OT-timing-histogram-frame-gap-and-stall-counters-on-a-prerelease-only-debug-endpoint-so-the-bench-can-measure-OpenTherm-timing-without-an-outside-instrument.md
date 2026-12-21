@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-21T04:55:20Z'
+updated_date: '2026-12-21T09:20:52Z'
 labels:
   - enhancement
   - opentherm
@@ -31,6 +31,7 @@ We cannot measure OpenTherm timing on our own bench; the only numbers come from 
 - [ ] #4 Baseline run recorded on beta.642 or later on an OTGW32: 60 minutes under the b642 poller load, histogram p50, p99 and maximum lateness, longest gap and longest relay latency, in the build ledger; the result is compared with the 130 to 160 us tail seen by the PIC author's instrument: if our histogram shows no tail while his does, the delay lies outside the interrupt (output path) and that is written down
 - [ ] #5 A host test of the bin and counter arithmetic (pure functions: bin index, maximum, wrap of the timer count) is red on a wrong binning and green on the right one
 - [ ] #6 The telnet status line shows the maximum gap and the stall count; the limits of the tool (interrupt entry only, same clock, relative) are written in the endpoint's doc comment and in the task notes
+- [ ] #7 Hardware capture of the TX pin (Robert 2026-12-21, interactive 10:20, on the proposal to add it: 'Neem het advies over.'): an RMT RX channel on the OT TX pad timestamps the edges of every Nth master frame in hardware (resolution 0.25 us or finer) and feeds a second histogram of the mid-bit period (900 to 1150 us window, 10 us bins, min, max, sum and sum of squares for the std dev, out-of-window count); it works unchanged for the GPTimer path and for the RMT TX path, so builds with library 51aa68e, e150abf and -DOPENTHERM_TX_RMT are measured the same way; prerelease only, no allocation per frame, RX path of the OT engine untouched
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -53,4 +54,6 @@ Correction and addition (2026-12-20, same session). (1) H1: on the OTGW32 the re
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 
 Architect note 2026-12-21 on ADR-355 and ADR-354: TASK-3620 (IRAM TX edge, GPTimer priority 3, library e150abf) landed before this baseline. Take the baseline on a build that includes 3620, and say in the ledger which build it is, so the ADR-355 spike gate (RMT only if the tail remains) and the ADR-354 gate (OT task only if the loop is the limiter) read the same numbers. TASK-3521 landed (runOTDirectEngine, OTGW-firmware.ino:1211, :1267, :1293).
+
+2026-12-21 10:20 (laptop clock), Robert interactive: (1) flashing and bench runs go to otgw-bench-tester of the OTGW team; (2) hardware capture added as AC7; (3) run length: 'Neem het advies over.' = 10 min per run, 3 runs per build, one 60 min run on the winner. Why AC7: the ISR lateness histogram of AC1 has no meaning on the RMT TX path (no interrupt per edge), so without a capture outside the transmit path there is no number to compare RMT with. Limits: measures the pad, not the line behind the output stage; same clock as the unit, so relative; a glitch at the GPIO to RMT pad switch still needs a scope. Not verified yet: that an RMT RX channel can read a pad that the GPTimer path drives as plain GPIO output and that RMT TX drives through the GPIO matrix (expected: input enable on the same pad), and the RAM cost of one RX channel.
 <!-- SECTION:NOTES:END -->
