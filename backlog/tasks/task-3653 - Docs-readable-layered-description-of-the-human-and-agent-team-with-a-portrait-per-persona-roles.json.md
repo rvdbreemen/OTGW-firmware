@@ -3,11 +3,11 @@ id: TASK-3653
 title: >-
   Docs: readable layered description of the human and agent team, with a
   portrait per persona (roles.json)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T22:24:00Z'
-updated_date: '2026-12-21T22:33:00Z'
+updated_date: '2026-12-21T22:44:00Z'
 labels:
   - docs
   - process
@@ -30,6 +30,12 @@ Robert, 2026-12-21: update the agentic-setup document to the current state, unde
 - [x] #4 No private data: no ids, IP addresses, local paths or register content; the push gate passes
 - [x] #5 Workflows document with one breakdown per route (Discord, GitHub issue, PR, own findings to release), the commands, and one overview plate
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Landed on dev in merge 60d44fb388 (PR 739, 2026-12-21). Follow-up in the same task: agentic-setup.html rebuilt in the new style (ten personas, selectable routes, workflow plate); checked in headless Chromium at 1280 and 390 px, no page errors, no sideways scroll.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
