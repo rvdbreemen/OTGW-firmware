@@ -445,7 +445,7 @@ class PasswordCase(unittest.TestCase):
         args = parser.parse_args(oc.normalize_argv(
             ["--device", "127.0.0.1", "--http-port", str(gw.port)] + ([] if tty else ["--no-prompt"])))
         out = io.StringIO()
-        with mock.patch.object(oc, "load_settings", return_value=dict(saved or {})),                 mock.patch.object(oc, "interactive", return_value=tty),                 mock.patch("getpass.getpass", return_value="typed-pw") as typed,                 contextlib.redirect_stdout(out):
+        with mock.patch.object(oc, "load_settings", return_value=dict(saved or {})),                 mock.patch.object(oc, "interactive", return_value=tty), mock.patch.object(oc, "ask", return_value=""),                 mock.patch("getpass.getpass", return_value="typed-pw") as typed,                 contextlib.redirect_stdout(out):
             oc.resolve_inputs(args, parser)
         return args, out.getvalue(), typed
 
