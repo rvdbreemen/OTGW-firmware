@@ -3,11 +3,11 @@ id: TASK-3584
 title: >-
   feat-2.0.0: port TASK-3444 (1.x, GH #715 A): no own PR= polling while a
   port-25238 client holds the PIC
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:16Z'
-updated_date: '2026-12-19T19:34:11Z'
+updated_date: '2026-12-21T13:02:19Z'
 labels:
   - github
   - port-1x
@@ -27,7 +27,7 @@ GH #715 A applies to dev on PIC boards: queryOTGWgatewaymode(), queryNextPICsett
 <!-- AC:BEGIN -->
 - [x] #1 While a port-25238 client is connected, the firmware sends no periodic PR= of its own (the first gateway-mode query still runs when unknown).
 - [x] #2 Host test: fails on origin/dev, passes on the fix.
-- [ ] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
+- [x] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -37,3 +37,9 @@ Red/green 2026-12-19 15:00, WSL python3, single file, temp worktree detached at 
 
 Decision Robert, interactive 20:33 2026-12-19, on the open question whether the PR=D/E return-water poll (pollPicReturnSensor, TASK-1314) should also pause while a client holds port 25238: "9. Nee". So it is not guarded; the 2.x port of #715 A pauses only the gateway-mode query, the PIC temperature sensor poll and the PIC settings readout.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: d802dfaed is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/test_pr_polling_stream_guard.py, fails on origin/dev, passes on the fix (red/green 2026-12-19, task notes). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #3 Bench: verified on a 2.x unit by the bench-tester. Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3523
 title: >-
   DIYLESS U2: board-profile table in boards.h for the existing three maps,
   accessors read it, no behaviour change
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:40Z'
-updated_date: '2026-12-19T13:40:00Z'
+updated_date: '2026-12-21T13:00:59Z'
 labels:
   - combo
   - hardware
@@ -26,7 +26,7 @@ ADR-354 option C. Move pins, capability bits (step-up, relay, W5500, status pixe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bench regression on OTGW32 and Classic: same detection log lines, device/info identical except build id; evaluate.py --quick no new FAIL
+- [x] #1 Bench regression on OTGW32 and Classic: same detection log lines, device/info identical except build id; evaluate.py --quick no new FAIL
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,3 +46,9 @@ Code landed bc6e99543 on origin/dev, only bench/field AC open, moved per Robert 
 
 Code landed bc6e99543 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: d3d57a91e (test bc6e99543) is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/test_board_profile_equivalence.py, OK on the fix and on the pre-table code 2f0050c (golden equivalence), FAIL on a mutation PIN_CLASSIC_PRO_LED2 41->42 (task notes). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #1 Bench regression on OTGW32 and Classic: same detection log lines, device/info identical except build id. Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

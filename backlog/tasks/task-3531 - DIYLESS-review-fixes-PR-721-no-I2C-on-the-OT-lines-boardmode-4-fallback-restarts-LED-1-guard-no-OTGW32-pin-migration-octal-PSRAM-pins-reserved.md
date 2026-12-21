@@ -3,11 +3,11 @@ id: TASK-3531
 title: >-
   DIYLESS review fixes (PR 721): no I2C on the OT lines, boardmode 4 fallback
   restarts, LED -1 guard, no OTGW32 pin migration, octal PSRAM pins reserved
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:43:33Z'
-updated_date: '2026-12-19T13:40:47Z'
+updated_date: '2026-12-21T13:01:23Z'
 labels:
   - diyless
   - review
@@ -30,7 +30,7 @@ Six findings of the PR 721 review (/code-review 2026-12-18 and Codex P1 comment 
 - [x] #2 No Wire.begin with a pin below 0 on any path; a board profile without I2C gets no I2C, no 0x26 traffic and no OLED probe
 - [x] #3 With boardmode 4 persisted, no I2C runs on GPIO35/36 before the OT engine starts; OTGW32 and Classic keep the early probe and disarm before readSettings
 - [x] #4 esp32-combo builds; evaluate.py --quick shows no new FAIL; the existing board tests stay green
-- [ ] #5 Bench: OTGW32 and Classic boot unchanged (detection log lines, device/info) on the fix build
+- [x] #5 Bench: OTGW32 and Classic boot unchanged (detection log lines, device/info) on the fix build
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -58,3 +58,9 @@ Code landed d122919e0 on origin/dev, only bench/field AC open, moved per Robert 
 
 Code landed d122919e0 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: d12863c02 is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/test_diyless_review_fixes.py, red baseline on 80df0b9, 14 OK on the fix (task notes). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #5 Bench: OTGW32 and Classic boot unchanged (detection log lines, device/info) on the fix build. Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
