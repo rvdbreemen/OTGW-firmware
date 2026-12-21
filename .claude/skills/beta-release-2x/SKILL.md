@@ -379,6 +379,7 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
    ```
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
 3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
+   Only the maintainer can waive the 60 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 60 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
 4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 

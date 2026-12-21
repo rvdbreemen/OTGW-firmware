@@ -174,7 +174,11 @@ class Tools:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-def read_verdict(path, soaked_sha):
+def read_verdict(path, soaked_sha, waiver=None):
+    """Return the soak minutes of a PASS verdict. A soak under MIN_SOAK_MINUTES passes only with waiver, the maintainer's
+    quoted words (--soak-waiver, beta.694 2026-12-21); the caller records them. Nothing else is lifted by a waiver."""
+    if waiver is not None and not waiver.strip():
+        raise Refuse("--soak-waiver is empty: give the maintainer's words, quoted verbatim")
     if not Path(path).is_file():
         raise Refuse(f"soak verdict file not found: {path}")
     kv = {}
@@ -193,8 +197,9 @@ def read_verdict(path, soaked_sha):
     if kv.get("soak_class", "").lower() == "small":
         raise Refuse("soak_class small never applies to a publish: the soaked binary is the published binary and needs "
                      f"{MIN_SOAK_MINUTES} min (class small is for soaks of builds that are not published)")
-    if minutes < MIN_SOAK_MINUTES:
-        raise Refuse(f"soak was {minutes:g} min, the gate is {MIN_SOAK_MINUTES} min on the published binary")
+    if minutes < MIN_SOAK_MINUTES and waiver is None:
+        raise Refuse(f"soak was {minutes:g} min, the gate is {MIN_SOAK_MINUTES} min on the published binary "
+                     "(only the maintainer can waive it: --soak-waiver \"<his words>\")")
     if "sha256" in kv and kv["sha256"].lower() != soaked_sha.lower():
         raise Refuse("soak verdict sha256 differs from --soaked-sha256: the verdict is for another binary")
     return minutes
@@ -824,8 +829,16 @@ def run(args, gh_cmd):
             f"{'' if onrem.returncode == 0 else ' (not on origin/dev yet, dry run)'}")
 
     # 2. verdict
-    minutes = read_verdict(args.verdict, args.soaked_sha256)
-    step(2, f"soak verdict PASS, {minutes:g} min")
+    minutes = read_verdict(args.verdict, args.soaked_sha256, args.soak_waiver)
+    waiver_fact = None
+    if minutes < MIN_SOAK_MINUTES:
+        waiver_fact = (f"soak WAIVER: {minutes:g} min, under the {MIN_SOAK_MINUTES} min gate, maintainer's words: "
+                       f"\"{args.soak_waiver.strip()}\"")
+        step(2, f"soak verdict PASS, {minutes:g} min; {waiver_fact}")
+        if not args.dry_run:
+            ledger_publish_line(semver.split("+")[0], f"{waiver_fact} ({args.tag})", "")
+    else:
+        step(2, f"soak verdict PASS, {minutes:g} min" + ("; --soak-waiver given but not needed" if args.soak_waiver else ""))
 
     # 3. build files
     semver_full = find_semver_full(args.build_dir, semver)
@@ -1021,7 +1034,8 @@ def run(args, gh_cmd):
         if latest and latest.get("tag_name") == use_tag:
             raise Refuse(f"{use_tag} became the latest release: fix this on GitHub now (edit: Set as latest = off)")
         step(8, f"published as prerelease; latest is still {latest.get('tag_name') if latest else '<none>'}")
-        ledger_publish_line(semver.split("+")[0], f"PUBLISHED {use_tag} as prerelease (not latest)", rel.get("html_url", ""))
+        ledger_publish_line(semver.split("+")[0], f"PUBLISHED {use_tag} as prerelease (not latest)"
+                            + (f"; {waiver_fact}" if waiver_fact else ""), rel.get("html_url", ""))
 
         # 9. re-download and compare
         dl = scratch / "redownload"
@@ -1064,6 +1078,8 @@ def run(args, gh_cmd):
     print(f"release   : https://github.com/{tools.slug}/releases/tag/{use_tag}")
     print(f"tag       : {use_tag} -> {commit[:9]}   zip githash {githash}")
     print(f"zip sha256: {sha256_file(local[names['zip']])}  ({names['zip']})")
+    if waiver_fact:
+        print(f"soak      : {waiver_fact}")
     if args.no_pages:
         print("pages     : SKIPPED (--no-pages): the in-app update does not offer this beta until channels.json on gh-pages names it")
     elif pages is None:
@@ -1095,6 +1111,9 @@ def main(argv=None, gh_cmd=None):
     ap.add_argument("--soaked-sha256", required=True, help="sha256 of the .ino.bin that passed the soak")
     ap.add_argument("--verdict", required=True, help="soak verdict file (verdict: PASS, soak_minutes: >=60; the cap for any validation run is 60 min, longer = remote telemetry field row)")
     ap.add_argument("--notes", required=True, help="docs/releases/RELEASE_NOTES_<semver>.md")
+    ap.add_argument("--soak-waiver", default=None,
+                    help="the maintainer's words, quoted verbatim, that allow a PASS soak under 60 min for this one publish; "
+                         "recorded in the step output, the build ledger and the PUBLISHED line (soak_class small stays refused)")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")
     ap.add_argument("--build-commit", default=None,
                     help="the commit the soaked build was made from; the zip githash must be it and the release "

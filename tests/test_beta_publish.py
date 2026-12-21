@@ -712,5 +712,63 @@ class LedgerGate(Base):
         self.assertIn("build ledger gate SKIPPED", out)
 
 
+class SoakWaiver(Base):
+    """--soak-waiver (beta.694, 2026-12-21): a PASS soak under 60 min is accepted only with the maintainer's quoted words, which go to
+    the step output, the build ledger and the PUBLISHED line. It lifts nothing else: soak_class small, a non-PASS verdict and an
+    empty quote stay refused."""
+    WORDS = "publeiek beta's mogen, soak mag ingekort worden tot 15 minuten om een beta te publiceren voor deze keer."
+
+    def test_15_min_without_the_waiver_is_still_refused(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "15 min", "--dry-run")
+
+    def test_15_min_with_the_waiver_passes_and_says_so(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        rc, out, err = w.run("--dry-run", "--soak-waiver", self.WORDS)
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("WAIVER", out)
+        self.assertIn(self.WORDS, out)
+
+    def test_empty_or_blank_waiver_is_refused(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "")
+        self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "   ")
+
+    def test_the_waiver_does_not_lift_the_class_small(self):
+        w = World(self)
+        w.write_verdict(minutes="15", extra=["soak_class: small"])
+        self.refused(w, "never applies to a publish", "--dry-run", "--soak-waiver", self.WORDS)
+
+    def test_the_waiver_does_not_lift_a_failed_soak(self):
+        w = World(self)
+        w.write_verdict(verdict="FAIL", minutes="15")
+        self.refused(w, "not PASS", "--dry-run", "--soak-waiver", self.WORDS)
+
+    def test_a_real_run_records_the_words_in_the_ledger_and_the_published_line(self):
+        w = World(self)
+        w.env = {"OTGW_BUILD_LEDGER": "1", "OTGW_BUILD_LEDGER_DIR": str(w.bl_dir)}
+        bl = bp._build_ledger()
+        bl.open_ledger(SEMVER, w.bl_dir)
+        git = w.cand[:7]
+        bl.add(SEMVER, "dev", "build", f"RELEASE BUILD {SEMVER}+{git}: .ino.bin 100 B sha256 {w.soaked[:12]}", "", w.bl_dir)
+        bl.add(SEMVER, "bench-tester", "bench", f"OTA of {git} on .63 ok", "", w.bl_dir)
+        bl.add(SEMVER, "robert", "waiver", f"15 min soak of {git}", "", w.bl_dir)
+        w.write_verdict(minutes="15")
+        w.two_dry_runs_on_record()
+        rc, out, err = w.run("--yes-publish", "--soak-waiver", self.WORDS)
+        self.assertEqual(rc, 0, out + err)
+        text = bl.ledger_path(SEMVER, w.bl_dir).read_text(encoding="utf-8")
+        waiver_rows = [ln for ln in text.splitlines() if "soak WAIVER" in ln and "PUBLISHED" not in ln]
+        self.assertEqual(len(waiver_rows), 1, text)
+        self.assertIn(self.WORDS.replace("|", "/")[:40], waiver_rows[0])
+        published = [ln for ln in text.splitlines() if ln.startswith("|") and f"PUBLISHED {TAG}" in ln]
+        self.assertEqual(len(published), 1, text)
+        self.assertIn("soak WAIVER", published[0])
+        self.assertIn(self.WORDS, out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
