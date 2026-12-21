@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.693
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -103,6 +103,11 @@ static void switchToEthernet() {
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
   WiFi.disconnect();
   WiFi.mode(WIFI_OFF);
+  // TASK-3630: WIFI_OFF also took the SoftAP down, so forget the AP fallback a boot with stored but unreachable WiFi
+  // started (startAPFallback()). Left set, device/info reported "AP Mode", the OLED kept the AP config page and
+  // isNetworkUp() counted the dead AP while the unit ran on the wire.
+  state.net.bAPFallback = false;
+  state.net.sAPSSID[0] = '\0';
   state.net.bEthernetLink = true;
   ethInitialized = true;
   // Re-register mDNS on the new interface
