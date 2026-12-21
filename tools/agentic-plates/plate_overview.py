@@ -3,7 +3,7 @@
 Everything on one poster: people and decision rights, channels, BlueFlame Bot with its watch loops,
 sessions and agents, rule layers and enforcement, the knowledge base, the ADR kit, the pipeline with
 its gates, what ships, external sources and a strip of key numbers. Facts come from
-docs/process/agentic-setup.md (as of 2026-11-29). Reuses the palette, symbols and flame of svgkit.py.
+docs/process/agentic-setup.md (as of 2026-12-21). Reuses the palette, symbols and flame of svgkit.py.
 
 Every text carries a data-box attribute with the card it must stay inside, so a renderer-side check can
 compare each text's bounding box with its card.
@@ -80,15 +80,15 @@ def curve(x1, y1, x2, y2):
 
 
 s = Plate(W, H, 'OTGW agentic workshop: architecture at a glance',
-          'Overview poster of the OTGW agentic development setup as of 2026-11-29: people and decision rights, channels, '
-          'BlueFlame Bot and its three watch loops, sessions and agents, rule layers and how they are enforced, the knowledge base, '
+          'Overview poster of the OTGW agentic development setup as of 2026-12-21: people and decision rights, channels, '
+          'BlueFlame Bot, its three watch loops and the read-only watcher, sessions and agents, rule layers and how they are enforced, the knowledge base, '
           'the ADR kit, the pipeline with its gates, what ships, external sources and key numbers.')
 
 # =====================================================================================================
 # 1. Header: title, as-of line, legend
 # =====================================================================================================
 s.text(40, 58, 'OTGW agentic workshop: architecture at a glance', size=40, weight=800, family='d')
-s.text(42, 86, 'as of 2026-11-29 · dev 0243dfbfc · firmware 2.0.0-beta.503', size=15, fill=P['muted'], family='m')
+s.text(42, 86, 'as of 2026-12-21 · dev d7b640337 · firmware 2.0.0-beta.706', size=15, fill=P['muted'], family='m')
 
 lx, ly = 1236, 44
 s.cap(lx, ly + 1, 'COLOUR')
@@ -149,14 +149,15 @@ for j, (name, color) in enumerate(cols):
 rows = [  # action lines, values per column
     (['Have a task created'], ['dec', 'yes', 'gated', 'stand']),
     (['Scope · priority · waivers'], ['dec', 'no', 'no', 'no']),
-    (['SAT behaviour'], ['exc', 'dec', 'no', 'no']),
-    (['Push to dev and the 1.x line'], ['dec', 'no', 'no', 'stand']),
+    (['SAT behaviour · 24-hour limit per question'], ['exc', 'dec', 'no', 'late']),
+    (['Push to dev and 1.x · a slot per push'], ['dec', 'no', 'no', 'stand']),
     (['Flash a bench unit'], ['dec', 'no', 'no', 'bench']),
-    (['Public 2.x beta · max 1 per 3 h, 07-22 h'], ['dec', 'no', 'no', 'stand']),
+    (['Public 2.x beta · trains 08, 13, 18 h'], ['dec', 'no', 'no', 'stand']),
     (['Stable release · push to main · force-push', 'PIC flash · merging another person\'s PR'], ['per', 'no', 'no', 'no']),
 ]
 val = {
     'dec': ('decides', P['flame_soft'], P['flame'], None), 'yes': ('yes, directly', P['flame_soft'], P['flame'], None),
+    'late': ('advice after 24 h', P['surface'], P['cool'], '4 3'),
     'exc': ('exceptions only', P['surface'], P['flame'], '4 3'), 'gated': ('input, partly gated', P['amber_soft'], P['amber'], None),
     'stand': ('standing permission', P['cool_soft'], P['cool'], None), 'bench': ('bench tester only', P['cool_soft'], P['cool'], None),
     'per': ('per-action yes via DM', P['crit_soft'], P['crit'], None),
@@ -188,8 +189,8 @@ s.zl(40, 250, 'CHANNELS')
 CY0, CH, CWD = 262, 84, 240
 chans = [  # symbol, name, sub1, sub2, two-way
     ('rss', 'Tweakers topic', 'RSS · read only', 'no way to post', False),
-    ('branch', 'GitHub', 'issues · PRs · releases', 'two-way · maintainer account', True),
-    ('chat', 'Discord support', 'read + announcements', 'replies in practice', True),
+    ('branch', 'GitHub', 'issues · PRs · releases · Pages', 'two-way · maintainer account', True),
+    ('chat', 'Discord support', 'read + announcements', 'replies after a GO', True),
     ('chat', '#alpha-testing', 'zips · reports · SAT questions', 'two-way', True),
     ('chat', '#dev-sat-mqtt', 'backlog commands · SAT', 'two-way', True),
     ('mail', 'DM with maintainer', 'one question per message', 'decisions · hard-stop yes', True),
@@ -245,11 +246,11 @@ s.text(FX, FY + 176, 'BlueFlame Bot', size=27, weight=800, family='d', anchor='m
 s.text(FX, FY + 198, 'the voice of the workshop', size=14, fill=P['muted'], anchor='middle')
 
 LX, LW, LH = 760, 352, 80
-s.cap(LX, 446, 'THREE WATCH LOOPS')
+s.cap(LX, 446, 'THREE WATCH LOOPS, ONE WATCHER')
 loops = [
     ('/backlog_discord', 'before every task', 'unanswered sweep always runs', 'commands: early exit if checked < 5 min ago', None),
     ('GitHub sweep', 'before every task', 'open issues and PRs via gh, as maintainer', 'no early exit · deduplicated on the URL', '7 4'),
-    ('/check_otgw_issues', 'by hand', 'Discord · GitHub · Tweakers, triage only', 'early exit if all three checked < 2 h ago', '2 5'),
+    ('/check_otgw_issues', 'by hand', 'coordinator: triage, then hand over', 'early exit if all three checked < 2 h ago', '2 5'),
 ]
 for i, (name, when, l1, l2, dash) in enumerate(loops):
     y = 458 + i * (LH + 12)
@@ -263,15 +264,21 @@ for i, (name, when, l1, l2, dash) in enumerate(loops):
     s.text(LX + LW - 12, y + 27, when, size=13, weight=600, fill=P['cool'], anchor='end')
     s.text(LX + 52, y + 49, l1, size=13, fill=P['muted'])
     s.text(LX + 52, y + 67, l2, size=13, fill=P['muted'])
+# the read-only watcher: no orbit of its own, it only turns messages into events for a session
+s.card(LX, 730, LW, 34, fill=P['bg'], stroke=P['cool'], sw=1.1, dash='5 4')
+s.use('rss', LX + 26, 747, 22, P['cool'])
+s.text(LX + 52, 752, 'discord-watch.py', size=14, weight=700, family='m')
+s.text(LX + LW - 12, 752, 'read only · events', size=13, fill=P['muted'], anchor='end')
 s.free()
 
 RX = 1456
 s.cap(RX, 446, 'RULES OF PLAY')
 plays = ['English, Dutch in #nederlandse-ondersteuning', 'OTGW32 may be named · no date, price, shop',
          'Boiler or thermostat question: equipment matrix first', 'SAT claim: our code + recorded decisions, cited',
-         'Technical claims verified in the code first', 'Zip post pings no one and must match HEAD']
+         'SAT question open 24 h: Robert or our advice decides',
+         'Technical claims verified in the code first', 'Public answer: coordinator gives GO on the words', 'Zip post pings no one and must match HEAD']
 for i, t in enumerate(plays):
-    y = 458 + i * 46
+    y = 458 + i * 40
     s.use('shield_f' if i == len(plays) - 1 else 'shield_o', RX + 12, y + 17, 22, P['amber'])
     s.text(RX + 34, y + 22, t, size=14, box=(RX, y, 362, 34))
 
@@ -288,10 +295,10 @@ s.text(1844, LNK - 8, 'reads knowledge · writes register and notes', size=13, f
 SY = 826
 s.cap(s.zl(760, SY, 'SESSIONS & AGENTS'), SY, 'one worktree per live session')
 sess = [  # symbol, name, line1, line2, bot?
-    ('branch', 'Developer lanes', 'own worktree or lane', 'push only after the bench OK', False),
-    ('terminal', 'Coordinator', 'picks tasks · owns DM and ledger', 'speaks as BlueFlame Bot', True),
-    ('bench', 'Bench tester', 'the only one that flashes', 'OTA first · ticks the bench ACs', False),
-    ('chat', 'Comms session', 'named BlueFlame · posts, notices', 'speaks as BlueFlame Bot', True),
+    ('branch', 'Developer lanes', 'own worktree or lane', 'push after bench OK and a slot', False),
+    ('terminal', 'Coordinator', 'picks tasks · gives GO and slots', 'speaks as BlueFlame Bot', True),
+    ('bench', 'Bench tester', 'the only one that flashes', 'OTA first · ticks bench criteria', False),
+    ('chat', 'Comms session', 'named BlueFlame · posts after GO', 'speaks as BlueFlame Bot', True),
 ]
 SW_, SH_ = 254, 76
 for i, (sym, name, l1, l2, bot) in enumerate(sess):
@@ -310,9 +317,9 @@ s.free()
 
 # subagents per model
 HY = SY + 122
-s.cap(760, HY - 17, 'SUBAGENTS PER MODEL', )
-subs = [('S', 'Sonnet', ['implementation']), ('H', 'Haiku', ['runners,', 'verbatim output']), ('O', 'Opus', ['correctness', 'review']),
-        ('A', 'Advisor', ['plan self-review'])]
+s.cap(760, HY - 17, 'WORK CYCLE · REVIEW BY RISK CLASS')
+subs = [('M', 'Main', ['runs the gates,', 'reads raw output']), ('S', 'Sonnet', ['implements,', 'reviews class B']),
+        ('O', 'Opus', ['refutes class A,', 'class C: none']), ('A', 'Advisor', ['plan self-review'])]
 for i, (mono, name, sub) in enumerate(subs):
     x = 760 + i * 156
     s.hexagon(x + 26, HY + 18, 24, P['cool_soft'], P['cool'])
@@ -355,12 +362,12 @@ s.zl(40, 418, 'RULES & ENFORCEMENT')
 s.cap(40, 446, 'LAYERS · WHAT AN AGENT READS')
 layers = [  # name, sub, tag, fill, stroke
     ('Maintainer directives', 'dated and quoted · highest authority', '', P['flame_soft'], P['flame']),
-    ('Shared core block', 'identical in three instruction files', 'every session', P['amber_soft'], P['amber']),
-    ('CLAUDE.md', '193 lines, test limit 230 · wins on conflict', 'every session', P['surface'], P['muted']),
-    ('OpenWolf protocol', 'anatomy · cerebrum · buglog · Claude only', 'every session', P['surface'], P['muted']),
+    ('Shared core block', '13 rules, identical in three files', 'every session', P['amber_soft'], P['amber']),
+    ('CLAUDE.md', '87 lines, test limit 230 · wins on conflict', 'every session', P['surface'], P['muted']),
+    ('OpenWolf protocol', 'do-not-repeat · buglog · Claude only', 'every session', P['surface'], P['muted']),
     ('Always-loaded rules', 'sat-ground-truth · discord · openwolf', 'every session', P['surface'], P['muted']),
     ('Path-loaded rules', 'firmware-coding · navigation', 'on demand', P['surface'], P['muted']),
-    ('Skills and commands', '11 skills + 2 commands, loaded when invoked', 'on demand', P['cool_soft'], P['cool']),
+    ('Skills and commands', '12 skills + 2 commands, loaded when invoked', 'on demand', P['cool_soft'], P['cool']),
     ('ADRs', '10 binding, each names a gate · rest: review', '', P['amber_soft'], P['amber']),
     ('SAT ground truth', 'decisions → our code → spec → Alex 5.x', '', P['flame_soft'], P['flame']),
 ]
@@ -381,13 +388,13 @@ EX, EW, EH = 382, 320, 60
 s.cap(EX, 446, 'WHAT ACTUALLY STOPS A CHANGE')
 enf = [  # name, tag, kind, line1, line2
     ('Claude hooks', 'REFUSES', 'gate', 'backlog guard blocks Edit and Write, not Bash', 'post-edit evaluate returns the FAIL lines'),
-    ('Git hooks', 'REFUSES', 'gate', 'no bump or no TASK id: commit rejected', 'the adr-judge pass is off by default'),
-    ('evaluate.py', 'REFUSES', 'gate', '43 checks, 35 in --quick · exit 1 on FAIL', 'String in hot paths only warns'),
-    ('Tests', 'LOCAL ONLY', 'local', '380 Python tests through run_tests.py', 'CI runs only test_adr_governance.py'),
-    ('CI on push to dev', 'AFTER PUSH', 'local', 'evaluate.yml · build.yml esp32-combo', 'adr-governance.yml · red after the push'),
-    ('Script refusals', 'REFUSES', 'gate', 'build lock: one build, at most 4 jobs', 'post script: the zip must come from HEAD'),
-    ('Review', 'JUDGEMENT', 'review', 'the reviewer team is told to refute', 'main session reads the raw evidence itself'),
-    ('Convention only', 'NO GATE', 'conv', 'hard stops · wrapper build · DM route', 'only the bench tester flashes · register first'),
+    ('Git hooks', 'REFUSES', 'gate', 'bump, TASK id, gitlink, ADR rules (no LLM)', 'pre-push: 5 checks, one of them only warns'),
+    ('evaluate.py', 'REFUSES', 'gate', '47 checks, 39 in --quick · exit 1 on FAIL', 'String in hot paths only warns'),
+    ('Tests', 'LOCAL ONLY', 'local', '599 Python tests through run_tests.py', 'CI runs only test_adr_governance.py'),
+    ('CI on push to dev', 'AFTER PUSH', 'local', 'evaluate · build · push-hygiene (new)', 'adr-governance · red after the push'),
+    ('Script refusals', 'REFUSES', 'gate', 'build lock: one build, at most 6 jobs', 'build ledger check before a publish'),
+    ('Review', 'JUDGEMENT', 'review', 'by risk class A, B, C · told to refute', 'second read of the diff before the build'),
+    ('Convention only', 'NO GATE', 'conv', 'hard stops · wrapper build · train times', 'only the bench tester flashes · register first'),
 ]
 kind = {'gate': (P['amber_soft'], P['amber'], 'shield_f', None), 'local': (P['bg'], P['muted'], 'shield_o', None),
         'review': (P['cool_soft'], P['cool'], 'shield_o', None), 'conv': (P['crit_soft'], P['crit'], 'shield_o', '5 4')}
@@ -413,14 +420,14 @@ s.text(EX, 1021, 'no hook guards a push to main or a force-push.', size=13, fill
 KX = 1860
 s.cap(s.zl(KX, 418, 'KNOWLEDGE BASE'), 418, 'what the workshop remembers')
 stores = [
-    ('kanban', 'Backlog.md', '766', 'active tasks + 1,324 archived'),
-    ('stamp', 'ADRs', '289', '10 binding · 44 new since 11-15'),
+    ('kanban', 'Backlog.md', '1,237', 'active tasks + 1,331 archived'),
+    ('stamp', 'ADRs', '337', '10 binding · 48 new since 11-29'),
     ('ledger', 'SAT register', '', 'private submodule · record first, then build'),
-    ('queue', 'Open questions', '', 'private submodule · one per message'),
+    ('queue', 'Open questions', '', 'private submodule · 24-hour limit'),
     ('map', 'C4 map', '20', 'docs · which component owns which code'),
-    ('wolf', 'OpenWolf', '224', 'buglog entries · anatomy · cerebrum'),
+    ('wolf', 'OpenWolf', '259', 'buglog entries · do-not-repeat'),
     ('graph', 'graphify', '1,628', 'nodes · report of 2026-07-26'),
-    ('book', 'Reference projects', '', 'Alex Wijn SAT 5.1.0 · PIC firmware'),
+    ('book', 'Build ledger', '', 'one file per build · the only evidence'),
 ]
 KW, KH = 324, 74
 for i, (sym, name, num, sub) in enumerate(stores):
@@ -464,12 +471,12 @@ s.text(KX, gy + 44, 'Never self-accepted · content immutable after acceptance',
 
 ey = gy + 52
 s.cap(KX, ey + 12, 'ENFORCEMENT PATH')
-# lane 1: Enforcement block -> adr-judge (off)
+# lane 1: Enforcement block -> adr-judge (on since 2026-12-11, declarative rules only)
 l1 = ey + 20
 s.pill(KX, l1, 164, 28, 'Enforcement block', P['surface'], P['muted'], color=P['fg'], family='b', size=13)
-s.path(f'M{KX + 169},{l1 + 14} H{KX + 199}', P['muted'], sw=1.4, dash='4 3', end='ah-muted')
-s.pill(KX + 204, l1, 220, 28, 'adr-judge in pre-commit', P['bg'], P['crit'], color=P['fg'], family='b', size=13, dash='5 4')
-s.text(KX + 436, l1 + 19, 'currently off by default', size=13, fill=P['crit'], weight=600)
+s.path(f'M{KX + 169},{l1 + 14} H{KX + 199}', P['amber'], sw=1.6, end='ah-amber')
+s.pill(KX + 204, l1, 220, 28, 'adr-judge in pre-commit', P['amber_soft'], P['amber'], color=P['fg'], family='b', size=13)
+s.text(KX + 436, l1 + 19, 'on by default since 12-11, no LLM', size=13, fill=P['amber'], weight=600)
 # lane 2: Binding ADR -> check gate -> CI
 l2 = l1 + 34
 s.pill(KX, l2, 164, 28, 'Binding ADR', P['amber_soft'], P['amber'], color=P['fg'], family='b', size=13)
@@ -477,7 +484,7 @@ s.path(f'M{KX + 169},{l2 + 14} H{KX + 199}', P['amber'], sw=1.6, end='ah-amber')
 s.pill(KX + 204, l2, 220, 28, 'check_* gate in evaluate.py', P['amber_soft'], P['amber'], color=P['fg'], family='b', size=13)
 s.path(f'M{KX + 429},{l2 + 14} H{KX + 459}', P['amber'], sw=1.6, end='ah-amber')
 s.pill(KX + 464, l2, 196, 28, 'CI gate on push to dev', P['amber_soft'], P['amber'], color=P['fg'], family='b', size=13)
-s.text(KX, l2 + 46, 'Of the 10 binding ADRs: 4 gated in CI · 4 by local tests or build · 2 via adr-judge, now off', size=13, fill=P['muted'])
+s.text(KX, l2 + 46, 'Of the 10 binding ADRs: 4 gated in CI · 4 by local tests or build · 2 via adr-judge, local', size=13, fill=P['muted'])
 
 # =====================================================================================================
 # 9. Pipeline and gates, what ships
@@ -486,14 +493,14 @@ PZ = 1078
 s.cap(s.zl(40, PZ, 'PIPELINE & GATES'), PZ, 'from backlog task to alpha zip · under each step: what makes it refuse or stop')
 pipe = [  # name, hard gate?, refuse line 1, refuse line 2
     ('Backlog task', False, 'no task, no work', ''),
-    ('Plan + self-review', False, 'SAT control change waits', 'for Sergeant D\'s OK'),
+    ('Plan + self-review', False, 'SAT change: Sergeant D\'s OK', 'or the 24-hour rule'),
     ('Red → green', False, 'green on the fix alone', 'is no proof'),
-    ('Reviewer team', False, 'told to refute,', 'not to approve'),
+    ('Review by class', False, 'A Opus, B Sonnet, C none', 'told to refute'),
     ('evaluate · tests', True, 'exit 1 on any FAIL', 'no new FAIL allowed'),
-    ('Bump + commit', True, 'no prerelease bump,', 'or TASK id without its file'),
-    ('Build + lock', True, 'one build per machine:', 'the second one waits'),
+    ('Bump + commit', True, 'no bump, no TASK file,', 'gitlink or ADR breach'),
+    ('Build + lock', True, 'second read comes first;', 'one build per machine'),
     ('Bench via OTA', False, 'a failed bench test', 'publishes nothing'),
-    ('Push to dev', False, 'a freeze is announced,', 'or the bench OK is missing'),
+    ('Push to dev', True, 'pre-push gate fails; needs', 'bench OK and a slot'),
     ('Zip post + ledger', True, 'zip is not HEAD, tag already', 'posted, or zip above 10 MB'),
 ]
 PCY, PCH, PCW, PP = PZ + 24, 50, 164, 176
@@ -511,7 +518,7 @@ for i, (name, hard, r1, r2) in enumerate(pipe):
         s.path(f'M{x + PCW + 1},{PCY + 25} H{x + PP - 3}', P['cool'], sw=1.5, end='ah-cool')
 s.free()
 agree = ['A refusal is reported, never bypassed', 'Exit 0 is not evidence', 'Done only with evidence from the same session',
-         'One prerelease tag per firmware commit']
+         'One prerelease tag per firmware commit', 'A fact outside the build ledger is no evidence']
 x = 40
 for a in agree:
     s.circle(x + 5, PCY + PCH + 79, 3.5, P['cool'], P['cool'])
@@ -533,8 +540,8 @@ SX = 1840
 s.zl(SX, PZ, 'WHAT SHIPS')
 ships = [  # symbol, name, line1, line2, soft, strong
     ('package', 'Alpha zip', 'every firmware tag · from dev', 'bench OK + post script → #alpha-testing', 'ok_soft', 'ok'),
-    ('clock', 'Beta 2.x', 'standing permission · max 1 per 3 h, 07-22 h', '60 min soak · T-75 · GitHub prerelease', 'amber_soft', 'amber'),
-    ('lock', 'Stable 2.x', 'per-action yes via DM · release/2.x', '3 checkpoints · >24 h long run · freeze', 'crit_soft', 'crit'),
+    ('clock', 'Beta 2.x', 'standing permission · trains 08, 13, 18 h', '60 min soak · ledger check · GitHub Pages', 'amber_soft', 'amber'),
+    ('lock', 'Stable 2.x', 'per-action yes via DM · release/2.x', '3 checkpoints · 60 min soak cap · freeze', 'crit_soft', 'crit'),
     ('lock', '1.x LTS', 'per-action yes · otgw-1.x.x → main', 'skill lives in the 1.x worktree', 'crit_soft', 'crit'),
 ]
 HW, HH = 334, 82
@@ -558,9 +565,9 @@ s.zl(40, BZ, 'EXTERNAL KNOWLEDGE & SERVICES')
 ext = [('globe', 'Equipment matrix', 'check first: boilers'), ('branch', 'Alex Wijn SAT', '5.x release · reference'),
        ('book', 'OpenTherm spec', 'v4.2'), ('server', 'Toolchains', 'pinned registries'),
        ('chat', 'Discord', 'MCP + webhook'), ('terminal', 'GitHub', 'gh as maintainer'),
-       ('rss', 'Tweakers', 'RSS · read only'), ('spark', 'AI services', 'Claude · Copilot · Codex')]
+       ('globe', 'GitHub Pages', 'update manifest'), ('graph', 'Telemetry', 'opt-in units'), ('spark', 'AI services', 'Claude · Copilot · Codex')]
 for i, (sym, name, sub) in enumerate(ext):
-    cx = 104 + i * 139
+    cx = 104 + i * 124
     s.circle(cx, BZ + 42, 22, P['surface'], P['muted'], sw=1.1, dash='4 3')
     s.use(sym, cx, BZ + 42, 24, P['muted'])
     s.text(cx, BZ + 86, name, size=14, weight=700, family='d', anchor='middle')
@@ -568,9 +575,9 @@ for i, (sym, name, sub) in enumerate(ext):
 
 NX = 1200
 s.zl(NX, BZ, 'THE WORKSHOP IN NUMBERS')
-nums = [('503', 'firmware beta,', 'beta.327 on 11-15'), ('19', 'public betas', 'since 11-15'), ('43', 'checks in', 'evaluate.py'),
-        ('380', 'Python tests', ''), ('11 + 2', 'skills and', 'commands'), ('8', 'GitHub', 'workflows'),
-        ('1,351', 'commits on dev', 'since 11-15')]
+nums = [('706', 'firmware beta,', 'beta.503 on 11-29'), ('16', 'public betas', 'since 11-29'), ('47', 'checks in', 'evaluate.py'),
+        ('599', 'Python tests', ''), ('12 + 2', 'skills and', 'commands'), ('9', 'GitHub', 'workflows'),
+        ('1,984', 'commits on dev', 'since 11-29')]
 for i, (n, a, b) in enumerate(nums):
     x = NX + i * 141
     if i:
@@ -580,9 +587,9 @@ for i, (n, a, b) in enumerate(nums):
     s.text(x, BZ + 101, b, size=13, fill=P['muted'])
 
 s.card(2212, BZ + 12, 308, 94, fill=P['surface'], stroke=P['flame'], sw=1.3, dash='6 4')
-s.text(2228, BZ + 40, '9 new findings · F20-F28', size=17, weight=700, family='d')
-s.text(2228, BZ + 63, '6 questions open for the maintainer', size=14, fill=P['flame'], weight=600)
-s.text(2228, BZ + 88, 'chapters 13 and 14 of agentic-setup.md', size=13, fill=P['muted'])
+s.text(2228, BZ + 40, '43 new tensions on file', size=17, weight=700, family='d')
+s.text(2228, BZ + 63, 'rules against rules or practice', size=14, fill=P['flame'], weight=600)
+s.text(2228, BZ + 88, 'reference 2026-12-21, chapters 3 to 11', size=13, fill=P['muted'])
 s.free()
 
 open(sys.argv[1], 'w').write(s.render())

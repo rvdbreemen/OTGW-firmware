@@ -287,7 +287,7 @@ flowchart LR
   D -- "a problem" --> G["Wait for<br/>the next train"]:::gate
 ```
 
-- Wat een uur heeft gedraaid, is *exact* wat er wordt uitgebracht.
+- Wat proef heeft gedraaid, is *exact* wat er wordt uitgebracht. De proef duurt een uur; alleen Robert kan hem inkorten.
 - Tussen twee beta's zit minstens drie uur, en 's nachts vertrekt er geen.
 - Hebben gebruikers echt last van een fout, dan kan er een extra beta tussendoor.
 

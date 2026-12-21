@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1440" width="2560" height="1440" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1440" width="2560" height="1440" role="img" aria-labelledby="t d" xmlns:c2pa="http://c2pa.org/manifest">
 <title id="t">OTGW agentic workshop: architecture at a glance</title>
-<desc id="d">Overview poster of the OTGW agentic development setup as of 2026-11-29: people and decision rights, channels, BlueFlame Bot and its three watch loops, sessions and agents, rule layers and how they are enforced, the knowledge base, the ADR kit, the pipeline with its gates, what ships, external sources and key numbers.</desc>
+<desc id="d">Overview poster of the OTGW agentic development setup as of 2026-12-21: people and decision rights, channels, BlueFlame Bot, its three watch loops and the read-only watcher, sessions and agents, rule layers and how they are enforced, the knowledge base, the ADR kit, the pipeline with its gates, what ships, external sources and key numbers.</desc>
 <defs><marker id="ah-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56616c"/></marker><marker id="ah-cool" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e7490"/></marker><marker id="ah-flame" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="ah-ok" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d32"/></marker><marker id="ah-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.32"/><stop offset="60%" stop-color="#06b6d4" stop-opacity="0.08"/><stop offset="100%" stop-color="#f4f6f7" stop-opacity="0"/></radialGradient><linearGradient id="flamefill" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#dbeafe"/><stop offset="35%" stop-color="#2563eb"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient><filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="card" x="-5%" y="-10%" width="110%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#151a1f" flood-opacity="0.08"/></filter><symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4,22 C4,15 20,15 20,22" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol><symbol id="group" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="19" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6,21 C6,15 18,15 18,21 M1,20 C1,16 6,15 7.5,15.5 M23,20 C23,16 18,15 16.5,15.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="tester" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2,22 C2,15 16,15 16,22" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19,4 L19,14 C19,16 22,16 22,14 L22,4 M18,4 L23,4" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol><symbol id="designer" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2,22 C2,15 16,15 16,22" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M20,3 L17,13 M20,3 L23,13 M18,9 L22,9" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol><symbol id="key" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2,22 C2,15 16,15 16,22" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M20,7.5 L20,15 M20,11 L22.5,11 M20,14 L22,14" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol><symbol id="chat" viewBox="0 0 24 24"><path d="M3,4 H21 V16 H10 L5,20 V16 H3 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5,7 L8.5,13 M13.5,7 L12.5,13 M7,9 H15 M6.5,11 H14.5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol><symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3,6 L12,13 L21,6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol><symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6,7.5 V16.5 M18,10.5 C18,15 6,13 6,16.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol><symbol id="rss" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="16" r="1.6" fill="currentColor"/><path d="M7,11 A6,6 0 0 1 13,17 M7,7 A10,10 0 0 1 17,17" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M4,4 H11 C12,4 12,5 12,6 V20 C12,19 11,18 10,18 H4 Z M20,4 H13 C12,4 12,5 12,6 V20 C12,19 13,18 14,18 H20 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol><symbol id="stamp" viewBox="0 0 24 24"><path d="M9,3 H15 V9 C15,11 18,11 18,13 V15 H6 V13 C6,11 9,11 9,9 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4,19 H20 M8,15 V19 M16,15 V19" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="map" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol><symbol id="ledger" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8,3 V21 M10,8 H16 M10,11 H16 M10,14 H16 M10,17 H14" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol><symbol id="queue" viewBox="0 0 24 24"><rect x="2" y="8" width="6" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="8" width="6" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="16" y="8" width="6" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol><symbol id="kanban" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9,3 V21 M15,3 V21" stroke="currentColor" stroke-width="1.2"/><rect x="4.5" y="6" width="3" height="3" fill="currentColor"/><rect x="10.5" y="6" width="3" height="3" fill="currentColor"/><rect x="10.5" y="11" width="3" height="3" fill="currentColor"/><rect x="16.5" y="6" width="3" height="3" fill="currentColor"/></symbol><symbol id="wolf" viewBox="0 0 24 24"><path d="M4,3 L8,9 H16 L20,3 L21,13 L12,21 L3,13 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/></symbol><symbol id="graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="18" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="13" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="19" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="19" cy="19" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5,7.5 L10.5,11.5 M16.5,6.5 L13.5,11.5 M10.5,14.5 L6.5,17.5 M13.5,14.5 L17.5,17.5" stroke="currentColor" stroke-width="1.2"/></symbol><symbol id="shield" viewBox="0 0 24 24"><path d="M12,2 L20,5 V11 C20,16 16,20 12,22 C8,20 4,16 4,11 V5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8,12 L11,15 L16,9" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8,10 V7 C8,2 16,2 16,7 V10" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol><symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12,6 V12 L16,14" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol><symbol id="bench" viewBox="0 0 24 24"><path d="M2,15 H22 M4,15 V21 M20,15 V21" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="9" width="7" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="13" y="9" width="7" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8,5 A6,6 0 0 1 16,5 M10,7 A3,3 0 0 1 14,7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol><symbol id="sat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3,12 H8 M16,12 H21 M5,9 V15 M19,9 V15" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="hourglass" viewBox="0 0 24 24"><path d="M6,3 H18 M6,21 H18 M7,3 C7,9 17,9 17,12 C17,15 7,15 7,21 M17,3 C17,9 7,9 7,12 C7,15 17,15 17,21" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol><symbol id="loop" viewBox="0 0 24 24"><path d="M19,12 A7,7 0 1 1 15,5.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14,2.5 L16.5,6 L12.5,7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol><symbol id="package" viewBox="0 0 24 24"><path d="M12,2 L21,7 V17 L12,22 L3,17 V7 Z M3,7 L12,12 L21,7 M12,12 V22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol><symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3,12 H21 M12,3 C8,7 8,17 12,21 C16,17 16,7 12,3" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol><symbol id="server" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="7.5" r="1" fill="currentColor"/><circle cx="8" cy="16.5" r="1" fill="currentColor"/></symbol><marker id="ah-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a15c00"/></marker><marker id="ah-crit" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker><symbol id="flame_s" viewBox="0 0 24 24"><path d="M12,2 C15,6 19,9 18.5,14 C18,19 15,22 12,22 C9,22 6,19 5.5,14 C5.2,11 7,9 9,7.5 C9.3,10 10.5,11.5 11.7,12 C12.3,9 11,5 12,2 Z" fill="currentColor"/></symbol><symbol id="shield_f" viewBox="0 0 24 24"><path d="M12,2 L20,5 V11 C20,16 16,20 12,22 C8,20 4,16 4,11 V5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8,12 L11,15 L16,9" fill="none" stroke="#ffffff" stroke-width="2"/></symbol><symbol id="shield_o" viewBox="0 0 24 24"><path d="M12,2 L20,5 V11 C20,16 16,20 12,22 C8,20 4,16 4,11 V5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="3 2.4"/></symbol><symbol id="terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5,9 L10,12 L6.5,15 M12,15.5 H17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="spark" viewBox="0 0 24 24"><path d="M12,2 C12.6,8 16,11.4 22,12 C16,12.6 12.6,16 12,22 C11.4,16 8,12.6 2,12 C8,11.4 11.4,8 12,2 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol></defs>
 <rect width="2560" height="1440" fill="#f4f6f7"/>
 <text x="40" y="58" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="800" fill="#151a1f" text-anchor="start">OTGW agentic workshop: architecture at a glance</text>
-<text x="42" y="86" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="400" fill="#56616c" text-anchor="start">as of 2026-11-29 · dev 0243dfbfc · firmware 2.0.0-beta.503</text>
+<text x="42" y="86" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="400" fill="#56616c" text-anchor="start">as of 2026-12-21 · dev d7b640337 · firmware 2.0.0-beta.706</text>
 <text x="1236" y="45" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">COLOUR</text>
 <rect x="1314" y="31" width="18" height="18" rx="4" fill="#fde7d9" stroke="#c2410c" stroke-width="1.5"/>
 <text x="1340" y="45" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#56616c" text-anchor="start">people · decision</text>
@@ -81,15 +81,16 @@
 <text x="2283.0" y="222.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
 <text x="2441.0" y="222.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
 <path d="M1596,232 H2520" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text data-box="1596,232,292,30" x="1604" y="252" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">SAT behaviour</text>
+<text data-box="1596,232,292,30" x="1604" y="252" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">SAT behaviour · 24-hour limit per question</text>
 <rect x="1893.0" y="236.0" width="148" height="22" rx="11.0" fill="#ffffff" stroke="#c2410c" stroke-width="1.1" stroke-dasharray="4 3"/>
 <text data-box="1893,236,148,22" x="1967.0" y="251.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">exceptions only</text>
 <rect x="2051.0" y="236.0" width="148" height="22" rx="11.0" fill="#fde7d9" stroke="#c2410c" stroke-width="1.1"/>
 <text data-box="2051,236,148,22" x="2125.0" y="251.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">decides</text>
 <text x="2283.0" y="252.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
-<text x="2441.0" y="252.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
+<rect x="2367.0" y="236.0" width="148" height="22" rx="11.0" fill="#ffffff" stroke="#0e7490" stroke-width="1.1" stroke-dasharray="4 3"/>
+<text data-box="2367,236,148,22" x="2441.0" y="251.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">advice after 24 h</text>
 <path d="M1596,262 H2520" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text data-box="1596,262,292,30" x="1604" y="282" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">Push to dev and the 1.x line</text>
+<text data-box="1596,262,292,30" x="1604" y="282" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">Push to dev and 1.x · a slot per push</text>
 <rect x="1893.0" y="266.0" width="148" height="22" rx="11.0" fill="#fde7d9" stroke="#c2410c" stroke-width="1.1"/>
 <text data-box="1893,266,148,22" x="1967.0" y="281.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">decides</text>
 <text x="2125.0" y="282.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
@@ -105,7 +106,7 @@
 <rect x="2367.0" y="296.0" width="148" height="22" rx="11.0" fill="#d9eff4" stroke="#0e7490" stroke-width="1.1"/>
 <text data-box="2367,296,148,22" x="2441.0" y="311.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">bench tester only</text>
 <path d="M1596,322 H2520" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text data-box="1596,322,292,30" x="1604" y="342" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">Public 2.x beta · max 1 per 3 h, 07-22 h</text>
+<text data-box="1596,322,292,30" x="1604" y="342" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">Public 2.x beta · trains 08, 13, 18 h</text>
 <rect x="1893.0" y="326.0" width="148" height="22" rx="11.0" fill="#fde7d9" stroke="#c2410c" stroke-width="1.1"/>
 <text data-box="1893,326,148,22" x="1967.0" y="341.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">decides</text>
 <text x="2125.0" y="342.0" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">no</text>
@@ -131,13 +132,13 @@
 <rect x="293.6" y="262" width="240" height="84" rx="6" fill="#f4f6f7" stroke="#56616c" stroke-width="1.1" stroke-dasharray="5 4"/>
 <use href="#branch" x="305.6" y="278.0" width="28" height="28" style="color:#56616c"/>
 <text data-box="293.6,262,240,84" x="343.6" y="292" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">GitHub</text>
-<text data-box="293.6,262,240,84" x="343.6" y="314" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">issues · PRs · releases</text>
+<text data-box="293.6,262,240,84" x="343.6" y="314" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">issues · PRs · releases · Pages</text>
 <text data-box="293.6,262,240,84" x="343.6" y="332" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#0e7490" text-anchor="start">two-way · maintainer account</text>
 <rect x="547.2" y="262" width="240" height="84" rx="6" fill="#f4f6f7" stroke="#56616c" stroke-width="1.1" stroke-dasharray="5 4"/>
 <use href="#chat" x="559.2" y="278.0" width="28" height="28" style="color:#56616c"/>
 <text data-box="547.2,262,240,84" x="597.2" y="292" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Discord support</text>
 <text data-box="547.2,262,240,84" x="597.2" y="314" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">read + announcements</text>
-<text data-box="547.2,262,240,84" x="597.2" y="332" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">replies in practice</text>
+<text data-box="547.2,262,240,84" x="597.2" y="332" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">replies after a GO</text>
 <rect x="800.8" y="262" width="240" height="84" rx="6" fill="#f4f6f7" stroke="#56616c" stroke-width="1.1" stroke-dasharray="5 4"/>
 <use href="#chat" x="812.8" y="278.0" width="28" height="28" style="color:#56616c"/>
 <text data-box="800.8,262,240,84" x="850.8" y="292" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">#alpha-testing</text>
@@ -183,7 +184,7 @@
 <circle cx="1280" cy="606" r="134" fill="none" stroke="#0e7490" stroke-width="1.2" stroke-dasharray="2 5" opacity="0.7"/>
 <text x="1280" y="782" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="800" fill="#151a1f" text-anchor="middle">BlueFlame Bot</text>
 <text x="1280" y="804" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#56616c" text-anchor="middle">the voice of the workshop</text>
-<text x="760" y="446" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">THREE WATCH LOOPS</text>
+<text x="760" y="446" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">THREE WATCH LOOPS, ONE WATCHER</text>
 <path d="M1113,498.0 H1243.5" fill="none" stroke="#0e7490" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="1243.5" cy="498.0" r="3.5" fill="#0e7490" stroke="#0e7490" stroke-width="1.2"/>
 <rect x="760" y="458" width="352" height="80" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.3" filter="url(#card)"/>
@@ -206,21 +207,29 @@
 <use href="#loop" x="771.0" y="667.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="760,642,352,80" x="812" y="669" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">/check_otgw_issues</text>
 <text data-box="760,642,352,80" x="1100" y="669" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#0e7490" text-anchor="end">by hand</text>
-<text data-box="760,642,352,80" x="812" y="691" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">Discord · GitHub · Tweakers, triage only</text>
+<text data-box="760,642,352,80" x="812" y="691" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">coordinator: triage, then hand over</text>
 <text data-box="760,642,352,80" x="812" y="709" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">early exit if all three checked &lt; 2 h ago</text>
+<rect x="760" y="730" width="352" height="34" rx="6" fill="#f4f6f7" stroke="#0e7490" stroke-width="1.1" stroke-dasharray="5 4"/>
+<use href="#rss" x="775.0" y="736.0" width="22" height="22" style="color:#0e7490"/>
+<text data-box="760,730,352,34" x="812" y="752" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">discord-watch.py</text>
+<text data-box="760,730,352,34" x="1100" y="752" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="end">read only · events</text>
 <text x="1456" y="446" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">RULES OF PLAY</text>
 <use href="#shield_o" x="1457.0" y="464.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="1456,458,362,34" x="1490" y="480" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">English, Dutch in #nederlandse-ondersteuning</text>
-<use href="#shield_o" x="1457.0" y="510.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="1456,504,362,34" x="1490" y="526" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">OTGW32 may be named · no date, price, shop</text>
-<use href="#shield_o" x="1457.0" y="556.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="1456,550,362,34" x="1490" y="572" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Boiler or thermostat question: equipment matrix first</text>
-<use href="#shield_o" x="1457.0" y="602.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="1456,596,362,34" x="1490" y="618" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">SAT claim: our code + recorded decisions, cited</text>
-<use href="#shield_o" x="1457.0" y="648.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="1456,642,362,34" x="1490" y="664" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Technical claims verified in the code first</text>
-<use href="#shield_f" x="1457.0" y="694.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="1456,688,362,34" x="1490" y="710" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Zip post pings no one and must match HEAD</text>
+<use href="#shield_o" x="1457.0" y="504.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,498,362,34" x="1490" y="520" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">OTGW32 may be named · no date, price, shop</text>
+<use href="#shield_o" x="1457.0" y="544.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,538,362,34" x="1490" y="560" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Boiler or thermostat question: equipment matrix first</text>
+<use href="#shield_o" x="1457.0" y="584.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,578,362,34" x="1490" y="600" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">SAT claim: our code + recorded decisions, cited</text>
+<use href="#shield_o" x="1457.0" y="624.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,618,362,34" x="1490" y="640" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">SAT question open 24 h: Robert or our advice decides</text>
+<use href="#shield_o" x="1457.0" y="664.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,658,362,34" x="1490" y="680" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Technical claims verified in the code first</text>
+<use href="#shield_o" x="1457.0" y="704.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,698,362,34" x="1490" y="720" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Public answer: coordinator gives GO on the words</text>
+<use href="#shield_f" x="1457.0" y="744.0" width="22" height="22" style="color:#a15c00"/>
+<text data-box="1456,738,362,34" x="1490" y="760" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="400" fill="#151a1f" text-anchor="start">Zip post pings no one and must match HEAD</text>
 <path d="M706,792 H1080 C1130,792 1150,750 1184,650" fill="none" stroke="#56616c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-muted)"/>
 <text x="716" y="784" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">rules load into every session</text>
 <path d="M1854,792 H1480 C1430,792 1410,750 1376,650" fill="none" stroke="#56616c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-start="url(#ah-muted)" marker-end="url(#ah-muted)"/>
@@ -231,39 +240,40 @@
 <use href="#branch" x="771.0" y="853.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="760,838,254,76" x="812" y="865" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Developer lanes</text>
 <text data-box="760,838,254,76" x="812" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">own worktree or lane</text>
-<text data-box="760,838,254,76" x="812" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">push only after the bench OK</text>
+<text data-box="760,838,254,76" x="812" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">push after bench OK and a slot</text>
 <rect x="1026" y="838" width="254" height="76" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" filter="url(#card)"/>
 <use href="#terminal" x="1037.0" y="853.0" width="30" height="30" style="color:#1d4ed8"/>
 <text data-box="1026,838,254,76" x="1078" y="865" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Coordinator</text>
-<text data-box="1026,838,254,76" x="1078" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">picks tasks · owns DM and ledger</text>
+<text data-box="1026,838,254,76" x="1078" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">picks tasks · gives GO and slots</text>
 <use href="#flame_s" x="1077.0" y="892.0" width="14" height="14" style="color:#1d4ed8"/>
 <text data-box="1026,838,254,76" x="1094" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d4ed8" text-anchor="start">speaks as BlueFlame Bot</text>
 <rect x="1292" y="838" width="254" height="76" rx="6" fill="#d9eff4" stroke="#0e7490" stroke-width="1.5" filter="url(#card)"/>
 <use href="#bench" x="1303.0" y="853.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="1292,838,254,76" x="1344" y="865" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Bench tester</text>
 <text data-box="1292,838,254,76" x="1344" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">the only one that flashes</text>
-<text data-box="1292,838,254,76" x="1344" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">OTA first · ticks the bench ACs</text>
+<text data-box="1292,838,254,76" x="1344" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">OTA first · ticks bench criteria</text>
 <rect x="1558" y="838" width="254" height="76" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" filter="url(#card)"/>
 <use href="#chat" x="1569.0" y="853.0" width="30" height="30" style="color:#1d4ed8"/>
 <text data-box="1558,838,254,76" x="1610" y="865" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Comms session</text>
-<text data-box="1558,838,254,76" x="1610" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">named BlueFlame · posts, notices</text>
+<text data-box="1558,838,254,76" x="1610" y="885" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">named BlueFlame · posts after GO</text>
 <use href="#flame_s" x="1609.0" y="892.0" width="14" height="14" style="color:#1d4ed8"/>
 <text data-box="1558,838,254,76" x="1626" y="904" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#1d4ed8" text-anchor="start">speaks as BlueFlame Bot</text>
-<text x="760" y="931" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">SUBAGENTS PER MODEL</text>
+<text x="760" y="931" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">WORK CYCLE · REVIEW BY RISK CLASS</text>
 <polygon points="786.0,942.0 806.8,954.0 806.8,978.0 786.0,990.0 765.2,978.0 765.2,954.0" fill="#d9eff4" stroke="#0e7490" stroke-width="1.5"/>
-<text x="786" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">S</text>
-<text data-box="760,940,156,52" x="818" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Sonnet</text>
-<text data-box="760,940,156,62" x="818" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">implementation</text>
+<text x="786" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">M</text>
+<text data-box="760,940,156,52" x="818" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Main</text>
+<text data-box="760,940,156,62" x="818" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">runs the gates,</text>
+<text data-box="760,940,156,62" x="818" y="994" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">reads raw output</text>
 <polygon points="942.0,942.0 962.8,954.0 962.8,978.0 942.0,990.0 921.2,978.0 921.2,954.0" fill="#d9eff4" stroke="#0e7490" stroke-width="1.5"/>
-<text x="942" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">H</text>
-<text data-box="916,940,156,52" x="974" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Haiku</text>
-<text data-box="916,940,156,62" x="974" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">runners,</text>
-<text data-box="916,940,156,62" x="974" y="994" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">verbatim output</text>
+<text x="942" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">S</text>
+<text data-box="916,940,156,52" x="974" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Sonnet</text>
+<text data-box="916,940,156,62" x="974" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">implements,</text>
+<text data-box="916,940,156,62" x="974" y="994" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">reviews class B</text>
 <polygon points="1098.0,942.0 1118.8,954.0 1118.8,978.0 1098.0,990.0 1077.2,978.0 1077.2,954.0" fill="#d9eff4" stroke="#0e7490" stroke-width="1.5"/>
 <text x="1098" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">O</text>
 <text data-box="1072,940,156,52" x="1130" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Opus</text>
-<text data-box="1072,940,156,62" x="1130" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">correctness</text>
-<text data-box="1072,940,156,62" x="1130" y="994" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">review</text>
+<text data-box="1072,940,156,62" x="1130" y="979" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">refutes class A,</text>
+<text data-box="1072,940,156,62" x="1130" y="994" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">class C: none</text>
 <polygon points="1254.0,942.0 1274.8,954.0 1274.8,978.0 1254.0,990.0 1233.2,978.0 1233.2,954.0" fill="#d9eff4" stroke="#0e7490" stroke-width="1.5"/>
 <text x="1254" y="972" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="800" fill="#0e7490" text-anchor="middle">A</text>
 <text data-box="1228,940,156,52" x="1286" y="962" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Advisor</text>
@@ -304,19 +314,19 @@
 <rect x="40" y="519" width="7" height="52" rx="3" fill="#a15c00"/>
 <text data-box="40,519,312,52" x="60" y="541" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Shared core block</text>
 <text data-box="40,519,312,52" x="340" y="541" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="end" font-style="italic">every session</text>
-<text data-box="40,519,312,52" x="60" y="560" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">identical in three instruction files</text>
+<text data-box="40,519,312,52" x="60" y="560" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">13 rules, identical in three files</text>
 <rect x="43" y="585" width="312" height="52" rx="6" fill="#d5dce2"/>
 <rect x="40" y="580" width="312" height="52" rx="6" fill="#ffffff" stroke="#56616c" stroke-width="1.2"/>
 <rect x="40" y="580" width="7" height="52" rx="3" fill="#56616c"/>
 <text data-box="40,580,312,52" x="60" y="602" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">CLAUDE.md</text>
 <text data-box="40,580,312,52" x="340" y="602" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="end" font-style="italic">every session</text>
-<text data-box="40,580,312,52" x="60" y="621" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">193 lines, test limit 230 · wins on conflict</text>
+<text data-box="40,580,312,52" x="60" y="621" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">87 lines, test limit 230 · wins on conflict</text>
 <rect x="43" y="646" width="312" height="52" rx="6" fill="#d5dce2"/>
 <rect x="40" y="641" width="312" height="52" rx="6" fill="#ffffff" stroke="#56616c" stroke-width="1.2"/>
 <rect x="40" y="641" width="7" height="52" rx="3" fill="#56616c"/>
 <text data-box="40,641,312,52" x="60" y="663" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">OpenWolf protocol</text>
 <text data-box="40,641,312,52" x="340" y="663" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="end" font-style="italic">every session</text>
-<text data-box="40,641,312,52" x="60" y="682" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">anatomy · cerebrum · buglog · Claude only</text>
+<text data-box="40,641,312,52" x="60" y="682" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">do-not-repeat · buglog · Claude only</text>
 <rect x="43" y="707" width="312" height="52" rx="6" fill="#d5dce2"/>
 <rect x="40" y="702" width="312" height="52" rx="6" fill="#ffffff" stroke="#56616c" stroke-width="1.2"/>
 <rect x="40" y="702" width="7" height="52" rx="3" fill="#56616c"/>
@@ -334,7 +344,7 @@
 <rect x="40" y="824" width="7" height="52" rx="3" fill="#0e7490"/>
 <text data-box="40,824,312,52" x="60" y="846" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Skills and commands</text>
 <text data-box="40,824,312,52" x="340" y="846" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="end" font-style="italic">on demand</text>
-<text data-box="40,824,312,52" x="60" y="865" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">11 skills + 2 commands, loaded when invoked</text>
+<text data-box="40,824,312,52" x="60" y="865" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">12 skills + 2 commands, loaded when invoked</text>
 <rect x="43" y="890" width="312" height="52" rx="6" fill="#d5dce2"/>
 <rect x="40" y="885" width="312" height="52" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.2"/>
 <rect x="40" y="885" width="7" height="52" rx="3" fill="#a15c00"/>
@@ -358,49 +368,49 @@
 <text data-box="382,524,320,60" x="420" y="546" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Git hooks</text>
 <rect x="624.7" y="532" width="69.30000000000001" height="20" rx="4" fill="#fdf0d5" stroke="#a15c00" stroke-width="1"/>
 <text data-box="382,524,320,60" x="659.35" y="546.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#a15c00" text-anchor="middle">REFUSES</text>
-<text data-box="382,524,320,60" x="396" y="564" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">no bump or no TASK id: commit rejected</text>
-<text data-box="382,524,320,60" x="396" y="579" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">the adr-judge pass is off by default</text>
+<text data-box="382,524,320,60" x="396" y="564" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">bump, TASK id, gitlink, ADR rules (no LLM)</text>
+<text data-box="382,524,320,60" x="396" y="579" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">pre-push: 5 checks, one of them only warns</text>
 <rect x="382" y="590" width="320" height="60" rx="6" fill="#ffffff" stroke="#a15c00" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_f" x="391.0" y="598.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="382,590,320,60" x="420" y="612" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">evaluate.py</text>
 <rect x="624.7" y="598" width="69.30000000000001" height="20" rx="4" fill="#fdf0d5" stroke="#a15c00" stroke-width="1"/>
 <text data-box="382,590,320,60" x="659.35" y="612.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#a15c00" text-anchor="middle">REFUSES</text>
-<text data-box="382,590,320,60" x="396" y="630" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">43 checks, 35 in --quick · exit 1 on FAIL</text>
+<text data-box="382,590,320,60" x="396" y="630" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">47 checks, 39 in --quick · exit 1 on FAIL</text>
 <text data-box="382,590,320,60" x="396" y="645" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">String in hot paths only warns</text>
 <rect x="382" y="656" width="320" height="60" rx="6" fill="#ffffff" stroke="#56616c" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="391.0" y="664.0" width="22" height="22" style="color:#56616c"/>
 <text data-box="382,656,320,60" x="420" y="678" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Tests</text>
 <rect x="601.0" y="664" width="93.0" height="20" rx="4" fill="#f4f6f7" stroke="#56616c" stroke-width="1"/>
 <text data-box="382,656,320,60" x="647.5" y="678.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#56616c" text-anchor="middle">LOCAL ONLY</text>
-<text data-box="382,656,320,60" x="396" y="696" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">380 Python tests through run_tests.py</text>
+<text data-box="382,656,320,60" x="396" y="696" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">599 Python tests through run_tests.py</text>
 <text data-box="382,656,320,60" x="396" y="711" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">CI runs only test_adr_governance.py</text>
 <rect x="382" y="722" width="320" height="60" rx="6" fill="#ffffff" stroke="#56616c" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="391.0" y="730.0" width="22" height="22" style="color:#56616c"/>
 <text data-box="382,722,320,60" x="420" y="744" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">CI on push to dev</text>
 <rect x="601.0" y="730" width="93.0" height="20" rx="4" fill="#f4f6f7" stroke="#56616c" stroke-width="1"/>
 <text data-box="382,722,320,60" x="647.5" y="744.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#56616c" text-anchor="middle">AFTER PUSH</text>
-<text data-box="382,722,320,60" x="396" y="762" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">evaluate.yml · build.yml esp32-combo</text>
-<text data-box="382,722,320,60" x="396" y="777" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">adr-governance.yml · red after the push</text>
+<text data-box="382,722,320,60" x="396" y="762" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">evaluate · build · push-hygiene (new)</text>
+<text data-box="382,722,320,60" x="396" y="777" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">adr-governance · red after the push</text>
 <rect x="382" y="788" width="320" height="60" rx="6" fill="#ffffff" stroke="#a15c00" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_f" x="391.0" y="796.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="382,788,320,60" x="420" y="810" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Script refusals</text>
 <rect x="624.7" y="796" width="69.30000000000001" height="20" rx="4" fill="#fdf0d5" stroke="#a15c00" stroke-width="1"/>
 <text data-box="382,788,320,60" x="659.35" y="810.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#a15c00" text-anchor="middle">REFUSES</text>
-<text data-box="382,788,320,60" x="396" y="828" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">build lock: one build, at most 4 jobs</text>
-<text data-box="382,788,320,60" x="396" y="843" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">post script: the zip must come from HEAD</text>
+<text data-box="382,788,320,60" x="396" y="828" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">build lock: one build, at most 6 jobs</text>
+<text data-box="382,788,320,60" x="396" y="843" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">build ledger check before a publish</text>
 <rect x="382" y="854" width="320" height="60" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="391.0" y="862.0" width="22" height="22" style="color:#0e7490"/>
 <text data-box="382,854,320,60" x="420" y="876" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Review</text>
 <rect x="608.9" y="862" width="85.10000000000001" height="20" rx="4" fill="#d9eff4" stroke="#0e7490" stroke-width="1"/>
 <text data-box="382,854,320,60" x="651.45" y="876.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#0e7490" text-anchor="middle">JUDGEMENT</text>
-<text data-box="382,854,320,60" x="396" y="894" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">the reviewer team is told to refute</text>
-<text data-box="382,854,320,60" x="396" y="909" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">main session reads the raw evidence itself</text>
+<text data-box="382,854,320,60" x="396" y="894" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">by risk class A, B, C · told to refute</text>
+<text data-box="382,854,320,60" x="396" y="909" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">second read of the diff before the build</text>
 <rect x="382" y="920" width="320" height="60" rx="6" fill="#ffffff" stroke="#b42318" stroke-width="1.2" stroke-dasharray="5 4" filter="url(#card)"/>
 <use href="#shield_o" x="391.0" y="928.0" width="22" height="22" style="color:#b42318"/>
 <text data-box="382,920,320,60" x="420" y="942" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#151a1f" text-anchor="start">Convention only</text>
 <rect x="624.7" y="928" width="69.30000000000001" height="20" rx="4" fill="#fde4e1" stroke="#b42318" stroke-width="1"/>
 <text data-box="382,920,320,60" x="659.35" y="942.5" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#b42318" text-anchor="middle">NO GATE</text>
-<text data-box="382,920,320,60" x="396" y="960" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">hard stops · wrapper build · DM route</text>
+<text data-box="382,920,320,60" x="396" y="960" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">hard stops · wrapper build · train times</text>
 <text data-box="382,920,320,60" x="396" y="975" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">only the bench tester flashes · register first</text>
 <text x="40" y="1017" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" font-style="italic">Codex and Copilot do not load .claude/rules.</text>
 <text x="382" y="1004" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#b42318" text-anchor="start" font-style="italic">In the repo the hard stops are convention:</text>
@@ -410,13 +420,13 @@
 <rect x="1860" y="436" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#kanban" x="1873.0" y="458.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="1860,436,324,74" x="1914" y="467" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Backlog.md</text>
-<text data-box="1860,436,324,74" x="2170" y="469" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">766</text>
-<text data-box="1860,436,324,74" x="1914" y="490" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">active tasks + 1,324 archived</text>
+<text data-box="1860,436,324,74" x="2170" y="469" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">1,237</text>
+<text data-box="1860,436,324,74" x="1914" y="490" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">active tasks + 1,331 archived</text>
 <rect x="2196" y="436" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#stamp" x="2209.0" y="458.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="2196,436,324,74" x="2250" y="467" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">ADRs</text>
-<text data-box="2196,436,324,74" x="2506" y="469" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">289</text>
-<text data-box="2196,436,324,74" x="2250" y="490" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">10 binding · 44 new since 11-15</text>
+<text data-box="2196,436,324,74" x="2506" y="469" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">337</text>
+<text data-box="2196,436,324,74" x="2250" y="490" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">10 binding · 48 new since 11-29</text>
 <rect x="1860" y="520" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#ledger" x="1873.0" y="542.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="1860,520,324,74" x="1914" y="551" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">SAT register</text>
@@ -424,7 +434,7 @@
 <rect x="2196" y="520" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#queue" x="2209.0" y="542.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="2196,520,324,74" x="2250" y="551" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Open questions</text>
-<text data-box="2196,520,324,74" x="2250" y="574" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">private submodule · one per message</text>
+<text data-box="2196,520,324,74" x="2250" y="574" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">private submodule · 24-hour limit</text>
 <rect x="1860" y="604" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#map" x="1873.0" y="626.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="1860,604,324,74" x="1914" y="635" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">C4 map</text>
@@ -433,8 +443,8 @@
 <rect x="2196" y="604" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#wolf" x="2209.0" y="626.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="2196,604,324,74" x="2250" y="635" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">OpenWolf</text>
-<text data-box="2196,604,324,74" x="2506" y="637" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">224</text>
-<text data-box="2196,604,324,74" x="2250" y="658" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">buglog entries · anatomy · cerebrum</text>
+<text data-box="2196,604,324,74" x="2506" y="637" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="800" fill="#0e7490" text-anchor="end">259</text>
+<text data-box="2196,604,324,74" x="2250" y="658" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">buglog entries · do-not-repeat</text>
 <rect x="1860" y="688" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#graph" x="1873.0" y="710.0" width="30" height="30" style="color:#0e7490"/>
 <text data-box="1860,688,324,74" x="1914" y="719" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">graphify</text>
@@ -442,8 +452,8 @@
 <text data-box="1860,688,324,74" x="1914" y="742" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">nodes · report of 2026-07-26</text>
 <rect x="2196" y="688" width="324" height="74" rx="6" fill="#ffffff" stroke="#d5dce2" stroke-width="1.2" filter="url(#card)"/>
 <use href="#book" x="2209.0" y="710.0" width="30" height="30" style="color:#0e7490"/>
-<text data-box="2196,688,324,74" x="2250" y="719" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Reference projects</text>
-<text data-box="2196,688,324,74" x="2250" y="742" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">Alex Wijn SAT 5.1.0 · PIC firmware</text>
+<text data-box="2196,688,324,74" x="2250" y="719" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#151a1f" text-anchor="start">Build ledger</text>
+<text data-box="2196,688,324,74" x="2250" y="742" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">one file per build · the only evidence</text>
 <text x="1860" y="816" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start" letter-spacing="2.5">ADR KIT</text>
 <text x="1955.2" y="816" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">how a decision becomes binding</text>
 <rect x="1860" y="842" width="118" height="32" rx="16.0" fill="#f4f6f7" stroke="#56616c" stroke-width="1.4" stroke-dasharray="5 4"/>
@@ -473,10 +483,10 @@
 <text x="1860" y="956" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">ENFORCEMENT PATH</text>
 <rect x="1860" y="964" width="164" height="28" rx="14.0" fill="#ffffff" stroke="#56616c" stroke-width="1.1"/>
 <text data-box="1860,964,164,28" x="1942.0" y="982.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">Enforcement block</text>
-<path d="M2029,978 H2059" fill="none" stroke="#56616c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#ah-muted)"/>
-<rect x="2064" y="964" width="220" height="28" rx="14.0" fill="#f4f6f7" stroke="#b42318" stroke-width="1.1" stroke-dasharray="5 4"/>
+<path d="M2029,978 H2059" fill="none" stroke="#a15c00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-amber)"/>
+<rect x="2064" y="964" width="220" height="28" rx="14.0" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.1"/>
 <text data-box="2064,964,220,28" x="2174.0" y="982.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">adr-judge in pre-commit</text>
-<text x="2296" y="983" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#b42318" text-anchor="start">currently off by default</text>
+<text x="2296" y="983" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#a15c00" text-anchor="start">on by default since 12-11, no LLM</text>
 <rect x="1860" y="998" width="164" height="28" rx="14.0" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.1"/>
 <text data-box="1860,998,164,28" x="1942.0" y="1016.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">Binding ADR</text>
 <path d="M2029,1012 H2059" fill="none" stroke="#a15c00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-amber)"/>
@@ -485,7 +495,7 @@
 <path d="M2289,1012 H2319" fill="none" stroke="#a15c00" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-amber)"/>
 <rect x="2324" y="998" width="196" height="28" rx="14.0" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.1"/>
 <text data-box="2324,998,196,28" x="2422.0" y="1016.55" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="600" fill="#151a1f" text-anchor="middle">CI gate on push to dev</text>
-<text x="1860" y="1044" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">Of the 10 binding ADRs: 4 gated in CI · 4 by local tests or build · 2 via adr-judge, now off</text>
+<text x="1860" y="1044" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">Of the 10 binding ADRs: 4 gated in CI · 4 by local tests or build · 2 via adr-judge, local</text>
 <text x="40" y="1078" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start" letter-spacing="2.5">PIPELINE &amp; GATES</text>
 <text x="239.6" y="1078" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="13" font-weight="400" fill="#56616c" text-anchor="start" letter-spacing="1.2">from backlog task to alpha zip · under each step: what makes it refuse or stop</text>
 <rect x="40" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
@@ -496,8 +506,8 @@
 <rect x="216" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="224.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="216,1102,164,50" x="252" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Plan + self-review</text>
-<text data-box="212,1152,172,50" x="220" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">SAT control change waits</text>
-<text data-box="212,1152,172,50" x="220" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">for Sergeant D's OK</text>
+<text data-box="212,1152,172,50" x="220" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">SAT change: Sergeant D's OK</text>
+<text data-box="212,1152,172,50" x="220" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">or the 24-hour rule</text>
 <path d="M381,1127 H389" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="392" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="400.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
@@ -507,9 +517,9 @@
 <path d="M557,1127 H565" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="568" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="576.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
-<text data-box="568,1102,164,50" x="604" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Reviewer team</text>
-<text data-box="564,1152,172,50" x="572" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">told to refute,</text>
-<text data-box="564,1152,172,50" x="572" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">not to approve</text>
+<text data-box="568,1102,164,50" x="604" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Review by class</text>
+<text data-box="564,1152,172,50" x="572" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">A Opus, B Sonnet, C none</text>
+<text data-box="564,1152,172,50" x="572" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">told to refute</text>
 <path d="M733,1127 H741" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="744" y="1102" width="164" height="50" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
 <use href="#shield_f" x="752.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
@@ -520,14 +530,14 @@
 <rect x="920" y="1102" width="164" height="50" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
 <use href="#shield_f" x="928.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="920,1102,164,50" x="956" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Bump + commit</text>
-<text data-box="916,1152,172,50" x="924" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">no prerelease bump,</text>
-<text data-box="916,1152,172,50" x="924" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">or TASK id without its file</text>
+<text data-box="916,1152,172,50" x="924" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">no bump, no TASK file,</text>
+<text data-box="916,1152,172,50" x="924" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">gitlink or ADR breach</text>
 <path d="M1085,1127 H1093" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="1096" y="1102" width="164" height="50" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
 <use href="#shield_f" x="1104.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="1096,1102,164,50" x="1132" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Build + lock</text>
-<text data-box="1092,1152,172,50" x="1100" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">one build per machine:</text>
-<text data-box="1092,1152,172,50" x="1100" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">the second one waits</text>
+<text data-box="1092,1152,172,50" x="1100" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">second read comes first;</text>
+<text data-box="1092,1152,172,50" x="1100" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">one build per machine</text>
 <path d="M1261,1127 H1269" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="1272" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
 <use href="#shield_o" x="1280.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
@@ -535,11 +545,11 @@
 <text data-box="1268,1152,172,50" x="1276" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">a failed bench test</text>
 <text data-box="1268,1152,172,50" x="1276" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">publishes nothing</text>
 <path d="M1437,1127 H1445" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
-<rect x="1448" y="1102" width="164" height="50" rx="6" fill="#ffffff" stroke="#0e7490" stroke-width="1.2" filter="url(#card)"/>
-<use href="#shield_o" x="1456.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
+<rect x="1448" y="1102" width="164" height="50" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
+<use href="#shield_f" x="1456.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
 <text data-box="1448,1102,164,50" x="1484" y="1132" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="start">Push to dev</text>
-<text data-box="1444,1152,172,50" x="1452" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">a freeze is announced,</text>
-<text data-box="1444,1152,172,50" x="1452" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">or the bench OK is missing</text>
+<text data-box="1444,1152,172,50" x="1452" y="1174" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">pre-push gate fails; needs</text>
+<text data-box="1444,1152,172,50" x="1452" y="1191" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">bench OK and a slot</text>
 <path d="M1613,1127 H1621" fill="none" stroke="#0e7490" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-cool)"/>
 <rect x="1624" y="1102" width="164" height="50" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
 <use href="#shield_f" x="1632.0" y="1116.0" width="22" height="22" style="color:#a15c00"/>
@@ -554,6 +564,8 @@
 <text x="606.6999999999999" y="1236" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">Done only with evidence from the same session</text>
 <circle cx="984.1999999999999" cy="1231" r="3.5" fill="#0e7490" stroke="#0e7490" stroke-width="1.2"/>
 <text x="995.1999999999999" y="1236" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">One prerelease tag per firmware commit</text>
+<circle cx="1321.6" cy="1231" r="3.5" fill="#0e7490" stroke="#0e7490" stroke-width="1.2"/>
+<text x="1332.6" y="1236" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#151a1f" text-anchor="start">A fact outside the build ledger is no evidence</text>
 <path d="M1400,917 V1098" fill="none" stroke="#0e7490" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-start="url(#ah-cool)" marker-end="url(#ah-cool)"/>
 <text x="1412" y="1064" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#0e7490" text-anchor="start">bench request · OK</text>
 <path d="M40,1097 V1092 H1391 M1409,1092 H1788 V1097" fill="none" stroke="#0e7490" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -568,13 +580,13 @@
 <rect x="2186" y="1102" width="334" height="82" rx="6" fill="#fdf0d5" stroke="#a15c00" stroke-width="1.5" filter="url(#card)"/>
 <use href="#clock" x="2200.0" y="1129.0" width="28" height="28" style="color:#a15c00"/>
 <text data-box="2186,1102,334,82" x="2240" y="1130" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#151a1f" text-anchor="start">Beta 2.x</text>
-<text data-box="2186,1102,334,82" x="2240" y="1152" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#151a1f" text-anchor="start">standing permission · max 1 per 3 h, 07-22 h</text>
-<text data-box="2186,1102,334,82" x="2240" y="1170" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">60 min soak · T-75 · GitHub prerelease</text>
+<text data-box="2186,1102,334,82" x="2240" y="1152" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#151a1f" text-anchor="start">standing permission · trains 08, 13, 18 h</text>
+<text data-box="2186,1102,334,82" x="2240" y="1170" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">60 min soak · ledger check · GitHub Pages</text>
 <rect x="1840" y="1194" width="334" height="82" rx="6" fill="#fde4e1" stroke="#b42318" stroke-width="1.5" filter="url(#card)"/>
 <use href="#lock" x="1854.0" y="1221.0" width="28" height="28" style="color:#b42318"/>
 <text data-box="1840,1194,334,82" x="1894" y="1222" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#151a1f" text-anchor="start">Stable 2.x</text>
 <text data-box="1840,1194,334,82" x="1894" y="1244" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#151a1f" text-anchor="start">per-action yes via DM · release/2.x</text>
-<text data-box="1840,1194,334,82" x="1894" y="1262" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">3 checkpoints · &gt;24 h long run · freeze</text>
+<text data-box="1840,1194,334,82" x="1894" y="1262" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">3 checkpoints · 60 min soak cap · freeze</text>
 <rect x="2186" y="1194" width="334" height="82" rx="6" fill="#fde4e1" stroke="#b42318" stroke-width="1.5" filter="url(#card)"/>
 <use href="#lock" x="2200.0" y="1221.0" width="28" height="28" style="color:#b42318"/>
 <text data-box="2186,1194,334,82" x="2240" y="1222" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#151a1f" text-anchor="start">1.x LTS</text>
@@ -587,63 +599,67 @@
 <use href="#globe" x="92.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
 <text x="104" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Equipment matrix</text>
 <text x="104" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">check first: boilers</text>
-<circle cx="243" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#branch" x="231.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="243" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Alex Wijn SAT</text>
-<text x="243" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">5.x release · reference</text>
-<circle cx="382" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#book" x="370.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="382" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">OpenTherm spec</text>
-<text x="382" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">v4.2</text>
-<circle cx="521" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#server" x="509.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="521" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Toolchains</text>
-<text x="521" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">pinned registries</text>
-<circle cx="660" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#chat" x="648.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="660" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Discord</text>
-<text x="660" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">MCP + webhook</text>
-<circle cx="799" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#terminal" x="787.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="799" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">GitHub</text>
-<text x="799" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">gh as maintainer</text>
-<circle cx="938" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#rss" x="926.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="938" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Tweakers</text>
-<text x="938" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">RSS · read only</text>
-<circle cx="1077" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
-<use href="#spark" x="1065.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
-<text x="1077" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">AI services</text>
-<text x="1077" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">Claude · Copilot · Codex</text>
+<circle cx="228" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#branch" x="216.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="228" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Alex Wijn SAT</text>
+<text x="228" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">5.x release · reference</text>
+<circle cx="352" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#book" x="340.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="352" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">OpenTherm spec</text>
+<text x="352" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">v4.2</text>
+<circle cx="476" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#server" x="464.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="476" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Toolchains</text>
+<text x="476" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">pinned registries</text>
+<circle cx="600" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#chat" x="588.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="600" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Discord</text>
+<text x="600" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">MCP + webhook</text>
+<circle cx="724" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#terminal" x="712.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="724" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">GitHub</text>
+<text x="724" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">gh as maintainer</text>
+<circle cx="848" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#globe" x="836.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="848" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">GitHub Pages</text>
+<text x="848" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">update manifest</text>
+<circle cx="972" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#graph" x="960.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="972" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">Telemetry</text>
+<text x="972" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">opt-in units</text>
+<circle cx="1096" cy="1350" r="22" fill="#ffffff" stroke="#56616c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<use href="#spark" x="1084.0" y="1338.0" width="24" height="24" style="color:#56616c"/>
+<text x="1096" y="1394" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#151a1f" text-anchor="middle">AI services</text>
+<text x="1096" y="1412" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="middle">Claude · Copilot · Codex</text>
 <text x="1200" y="1308" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start" letter-spacing="2.5">THE WORKSHOP IN NUMBERS</text>
-<text x="1200" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">503</text>
+<text x="1200" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">706</text>
 <text x="1200" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">firmware beta,</text>
-<text x="1200" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">beta.327 on 11-15</text>
+<text x="1200" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">beta.503 on 11-29</text>
 <path d="M1327,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1341" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">19</text>
+<text x="1341" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">16</text>
 <text x="1341" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">public betas</text>
-<text x="1341" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">since 11-15</text>
+<text x="1341" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">since 11-29</text>
 <path d="M1468,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1482" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">43</text>
+<text x="1482" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">47</text>
 <text x="1482" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">checks in</text>
 <text x="1482" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">evaluate.py</text>
 <path d="M1609,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1623" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">380</text>
+<text x="1623" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">599</text>
 <text x="1623" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">Python tests</text>
 <path d="M1750,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1764" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">11 + 2</text>
+<text x="1764" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">12 + 2</text>
 <text x="1764" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">skills and</text>
 <text x="1764" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">commands</text>
 <path d="M1891,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1905" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">8</text>
+<text x="1905" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">9</text>
 <text x="1905" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">GitHub</text>
 <text x="1905" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">workflows</text>
 <path d="M2032,1330 V1412" fill="none" stroke="#d5dce2" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="2046" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">1,351</text>
+<text x="2046" y="1366" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#0e7490" text-anchor="start">1,984</text>
 <text x="2046" y="1392" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">commits on dev</text>
-<text x="2046" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">since 11-15</text>
+<text x="2046" y="1409" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">since 11-29</text>
 <rect x="2212" y="1320" width="308" height="94" rx="6" fill="#ffffff" stroke="#c2410c" stroke-width="1.3" stroke-dasharray="6 4" filter="url(#card)"/>
-<text data-box="2212,1320,308,94" x="2228" y="1348" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#151a1f" text-anchor="start">9 new findings · F20-F28</text>
-<text data-box="2212,1320,308,94" x="2228" y="1371" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#c2410c" text-anchor="start">6 questions open for the maintainer</text>
-<text data-box="2212,1320,308,94" x="2228" y="1396" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">chapters 13 and 14 of agentic-setup.md</text>
-</svg>
+<text data-box="2212,1320,308,94" x="2228" y="1348" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#151a1f" text-anchor="start">43 new tensions on file</text>
+<text data-box="2212,1320,308,94" x="2228" y="1371" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#c2410c" text-anchor="start">rules against rules or practice</text>
+<text data-box="2212,1320,308,94" x="2228" y="1396" font-family="'Source Sans 3', 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="400" fill="#56616c" text-anchor="start">reference 2026-12-21, chapters 3 to 11</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmNjhiMmY0Ni1lMTE5LTQ1MGQtYmRlYS00YTNiZDE3YmZhNTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDzXisVSkqMQSYLdgrRmBN0AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkZGUzOTQ1MC00Njg4LTQwZmEtYmI2ZC1kNjVjYWE2NTk2MGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNocGi9UHxXq/3AmmTLSNnD5QAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggb8Q/XrGN7UFvqVgD2rrd3ytsAa91smE1T79GDMEQv0GkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO5XniYsaSgwZOWdVIFySFQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRKAAAAAAAAAAAAAGRoYXNoWCA9PcHzMs6Q9Up/PJgnpFTfxLodwmLoumwPJllG1sP0yGRuYW1lbmp1bWJmIG1hbmlmZXN0amV4Y2x1c2lvbnOBomVzdGFydBoAAdgpZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmY2OGIyZjQ2LWUxMTktNDUwZC1iZGVhLTRhM2JkMTdiZmE1MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmY4ZTdiNjViLWEzMjEtNDFhNS1iNzcwLTg5MmE2M2I5NWEzYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBvxD9esY3tQW+pWAPaut3fK2wBr3WyYTVPv0YMwRC/QaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFih6EJaMQ22Pu1mqwZRPcAg+KuSNsm6xuMbk7icQtb2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggz3p01BCtHtl8pjcACx+LXCLWEu07XjS8Tw0skV5SYpl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQPshKeFtuzoLcxLX30HxTugKUlxFXoy43byjJfkGLn8j6tsqRrMBVRJBqoO74QuOvQnc2v4vslzB9kif2ueaN6Y=</c2pa:manifest></metadata></svg>

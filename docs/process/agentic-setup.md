@@ -392,7 +392,7 @@ flowchart TB
 | | Voor wie | Wanneer | Hoe zeker? |
 |---|---|---|---|
 | 🌱 **Alpha** | Vaste testers | Zodra een verbetering klaar en getest is | Vers van de pers |
-| 🌿 **Beta** | Iedereen die wil meetesten | Op vaste tijden: 08:00, 13:00 en 18:00, als er een geschikte versie klaarstaat. Bij een hinderlijke fout mag er een extra tussendoor | Heeft minstens een uur foutloos gedraaid op een testkastje |
+| 🌿 **Beta** | Iedereen die wil meetesten | Op vaste tijden: 08:00, 13:00 en 18:00, als er een geschikte versie klaarstaat. Bij een hinderlijke fout mag er een extra tussendoor | Heeft in de regel een uur foutloos gedraaid op een testkastje. Robert kan dat inkorten; dan staat het in de tekst bij de versie |
 | 🌳 **Stabiel** | Iedereen | Als 🧭 Robert ja zegt | Heeft de langste test doorstaan |
 
 Van firmware 2.0 zijn er nu alleen testversies. Een stabiele 2.0 is er nog niet.
@@ -441,7 +441,9 @@ Het team verandert sneller dan de regels op papier. Bij het schrijven vielen dez
 | Hoe laat komt een beta uit? | 08:00, 13:00, 18:00 (`.claude/skills/beta-release-2x/SKILL.md:54-57`) | 08, 11, 14, 17 en 20 uur (draaiboek, 20 december) |
 | Wie deelt een alpha? | Wie de wijziging instuurt (`.claude/rules/discord.md:19`) | Docs (`roles.json`, sinds 19 december) |
 | Waar krijgt Sergeant D zijn SAT-vragen? | `#alpha-testing` (`docs/guides/discord-mcp-server.md:42`) | `#dev-sat-mqtt` (overdracht van BlueFlame, 21 december) |
-| Hoeveel rekenkracht mag één bouwbeurt gebruiken? | Hoogstens 4 taken tegelijk (`CLAUDE.md`, "Build, flash and bench") | Hoogstens 6 (`docs/guides/agent-build-and-bench.md:7`) |
+| Hoeveel rekenkracht mag één bouwbeurt gebruiken? | Hoogstens 6 taken tegelijk (`CLAUDE.md:63`; `docs/guides/agent-build-and-bench.md:7`) | Hoogstens 4 (`.claude/skills/implement-next-task/SKILL.md:198`; `docs/process/directive-changelog.md:23`) |
+| Hoe lang draait een versie proef? | Een uur, zonder uitzondering, ook voor de stabiele versie (`.claude/skills/beta-release-2x/SKILL.md:85-88`) | Korter mag met een besluit van Robert (`:382`): de beta's 694 en 706 draaiden een kwartier. En langer dan een dag voor de stabiele versie (`.claude/skills/release-2x/SKILL.md:59-64`) |
+| Wanneer is een taak af? | Als elke eis is aangetoond (`CLAUDE.md:21`) | Een ontbrekende test op een apparaat telt niet meer mee als de wijziging in een openbare beta zit (besluit van Robert, 17 december, alleen terug te vinden in taken) |
 
 ## Woordenlijst
 
@@ -472,6 +474,6 @@ Stand van de code: `dev` @ `d7b6403378`, firmware 2.0.0-beta.706. Taak: TASK-365
 | Alpha en beta | `.claude/rules/discord.md:18`; `.claude/skills/beta-release-2x/SKILL.md:50-57` |
 | Automatische controles, rechten van agents | `.githooks/README.md`; `.claude/settings.json:8` |
 
-De uitgebreide technische beschrijving van 29 november staat in [`agentic-setup-reference-2026-11-29.md`](agentic-setup-reference-2026-11-29.md). Waar die afwijkt, geldt dit document.
+De uitgebreide technische naslag, met bevindingen en voorstellen, staat in [`agentic-setup-reference-2026-12-21.md`](agentic-setup-reference-2026-12-21.md).
 
 **Bijwerken?** Verandert er een rol in `roles.json`, pas dan de persona-kaart, de teamtabel en de diagrammen aan, met hetzelfde icoon. Neem geen persoonsgegevens, netwerkadressen of inhoud van het besluitenboek over.

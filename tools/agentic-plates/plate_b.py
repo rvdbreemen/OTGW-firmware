@@ -6,61 +6,65 @@ from svgkit import Svg, PAL, flame
 LANG = sys.argv[2] if len(sys.argv) > 2 else 'nl'
 L = {
     'nl': dict(
-        title='BlueFlame Bot: de waakvlam', sub='bewaking en reactie per kanaal · plaat B · peildatum 2026-11-29',
+        title='BlueFlame Bot: de waakvlam', sub='bewaking en reactie per kanaal · plaat B · peildatum 2026-12-21',
         loops_lbl='BEWAKINGSLUSSEN',
         loops=[('/backlog_discord', 'vroege stop bij < 5 min · onbeantwoord-sweep draait altijd', 'stap 0, vóór elke nieuwe taak'),
                ('GitHub-sweep', 'open issues en PR\'s · ontdubbelen op URL', 'stap 0b, vóór elke nieuwe taak'),
-               ('/check_otgw_issues', 'vroege stop als alle drie bronnen < 2 uur', 'met de hand gestart, met checkpoints')],
+               ('/check_otgw_issues', 'vroege stop als alle drie bronnen < 2 uur', 'met de hand, door de coördinator: triage en overdracht'),
+               ('discord-watch.py', 'alleen lezen · één regel per menselijk bericht', 'zolang een Monitor loopt, hoogstens 30 min')],
         discord='DISCORD', discord_sub='via discord-mcp (en bot-REST) · posts als BlueFlame Bot',
         doors=[('#alpha-testing', 'builds · verslagen · SAT-vragen · testers', 2), ('#dev-sat-mqtt', 'backlog-commando\'s · SAT-rondes · SAT-post per beta', 2),
-               ('DM met maintainer', 'standaard · één vraag per bericht, met advies', 2), ('#beta-testing', 'gelezen · aankondiging per beta · captures en verzoeken', 3),
-               ('#devs-esp-firmware', 'alleen lezen', 1), ('#english-support', 'gelezen · release-post (EN) · praktijk: antwoorden', 3), ('#nederlandse-ondersteuning', 'gelezen · release-post (NL) · antwoorden in het Nederlands', 3)],
+               ('DM met maintainer', 'standaard · één vraag per bericht, met advies', 2), ('#beta-testing', 'gelezen · aankondiging per beta · antwoord na GO', 3),
+               ('#devs-esp-firmware', 'gelezen · antwoord na GO', 3), ('#english-support', 'gelezen · release-post (EN) · antwoord na GO', 3), ('#nederlandse-ondersteuning', 'gelezen · release-post (NL) · antwoord in het Nederlands na GO', 3)],
         github='GITHUB', github_sub='via gh · onder het maintainer-account',
         gh_tiles=[('Issues', 'lezen · captures vragen · vraag beantwoorden', 2), ('Pull requests', 'review als commentaar · mergen na ja', 2),
-                  ('Releases', 'beta-prerelease (draft eerst)', 0)],
+                  ('Releases', 'beta-prerelease (draft eerst) · werkt GitHub Pages bij', 0)],
         tweakers='TWEAKERS', tweakers_sub='forumtopic via RSS · alleen lezen',
         tw_tile=('Forumtopic', 'NL-berichten → EN-samenvatting · keyword-filter'),
         bot='BlueFlame Bot', botsub='stem van coördinator en comms-sessie BlueFlame',
-        shields=[('Engels,', 'antwoord eerst'), ('OTGW32 mag,', 'geen lancering'), ('Eerst', 'vastleggen'), ('Testers', 'adviseren'), ('Eén', 'tokenhouder')],
+        shields=[('Engels,', 'antwoord eerst'), ('OTGW32 mag,', 'geen lancering'), ('Eerst', 'vastleggen'), ('Testers', 'adviseren'), ('Eén', 'tokenhouder'),
+                 ('Coördinator', 'geeft GO'), ('SAT-vraag:', 'max 24 uur')],
         out_lbl='WAT HIJ OPLEVERT',
         outs=[('chat', 'Antwoord', 'met echte <@ID>-mention', 'cool'), ('kanban', 'Backlog-taak', 'bug · github · needs-maintainer-ok', 'cool'),
-              ('ledger', 'Register-entry', 'privé · SAT-besluit vóór de bouw', 'cool'), ('queue', 'Triagelijst', 'in de sessie, ontwikkelaar kiest', 'cool'),
+              ('ledger', 'Register-entry', 'privé · SAT-besluit vóór de bouw', 'cool'), ('queue', 'Triagelijst', 'naar architect, comms en dev-lanes', 'cool'),
               ('mail', 'Vraag aan maintainer', 'DM: opties + advies', 'flame'), ('package', 'Zip, notes, meldingen', 'aan testers, aanvragers, Sergeant D', 'ok')],
         found=[('server', 'discord-mcp (Java) · :8085 · supervisor · geplande taak'),
-               ('hourglass', 'watermerken: *_last_checked.txt'),
+               ('hourglass', 'watermerken: *_last_checked.txt · watchercursors'),
                ('branch', 'gh als maintainer · RSS · build-webhook · bot-REST')],
         legend=dict(beam='bewaking', two='lezen en antwoorden', read='alleen lezen', dm='naar de maintainer', ship='naar buiten', rule='spelregel'),
     ),
     'en': dict(
-        title='BlueFlame Bot: the pilot flame', sub='monitoring and replies per channel · plate B · as of 2026-11-29',
+        title='BlueFlame Bot: the pilot flame', sub='monitoring and replies per channel · plate B · as of 2026-12-21',
         loops_lbl='WATCH LOOPS',
         loops=[('/backlog_discord', 'early exit under 5 min · unanswered sweep always runs', 'step 0, before every new task'),
                ('GitHub sweep', 'open issues and PRs · dedupe on URL', 'step 0b, before every new task'),
-               ('/check_otgw_issues', 'early exit when all three sources < 2 h', 'started by hand, with checkpoints')],
+               ('/check_otgw_issues', 'early exit when all three sources < 2 h', 'by hand, by the coordinator: triage and hand over'),
+               ('discord-watch.py', 'read-only watcher · one line per human message', 'while a Monitor runs, 30 min at most')],
         discord='DISCORD', discord_sub='through discord-mcp (and bot REST) · posts as BlueFlame Bot',
         doors=[('#alpha-testing', 'builds · reports · SAT questions · testers', 2), ('#dev-sat-mqtt', 'backlog commands · SAT rounds · SAT post per beta', 2),
-               ('DM with maintainer', 'default · one question per message, with advice', 2), ('#beta-testing', 'read · one post per beta · captures and requests', 3),
-               ('#devs-esp-firmware', 'read only', 1), ('#english-support', 'read · release post (EN) · replies in practice', 3), ('#nederlandse-ondersteuning', 'read · release post (NL) · replies in Dutch', 3)],
+               ('DM with maintainer', 'default · one question per message, with advice', 2), ('#beta-testing', 'read · one post per beta · replies after GO', 3),
+               ('#devs-esp-firmware', 'read · replies after GO', 3), ('#english-support', 'read · release post (EN) · replies after GO', 3), ('#nederlandse-ondersteuning', 'read · release post (NL) · replies in Dutch after GO', 3)],
         github='GITHUB', github_sub='through gh · under the maintainer account',
         gh_tiles=[('Issues', 'read · ask for captures · answer questions', 2), ('Pull requests', 'review as comment · merge after yes', 2),
-                  ('Releases', 'beta prerelease (draft first)', 0)],
+                  ('Releases', 'beta prerelease (draft first) · updates GitHub Pages', 0)],
         tweakers='TWEAKERS', tweakers_sub='forum topic via RSS · read only',
         tw_tile=('Forum topic', 'Dutch posts → English summary · keyword filter'),
         bot='BlueFlame Bot', botsub='voice of the coordinator and the BlueFlame comms session',
-        shields=[('English,', 'answer first'), ('OTGW32 ok,', 'no launch post'), ('Record', 'first'), ('Testers', 'advise'), ('One', 'token holder')],
+        shields=[('English,', 'answer first'), ('OTGW32 ok,', 'quiet launch'), ('Record', 'first'), ('Testers', 'advise'), ('One', 'token holder'),
+                 ('Coordinator', 'gives GO'), ('SAT question:', '24 h limit')],
         out_lbl='WHAT IT PRODUCES',
         outs=[('chat', 'Reply', 'with a real <@ID> mention', 'cool'), ('kanban', 'Backlog task', 'bug · github · needs-maintainer-ok', 'cool'),
-              ('ledger', 'Register entry', 'private · SAT decision before the build', 'cool'), ('queue', 'Triage list', 'in the session, developer picks', 'cool'),
+              ('ledger', 'Register entry', 'private · SAT decision before the build', 'cool'), ('queue', 'Triage list', 'to architect, comms and dev lanes', 'cool'),
               ('mail', 'Question to maintainer', 'DM: options + advice', 'flame'), ('package', 'Zip, notes, notices', 'to testers, requesters, Sergeant D', 'ok')],
         found=[('server', 'discord-mcp (Java) · :8085 · supervisor · scheduled task'),
-               ('hourglass', 'watermarks: *_last_checked.txt'),
+               ('hourglass', 'watermarks: *_last_checked.txt · watcher cursors'),
                ('branch', 'gh as maintainer · RSS · build webhook · bot REST')],
         legend=dict(beam='monitoring', two='read and reply', read='read only', dm='to the maintainer', ship='ships', rule='ground rule'),
     ),
 }[LANG]
 
 W, H = 1920, 1080
-s = Svg(W, H, L['title'], 'Reference wireframe for a plate about BlueFlame Bot: the watch loops, the Discord, GitHub and Tweakers '
+s = Svg(W, H, L['title'], 'Reference wireframe for a plate about BlueFlame Bot: the three watch loops and the read-only watcher, the Discord, GitHub and Tweakers '
         'outposts with read-only or two-way arrows, the ground rules around the flame, the foundation and what the bot produces.')
 P = PAL
 
@@ -81,12 +85,12 @@ s.path('M30,60 H1890', P['line'], sw=1)
 # watch loops band
 s.zone_label(40, 84, L['loops_lbl'])
 for i, (name, rule, when) in enumerate(L['loops']):
-    x = 40 + i * 620
-    s.rect(x, 94, 590, 70, fill=P['surface'], stroke=P['blue'], sw=1.2)
-    s.use('loop', x + 30, 129, 30, P['blue'])
+    x = 40 + i * 465
+    s.rect(x, 94, 445, 70, fill=P['surface'], stroke=P['blue'], sw=1.2)
+    s.use('loop' if i < 3 else 'rss', x + 30, 129, 30, P['blue'])
     s.text(x + 58, 122, name, size=16, weight=700, family='m', fill=P['fg'])
-    if i != 1:
-        s.use('hourglass', x + 570, 112, 16, P['amber'])
+    if i in (0, 2):
+        s.use('hourglass', x + 425, 112, 16, P['amber'])
     s.text(x + 58, 143, rule, size=12, fill=P['muted'])
     s.text(x + 58, 158, when, size=12, fill=P['blue'])
 
@@ -154,8 +158,9 @@ s.text(FX, 618, L['bot'], size=26, weight=800, family='d', anchor='middle')
 s.text(FX, 642, L['botsub'], size=13, fill=P['muted'], anchor='middle')
 
 # shields around the flame: (x, y, label side)
-SH = [(960, 300, 'top'), (762, 392, 'left'), (1158, 392, 'right'), (762, 556, 'left'), (1158, 556, 'right')]
-for (l1, l2), (x, y, side) in zip([L['shields'][i] for i in (0, 4, 1, 3, 2)], SH):
+SH = [(960, 300, 'top'), (762, 392, 'left'), (1158, 392, 'right'), (762, 556, 'left'), (1158, 556, 'right'),
+      (762, 474, 'left'), (1158, 474, 'right')]
+for (l1, l2), (x, y, side) in zip([L['shields'][i] for i in (0, 4, 1, 3, 2, 5, 6)], SH):
     s.add(f'<circle cx="{x}" cy="{y}" r="22" fill="{P["bg"]}" stroke="{P["amber"]}" stroke-width="1.2"/>')
     s.use('shield', x, y, 26, P['amber'])
     if side == 'top':
