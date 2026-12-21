@@ -3,7 +3,7 @@
 `scripts/bench_check.py` (Python stdlib only) runs a list of checks from a JSON file against a
 bench unit and writes a timestamped transcript as evidence. Use one checks file per task, run it
 after the OTA flash, attach the transcript to the task's Final Summary. The bench-tester agent
-(`otgw-bench-tester`) does the flash and runs this tool; other agents request a run through the coordinator.
+(`otgw-bench-tester`) does the flash and runs this tool; other agents send a request to it, with a copy to the coordinator.
 
 ```
 python scripts/bench_check.py --host 192.168.88.61 --checks docs/guides/bench-check-example.json --out <dir>
