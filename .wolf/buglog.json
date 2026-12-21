@@ -4447,5 +4447,81 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-20T19:10:00Z"
+  },
+  {
+    "id": "bug-8679",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "DNS server 0.0.0.0 on Ethernet after the switch away from WiFi (TASK-3629)",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "lwIP has one global DNS table; a pending STA reconnect or DHCP start clears it after Ethernet took over",
+    "fix": "remember the Ethernet DNS before WiFi off, setAutoReconnect(false), restore in loopEthernet when cleared",
+    "tags": [
+      "ethernet",
+      "dns",
+      "lwip"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8680",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "test_self_marks_sit_right_before_their_disconnect failed after the 3629 edit",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "new lines were placed between wifiLinkMarkSelf() and WiFi.disconnect()",
+    "fix": "moved the new lines before the mark; gate untouched",
+    "tags": [
+      "test-gate",
+      "wifi-link-record"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8681",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "settingsHelpGz.h stale against settingsHelp.h; I reverted the regenerated header as a build stamp",
+    "file": "src/OTGW-firmware/settingsHelpGz.h",
+    "root_cause": "generated header not committed with its source (TASK-3581); build diff mistaken for a stamp",
+    "fix": "regenerate with webui_pages.write_asset_headers and commit with the source; evaluate --quick now gates it (TASK-3638)",
+    "tags": [
+      "generated-header",
+      "progmem"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8682",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "build-verify ran with OpenTherm submodule at 51aa68e while the gitlink was e150abf",
+    "file": "src/libraries/OpenTherm",
+    "root_cause": "submodule checkout not updated after a gitlink bump on dev",
+    "fix": "git submodule update src/libraries/OpenTherm before a build; build.py now refuses on drift (TASK-3639)",
+    "tags": [
+      "submodule",
+      "build"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8683",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "test_gpio_isr_early_install: startWiFi() not found in setup() after TASK-3339 U3b",
+    "file": "tests/test_gpio_isr_early_install.py",
+    "root_cause": "the test matched the literal call name; setup() now calls bootStartWiFi()",
+    "fix": "test looks for bootStartWiFi; run every test that names a moved symbol before commit",
+    "tags": [
+      "test-gate",
+      "boot-order"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
   }
 ]

@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-21T10:17:33Z'
-updated_date: '2026-12-21T10:44:29Z'
+updated_date: '2026-12-21T12:22:14Z'
 labels:
   - bug
   - ethernet
@@ -37,4 +37,6 @@ Found by reading code, NOT verified on hardware (architect, 2026-12-21, origin/d
 
 <!-- SECTION:NOTES:BEGIN -->
 Source facts (otgw-dev-2, 2026-12-21, read in EthernetESP32 1.0.2 as fetched by pioarduino for esp32-combo): Ethernet.cpp:50-63 begin(mac, timeout) calls beginETH() and then waits in while(!hasIP()) delay(10) only while timeout > 0 and not expired; begin(mac, 0) returns at once. So startEthernet(2000) in loopEthernet() can hold one loop pass up to 2 s when the link is up and DHCP is slow (the OT engine runs from loop(): runOTDirectEngine, OTGW-firmware.ino:1220, :1276, :1302). That DHCP keeps running in esp_netif after begin(mac, 0) returns is an inference (lwIP dhcpc runs on the tcpip task, not in that loop), not yet shown on hardware. Owned with TASK-3339 U5 (coordinator 2026-12-21): the fix is begin(mac, 0) plus a deadline polled every loop pass, the same mechanism U3c needs for the 10 s boot wait (ADR-363, non-blocking).
+
+AC1 reading, opened by me 2026-12-21 (EthernetESP32 1.0.2, .pio/libdeps/esp32-combo/EthernetESP32/src/Ethernet.cpp:50-63): begin(mac, timeout) calls beginETH(mac) and then, only inside 'if (timeout)', loops 'while (!hasIP() && ((millis() - start) < timeout)) { delay(10); }'. So startEthernet(2000) in loopEthernet() can block the loop task for up to the timeout, and begin(mac, 0) returns right after beginETH(). end() (:104 onward) waits 'while (getStatusBits() & ESP_NETIF_STARTED_BIT) { delay(10); }' at :113-115 with no time limit. NOT read: what beginETH() itself can wait on, and whether DHCP keeps running after begin() returns with timeout 0 (to be read for TASK-3339 U3c).
 <!-- SECTION:NOTES:END -->

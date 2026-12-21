@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Boot order, groundwork for wired Ethernet first (ADR-363): on a board that can be an OTGW32 the hardware mode is resolved before WiFi starts; a Classic keeps WiFi first. No wired probe runs before WiFi yet. One edge: an OTGW Classic with an ESP32-S3 module that is not a LOLIN S3 Mini, in automatic board mode, has its PIC probed before the WiFi setup portal on its first boot only; after that the board mode is stored and WiFi comes first again. Host tests only, not yet checked on hardware (TASK-3339).
+
 ## [2.0.0-beta.694] - 2026-12-21
 
 Builds in this beta: beta.694 (previous public beta: beta.642; builds beta.643 to beta.693 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.694.md`. Soak shortened to 15 minutes by a one-time decision of the maintainer.
