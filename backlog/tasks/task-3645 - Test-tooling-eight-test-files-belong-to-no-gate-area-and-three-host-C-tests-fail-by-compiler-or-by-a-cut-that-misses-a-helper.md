@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-21T15:58:49Z'
+updated_date: '2026-12-21T16:02:42Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -32,8 +32,8 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 <!-- AC:BEGIN -->
 - [x] #1 tests/test_gate.py passes on dev: every tracked test file belongs to an area or a listed family, including test_eth_dhcp_once_3641 when it lands
 - [ ] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
-- [ ] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
-- [ ] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
+- [x] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
+- [x] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
 - [ ] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
 - [ ] #6 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
@@ -42,4 +42,10 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 
 <!-- SECTION:NOTES:BEGIN -->
 Part A done in scripts/gate.py: the families boot eth link hourly restack added as line 10 of FULL_ONLY_FAMILIES. Red before, on origin/dev fc8509c35: 'python tests/test_gate.py' Ran 15, FAILED (failures=1), eight files listed. Green after: Ran 15, OK. gate.classify('tests/test_eth_dhcp_once_3641.py') returns 'full', so otgw-dev-2's file is covered when it lands.
+
+Part B2 done, test files only. Red before on 49750490d: MSVC 3617 Ran 9 FAILED (errors=1) with C2065 __ATOMIC_ACQ_REL and C3861 __atomic_exchange_n; MSVC ha_force_update Ran 5 FAILED (errors=1) with C3861 strlcpy; drip failed on MSVC and also on g++ 13.3 in WSL ('otgwStreamClientHoldsPIC' was not declared in this scope, Ran 0 FAILED errors=1), so drip never depended on the compiler. g++ in WSL was already green for 3617 (Ran 13 OK) and ha_force_update (Ran 6 OK).
+
+Fixes: 3617 gets __atomic_exchange_n, __atomic_store_n, __atomic_load_n and the __ATOMIC_* constants as plain-access templates under #ifdef _MSC_VER (the host test is single-threaded); ha_force_update gets a strlcpy stub under #ifdef _MSC_VER; the drip test adds a stub otgwStreamClientHoldsPIC() returning false (no port 25238 client), only when the cut calls it and does not define it. Both shims are guarded so g++ keeps its real builtins and the glibc strlcpy.
+
+Green after, same counts on both compilers: 3617 Ran 13 OK on MSVC and on g++; ha_force_update Ran 6 OK on both; drip Ran 5 OK on both. Mutant: drip stub returning true gives Ran 5 FAILED (failures=4), so the stub is what the test measures.
 <!-- SECTION:NOTES:END -->

@@ -64,6 +64,16 @@ PROG = r"""
 #include <cstdint>
 #define PSTR(s) (s)
 #define F(s) (s)
+#ifdef _MSC_VER
+// TASK-3645: MSVC has no GCC __atomic builtins; this host test is single-threaded, so plain access keeps the meaning
+#define __ATOMIC_RELAXED 0
+#define __ATOMIC_ACQUIRE 2
+#define __ATOMIC_RELEASE 3
+#define __ATOMIC_ACQ_REL 4
+template <class T, class V> static T __atomic_exchange_n(T* p, V v, int) { T o = *p; *p = v; return o; }
+template <class T, class V> static void __atomic_store_n(T* p, V v, int) { *p = v; }
+template <class T> static T __atomic_load_n(const T* p, int) { return *p; }
+#endif
 static void DebugTf(const char*, ...) {}
 static void DebugTln(const char*) {}
 static bool g_net = true;
