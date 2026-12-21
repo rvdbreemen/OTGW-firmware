@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T15:51:52Z'
+updated_date: '2026-12-21T16:00:38Z'
 labels:
   - bug
   - ethernet
@@ -65,4 +65,6 @@ Debounce (coordinator GO 2026-12-21, beta.702): the link-lost branch in loopEthe
 Field support for part A, the tester's words (#beta-testing 1584587199297364131, his summary; the log lines were not posted): "Side note: every boot does DHCP twice (DORA, release 2s later, DORA again), also on the boots where DNS came up fine. So that double round isn't what decides good or bad DNS." This matches the reading that the empty DNS table comes from the WiFi connect wipe between the ACK and the switch, not from the double round itself.
 
 Area run on 3c551354f (143 files) caught that test_eth_dns_kept_3629.py and test_eth_switch_clears_ap_fallback_3630.py no longer compiled after parts B and the counters (their stubs lacked ethDnsRenewReset, ethDnsRenewIfEmpty, ethCountUp and the counters), and that 3629 pulled the cable with one loopEthernet() pass, which the debounce now needs twice. Fixed in the two harnesses only (the counters are cut from the real Ethernet.ino; the renew helpers are stubs, tested in test_eth_dhcp_once_3641.py). Rerun: 3629 Ran 9 OK, 3630 Ran 3 OK, 3641 Ran 32 OK. My earlier neighbour check ran only after part A; this is the gap.
+
+Test adapted to a behaviour change: the cable-pull steps in test_eth_dns_kept_3629.py (scenarios 5 and 6) now call loopEthernet() twice with the link off, because the link debounce of this task switches to WiFi only at the second down sample. The full 143-file area run was NOT rerun after 58f20c018; only the three Ethernet files were (3629 Ran 9 OK, 3630 Ran 3 OK, 3641 Ran 32 OK). Build of 58f20c018: esp32-combo, log build-20261221-165254.log, RAM 44.5 % (145708 of 327680), flash 95.6 % (2318867 of 2424832). Link proof in the ELF: inside ethDnsRenewIfEmpty (0x420383d0, 298 bytes; platformDhcpRenew is inlined) the l32r literals in code order are lock_tcpip_core with sys_mutex_lock, esp_netif_get_netif_impl (0x42176908), dhcp_supplied_address (0x42176344), dhcp_renew (0x420cef34), then sys_mutex_unlock: our code calls dhcp_renew under the core lock for a supplied address only. objdump could not decode this LTO function (shown as data words), so the literals were decoded from the objdump -s bytes with a small L32R decoder.
 <!-- SECTION:NOTES:END -->
