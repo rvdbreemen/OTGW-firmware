@@ -3861,7 +3861,7 @@ flowchart LR
 
 | Onderdeel | Soort | Wat het doet | Bron |
 |---|---|---|---|
-| `/adr-kit:context <topic>` | skill | Geeft de relevante Accepted ADR's voor een onderwerp; in de cyclus sinds 2026-07-09 (TASK-708) | `CLAUDE.md:178`, `backlog/archive/tasks/task-708 - choreadr-kit-adopt-adr-kit-context-once-available-: -wire-into-agent-prompts.md:34` |
+| `/adr-kit:context <topic>` | skill | Geeft de relevante Accepted ADR's voor een onderwerp; in de cyclus sinds 2026-07-09 (TASK-708) | `CLAUDE.md:178`, `backlog/archive/tasks/task-708*.md:34` |
 | `bin/adr-context` | script | Zoeker achter de skill, met vijf gewogen signalen: exact trefwoord 0,40, domeintag 0,25, gerelateerde besluiten 0,15, status 0,10, recentheid 0,10 | `bin/adr-context:1-14`, `bin/adr-context:228-249` |
 | `/adr-kit:adr` | skill | Schrijft één ADR, delegeert aan `adr-generator` en draait de vier poorten; het model mag hem zelf aanroepen | `.claude/adr-kit-guide.md:29` |
 | `adr-generator` | subagent | Schrijft één volledig ADR-bestand; schrijft geen code en bewerkt geen andere bestanden. Model `sonnet` in de gevendorde kopie; het model van de geïnstalleerde versie is niet gevonden in de repo | `tools/adr-kit/agents/adr-generator.md:1-12` |
