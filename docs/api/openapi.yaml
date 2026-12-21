@@ -837,7 +837,9 @@ paths:
         - Ethernet counters since boot (OTGW32 only, integers): `eth_begins`
           (Ethernet library starts, 1 on a healthy boot), `eth_dns_renews` (DHCP
           lease renews asked because the DNS server read 0.0.0.0) and
-          `eth_dns_lost_at_switch` (switches to the wire that found no DNS server).
+          `eth_dns_lost_at_switch` (switches to the wire that found no DNS server)
+          and `eth_link_blips` (link read down at one 5 s check only; the unit
+          stayed on the wire).
 
         Consumers must ignore unknown keys.
       operationId: getDeviceInfo

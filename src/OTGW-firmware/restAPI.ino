@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.701
+**  Version  : v2.0.0-beta.702
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3642,6 +3642,7 @@ struct DeviceInfoSnap {
   uint16_t  ethBegins;            // TASK-3641: counters since boot (Ethernet.ino)
   uint16_t  ethDnsRenews;
   uint16_t  ethDnsLostAtSwitch;
+  uint16_t  ethLinkBlips;
 #endif
 };
 
@@ -3715,6 +3716,7 @@ void sendDeviceInfoV2()
   snap->ethBegins = ethBeginCalls;
   snap->ethDnsRenews = ethDnsRenewsTotal;
   snap->ethDnsLostAtSwitch = ethDnsLostAtSwitch;
+  snap->ethLinkBlips = ethLinkBlips;
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3801,6 +3803,7 @@ void sendDeviceInfoV2()
     je.field(F("eth_begins"), snap->ethBegins);
     je.field(F("eth_dns_renews"), snap->ethDnsRenews);
     je.field(F("eth_dns_lost_at_switch"), snap->ethDnsLostAtSwitch);
+    je.field(F("eth_link_blips"), snap->ethLinkBlips);
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds
       je.field(F("ssid"), snap->st.net.sAPSSID);

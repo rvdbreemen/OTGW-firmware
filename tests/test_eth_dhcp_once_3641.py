@@ -197,11 +197,16 @@ static uint32_t g_maxPass = 0, g_switchAt = 0;
 #ifndef ETH_COUNTERS
 static unsigned ethBeginCalls = 9999, ethDnsRenewsTotal = 9999, ethDnsLostAtSwitch = 9999;
 #endif
+#ifndef ETH_BLIPS
+static unsigned ethLinkBlips = 9999;   // TASK-3641 debounce counter; older code has none
+#endif
+static uint32_t g_leftAt = 0;          // first poll that took the unit OFF the wire
 static void pass() {
   const NetMode before = state.net.eMode;
   g_inPass = true; g_passDelay = 0; loopEthernet(); g_inPass = false;
   if (g_passDelay > g_maxPass) g_maxPass = g_passDelay;
   if (before == NET_WIFI && state.net.eMode == NET_ETHERNET && g_switchAt == 0) g_switchAt = g_ms;
+  if (before == NET_ETHERNET && state.net.eMode == NET_WIFI && g_leftAt == 0) g_leftAt = g_ms;
 }
 // The loop: model time in 100 ms steps, loopEthernet() does its work every 5 s (DUE is always true here).
 static void runTo(uint32_t ms) {
@@ -236,6 +241,16 @@ int main(int argc, char **argv) {
     initEthernet(); runTo(60000); g_linkDownAt = 61000; g_linkUpAt = 90000; runTo(89000);
     printf("MODE_OUT|%d\n", state.net.eMode == NET_WIFI ? 1 : 0);
     g_switchAt = 0; runTo(180000);
+  } else if (!strcmp(sc, "blip_one_sample")) {   // the link reads down at exactly one poll (65 s), up again at 67 s
+    initEthernet(); runTo(60000); g_linkDownAt = 61000; g_linkUpAt = 67000; runTo(180000);
+  } else if (!strcmp(sc, "hour_blip_no_ap")) {
+    // An hour on the wire, then the link reads down at one poll only. The IDF drops the address at the down event and
+    // starts DHCP again at the up event (read, not run). Every round takes 2.3 s (longer than the old 2 s wait), and
+    // the stored WiFi network does not exist (a connect attempt every 3 s while the radio is on).
+    g_checkDelay = 1500; g_wifiRetryEvery = 3000; g_wifiRetryNext = 3000;
+    initEthernet(); runTo(3600000); const int wipesBefore = g_wifiWipes;
+    g_linkDownAt = 3601000; g_linkUpAt = 3606000; g_switchAt = 0; runTo(3900000);
+    printf("WIPES_AFTER_HOUR|%d\n", g_wifiWipes - wipesBefore);
   } else if (!strcmp(sc, "static_later")) {  // a fixed address, the cable comes after 60 s
     settings.eth.bStaticIP = true; g_link = false; g_linkUpAt = 60000; initEthernet(); runTo(180000);
   } else if (!strcmp(sc, "no_dns_option")) { // the DHCP server sends no DNS servers at all
@@ -251,10 +266,10 @@ int main(int argc, char **argv) {
   } else {
     return 3;
   }
-  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u\n",
+  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u|leftat=%u|c_blips=%u\n",
          g_begins, g_configs, g_releases, g_acks, g_dhcpStarts, state.net.eMode == NET_ETHERNET ? 1 : 0,
          (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets,
-         (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch);
+         (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch, (unsigned)g_leftAt, (unsigned)ethLinkBlips);
   return 0;
 }
 """
@@ -277,6 +292,7 @@ class Base(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "e.cpp"
         counters = "#define ETH_COUNTERS\n" if "ethDnsLostAtSwitch" in ETH else ""
+        counters += "#define ETH_BLIPS\n" if "ethLinkBlips" in ETH else ""
         cpp.write_text(STUBS + counters + cut(ETH) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("e.exe" if os.name == "nt" else "e"))
         if cls.exe is None:
@@ -369,6 +385,10 @@ class DhcpStartedOnce(Base):
         r = self.run_sc("cable_out_and_in")
         s = r["SUM"]
         self.assertEqual(r["MODE_OUT"], "1", "the cable loss did not switch to WiFi")
+        # Debounce: down at 61 s; the poll at 65 s is the first down sample, the poll at 70 s the second one.
+        self.assertEqual(s["leftat"], 70000, "the switch to WiFi must wait for the second down sample")
+        self.assertEqual(self.logs(r, "link lost, falling back to WiFi"), [70000])
+        self.assertEqual(s["c_blips"], 0, "a real loss is not a blip")
         self.assertEqual((s["begins"], s["releases"]), (1, 0))
         self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the cable was not taken again")
 
@@ -431,6 +451,29 @@ class EmptyDnsTableRenewsTheLease(Base):
         self.assertEqual(len([t for _, t in r["LOG"] if "lease renew" in t and "not sent" in t]), 3)
 
 
+class LinkLossDebounce(Base):
+    """The design proposal says the wire must be lost for more than 5 s before the unit falls back to WiFi. The poll
+    samples the link every 5 s, so one down sample is not 5 s of loss: only the second consecutive one switches."""
+
+    def test_one_down_sample_does_not_switch(self):
+        r = self.run_sc("blip_one_sample")
+        s = r["SUM"]
+        self.assertEqual(s["leftat"], 0, "one down sample took the unit off the wire")
+        self.assertEqual(self.logs(r, "link lost, falling back to WiFi"), [])
+        self.assertEqual((s["eth"], s["hasip"], s["dns"], s["releases"]), (1, 1, DNS_ETH, 0))
+        self.assertEqual(s["c_blips"], 1, "the suppressed sample must be counted for device/info")
+        self.assertEqual(len(self.logs(r, "link down at one check")), 1)
+
+    def test_an_hour_on_the_wire_and_one_down_sample_with_the_stored_network_gone(self):
+        r = self.run_sc("hour_blip_no_ap")
+        s = r["SUM"]
+        self.assertEqual(s["leftat"], 0, "the unit left the wire on one down sample")
+        self.assertEqual((s["eth"], s["hasip"], s["releases"], s["begins"]), (1, 1, 0, 1))
+        self.assertEqual(s["dns"], DNS_ETH)
+        self.assertEqual(r["WIPES_AFTER_HOUR"], "0", "the WiFi radio came on and cleared the DNS table")
+        self.assertEqual(s["c_blips"], 1)
+
+
 class CountersForDeviceInfo(Base):
     """Telnet misses the boot (no client yet), so the outcome must be readable afterwards: three counters since boot
     in /api/v2/device/info. eth_begins must read 1; eth_dns_renews and eth_dns_lost_at_switch tell A from B."""
@@ -470,12 +513,13 @@ class DeviceInfoFields(unittest.TestCase):
         self.assertGreater(a, 0)
         block = self.rest[a:self.rest.find("#endif", a)]
         for name, member in (("eth_begins", "snap->ethBegins"), ("eth_dns_renews", "snap->ethDnsRenews"),
-                             ("eth_dns_lost_at_switch", "snap->ethDnsLostAtSwitch")):
+                             ("eth_dns_lost_at_switch", "snap->ethDnsLostAtSwitch"),
+                             ("eth_link_blips", "snap->ethLinkBlips")):
             self.assertIn('je.field(F("%s"), %s)' % (name, member), block)
 
     def test_snapshot_members_are_integers_filled_from_the_counters(self):
         for member, counter in (("ethBegins", "ethBeginCalls"), ("ethDnsRenews", "ethDnsRenewsTotal"),
-                                ("ethDnsLostAtSwitch", "ethDnsLostAtSwitch")):
+                                ("ethDnsLostAtSwitch", "ethDnsLostAtSwitch"), ("ethLinkBlips", "ethLinkBlips")):
             self.assertRegex(self.rest, r"uint16_t\s+%s;" % member)
             self.assertIn("snap->%s = %s;" % (member, counter), self.rest)
 

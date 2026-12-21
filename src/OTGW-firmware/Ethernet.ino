@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.701
+**  Version  : v2.0.0-beta.702
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -68,7 +68,16 @@ static bool ethBegun = false;
 static uint16_t ethBeginCalls      = 0;
 static uint16_t ethDnsRenewsTotal  = 0;
 static uint16_t ethDnsLostAtSwitch = 0;
+static uint16_t ethLinkBlips       = 0;   // TASK-3641: down samples on the wire that the debounce did not act on
 static void ethCountUp(uint16_t &c) { if (c != 0xFFFF) c++; }
+
+// TASK-3641: link-loss debounce. The design proposal falls back to WiFi when the wire is lost for more than 5 s; the
+// poll samples the link every 5 s, so one down sample is not 5 s of loss. The IDF reads the link from the W5500 PHY
+// register every 2 s and a short down reading already drops the address (esp_netif_lwip.c:1848-1854); on link-up the
+// IDF starts DHCP again by itself. Staying on the wire through one down sample loses nothing: while the link is down
+// no interface carries traffic. Only the second consecutive down sample switches.
+#define ETH_LINK_DOWN_SAMPLES 2
+static uint8_t ethLinkDownSamples = 0;
 
 // Link AND address, never the address alone: with a static address the library reports an address without a cable.
 static bool ethLinkAndAddress() {
@@ -275,6 +284,18 @@ void loopEthernet() {
 
   bool linkUp = (Ethernet.linkStatus() == LinkON);
   state.net.bEthernetLink = linkUp;
+  if (linkUp) {
+    if (ethLinkDownSamples > 0 && ethLinkDownSamples < ETH_LINK_DOWN_SAMPLES && state.net.eMode == NET_ETHERNET) {
+      ethCountUp(ethLinkBlips);
+      DebugTln(F("Ethernet: link back after one check, stayed on the wire"));
+    }
+    ethLinkDownSamples = 0;
+  } else {
+    if (ethLinkDownSamples < 0xFF) ethLinkDownSamples++;
+    if (ethLinkDownSamples == 1 && state.net.eMode == NET_ETHERNET) {
+      DebugTln(F("Ethernet: link down at one check, waiting for the next before falling back"));
+    }
+  }
 
   if (linkUp && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
@@ -283,8 +304,8 @@ void loopEthernet() {
       DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
-  } else if (!linkUp && state.net.eMode == NET_ETHERNET) {
-    // Cable unplugged — fall back to WiFi.
+  } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
+    // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     // Publish while MQTT is still connected via Ethernet (before the switch drops it).
     sendMQTTData(F("otgw-firmware/network/mode"), F("wifi"), true);
     DebugTln(F("Ethernet: link lost, falling back to WiFi"));

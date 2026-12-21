@@ -4563,5 +4563,26 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-21T15:40:00+01:00"
+  },
+  {
+    "id": "bug-8686",
+    "timestamp": "2026-12-21T16:10:00+01:00",
+    "error_message": "Wired OTGW32 switches to WiFi on a single 'link not up' sample of the 5 s Ethernet poll; the design proposal says wire lost for more than 5 s",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "loopEthernet() called switchToWiFi() on the first poll that read Ethernet.linkStatus() != LinkON while in Ethernet mode; no debounce. linkUp() follows the IDF netif state, which a single W5500 PHYCFGR read with the link bit at 0 (2000 ms esp_timer) already flips.",
+    "fix": "Count consecutive down samples; switch only at the second (>= 5 s of loss), reset on every up sample; a suppressed single sample increments eth_link_blips (device/info). Host scenarios blip_one_sample and hour_blip_no_ap, red on the pre-debounce code (3 failures), green on the fix (32 OK).",
+    "tags": [
+      "ethernet",
+      "debounce",
+      "link",
+      "w5500",
+      "TASK-3641"
+    ],
+    "related_bugs": [
+      "bug-8684",
+      "bug-8685"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T16:10:00+01:00"
   }
 ]

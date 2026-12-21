@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T14:34:45Z'
+updated_date: '2026-12-21T15:11:16Z'
 labels:
   - bug
   - ethernet
@@ -30,6 +30,7 @@ Field report, tester capture 2026-12-21, fw 2.0.0-beta.697+74f83da, a wired OTGW
 - [x] #2 A reproduction shows the lost DNS servers on the old code (host test, or bench if only hardware shows it; say which)
 - [ ] #3 After the fix the DNS servers of the lease in use are present after boot in the same reproduction
 - [ ] #4 Field or bench: a wired unit shows its DHCP DNS servers after 10 reboots in a row
+- [x] #5 The 5 s poll falls back to WiFi only after two consecutive link-down samples (>= 5 s of loss, per the wired design proposal); a single down sample keeps the unit on the wire and is counted as eth_link_blips in device/info
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -58,4 +59,8 @@ Cause of the empty DNS table: still NOT FOUND on the chip. Read in the source 20
 Prediction to check against the tester's unit (coordinator 2026-12-21), so the field result can refute it: with A+B, /api/v2/device/info after a boot reads eth_begins 1, eth_dns_renews 1 (or 2) and eth_dns_lost_at_switch 1, and eth_current_dns is the router's server again about 10 s after the switch. A reading of 1/0/0 would mean the wipe did not land in the window on that boot; eth_begins above 1 would refute part A. Wording for the cause: one mechanism found by reading that needs no association, not run; in public: not found yet.
 
 Check before the build (coordinator point 5): nothing brings the station back to a connect while the unit stays on the wire. loopWifi() returns at networkStuff.ino:1020 while eMode is NET_ETHERNET, before the retry begin() at :1052, the AP fallback at :1067 and its retry at :1111 and before the dead-link probe that could call platformWifiForceReconnect (:808). switchToEthernet() sets autoReconnect off and WIFI_OFF (Ethernet.ino:183-186). The WiFi scan endpoint (restAPI.ino:2902) turns the station on through enableSTA (WiFi WiFiScan.cpp:75) but never connects (STAClass::begin connects only when asked, STA.cpp:310; WiFi.begin is begin(true), WiFiSTA.cpp:100), so it does not wipe. One edge outside the tester's case: the config portal branch at networkStuff.ino:1010 runs before the Ethernet return, so a unit WITHOUT stored WiFi whose portal is open keeps the portal's station; it only connects after someone submits credentials. Read, not run.
+
+Debounce (coordinator GO 2026-12-21, beta.702): the link-lost branch in loopEthernet now needs two consecutive down samples; a suppressed single sample counts eth_link_blips. Red-green with tests/test_eth_dhcp_once_3641.py: on the code before the debounce (93558de88) 3 failures (blip_one_sample leaves the wire at 65000 ms; hour_blip_no_ap leaves at 3605000 and comes back at 3610000; cable_out_and_in switches at 65000 instead of 70000); on the fix Ran 32 OK. Old code 74f83da2c in the same model: hour_blip_no_ap never reaches the wire at all with a 2.3 s round (779 releases, the boot defect A fixes); blip_one_sample with a 1.7 s round leaves at 65000 and needs 2 releases to come back. Cost: a real cable pull falls back at most 5 s later. This is NOT a repair of the reported network hang (TASK-3628): the tester's DHCP server log shows no packet at all from the unit during the hangs, so the release loop did not run with a working transmit path.
+
+Field support for part A, the tester's words (#beta-testing 1584587199297364131, his summary; the log lines were not posted): "Side note: every boot does DHCP twice (DORA, release 2s later, DORA again), also on the boots where DNS came up fine. So that double round isn't what decides good or bad DNS." This matches the reading that the empty DNS table comes from the WiFi connect wipe between the ACK and the switch, not from the double round itself.
 <!-- SECTION:NOTES:END -->
