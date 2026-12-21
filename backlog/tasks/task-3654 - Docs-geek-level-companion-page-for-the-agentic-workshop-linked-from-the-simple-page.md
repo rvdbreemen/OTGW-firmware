@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T22:52:00Z'
-updated_date: '2026-12-21T23:07:00Z'
+updated_date: '2026-12-21T23:08:00Z'
 labels: []
 dependencies: []
 ordinal: 3640000
@@ -42,6 +42,8 @@ Pages also proposed for the public site: otgw-site branch claude/agentic-worksho
 2026-12-21: links to the geek page made less prominent at Robert's request: small muted text links instead of pills with an emoji.
 
 2026-12-21: both pages now name the two support rooms and their language: Dutch in #nederlandse-ondersteuning, English elsewhere (Robert, interactive).
+
+2026-12-21: links to the geek page restyled as a sticker with the emoji (Robert chose option C).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
