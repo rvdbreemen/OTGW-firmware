@@ -3,11 +3,11 @@ id: TASK-3639
 title: >-
   Build pre-check refuses when the OpenTherm submodule checkout differs from the
   gitlink
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T11:44:20Z'
-updated_date: '2026-12-21T12:26:42Z'
+updated_date: '2026-12-21T12:49:36Z'
 labels:
   - tooling
   - build
@@ -26,7 +26,7 @@ On 2026-12-21 two worktrees had src/libraries/OpenTherm checked out at 51aa68e w
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The build refuses with a one-line reason and the fix command when a submodule checkout differs from its gitlink; shown red on a planted mismatch
-- [ ] #2 A matching checkout builds as before, and the check prints one line on pass
+- [x] #2 A matching checkout builds as before, and the check prints one line on pass
 - [x] #3 No false refusal for the register submodule docs/sat/decisions, which is not built
 <!-- AC:END -->
 
@@ -46,4 +46,8 @@ AC2 finding 2026-12-21: otgw-dev-2's build of 74f83da2c printed 'submodules: Ope
 Fix (coordinator's OK 2026-12-21): check_drift(..., echo=False) returns the pass, skip or WARNING line without printing; build.py prints _drift_line right after start_build_log(). A refusal still prints to stderr and exits 2 before the lock (no build, no log). Tests: test_k (build.py passes echo=False and prints _drift_line after start_build_log) RED 1 failed, test_l (quiet mode returns the line, prints nothing) RED 1 error; GREEN 12 passed; test_submodule_check OK. Host proof of the file: build.start_build_log() on a temp dir plus the printed line gives 'in log: True'. Mutants red: build.py drops the log print (1 failed), echo ignored (1 failed); both files restored byte for byte (cmp).
 
 AC2 stays open until the next real build's log, after this fix lands, holds the 'submodules: ... match HEAD' line; it is quoted here with its path (coordinator's condition).
+
+AC2 closed 2026-12-21 on a real build log, read by otgw-docs: otgw-dev-2's build of ac9702012 (contains 0d667d92b, git merge-base --is-ancestor) in wt-dev2-3516b, log build/logs/build-20261221-134222.log, line 2: 'submodules: OpenTherm e150abf, SimpleTelnet a1067d4 match HEAD ac9702012'; line 222 'esp32-combo SUCCESS 00:02:54.986', line 418 'Build completed successfully!'. A matching checkout builds as before and the pass line is in the build log.
+
+Final summary. AC1: refusal with a one-line reason and the fix, red on a planted mismatch (test_b, real case at 51aa68e rc 2). AC2: pass line in a real build log (above). AC3: test_j pins BUILD to OpenTherm and SimpleTelnet; docs/sat/decisions is never examined. Commits 173122112, 4e67215d9, 0d667d92b. Not verified: the refusing path and the opt-out WARNING in a real build (no drift on any unit's tree); both are covered by host tests on a throw-away superproject only.
 <!-- SECTION:NOTES:END -->
