@@ -135,6 +135,11 @@
 
 Moved to `.wolf/do-not-repeat.md` (TASK-3391 stage 1). Add new Do-Not-Repeat entries there.
 
+- 2026-12-21 (otgw-dev-2): never rebase a dirty worktree with --autostash; it uses the stash machinery the no-stash rule forbids. Commit first, then rebase.
+- 2026-12-21 (otgw-dev-2): appending to .wolf/buglog.json: load, append, dump with indent=2 and ensure_ascii=True; any other dump rewrites every line. Ids continue from the highest bug-NNNN below 100000 (one stray bug-20261111 exists).
+- 2026-12-21 (otgw-dev-2): public posts, the alpha zip -m line included, name no ADR number; say 'a design proposal' (coordinator).
+- 2026-12-21 (otgw-dev-2): python inside Git Bash does not see /tmp paths; pass a C:/ path as an argument.
+
 ## Decision Log
 - 2026-05-05: MQTT discovery drip is platform-aware on 2.0.0 — ESP8266 keeps `HEAP_LOW`/2000ms; ESP32 uses a shorter burst cooldown and enters slow-mode only when free heap AND largest block are both low.
 - 2026-06-12: Maintainer grants OTGWSerial as the one editable vendored lib (TASK-862).

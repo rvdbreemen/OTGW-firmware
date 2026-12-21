@@ -1,0 +1,49 @@
+---
+id: TASK-3641
+title: >-
+  Ethernet at boot: DHCP lease is released 2 s after the first ACK and the DNS
+  servers of the second ACK are lost (DNS 0.0.0.0 until the lease renews)
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-21T13:43:36Z'
+updated_date: '2026-12-21T13:51:18Z'
+labels:
+  - bug
+  - ethernet
+  - network
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3632000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Field report, tester capture 2026-12-21, fw 2.0.0-beta.697+74f83da, a wired OTGW32 with Kea as DHCP server: sometimes after a reboot the Ethernet DNS stays 0.0.0.0. The DHCP server sends OFFER/ACK with option 6 (two DNS servers); 2 s later the gateway sends a DHCPRELEASE, runs DHCP again and gets a second ACK with the same option 6; eth_current_dns stays 0.0.0.0 and the weather fetch fails with DNS lookup failed until the lease renews about 50 min later. beta.697 contains TASK-3629 (keep the Ethernet DNS across the switch away from WiFi), so that fix does not cover this boot case. Not known: whether it happened on a build before TASK-3339 U3b. No packet capture file is coming; a debug capture is asked once and may not come.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The code path that sends the DHCPRELEASE about 2 s after the first ACK at boot is named with file:line, and whether TASK-3339 U3b can cause it is answered from the code
+- [ ] #2 A reproduction shows the lost DNS servers on the old code (host test, or bench if only hardware shows it; say which)
+- [ ] #3 After the fix the DNS servers of the lease in use are present after boot in the same reproduction
+- [ ] #4 Field or bench: a wired unit shows its DHCP DNS servers after 10 reboots in a row
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+A: start the Ethernet DHCP client once; loopEthernet() no longer calls begin() on link up with mode WiFi but switches when the interface has an address (no release, no second DORA, no 2 s block of a loop pass, which is TASK-3634). B: on the wire with DHCP and a DNS table of 0.0.0.0 with nothing remembered, restart the Ethernet DHCP client once through the library's config(INADDR_NONE), at most once per minute and 3 times. Host test red on the old code for both (it models the library from the source reading, not the chip); the real reproduction needs a wired OTGW32. Waits for the coordinator's OK.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC1, read 2026-12-21 (Arduino-esp32 3.3.5, EthernetESP32 1.0.2, esp-idf 9bb7aa84fe and esp-lwip fd432e4e read from GitHub at the commits of our package): the DHCPRELEASE is sent by our second call of the library's begin(). initEthernet() calls startEthernet(1000) (Ethernet.ino:181); the library waits at most 1000 ms for an address (Ethernet.cpp:56-60) and the DHCP client keeps running. lwIP handles the ACK (DNS servers written, dhcp.c:802-813 via :1920), then checks the address for conflicts (:1924; on in this build, sdkconfig:2701, lwipopts.h:319-321) and binds it afterwards, so the first call normally returns without an address. loopEthernet() then sees link up with mode WiFi and calls startEthernet(2000) (Ethernet.ino:218-221); begin() on an existing interface calls config(INADDR_NONE) unconditionally (Ethernet.cpp:51-52), which stops the DHCP client (NetworkInterface.cpp:517): lwIP sends DHCPRELEASE for a bound lease (dhcp.c dhcp_release_and_stop, dhcp_supplied_address :2073-2081), the DNS table is cleared (esp_netif_lwip.c:1987, :1619) and DHCP starts again.
+
+TASK-3339 U3b and the release: U3b does not send it. Its diff of Ethernet.ino is the version header line only (git diff ef11545af 74f83da2c --stat), line 181 dates from 2026-10-12 (74c9eaf6c) and line 221 from 2026-04-04 (5a9a584de); initEthernet() runs at OTGW-firmware.ino:694, after the boot-order block (:626-643), before and after U3b. U3b does start WiFi later on an OTGW32, which can change how often the race below hits; not excluded, not claimed.
+
+DNS loss, NOT proven: the second ACK writes the servers, then the conflict check runs for some seconds before the bind, and only after the bind switchToEthernet() remembers the server (Ethernet.ino:122, TASK-3629). One thing in the code clears the shared table in that gap: a WiFi association, esp_netif_action_connected() starts the WiFi DHCP client (esp_netif_handlers.c:48-49) and that start clears the DNS table of all interfaces (esp_netif_lwip.c:1619; one table, sdkconfig:2140 and :2832). It needs stored, reachable WiFi on the unit, which is not known. Without it no mechanism is found. The TASK-3629 fix does not catch it because the table is already empty at the switch.
+<!-- SECTION:NOTES:END -->

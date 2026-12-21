@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-21T12:39:21Z'
+updated_date: '2026-12-21T12:50:44Z'
 labels:
   - network
   - otdirect
@@ -135,4 +135,6 @@ U3b done locally 2026-12-21 (OTGW-firmware.ino, beta.697): the [boot-net-order] 
 U3a + U3b pushed 2026-12-21: c0a001bb6 (beta.696) and 74f83da2c (beta.697) on origin/dev, push gate '2 commits checked, 0 findings'. Build of 74f83da2c: build-20261221-131357.log, [SUCCESS] 234.63 s, flash 2318079 of 2424832 bytes (95.6 %), submodules match HEAD; evaluate --quick 117 checks, 109 passed, 0 failed. Zip posted in the alpha channel, message 1584546434705915957. Nothing ran on hardware: the OTGW32 order is unproven on a unit and the PIC probe time before WiFi is unmeasured. Coordinator accepted the first-boot edge (Classic, non-LOLIN S3 module, auto mode) for this push; before U3c the architect checks it against ADR-363's wording, and U3c must show that a Classic never reaches the wired probe.
 
 Not verified by anyone (architect and otgw-dev-2, 2026-12-21): a Classic in the WiFi setup portal with a live PIC on hardware since TASK-3618 (the portal is non-blocking and the PIC UART is open while it runs); and the first boot of a Classic with a non-LOLIN S3 module in automatic board mode (hardware mode resolved before the WiFi phase, TASK-3339 U3b). No non-LOLIN Classic is on the bench. Basis by reading only: OTGW-firmware.ino:355-356, :396-398, :588-592, :626-642; networkStuff.ino:463-465. Condition 1 of the architect (UART closed before startWiFi on that boot) was withdrawn: a live PIC's UART must stay open; ADR-335 Decision 2 gets a dated clarification (held commit, pushed at the ADR-364 acceptance touch). Condition 2 (only the positive verdict is persisted, ADR-201) holds: OTGW-firmware.ino:384, :414, :400 and tests/test_board_detect_persist_gate.py, Ran 7 OK. For U3c: the wired probe runs only after resolveHardwareMode() returned and only on isConfirmedOtgw32(), with a mutant that swaps the predicate for isOtgw32HardwarePossible() going red.
+
+Bench result for beta.697 on the Classic bench unit (coordinator, 2026-12-21): canary PASS (boots, PIC found, MQTT, UI, settings diff empty). The boot ORDER could not be shown on hardware: telnet starts after WiFi, and a USB-serial capture gave 0 bytes and no reset (the bench-tester's inference, not proven: USB-CDC carries no boot log on 2.x). So the order of U3b is proven by the host test only. For U3c (coordinator request): make the order of each boot readable after WiFi is up; first reading: one field in the existing /bootdetect.log line written by appendBootDetectLog() (OTGW-firmware.ino:151), no RTC state, byte cost to be measured.
 <!-- SECTION:NOTES:END -->
