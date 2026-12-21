@@ -91,6 +91,10 @@ static void startWebSocket() {}
 static void platformWifiPreferStrongestAp() {}
 static void sendMQTTData(const char*, const char*, bool) {}
 static bool startEthernet(uint16_t) { return false; }
+// TASK-3641 renew helpers: tested in test_eth_dhcp_once_3641.py; here they only have to exist.
+static void ethDnsRenewReset() {}
+static void ethDnsRenewIfEmpty() {}
+@@COUNTERS@@
 @@HELPERS@@
 @@SWITCH_ETH@@
 @@SWITCH_WIFI@@
@@ -118,12 +122,12 @@ int main() {
   printf("steady_sets=%d ", g_sets);
   // 5. nothing remembered (never had a DNS): nothing is written. The cable loss first empties what scenario 4 remembered,
   //    through the real switchToWiFi(), so this starts like a boot.
-  g_link = LinkOFF; loopEthernet();
+  g_link = LinkOFF; loopEthernet(); loopEthernet();   // two down samples: the TASK-3641 debounce
   reset(); g_dns = 0; switchToEthernet(); g_reconnectPending = false; loopEthernet();
   printf("none_sets=%d none_dns0=%d ", g_sets, g_dns == 0);
   // 6. back on WiFi the remembered server is forgotten and auto-reconnect is on again.
   reset(); switchToEthernet(); g_reconnectPending = false; loopEthernet();
-  g_link = LinkOFF; loopEthernet();                       // cable lost: switchToWiFi()
+  g_link = LinkOFF; loopEthernet(); loopEthernet();       // cable lost (two down samples, TASK-3641): switchToWiFi()
   int backWifi = state.net.eMode == NET_WIFI, ar = g_autoReconnect ? 1 : 0;
   state.net.eMode = NET_ETHERNET; g_link = LinkON; g_dns = 0; g_sets = 0; loopEthernet();
   printf("wifi_back=%d wifi_autoreconnect=%d forgot_sets=%d\n", backWifi, ar, g_sets);
@@ -132,8 +136,18 @@ int main() {
 """
 
 
+def counters(eth_text):
+    """TASK-3641: the device/info counters and the link debounce state are plain statics; take them as they are."""
+    m = re.search(r"^static uint16_t ethBeginCalls.*?^static uint8_t ethLinkDownSamples[^\n]*\n", eth_text, re.M | re.S)
+    if m:
+        return m.group(0)
+    m = re.search(r"^static uint16_t ethBeginCalls.*?^static void ethCountUp[^\n]*\n", eth_text, re.M | re.S)
+    return m.group(0) if m else ""
+
+
 def build(eth_text, workdir, name):
     parts = {
+        "@@COUNTERS@@": counters(eth_text),
         "@@HELPERS@@": "\n".join(filter(None, (
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M) and
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M).group(0),

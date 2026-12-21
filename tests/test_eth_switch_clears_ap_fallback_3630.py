@@ -47,6 +47,7 @@ def braced(text, start_pat):
 PROG = r"""
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
 #define F(s) (s)
 #define PSTR(s) (s)
 #define CSTR(s) (s)
@@ -59,6 +60,11 @@ struct { char sHostname[41]; } settings = {"OTGW2"};
 static int g_mode = WIFI_AP_STA, g_disc = 0, g_self = 0, g_mdns = 0, g_mqtt = 0, g_ws = 0;
 struct WiFiStub { void disconnect() { g_disc++; } void mode(int m) { g_mode = m; } void setAutoReconnect(bool) {} } WiFi;
 static void ethDnsRemember() {}   // TASK-3629 helper, tested in test_eth_dns_kept_3629.py
+// TASK-3641 counter and renew reset, tested in test_eth_dhcp_once_3641.py; here they only have to exist.
+struct EthStub { uint32_t dnsServerIP() { return 0; } } Ethernet;
+static uint16_t ethDnsLostAtSwitch = 0;
+static void ethCountUp(uint16_t &c) { if (c != 0xFFFF) c++; }
+static void ethDnsRenewReset() {}
 static void wifiLinkMarkSelf(int) { g_self++; }
 static bool ethInitialized = false;
 static bool ethModePubPending = false;

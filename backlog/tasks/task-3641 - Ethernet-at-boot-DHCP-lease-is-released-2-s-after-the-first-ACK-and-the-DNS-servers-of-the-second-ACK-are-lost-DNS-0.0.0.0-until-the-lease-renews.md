@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T15:11:16Z'
+updated_date: '2026-12-21T15:51:52Z'
 labels:
   - bug
   - ethernet
@@ -63,4 +63,6 @@ Check before the build (coordinator point 5): nothing brings the station back to
 Debounce (coordinator GO 2026-12-21, beta.702): the link-lost branch in loopEthernet now needs two consecutive down samples; a suppressed single sample counts eth_link_blips. Red-green with tests/test_eth_dhcp_once_3641.py: on the code before the debounce (93558de88) 3 failures (blip_one_sample leaves the wire at 65000 ms; hour_blip_no_ap leaves at 3605000 and comes back at 3610000; cable_out_and_in switches at 65000 instead of 70000); on the fix Ran 32 OK. Old code 74f83da2c in the same model: hour_blip_no_ap never reaches the wire at all with a 2.3 s round (779 releases, the boot defect A fixes); blip_one_sample with a 1.7 s round leaves at 65000 and needs 2 releases to come back. Cost: a real cable pull falls back at most 5 s later. This is NOT a repair of the reported network hang (TASK-3628): the tester's DHCP server log shows no packet at all from the unit during the hangs, so the release loop did not run with a working transmit path.
 
 Field support for part A, the tester's words (#beta-testing 1584587199297364131, his summary; the log lines were not posted): "Side note: every boot does DHCP twice (DORA, release 2s later, DORA again), also on the boots where DNS came up fine. So that double round isn't what decides good or bad DNS." This matches the reading that the empty DNS table comes from the WiFi connect wipe between the ACK and the switch, not from the double round itself.
+
+Area run on 3c551354f (143 files) caught that test_eth_dns_kept_3629.py and test_eth_switch_clears_ap_fallback_3630.py no longer compiled after parts B and the counters (their stubs lacked ethDnsRenewReset, ethDnsRenewIfEmpty, ethCountUp and the counters), and that 3629 pulled the cable with one loopEthernet() pass, which the debounce now needs twice. Fixed in the two harnesses only (the counters are cut from the real Ethernet.ino; the renew helpers are stubs, tested in test_eth_dhcp_once_3641.py). Rerun: 3629 Ran 9 OK, 3630 Ran 3 OK, 3641 Ran 32 OK. My earlier neighbour check ran only after part A; this is the gap.
 <!-- SECTION:NOTES:END -->
