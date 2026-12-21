@@ -3,11 +3,11 @@ id: TASK-3654
 title: >-
   Docs: geek-level companion page for the agentic workshop, linked from the
   simple page
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T22:52:00Z'
-updated_date: '2026-12-21T22:52:00Z'
+updated_date: '2026-12-21T22:54:00Z'
 labels: []
 dependencies: []
 ordinal: 3640000
@@ -31,6 +31,12 @@ Maintainer request 2026-12-21: a second HTML page at a highly technical level wi
 <!-- SECTION:PLAN:BEGIN -->
 One static page docs/process/agentic-setup-geek.html, excerpts cut from the source files by script, links added to agentic-setup.html, check in headless Chromium, publish.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Pages also proposed for the public site: otgw-site branch claude/agentic-workshop, imported with tools/import_workshop.py.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
