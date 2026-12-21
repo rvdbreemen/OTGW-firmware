@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-21T12:50:44Z'
+updated_date: '2026-12-21T14:34:54Z'
 labels:
   - network
   - otdirect
@@ -137,4 +137,6 @@ U3a + U3b pushed 2026-12-21: c0a001bb6 (beta.696) and 74f83da2c (beta.697) on or
 Not verified by anyone (architect and otgw-dev-2, 2026-12-21): a Classic in the WiFi setup portal with a live PIC on hardware since TASK-3618 (the portal is non-blocking and the PIC UART is open while it runs); and the first boot of a Classic with a non-LOLIN S3 module in automatic board mode (hardware mode resolved before the WiFi phase, TASK-3339 U3b). No non-LOLIN Classic is on the bench. Basis by reading only: OTGW-firmware.ino:355-356, :396-398, :588-592, :626-642; networkStuff.ino:463-465. Condition 1 of the architect (UART closed before startWiFi on that boot) was withdrawn: a live PIC's UART must stay open; ADR-335 Decision 2 gets a dated clarification (held commit, pushed at the ADR-364 acceptance touch). Condition 2 (only the positive verdict is persisted, ADR-201) holds: OTGW-firmware.ino:384, :414, :400 and tests/test_board_detect_persist_gate.py, Ran 7 OK. For U3c: the wired probe runs only after resolveHardwareMode() returned and only on isConfirmedOtgw32(), with a mutant that swaps the predicate for isOtgw32HardwarePossible() going red.
 
 Bench result for beta.697 on the Classic bench unit (coordinator, 2026-12-21): canary PASS (boots, PIC found, MQTT, UI, settings diff empty). The boot ORDER could not be shown on hardware: telnet starts after WiFi, and a USB-serial capture gave 0 bytes and no reset (the bench-tester's inference, not proven: USB-CDC carries no boot log on 2.x). So the order of U3b is proven by the host test only. For U3c (coordinator request): make the order of each boot readable after WiFi is up; first reading: one field in the existing /bootdetect.log line written by appendBootDetectLog() (OTGW-firmware.ino:151), no RTC state, byte cost to be measured.
+
+U3c, named item from TASK-3641 (coordinator decision 2026-12-21): while the cable has link and the wired interface waits for its address, keep the WiFi station from connecting (no begin() from loopWifi, autoReconnect off). Basis: every station connect runs config() on the station and clears the shared DNS table (WiFi STA.cpp:340, esp_netif_lwip.c:1987, :2091, :1619), and with a stored network that no longer exists the library retries after every failed scan (STA.cpp:152-164, NO_AP_FOUND reconnectable at :78). TASK-3641 B repairs the symptom with a lease renew; this item removes the cause. Needs its own red test (host scenario wifi_retry_no_ap in tests/test_eth_dhcp_once_3641.py is a starting point).
 <!-- SECTION:NOTES:END -->
