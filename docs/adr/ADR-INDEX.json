@@ -15905,7 +15905,7 @@
           "Use one decision function for WiFi and Ethernet, pure enough for a host test on the real code.",
           "Write the record before any recovery step, without hardware address, network address or host name.",
           "Keep the OT engine and SAT running in every step except the restart.",
-          "While the wire is held after a dead verdict, block every return to it and every DHCP start on it: the existing path in loopEthernet() (Ethernet.ino:218-223) and the 30 s return of ADR-363 point 4.",
+          "While the wire is held after a dead verdict, block every return to it (the switch; DHCP on the wire is started by the network stack and is not blocked): the existing path in loopEthernet() (Ethernet.ino:218-223) and the 30 s return of AD...",
           "Set the ADR-211 skip-portal mark before the restart of step 3 case (b).",
           "Count restarts toward the cap of 3 and stop restarting at the cap."
         ],
