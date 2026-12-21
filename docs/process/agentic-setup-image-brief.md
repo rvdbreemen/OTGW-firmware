@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Doel | Een image generator (of een illustrator) genoeg houvast geven om een mooie, inhoudelijk juiste overzichtsplaat te maken van de agentic werkplaats en van BlueFlame Bot |
-| Inhoudelijke bron | [`agentic-setup.md`](agentic-setup.md): elke knoop en elke pijl in deze brief staat daar beschreven met bronvermelding |
+| Inhoudelijke bron | [`agentic-setup-reference-2026-11-29.md`](agentic-setup-reference-2026-11-29.md): elke knoop en elke pijl in deze brief staat daar beschreven met bronvermelding |
 | Peildatum | 2026-11-29, `dev` @ `0243dfbfc`, firmware 2.0.0-beta.503 (vorige peildatum: 2026-11-15, `dev` @ `e22c59e`) |
 | Taak | TASK-3170 (eerste versie: TASK-1984) |
 | Referentiewireframes | [`images/agentic-setup-plate-a.svg`](images/agentic-setup-plate-a.svg) (overzicht), [`images/agentic-setup-plate-b.svg`](images/agentic-setup-plate-b.svg) (BlueFlame Bot), met PNG-versies ernaast. De overzichtsposter [`images/agentic-setup-overview.svg`](images/agentic-setup-overview.svg) gebruikt dezelfde beeldtaal en kleurrollen en dient als controle (kop: "as of 2026-11-29 · dev 0243dfbfc · firmware 2.0.0-beta.503"); haar labels zijn uitgebreider en noemen ook de namen Robert en Sergeant D, dus neem labels over uit plaat A en B, niet uit de poster. Het kader rechtsonder op de poster ("9 new findings · F20-F28", "6 questions open for the maintainer", "chapters 13 and 14 of agentic-setup.md") hoort alleen bij de poster en komt niet op plaat A, B of C |
@@ -116,7 +116,7 @@ Koppen in **Archivo** (vet, kapitalen met ruime letterafstand voor zonelabels), 
 
 De kijker moet na tien seconden drie dingen begrijpen:
 
-1. **BlueFlame Bot staat in het midden**: de stem van de coördinerende sessie en van de comms-sessie. De vlam verbindt mensen, kanalen, kennis en pijplijn. (`agentic-setup.md` §6.1 noemt drie stemmen achter de persona: ook een ontwikkelsessie in de cyclus post haar taak- en planmelding als BlueFlame Bot. De platen noemen alleen de twee vaste stemmen.)
+1. **BlueFlame Bot staat in het midden**: de stem van de coördinerende sessie en van de comms-sessie. De vlam verbindt mensen, kanalen, kennis en pijplijn. (`agentic-setup-reference-2026-11-29.md` §6.1 noemt drie stemmen achter de persona: ook een ontwikkelsessie in de cyclus post haar taak- en planmelding als BlueFlame Bot. De platen noemen alleen de twee vaste stemmen.)
 2. **Mensen beslissen, agents voeren uit.** Oranje lijnen (besluiten) komen alleen van mensen; petrol lijnen (werk) lopen tussen agents.
 3. **Niets gaat naar buiten zonder poorten.** De pijplijn rechts is een reeks controles, en de harde stops zitten op slot.
 
@@ -174,7 +174,7 @@ De kijker moet na tien seconden drie dingen begrijpen:
 **Zone 3, Agentlaag (midden, y 30-85 %, x 24-76 %).**
 
 - **Hart:** een ronde brander met een blauwe vlam, label "BlueFlame Bot", ondertitel "coordinator and comms session". Dit is het visuele zwaartepunt: het enige element met een zachte gloed.
-- **Ring eromheen (petrol zeshoeken met een monogram):** "Sonnet · implementation", "Haiku · runners", "Opus · correctness review", "Advisor · plan self-review", "Review lenses · rules · tests · SAT". Op de referentieplaat staat Sonnet links, Haiku linksonder, Opus recht onder de vlam, Advisor rechtsonder en Review lenses rechts. Inhoudelijk hoort deze ring bij de ontwikkelsessie die de cyclus `/implement-next-task` draait, niet bij de coördinator (`agentic-setup.md` hoofdstuk 2 en §5.3); de plaat tekent hem om de vlam omdat dat compact is. Zie 3.7.
+- **Ring eromheen (petrol zeshoeken met een monogram):** "Sonnet · implementation", "Haiku · runners", "Opus · correctness review", "Advisor · plan self-review", "Review lenses · rules · tests · SAT". Op de referentieplaat staat Sonnet links, Haiku linksonder, Opus recht onder de vlam, Advisor rechtsonder en Review lenses rechts. Inhoudelijk hoort deze ring bij de ontwikkelsessie die de cyclus `/implement-next-task` draait, niet bij de coördinator (`agentic-setup-reference-2026-11-29.md` hoofdstuk 2 en §5.3); de plaat tekent hem om de vlam omdat dat compact is. Zie 3.7.
 - **Boven de brander:** de skills als chips in twee kolommen: `/implement-next-task`, `/backlog_discord`, `/check_otgw_issues` links; `/beta-release-2x`, `/release-2x`, `/update-docs-2x`, `/analyze-capture` rechts.
 - **Linksonder in de zone:** twee kaarten naast elkaar: "Comms session" (blauwe rand, "named BlueFlame · notices", met een gestippelde blauwe lijn naar de brander, want ook de comms-sessie spreekt als BlueFlame Bot; ze heet in de skills zelf BlueFlame en stuurt na elke release de meldingen aan aanvragers en het SAT-wijzigingsbericht aan de SAT-ontwerper) en "Other agents" (drie kleine satellieten, "Codex · Copilot · CI Claude").
 - **Rechtsonder in de zone:** "Bench tester" als werkbank met twee printplaatjes en een WiFi-boog, ondertitel "the only one that flashes", verbonden met pijplijnstap 8 "Bench via OTA".
@@ -216,7 +216,7 @@ De kijker moet na tien seconden drie dingen begrijpen:
 | Comms-sessie | BlueFlame Bot | gestippeld kobalt, twee punten | tweede stem van de persona (de sessie heet BlueFlame): posts, antwoorden in de supportkanalen, meldingen aan aanvragers en het SAT-wijzigingsbericht aan de SAT-ontwerper |
 | BlueFlame Bot | Discord-support | dun groen, terug | aankondigingen en, in de praktijk, antwoorden |
 
-De referentieplaat tekent Discord-support met de gestippelde leeslijn naar de kanaalbus en daarnaast een dunne groene pijl terug: aankondigingen en, in de praktijk, antwoorden. Ze tekent de lijnen naar de ring en de pijl "executes" naar de pijplijn vanaf de vlam; in de werkplaats delegeert en voert de ontwikkelsessie uit, en de coördinator wijst taken toe, geeft het GO en start de publieke beta (`agentic-setup.md` hoofdstuk 2, het zonediagram onder plaat A).
+De referentieplaat tekent Discord-support met de gestippelde leeslijn naar de kanaalbus en daarnaast een dunne groene pijl terug: aankondigingen en, in de praktijk, antwoorden. Ze tekent de lijnen naar de ring en de pijl "executes" naar de pijplijn vanaf de vlam; in de werkplaats delegeert en voert de ontwikkelsessie uit, en de coördinator wijst taken toe, geeft het GO en start de publieke beta (`agentic-setup-reference-2026-11-29.md` hoofdstuk 2, het zonediagram onder plaat A).
 
 ### 3.5 Legenda
 
@@ -269,9 +269,9 @@ De prompts vragen op drie punten meer dan de referentieplaat (`plate_a.py`, rend
 - **Enveloppen bij de comms-sessie.** De kaart "Comms session" heeft op de render een spraakwolk-icoon in kobalt, geen envelop. Ook de kleine enveloppen voor de meldingen ontbreken.
 - **Beta-klok.** "Beta 2.x" heeft op de render een gewone klok. De gemarkeerde dagboog van 07:00 tot 22:00 en de drie streepjes uit 2.5 ontbreken. Het mandaat staat er alleen als tekst: "max 1 per 3 h · 07-22 h".
 
-Daarnaast één inhoudelijke kanttekening, die ook in het bijschrift van plaat A in `agentic-setup.md` (hoofdstuk 2) staat: de render en de prompt hangen de ring van subagents en de pijl "executes" aan de vlam, terwijl ze bij de ontwikkelsessie horen die de cyclus draait (§5.3). Wie de plaat herziet, zet de ring bij voorkeur om een eigen kaart "Developer sessions" naast de vlam (het blok "Voor de plaat" aan het eind van hoofdstuk 5 noemt de rolnamen otgw-dev, otgw-webui, otgw-docs en otgw-architect) en laat de vlam met een petrol lijn naar die kaart wijzen. Zolang dat niet gebeurt, blijft de compacte tekening toegestaan; de kanttekening hoort dan in het bijschrift.
+Daarnaast één inhoudelijke kanttekening, die ook in het bijschrift van plaat A in `agentic-setup-reference-2026-11-29.md` (hoofdstuk 2) staat: de render en de prompt hangen de ring van subagents en de pijl "executes" aan de vlam, terwijl ze bij de ontwikkelsessie horen die de cyclus draait (§5.3). Wie de plaat herziet, zet de ring bij voorkeur om een eigen kaart "Developer sessions" naast de vlam (het blok "Voor de plaat" aan het eind van hoofdstuk 5 noemt de rolnamen otgw-dev, otgw-webui, otgw-docs en otgw-architect) en laat de vlam met een petrol lijn naar die kaart wijzen. Zolang dat niet gebeurt, blijft de compacte tekening toegestaan; de kanttekening hoort dan in het bijschrift.
 
-De blokken "Voor de plaat" in de hoofdstukken 4, 5, 7, 8, 9 en 11 van `agentic-setup.md` vragen voor plaat A nog meer tekens. Ze zijn optioneel, net als die van 4.7: een kleine grijze kast "NAS" bij de werkbank van de bench-tester, een stempel "verbatim + id + time" bij de DM-tegel, een label "unique id" op de Backlog-lade, een extra schildje voor de taak-id-controle bij de commit- en pushstations, twee dunne uitgaande pijlen "notice to requester" en "SAT summary to Sergeant D", en een gestippelde contour "one workstation" om de vlam en de bench-tester. Het document beschrijft het privékarakter van register en vragen op drie manieren: als slotje op de laden, als gestreepte rand en als kluisje in de onderband. Deze brief kiest één teken, de grijze kluisdeur over de twee laden zonder hangslot, zodat privé niet op een harde stop lijkt. Ook waar het document zegt dat publieke bestanden de entrynummers tonen, blijft de plaat zonder nummers.
+De blokken "Voor de plaat" in de hoofdstukken 4, 5, 7, 8, 9 en 11 van `agentic-setup-reference-2026-11-29.md` vragen voor plaat A nog meer tekens. Ze zijn optioneel, net als die van 4.7: een kleine grijze kast "NAS" bij de werkbank van de bench-tester, een stempel "verbatim + id + time" bij de DM-tegel, een label "unique id" op de Backlog-lade, een extra schildje voor de taak-id-controle bij de commit- en pushstations, twee dunne uitgaande pijlen "notice to requester" en "SAT summary to Sergeant D", en een gestippelde contour "one workstation" om de vlam en de bench-tester. Het document beschrijft het privékarakter van register en vragen op drie manieren: als slotje op de laden, als gestreepte rand en als kluisje in de onderband. Deze brief kiest één teken, de grijze kluisdeur over de twee laden zonder hangslot, zodat privé niet op een harde stop lijkt. Ook waar het document zegt dat publieke bestanden de entrynummers tonen, blijft de plaat zonder nummers.
 
 ---
 
@@ -279,7 +279,7 @@ De blokken "Voor de plaat" in de hoofdstukken 4, 5, 7, 8, 9 en 11 van `agentic-s
 
 ### 4.1 Boodschap
 
-1. **BlueFlame Bot is één persona met drie bewakingsstralen**: Discord, GitHub en Tweakers. Hij is geen apart programma maar de Discord-identiteit van vaste sessies: de coördinator en de comms-sessie (die zelf BlueFlame heet), en daarnaast een ontwikkelsessie in de cyclus die er haar taak- en planmelding mee post (`agentic-setup.md` §6.1, drie stemmen). De plaat noemt de twee vaste stemmen. Hij leest veel en antwoordt alleen waar dat mag.
+1. **BlueFlame Bot is één persona met drie bewakingsstralen**: Discord, GitHub en Tweakers. Hij is geen apart programma maar de Discord-identiteit van vaste sessies: de coördinator en de comms-sessie (die zelf BlueFlame heet), en daarnaast een ontwikkelsessie in de cyclus die er haar taak- en planmelding mee post (`agentic-setup-reference-2026-11-29.md` §6.1, drie stemmen). De plaat noemt de twee vaste stemmen. Hij leest veel en antwoordt alleen waar dat mag.
 2. **Per kanaal gelden andere regels.** Tweakers wordt alleen gelezen. De vier Discord-supportkanalen worden gelezen; in drie ervan post hij release-aankondigingen en, in de praktijk, ook antwoorden van de coördinator en de comms-sessie. In #nederlandse-ondersteuning antwoordt hij in het Nederlands, overal elders in het Engels. In #beta-testing staat één post per beta en komen captures en verzoeken van testers binnen. #devs-esp-firmware wordt alleen gelezen. In #alpha-testing, #dev-sat-mqtt, de DM met de maintainer en op GitHub reageert hij op personen. #dev-sat-mqtt krijgt na elke beta en stabiele release één SAT-wijzigingsbericht voor de SAT-ontwerper, en de DM is het standaardkanaal voor vragen aan de maintainer.
 3. **De bewaking volgt het werk, niet de klok.** Twee lussen draaien vóór elke nieuwe taak (`/backlog_discord` en de GitHub-sweep). De derde, `/check_otgw_issues`, wordt met de hand gestart; alleen die leest de supportkanalen en Tweakers.
 4. **Alles wat binnenkomt, eindigt als iets controleerbaars**: een antwoord met mention, een backlog-taak, een genummerde registerentry, een triagelijst, een vraag aan de maintainer, of een zip met notes en meldingen: aan testers, aan de aanvragers van wat verscheen en aan Sergeant D.
@@ -455,7 +455,7 @@ Negatief: zoals bij plaat A.
 
 ### 4.7 Nog niet op de render
 
-Het blok "Voor de plaat" aan het eind van hoofdstuk 6 van `agentic-setup.md` (na §6.11) vraagt een aantal tekens die nog niet op de referentieplaat staan. Ze zijn optioneel voor een volgende versie. Voeg ze alleen toe als de plaat er rustig bij blijft; met zeven schilden rond de vlam wordt het middenvlak vol, kies dan liever stempels op de plek waar de regel geldt.
+Het blok "Voor de plaat" aan het eind van hoofdstuk 6 van `agentic-setup-reference-2026-11-29.md` (na §6.11) vraagt een aantal tekens die nog niet op de referentieplaat staan. Ze zijn optioneel voor een volgende versie. Voeg ze alleen toe als de plaat er rustig bij blijft; met zeven schilden rond de vlam wordt het middenvlak vol, kies dan liever stempels op de plek waar de regel geldt.
 
 - Een klein Nederlands vlaggetje bij de deur #nederlandse-ondersteuning (antwoorden altijd in het Nederlands).
 - Twee kleine groene enveloppen die na een release vertrekken, één naar de aanvragers en één naar de SAT-ontwerper bij #dev-sat-mqtt. Het document laat ze uit de vlam vertrekken; op deze plaat liggen ze het rustigst op de tegel "Zip, notes, notices".
@@ -482,7 +482,7 @@ Elke wijziging loopt dezelfde reeks poorten door, en alleen de bench-tester raak
 
 Breed **3:1** (wireframe niet nodig; de compositie is één lijn). Een horizontale transportband van links naar rechts met elf stations. Petrol stations zijn werk van agents, oker schilden zijn poorten, het oranje station is de mens, groen is publicatie.
 
-De nummering van plaat C is niet die van de stations 1-11 in `agentic-setup.md` §7.2. Plaat C tekent het OK van de SAT-ontwerper, in het document een weigergrond van station 2, als eigen station 3. Het verslag en de ledger (station 11 van het document) laat ze weg. Noem bij een verwijzing naar het document daarom de stationsnaam, niet het nummer.
+De nummering van plaat C is niet die van de stations 1-11 in `agentic-setup-reference-2026-11-29.md` §7.2. Plaat C tekent het OK van de SAT-ontwerper, in het document een weigergrond van station 2, als eigen station 3. Het verslag en de ledger (station 11 van het document) laat ze weg. Noem bij een verwijzing naar het document daarom de stationsnaam, niet het nummer.
 
 | # | Station | Kleur | Poort die kan weigeren |
 |---|---|---|---|
@@ -629,8 +629,8 @@ Loop deze lijst na voordat je een gegenereerde plaat deelt. Elk punt is een inho
 
 ## 8. Deze brief bijwerken
 
-- Verandert de architectuur in `agentic-setup.md`, werk dan eerst de knopen- en verbindingstabellen hier bij, daarna de SVG-wireframes in `images/`, en pas als laatste de prompts.
+- Verandert de architectuur in `agentic-setup-reference-2026-11-29.md`, werk dan eerst de knopen- en verbindingstabellen hier bij, daarna de SVG-wireframes in `images/`, en pas als laatste de prompts.
 - Houd de labels kort en in beide talen gelijk. De labels in hoofdstuk 6 zijn de labels van `tools/agentic-plates/plate_a.py` en `plate_b.py`: verandert een label daar, dan verandert het hier, en omgekeerd.
 - Zet bij een nieuwe peildatum de datum in de kop, in de titelregel van de plaatscripts en in de eerste regel van hoofdstuk 7 gelijk.
-- `agentic-setup.md` verwijst op een paar plaatsen naar regelnummers van deze brief (de "Voor de plaat"-blokken). Loop die na als hier regels bij komen of wegvallen.
+- `agentic-setup-reference-2026-11-29.md` verwijst op een paar plaatsen naar regelnummers van deze brief (de "Voor de plaat"-blokken). Loop die na als hier regels bij komen of wegvallen.
 - Docs-only: geen prerelease-bump, wel een `TASK-NNN` in de commit.
