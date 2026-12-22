@@ -38,6 +38,7 @@ PRE = r"""
 #define PSTR(x) x
 #define FPSTR(x) x
 #define F(x) x
+#define SATDebugTf(...) ((void)0)   // TASK-3392: the save logs each write
 typedef const char* PGM_P;
 enum SATControlMode { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 static struct { struct { SATControlMode eControlMode = SAT_MODE_OFF; } sat; } state;

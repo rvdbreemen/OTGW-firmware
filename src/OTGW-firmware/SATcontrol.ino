@@ -4350,7 +4350,10 @@ uint8_t satLoadPidState()
 // satControlLoopRun() on the loop task (satRestartStep() passed), so a REST mode change never writes the flash itself.
 static const char SAT_PWM_STATE_FILE[] PROGMEM = "/sat_pwm_state.json";
 static int8_t _sat_pwmSavedFlag = -1;   // -1 = not read yet
-static bool   _sat_pwmFileFound = false;   // TASK-3178: the flag file existed at the restart (for the narration)
+static struct {
+  bool fileFound      : 1;   // TASK-3178: the flag file existed at the restart (for the narration)
+  bool openFailLogged : 1;   // TASK-3392: the open failure is in the log already; satPwmSaveStep() tries again on every pass
+} _sat_pwmFlagNote = { false, false };   // one byte together
 
 static bool satLoadPwmEnabled()
 {
@@ -4358,7 +4361,7 @@ static bool satLoadPwmEnabled()
     _sat_pwmSavedFlag = 0;
     File f = LittleFS.open(FPSTR(SAT_PWM_STATE_FILE), "r");
     if (f) {
-      _sat_pwmFileFound = true;
+      _sat_pwmFlagNote.fileFound = true;
       char buf[24];
       size_t len = f.readBytes(buf, sizeof(buf) - 1);
       buf[len] = 0;
@@ -4374,10 +4377,18 @@ static void satSavePwmEnabled(bool enabled)
 {
   if (_sat_pwmSavedFlag == (enabled ? 1 : 0)) return;   // unchanged: no flash write
   File f = LittleFS.open(FPSTR(SAT_PWM_STATE_FILE), "w");
-  if (!f) return;
-  f.print(enabled ? F("{\"pwm\":1}") : F("{\"pwm\":0}"));
+  if (!f) {
+    if (!_sat_pwmFlagNote.openFailLogged) SATDebugTf(PSTR("SAT: PWM flag NOT saved, file open failed (pwm=%d)\r\n"), enabled ? 1 : 0);
+    _sat_pwmFlagNote.openFailLogged = true;
+    return;
+  }
+  const size_t written = f.print(enabled ? F("{\"pwm\":1}") : F("{\"pwm\":0}"));
   f.close();
   _sat_pwmSavedFlag = enabled ? 1 : 0;
+  _sat_pwmFlagNote.openFailLogged = false;
+  // TASK-3392: one line per write of the file, so the flash writes per heating-off can be counted in a telnet log.
+  if (written == sizeof("{\"pwm\":0}") - 1) SATDebugTf(PSTR("SAT: PWM flag saved to flash (pwm=%d)\r\n"), enabled ? 1 : 0);
+  else SATDebugTf(PSTR("SAT: PWM flag NOT saved, %u of 9 bytes written (pwm=%d)\r\n"), (unsigned)written, enabled ? 1 : 0);
 }
 // --- satPwmFlag end
 
@@ -4393,7 +4404,7 @@ static void satRestoreControlMode()
   if (pwm) satSetControlMode(SAT_MODE_PWM);
   // TASK-3178: say once which of the three starts this is; the change used to be silent (a lost flag looked like "SAT chose continuous").
   satNarrate_P(pwm ? PSTR("Restart: saved PWM flag, PWM resumed")
-                   : _sat_pwmFileFound ? PSTR("Restart: saved PWM flag off, continuous")
+                   : _sat_pwmFlagNote.fileFound ? PSTR("Restart: saved PWM flag off, continuous")
                                        : PSTR("Restart: no saved PWM flag, continuous"));
 }
 

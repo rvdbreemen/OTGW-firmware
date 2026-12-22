@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-22T17:48:28Z'
+updated_date: '2026-12-22T21:27:18Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -40,4 +40,8 @@ Waiver AC3 (Robert, interactive 12:25): "taak 3392: afsluiten" for "Field count 
 Waiver AC4 (Robert, interactive 12:25): "taak 3392: afsluiten" for "Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line; his answer is recorded in the register before any code, and a task for a behaviour change follows only from it"
 
 2026-12-11 otgw-docs, on the coordinator's order: context of the two waiver lines above. Robert, interactive 12:25, typed in the coordinator chat, exact words relayed by the coordinator: 'taak 3392: afsluiten'. Reading by the coordinator (not Robert's words): close the field count now, option B of the question draft D2; this covers AC3 and AC4 only. AC1 and AC2 are the bench ACs for the bench-tester and are NOT covered by his words; they stay open, so this task is not Done by the waivers alone. Risk that stays: how often a PWM pause ends in continuous after a long burn is unknown. The count of 2026-12-11 (note above, not re-run by otgw-docs) found 46 pauses on 6 units, 4 with a burn of 180 s or more, 0 of those 4 ended in continuous, all 46 were cold-cutoff pauses; that is below the decision line (INSUFFICIENT DATA). The fallback is continuous mode, as before TASK-3255 (ADR-323). Follow-up: TASK-3410 (recount, milestone 2.1.0). Known issue for the stable notes (TASK-1740 AC8), proposed sentence for the notes draft, which the comms session owns: 'When SAT pauses its on/off cycling (PWM) at a cold cutoff after the flame has burned for 180 seconds or more, it may end the pause by returning to continuous mode, as it did before the pause was added. In the 46 pauses counted so far on 6 units, 4 had such a long burn and none of them did this, but four cases are too few to say how often it happens; the count is repeated when more data exists.'
+
+2026-12-22, otgw-dev, beta.750 (AC2, Robert's choice 'Instrument-build met logregel', interactive 22:19, relayed by the SAT session): satSavePwmEnabled() is the only writer of /sat_pwm_state.json (callers satPwmPauseOnHeaterOff() and satPwmSaveStep()). It now logs one telnet line per write: 'SAT: PWM flag saved to flash (pwm=N)'. A failed open logs 'NOT saved, file open failed' once (the loop retries on every pass), a short write logs 'NOT saved, K of 9 bytes written'. An unchanged value writes and logs nothing. No counter; the note bit shares the byte of the old bool. The write, its order and its conditions are unchanged. The line needs the SAT debug flag (on by default).
+
+Proof on the host: tests/test_sat_pwm_flag_log_3392.py, 4 tests, all 4 red on 051fa5f40 and green with the change. Green too: restore_narration_3178 (3, one stub added), slave_lowload (12, one stub renamed), exit_resets_3151 (6), pause_3260 (7), pause_3255 (13). Not proven: the firmware build, static RAM and the line on a unit.
 <!-- SECTION:NOTES:END -->
