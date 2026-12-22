@@ -1988,7 +1988,7 @@ The roster is exposed at:
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). The scanner starts once a sensor is chosen or after **Rescan**. No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
+| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
 | `satbleriskack` | false | bool | Kept for settings files from older firmware; it no longer opens BLE on a board without PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | "" | MAC address | Pinned sensor MAC (set via roster select). Empty = no BLE room source: SAT does not use BLE |
 | `satblefailover` | false | bool | When the pinned sensor goes stale, use the first fresh BLE sensor that you assigned to an area (never a sensor that only advertises nearby). Off by default. SAT returns to the pinned sensor when it is fresh again (TASK-3011) |
