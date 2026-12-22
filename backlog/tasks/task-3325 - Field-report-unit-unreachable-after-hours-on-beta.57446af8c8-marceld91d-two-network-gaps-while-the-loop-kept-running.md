@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-07T21:16:08Z'
+updated_date: '2026-12-22T10:36:40Z'
 labels:
   - field-report
 milestone: 2.0.0
@@ -84,4 +84,12 @@ Analysis tool ready (otgw-poc-dev, 2026-12-07): scripts/telemetry_connect_report
 What this cannot prove without Marcel's real data: (1) the real log line shapes were taken from the firmware source (RemoteTelemetryDevice.h:1145 and :1222, networkStuff.ino:205-217) and my own bench telnet log, not from his capture; his log may lack the WiFi link lines (older build) or carry a different wording, then the WiFi columns are 0 and the script cannot tell 'no outage' from 'no log line'. (2) RSSI exists only as hourly device-state snapshots (wifirssi), so no RSSI course finer than one reading per hour; the minute-level RSSI sits in the remote telemetry events (remoteTelemetryEvNet), which this script does not read (dl-remote-telemetry decodes them, not wired in). (3) Ping loss is not in the telnet log; not computed. (4) The telnet log can drop lines under heap pressure, so connects per minute from the log is a lower bound; the resumed/full counter growth is the cross-check. (5) A peak beside a WiFi event is a coincidence count with its chance share, not proof of cause.
 
 Final Summary line, not proven without Marcel's data (coordinator 22:16, verbatim list): (1) the log line shapes come from the firmware source (RemoteTelemetryDevice.h:1145, :1222; networkStuff.ino:205-217) and a bench log, not from his capture; a build without the WiFi link lines makes 'no outage' indistinguishable from 'no log line'. (2) RSSI is only an hourly device-state snapshot (wifirssi); the per-minute RSSI sits in the telemetry events, which this script does not read. (3) Ping loss is not in the telnet log and is not computed. (4) The telnet log can drop lines under heap pressure: connects per minute from the log is a LOWER BOUND; the resumed/full counter growth is the cross-check. (5) A connect peak beside a WiFi event is a coincidence count with its chance share, not proof of cause.
+
+2026-12-22 otgw-docs, tester's report for AC4 and input for AC7 (not a decision). marceld91d, #beta-testing 1584881381161308183 (10:32:46 UTC), reply to 1584872636662419527 (has it happened again since beta.574, 7 December), verbatim: 'no it did not happen again, I forced the OTGW to connect to the closest AP and that resolved the issu.'
+
+Order of events (read in the channel 2026-12-22): both gaps of 7 December were before the change. 19:59:56 UTC (1579588294629662803) the tester wrote that the flash had made the OTGW connect to a worse located access point and that reconnecting to the closest one improved it; 20:05:36 UTC (1579589718067257446) signal about -70 dB and the unit forced to that access point, on beta.574. Newer firmware came later: beta.581 was published 2026-12-10 07:44 UTC and the tester wrote 'Updated to 581' at 10:31 UTC (1580532502110408765). So beta.574 ran about 2.5 days with the new access point and no report of the unit being unreachable; a 24 h capture of that period was offered on 8 December (1579948912465285120, we.tl link, not on disk, not analysed).
+
+What this shows and what not: it makes the access point a stronger hint. It does not prove that the access point caused the gaps: the power cycle of the same evening also changed the state, the channel silence is not a measurement, and the 24 h capture was not analysed. It is no fix in our code. AC1 to AC3 stay open.
+
+Did the unit recover by itself in both gaps? Yes, without a reboot (reboot_count and bootcount 5 at capture start, at 18:51 UTC and in the stop snapshot; newest reboot_log.txt line 16:50:51 local). Gap 1: 449 s, by the dead-link check (above). Gap 2: last telnet line 19:03:46 UTC, still 'No route to host' for the first requests of the stop run (file time 19:10:11), HTTP 200 later in the same run, so at least 6 min 25 s; the end time and what ended it are not in the capture. Open point: the tester wrote that ping failed until the power cycle, which came after the stop run, so either a later outage followed that no file shows, or the tries fell inside gap 2.
 <!-- SECTION:NOTES:END -->
