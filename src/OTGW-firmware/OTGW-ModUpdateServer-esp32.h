@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.707
+**  Version  : v2.0.0-beta.708
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -659,6 +659,11 @@ private:
       DebugTf(PSTR("[OTA] Flash start: %s\r\n"), filename.c_str());
     }
 
+#if defined(_VERSION_PRERELEASE)
+    // The debug route psrammalloc may have lowered this. The 4096 B buffer of the Updater must stay in internal RAM: flash
+    // writes from PSRAM go through a small bounce buffer.
+    platformSetPsramMallocLimit(PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT);
+#endif
     logBootSignature("[OTA] pre-begin");    // first of four OTA lifecycle probes, parity with ESP8266
     ::state.flash.bESPactive = true;
 

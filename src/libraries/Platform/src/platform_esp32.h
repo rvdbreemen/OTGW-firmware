@@ -446,6 +446,18 @@ inline bool platformHasPsram() {
   return psramFound();
 }
 
+// The size up to which a plain malloc prefers internal RAM; a larger one prefers PSRAM. The Arduino core sets the default
+// when it adds the PSRAM to the heap. Without PSRAM there is nothing to choose: set() does nothing and returns false.
+#define PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT 4096
+inline volatile uint32_t& platformPsramMallocLimitRef() { static volatile uint32_t v = PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT; return v; }
+inline uint32_t platformPsramMallocLimit() { return platformPsramMallocLimitRef(); }
+inline bool platformSetPsramMallocLimit(uint32_t bytes) {
+  if (!platformHasPsram()) return false;
+  heap_caps_malloc_extmem_enable(bytes);
+  platformPsramMallocLimitRef() = bytes;
+  return true;
+}
+
 // TASK-3529 (ADR-357 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
 // bit offsets esptool uses (espefuse efuse_defs/esp32s3.yaml). esp_efuse_read_block rather than the IDF field
 // table, because that table has no PSRAM_CAP_3 (bit 179). Read once; a read error leaves the field 0.

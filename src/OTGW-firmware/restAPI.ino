@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.707
+**  Version  : v2.0.0-beta.708
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2337,6 +2337,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("psram_free"), restGatePsramFree());
     je.field(F("dram_free"), platformFreeDram());                        // without RTC RAM, diagnostics only
     je.field(F("dram_maxblk"), platformMaxFreeDramBlock());
+    je.field(F("psram_malloc_limit"), platformPsramMallocLimit());
     je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
     je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
     je.field(F("restrule"), (uint32_t)g_restKnobs.rule);
@@ -2372,6 +2373,28 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.endObject();
   }
   restFinalize();
+}
+
+// POST /api/v2/debug/psrammalloc?limit=N, prerelease builds only: the size up to which malloc prefers internal RAM
+// (1024 to 4096, default 4096, RAM only). For the A/B run of the lower limit on one boot. It empties the Rmax samples of the
+// restgate table, so the samples of two arms never mix. An OTA upload sets the default back.
+static void handleDebugPsramMalloc(HTTPMethod method)
+{
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+  if (!platformHasPsram()) { sendApiError(409, F("This board has no PSRAM")); return; }
+  const long n = hasArgCompat("limit") ? atol(argCompat("limit")) : 0;
+  if (n < 1024 || n > PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT) { sendApiError(400, F("limit must be 1024 to 4096")); return; }
+  platformSetPsramMallocLimit((uint32_t)n);
+  for (uint8_t i = 0; i < REST_ROWS; i++) {
+    RestGateRow& r = g_restRows[i];
+    r.rn = r.rmaxMax = 0;
+    r.rpos = r.rcount = 0;
+  }
+  DebugTf(PSTR("REST: debug psrammalloc limit = %ld\r\n"), n);
+  char resp[40];
+  snprintf_P(resp, sizeof(resp), PSTR("{\"psram_malloc_limit\":%ld}"), n);
+  webSend(200, F("application/json"), resp);
 }
 
 // POST /api/v2/debug/cbufprobe: once, no load: where does a 8192 B cbuf come from, the internal heap or PSRAM? Free internal heap and
@@ -2604,6 +2627,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("psrammalloc")) == 0) { handleDebugPsramMalloc(method); return; }
 #endif
 #if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
   if (wc > 4 && strcasecmp_P(words[4], PSTR("ottiming")) == 0)  { handleDebugOtTiming(method); return; }                // TASK-3522
