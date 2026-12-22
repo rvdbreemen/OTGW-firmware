@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - otgw-bench-tester
 created_date: '2026-12-17T21:53:49Z'
-updated_date: '2026-12-22T01:56:07Z'
+updated_date: '2026-12-22T18:25:55Z'
 labels:
   - combo
   - hardware
@@ -43,4 +43,8 @@ Finding from the code (beta.653): before readSettings the IMU probe clocks SCL o
 Robert, interactive 15:3x: 3116 naar otgw-dev, 3526 naar bench-tester (relayed by the coordinator 2026-12-19).
 
 2026-12-22 otgw-docs: ledger line added to 2.0.0-beta.686+c8cd133 with the tester's soak figures from GitHub #738 (24.0 h, interrupted by the reporter's own update, clean window 20.7 h, software restart failure is TASK-3650). To In Review. Open: AC1, a clean 24 h rerun (reporter plans it on beta.698) and the D1/D2/D7 capture, which the reporter cannot make without a logic analyser. Evidence zip of the issue not opened by me.
+
+Waiver AC1, boot capture half only (Robert, interactive 19:20, 2026-12-22, session "Openstaande taken in progress doorlopen"): "1A 2A 3B". Option 2A as put to him, verbatim: "A: capture vervalt (waiver); taak naar Done zodra de soakregel in het ledger staat. Risico: niemand heeft gemeten wat de I2C-pulsen bij stroom-erop op de ketellijn doen." AC text: "24 h soak and boot capture recorded in the build ledger". Risk that stays: what the power-on pulses do on the boiler line is not measured (the coordinator adds: two starts on one boiler were observed). Follow-up: none.
+
+Soak half still open (otgw-docs, read 2026-12-22): the only ledger line is the "field" line of 2026-12-22 02:55 in _builds/2.0.0-beta.686+c8cd133.md (tester, GitHub #738): 24.0 h, interrupted by the reporter's own update, clean window 20.7 h. No clean 24 h soak line from field data stands in a ledger yet, so the task is not Done.
 <!-- SECTION:NOTES:END -->

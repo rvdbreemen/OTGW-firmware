@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-22T12:11:29Z'
+updated_date: '2026-12-22T18:25:40Z'
 labels:
   - bug
   - safety
@@ -67,4 +67,10 @@ Parked idea, not in the notes (coordinator, 2026-12-22): tell DIYLESS owners to 
 2026-12-22 otgw-docs: AC5. Robert decided the text and the place: the measurement request (both parts) is posted on GitHub #738, https://github.com/rvdbreemen/OTGW-firmware/issues/738#issuecomment-7943882214 (2026-12-22T08:44:16Z), his words "A. Ja, op GitHub #738 (Recommended)" (interactive 09:38). The other criteria wait for the reporter.
 
 2026-12-22 otgw-docs: Robert, interactive 12:35, to the question on a protection for DIYLESS boards (boardmode 4) in 2.0.0: "A. Beveiligen, stable wacht niet (Recommended)" (relayed by the coordinator). Stable 2.0.0 no longer waits for the cause of GitHub #738; the board gets a protection, built by otgw-dev. The cause and the fix stay open in this task.
+
+Waiver AC1 (Robert, interactive 19:20, 2026-12-22, session "Openstaande taken in progress doorlopen"): "1A 2A 3B". Option 1A as put to him, verbatim: "A: oorzaak naar een vervolgtaak, 3650 sluit op de beveiliging van TASK-3709. Kost een waiver op AC1 en jouw ja op de waarschuwingstekst. Risico: oorzaak blijft onbekend." Waived AC text: "Root cause of the stalled software restart on a DIYLESS board found and written down with file:line, separating facts from hypotheses". Risk that stays: a crash or watchdog reset can still leave the board unresponsive; the cause is unknown. Follow-up: TASK-3719 (no milestone; the coordinator asks him).
+
+AC6: the same answer includes his yes on the warning text ("jouw ja op de waarschuwingstekst"). The message with the options did not show the text itself. The published text is the one carried since beta.706; the beta.743 text is shorter and new (RELEASE_NOTES_2.0.0-beta.743.md, not published yet). AC6 is not ticked until that is public.
+
+Check of AC2 to AC4 against TASK-3709 (otgw-docs, read in code of 03c9cb576, not run on a DIYLESS board): none of them is waived. AC2 open: nothing drives the OpenTherm output pin to the idle level; the build avoids the restart instead. AC3: the restart does not complete, it is refused; the second branch of the AC (gap named, field check asked from the reporter) has its evidence in the GitHub #738 comment of 2026-12-22 08:44Z. AC4: the new build refuses a web update on this board; the step to beta.743 from an older build is not covered and is named in TASK-3719. No Done before beta.743 is public and the field proof rule is met.
 <!-- SECTION:NOTES:END -->
