@@ -97,15 +97,15 @@ Not needed: the 304 revalidation path is already ungated. Raising the gate would
 
 ```json
 {
-  "version": 1,
-  "rules": [
+  "forbid_pattern": [
     {
-      "id": "asset-cache-no-cache",
-      "type": "forbid_pattern",
-      "glob": "src/OTGW-firmware/FSexplorer.ino",
       "pattern": "Cache-Control\"\\), F\\(\"public, max-age",
+      "path_glob": "src/OTGW-firmware/FSexplorer.ino",
       "message": "ADR-163: Web UI static assets must use Cache-Control: no-cache (always-revalidate via ETag), not public, max-age. See serveVersionedAsset()."
     }
-  ]
+  ],
+  "forbid_import": [],
+  "require_pattern": [],
+  "llm_judge": false
 }
 ```

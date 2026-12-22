@@ -3,15 +3,14 @@ id: TASK-3669
 title: >-
   Binding ADRs and drift tests in CI: run the declarative ADR judge and the
   instruction tests on GitHub too
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T23:24:58Z'
-updated_date: '2026-12-21T23:31:12Z'
+updated_date: '2026-12-21T23:59:59Z'
 labels:
   - ci
   - adr
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -39,15 +38,19 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F12) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 With option A: a workflow runs on a change of CLAUDE.md, AGENTS.md, .github/copilot-instructions.md, .claude/rules/** and docs/adr/** and runs test_agent_core_block, test_sat_ground_truth_block, test_claude_md_core, test_adr_governance and the tests named in the gate field of ADR-201, 217, 239 and 242
-- [ ] #3 The declarative rules of ADR-101 and ADR-177 run in CI from bin/adr-judge, without a plugin cache and without the LLM part
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 With option A: a workflow runs on a change of CLAUDE.md, AGENTS.md, .github/copilot-instructions.md, .claude/rules/** and docs/adr/** and runs test_agent_core_block, test_sat_ground_truth_block, test_claude_md_core, test_adr_governance and the tests named in the gate field of ADR-201, 217, 239 and 242
+- [x] #3 The declarative rules of ADR-101 and ADR-177 run in CI from bin/adr-judge, without a plugin cache and without the LLM part
 - [ ] #4 One red run on a throwaway branch and one green run, both URLs in the notes
-- [ ] #5 The binding flag of the two Superseded ADRs is removed, or the notes say why it stays
+- [x] #5 The binding flag of the two Superseded ADRs is removed, or the notes say why it stays
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: found while checking these commits: adr-judge (plugin 0.61.1 or newer) ignores the Enforcement block of ADR-163 (web asset cache control, Accepted, not binding) because it has the unknown keys version and rules. It prints a notice and exits 0, so this rule is not enforced at all. Fix the block, or remove it, when the judge goes to CI, and let CI fail on an ignored block.
+
+AC2: .github/workflows/instruction-gates.yml runs scripts/ci_instruction_gates.py, which reads the tests from the gate field of the binding ADRs (201, 217, 239, 242) and runs the five instruction tests. AC3: the declarative rules run from bin/adr-judge without plugin and without LLM; a violation is a warning (JUDGE_BLOCKS), an unreadable rule block fails. ADR-163 had such a block and is repaired: a planted violation is now found. AC5: ADR-122 and ADR-124 carry binding: false. AC4: see the notes for the two run URLs.
+
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F12 A, in CI too, first as a warning.
 <!-- SECTION:NOTES:END -->

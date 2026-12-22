@@ -1,6 +1,6 @@
 ---
 id: ADR-124
-title: HA Discovery Seven-Device Topology — Dedicated OT-Core and Sensors Devices, Gateway via_device Hub
+title: "HA Discovery Seven-Device Topology: Dedicated OT-Core and Sensors Devices, Gateway via_device Hub"
 status: "Superseded"
 date: 2026-06-05
 tags:
@@ -27,14 +27,14 @@ related:
   - "ADR-080"
 deciders:
   - "Robert van den Breemen"
-binding: true
+binding: false
 gate: "tests/webui/ha-discovery-golden.test.mjs"
 documents_shipped: false
 verified_in:
   - "tests/webui/ha-discovery-golden.test.mjs"
 ---
 
-# ADR-124: HA Discovery Seven-Device Topology — Dedicated OT-Core and Sensors Devices, Gateway via_device Hub
+# ADR-124: HA Discovery Seven-Device Topology: Dedicated OT-Core and Sensors Devices, Gateway via_device Hub
 
 ## Status
 
@@ -79,6 +79,11 @@ status_history:
     status: Accepted
     changed_by: Claude (TASK-826)
     reason: Implementation landed — seven-device HaDevice enum, OT-Core (pic/otdirect) + Sensors devices, Gateway via_device hub, OTDirect flame metrics split to pseudo-ID 243. Golden-file discovery test updated for seven devices + via_device; esp32 + esp8266 builds green; evaluate.py --quick green. Gates satisfied (Completeness, Evidence, Clarity, Consistency).
+    changed_via: manual
+  - date: 2026-06-15
+    status: Superseded
+    changed_by: "Claude (Cowork session, TASK-3676)"
+    reason: "Superseded by ADR-140. The Status section and the frontmatter already said so; this entry was missing, so the generated index still showed Accepted. Recorded 2026-12-22."
     changed_via: manual
 ```
 

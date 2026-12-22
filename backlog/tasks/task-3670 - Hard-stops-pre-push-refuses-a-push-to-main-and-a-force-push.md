@@ -1,14 +1,14 @@
 ---
 id: TASK-3670
 title: 'Hard stops: pre-push refuses a push to main and a force-push'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:01Z'
+updated_date: '2026-12-22T00:00:09Z'
 labels:
   - tooling
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -37,9 +37,21 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F14) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 The branch protection of main, release/2.x and otgw-1.x.x is read from GitHub and written in the notes with the date
-- [ ] #3 With option A or B: pre-push refuses a push to refs/heads/main and a non-fast-forward push to dev, main, otgw-1.x.x and release/2.x, and names the variable that allows it for one push
-- [ ] #4 The stable release skills (/release, /release-2x) name that variable in the step where main moves
-- [ ] #5 A test with a temporary repository and a bare remote: red without the check, green with it; a normal push to dev and to an own lane is not blocked
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 The branch protection of main, release/2.x and otgw-1.x.x is read from GitHub and written in the notes with the date
+- [x] #3 With option A or B: pre-push refuses a push to refs/heads/main and a non-fast-forward push to dev, main, otgw-1.x.x and release/2.x, and names the variable that allows it for one push
+- [x] #4 The stable release skills (/release, /release-2x) name that variable in the step where main moves
+- [x] #5 A test with a temporary repository and a bare remote: red without the check, green with it; a normal push to dev and to an own lane is not blocked
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F14 A, branch protection on GitHub plus a check in pre-push.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC2: branch protection was off everywhere (read from GitHub 2026-12-22 00:47) and is on for main, dev and otgw-1.x.x since 00:57: no force-push, no delete, admins included, no reviews or checks required; release/2.x does not exist yet, protect it when it is made. AC3: scripts/check_protected_push.py in pre-push, OTGW_HARDSTOP_OK with his words for one push. AC4: no 2.x release skill pushes main; the /release skill of 1.x lives on otgw-1.x.x, whose hooks do not have this check, and GitHub still accepts its normal push. AC5: tests/test_protected_push.py runs the real hook with a bare remote: 6 failures on the old hook, OK on the new one.
+<!-- SECTION:FINAL_SUMMARY:END -->

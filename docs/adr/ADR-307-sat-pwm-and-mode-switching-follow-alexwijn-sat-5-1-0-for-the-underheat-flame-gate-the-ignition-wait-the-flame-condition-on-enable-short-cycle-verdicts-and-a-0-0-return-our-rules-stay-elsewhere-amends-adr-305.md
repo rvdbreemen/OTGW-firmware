@@ -69,7 +69,7 @@ ADR-305 (Accepted 2026-11-28) makes the switching between continuous and PWM fol
   - BlueFlame then sent him the list of what is adopted and what deliberately stays ours (DM 1576317899331608577, 19:24:33 UTC).
   - Robert answered "Akkoord" (DM 1576318201535402077, 19:25:45 UTC). Both DMs were read back by otgw-architect.
   - The list: adopt (h), (a), (d1), (k) and the 0.0 part of (i). Keep ours for (c) and (e) (entry 541), (d2) (the replay), (b) and (f) (revisited with captures), and the 5 min wait of (i) (entry 263).
-  - Register entry: not yet assigned.
+  - Register entry: 545 (looked up 2026-12-22; the line said "not yet assigned").
 
 The differences between 7beaaf5 and 5.1.0 are listed in `docs/sat/alex-sat-5.1.0-delta.md` section 1. otgw-architect and otgw-poc-dev analysed them in `OTGW-field-data/_comms/sat_5_1_0_decision_table_2026-11-28.md`. The rule was: adopt 5.1.0 unless there is evidence that ours is better. The coordinator decided the open rows at 16:40.
 

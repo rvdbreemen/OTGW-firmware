@@ -26,7 +26,7 @@ related:
   - "ADR-124"
 deciders:
   - "Robert van den Breemen"
-binding: true
+binding: false
 gate: "check_ha_discovery_device_routing"
 documents_shipped: false
 verified_in: []
@@ -67,7 +67,7 @@ status_history:
     reason: Documents the five-device HA discovery topology design, the two independent legacy-mode axes (bLegacyMode for topology/unique_id; bUseLegacyOtTopics standalone for topic naming), and the HA-core-authoritative OT entity routing. Spec approved by maintainer before ADR was filed.
     changed_via: adr-kit
   - date: 2026-06-05
-    status: Superseded by ADR-124
+    status: Superseded
     changed_by: Claude (TASK-826)
     reason: Maintainer (Robert van den Breemen) revised the topology to seven devices — splitting the OpenTherm-core (PIC/OTDirect) and the physical hardware sensors (Dallas + S0) into their own devices and adding a Gateway via_device hub (a deliberate divergence from the HA-core parity that motivated §8's via_device omission). Carried-forward parts of this ADR remain authoritative as referenced by ADR-124.
     changed_via: adr-kit

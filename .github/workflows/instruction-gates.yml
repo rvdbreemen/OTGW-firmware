@@ -1,0 +1,59 @@
+name: instruction and ADR gates
+
+# TASK-3669 (Robert, 2026-12-22: "Voer uit zoals jij voorstelt"): the binding ADRs and the drift tests of the agent instructions were
+# checked only on the workstation. This job runs them on GitHub on every push to dev and every PR to it. Cheap: no firmware build.
+#   tests      the shared instruction blocks are equal, and the tests named in the `gate:` field of ADR-201, 217, 239 and 242
+#   adr-judge  the declarative rules of every ADR (ADR-101, ADR-177 and others) on the pushed lines, from bin/adr-judge, no LLM.
+#              A violation is a warning for now: set JUDGE_BLOCKS to "true" to make it fail the job. A rule block that the judge
+#              cannot read always fails, because it would silently check nothing (ADR-163 until 2026-12-22).
+
+on:
+  pull_request:
+    branches:
+      - dev
+  push:
+    branches:
+      - dev
+      - "lane/**"
+      - "ci/**"
+
+permissions:
+  contents: read
+
+env:
+  JUDGE_BLOCKS: "false"
+
+jobs:
+  gates:
+    name: Instruction blocks, binding ADR tests, declarative ADR rules
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code (full history, the judge needs the range)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Instruction blocks and binding ADR tests
+        run: python scripts/ci_instruction_gates.py tests
+
+      - name: Declarative ADR rules on the pushed lines
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eu
+          git fetch --no-tags --quiet origin dev:refs/remotes/origin/dev || true
+          if [ -n "${BASE_REF}" ]; then
+            BASE=$(git merge-base "origin/${BASE_REF}" HEAD)
+          elif [ "${GITHUB_REF_NAME}" = "dev" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            BASE="${BEFORE}"
+          else
+            BASE=$(git merge-base origin/dev HEAD)
+          fi
+          python scripts/ci_instruction_gates.py judge "${BASE}" HEAD

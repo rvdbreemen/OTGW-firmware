@@ -169,18 +169,15 @@ class TestMode(TempRepo):
         self.assertIn("legacyCounterName", err)
         self.assertIn("warning", err)
 
-    def test_auto_mode_follows_the_refuse_date(self):
-        # The refuse date moves (coordinator decision), so the test reads it from the script instead of hard-coding it.
-        import datetime, re
+    def test_auto_mode_follows_the_switch_and_not_the_calendar(self):
+        # TASK-3664: a date in the script refused pushes from 2026-12-23 on without a decision.
         with open(SCRIPT, encoding="utf-8") as fh:
-            refuse_from = re.search(r'^REFUSE_FROM = "(\d{4}-\d{2}-\d{2})"', fh.read(), re.M).group(1)
-        day_before = (datetime.date.fromisoformat(refuse_from) - datetime.timedelta(days=1)).isoformat()
-        rc, err = self.check("--today", day_before)
-        self.assertEqual(rc, 0, err)
+            code = fh.read().split('"""', 2)[2]
+        self.assertRegex(code, r"(?m)^ENFORCE = (True|False)\b")
+        self.assertNotRegex(code, r"datetime|time\.|REFUSE_FROM|20\d\d-\d\d-\d\d\"")
+        rc, err = self.check()
         self.assertIn("legacyCounterName", err)
-        rc, err = self.check("--today", refuse_from)
-        self.assertEqual(rc, 1, err)
-        self.assertIn("push refused", err)
+        self.assertEqual(rc, 1 if "\nENFORCE = True" in code else 0, err)
 
 
 class TestPrePush(TempRepo):

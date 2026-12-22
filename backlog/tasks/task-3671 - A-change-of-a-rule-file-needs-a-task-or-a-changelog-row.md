@@ -1,14 +1,14 @@
 ---
 id: TASK-3671
 title: A change of a rule file needs a task or a changelog row
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:04Z'
+updated_date: '2026-12-22T00:00:19Z'
 labels:
   - tooling
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -36,8 +36,20 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F27) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 With option A: commit-msg gives a warning, and after a week a refusal, when a commit changes the AGENT-CORE block, .claude/rules/** or a hook and has neither a TASK-NNN nor a new row in docs/process/directive-changelog.md
-- [ ] #3 The switch from warning to refusal is a constant that a person sets, not a date (see F32)
-- [ ] #4 A test covers: rule change with [no-task] only, with a task, with a changelog row, and a change that touches no rule file
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 With option A: commit-msg gives a warning, and after a week a refusal, when a commit changes the AGENT-CORE block, .claude/rules/** or a hook and has neither a TASK-NNN nor a new row in docs/process/directive-changelog.md
+- [x] #3 The switch from warning to refusal is a constant that a person sets, not a date (see F32)
+- [x] #4 A test covers: rule change with [no-task] only, with a task, with a changelog row, and a change that touches no rule file
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F27 A, a task or a changelog row, first as a warning.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC2: commit-msg pass 1c runs scripts/check_rule_change.py; a warning, ENFORCE = False. AC3: a constant, no date. AC4: tests/test_rule_change.py. Measured over the last 200 commits of dev: 0 would have warned, so no false alarm in that range.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -25,10 +25,10 @@ Which commits: those reachable from the pushed tip and not from the remote's old
 (default origin/dev), so commits that are already on dev never block a later push. Branches only; deletes,
 tags, `main` and `release/*` are skipped (the same rules as check_prerelease_bump.py).
 
-Mode: WARN (exit 0) before REFUSE_FROM, REFUSE (exit 1) from that date on. REFUSE_FROM is the EARLIEST
-moment, not an automatism: the switch to refuse happens only after the false-alarm overview of the first
-week and the coordinator's confirmation (TASK-3331 notes); until then move the date forward instead of
-letting it pass. `--mode warn|refuse` overrides it (tests, audits). Bypass in the hook: OTGW_ORPHANREF_HOOK_DISABLE=1.
+Mode: WARN (exit 0) while ENFORCE is False, REFUSE (exit 1) when a person set it to True. The switch needs the
+overview of false alarms and the coordinator's confirmation (TASK-3331 notes). Until 2026-12-22 a date did it
+(REFUSE_FROM); that would have refused pushes without anybody deciding it (TASK-3664).
+`--mode warn|refuse` overrides it (tests, audits). Bypass in the hook: OTGW_ORPHANREF_HOOK_DISABLE=1.
 
 False positives: a token that is a common word or a name a test intentionally keeps (for example a test
 that asserts the old name is gone) goes into scripts/orphaned_test_refs.allow, one token per line, `#`
@@ -39,16 +39,13 @@ Usage: check_orphaned_test_refs.py --pre-push [--ref origin/dev] [--root DIR]   
 Exit 0 = nothing found or warn mode, 1 = findings in refuse mode.
 """
 import argparse
-import datetime
 import os
 import re
 import subprocess
 import sys
 
 ZERO = "0" * 40
-# Moved from 2026-12-16 to 2026-12-23 by the coordinator review of 2026-12-16: the switch to refuse needs the
-# false-alarm overview of the first week and the coordinator's confirmation, and neither existed on 2026-12-16.
-REFUSE_FROM = "2026-12-23"   # earliest date the push may be refused; see the module docstring
+ENFORCE = False   # warn since 2026-12-09; True only after the false-alarm overview and the coordinator's confirmation
 TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]{5,}")
 TEST_PATHS = ("tests", "test/host")
 ALLOW_DEFAULT = "scripts/orphaned_test_refs.allow"
@@ -152,7 +149,7 @@ def checked_ref(remote_ref):
 
 
 def report(root, found, refuse):
-    word = "push refused" if refuse else "warning (warn-only, refuse not before %s)" % REFUSE_FROM
+    word = "push refused" if refuse else "warning (warn-only)"
     print("[orphan-ref] %s: tests still use identifiers this push removed or renamed in src/:" % word,
           file=sys.stderr)
     for f in sorted(found):
@@ -163,17 +160,17 @@ def report(root, found, refuse):
           "(a test that asserts the old name is gone, a common word)." % ALLOW_DEFAULT, file=sys.stderr)
 
 
-def run(root, commits, allow_file, mode, today):
+def run(root, commits, allow_file, mode):
     allow = load_allow(allow_file)
     found = find_orphans(root, commits, allow)
     if not found:
         return 0
-    refuse = (mode == "refuse") or (mode == "auto" and today >= REFUSE_FROM)
+    refuse = (mode == "refuse") or (mode == "auto" and ENFORCE)
     report(root, found, refuse)
     return 1 if refuse else 0
 
 
-def pre_push(root, ref, allow_file, mode, today):
+def pre_push(root, ref, allow_file, mode):
     have_ref = _exists(root, ref)
     if not have_ref:
         print("[orphan-ref] warning: %s is not fetched; only the remote's old tip limits the range" % ref,
@@ -192,7 +189,7 @@ def pre_push(root, ref, allow_file, mode, today):
             continue
         commits = [c for c in rev_list(root, local, exclude) if c not in seen]
         seen.update(commits)
-        rc |= run(root, commits, allow_file, mode, today)
+        rc |= run(root, commits, allow_file, mode)
     return rc
 
 
@@ -204,14 +201,13 @@ def main():
     ap.add_argument("--range")
     ap.add_argument("--allow", help="allow-list file (default %s under --root)" % ALLOW_DEFAULT)
     ap.add_argument("--mode", choices=("auto", "warn", "refuse"), default="auto")
-    ap.add_argument("--today", default=datetime.date.today().isoformat(), help="YYYY-MM-DD, for tests")
     a = ap.parse_args()
     allow_file = a.allow or os.path.join(a.root, ALLOW_DEFAULT)
     if a.pre_push:
-        return pre_push(a.root, a.ref, allow_file, a.mode, a.today)
+        return pre_push(a.root, a.ref, allow_file, a.mode)
     if a.range:
         base, tip = a.range.split("..", 1)
-        return run(a.root, rev_list(a.root, tip, [base]), allow_file, a.mode, a.today)
+        return run(a.root, rev_list(a.root, tip, [base]), allow_file, a.mode)
     ap.error("give --pre-push or --range")
 
 

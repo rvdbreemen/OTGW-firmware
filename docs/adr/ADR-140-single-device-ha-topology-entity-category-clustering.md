@@ -48,6 +48,11 @@ status_history:
     changed_by: maintainer (Robert van den Breemen)
     reason: Accepted with the maintainer naming directive folded into §2 — in-device clustering uses five source/engine prefixes (esp_/pic_/otd_/sat_/sensors_), not the seven functional categories. Boiler/thermostat disambiguation moves to the 1.x bilateral _boiler/_thermostat suffix; gateway/OT-core fold onto the active engine prefix (pic_ or otd_). Supersedes ADR-124.
     changed_via: manual
+  - date: 2026-06-20
+    status: Amended
+    changed_by: "Claude (Cowork session, TASK-3676)"
+    reason: "Amended by ADR-148 (BLE probes only). The Status section and the frontmatter already said so; this entry was missing, so the generated index still showed Accepted. Recorded 2026-12-22."
+    changed_via: manual
 ```
 
 ## Context

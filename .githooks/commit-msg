@@ -120,6 +120,16 @@ if [ "${OTGW_TASKID_HOOK_DISABLE:-0}" != "1" ] && [ -f scripts/check_commit_subj
     esac
 fi
 
+# --- Pass 1c: a change of a rule names a task or adds a changelog row (TASK-3671, warning only for now) ------
+if [ -f scripts/check_rule_change.py ]; then
+    for _cmd in python3 python py; do
+        if command -v "$_cmd" >/dev/null 2>&1 && "$_cmd" -c 'import sys; sys.exit(sys.version_info[0] < 3)' >/dev/null 2>&1; then
+            "$_cmd" scripts/check_rule_change.py "$msg_file" || exit 1
+            break
+        fi
+    done
+fi
+
 # --- Pass 2: TASK-NNN reference must have a staged/tracked task file --------
 
 if [ -n "$ids" ]; then

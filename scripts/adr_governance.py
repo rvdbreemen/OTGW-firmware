@@ -8,8 +8,9 @@ No third-party dependencies; operates directly on docs/adr/*.md and the index.
 Subcommands:
   lint         Structural checks (superseded_by resolves; ADR-080 gate exists;
                status <-> superseded_by reciprocity). Exit 1 on any FAIL.
-  index-check  Assert every ADR is listed exactly once in docs/adr/README.md.
-               Exit 1 on a missing or duplicated entry.
+  index-check  Assert every ADR is listed exactly once in docs/adr/README.md, and that the
+               counts and statuses in its generated index equal the ADR files (TASK-3676).
+               Exit 1 on a missing or duplicated entry or a difference.
   doctor       Human-readable health report (status histogram, Proposed list,
                index completeness, drift flags). Exit 0 unless --strict.
 
@@ -179,6 +180,34 @@ def cmd_index_check(adrs, counts):
     return fails
 
 
+def readme_status_problems(adrs, text):
+    """The index table and its summary against the frontmatter (TASK-3676): a changed status or count that the README does not show."""
+    fails = []
+    hist = {}
+    for a in adrs.values():
+        hist[a["status"]] = hist.get(a["status"], 0) + 1
+    block = text.split("<!-- adr-kit-index:begin -->", 1)[-1] if "<!-- adr-kit-index:begin -->" in text else ""
+    if not block:
+        return ["docs/adr/README.md has no generated index block (adr-kit-index:begin)"]
+    shown = {k.strip(): int(v) for k, v in re.findall(r"^\| ([^|]+?) \| (\d+) \|$", block.split("### Decisions", 1)[0], re.M)}
+    total = shown.pop("Total ADRs", None)
+    shown.pop("Duplicate IDs", None)
+    if total != len(adrs):
+        fails.append(f"the index summary says {total} ADRs, there are {len(adrs)}")
+    counted = {}
+    for name, n in shown.items():
+        cat = status_category(name)
+        counted[cat] = counted.get(cat, 0) + n
+    for cat in sorted(set(hist) | set(counted)):
+        if hist.get(cat, 0) != counted.get(cat, 0):
+            fails.append(f"the index summary says {counted.get(cat, 0)} {cat}, the ADR files say {hist.get(cat, 0)}")
+    for num, status in re.findall(r"^\| \[?ADR-(\d+)[^|]*\|[^|]*\| *([^|]+?) *\|", block, re.M):
+        a = adrs.get(int(num))
+        if a and status_category(status) != a["status"]:
+            fails.append(f"ADR-{num}: the index says {status}, the file says {a['status']}")
+    return fails
+
+
 # ---------------------------------------------------------------- doctor
 def cmd_doctor(adrs):
     hist = {}
@@ -228,7 +257,8 @@ def main():
         rc = 1 if fails or (args.strict and warns) else 0
 
     elif args.command == "index-check":
-        fails = cmd_index_check(adrs, readme_entries())
+        with open(README, encoding="utf-8") as f:
+            fails = cmd_index_check(adrs, readme_entries()) + readme_status_problems(adrs, f.read())
         if args.json:
             print(json.dumps({"fail": fails}, indent=2))
         else:

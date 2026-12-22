@@ -1,5 +1,5 @@
 #!/bin/sh
-# Git pre-push hook (OTGW dev). Two checks on the ref lines git gives a pre-push hook on stdin:
+# Git pre-push hook (OTGW dev). Checks on the ref lines git gives a pre-push hook on stdin:
 #   1. Backlog task id collision (TASK-3096): a task file added in the pushed range must not reuse an id
 #      that origin/dev already has under another file name (scripts/check_backlog_task_ids.py).
 #      Bypass: OTGW_TASKID_HOOK_DISABLE=1
@@ -17,6 +17,8 @@
 #      docs/sat/decisions and the library pointer src/libraries/OpenTherm, TASK-3643), no en or em dash, otgw-<12 hex>, IPv4 or local path in an added line, and no
 #      src/ or tests/ change in a commit whose subject starts with docs( or backlog:
 #      (scripts/check_push_gate.py). Override only with OTGW_PREPUSH_SKIP=<reason>, logged to stderr.
+#   6. Hard stops (TASK-3670): a push to main, and a force-push or delete of dev, main, otgw-1.x.x or release/*, need Robert's yes
+#      for that one action (scripts/check_protected_push.py). After it: OTGW_HARDSTOP_OK="<his words>" git push ...
 # origin/dev not fetched: each check warns and limits itself to what it can see.
 _refs=$(cat)
 _py=""
@@ -31,6 +33,9 @@ if [ -z "$_py" ]; then
     exit 0
 fi
 _rc=0
+if [ -f scripts/check_protected_push.py ]; then
+    printf '%s\n' "$_refs" | "$_py" scripts/check_protected_push.py --pre-push || _rc=1
+fi
 if [ "${OTGW_TASKID_HOOK_DISABLE:-0}" = "1" ]; then
     echo "[task-id] pre-push check disabled (OTGW_TASKID_HOOK_DISABLE=1)" >&2
 elif [ -f scripts/check_backlog_task_ids.py ]; then

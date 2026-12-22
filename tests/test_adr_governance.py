@@ -148,6 +148,35 @@ class IndexCheckTests(unittest.TestCase):
         self.assertTrue(any("ADR-1" in f and "duplicate" in f for f in fails))
 
 
+class IndexStatusTests(unittest.TestCase):
+    """TASK-3676: the generated index said 276 Accepted while the files said 273, and index-check was green."""
+    TEXT = """<!-- adr-kit-index:begin -->
+| Total ADRs | 2 |
+| Accepted | 1 |
+| Superseded by adr-2 | 1 |
+| Duplicate IDs | 0 |
+### Decisions
+| ADR-1 | One | Superseded | - | - | f |
+| ADR-2 | Two | Accepted | - | - | f |
+"""
+
+    def test_equal_index_passes(self):
+        adrs = {1: adr(1, "Superseded", superseded_by=[2]), 2: adr(2)}
+        self.assertEqual(gov.readme_status_problems(adrs, self.TEXT), [])
+
+    def test_changed_status_count_and_total_are_found(self):
+        out = "\n".join(gov.readme_status_problems({1: adr(1), 2: adr(2), 3: adr(3, "Proposed")}, self.TEXT))
+        for part in ("says 2 ADRs, there are 3", "says 1 Accepted, the ADR files say 2", "says 0 Proposed", "ADR-1: the index says Superseded"):
+            self.assertIn(part, out)
+
+    def test_a_readme_without_the_index_is_found(self):
+        self.assertEqual(len(gov.readme_status_problems({1: adr(1)}, "text")), 1)
+
+    def test_the_live_index_equals_the_files(self):
+        with open(gov.README, encoding="utf-8") as f:
+            self.assertEqual(gov.readme_status_problems(gov.load_all(), f.read()), [])
+
+
 class LiveTreeTests(unittest.TestCase):
     """Guards the real docs/adr tree so drift is caught in CI."""
     def setUp(self):
