@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-22T01:34:59Z'
+updated_date: '2026-12-22T02:23:48Z'
 labels:
   - sat
   - diagnostics
@@ -54,4 +54,8 @@ Correction 2026-12-17: the clock-path convergence test referred to above as TASK
 2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
 
 2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694. Open: AC1 (one REST and MQTT read on a unit, can share the run with TASK-3518 AC2), AC3 (captures of at least two testers over 2 weeks or more, earliest about 2027-01-04) and AC4 (follows AC3). Gap reported by the triage, not checked by me: /sat_tune_steps.json is not in the filesystem-update keep list, so a filesystem update erases the history AC3 needs.
+
+2026-12-22 otgw-dev-2 (beta.711): /sat_tune_steps.json was in no keep list, so every filesystem update erased the step history that AC3 needs. Added to KEEP_LIST (512 B = SAT_CT_HIST_BUF), to MIGRATE_KEEP_FILES in flash_otgw.bat and flash_otgw.sh; the total cap goes from 12608 to 13120 B (the maxima add up to 12956 B). The copies take heap only during the update and only for the real file sizes.
+
+Evidence 2026-12-22: tests/test_fs_update_keep.py 3 failures with the old lists, 39 OK with the new; a new test ties the limit to SAT_CT_HIST_BUF. tests/test_migrate_keep_list.py 7 OK, tests/test_flash_migrate_restore_retry.py 12 OK. Not verified: a filesystem update on a unit.
 <!-- SECTION:NOTES:END -->

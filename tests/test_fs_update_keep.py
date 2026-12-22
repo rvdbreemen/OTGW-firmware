@@ -89,13 +89,14 @@ EXPECTED_KEEP = {
     "/sat_energy_estimate.json": 48,
     "/sat/sat_hcr.json": 1280,
     "/sat_tune.json": 1280,   # TASK-3237 (ADR-320): SAT_CT_FILE_BUF, 12 one-hour blocks at the widest values
+    "/sat_tune_steps.json": 512,   # TASK-3508: SAT_CT_HIST_BUF, the text buffer the file is written from
     "/dallas_labels.ini": 2048,
     "/sat_markers.json": 2560,
     "/sat_pwm_state.json": 16,   # TASK-3178: {"pwm":0|1}, 9 B; a filesystem update must not drop a unit out of PWM
     "/reboot_count.txt": 16,
     "/reboot_log.txt": 4780,   # TASK-1931: REBOOT_LOG_FILE_MAX, 20 x 239 B
 }
-TOTAL_MAX = 12608   # TASK-1931, raised by TASK-3237 for /sat_tune.json 1280, lowered by TASK-3483 (ADR-352) when the 7-day advice file (448 B) left the keep list
+TOTAL_MAX = 13120   # TASK-1931, raised by TASK-3237 for /sat_tune.json 1280, lowered by TASK-3483 (ADR-352) when the 7-day advice file (448 B) left the keep list, raised by TASK-3508 for /sat_tune_steps.json 512
 
 
 def function_body(src, signature_regex):
@@ -159,11 +160,18 @@ class TestKeepList(unittest.TestCase):
         writers = {
             "/dallas_labels.ini": ("sensors_ext.ino", "dallas_labels.ini"),
             "/sat_markers.json": ("satMarkers.ino", "/sat_markers.json"),
+            "/sat_tune_steps.json": ("SATcontrol.ino", "/sat_tune_steps.json"),
             "/reboot_count.txt": ("helperStuff.ino", "/reboot_count.txt"),
             "/reboot_log.txt": ("helperStuff.ino", "/reboot_log.txt"),
         }
         for path, (fname, needle) in writers.items():
             self.assertIn(needle, code(*FWDIR, fname), "%s: %s no longer names it" % (path, fname))
+
+    def test_step_history_cap_is_the_writer_buffer(self):
+        """TASK-3508: the step history is printed from one buffer; a larger buffer must raise the cap with it."""
+        m = re.search(r"#define SAT_CT_HIST_BUF\s+(\d+)", code(*FWDIR, "SATcurveTune.h"))
+        self.assertTrue(m, "SAT_CT_HIST_BUF not found")
+        self.assertEqual(keep_list().get("/sat_tune_steps.json"), int(m.group(1)))
 
     def test_heap_checked_before_alloc(self):
         body = function_body(UPD, r"void _keepFiles\(\)")

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.710
+**  Version  : v2.0.0-beta.711
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -986,6 +986,7 @@ private:
     {"/sat_energy_estimate.json",  48},    // satSaveEstimatedEnergy() buf[48]
     {"/sat/sat_hcr.json",        1280},    // HCR_DAYS (<= 30) medians + at most 96 samples, about 7 B each
     {"/sat_tune.json",           1280},    // SAT_CT_FILE_BUF (ADR-260/320: 12 one-hour blocks with day-part and shape, v4)
+    {"/sat_tune_steps.json",      512},    // SAT_CT_HIST_BUF: the last 16 tuner steps (TASK-3508)
     {"/dallas_labels.ini", 2048},   // the user's Dallas sensor names
     {"/sat_markers.json",  2560},   // at most 20 heating-curve markers of at most 110 B
     {"/sat_pwm_state.json",        16},    // satSavePwmEnabled() {"pwm":0|1}, 9 B (TASK-3178): without it a unit in PWM restarts in continuous after a filesystem update
@@ -993,9 +994,9 @@ private:
     {"/reboot_log.txt",    4780},   // REBOOT_LOG_FILE_MAX: 20 lines of at most 239 B (TASK-1931, asserted below)
   };
   static constexpr size_t   KEEP_COUNT        = sizeof(KEEP_LIST) / sizeof(KEEP_LIST[0]);
-  // TASK-1931: all copies together. The maxima add up to 12444 B (TASK-3237: /sat_tune.json 1280; TASK-3178: /sat_pwm_state.json 16; TASK-3483 removed the 448 B 7-day advice file); each copy is only made while the largest free
+  // TASK-1931: all copies together. The maxima add up to 12956 B (TASK-3508: /sat_tune_steps.json 512; TASK-3237: /sat_tune.json 1280; TASK-3178: /sat_pwm_state.json 16; TASK-3483 removed the 448 B 7-day advice file); each copy is only made while the largest free
   // block stays KEEP_HEAP_RESERVE above it, so the higher total costs heap only when the files are that large.
-  static constexpr size_t   KEEP_TOTAL_MAX    = 12608;
+  static constexpr size_t   KEEP_TOTAL_MAX    = 13120;
   // A lambda, not a member function: the class is still incomplete here, so a member could not be evaluated.
   static_assert(KEEP_LIST[KEEP_COUNT - 1].maxLen == REBOOT_LOG_FILE_MAX,
                 "KEEP_LIST: the reboot_log.txt cap must follow REBOOT_LOG_FILE_MAX (OTGW-firmware.h)");
