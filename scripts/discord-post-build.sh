@@ -3,7 +3,9 @@
 #
 # Usage: scripts/discord-post-build.sh [--dry-run] [-m "extra text"] [zip]
 #   zip        defaults to the newest build/OTGW-firmware-esp32-combo-*-flash.zip
-#   -m TEXT    appended to the message (e.g. the task id and a one-line summary)
+#   -m TEXT    appended to the message (e.g. the task id and a one-line summary); line breaks are kept.
+#              A TEXT that starts with "**Alpha <version of the zip>**" is the whole message: no
+#              "Build ready" line in front (TASK-3714). Another version in that title is refused.
 #   --dry-run  run every check, post nothing
 #
 # The webhook URL is read from $OTGW_DISCORD_WEBHOOK_FILE, default
@@ -12,7 +14,7 @@
 #
 # Refuses (exit 2) when the zip githash is not HEAD, when src/ has uncommitted
 # changes (build stamps in version.h / data/version.hash excepted), or when the zip
-# exceeds the 10 MB upload limit. Exit 1 on a failed post.
+# exceeds the 10 MB upload limit, or when the message is over 2000 characters. Exit 1 on a failed post.
 set -euo pipefail
 
 REPO="${OTGW_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -25,7 +27,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry_run=1 ;;
     -m) shift; extra="${1:-}" ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) zip="$1" ;;
   esac
   shift
@@ -91,11 +93,17 @@ size=$(wc -c < "$zip" | tr -d ' ')
 
 content="Build ready: \`$version+$hash\` (esp32-combo, flash package attached)."
 [ -n "$extra" ] && content="$content $extra"
+# TASK-3714: a text with its own title line is the whole message, for the version of this zip only.
+case "$extra" in
+  "**Alpha $version**"*) content="$extra" ;;
+  "**Alpha "*) refuse "the title line of the text names another version than the zip ($version)" ;;
+esac
 # JSON payload, ASCII-only (TASK-1610): non-ASCII characters become \uXXXX escapes, because the payload
 # reaches the Windows-native curl.exe as a command-line argument, which Windows converts through the
 # ANSI code page ("Andre" with an accent arrived as "Andr?"). The text goes to Python on stdin as raw
-# UTF-8 bytes, so no argv conversion touches it. Control characters (newlines, tabs) are dropped.
-payload=$(printf '%s' "$content" | python -I -c 'import json,sys; t=sys.stdin.buffer.read().decode("utf-8","replace"); t="".join(c for c in t if ord(c)>=32); print(json.dumps({"content":t,"allowed_mentions":{"parse":[]}},ensure_ascii=True))')
+# UTF-8 bytes, so no argv conversion touches it. Line breaks stay (TASK-3714); other control characters
+# (tabs, CR) are dropped. Discord takes at most 2000 characters (UTF-16 units): more is refused, never cut.
+payload=$(printf '%s' "$content" | python -I -c 'import json,sys; t=sys.stdin.buffer.read().decode("utf-8","replace"); t="".join(c for c in t if c=="\n" or ord(c)>=32); n=len(t.encode("utf-16-le"))//2; n>2000 and sys.exit("message is %d characters, the limit is 2000" % n); print(json.dumps({"content":t,"allowed_mentions":{"parse":[]}},ensure_ascii=True))') || refuse "no payload: message over 2000 characters, or python failed"
 [ -n "$payload" ] || refuse "could not build the JSON payload (python missing?)"
 
 # Discord drops '+' from attachment names (alpha.465+5cf2758 showed as alpha.4655cf2758),

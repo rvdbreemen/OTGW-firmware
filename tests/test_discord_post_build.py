@@ -69,6 +69,65 @@ class DiscordPostBuildRefusals(unittest.TestCase):
         self.assertIn("DRY RUN OK", r.stdout)
         self.assertIn("2.0.0-alpha.1+" + self.head, r.stdout)
 
+    # TASK-3714: the alpha post format chosen on 2026-12-22 (own title line, several lines).
+    def alpha_text(self, version="2.0.0-alpha.1", body="Please try\n- \u26a0\ufe0f one thing"):
+        return f"**Alpha {version}** \u00b7 flash zip attached\n\n{body}"
+
+    def payload_of(self, r):
+        return json.loads(r.stdout.split("payload: ", 1)[1])["content"]
+
+    def test_line_breaks_are_kept(self):
+        self.make_zip(self.head)
+        r = self.run_script("--dry-run", "-m", "first\nsecond\tend")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.payload_of(r).endswith("first\nsecondend"), self.payload_of(r))
+
+    def test_alpha_title_of_this_version_is_posted_as_it_is(self):
+        self.make_zip(self.head)
+        text = self.alpha_text()
+        r = self.run_script("--dry-run", "-m", text)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.payload_of(r), text)
+
+    def test_alpha_title_of_another_version_refused(self):
+        self.make_zip(self.head)
+        for version in ("2.0.0-alpha.2", "2.0.0-alpha.10"):
+            r = self.run_script("--dry-run", "-m", self.alpha_text(version))
+            self.assertEqual(r.returncode, 2, r.stdout)
+            self.assertIn("another version", r.stderr)
+
+    def test_message_over_2000_characters_refused_not_cut(self):
+        self.make_zip(self.head)
+        fits = self.alpha_text(body="")
+        fits += "x" * (2000 - len(fits))
+        r = self.run_script("--dry-run", "-m", fits)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(self.payload_of(r)), 2000)
+        r = self.run_script("--dry-run", "-m", fits + "x")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("2000", r.stderr)
+
+    def test_one_post_log_line_for_a_multi_line_post(self):
+        # curl is replaced by a shell function (BASH_ENV), so nothing leaves the machine.
+        self.make_zip(self.head, size=1000)
+        fake = self.tmp / "fake_curl.sh"
+        fake.write_text('curl() { local out=""; while [ $# -gt 0 ]; do [ "$1" = -o ] && { out="$2"; shift; }; shift; done; '
+                        'printf \'{"id": "42", "size": 1000}\' > "$out"; printf 200; }\n', newline="\n")
+        hook = self.tmp / "hook.url"
+        hook.write_text("https://discord.com/api/webhooks/0/not-a-webhook\n")
+        log = self.tmp / "posts.tsv"
+        env = {"BASH_ENV": fake.as_posix(), "OTGW_POST_LOG": str(log), "OTGW_BUILD_LEDGER": "0"}
+        old = {k: os.environ.get(k) for k in env}
+        os.environ.update(env)
+        try:
+            r = self.run_script("-m", self.alpha_text(), webhook=hook.as_posix())
+        finally:
+            for k, v in old.items():
+                os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("message 42", r.stdout)
+        self.assertEqual(len(log.read_text(encoding="utf-8").splitlines()), 1)
+
     def test_hash_not_head_refused(self):
         self.make_zip("deadbee")
         r = self.run_script("--dry-run")
@@ -111,7 +170,7 @@ class DiscordPostBuildRefusals(unittest.TestCase):
         line = next(l for l in r.stdout.splitlines() if l.startswith("payload: "))
         payload = json.loads(line[len("payload: "):])
         self.assertIn('TASK-1; type=x @/etc/passwd <file "q" \\ back', payload["content"])
-        self.assertNotIn("\n", payload["content"])
+        self.assertIn("back\nline2end", payload["content"])   # TASK-3714: line breaks stay, tabs go
         self.assertEqual(payload["allowed_mentions"], {"parse": []})
 
     def test_oversize_refused(self):
