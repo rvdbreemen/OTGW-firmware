@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:11:00Z'
-updated_date: '2026-12-20T13:54:58Z'
+updated_date: '2026-12-22T02:40:51Z'
 labels:
   - sat
   - integration
@@ -55,4 +55,6 @@ Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTher
 Decision: when sat/valves_open goes to 0 SAT keeps stopping the burner at once (CS 10, MM max, CH 0, PWM paused; SATcontrol.ino:9049-9063 at 94e9b3d38). No code change and no wait in the valves path. We document it (manual chapter 5, EN and NL, commit 622eba85d) and advise valve-based room control and a long activation delay in the room controller, for example Versatile Thermostat.
 
 Options B, C and D (a wait like the cold cutoff wait, ADR-350) were not chosen. If he answers one of them, the work starts with an ADR amending ADR-350 (it leaves the valves path untouched) before any code. The simulation facts stay labelled: gas boiler model only, no real installation, no heat pump measurement.
+
+2026-12-22 architect: host test on origin/dev c6d25b5d6 (src equal to b190fb2, beta.706): 3 tests OK. 60 minutes per pattern: valves_open always on 1 start, no burn under 180 s; 150 s on and 150 s off 2 starts, both under 180 s; 60 s on and 240 s off 11 starts, all under 180 s and all ended by valves_open. Ledger line added to 2.0.0-beta.706+b190fb2; log OTGW-field-data/_tests_3507/2026-12-22_c6d25b5d6_host.log. AC1 stays open: the run records no CS and CH per tick and has no over_valve pattern.
 <!-- SECTION:NOTES:END -->
