@@ -1051,7 +1051,7 @@
       "hostname": "Nome di rete di questo gateway (mDNS e DHCP). Predefinito OTGW2, raggiungibile come otgw2.local.",
       "ssid": "La rete Wi-Fi a cui è connesso il gateway. Sola lettura; usa Reimposta Wi-Fi per cambiarla.",
       "httppasswd": "Password di amministratore (utente admin) per impostazioni, file, aggiornamenti e riavvio. Vuota: nessuna protezione.",
-      "boardmode": "La scheda di questo gateway. Il rilevamento automatico riconosce un OTGW Classic dal suo PIC, altrimenti avvia come OTGW32. Shield DIYLESS su LOLIN S3 Mini funziona solo su un LOLIN S3 Mini senza PIC che risponde; su un altro modulo torna al rilevamento automatico. Si applica dopo un riavvio.",
+      "boardmode": "La scheda di questo gateway. Il rilevamento automatico riconosce un OTGW Classic dal suo PIC. Senza PIC un OTGW32 si avvia come OTGW32; un LOLIN S3 Mini non avvia alcuna interfaccia OpenTherm. Shield DIYLESS: solo LOLIN S3 Mini, gli altri moduli tornano al rilevamento. Vale dopo un riavvio.",
       "wifistaticip": "Indirizzo IP fisso sul Wi-Fi. Vuoto significa DHCP. Un errore di battitura può lasciarti fuori fino a un reset del Wi-Fi.",
       "wifisubnet": "Subnet mask per l'indirizzo Wi-Fi statico, per esempio 255.255.255.0.",
       "wifigateway": "Indirizzo del router per la configurazione Wi-Fi statica, per esempio 192.168.1.1.",

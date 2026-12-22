@@ -5792,7 +5792,7 @@
     lbl.appendChild(document.createTextNode(labelFor(k)));
     addHelpIcon(lbl, k);   // TASK-1281
     var hint = hintFor(k);
-    if (hint) { var hs = document.createElement('span'); hs.className = 'shint'; hs.textContent = hint; lbl.appendChild(hs); }
+    if (hint) { var hs = document.createElement('span'); hs.className = 'shint'; hs.id = 'shint-' + k; hs.textContent = hint; lbl.appendChild(hs); }
     if (k === 'otdmode') otdRunningNote(lbl, row);   // TASK-1702
     row.appendChild(lbl);
     var input;
@@ -5865,6 +5865,8 @@
     }
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
+    input.setAttribute('aria-label', labelFor(k));   // TASK-3525: every control has a name (WCAG 4.1.2)
+    if (hint) input.setAttribute('aria-describedby', 'shint-' + k);
     row.appendChild(input);
     return row;
   }

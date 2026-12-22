@@ -13,7 +13,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "hostname":"Network name of this gateway (mDNS and DHCP). Default OTGW2, reachable as otgw2.local.",
 "ssid":"The Wi-Fi network the gateway is connected to. Read-only; use Reset WiFi to change it.",
 "httppasswd":"Admin password (user admin) for settings, files, updates and reboot. Empty: no protection.",
-"boardmode":"The board this gateway runs on. Auto-detect finds an OTGW Classic by its PIC, else it starts as OTGW32. DIYLESS shields on LOLIN S3 Mini runs only on a LOLIN S3 Mini where no PIC answers; on another module it returns to auto-detect. Applied after a reboot.",
+"boardmode":"The board this gateway runs on. Auto-detect finds an OTGW Classic by its PIC. Without a PIC an OTGW32 starts as OTGW32; a LOLIN S3 Mini starts no OpenTherm interface. DIYLESS shields: LOLIN S3 Mini only, other modules return to Auto-detect. Applied after a reboot.",
 "wifistaticip":"Fixed IP address on Wi-Fi. Empty means DHCP. A typo can lock you out until a Wi-Fi reset.",
 "wifisubnet":"Subnet mask for the static Wi-Fi address, for example 255.255.255.0.",
 "wifigateway":"Router address for the static Wi-Fi setup, for example 192.168.1.1.",

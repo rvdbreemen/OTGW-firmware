@@ -1051,7 +1051,7 @@
       "hostname": "Netwerknaam van deze gateway (mDNS en DHCP). Standaard OTGW2, bereikbaar als otgw2.local.",
       "ssid": "Het Wi-Fi-netwerk waarmee de gateway verbonden is. Alleen lezen; gebruik Wi-Fi resetten om het te wijzigen.",
       "httppasswd": "Beheerderswachtwoord (gebruiker admin) voor instellingen, bestanden, updates en herstarten. Leeg: geen beveiliging.",
-      "boardmode": "Het bord van deze gateway. Automatisch herkennen vindt een OTGW Classic aan zijn PIC, anders start hij als OTGW32. DIYLESS-shields op LOLIN S3 Mini draait alleen op een LOLIN S3 Mini zonder antwoordende PIC; op een andere module geldt weer automatisch herkennen. Geldt na een herstart.",
+      "boardmode": "Het bord van deze gateway. Automatisch herkennen vindt een OTGW Classic aan zijn PIC. Zonder PIC start een OTGW32 als OTGW32; een LOLIN S3 Mini start geen OpenTherm-interface. DIYLESS-shields: alleen LOLIN S3 Mini, andere modules vallen terug op automatisch herkennen. Geldt na een herstart.",
       "wifistaticip": "Vast IP-adres op Wi-Fi. Leeg betekent DHCP. Een typefout kan je buitensluiten tot een Wi-Fi-reset.",
       "wifisubnet": "Subnetmasker voor het vaste Wi-Fi-adres, bijvoorbeeld 255.255.255.0.",
       "wifigateway": "Routeradres voor de vaste Wi-Fi-instelling, bijvoorbeeld 192.168.1.1.",
