@@ -20,10 +20,10 @@ double-encoding-progmem, etag-without-path, handlefile-gz-only-gate, raw-path-gu
 import argparse
 from pathlib import Path
 import re
-import shutil
 import subprocess
-import sys
 import tempfile
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -90,15 +90,6 @@ def main():
     parser.add_argument("--mutant", choices=sorted(MUTANTS),
                         help="apply one defect to the production gzip-page code; pass only if the fixture fails")
     args = parser.parse_args()
-    compiler = shutil.which("clang++") or shutil.which("g++")
-    vcvars = None
-    if not compiler:
-        # TASK-1723: on Windows without g++/clang++, use MSVC through the shared vcvars lookup.
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from test_sat_pwm_override import _vcvars  # noqa: E402
-        vcvars = _vcvars()
-        if not vcvars:
-            raise SystemExit("A host C++ compiler is required (clang++, g++ or MSVC)")
     with tempfile.TemporaryDirectory(prefix="otgw-file-scheduling-") as tmp:
         directory = Path(tmp)
         gate = source("src/OTGW-firmware/restAPI.ino", args.old_rev)
@@ -136,18 +127,12 @@ def main():
         # (44d6ef686, restBeginStreamSized). The fixture defines platformMaxFreeBlock() itself
         # (web_file_scheduling.cpp), so the header only needs the include to resolve (TASK-1723).
         (directory / "platform.h").write_text("#pragma once\n")
-        executable = directory / ("file-scheduling.exe" if vcvars else "file-scheduling")
-        if vcvars:
-            cmd = (f'call "{vcvars}" >nul && cl /nologo /std:c++17 /EHsc /W3 /utf-8 /D_CRT_SECURE_NO_WARNINGS '
-                   f'/I"{directory}" /I"{ROOT / "src/OTGW-firmware"}" /Fo:"{str(directory).replace(chr(92), "/")}/" /Fe:"{executable}" '
-                   f'"{ROOT / "tests/fixtures/web_file_scheduling.cpp"}"')
-            built = subprocess.run(cmd, shell=True, cwd=directory, capture_output=True, text=True, errors="replace")
-            if built.returncode:
-                raise SystemExit("MSVC compile failed:\n" + built.stdout[-3000:] + built.stderr[-1000:])
-        else:
-            subprocess.run([compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter",
-                            "-I", str(directory), "-I", str(ROOT / "src/OTGW-firmware"),
-                            str(ROOT / "tests/fixtures/web_file_scheduling.cpp"), "-o", str(executable)], check=True)
+        executable = hostcc.compile_cpp(
+            ROOT / "tests/fixtures/web_file_scheduling.cpp", directory / "file-scheduling", workdir=directory,
+            gcc_flags=("-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter"),
+            cl_flags=("/W3", "/utf-8", "/D_CRT_SECURE_NO_WARNINGS"), includes=(directory, ROOT / "src/OTGW-firmware"))
+        if executable is None:
+            raise SystemExit("A host C++ compiler is required (clang++, g++ or MSVC)")
         code = subprocess.run([str(executable)]).returncode
         if args.mutant:
             print(f"mutant {args.mutant}: " + ("KILLED (fixture failed as it must)" if code else "SURVIVED (the fixture missed it)"))

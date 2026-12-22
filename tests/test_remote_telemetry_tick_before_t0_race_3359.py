@@ -22,7 +22,6 @@ Run: python tests/test_remote_telemetry_tick_before_t0_race_3359.py
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools" / "remote-telemetry"))
 sys.path.insert(0, str(HERE))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 import otrec  # noqa: E402
 from test_remote_telemetry_codec import f32  # noqa: E402
 
@@ -118,27 +118,14 @@ def sliced_append():
 
 
 def build():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
     d = tempfile.mkdtemp(prefix="tick-before-t0-")
     cpp = os.path.join(d, "race.cpp")
     code = CPP.replace("@CODEC@", (SRC / "RemoteTelemetryCodec.h").as_posix()).replace("@APPEND@", sliced_append())
     with open(cpp, "w", encoding="utf-8") as f:
         f.write(code)
-    exe = os.path.join(d, "race.exe")
-    if cxx:
-        r = subprocess.run([cxx, "-std=c++17", "-o", exe, cpp], capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stderr[-3000:])
-        return exe
-    sys.path.insert(0, str(ROOT / "test" / "host"))
-    try:
-        from test_ot_reserved_range import host_cxx_build
-        ok, out = host_cxx_build([cpp], exe, workdir=d)
-    except (ImportError, SystemExit):
-        return None
-    if not ok:
-        raise AssertionError("host compile failed:\n" + str(out)[-3000:])
-    return exe
+    exe = hostcc.compile_cpp(cpp, os.path.join(d, "race.exe"),
+                             cl_flags=("/W3", "/utf-8", "/D_CRT_SECURE_NO_WARNINGS"))
+    return str(exe) if exe else None
 
 
 class TickBeforeT0(unittest.TestCase):
