@@ -139,6 +139,19 @@ def _release_manifest():
     return mod
 
 
+def build_ledger_name(build_dir, semver):
+    """The ledger of the build that is published: <semver>+<githash> as the build directory names it, when that ledger exists; else the
+    bare version, which buildledger.py resolves to the one ledger of that label (TASK-3472: no hand-made copy under another name)."""
+    bl = _build_ledger()
+    try:
+        full = find_semver_full(build_dir, semver)
+        if bl is not None and bl.ledger_path(full).exists():
+            return full
+    except Refuse:
+        pass            # no build files yet: step 3 says so
+    return semver
+
+
 def ledger_publish_line(build, fact, evidence=""):
     """Append a 'publish' line to the per-build ledger; best effort, never fails the publish."""
     try:
@@ -178,6 +191,17 @@ class Tools:
     def api_json(self, path, *extra):
         import json
         return json.loads(self.gh("api", path, *extra).stdout or "null")
+
+
+def ledger_backup_line():
+    """Run scripts/ledger_backup.py and return its last line for the report."""
+    try:
+        p = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "ledger_backup.py")], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=300)
+        last = ((p.stdout + p.stderr).strip().splitlines() or ["no output"])[-1]
+        return f"backup    : {last}" if p.returncode == 0 else f"backup    : NOT MADE, run python scripts/ledger_backup.py by hand: {last}"
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"backup    : NOT MADE, run python scripts/ledger_backup.py by hand: {e}"
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -619,7 +643,7 @@ def pages_revert_note(plan, tag, semver):
           "Before reverting, make sure the Pages state is really broken: if only the check failed (api.github.com allows 60 anonymous requests "
           "an hour per IP address, or the network dropped), the release and Pages may be fine. Run scripts/check_pages_release.py by hand "
           f"(--tag {tag}, see /beta-release-2x Phase 5) and revert only on a FAIL.", file=sys.stderr)
-    ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {prev[:12]}..{new[:12]} for {tag} but the run failed afterwards",
+    ledger_publish_line(plan.get("ledger", semver), f"Pages PUSHED {prev[:12]}..{new[:12]} for {tag} but the run failed afterwards",
                         "revert: " + " ; ".join(cmds))
 
 
@@ -644,7 +668,7 @@ def pages_not_landed_note(plan, tag, semver):
           f"or was interrupted before it went out. gh-pages is unchanged.\n"
           f"The tag {tag} is already on origin and a draft release exists: the tag is burned and the release stays a draft (delete the draft "
           "on GitHub if it should go). A new attempt is the next beta.", file=sys.stderr)
-    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} did NOT land: origin {PAGES_BRANCH} unchanged at {prev[:12]}; "
+    ledger_publish_line(plan.get("ledger", semver), f"Pages push for {tag} did NOT land: origin {PAGES_BRANCH} unchanged at {prev[:12]}; "
                                               "the tag is burned and the release stays a draft", "")
 
 
@@ -663,7 +687,7 @@ def pages_moved_note(plan, tag, semver, tip):
           f"out and keep their commit (a new commit and a normal push, no force):\n  {reset}\n  {revert}\n  {push}\n"
           f"If it prints nothing, nothing of ours is on gh-pages. Either way the tag {tag} and its draft stay on GitHub; the tag is burned, "
           "so a new attempt is the next beta.", file=sys.stderr)
-    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag}: origin {PAGES_BRANCH} moved to {tip[:12]}, outcome UNCLEAR "
+    ledger_publish_line(plan.get("ledger", semver), f"Pages push for {tag}: origin {PAGES_BRANCH} moved to {tip[:12]}, outcome UNCLEAR "
                                               f"(ours {new[:12]} may or may not be inside): see the note of the run", "")
 
 
@@ -675,7 +699,7 @@ def pages_unknown_note(plan, tag, semver):
           f"If that prints {new}, it landed; to put the previous beta back (a new commit and a normal push, no force):\n"
           f"  {revert}\n  {push}\n{pages_on_top_hint(plan)}\n"
           f"If it prints something else, nothing landed. The tag {tag} and its draft stay on GitHub; the tag is burned.", file=sys.stderr)
-    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} failed, outcome UNKNOWN: check origin {PAGES_BRANCH} against {new[:12]}", "")
+    ledger_publish_line(plan.get("ledger", semver), f"Pages push for {tag} failed, outcome UNKNOWN: check origin {PAGES_BRANCH} against {new[:12]}", "")
 
 
 def pages_after_failure(plan, tag, semver, known_pushed):
@@ -846,6 +870,7 @@ def run(args, gh_cmd):
         raise Refuse("--no-pages and --pages-dir contradict each other: --pages-dir is the local-only Pages step, --no-pages has none")
     if args.no_pages and args.require_pages:
         raise Refuse("--require-pages contradicts --no-pages: the Pages step is the default now, --no-pages switches it off")
+    ledger_name = build_ledger_name(args.build_dir, semver)
     ledger = Path(args.ledger) if args.ledger else default_ledger_dir() / "beta-publish-dryruns.tsv"
     if not args.dry_run:
         # TASK-3176: the per-build ledger is the single truth; its required lines gate a real publish (before the dry-run gate). A skipped gate says so.
@@ -854,11 +879,10 @@ def run(args, gh_cmd):
         elif _build_ledger() is None:
             step(0, "build ledger gate SKIPPED: scripts/buildledger.py not found")
         else:
-            build_name = semver.split("+")[0]
-            missing, status = _build_ledger().check_for_publish(build_name)
+            missing, status = _build_ledger().check_for_publish(ledger_name)
             if missing:
-                raise Refuse(f"build ledger {build_name} is not ready to publish, missing: " + "; ".join(missing))
-            step(0, f"build ledger {build_name}: the required lines are there (bound to the published binary after step 3)")
+                raise Refuse(f"build ledger {ledger_name} is not ready to publish, missing: " + "; ".join(missing))
+            step(0, f"build ledger {ledger_name}: the required lines are there (bound to the published binary after step 3)")
     if not args.dry_run:
         done = read_ledger(ledger)
         if len(done) < 2:
@@ -889,7 +913,7 @@ def run(args, gh_cmd):
         window_fact = f"window EXCEPTION: {'; '.join(problems)}; reason: \"{args.window_exception.strip()}\""
         step("1b", window_fact)
         if not args.dry_run:
-            ledger_publish_line(semver.split("+")[0], f"{window_fact} ({args.tag})", "")
+            ledger_publish_line(ledger_name, f"{window_fact} ({args.tag})", "")
     elif args.dry_run:
         step("1b", f"publish window: a real run would be REFUSED now: {'; '.join(problems)}")
     else:
@@ -904,7 +928,7 @@ def run(args, gh_cmd):
                        f"\"{args.soak_waiver.strip()}\"")
         step(2, f"soak verdict PASS, {minutes:g} min; {waiver_fact}")
         if not args.dry_run:
-            ledger_publish_line(semver.split("+")[0], f"{waiver_fact} ({args.tag})", "")
+            ledger_publish_line(ledger_name, f"{waiver_fact} ({args.tag})", "")
     else:
         step(2, f"soak verdict PASS, {minutes:g} min" + ("; --soak-waiver given but not needed" if args.soak_waiver else ""))
 
@@ -935,7 +959,7 @@ def run(args, gh_cmd):
         raise Refuse(f"loose capture asset {bad[0][0]} matches {bad[0][1]}, which an old 1.x flash tool would download (TASK-3116)")
     if not args.dry_run and os.environ.get("OTGW_BUILD_LEDGER", "1") != "0" and _build_ledger() is not None:
         # TASK-3176: bind the ledger to the binary that is published: bench/soak evidence must name this githash or the .ino.bin sha prefix
-        missing, _status = _build_ledger().check_for_publish(semver.split("+")[0], None, githash, got)
+        missing, _status = _build_ledger().check_for_publish(ledger_name, None, githash, got)
         if missing:
             raise Refuse(f"build ledger is not bound to the published binary {githash} ({got[:12]}), missing: " + "; ".join(missing))
         step(3, f"build ledger bound to the published binary {githash} ({got[:12]})")
@@ -991,9 +1015,10 @@ def run(args, gh_cmd):
         step("3c", "pages step SKIPPED (--no-pages): the in-app update will not offer this beta until channels.json on "
                    f"{PAGES_BRANCH} names it; push it by hand")
         if not args.dry_run:
-            ledger_publish_line(semver.split("+")[0], f"Pages step SKIPPED (--no-pages) for {args.tag}", "")
+            ledger_publish_line(ledger_name, f"Pages step SKIPPED (--no-pages) for {args.tag}", "")
     elif not args.pages_dir:
         pages = prepare_pages(tools, args, scratch, args.tag, semver, githash, commit, local, names)
+        pages["ledger"] = ledger_name           # the notes of a failed run write there too
         if pages["new"]:
             step("3c", f"pages prepared in {pages['dir']}: commit {pages['new'][:9]} on top of origin/{PAGES_BRANCH} {pages['prev'][:9]} "
                        f"({pages['layout']}, needs_usb_from {pages['usb_from']}); nothing is pushed yet")
@@ -1001,13 +1026,13 @@ def run(args, gh_cmd):
             if pages["downgrade_from"]:
                 step("3c", f"DOWNGRADE allowed by --allow-pages-downgrade: channels.json names {pages['downgrade_from']} now, {args.tag} replaces it")
                 if not args.dry_run:        # a decision taken before anything is pushed, not an outcome
-                    ledger_publish_line(semver.split("+")[0], f"Pages DOWNGRADE allowed (--allow-pages-downgrade; decision, nothing pushed yet): "
+                    ledger_publish_line(ledger_name, f"Pages DOWNGRADE allowed (--allow-pages-downgrade; decision, nothing pushed yet): "
                                                               f"{pages['downgrade_from']} -> {args.tag}", "")
             elif pages["check_skipped"]:
                 step("3c", f"DOWNGRADE CHECK SKIPPED by --allow-pages-downgrade: channels.json on {PAGES_BRANCH} cannot be read or is not valid "
                            f"({pages['check_skipped']}), {args.tag} replaces whatever it names")
                 if not args.dry_run:
-                    ledger_publish_line(semver.split("+")[0], f"Pages downgrade check SKIPPED (--allow-pages-downgrade; decision, nothing pushed yet): "
+                    ledger_publish_line(ledger_name, f"Pages downgrade check SKIPPED (--allow-pages-downgrade; decision, nothing pushed yet): "
                                                               f"channels.json cannot be read or is not valid ({pages['check_skipped']})", "")
         else:
             step("3c", f"origin/{PAGES_BRANCH} already has {args.tag} with these images: nothing to commit")
@@ -1050,7 +1075,7 @@ def run(args, gh_cmd):
                 raise Refuse(f"draft flags wrong: draft={rel.get('draft')} prerelease={rel.get('prerelease')}")
             verify_assets(rel, assets_all)
             if not args.dry_run:
-                ledger_publish_line(semver.split("+")[0], f"DRAFT created for {use_tag} (id {draft_id})", rel.get("html_url", ""))
+                ledger_publish_line(ledger_name, f"DRAFT created for {use_tag} (id {draft_id})", rel.get("html_url", ""))
             step(7, f"draft ok (id {draft_id}): prerelease, not latest, {len(rel['assets'])} assets, sizes equal the local files")
             if args.dry_run:
                 tools.gh("api", "-X", "DELETE", f"repos/{tools.slug}/releases/{draft_id}")
@@ -1084,13 +1109,13 @@ def run(args, gh_cmd):
                 pages_push_started = True                                  # before the push: Ctrl+C can hit before or after it landed
                 tools_pg.git("push", "origin", f"HEAD:{PAGES_BRANCH}")     # a normal push: refused when origin moved, never forced
                 pages_pushed = True
-                ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {pages['prev'][:12]}..{pages['new'][:12]} for {args.tag}", "")
+                ledger_publish_line(ledger_name, f"Pages PUSHED {pages['prev'][:12]}..{pages['new'][:12]} for {args.tag}", "")
                 step("7b", f"pages pushed: {PAGES_BRANCH} {pages['prev'][:9]}..{pages['new'][:9]}")
             argv = pages_check_argv(args, args.tag, app_sha, fs_sha, tools.gh_cmd, pages["new"], local[names["zip"]], sums)
             if run_pages_check(argv) != 0:
                 raise Refuse("the Pages check failed after the push (output above): the release stays a draft and is not published")
             step("7b", "pages check PASS on the draft: channels.json, manifest, images and the Pages build")
-            ledger_publish_line(semver.split("+")[0], f"Pages check PASS on the draft of {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
+            ledger_publish_line(ledger_name, f"Pages check PASS on the draft of {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
 
         # 8. publish: prerelease, never latest
         tools.gh("api", "-X", "PATCH", f"repos/{tools.slug}/releases/{draft_id}", "-F", "draft=false",
@@ -1102,7 +1127,7 @@ def run(args, gh_cmd):
         if latest and latest.get("tag_name") == use_tag:
             raise Refuse(f"{use_tag} became the latest release: fix this on GitHub now (edit: Set as latest = off)")
         step(8, f"published as prerelease; latest is still {latest.get('tag_name') if latest else '<none>'}")
-        ledger_publish_line(semver.split("+")[0], f"PUBLISHED {use_tag} as prerelease (not latest)"
+        ledger_publish_line(ledger_name, f"PUBLISHED {use_tag} as prerelease (not latest)"
                             + (f"; {waiver_fact}" if waiver_fact else "") + (f"; {window_fact}" if window_fact else ""), rel.get("html_url", ""))
 
         # 9. re-download and compare
@@ -1124,7 +1149,7 @@ def run(args, gh_cmd):
             if run_pages_check(argv) != 0:
                 raise Refuse("the Pages check failed on the published release (output above)")
             step("9b", "pages check PASS on the published release")
-            ledger_publish_line(semver.split("+")[0], f"Pages check PASS on the published release {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
+            ledger_publish_line(ledger_name, f"Pages check PASS on the published release {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
     except BaseException:       # a Refuse, a crash or Ctrl+C from the push on: say what origin looks like, whatever this process saw
         if pages_push_started:
             pages_after_failure(pages, args.tag, semver, pages_pushed)
@@ -1136,6 +1161,10 @@ def run(args, gh_cmd):
     if pages is not None and not args.dry_run:                  # every step passed, including 9b: the clone has nothing left to tell
         if remove_pages_clone(pages["dir"]):
             step("9c", f"pages clone {pages['dir']} deleted (every check passed)")
+
+    # 9d. a second copy of the ledger (TASK-3683); a failure is said and does not undo the publish
+    if not args.dry_run and os.environ.get("OTGW_BUILD_LEDGER", "1") != "0":
+        print(ledger_backup_line())
 
     # 10. what to post (this script posts nothing)
     post_dir = default_ledger_dir()

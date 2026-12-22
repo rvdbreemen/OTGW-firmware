@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-build ledger: the single truth for one build (TASK-3176).
 
-A ledger is one Markdown file per build, OTGW-field-data/_builds/<build>.md (for example 2.0.0-beta.504.md): a STATUS block the
+A ledger is one Markdown file per build, OTGW-field-data/_builds/<build>.md (for example 2.0.0-beta.504+1d0c5e4.md; a name without the githash finds it too, TASK-3472): a STATUS block the
 coordinator rewrites and an append-only Log below the line '## Log', one table row per fact:
   | time | who | type | fact | evidence |
 Types: build | bench | soak | test | review | decision | waiver | publish | note | issue | field (a field-proof verdict from telemetry, TASK-3387; never a hardware leg).
@@ -76,7 +76,17 @@ def ledger_dir():
 
 
 def ledger_path(build, directory=None):
-    return Path(directory or ledger_dir()) / f"{build}.md"
+    """The file of a build. One naming rule (TASK-3472): <version>-beta.N+<githash>.md. A name without the githash finds the one ledger of that
+    label; with more than one it finds the build that holds the label in _labels.json, and otherwise no file (say the githash)."""
+    folder = Path(directory or ledger_dir())
+    exact = folder / f"{build}.md"
+    if "+" in build or exact.exists():
+        return exact
+    found = sorted(folder.glob(f"{build}+*.md"))
+    if len(found) > 1:
+        held = (read_labels(directory).get(build) or {}).get("build")
+        found = [p for p in found if p.stem == held]
+    return found[0] if len(found) == 1 else exact
 
 
 def clean(text):

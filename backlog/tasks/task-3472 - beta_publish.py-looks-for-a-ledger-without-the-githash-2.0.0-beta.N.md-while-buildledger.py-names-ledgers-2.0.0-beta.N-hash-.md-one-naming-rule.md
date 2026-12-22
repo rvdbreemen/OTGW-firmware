@@ -3,10 +3,10 @@ id: TASK-3472
 title: >-
   beta_publish.py looks for a ledger without the githash (2.0.0-beta.N.md) while
   buildledger.py names ledgers 2.0.0-beta.N+<hash>.md: one naming rule
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-16T16:22:31Z'
-updated_date: '2026-12-21T23:26:36Z'
+updated_date: '2026-12-22T00:00:30Z'
 labels:
   - tooling
   - release
@@ -24,8 +24,8 @@ scripts/beta_publish.py looks for the build ledger under a name without the gith
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One ledger naming rule shared by buildledger.py and beta_publish.py (and the other readers of the ledger), documented in scripts/README.md
-- [ ] #2 Tests red on the mismatch (a ledger named with the githash is not found), green on the fix, using the real name builders
+- [x] #1 One ledger naming rule shared by buildledger.py and beta_publish.py (and the other readers of the ledger), documented in scripts/README.md
+- [x] #2 Tests red on the mismatch (a ledger named with the githash is not found), green on the fix, using the real name builders
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -35,3 +35,9 @@ Related: TASK-3466 (soak gate in beta_publish.py), TASK-3467 (research into the 
 
 2026-12-22: finding F34. TASK-3683 (a second copy of the ledgers) depends on this task: the copied file must be the one the publish gate read. See docs/process/agentic-setup-reference-2026-12-21.md, chapter 13.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: one name, <version>-beta.N+<githash>.md; buildledger.ledger_path finds it by the bare version too, so every reader does; beta_publish.py takes the githash from the zip in the build directory. Documented in the docstring and in docs/guides/agent-build-and-bench.md (scripts/README.md has no ledger section). AC2: tests/test_ledger_backup.py class OneName, with the real name builders; test_buildledger (41) and the ledger tests of test_beta_publish OK.
+<!-- SECTION:FINAL_SUMMARY:END -->

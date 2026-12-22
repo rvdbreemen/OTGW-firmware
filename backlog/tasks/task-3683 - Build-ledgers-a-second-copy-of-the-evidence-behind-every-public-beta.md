@@ -1,14 +1,14 @@
 ---
 id: TASK-3683
 title: 'Build ledgers: a second copy of the evidence behind every public beta'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T23:25:53Z'
+updated_date: '2026-12-22T00:00:41Z'
 labels:
   - release
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies:
   - TASK-3472
@@ -37,9 +37,17 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F34) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice of the place is quoted in the notes
-- [ ] #2 After each publish the ledger of that beta is copied to the second place by a script, and the copy is compared by sha256
+- [x] #1 Robert's choice of the place is quoted in the notes
+- [x] #2 After each publish the ledger of that beta is copied to the second place by a script, and the copy is compared by sha256
 - [ ] #3 The ledgers of the published betas that still exist are copied once; the ones that are missing are listed
 - [ ] #4 A restore is tried once: a ledger is read back from the second place and buildledger.py check passes on it
-- [ ] #5 TASK-3472 is Done first, so that the copied file is the one the gate read
+- [x] #5 TASK-3472 is Done first, so that the copied file is the one the gate read
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC2: scripts/ledger_backup.py, run by beta_publish.py after a publish, sha256 compared. AC5: TASK-3472 is Done. AC3 and AC4: see the notes for the first copy and the restore.
+
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F34 A, the NAS.
+<!-- SECTION:NOTES:END -->

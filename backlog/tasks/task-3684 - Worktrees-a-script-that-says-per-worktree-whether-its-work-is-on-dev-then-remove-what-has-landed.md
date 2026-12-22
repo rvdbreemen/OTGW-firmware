@@ -3,9 +3,10 @@ id: TASK-3684
 title: >-
   Worktrees: a script that says per worktree whether its work is on dev, then
   remove what has landed
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21T23:25:57Z'
+updated_date: '2026-12-22T00:00:46Z'
 labels:
   - tooling
   - cleanup
@@ -28,8 +29,14 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F36) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A script prints per worktree: path, branch, last commit date, dirty or clean, commits not on origin/dev (git cherry), and one verdict: landed, open work, or unclear
-- [ ] #2 The script removes nothing; a test covers a landed lane, a lane landed by rebase, a dirty tree and a detached head
+- [x] #1 A script prints per worktree: path, branch, last commit date, dirty or clean, commits not on origin/dev (git cherry), and one verdict: landed, open work, or unclear
+- [x] #2 The script removes nothing; a test covers a landed lane, a lane landed by rebase, a dirty tree and a detached head
 - [ ] #3 Worktrees with the verdict landed and a clean tree are removed with git worktree remove after the owner or the coordinator agrees; everything else stays
 - [ ] #4 Leftover directories go to RvdB/OTGW-worktree-leftovers/; the count before and after is in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC1 and AC2: scripts/worktree_report.py removes nothing; tests/test_worktree_report.py covers landed, landed by rebase, ahead, dirty, untracked, detached and a missing folder.
+<!-- SECTION:NOTES:END -->
