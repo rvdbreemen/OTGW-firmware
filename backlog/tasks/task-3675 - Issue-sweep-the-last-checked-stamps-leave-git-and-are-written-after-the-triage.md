@@ -3,9 +3,10 @@ id: TASK-3675
 title: >-
   Issue sweep: the last-checked stamps leave git and are written after the
   triage
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:18Z'
+updated_date: '2026-12-22T00:01:07Z'
 labels:
   - process
   - cleanup
@@ -28,7 +29,13 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F15) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 git ls-files .claude shows none of the three stamp files; the ignore line stays and the local files are kept
-- [ ] #2 /check_otgw_issues and /backlog_discord write the stamp after the hand-off, with the time at which the reading started, so that items that arrived during the run are read next time
-- [ ] #3 A run without a stamp file has a stated default and does not fail
+- [x] #1 git ls-files .claude shows none of the three stamp files; the ignore line stays and the local files are kept
+- [x] #2 /check_otgw_issues and /backlog_discord write the stamp after the hand-off, with the time at which the reading started, so that items that arrived during the run are read next time
+- [x] #3 A run without a stamp file has a stated default and does not fail
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: git ls-files .claude shows none of the three; the ignore lines were there already. A worktree that pulls this commit loses its local copy once. AC2: both commands note the start time and write the stamp as their last step. AC3: a missing stamp counts as 3 days ago (/check_otgw_issues) and as 1 hour ago (/backlog_discord, as before; its Phase 0 reads the unanswered messages anyway).
+<!-- SECTION:FINAL_SUMMARY:END -->

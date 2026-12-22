@@ -258,23 +258,13 @@ chmod +x build.sh
 
 ## Advanced Usage
 
-### Using Makefile Directly
-
-The build script uses the Makefile underneath. You can also use make directly:
-
-```bash
-make -j$(nproc)              # Build firmware (parallel)
-make filesystem              # Build filesystem
-make clean                   # Clean build files
-make distclean              # Deep clean (removes arduino-cli, libraries, etc.)
-```
-
 ### Custom Build Flags
 
-Edit the `Makefile` to customize build flags:
+Add the flag to `build_flags` of the `esp32-combo` environment in `platformio.ini`:
 
-```make
-CFLAGS = $(CFLAGS_DEFAULT) -DYOUR_FLAG
+```ini
+build_flags =
+  -DYOUR_FLAG
 ```
 
 ### Debug Build
@@ -328,7 +318,6 @@ The GitHub Actions workflow `.github/workflows/build.yml` compiles `esp32-combo`
 
 - **Main README**: [../../README.md](../../README.md)
 - **Wiki**: <https://github.com/rvdbreemen/OTGW-firmware/wiki>
-- **Makefile reference**: [../../Makefile](../../Makefile)
 - **Version script**: [../../scripts/autoinc-semver.py](../../scripts/autoinc-semver.py)
 
 ## Getting Help

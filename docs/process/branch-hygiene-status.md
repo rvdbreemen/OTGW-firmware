@@ -2,7 +2,7 @@
 
 Snapshot date: 2026-02-26
 Repository: `origin`
-Policy source: `docs/process/release-workflow.md`
+Policy source: `docs/archive/release-workflow-1.x.md` (archived 2026-12-22; the lane rules in force are in `docs/guides/worktrees.md`)
 
 ## Current summary
 

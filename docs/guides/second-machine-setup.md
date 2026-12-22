@@ -15,6 +15,12 @@ again on another Windows machine. TASK-1632. The repository itself (`git clone`,
 | Discord webhook for build zips | `%LOCALAPPDATA%\OTGW-capture\discord-alpha-webhook.url` | no, secret | Create a webhook on #alpha-testing (Discord channel settings > Integrations) and put its URL in this file. Never print or commit it |
 | Test secrets and bench captures | `%LOCALAPPDATA%\OTGW-capture\` | no | Recreate per test; captures stay local |
 | Machine-wide build lock | `%LOCALAPPDATA%\OTGW-build\build.lock` | no | Created by `build.py`; nothing to copy |
+| Role definitions, start and restart scripts, coordinator runbook, scheduled jobs | `%USERPROFILE%\.claude\agent-restart\` | no | Copy the folder. `docs/guides/session-roles.json` is a cleaned copy of the roles only |
+| Build ledgers (`OTGW-field-data/_builds/`) | next to the repository | no | `python scripts/ledger_backup.py --restore <build>` reads one from the second copy; write the backup folder into `_backup_dir.txt` first |
+| Captures, bench evidence, comms notes (`OTGW-field-data/`) | next to the repository | no | Copy it if you need it; not reconstructable |
+| SAT decisions register (`docs/sat/decisions`) | private submodule | as a pointer | `git submodule update --init docs/sat/decisions`, needs access to the private repository |
+| Code graph (`src/graphify-out/`) | in the worktree | no, gitignored | `uv tool install "graphifyy>=0.9.132"`; `python scripts/graph.py` builds it by itself |
+| Last-checked stamps of the issue sweep (`.claude/*_last_checked.txt`) | main dev tree | no, gitignored | Made by the first run; a missing stamp counts as 3 days ago |
 | Private field evidence | `.claude/field-evidence.local.md` | no, gitignored | Not reconstructable; copy it if you need it |
 
 ## Tools

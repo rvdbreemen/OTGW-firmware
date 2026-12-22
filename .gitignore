@@ -114,10 +114,8 @@ capture-settings.json
 *.secret.json
 .env
 
-# graphify knowledge-graph output (generated, rebuild with: graphify update src)
-graphify-out/*
-!graphify-out/graph.json
-!graphify-out/GRAPH_REPORT.md
+# graphify code graph: made from src/ by scripts/graph.py in every worktree, never tracked (TASK-3678)
+graphify-out/
 src/graphify-out/
 
 # Host test harness build output (test/host/build_and_run.ps1)

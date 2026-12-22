@@ -16,7 +16,7 @@ Never answer a tester yourself, never DM a tester, never promise a date or a rel
 
 ## Token-efficiency rules
 
-- **O7 Early exit**: if all three stamp files (`.claude/discord_last_checked.txt`, `github_last_checked.txt`, `tweakers_last_checked.txt`) are younger than 2 hours, print "Nothing new since last check" and stop. A stamp older than 3 days counts as 3 days ago (BlueFlame has handled older Discord traffic); say so in the report.
+- **O7 Early exit**: the stamp files are local, not in git; a missing one counts as 3 days ago. If all three stamp files (`.claude/discord_last_checked.txt`, `github_last_checked.txt`, `tweakers_last_checked.txt`) are younger than 2 hours, print "Nothing new since last check" and stop. A stamp older than 3 days counts as 3 days ago (BlueFlame has handled older Discord traffic); say so in the report.
 - **O2** Discord: `limit=25` per channel, filter by message id or time after the stamp, drop the rest at once.
 - **O3** GitHub: classify from the body in the list JSON; fetch comments (first 5) only for bug reports.
 - **O4** Tweakers: triage on `<description>`; read `<content:encoded>` only for keyword hits.
@@ -29,7 +29,7 @@ Never answer a tester yourself, never DM a tester, never promise a date or a rel
 1. **Discord** (`mcp__discord-mcp__read_messages`, `limit=25`): `#beta-testing` 914498730001072149, `#alpha-testing` 1514720723980259460, `#devs-esp-firmware` 924989767966425158, `#english-support` 931267109726593116, `#nederlandse-ondersteuning` 815561033036333076. Exclude Robert (`384411356616720384`), bots and BlueFlame's own posts. BlueFlame already watches these channels and relays tester messages with their ids: use this sweep to catch what it did not relay, not to duplicate its answers.
 2. **GitHub**: `gh issue list --repo rvdbreemen/OTGW-firmware --state open --limit 50 --json number,title,body,createdAt,updatedAt,labels,author,url` and `gh pr list ...` (step 0b of implement-next-task). Leave out `rvdbreemen` and `[bot]` accounts.
 3. **Tweakers** (Dutch, summarise in English): RSS `https://gathering.tweakers.net/rss/list_messages/1653967`, saved as bytes then decoded with `errors='replace'`; leave out `number3` and `rvdbreemen`; keyword filter `werkt niet|niet meer|fout|crash|bug|error|probleem|kapot|broken|fails|issue|doesn't work`.
-4. Write the new UTC time to a stamp file only for a source you really read in full.
+4. Note per source the UTC time at which its read STARTED. Write no stamp yet: that is the last step of Phase 3.
 
 ## Phase 2: triage
 
@@ -46,6 +46,8 @@ For each surviving item: source, reporter, one-line English summary, attachment 
 2. Known items: ask the architect or the owner to append the new evidence to the existing task (the reporter's own words and message ids, a private-data note where needed).
 3. Replies: draft the text, check it against the facts you opened this session (task status, release notes, ADR status), then send BlueFlame "GO" with the exact wording. Public text: English (Dutch in `#nederlandse-ondersteuning`), answer first, real `<@ID>` mention taken from the message author field, no dash, no date, no promise, no task id, no timing of a fix, nothing about device details. Read it back and record the message id.
 4. Fix work starts only from a task, as a lane, with the reproduce-then-prove rule of CLAUDE.md. A hard stop (release, PIC flash, push to main, force-push, merging someone else's PR) needs Robert's yes for that action.
+
+5. **Stamps, last.** Write the start time of Phase 1 to a source's stamp file only when that source was read in full and each of its items was handed off. A run that stops earlier leaves the old stamp, so nothing that was read and never filed is skipped.
 
 ## Report
 
