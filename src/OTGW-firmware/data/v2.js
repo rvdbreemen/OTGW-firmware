@@ -924,8 +924,10 @@
       "lcd_lead_ch": "CH",
       "lcd_lead_hp": "HP",
       "lcd_dhw": "DHW {{temp}}°",
-      "lcd_dhw_flow": "DHW flow {{temp}}°",
-      "dhw_flow_label": "flow, no DHW sensor",
+      "lcd_dhw_flow": "Boiler flow {{temp}}°",
+      "dhw_flow_label": "boiler flow (no DHW sensor)",
+      "dhw_flow_strip": "Boiler flow",
+      "dhw_flow_aria": "Boiler flow {{temp}} degrees, no DHW sensor",
       "dhw_flow_chip": "FLOW, NO SENSOR",
       "lcd_standby": "STANDBY",
       "tile_compressor": "Compressor",
@@ -3686,12 +3688,13 @@
     // mobile chip strip (≤719px) — same six values as the schematic
     var strip = document.getElementById('aStrip');
     if (strip) {
-      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_label') : t('home.chip_dhw'), dhwText(0), ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
+      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_strip') : t('home.chip_dhw'), dhwText(0), '', dhwView().flow ? t('home.dhw_flow_aria', { temp: dhwText(0).replace('°', '') }) : ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
       strip.textContent = '';
       chips.forEach(function (c) {
         var ch = document.createElement('span'); ch.className = 'mchip';
         var bb = document.createElement('b'); bb.textContent = c[1]; if (c[2]) bb.style.color = c[2];
         ch.appendChild(document.createTextNode(c[0] + ' ')); ch.appendChild(bb);
+        if (c[3]) { ch.setAttribute('title', t('home.dhw_flow_label')); ch.setAttribute('aria-label', c[3]); }   // TASK-3489: full wording on the derived chip
         strip.appendChild(ch);
       });
     }
@@ -3785,7 +3788,7 @@
       [t('home.cell_outside'), fmt(model.outside, 1, '°'), ''],
       [t('home.cell_modulation'), model.mod === null ? '—' : Math.round(model.mod) + '%', model.flame ? 'ok' : ''],
       [t('home.cell_ch_setpoint'), fmt(model.chSet, 1, '°'), ''],
-      [dhwView().flow ? t('home.cell_dhw') + ' (' + t('home.dhw_flow_label') + ')' : t('home.cell_dhw'), dhwText(1), ''],
+      [dhwView().flow ? t('home.cell_dhw') + ': ' + t('home.dhw_flow_label') : t('home.cell_dhw'), dhwText(1), ''],
       [t('home.cell_pressure'), fmt(model.pressure, 2, ' bar'), pressClass(model.pressure)],
       [t('home.cell_flame'), model.flame ? t('home.on') : t('home.off'), model.flame ? 'ok' : ''],
       [t('home.cell_status'), model.fault ? t('home.fault') : t('home.ok'), model.fault ? 'alert' : 'ok']

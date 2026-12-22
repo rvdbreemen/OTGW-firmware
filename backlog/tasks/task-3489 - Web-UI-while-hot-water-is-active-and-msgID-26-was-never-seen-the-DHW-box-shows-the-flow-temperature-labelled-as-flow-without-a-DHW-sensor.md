@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-17T23:38:52Z'
+updated_date: '2026-12-19T12:49:12Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -50,4 +50,6 @@ One helper dhwShown() in v2.js returns {text, flowFallback}: the old dash when t
 Evidence so far (tree 5a0c8958b plus the uncommitted diff): green run 10 of 10 pass, rc=0, chrome.exe 0 to 0 (log lane-green-dhw-flow-fallback-3489.log in OTGW-field-data/webui-lane-2026-12-16/logs). Red run on the old data copy from abcfb3783: 10 tests, 4 pass (F2 F3 F4 F5 dash cases) and 6 fail (F1, F6 nl/de/el, G1, G2), rc=1. A first green run had 9 of 10 (G1 failed because the test sliced CRLF source wrongly and counted comments); G1 was fixed and the green run repeated, so the first run is void for G1 only.
 
 Open: neighbour page tests (ot-support-cell-ids-3488, room-tile-sat-target, no-sample-values, i18n-lang, i18n-no-hardcoded; the first attempt was stopped by the CPU gate at 99 percent, nothing ran), screenshots (labelled flow, real value, dash; desktop and 375 px), evaluate.py --quick, bench on .76 through the bench-tester. Then commit (bin/bump-prerelease.sh, task file staged) and ask the coordinator for a push slot. No Chrome run without his slot rule: CPU under 90, free RAM 4.5 GB or more, commit under 75, no build, lock free.
+
+Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/ux/ux_specs_3492_3533_3489_2026-12-19.md): label becomes 'boiler flow (no DHW sensor)', LCD line 'Boiler flow {{temp}} degrees', value cell caption 'DHW: boiler flow (no DHW sensor)' (no nested brackets), mobile strip chip label 'Boiler flow' with title and aria-label 'Boiler flow 70 degrees, no DHW sensor', tile state line wraps to a second line, no new chip colour (no existing derived chip style found). Open: measured widths of the schematic chip caption and nl/de/el/it strings at 375 px, to be sent to the designer from the Chrome run.
 <!-- SECTION:NOTES:END -->

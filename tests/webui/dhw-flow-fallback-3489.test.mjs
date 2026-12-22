@@ -72,7 +72,7 @@ async function open(scn, lang = 'en', width = 1400) {
 async function places(h) {
   const grab = `(function(){function tx(id){var e=document.getElementById(id);return e?e.textContent:null}
     var cap=document.querySelector('[data-i18n="h_home.svg_dhw"]');
-    return {aDhw:tx('aDhw'),cap:cap?cap.textContent:null,lcd:tx('aLcd'),strip:tx('aStrip'),bDhw:tx('bDhw'),bState:tx('bDhwState'),cGrid:tx('cGrid')};})()`;
+    return {aDhw:tx('aDhw'),cap:cap?cap.textContent:null,lcd:tx('aLcd'),strip:tx('aStrip'),bDhw:tx('bDhw'),bState:tx('bDhwState'),cGrid:tx('cGrid'),chipAria:(function(){var c=document.querySelector('#aStrip .mchip[aria-label]');return c?c.getAttribute('aria-label')+'|'+c.getAttribute('title'):null})()};})()`;
   const out = {};
   for (const d of ['a', 'b', 'c']) {
     await h.evalJs(`document.querySelector('.vp-item[data-design="${d}"]').click()`);
@@ -81,18 +81,19 @@ async function places(h) {
   }
   return out;
 }
-const FLOWWORDS = /flow, no DHW sensor|FLOW, NO SENSOR|DHW flow/;
+const FLOWWORDS = /boiler flow|Boiler flow|FLOW, NO SENSOR/;
 
 T('F1 hot water on, msgID 26 never seen, flow 70: the flow with the label on every display place', async () => {
   const h = await open({ dhwOn: true, sup: 'never' });
   const p = await places(h);
   assert.equal(p.va.aDhw, '70°', 'the schematic chip shows the flow');
   assert.match(p.va.cap, /NO SENSOR/, 'the chip caption names it');
-  assert.match(p.va.lcd, /DHW flow 70°/, 'the LCD line says flow');
-  assert.match(p.va.strip, /flow, no DHW sensor\s*70°/, 'the mobile chip says flow, no DHW sensor');
+  assert.match(p.va.lcd, /Boiler flow 70°/, 'the LCD line says boiler flow, not DHW');
+  assert.match(p.va.strip, /Boiler flow\s*70°/, 'the mobile chip says Boiler flow');
+  assert.equal(p.va.chipAria, 'Boiler flow 70 degrees, no DHW sensor|boiler flow (no DHW sensor)', 'the chip aria-label and title carry the full wording');
   assert.equal(p.vb.bDhw, '70°');
-  assert.match(p.vb.bState, /flow, no DHW sensor/, 'the at-a-glance tile says flow, no DHW sensor');
-  assert.match(p.vc.cGrid, /DHW \(flow, no DHW sensor\)70\.0°/, 'the value cell says flow, no DHW sensor');
+  assert.match(p.vb.bState, /boiler flow \(no DHW sensor\)/, 'the at-a-glance tile carries the label');
+  assert.match(p.vc.cGrid, /DHW: boiler flow \(no DHW sensor\)70\.0°/, 'the value cell caption has no nested brackets');
 });
 
 for (const [why, scn] of [['F2 map GET failed', { dhwOn: true, sup: 'fail' }], ['F3 map says 26 was seen', { dhwOn: true, sup: 'seen' }], ['F5 hot water off', { dhwOn: false, sup: 'never' }]]) {
@@ -112,12 +113,12 @@ T('F4 a real DHW value (msgID 26) wins: the real value, no label', async () => {
   assert.doesNotMatch(JSON.stringify(p), FLOWWORDS, 'no flow label anywhere');
 });
 
-for (const [lang, re] of [['nl', /aanvoer, geen tapwatersensor/], ['de', /Vorlauf, kein Warmwassersensor/], ['el', /προσαγωγή, χωρίς αισθητήρα ΖΝΧ/]]) {
+for (const [lang, re] of [['nl', /ketelaanvoer \(geen tapwatersensor\)/], ['de', /Kesselvorlauf \(kein Warmwassersensor\)/], ['el', /προσαγωγή λέβητα \(χωρίς αισθητήρα ΖΝΧ\)/]]) {
   T(`F6 ${lang}: the label is translated`, async () => {
     const h = await open({ dhwOn: true, sup: 'never' }, lang);
     const p = await places(h);
-    assert.match(p.va.strip, re, 'mobile chip label'); assert.match(p.vb.bState, re, 'tile label');
-    assert.doesNotMatch(p.va.strip, /no DHW sensor/, 'not the English text');
+    assert.match(p.va.chipAria, re, 'chip title (full label)'); assert.match(p.vb.bState, re, 'tile label');
+    assert.doesNotMatch(p.va.strip + p.va.chipAria + p.vb.bState, /no DHW sensor/, 'not the English text');
   });
 }
 
