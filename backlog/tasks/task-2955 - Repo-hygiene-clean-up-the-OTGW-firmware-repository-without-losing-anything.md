@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-22T09:30:43Z'
+updated_date: '2026-12-22T14:49:30Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -74,6 +74,8 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 Waiver AC2 (Robert, interactive 09:40): "A. Waiver voor beide (Recommended)" for "every deleted branch was landed in dev (or otgw-1.x.x) and in a published tag, or has an archive/<name> tag at its tip; git ls-remote shows the tag before the branch delete"
 
 Waiver AC5 (Robert, interactive 09:40): "A. Waiver voor beide (Recommended)" for "HARD-keep branches untouched: research/cloud-recording was deleted from GitHub on 2 December"
+
+2026-12-22 15:44 to 15:49: the 56 archive tags are on the NAS (remote backup), as Robert approved (interactive 10:13). 55 tags went in one atomic push with all hooks on; archive/lane/task-dash-local-time went alone with OTGW_TASKID_HOOK_DISABLE=1, because its TASK-3378 lives under another file name. Read back with git ls-remote: 56 of 56 hashes equal to the list, 0 different. The 66 refs that were there before are unchanged; after the push there are 122 refs, 60 of them archive tags (4 were there already). No force, nothing deleted. Not checked: a restore or git fsck on the NAS side.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
