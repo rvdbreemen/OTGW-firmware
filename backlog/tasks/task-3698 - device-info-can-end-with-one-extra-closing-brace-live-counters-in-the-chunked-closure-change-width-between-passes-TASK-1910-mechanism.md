@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-22T09:16:08Z'
+updated_date: '2026-12-22T09:25:40Z'
 labels:
   - bug
   - rest
@@ -48,4 +48,22 @@ Bench recipe: after a boot read hd_pace_sat_no, then read device/info in a tight
 Decision (architect, coordinator agrees 2026-12-22): do not only cut the answer at the length of the first pass; that hides a shift in the middle of the JSON. Cost of the fix: estimate about 48 B in DeviceInfoSnap; the floor was 7024 B in beta.705 (comment in restAPI.ino), limit 7168 B, to be proven by the build. Not picked up before the tasks In Progress are finished (coordinator, 2026-12-22).
 
 Second raw case, beta.706 on .63, 2026-12-22 04:55:29 (bench-tester, OTGW-field-data/bench-63/b706_heaplane_20261222/loop3698/bad_1797911729470.bin, read by the architect): 5079 bytes, a complete object plus one closing brace, 1 of 635 reads in that boot. hd_pace_ovr_no shows 10 in this body and 9 in the read before it, so another counter than hd_pace_sat_no crossed a digit limit. This is what the cause in the description predicts. It is not yet the case of AC4: no read was made near 100000 in that boot, so AC4 stays open as written.
+
+2026-12-22 heap session, second reader. Raw file and code of b190fb2 (beta.706), unit .63, no test, build or bench. The second case (04:55:29, 5079 bytes, chunked, so no Content-Length): the extra byte is a closing brace.
+
+Which field, corrected: hd_pace_ovr_live, not hd_pace_ovr_no. The body already shows ovr_no 10, so the pass that wrote it saw two digits and it cannot add a byte later. The body shows ovr_live 9; the next read, about 5 s later, shows 11. A small model of RestChunkWindow, fed with the raw body, gives exactly the raw file when ovr_live goes from 9 to 10 before the end pass, and not when ovr_no does. INFER, n=1: the step itself was not recorded. Of the 13 live reads no other one gained a digit between this read and the next.
+
+What they count (MQTTstuff.ino:2010-2020, :2030): ovr_no is raised once when the pacer first refuses a step of the stale override sweep, ovr_live when that step goes anyway after 5000 ms. The loop task writes them, the async_tcp task reads them. The hourly stats have their own pair (stats_no, stats_live); the comment at restAPI.ino:3980 suggests otherwise.
+
+Write past a buffer: no, read in the code. RestChunkWindow copies only while _written < _cap, and _pos only counts. The library gives it min(2872, free send space) - 8 bytes behind 6 bytes of chunk header, and does not fill below half an MSS (WebResponses.cpp write_send_buffs, 3.11.2), so the last write is inside the 2872 B buffer. Not a memory fault.
+
+One byte too short: yes, possible by the code, not seen. If a value BEFORE the window boundary gets shorter between two data passes, one byte is lost at the boundary, in the middle of the text; if it gets longer, one byte there is sent twice. The end of the text stays right. Shorter before the end pass only: the body is complete and correct. The pacer counters are only raised (no reset found; telnet key z not traced further). Only the flags can get shorter (false to true): fsupdateincomplete, settings_reboot_pending, pid_curve_only.
+
+Why this matters more than the brace: such a body can be valid JSON with a wrong key or number, so a JSON check misses it. In the model one lost byte at any place of this body is still valid JSON in 3932 of 5076 places, one doubled byte in 3957. How likely for device/info: low. With the full send space the boundary is at about 2864 (calculated); all pacer counters start at 2948 or later, and only fsupdateincomplete (1534) and hd_parse_refused (2314) lie before it. With less send space there are more boundaries.
+
+Advice: priority stays medium, the planned fix (freeze all live values once) solves all three forms. Cutting the answer at the first length would not. AC1 can add a host test on the real jsonChunked.h with a closure whose value changes between passes: longer before the end pass, longer and shorter between data passes; expected are the brace, the doubled byte and the lost byte. That proves the mechanism; the allow list proves the closures.
+
+Easier bench recipe than sat_no 100000: on .63 the small counters pass 9 to 10 or 99 to 100 within about two minutes after a boot (12 width changes in boot2.jsonl, 00:26 to 01:12 past 04:59 to 05:01). loop.py slept 5 s per read between sat_no 10200 and 85000, where most of them happen. Read without a pause during the first 130 s after each boot, and compare the key list with a good read, not only the JSON validity.
+
+Telnet key z, now traced: it cannot shorten these values. handleDebug.ino:627 calls resetHeapWatermark() (helperStuff.ino:781), which clears state.heapdiag only; device/info reads that from the frozen snapshot. The pacer counters and hd_parse_refused have no reset in the code.
 <!-- SECTION:NOTES:END -->
