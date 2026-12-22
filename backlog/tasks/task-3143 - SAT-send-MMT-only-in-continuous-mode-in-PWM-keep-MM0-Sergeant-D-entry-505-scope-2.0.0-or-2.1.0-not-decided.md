@@ -3,10 +3,10 @@ id: TASK-3143
 title: >-
   SAT: send MM=T only in continuous mode; in PWM keep MM=0 (Sergeant D entry
   505, scope 2.0.0 or 2.1.0 not decided)
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-11-27T21:27:00Z'
-updated_date: '2026-12-22T05:59:42Z'
+updated_date: '2026-12-22T09:00:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -27,7 +27,7 @@ Sergeant D, 2026-11-27 (entry 505): MM=T only when SAT is in continuous mode; in
 - [x] #2 Release scope (2.0.0 or 2.1.0) decided by Sergeant D
 - [x] #3 In PWM mode (ON and OFF phase) SAT never sends MM=T: host test red on the old code, green on the fix
 - [x] #4 In continuous mode MM behaviour is unchanged except as entry 505 says; the hand-back MM=T at SAT disable (entry 47) is unchanged
-- [ ] #5 Bench with the SAT simulator shows no MM=T during a PWM ON phase and the sattick log mm column matches
+- [x] #5 Remote telemetry of gas units on a named public beta shows mm=0 in every SAT tick with PWM ON and CH=1 outside hot water, and no MM=T command while PWM runs, except when SAT is switched off
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,4 +70,12 @@ AC1 ticked 2026-12-22 (coordinator agreed). The three parts: the thermo-nova lin
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: f1839f8dc 'no MM=T while PWM runs' on HEAD, first in v2.0.0-beta.496; it adds tests/test_sat_mm_pwm_zero_3143.py; task notes record entries 507/508/514 settling scope and a satsim bench with mm=0 on PWM ticks. Commits: f1839f8dc. Earliest beta tag: v2.0.0-beta.496. Reason: Behaviour change merged with host test and shipped in beta.496; sattick mm-column verdict is optional follow-up. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: AC5 formal verdict (optional).
+
+AC5 (2026-12-22): new text approved by Robert (question 26, DM 1584812436517683311). Old text: Bench with the SAT simulator shows no MM=T during a PWM ON phase and the sattick log mm column matches.
+
+Waiver AC5 (Robert, interactive 09:43): "A. Ja, alle drie (Recommended)" for "bench with the SAT simulator (new text: remote telemetry of gas units on a named public beta shows mm=0 in every SAT tick with PWM ON and CH=1 outside hot water)"
+
+Evidence for AC5, remote telemetry read on 2026-12-22: on the public betas 629, 635, 636, 637, 641 and 642 five gas units have 5912 SAT ticks with PWM ON and CH=1 outside hot water, and all 5912 have mm=0 (count by the coordinator). A second count over all local recordings, betas 558 to 642, gives 20028 of 20028 ticks with mm=0 on the gas units (architect). One MM=T followed a PWM ON tick; that is SAT being switched off, which AC4 keeps. The single unit with a heat pump as heat source shows mm=100 in 439 ticks and is outside this AC.
+
+Red/green test: tests/test_sat_mm_pwm_zero_3143.py (AC3). Risk that stays: one tick per 30 s, so a shorter change between two ticks is not seen. Follow-up: none.
 <!-- SECTION:FINAL_SUMMARY:END -->

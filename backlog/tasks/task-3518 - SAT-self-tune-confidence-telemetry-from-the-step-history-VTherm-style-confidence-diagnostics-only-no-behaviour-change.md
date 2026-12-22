@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-22T01:35:42Z'
+updated_date: '2026-12-22T09:02:13Z'
 labels:
   - sat
   - self-tune
@@ -28,7 +28,7 @@ VTherm 13.0.0-alpha1 exposes a learning confidence (auto_tpi_manager.py, confide
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 confidence 0..1 with its two parts (settled share from counted hours held since the last tuner step, stability share from sign flips among the last steps) and the counted-hours-since-step counter, persisted with the step history
-- [ ] #2 Shown on REST /api/v2/sat curve_tune.steps, MQTT and the SATTUNES log; docs/api updated
+- [ ] #2 Shown on REST /api/v2/sat curve_tune.steps, MQTT and the SATTUNEC log; docs/api updated
 - [x] #3 Host test: the number on known step sequences, persistence across a reboot, and identical tuner decisions and output with and without it (old-vs-new on the TASK-3508 scenarios)
 - [x] #4 esp32-combo build and evaluate --quick green; flash and RAM cost recorded
 <!-- AC:END -->
@@ -53,4 +53,6 @@ Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-351
 2026-12-17 Robert (interactive, in session 01PxtYRTnaMA3sEabz8p4Lnp): 'De selftuing mag echt alleen werken als de SAT aan staat en de tuner aan staat. Anders moet het gewoon uitgeschakeld zijn.' The fix for the second review finding (0a7271d1e) loaded and wrote the step history while the tuner was off; that is reverted. Now: while self-tune or SAT is off satCurveTuneService() returns before anything of the tuner, the step history included, is read or written; back on, the run and the settled count start over (the step ring is kept), like the window, so no confidence from before the pause comes back. Consequence: with the tuner off from boot, REST/MQTT show an empty step history until it is switched on. Evidence: Confidence.test_off_means_off and test_off_from_boot_never_loads_the_history fail on 0a7271d1e (hist writes 11 vs 10 while off; history read while off; (61, 1.0) after off/on) and pass now; HistoryRecords restart test updated to run 1 after off/on; NoBehaviourChange OK (tuner decisions identical to origin/dev in all scenarios, tuner_off_on included); test_sat_curve_selftune OK; convergence clock test OK. Build 2.0.0-beta.648 exit 0 (app 2309648 B), evaluate --quick 0 FAIL. This is a SAT decision by Robert: the coordinator should record it in the register (sergeant-d-corrections.md is not reachable from this session).
 
 2026-12-22 otgw-docs: to In Review. Open: AC2. Correction to its wording: the confidence value is printed on the SATTUNEC log line (SATcontrol.ino:7934), not on SATTUNES (:7945), checked on origin/dev. It closes with one GET of /api/v2/sat (curve_tune.steps) from a unit on beta.706 with a ledger line; docs/api is already updated and MQTT was seen on a bench unit per the triage.
+
+AC2 (2026-12-22): new text approved by Robert (question 26, DM 1584812436517683311, interactive 09:43: "A. Ja, alle drie (Recommended)"). Only the name of the log line changed, SATTUNES to SATTUNEC (SATcontrol.ino:7934). AC2 stays open: nobody has seen that line on a real unit yet.
 <!-- SECTION:NOTES:END -->
