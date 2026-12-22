@@ -3815,7 +3815,7 @@
       "title": "HA Discovery Five-Device Topology",
       "path": "ADR-122-ha-discovery-five-device-topology.md",
       "format": "canonical",
-      "status": "Superseded by adr-124",
+      "status": "Superseded",
       "date": "2026-06-05",
       "decision_summary": "The firmware publishes HA discovery configs under five devices:",
       "topics": [],
@@ -3833,7 +3833,7 @@
         "path_globs": []
       },
       "metadata": {
-        "binding": true,
+        "binding": false,
         "gate": "check_ha_discovery_device_routing",
         "documents_shipped": false,
         "verified_in": [],
@@ -3874,11 +3874,11 @@
     },
     {
       "id": "ADR-124",
-      "title": "HA Discovery Seven-Device Topology — Dedicated OT-Core and Sensors Devices, Gateway via_device Hub",
+      "title": "HA Discovery Seven-Device Topology: Dedicated OT-Core and Sensors Devices, Gateway via_device Hub",
       "path": "ADR-124-ha-discovery-seven-device-topology.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-06-06",
+      "status": "Superseded",
+      "date": "2026-06-15",
       "decision_summary": "Expand the topology from five to seven devices and add a Gateway-rooted viadevice hierarchy:",
       "topics": [],
       "aliases": [],
@@ -3895,7 +3895,7 @@
         "path_globs": []
       },
       "metadata": {
-        "binding": true,
+        "binding": false,
         "gate": "tests/webui/ha-discovery-golden.test.mjs",
         "documents_shipped": false,
         "verified_in": [
@@ -4405,8 +4405,8 @@
       "title": "Single-Device HA Discovery Topology with Source-Prefix Entity Clustering in One Device (align 2.0.0 with the 1.6.x single-device model)",
       "path": "ADR-140-single-device-ha-topology-entity-category-clustering.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-06-15",
+      "status": "Amended",
+      "date": "2026-06-20",
       "decision_summary": "2.0.0 publishes ONE HA device per hardware OTGW and clusters entities with entitycategory, matching the 1.6.x model.",
       "topics": [],
       "aliases": [],
@@ -4438,8 +4438,8 @@
       "title": "Adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line",
       "path": "ADR-141-adopt-arduinojson-v7-esp32s3.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-06-15",
+      "status": "Superseded",
+      "date": "2026-06-19",
       "decision_summary": "Adopt ArduinoJson v7 for firmware JSON building on the ESP32-S3 2.0.0 line, replacing the hand-rolled streaming/two-p...",
       "topics": [],
       "aliases": [],
@@ -5150,7 +5150,9 @@
         "verification": []
       },
       "scope": {
-        "path_globs": []
+        "path_globs": [
+          "src/OTGW-firmware/FSexplorer.ino"
+        ]
       },
       "metadata": {
         "binding": false,
@@ -19934,6 +19936,12 @@
       "source": "ADR-140",
       "target": "ADR-124",
       "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-140",
+      "target": "ADR-148",
+      "type": "amended-by",
       "resolved": true
     },
     {

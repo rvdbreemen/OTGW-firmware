@@ -127,9 +127,9 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-119 | Superseded | `src/OTGW-firmware/MQTTstuff.ino` | Use sibling-suffix topic shape ( ) instead of nested children ( / ) for source-separated state topics: |
 | ADR-120 | Accepted | - | The platform abstraction headers live in a first-class Arduino library at src/libraries/Platform/ with this layout: |
 | ADR-121 | Superseded | - | Accepted: Option B (independent per-consumer heap thresholds). |
-| ADR-122 | Superseded by adr-124 | - | The firmware publishes HA discovery configs under five devices: |
+| ADR-122 | Superseded | - | The firmware publishes HA discovery configs under five devices: |
 | ADR-123 | Accepted | - | Adopt a hybrid concurrency model for 2.0.0 (ESP32-S3 only): a dedicated FreeRTOS task for the PIC UART plus event-dri... |
-| ADR-124 | Accepted | - | Expand the topology from five to seven devices and add a Gateway-rooted viadevice hierarchy: |
+| ADR-124 | Superseded | - | Expand the topology from five to seven devices and add a Gateway-rooted viadevice hierarchy: |
 | ADR-125 | Superseded | - | A third boards.h section with HASPIC=1 and HASDIRECTOT=1, defining both pin sets (the OTGW32 peripheral map and the C... |
 | ADR-126 | Superseded | - | Every board is a fixed compile-time class. |
 | ADR-127 | Accepted | - | The following is implemented on feature-dev-2.0.0-otgw32-esp32-sat-support (TASK-864); this ADR records the design as... |
@@ -145,8 +145,8 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-137 | Accepted | - | ADR-132's "no blocking work on the AsyncTCP task" contract extends to outbound HTTP. |
 | ADR-138 | Accepted | - | ADR-130's sole-ownership contract extends to control methods whose body drives the UART data line. |
 | ADR-139 | Accepted | - | PRIMARY: ETag + bounded max-age is the project-wide cache-busting standard for ALL web UI static assets, served as pl... |
-| ADR-140 | Accepted | - | 2.0.0 publishes ONE HA device per hardware OTGW and clusters entities with entitycategory, matching the 1.6.x model. |
-| ADR-141 | Accepted | - | Adopt ArduinoJson v7 for firmware JSON building on the ESP32-S3 2.0.0 line, replacing the hand-rolled streaming/two-p... |
+| ADR-140 | Amended | - | 2.0.0 publishes ONE HA device per hardware OTGW and clusters entities with entitycategory, matching the 1.6.x model. |
+| ADR-141 | Superseded | - | Adopt ArduinoJson v7 for firmware JSON building on the ESP32-S3 2.0.0 line, replacing the hand-rolled streaming/two-p... |
 | ADR-142 | Rejected | - | The firmware publishes HA discovery configs for all OT-map entities as today. |
 | ADR-143 | Accepted | - | Move both telnet instances to the AsyncTCP transport provided by the upstream SimpleTelnet 2.0.0 library (AsyncSimple... |
 | ADR-144 | Rejected | - | Change -DCONFIGASYNCTCPRUNNINGCORE=1 to =0 in the GLOBAL [env] buildflags of platformio.ini (applies to esp32, esp32-... |
@@ -168,7 +168,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-160 | Superseded | - | On the combo board (HASRUNTIMEHWDETECT), AUTO hardware detection (settings.iBoardMode == 0) re-probes the PIC on ever... |
 | ADR-161 | Accepted | - | Expose the BLE roster over REST v2 as a dedicated endpoint /api/v2/sat/ble/roster (GET / PUT / DELETE), not as ~27 fl... |
 | ADR-162 | Accepted | - | Add a deliberate, transient, auth-gated test hook: a REST (Representational State Transfer) endpoint POST /api/v2/sat... |
-| ADR-163 | Accepted | - | Serve Web UI static assets with Cache-Control: no-cache (the browser may store but MUST revalidate via If-None-Match... |
+| ADR-163 | Accepted | `src/OTGW-firmware/FSexplorer.ino` | Serve Web UI static assets with Cache-Control: no-cache (the browser may store but MUST revalidate via If-None-Match... |
 | ADR-164 | Superseded | - | On the combo board, AUTO board detection (iBoardMode == 0) detects once on first boot and persists its verdict once i... |
 | ADR-165 | Superseded | - | Adopt N=2 as the confirmed safe-and-robust parallelism ceiling for RESTMAXINFLIGHT and WEBFILEMAXINFLIGHT on the ESP3... |
 | ADR-166 | Superseded | - | Firmware/app OTA is rejected outright on any board whose partition table has no spare app slot (single otaX == the ru... |
