@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:07:09Z'
-updated_date: '2026-12-22T05:27:36Z'
+updated_date: '2026-12-22T06:05:17Z'
 labels:
   - ux
   - webui
@@ -28,7 +28,7 @@ UX review 2026-12-20 findings 1 and 2 (placement part). Needs maintainer OK befo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 SAT header holds only title, pill and the Enabled switch at 375 px and desktop; no wrapping of the switch
+- [x] #1 SAT header holds only title, pill and the Enabled switch at 375 px and desktop; no wrapping of the switch
 - [x] #2 Re-run setup is a normal button with 44 px height in the SAT Settings view, with the hint line in en, nl, de, el; the wizard starts as before
 - [x] #3 The four SAT view tabs use SVG icons from the design system, no emoji; the aria-hidden wrap from the i18n task stays valid
 - [x] #4 Screenshots before and after at 375 px and desktop with synthetic data in nl and en
@@ -40,4 +40,6 @@ UX review 2026-12-20 findings 1 and 2 (placement part). Needs maintainer OK befo
 Maintainer OK 2026-12-20: Robert, DM 1584152504852029493 (11:16, relayed by the coordinator): "ja". Question asked (coordinator DM 11:15): Re-run setup moves from next to the Enabled switch into SAT Settings. The label needs-maintainer-ok is removed. The SVG tab icons stay in scope as specced. Builder otgw-webui, after TASK-3608. Placement and strings: OTGW-field-data/_comms/ux/ux_spec_3607_sat_header_2026-12-20.md.
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: sat-header-3607 green (31 PASS, exit 0, desktop included); red on 821b90528~1 with the same test (8 PASS, 23 FAIL on assertions). Screenshots shots/3607_before_* and 3607_after_* (nl, en, 375 and 1280, synthetic). AC1 left open: at 375 px the Enabled switch is on a second line under the title (en and nl), and in nl the pill 'In rust' breaks over two lines. The test only checks the right edge from 720 px, so it did not see this.
+
+2026-12-22 otgw-webui, fix on lane/b2-ui-fix (35c76280a), not in beta.723: at phone width the title wraps and the Enabled switch stays beside it; the pill never breaks (it moves under the title text when it does not fit); a long switch label wraps next to the toggle. sat-head-phone-3607 (all pill and switch texts, en nl de el it, 360, 375, 1280) red 10 of 15 on the 35c76280a data, green 15/15. Screenshots OTGW-field-data/_comms/b2-bench/webui/fix/shots/3607_*. Headless Chrome on Windows only.
 <!-- SECTION:NOTES:END -->
