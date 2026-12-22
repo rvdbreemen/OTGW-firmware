@@ -566,6 +566,11 @@ settings_save() {
 # Puts the saved settings back after the filesystem write: waits for a SETTLED unit, retries the upload, reads settings.ini back
 # before the reboot and after it. Stops with exit 1 and the hand command when the restore does not hold. Uses the caller's
 # `auth` and `backup`.
+POWER_CUT=0
+power_cut_text() {   # TASK-3709
+    echo " This board applies them after a power cut: unplug the USB cable, remove the power for 10 seconds"
+    echo " and switch it on again. Update this board over USB, not over WiFi."
+}
 settings_restore() {
     # TASK-3219: the restore waits for a SETTLED unit (three device/info polls, same bootcount: the first boot of a
     # fresh filesystem can reset again after the first answer), retries the upload with backoff, reads settings.ini back
@@ -728,10 +733,9 @@ migrate_flow() {
     settings_restore
     echo
     echo "============================================================"
-    if [ "$POWER_CUT" = "1" ]; then   # TASK-3709
+    if [ "$POWER_CUT" = "1" ]; then
         echo " Migration done and the settings are restored. Saved settings: $backup"
-        echo " This board applies them after a power cut: unplug the USB cable, remove the power for 10 seconds"
-        echo " and switch it on again. Update this board over USB, not over WiFi."
+        power_cut_text
     else
         echo " Migration done. Firmware updates now work over WiFi through"
         echo " the /update page. Saved settings: $backup"
@@ -840,6 +844,7 @@ update_flow() {
     echo "============================================================"
     if [ "$keep" = "1" ]; then
         echo " Update done. WiFi login and settings kept. Saved copy: $backup"
+        [ "$POWER_CUT" = "1" ] && power_cut_text
     else
         echo " Update done. WiFi credentials kept."
         [ -n "$fs" ] && echo " The filesystem was replaced: settings.ini is back at defaults (reset)."

@@ -406,6 +406,10 @@ echo  Update flashed. WiFi credentials preserved - the device
 echo  should rejoin your network on reboot with no re-config.
 if "%KEEP_SETTINGS%"=="1" (
     echo  Settings kept: saved from the unit and put back. Saved copy: !BACKUP_DIR!
+    if "!POWER_CUT!"=="1" (
+        echo  This board applies them after a power cut: unplug the USB cable, remove the power for 10 seconds
+        echo  and switch it on again. Update this board over USB, not over WiFi.
+    )
     exit /b 0
 )
 if defined FS_FILE echo  The filesystem was replaced: settings are back at defaults ^(reset^). Restore a saved settings.ini through the File Explorer, or reconfigure.

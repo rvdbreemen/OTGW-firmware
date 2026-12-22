@@ -29,6 +29,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gitbash import find_bash  # noqa: E402
+from test_flash_otgw_sh_update import partition_table  # noqa: E402
 
 SCRIPT = Path(os.environ.get("OTGW_FLASH_SH", REPO / "flash_otgw.sh"))
 BASH = find_bash()
@@ -39,6 +40,7 @@ DEFAULTS = '{\n  "hostname": "OTGW2",\n  "MQTTbroker": "",\n  "SATcoefficient": 
 
 FAKE_ESPTOOL = r"""#!/usr/bin/env bash
 case " $* " in
+  *" read_flash "*) cp "$FAKE_TABLE" "${@: -1}" ;;
   *" read_mac "*) echo "Serial port /dev/null"; echo "MAC: 10:20:ba:21:b4:f8" ;;
   *" write_flash "*) curl -s -o /dev/null "http://$FAKE_UNIT/__flashed" ;;
 esac
@@ -200,6 +202,50 @@ class MigrateRestore(unittest.TestCase):
         self.assertNotIn("did not hold", out)
 
 
+@unittest.skipUnless(BASH, "bash not found")
+class UpdateKeepsSettings(unittest.TestCase):
+    """TASK-3709: the same restore serves --update with --host, so the power cut is told there too, in update words."""
+
+    def run_update(self, scenario):
+        unit = Unit(scenario)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(unit))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        tmp = Path(tempfile.mkdtemp(prefix="updkeep-"))
+        try:
+            shutil.copy(SCRIPT, tmp / "flash_otgw.sh")
+            tools = tmp / "tools" / "esptool"
+            tools.mkdir(parents=True)
+            (tools / "esptool").write_text(FAKE_ESPTOOL, encoding="utf-8", newline="\n")
+            (tools / "esptool").chmod(0o755)
+            app = tmp / "OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234.ino.bin"
+            app.write_bytes(b"\xe9app")
+            fs = tmp / "OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234.littlefs.bin"
+            fs.write_bytes(b"fs")
+            table = tmp / "table.bin"
+            table.write_bytes(partition_table("safeboot3"))
+            host = "127.0.0.1:%d" % srv.server_address[1]
+            env = dict(os.environ, FAKE_UNIT=host, FAKE_TABLE=table.as_posix(), NO_COLOR="1", OTGW_RESTORE_POLL_GAP="0",
+                       OTGW_RESTORE_BACKOFF="0 0 0 0", OTGW_RESTORE_DOWN_WAIT="2", OTGW_RESTORE_POLL_STEP="0")
+            r = subprocess.run([BASH, (tmp / "flash_otgw.sh").as_posix(), "--update", "--host", host, "--port", "/dev/null",
+                                "--app", app.as_posix(), "--fs", fs.as_posix()],
+                               capture_output=True, text=True, env=env, cwd=str(tmp), timeout=180)
+            out = r.stdout + r.stderr
+            self.assertEqual(r.returncode, 0, out)
+            self.assertEqual(unit.settings, SAVED, out)
+            self.assertIn("Update done", out)
+            self.assertNotIn("Migration done", out)
+            return out
+        finally:
+            srv.shutdown()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_a_board_that_restarts_gets_no_power_cut_text(self):
+        self.assertNotIn("power cut", self.run_update("baseline"))
+
+    def test_a_board_that_needs_a_power_cut_is_told_so(self):
+        self.assertIn("remove the power for 10 seconds", self.run_update("power_cut"))
+
+
 BAT = REPO / "flash_otgw.bat"
 
 
@@ -299,6 +345,28 @@ class BatMigrateClosingText(unittest.TestCase):
         self.assertIn("remove the power for 10 seconds", out)
         self.assertIn("not over WiFi", out)
         self.assertNotIn("/update page", out)
+
+
+@unittest.skipUnless(os.name == "nt", "needs cmd")
+class BatUpdateClosingText(unittest.TestCase):
+    """TASK-3709: the real :done_update block of flash_otgw.bat, with and without the power cut."""
+
+    def closing(self, power_cut):
+        text = Path(os.environ.get("OTGW_FLASH_BAT", BAT)).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        region = text[text.index("\n:done_update\n") + 1:text.index("\n:done_factory\n") + 1]
+        with tempfile.TemporaryDirectory(prefix="donebat-") as tmp:
+            harness = ('@echo off\nsetlocal enabledelayedexpansion\nset "KEEP_SETTINGS=1"\nset "BACKUP_DIR=x"\n'
+                       'set "POWER_CUT=%s"\ncall :done_update\nexit /b !ERRORLEVEL!\n\n' % power_cut) + region
+            path = Path(tmp) / "harness.bat"
+            path.write_text(harness.replace("\n", "\r\n"), encoding="utf-8", newline="")
+            r = subprocess.run(["cmd", "/c", str(path)], capture_output=True, text=True, cwd=tmp, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Settings kept", r.stdout)
+        return r.stdout
+
+    def test_the_power_cut_is_named_only_for_such_a_board(self):
+        self.assertNotIn("power cut", self.closing(""))
+        self.assertIn("remove the power for 10 seconds", self.closing("1"))
 
 
 if __name__ == "__main__":
