@@ -1,7 +1,7 @@
 // TASK-2948 (Robert 2026-11-20): the About/Credits cards (on the Credits page since TASK-3272) use the same type as every other
 // Settings card. The TASK-1893 cards put their text in bare <p> elements, which inherit the 16 px body size, next to a
 // .95rem heading and .84rem settings rows. The redesign builds the cards from the settings row classes (srow, slbl,
-// shint), in three groups: Makers (Robert first), Built on (was Credits), Community.
+// shint), in four groups: Makers (Robert first), OTGW makers, Software we build upon, Community.
 //
 // Drives the REAL v2.html/v2.js/v2.css in headless Chrome. Point OTGW_DATA_DIR at an older copy of data/ to see it red.
 // SHOT_DIR=<dir> saves screenshots at 1400 px and 390 px.
@@ -14,9 +14,9 @@ import { startPage } from './lib/page-harness.mjs';
 
 // Every visible text in the cards, with the computed font size and family of the element that holds it.
 const PROBE = `(function () {
-  var ids = ['setAbout', 'setCredits', 'setContrib'], out = { cards: [], texts: [] };
-  ids.forEach(function (id) {
-    var card = document.getElementById(id); if (!card) return;
+  var out = { cards: [], texts: [] };
+  document.querySelectorAll('#setAbout, #setCredits, #setLibs, #setContrib').forEach(function (card) {
+    var id = card.id;
     var h = card.querySelector('h3');
     out.cards.push({ id: id, heading: h ? h.textContent.trim() : null });
     var tw = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -59,13 +59,13 @@ async function readCards(width) {
 }
 
 for (const width of [1400, 390]) {
-  test(`About/Credits cards at ${width} px: three groups, settings type, no 16 px body text`, async () => {
+  test(`About/Credits cards at ${width} px: four groups, settings type, no 16 px body text`, async () => {
     const r = await readCards(width);
     const allowed = new Set([r.ref.h4, r.ref.slbl, r.ref.shint]);
     const off = r.texts.filter((x) => !allowed.has(x.size));
     assert.deepEqual(off, [], `every text uses the heading, row label or row hint size (${[...allowed].join(', ')})`);
     assert.deepEqual(r.texts.filter((x) => x.family !== r.ref.family), [], 'one font family, the settings rows\' one');
-    assert.deepEqual(r.cards.map((c) => c.heading), ['Makers', 'Built on', 'Community'], 'three cards in this order');
+    assert.deepEqual(r.cards.map((c) => c.heading), ['Makers', 'OTGW makers', 'Software we build upon', 'Community'], 'four cards in this order');
     const makers = r.texts.filter((x) => x.card === 'setAbout' && x.tag === 'B').map((x) => x.text);
     assert.equal(makers[0], 'Robert van den Breemen', `Robert first (${makers})`);
     const credits = r.texts.filter((x) => x.card === 'setCredits' && (x.tag === 'B' || x.tag === 'A')).map((x) => x.text);

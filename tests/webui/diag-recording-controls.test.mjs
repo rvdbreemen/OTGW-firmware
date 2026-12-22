@@ -79,7 +79,7 @@ test('start, stop and download the diagnostic recording', { skip }, async () => 
     assert.deepEqual([s.start, s.stop, s.dl], [true, false, false], 'stopped without data: only Start');
 
     await h.evalJs(`document.getElementById('diagRecStart').click()`);
-    assert.ok(await h.until(`/recording/i.test(document.getElementById('diagRecStatus').textContent)`), 'status shows recording');
+    assert.ok(await h.until(`/^recording/i.test(document.getElementById('diagRecStatus').textContent)`), 'status shows recording');
     s = await h.evalJs(STATE);
     assert.match(s.status, /1\.5 MB|1536 KB|384 blocks/i, 'the ring size is shown: ' + s.status);
     assert.deepEqual([s.start, s.stop, s.dl], [false, true, true], 'recording: Stop and Download');
