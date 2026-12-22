@@ -3578,7 +3578,7 @@
     var sub = document.querySelector('[data-i18n="h_home.svg_dhw"]'); if (!sub) return;
     sub.textContent = flow ? t('home.dhw_flow_chip') : t('h_home.svg_dhw');
     sub.removeAttribute('textLength');
-    try { if (flow && sub.getComputedTextLength() > 80) { sub.setAttribute('textLength', 80); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }   // TASK-3489: the rounded box is 84 wide at the baseline, a phone draws up to 3 more
+    try { if (flow && sub.getComputedTextLength() > 78) { sub.setAttribute('textLength', 78); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }   // TASK-3489: the rounded box is 84 wide at the baseline, a phone draws up to 3 more
     if (flow) sub.setAttribute('title', t('home.dhw_flow_label')); else sub.removeAttribute('title');
   }
   function fmt(v, dp, suffix) {

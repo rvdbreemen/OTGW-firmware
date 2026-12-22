@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-22T07:21:24Z'
+updated_date: '2026-12-22T07:58:19Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -58,4 +58,6 @@ Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/u
 2026-12-22 otgw-webui, fix on lane/b2-ui-fix (35c76280a), not in beta.723: the DHW caption cap is 88 units in the 92 unit box (was 96, wider than the box). dhw-caption-fit-3489 red 5/5 on the 35c76280a data, green 5/5 (en, nl, de, el, it). Natural widths 105 to 176 units are squeezed to 88; the Greek text is squeezed to half its width. The proposed long label measures 158 (en) to 228 (el) units and does not fit that box; it is not drawn there.
 
 2026-12-22 otgw-webui, second commit on lane/b2-ui-fix after the second read (otgw-dev): the caption cap is 80 (the rounded box is 84 wide at the text baseline and a phone draws up to 3 units more than textLength), the boiler display line is capped at 116 in a screen of 124 (it overflowed in all five languages, up to 176), and the Greek caption is the designer's shorter 'ΠΡΟΣΑΓ., ΧΩΡΙΣ ΑΙΣΘ.' (no native Greek check). dhw-caption-fit-3489 now measures at 320, 375 and 1280 px: 35/35 green, on the data of 095fe2515 see fix/3489-v3-red-on-095fe2515-data.log.
+
+2026-12-22 otgw-webui: the designer's shorter captions are in (nl 'AANV., GEEN SENS.', de 'VORL., KEIN SENSOR', it 'MAND., SENZA SENS.'; no native check for de or it) and the cap is 78 (at 80 nl and de reached 0.1 unit past the left edge at 320 px). Natural width at 1280 px and drawn share at cap 78: en 105 (74%), nl 110 (71%), de 116 (67%), el 124 (63%), it 119 (66%). dhw-caption-fit-3489 35/35 at 320, 375 and 1280 px.
 <!-- SECTION:NOTES:END -->

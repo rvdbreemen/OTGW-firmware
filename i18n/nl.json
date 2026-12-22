@@ -672,7 +672,7 @@
     "dhw_flow_label": "ketelaanvoer (geen tapwatersensor)",
     "dhw_flow_strip": "Ketelaanvoer",
     "dhw_flow_aria": "Ketelaanvoer {{temp}} graden, geen tapwatersensor",
-    "dhw_flow_chip": "AANVOER, GEEN SENSOR",
+    "dhw_flow_chip": "AANV., GEEN SENS.",
     "lcd_standby": "STAND-BY",
     "tile_compressor": "Compressor",
     "tile_flame": "Vlam",

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : fsWriter.h
-**  Version  : v2.0.0-beta.726
+**  Version  : v2.0.0-beta.727
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

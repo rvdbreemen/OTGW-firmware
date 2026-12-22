@@ -672,7 +672,7 @@
     "dhw_flow_label": "Kesselvorlauf (kein Warmwassersensor)",
     "dhw_flow_strip": "Kesselvorlauf",
     "dhw_flow_aria": "Kesselvorlauf {{temp}} Grad, kein Warmwassersensor",
-    "dhw_flow_chip": "VORLAUF, KEIN SENSOR",
+    "dhw_flow_chip": "VORL., KEIN SENSOR",
     "lcd_standby": "STANDBY",
     "tile_compressor": "Verdichter",
     "tile_flame": "Flamme",

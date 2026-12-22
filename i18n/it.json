@@ -672,7 +672,7 @@
     "dhw_flow_label": "mandata caldaia (nessun sensore ACS)",
     "dhw_flow_strip": "Mandata caldaia",
     "dhw_flow_aria": "Mandata caldaia {{temp}} gradi, nessun sensore ACS",
-    "dhw_flow_chip": "MANDATA, NESSUN SENSORE",
+    "dhw_flow_chip": "MAND., SENZA SENS.",
     "lcd_standby": "STANDBY",
     "tile_compressor": "Compressore",
     "tile_flame": "Fiamma",
