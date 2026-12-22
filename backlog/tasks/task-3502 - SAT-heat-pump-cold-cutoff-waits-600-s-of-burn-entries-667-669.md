@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-22T17:53:18Z'
+updated_date: '2026-12-22T18:21:25Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -22,8 +22,8 @@ Register entry 667 (Sergeant D, Q-HPCOLD1 answered B, release 2.0.0): the cold c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real code, red on origin/dev then green: a heat pump with a lit CH burn younger than 600 s keeps CH enabled after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the burn reached 600 s, in PWM (clock from the ignition anchor) and in continuous mode (clock from the flame-on edge)
-- [ ] #2 Host test: gas boiler, hybrid and AUTO source keep the cold cutoff acting at once (entry 519 unchanged for them); flame off keeps acting at once for a heat pump too
+- [ ] #1 Host test on the real code, red on origin/dev then green: a heat pump with a lit flame younger than 600 s keeps CH 1 after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the flame has burned 600 s, counted from the flame-on edge of the cycle tracker in PWM and in continuous mode alike (entry 683); a hybrid does the same with 180 s (entry 684); with the PWM ignition anchor still 0 the cutoff still acts at flame-on + 600 s
+- [ ] #2 Host test: gas boiler and AUTO keep the cold cutoff acting at once (entry 519 unchanged for them); a dark flame and a hot-water draw end the wait at once for a heat pump and a hybrid (entry 686)
 - [ ] #3 Host test: hot water, a boiler fault, SAT off and valves closed keep their existing exits during the 600 s (unchanged exceptions, our reading of entry 667 interpretation 4)
 - [ ] #4 Mutants: removing the heat pump wait, the source test or the burn clock each fails at least one test
 - [ ] #5 Entry 669 and ADR-305 decision 8: the narrowing is recorded in the amending ADR (ADR-350 as Proposed by the architect) and the docs say the cold cutoff of a heat pump waits 600 s; no ADR acceptance by this lane
@@ -48,4 +48,6 @@ Bound required by the architect (ADR-350 decision point 3): the PWM anchor _pwm_
 2026-12-19 (otgw-architect): ADR-350 is ACCEPTED (Robert, interactive about 15:1x, relayed by the coordinator: Ja, accepteer ADR-350 (Aanbevolen)). Read the ADR Decision Contract before any code. No code start before the heavy slot and the coordinator's order.
 
 Open code obligations from the three fresh readers: (1) widen the host harness cut in tests/test_sat_cold_cut_min_burn.py to start at the bActive false-to-true edge (about SATcontrol.ino:9011) through satSendCH (about :9486), with the hot-water branch and the other early returns inside it and their inputs stubbed; name the cases that cannot be reached. (2) One red case per guard: the applied-flag hot-water setter (the heat pump variant of test :231 is red without it), the bActive-edge setter for boot, enable and every resume in any mode (PWM-keeping hand-backs included), the iLastSentCH guard, the source gate; plus a drop-before-the-draw case. (3) YAGNI scoped to the PWM ON-phase arming condition ONLY (Robert, register entry 691): leave it out if no host test goes red without it; for any other guard with no red case ask the coordinator first. (4) Bench cases for what the host cannot reach, named for otgw-bench-tester; thermal-safe side effect pinned (safe CS as previous CS in a PWM hold); source change during the hold reads only satMinBurnMs() after the stop edge (heat pump to gas ends once 180 s of burn have passed).
+
+2026-12-22 19:20 (session Openstaande taken): AC1 and AC2 rewritten on Robert's yes (interactive, 19:20: 'Taak 3502 ja'), old and new text shown to him side by side. Reason: the old text was written on 17 December, before entries 683, 684 and 686 and the Accepted ADR-350. Old AC1: '... keeps CH enabled after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the burn reached 600 s, in PWM (clock from the ignition anchor) and in continuous mode (clock from the flame-on edge)'. Old AC2: 'Host test: gas boiler, hybrid and AUTO source keep the cold cutoff acting at once (entry 519 unchanged for them); flame off keeps acting at once for a heat pump too'. What changed: the PWM clock is the cycle tracker flame-on edge (entry 683), a hybrid waits 180 s (entry 684), a hot-water draw ends the wait at once (entry 686, our advice under the 24 hour rule). AC3 to AC6 unchanged. Coordinator order 19:18: lane wt-3502 on candidate 03c9cb576, SATcontrol.ino held by this lane, class A (refute review and second reader), lands after beta.743; no code and no test run before the candidate is built.
 <!-- SECTION:NOTES:END -->
