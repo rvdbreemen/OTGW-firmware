@@ -36,6 +36,15 @@ Een LOLIN S3 Mini met de DIYLESS OpenTherm Master-shield (ketelkant) en Slave-sh
 
 Automatisch herkennen kan deze stapel niet herkennen: een LOLIN S3 Mini waarop geen PIC antwoordt, kan ook een OTGW Classic met een kapotte PIC zijn. Kies hem zelf met de instelling **Hardwarebord** (volgende paragraaf).
 
+**Dit bord herstarten en bijwerken.** Bij een tester bleef de gateway na een herstart door de software stil tot de stroom eraf ging, en in die tijd brandde de ketel uit zichzelf. De oorzaak is nog niet bekend. Daarom herstart de firmware dit bord niet uit zichzelf en weigert ze een herstart of update vanaf de webpagina:
+
+- **Herstarten:** haal 10 seconden de stroom eraf en zet hem er weer op. De nachtelijke herstart en de herstart na lange wifi-problemen gebeuren op dit bord niet; het blijft proberen opnieuw te verbinden.
+- **Instellingen die een herstart nodig hebben,** en een `settings.ini` die u uploadt: die gaan in nadat u de stroom eraf hebt gehaald.
+- **Reset Wireless** wist de wifi-instellingen. Het toegangspunt voor de configuratie verschijnt nadat u de stroom eraf hebt gehaald.
+- **Bijwerken:** via USB met `flash_otgw`, niet via wifi. Bewaar eerst een kopie van `settings.ini` en kies Update, niet Factory reset. Trek daarna de USB-kabel los en haal 10 seconden de stroom eraf. Het bijwerken van de webbestanden wist de instellingen en de bordkeuze: kies dus opnieuw DIYLESS, sla op, wacht 10 seconden en haal nog een keer de stroom eraf.
+
+Zolang u DIYLESS niet opnieuw hebt gekozen en de stroom eraf hebt gehaald, herkent de firmware het bord niet en kan ze het herstarten. Ook een crash kan het bord nog herstarten. Blijft de gateway stil, haal dan 10 seconden de stroom eraf.
+
 #### Andere boards
 
 OTGW-firmware kan in principe ook gebouwd worden voor andere ESP32-S3-boards, maar is uitsluitend getest en ondersteund op de NodoShop OTGW-hardware. De PIC co-processor op het NodoShop-printje is specifiek afgesteld op de OTGW-bedrading. Gebruik van andere hardware valt buiten de scope van dit handboek.

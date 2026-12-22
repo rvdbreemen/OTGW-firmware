@@ -75,7 +75,12 @@ struct String {
   String operator+(const __FlashStringHelper *f) const { return String(s + reinterpret_cast<const char*>(f)); }
   String operator+(const String &o) const { return String(s + o.s); }
 };
-struct AsyncWebServerRequest {};
+// TASK-3709: this harness is a board that may restart; the refusal has its own test (test_diyless_no_restart_3709.py).
+#define POWER_CUT_RESTART_TEXT ""
+static bool restartNeedsPowerCut() { return false; }
+static void webSendP(int, const char *, const char *) { g_log.push_back("webSendP"); }
+struct AsyncWebParameter { std::string v; const std::string &value() const { return v; } };
+struct AsyncWebServerRequest { const AsyncWebParameter *getParam(const char *, bool) const { return nullptr; } };
 struct AsyncResponseStream {
   void print(const __FlashStringHelper *f) { g_body += reinterpret_cast<const char*>(f); }
   void print(const char *c) { g_body += c; }

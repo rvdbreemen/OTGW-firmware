@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Hardwaretypes.h
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -39,5 +39,6 @@ struct HardwareSection {       // state.hw — detected hardware capabilities
 #if HAS_RUNTIME_HW_DETECT
   bool bClassicPro             = false;   // ADR-158: LOLIN S3 Mini Pro in the Classic socket (IMU-detected; different Classic pin map)
   bool bDiyless                = false;   // TASK-3531: OT-Direct started on the DIYLESS shields (boardmode 4, ADR-357); identity slug
+  bool bDiylessUploaded        = false;   // TASK-3709: the settings.ini uploaded this boot chooses board mode 4 (it applies at the next boot)
 #endif
 };

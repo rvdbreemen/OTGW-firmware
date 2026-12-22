@@ -996,6 +996,9 @@ paths:
                       safeboot_available:
                         type: boolean
                         description: "The ADR-191 safeboot updater is installed; firmware OTA goes through POST /safeboot."
+                      restart_needs_power_cut:
+                        type: boolean
+                        description: "True on a DIYLESS board. It does not restart by software and takes no update over WiFi: /ReBoot, POST /safeboot and POST /update answer 409. Remove the power to restart it, and update it over USB."
                       flashchipspeed:
                         type: number
                       flashchipmode:

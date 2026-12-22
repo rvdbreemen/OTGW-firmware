@@ -401,6 +401,13 @@ def _check_fs_complete(host, password=""):
 WEBUI_ROUTES = {"v2.html.gz": "/", "FSexplorer.html.gz": "/FSexplorer.html"}
 
 
+def _refuse_power_cut_board(host):
+    """Stop before anything is sent to a board that hangs after a software restart (TASK-3709, GitHub #738)."""
+    if _get_json(host, "/api/v2/device/info")["device"].get("restart_needs_power_cut") is True:
+        raise SystemExit("this board cannot be updated over Wi-Fi: it only comes back after a power cut. Update it over "
+                         "USB with flash_otgw. Nothing was sent to the unit")
+
+
 def push_webui(host, password):
     """Build the gzipped pages from data/ and upload them through /upload (TASK-1640)."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -497,6 +504,7 @@ def main(argv=None):
         if path and (not os.path.isfile(path) or os.path.getsize(path) == 0):
             raise SystemExit(f"{what} image not found or empty: {path}; nothing was sent to the unit")
 
+    _refuse_power_cut_board(a.host)
     check_layout(a.host, fs, a.password, app)
 
     # GET /api/v2/settings needs the admin password when one is set (restAPI.ino handleSettings).

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -993,6 +993,26 @@ inline bool isDiylessModulePossible() {
   return false;
 #endif
 }
+
+// [restart-power-cut:begin]
+// TASK-3709 (GitHub #738): on a DIYLESS board every software restart in the evidence hangs until the power is
+// removed, and the boiler can fire meanwhile. Until the cause is known this board gets no software restart and no
+// web update; the user removes the power. bDiyless: running on the DIYLESS pins, also after the user picked another
+// board that waits for the restart. The rest: board mode 4 just chosen, or in a settings.ini uploaded this boot (a
+// restored backup: RAM keeps the old mode), and not restarted yet. Every other board: false.
+// NOT seen: a DIYLESS unit booted in mode 0 to 3, which looks like a Classic with a dead PIC.
+inline bool restartNeedsPowerCut() {
+#if HAS_RUNTIME_HW_DETECT
+  return state.hw.bDiyless ||
+         ((settings.iBoardMode == 4 || state.hw.bDiylessUploaded) && isDiylessModulePossible() && !isPICEnabled());
+#else
+  return false;
+#endif
+}
+#define POWER_CUT_RESTART_TEXT "This board cannot restart from the web page. Remove the power for 10 seconds, then switch it on again. " \
+                               "Do not use the reset button. Unplug a USB cable too."
+#define POWER_CUT_UPDATE_TEXT  "this board cannot be updated over Wi-Fi. Update it over USB with flash_otgw."
+// [restart-power-cut:end]
 
 // The same, after OT-Direct actually started (eMode resolved to HW_MODE_OT_DIRECT):
 // the only state in which the W5500 probe runs (it clocks GPIO12 = PIC reset on a Classic).

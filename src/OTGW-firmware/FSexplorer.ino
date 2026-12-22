@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -736,6 +736,28 @@ static bool settingsUploadCommit(bool uploadOk, size_t total)
   return false;
 }
 // [settings-upload-commit:end]
+// TASK-3709: a restored settings.ini applies at the next boot, so RAM does not show yet that it chooses the DIYLESS
+// board. restartNeedsPowerCut() must know: the restart that applies the file is the one that hangs. Keys are separated
+// by commas, so a key always starts a piece; a longer piece (a long value) is read in parts.
+static void noteUploadedBoardMode()
+{
+#if HAS_RUNTIME_HW_DETECT
+  state.hw.bDiylessUploaded = false;
+  File f = LittleFS.open(SETTINGS_FILE, "r");
+  if (!f) return;
+  char piece[48];
+  while (f.available()) {
+    piece[f.readBytesUntil(',', piece, sizeof(piece) - 1)] = '\0';
+    const char *key = strstr_P(piece, PSTR("\"boardmode\""));
+    const char *v = key ? strchr(key, ':') : nullptr;
+    if (!v) continue;
+    do v++; while (*v == ' ' || *v == '"');
+    state.hw.bDiylessUploaded = (atoi(v) == 4);
+    break;
+  }
+  f.close();
+#endif
+}
 
 void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
                       size_t index, uint8_t *data, size_t len, bool final)
@@ -796,6 +818,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
 #endif
       request->_tempFile.close();
       if (settingsUpload) s_uploadOk = settingsUploadCommit(s_uploadOk, index + len);
+      if (settingsUpload && s_uploadOk) noteUploadedBoardMode();   // TASK-3709
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
     }
   }
@@ -828,6 +851,12 @@ void reBootESP(AsyncWebServerRequest *request)
 {
   webBeginRequest(request);
   if (!checkHttpAuth()) return;
+  // TASK-3709: refused on a board that hangs after a software restart. force=1 is for the #738 tests only.
+  const AsyncWebParameter *force = request->getParam("force", false);
+  if (restartNeedsPowerCut() && !(force && force->value() == "1")) {
+    webSendP(409, PSTR("text/plain"), PSTR(POWER_CUT_RESTART_TEXT));
+    return;
+  }
   DebugTln(F("Redirect and ReBoot .."));
   doRedirect("Reboot OTGW firmware ..", 120, "./", "User reboot (/ReBoot)");   // TASK-1445: page-relative; TASK-1868: own reason
 } // reBootESP()
@@ -836,6 +865,19 @@ void resetWirelessButton(AsyncWebServerRequest *request)
 {
   webBeginRequest(request);
   if (!checkHttpAuth()) return;
+  if (restartNeedsPowerCut()) {
+    // TASK-3709: clear only for a page that told the user about the power cut (powercut=1). An older page promises a
+    // restart and drops this answer, and the WiFi is gone right after the clear.
+    const AsyncWebParameter *told = request->getParam("powercut", false);
+    if (!told || told->value() != "1") {
+      webSendP(409, PSTR("text/plain"), PSTR("Nothing changed. " POWER_CUT_RESTART_TEXT));
+      return;
+    }
+    webSendP(200, PSTR("text/plain"), PSTR("Wi-Fi cleared: remove the power for 10 seconds, then switch it on again."));
+    DebugTln(F("Reset Wireless settings, no restart on this board"));
+    resetWiFiSettings();
+    return;
+  }
   DebugTln(F("Reset Wireless settings.."));
   resetWiFiSettings();
   doRedirect("Reboot OTGW firmware with reset wireless settings..", 120, "./", "Reset wireless settings");   // TASK-1445, TASK-1868

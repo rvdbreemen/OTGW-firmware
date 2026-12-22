@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -511,6 +511,17 @@ public:
         webRequestAuth();
         return;
       }
+      if (restartNeedsPowerCut()) {   // TASK-3709
+        webSendP(200, PSTR("text/html; charset=UTF-8"),
+                 PSTR("<!DOCTYPE html><html lang='en'><head><meta name='viewport' content='width=device-width'><title>Update over USB</title></head>"
+                      "<body><h1>Update over USB</h1><p>On Wi-Fi: " POWER_CUT_UPDATE_TEXT "</p>"
+                      "<ol><li>Save a copy of <a href='settings.ini' download>settings.ini</a>. It holds passwords.</li>"
+                      "<li>Choose Update, not Factory reset. Updating the web files clears the settings and the board choice.</li>"
+                      "<li>After the update, unplug the USB cable and remove the power for 10 seconds.</li>"
+                      "<li>Choose the DIYLESS board again, save, wait 10 seconds and remove the power for 10 seconds again.</li></ol>"
+                      "<p><a href='./'>Back</a></p></body></html>"));
+        return;
+      }
       webSendGzipPage(PSTR("text/html; charset=UTF-8"), _serverIndex, _serverIndexLen, "/update");
     });
 
@@ -524,6 +535,11 @@ public:
         webBeginRequest(request);
         if (!_uploadAuthorized(request)) {
           webRequestAuth();
+          return;
+        }
+        // TASK-3709: also here, because a POST without a file never reaches _handleUploadStart().
+        if (restartNeedsPowerCut()) {
+          webSendP(409, PSTR("text/plain"), PSTR("Flash error: " POWER_CUT_UPDATE_TEXT));
           return;
         }
         if (Update.hasError() || _updaterError[0] != '\0') {
@@ -564,6 +580,10 @@ public:
     srv.on("/safeboot", HTTP_POST, [](AsyncWebServerRequest *request) {
       webBeginRequest(request);
       if (!checkHttpAuth()) return;
+      if (restartNeedsPowerCut()) {   // TASK-3709: before the boot partition changes
+        webSendP(409, PSTR("text/plain"), PSTR("Flash error: " POWER_CUT_UPDATE_TEXT));
+        return;
+      }
       if (!safebootHandover()) {
         webSendP(409, PSTR("text/plain"), PSTR("No safeboot updater on this board"));
         return;
@@ -652,6 +672,12 @@ private:
     _authenticated = _uploadAuthorized(request);
     if (!_authenticated) {
       if (_serial_output) DebugTln(F("Unauthenticated Update"));
+      return;
+    }
+    // TASK-3709: before bESPactive, the abort handler and anything that touches flash, RTC memory or LittleFS.
+    if (restartNeedsPowerCut()) {
+      strlcpy(_updaterError, POWER_CUT_UPDATE_TEXT, sizeof(_updaterError));
+      if (_serial_output) DebugTln(F("[OTA] Refused: this board is updated over USB"));
       return;
     }
 

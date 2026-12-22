@@ -25,6 +25,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- DIYLESS shields on a LOLIN S3 Mini (board mode 4): the gateway no longer restarts by software and no longer takes an update over WiFi, because on a tester's unit such a restart left it silent until the power was removed (GitHub #738). To restart, remove the power for 10 seconds; to update, use USB. Every other board works as before (TASK-3709).
 - Web UI, DHW box: when a boiler never sends the DHW temperature (msgID 26), the box now shows the flow temperature while hot water runs, labelled "boiler flow (no DHW sensor)", instead of a dash. It is not a tank temperature. Graphs and history are unchanged (TASK-3489).
 - Web UI, SAT page: the message panel now shows the most severe message first (TASK-3605).
 - Web UI, SAT page: the setup wizard moved from the page header ("Re-run setup") to SAT Settings, and the tab icons are drawn icons instead of emoji (TASK-3607).

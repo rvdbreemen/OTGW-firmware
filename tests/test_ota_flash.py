@@ -201,6 +201,16 @@ class OtaFlashDroppedResponse(unittest.TestCase):
         self.assertIn("another partition table", str(cm.exception.code))
         self.assertEqual(FakeDevice.events, [])
 
+    def test_a_board_that_needs_a_power_cut_is_refused_before_any_write(self):   # TASK-3709
+        FakeDevice.dev_extra = {"restart_needs_power_cut": True}
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main()
+        self.assertIn("over USB", str(cm.exception.code))
+        self.assertEqual(FakeDevice.events, [], "something was sent to the unit")
+        for extra in ({"restart_needs_power_cut": False}, {}):   # another board, older firmware
+            FakeDevice.dev_extra = extra
+            self.mod._refuse_power_cut_board(self.host)
+
     def test_a_matching_image_goes_through(self):
         FakeDevice.dev_extra = {"partition_layout": "safeboot3", "partition_layout_expected": "safeboot3"}
         self.set_fs_size(0xA0000)

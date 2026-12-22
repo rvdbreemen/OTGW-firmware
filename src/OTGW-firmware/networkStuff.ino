@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -311,6 +311,18 @@ static void loopWifiPortal() {
   }
 #endif
   if (s_wifiPortal->process()) {
+    if (restartNeedsPowerCut()) {
+      // TASK-3709: no software restart on this board. process() has closed the portal, its web server and its AP before
+      // it returns true, so only delete it here: stopConfigPortal() would use the freed server. loopWifi() takes the
+      // connection over as after a boot and starts the services; handleWebserverListener() binds port 80 within 5 s.
+      delete s_wifiPortal;
+      s_wifiPortal = nullptr;
+      WiFi.setAutoReconnect(true);   // startWiFi() returned before these two when it started the portal
+      WiFi.persistent(true);
+      wifiBootConnectPending = true;
+      DebugTln(F("WiFi: configured through the config portal, going on without a restart"));
+      return;
+    }
     // Credentials saved and the network joined. Restart into the normal boot path: the services start against the
     // new network and our web server takes port 80 back (the portal's server holds it until then).
     DebugTln(F("WiFi: configured through the config portal, restarting to join the network"));
@@ -842,7 +854,10 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
             WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
   }
-  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(), wifiDeadRestarts, wifiDeadReconnectDone,
+  // TASK-3709: a board that hangs after a software restart counts as "cap reached": reconnect only.
+  const bool noRestart = restartNeedsPowerCut();
+  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(),
+                                        noRestart ? (uint8_t)WIFI_DEAD_RESTART_CAP : wifiDeadRestarts, wifiDeadReconnectDone,
                                         wifiCappedReconnectDone, (uint32_t)(now - wifiCappedReconnectMs));
   if (action == LINK_DEAD_COUNTING) return;
   wifiDeadProbes = 0;
@@ -859,8 +874,9 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   // WIFI_CAPPED_RECONNECT_MIN so a false verdict cannot bounce every session.
   if (action == LINK_DEAD_CAPPED_WAIT) return;
   if (action == LINK_DEAD_CAPPED_STEP) {
-    DebugTf(PSTR("WiFi: no traffic, restart cap (%u) reached, reconnecting only\r\n"),
-            (unsigned)WIFI_DEAD_RESTART_CAP);
+    if (noRestart) DebugTln(F("WiFi: no traffic, no restart on this board, reconnecting only"));
+    else DebugTf(PSTR("WiFi: no traffic, restart cap (%u) reached, reconnecting only\r\n"),
+                 (unsigned)WIFI_DEAD_RESTART_CAP);
     wifiCappedReconnectDone = true;
     wifiCappedReconnectMs   = now;
     wifiDeadLinkReconnect();
@@ -993,6 +1009,10 @@ static void wifiLinkProbeOnReconnect()
 // forced reconnect led to is counted toward the cap.
 static bool wifiDeadLinkFailedRetry()
 {
+  if (restartNeedsPowerCut()) {   // TASK-3709: never a software restart on this board
+    DebugTln(F("WiFi: reconnect failed, no restart on this board, retrying"));
+    return true;
+  }
   if (!wifiDeadReconnectDone) return false;
   if (wifiDeadRestarts >= WIFI_DEAD_RESTART_CAP) {
     DebugTln(F("WiFi: reconnect failed, dead-link restart cap reached, retrying"));

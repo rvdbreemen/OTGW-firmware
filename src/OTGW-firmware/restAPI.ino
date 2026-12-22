@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4064,6 +4064,7 @@ void sendDeviceInfoV2()
     je.field(F("settings_reboot_pending"), settingsRebootPending());   // TASK-3195: a settings.ini upload waits for a reboot
     je.field(F("app_ota_available"),  hasSpareAppOtaSlot());
     je.field(F("safeboot_available"), hasSafeboot());
+    je.field(F("restart_needs_power_cut"), restartNeedsPowerCut());   // TASK-3709: no restart or web update from the page
 
     // --- Reliability drops (heap-pressure side effects) ---
     je.field(F("hd_ws_drops"),         snap->st.heapdiag.iWsDropsTotal);
@@ -5215,7 +5216,8 @@ void postSettings()
   //------------------------------------------------------------
   // TASK-3195: settings.ini was replaced by an upload and RAM still holds the old values; a change now would be dropped.
   if (settingsRebootPending()) {
-    sendApiError(409, F("settings.ini was replaced by an upload; reboot to apply it"));
+    if (restartNeedsPowerCut()) sendApiError(409, F("settings.ini was replaced by an upload; remove the power for 10 seconds to apply it"));   // TASK-3709
+    else sendApiError(409, F("settings.ini was replaced by an upload; reboot to apply it"));
     return;
   }
   const char* body = bodyCompat();

@@ -163,6 +163,8 @@ static bool restRequestWithin(uint32_t) { return g_restWitness; }
 static bool otgwStreamRxWithin(uint32_t) { return g_streamWitness; }
 static bool g_softReset = false;
 static bool platformResetWasSoftware() { return g_softReset; }
+static bool g_powerCut = false;   // TASK-3709: a DIYLESS board (test_diyless_no_restart_3709.py sets it)
+static bool restartNeedsPowerCut() { return g_powerCut; }
 static void dumpRtc(const char *tag);
 static void doRestart(const char *reason) {
   printf("RESTART|%u|%s\n", (unsigned)(g_ms / 1000), reason);
@@ -199,6 +201,7 @@ int main(int argc, char **argv) {
   const unsigned long rtcMagic = strtoul(argv[2], nullptr, 10), rtcCount = strtoul(argv[3], nullptr, 10);
   g_softReset = atoi(argv[4]) != 0;
   g_quiet = (argc > 5 && atoi(argv[5]) != 0);
+  g_powerCut = (argc > 6 && atoi(argv[6]) != 0);
   g_ms = 20000;   // setup() took 20 s
 #ifdef TASK1450
   g_rtcWifiDeadRestarts.magic = (uint32_t)rtcMagic; g_rtcWifiDeadRestarts.count = (uint32_t)rtcCount;

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.738
+**  Version  : v2.0.0-beta.741
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1086,6 +1086,10 @@ static void runNightlyRestartCheck() {
   TimeZone myTz = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
   ZonedDateTime myTime = ZonedDateTime::forUnixSeconds64(now_sec, myTz);
   if (myTime.hour() != settings.iRestartHour) return;
+  if (restartNeedsPowerCut()) {   // TASK-3709
+    DebugTln(F("Nightly restart skipped: this board only comes back after a power cut"));
+    return;
+  }
   DebugTf(PSTR("Nightly restart triggered at %02d:00 (uptime=%lu s)\r\n"),
           settings.iRestartHour, (unsigned long)state.uptime.iSeconds);
   doRestart("[nightly] scheduled restart");

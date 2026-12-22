@@ -36,6 +36,15 @@ A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave
 
 Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
 
+**Restarting and updating this board.** On a tester's unit a restart by software left the gateway silent until the power was removed, and the boiler fired on its own during that time. The cause is not known yet. Therefore the firmware does not restart this board by itself, and it refuses a restart or an update from the web page:
+
+- **Restart:** remove the power for 10 seconds and switch it on again. The nightly restart and the restart after long WiFi trouble do not happen on this board; it keeps trying to reconnect.
+- **Settings that need a restart,** and a `settings.ini` that you upload: they apply after you remove the power.
+- **Reset Wireless** clears the WiFi settings. The setup access point appears after you remove the power.
+- **Update:** over USB with `flash_otgw`, not over WiFi. Save a copy of `settings.ini` first and choose Update, not Factory reset. Unplug the USB cable afterwards and remove the power for 10 seconds. Updating the web files clears the settings and the board choice, so choose DIYLESS again, save, wait 10 seconds and remove the power once more.
+
+Until you have chosen DIYLESS again and removed the power, the firmware does not recognise the board and can restart it. A crash can also still restart it. If the gateway stays silent, remove the power for 10 seconds.
+
 #### Other Boards
 
 Other ESP32-S3 boards may compile and run the firmware but are not tested or supported. GPIO pin assignments for Dallas sensors, OLED, and the S0 counter may need adjustment in the settings.

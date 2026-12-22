@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T12:30:13Z'
+updated_date: '2026-12-22T13:47:58Z'
 labels:
   - bug
   - safety
@@ -32,13 +32,13 @@ Scope: measures A and B plus the warning of OTGW-field-data/_comms/diyless-resta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On a DIYLESS board the nightly restart, the dead-link restart and the restart after reconnect failures do not happen; the WiFi paths keep reconnecting. Host test per path on the real code, red on f3b0cc6f7 and green on the fix
-- [ ] #2 On a DIYLESS board /ReBoot and POST /safeboot are refused without a restart, and /ResetWireless clears the WiFi settings without a restart. Host test per route, red then green
-- [ ] #3 On a DIYLESS board a web update (firmware, filesystem, or a POST without a file) is refused before anything is written to flash or RTC memory and before the filesystem is unmounted. Host test, red then green
-- [ ] #4 After the first WiFi setup a DIYLESS board does not restart by software; how it goes on is agreed with otgw-architect. Host test, red then green
-- [ ] #5 The reporter has a hidden way to restart for tests, behind the normal login; it is not in the web page or the manual
-- [ ] #6 Every other board behaves as before: the same tests on the OTGW32, the Classic S3 Mini and the S3 Mini Pro record the same calls on the old and the new code
-- [ ] #7 A test lists every caller of the restart functions and goes red when a new one appears
+- [x] #1 On a DIYLESS board the nightly restart, the dead-link restart and the restart after reconnect failures do not happen; the WiFi paths keep reconnecting. Host test per path on the real code, red on f3b0cc6f7 and green on the fix
+- [x] #2 On a DIYLESS board /ReBoot and POST /safeboot are refused without a restart, and /ResetWireless clears the WiFi settings without a restart. Host test per route, red then green
+- [x] #3 On a DIYLESS board a web update (firmware, filesystem, or a POST without a file) is refused before anything is written to flash or RTC memory and before the filesystem is unmounted. Host test, red then green
+- [x] #4 After the first WiFi setup a DIYLESS board does not restart by software; how it goes on is agreed with otgw-architect. Host test, red then green
+- [x] #5 The reporter has a hidden way to restart for tests, behind the normal login; it is not in the web page or the manual
+- [x] #6 Every other board behaves as before: the same tests on the OTGW32, the Classic S3 Mini and the S3 Mini Pro record the same calls on the old and the new code
+- [x] #7 A test lists every caller of the restart functions and goes red when a new one appears
 - [ ] #8 The web pages tell a DIYLESS user to remove the power for 10 seconds and to update over USB, in English and in every translation; screenshots with a simulated board
 - [ ] #9 The manual, the API documentation and the known issues describe the behaviour on this board, and the warning about a crash or watchdog reset stays
 - [ ] #10 evaluate.py --quick shows no new FAIL; the build is green; the bench units .63 and .76 restart and update as before (ledger line). The behaviour on a real DIYLESS board is named as not verified by us
@@ -60,4 +60,18 @@ Condition of otgw-architect, agreed by the coordinator: going on without a resta
 Found while answering otgw-architect: an uploaded settings.ini applies at the next boot, so RAM still says mode 0 after a USB update and a restored backup; the restart would have been accepted. The upload now looks for board mode 4 in the file (state.hw.bDiylessUploaded). flash_otgw --migrate now reads the answer of /ReBoot and asks for the power cut on a 409.
 
 Risks that stay, also for the release notes: (1) a USB update of the web files clears the board choice; until DIYLESS is chosen again and the power is removed, the unit is not recognised and can restart; (2) a crash or watchdog reset can still leave the board silent; (3) the restart links of the WiFi setup portal page itself (WiFiManager) are not covered; (4) not known: whether the board comes back from the reset at the end of a USB flash or from its reset button.
+
+Moved on the coordinator's order onto lane/b2-train 58058bbe6 (beta.732), without TASK-3703. The flash_otgw part went to otgw-ux-designer (lane/ux-3394) as a patch and lands separately.
+
+Evidence (2026-12-22, MSVC, one process at a time, src on 58058bbe6 plus this change; logs in OTGW-field-data/_comms/task-3707-diyless/tests/on-58058bbe6/): tests/test_diyless_no_restart_3709.py 25 of 25 green on the new code; on the src of 58058bbe6 20 failures, all in the DIYLESS and WiFi supervisor classes, while the class for the other boards is green on both. The first run on f3b0cc6f7 gave the same result.
+
+Evidence, neighbours: test_ota_flash 50, test_reboot_listener_and_reason 5 (1 skipped, needs a build tree), test_wifi_deadlink 32, and 47 more test files that touch the same source files: all exit code 0. evaluate.py --quick: 110 passed, 0 warnings, 0 failed.
+
+AC7: a doRestart() call added to a copy of s0PulseCount.ino turns test_no_new_restart_path red; the real tree is green.
+
+AC5: /ReBoot?force=1 restarts after the normal login check (test_reboot_is_refused_and_force_restarts); git grep finds force=1 nowhere in docs, README or the web files.
+
+Not verified: the build, every bench unit, and a real DIYLESS board. AC8, AC9 and AC10 stay open: the page code is on lane/task-3709-ui, and otgw-docs has the new known issue text ready for the first build with this change.
+
+Correction of the evidence note above: 49 more test files, not 47.
 <!-- SECTION:NOTES:END -->
