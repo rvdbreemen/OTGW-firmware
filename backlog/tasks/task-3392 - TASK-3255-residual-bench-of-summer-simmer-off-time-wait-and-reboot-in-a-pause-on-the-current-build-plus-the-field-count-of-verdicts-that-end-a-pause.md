@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-22T22:22:55Z'
+updated_date: '2026-12-22T23:19:48Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -56,4 +56,10 @@ Waiver AC3 (Robert, interactive 23:00): "Waiver van 12:25, taak Done (Recommende
 Waiver AC4 (Robert, interactive 23:00): "Waiver van 12:25, taak Done (Recommended)" for "Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line". Risk that stays: none beyond AC3, the count did not pass the decision line, so no question follows. Follow-up: TASK-3410.
 
 2026-12-22 23:23: the SAT run on 16e6e0871 found one red file from the log line commit 2960171a8: tests/test_sat_flow_missing_handback_3036.py did not compile (t.cpp(661) error C2440, cannot convert from void to size_t), because satSavePwmEnabled() reads the byte count of f.print() since beta.750 and the File stub of tests/test_sat_restart_quiet.py returned void. Tests-only fix: the stub returns size_t. Before: Ran 15, failures=1, skipped=11. After: Ran 15 tests OK. No firmware change.
+
+Correction 2026-12-22 23:25 to the lines added today: the 12:25 words 'taak 3392: afsluiten' are Robert's of 2026-12-11 (interactive 12:25, see the otgw-docs note of 2026-12-11 above), not of today. My question to him at 23:00 wrongly called both decisions 'vandaag'; read every '12:25' in today's lines as 2026-12-11 12:25. The sentence that the coordinator did not find the words in today's transcripts follows from that wrong date and is withdrawn. His choice at 23:00 ('Waiver van 12:25, taak Done (Recommended)') stands; the coordinator tells him the right date so that he can object. The notes are append-only through the CLI, so the earlier lines are corrected here and not rewritten.
+
+2026-12-22, build per bench part (coordinator's ledger lines, not measured by me): shown on beta.745 (4984436b4) on .63: pause by closed valves, summer pause, reboot inside a pause (back in continuous, flag 0, entry 594). Why these hold for beta.750 (16e6e0871): git diff 4984436b4 16e6e0871 on SATcontrol.ino has no hunk inside satPwmPauseOnHeaterOff() or satPwmResumeAfterHeaterOff(). Changed around them: satSavePwmEnabled() (log line and byte count, same write), the keepPwm path of satDisable(), satOtLinkStep() (passes keepPwm, TASK-3426) and satRestartStep() (a fault clears the flow flag). What does NOT carry over from 745: the link loss after a pause, because satOtLinkStep() changed; it needs the beta.750 run on .63. Still open on the bench: the off-time wait with an off time above 0 s (on 745 the resume had duty 0.97 and off 0, so nothing was shown), the flash writes (the log line exists only since beta.750), the link loss after a pause. The coordinator ordered one short run on .63 with beta.750 for these three.
+
+Correction 00:19: the note above names .63 for the beta.745 parts (taken from a relayed line). The ledger OTGW-field-data/_builds/2.0.0-beta.745+4984436.md line 2026-12-22 23:43 says .76: valves-closed pause, summer simmer pause and the reboot inside that pause were shown on .76 with beta.745.
 <!-- SECTION:NOTES:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-22T23:03:10Z'
+updated_date: '2026-12-22T23:30:50Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -68,4 +68,6 @@ AC4: 16 mutants, each red: the three named ones are test_mutant_heat_pump_wait_d
 AC5: docs/sat/firmware-sat-spec.md:283 (minimum burn of a heat pump first) and :967 (the CH=0 exception); ADR-350 is Accepted (docs/adr/README.md:865 and :1678) and its amendment note of 2026-12-22 is in docs/adr/README.md, same commit cc786be62. This lane accepted no ADR. AC6 open: full SAT run on the build tip, build, bench.
 
 2026-12-23 00:03: scripts/verify_sat_low_load.py was red in the SAT run on 16e6e0871 (rc=2, host compile of its pid probe: SATDebugTln, SAT_PID_DEADBAND and SAT_PID_KP_FACTOR not defined, satPidGatherInputs called with 3 arguments). Older than this task: SATpid.ino is untouched by the stack (git diff 4984436b4 16e6e0871 on it is empty). Probe prelude brought up to date (two constants, one macro, a 3-argument wrapper). After the fix: rc=0, 'SAT low-load: complete; acceptance=blocked; tests=234; xfail=0; blockers=18', 4 contract probes pass, 18 unavailable (they need a boiler or field data, as before).
+
+AC6, bench part: shown per the bench-tester's message of 2026-12-23 00:30, ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md line 2026-12-23 00:30: .76, beta.750, SAT simulation, continuous mode only, satboilercapacity 1, 00:11 to 00:29. Case A gas boiler: target 21 to 5 at flame+91 s, CS=10 and CH=0 at flame+100 s (cut at once). Case B heat pump: target drop at flame+91 s, 'Heating off waits for the 600 s minimum burn' at +100 s, every tick up to +590 s ch=1 and flame=1 and no CS=10, cutoff CS=10 and CH=0 at flame+600 s (10 s tick resolution). 1 run each; evidence bench-76/sat-2026-12-22/r3502.out and r3502_telnet.local. NOT shown on the bench: the PWM case (host test only, tests/test_sat_cold_cut_min_burn.py: a heat pump request sits at the cap and SATcontrol.ino:9289 leaves PWM), hybrid (180 s, host only), a red run on old code, a real boiler; issued, not delivered. AC6 is NOT ticked yet (note typed 00:30): the gate 'full python scripts/run_tests.py sweep' waits for all four steps of the Heap session's run.
 <!-- SECTION:NOTES:END -->

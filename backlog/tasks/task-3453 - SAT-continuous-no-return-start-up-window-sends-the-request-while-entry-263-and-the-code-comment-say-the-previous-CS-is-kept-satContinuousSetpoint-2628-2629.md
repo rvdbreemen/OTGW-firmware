@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:52:57Z'
-updated_date: '2026-12-22T17:51:48Z'
+updated_date: '2026-12-22T22:05:49Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -21,6 +21,13 @@ ordinal: 1368000
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Found by the ADR-332 second reader (2026-12-16). At origin/dev b600c9e57 satContinuousSetpoint (SATcontrol.ino:2624) in the no-return start-up window (no return temperature and not yet a no-return boiler, :2629) returns satApplyContinuous(pidOutput, previousCS), and that function returns pidOutput as soon as the flame is off (:2583-2584). The comment at :2628 says it keeps the previous CS, as the PWM start does (:1741). Register entry 263 (maintainer decision, 2026-11-04) says the flame-off hold keeps the previous CS in that window, as thermo-nova 7beaaf5 heating_control.py:392-395. Entry 263 does not say whether it covers the continuous mode. Decision needed first: does entry 263 cover continuous? If yes, the code is a bug; if no, the comment is wrong. Related: ADR-332 OQ5, ADR-305.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Robert decides whether register entry 263 covers continuous mode; his answer is quoted in the notes
+- [x] #2 The Context of ADR-332 no longer leaves the question open (docs)
+- [ ] #3 The comment in satContinuousSetpoint() no longer says the previous CS is kept in the no-return start-up window (src, next firmware commit after beta.750)
+<!-- AC:END -->
 
 ## Implementation Plan
 
@@ -38,4 +45,8 @@ Effect on this task: entry 672 does not decide the continuous no-return start-up
 If Robert decides entry 263 covers continuous mode, the previous CS is kept in the window and the minimum start setpoint floor of entry 672 does not apply there (branches 3 and 6 stay unfloored, ADR-332 Must Not). If not, the comment is wrong and the continuous no-return window falls under the floor of entry 672. Agent: Claude (otgw-architect), 2026-12-16.
 
 Correction to the third note above (2026-12-16): its sentence that the continuous no-return window 'falls under the floor of entry 672' if entry 263 does not cover continuous mode is the architect's reading only, not a decision. Branches 3 and 6 (the no-return start-up windows) stay unfloored until Sergeant D says otherwise (ADR-332 Must Not). Do not implement a floor there from the notes. Agent: Claude (otgw-architect), 2026-12-16.
+
+2026-12-22, Robert, interactive, 23:00, on the question whether entry 263 covers continuous mode: 'Nee, alleen PWM (Recommended)'. Read back by the coordinator. So the code is right and the comment is wrong: in the continuous no-return start-up window SAT sends the request with the pre-flame floor (SATcontrol.ino:2805-2807 at 16e6e0871, TASK-3563, entries 680 and 681), no firmware behaviour change. Q-CONTRET to Sergeant D is dropped by the coordinator. src is frozen for beta.750, so the comment correction goes into the next firmware commit and AC3 stays open until then.
+
+AC2: Accepted ADRs are not edited, so the correction is the amendment note of 2026-12-22 under ADR-332 in docs/adr/README.md (after the Entries line of the ADR-332 item). AC3 open: comment in src, next firmware commit after beta.750.
 <!-- SECTION:NOTES:END -->

@@ -4,11 +4,11 @@ title: >-
   SAT solar gain: low load follows Alex Wijn 5.1.0 (flame off, or modulation
   known and at most 20 percent); Sergeant D answered B, final (register entry
   673); follows TASK-3037
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-22T20:42:47Z'
+updated_date: '2026-12-22T23:09:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,10 +24,10 @@ Sergeant D answered Q-SOLAR1 with one letter, B, on 2026-12-16 (register entry 6
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/sat/firmware-sat-spec.md section 7 (line 753, 'modulation under 20 %') and any ADR or doc that states the old rule are updated in the same change
+- [x] #1 docs/sat/firmware-sat-spec.md section 7 (line 753, 'modulation under 20 %') and any ADR or doc that states the old rule are updated in the same change
 - [x] #2 Release line (2.0.0 or 2.1.0) decided by Robert and set on the task before the port
-- [ ] #3 Port on current origin/dev (satUpdateSolarGain, SATcontrol.ino:8104-8106 today): lowModulation = flame off OR (modulation known AND modulation <= 20.0); flame on with no modulation value is not low (5.1.0 solar_gain.py:101-109); keep the extra rule of 10 minutes sustained (no register entry changes it); no new RAM; the flame-duty tracker of 5247c37fc (entry 473 point a) is not ported
-- [ ] #4 Old tests/test_sat_solar_gain_*.py updated to the new rule; a new test on the real satUpdateSolarGain code is red on the old code (flame off with modulation above 20 must count as low; modulation exactly 20.0 must count as low; flame on with unknown modulation must not count) and green on the new code; evidence in the Final Summary
+- [x] #3 Port on current origin/dev (satUpdateSolarGain, SATcontrol.ino:8104-8106 today): lowModulation = flame off OR (modulation known AND modulation <= 20.0); flame on with no modulation value is not low (5.1.0 solar_gain.py:101-109); keep the extra rule of 10 minutes sustained (no register entry changes it); no new RAM; the flame-duty tracker of 5247c37fc (entry 473 point a) is not ported
+- [x] #4 Old tests/test_sat_solar_gain_*.py updated to the new rule; a new test on the real satUpdateSolarGain code is red on the old code (flame off with modulation above 20 must count as low; modulation exactly 20.0 must count as low; flame on with unknown modulation must not count) and green on the new code; evidence in the Final Summary
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +47,14 @@ tests/sat_loop_stubs.h got a stub for getMsgLastUpdated(). 22 test files refer t
 AC1, changed texts: docs/sat/firmware-sat-spec.md:753, :3036-3037, :3083, :3395, :3426; docs/sat/sat-comparison.md:815; docs/sat/sat-msgid-inventory.md:90 and :576; docs/diagnostics/sat-event-list.md:193; docs/MANUAL.md:1804; docs/manuals/en/ch05-sat-thermostat.md:367; docs/manuals/nl/h05-sat-thermostaat.md:402. No ADR states the old rule.
 
 Not proven on the host: the build and the static RAM figure; that a real boiler without MsgID 17 is handled right on the bus (the test sets the last-updated time itself; the frame path was only read); the effect on a real room. Known limit: getMsgLastUpdated() also returns 0 for one second in about 18.2 hours, when the last value came in at that second; with the flame on this can restart the 10 minutes once.
+
+AC1 ticked 2026-12-22: the changed texts listed above are in commit c1f61e238 (beta.747), which is in the stack under the build tip 16e6e0871. Open: AC3 waits for the static RAM figure of the build, AC4 for the SAT run on the build tip.
+
+AC3, build evidence 2026-12-22: esp32-combo build of 16e6e0871 by the Heap session through build.bat, 23:03:34 to 23:09:39, rc 0, version 2.0.0-beta.750+16e6e08; log wt-build-737/build/logs/build-20261222-230344.log, read by me: 'esp32-combo SUCCESS 00:04:32.205', 'Successfully created ESP32S3 image'. Zip OTGW-field-data/_builds/artifacts-750-16e6e0871/OTGW-firmware-esp32-combo-2.0.0-beta.750+16e6e08-flash.zip, sha256 4416926f6675841e911ff3ed498ab9ce68ee2c77a961681433ee16f43c225a1f. Static internal RAM 241,315 B from the .elf with scripts/check_static_ram.py (figure reported by Heap, not measured by me), equal to beta.745: this change adds 0 B. AC4 waits for the SAT run on 16e6e0871, started 23:09.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+SAT solar gain: the low-load test now follows the decided rule (entry 673, decision B final): low load = flame off, or modulation known and at most 20.0 %; a lit flame without a modulation value is not low. Firmware commit c1f61e238 (beta.747), in beta.750 = 16e6e0871. AC1: spec section 7 and the docs that stated the old rule updated in the same change. AC2: release line 2.0.0, set by Robert. AC3: port in satUpdateSolarGain(). AC4: tests/test_sat_solar_gain_low_load.py on the real function: old code 5 of 9 red (flame off at 80 %, exactly 20 %, never reported, one burst, simulation), new code 9 of 9 green (raw logs OTGW-field-data/_comms/task-3455-solar); in the SAT run of 171 files on src 16e6e0871 (2026-12-22 23:09 to 23:54): test_sat_solar_gain_low_load Ran 9 OK, test_sat_solar_gain_no_sun Ran 4 OK. Build: esp32-combo 2.0.0-beta.750+16e6e08, rc 0 (ledger 2.0.0-beta.750+16e6e08.md). evaluate.py --quick on 16e6e0871: 118 checks, 0 failed. Not verified: no bench or field run; no AC asks for one, and the solar branch needs real sun on a real boiler to show on a unit.
+<!-- SECTION:FINAL_SUMMARY:END -->

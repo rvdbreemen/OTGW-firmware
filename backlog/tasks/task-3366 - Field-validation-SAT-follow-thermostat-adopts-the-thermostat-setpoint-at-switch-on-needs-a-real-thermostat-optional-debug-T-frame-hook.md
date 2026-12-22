@@ -3,11 +3,11 @@ id: TASK-3366
 title: >-
   Field validation: SAT follow-thermostat adopts the thermostat setpoint at
   switch-on (needs a real thermostat, optional debug T-frame hook)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-10T11:44:53Z'
-updated_date: '2026-12-22T17:47:18Z'
+updated_date: '2026-12-22T23:23:30Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,6 +24,14 @@ Follow-up of TASK-3340 AC5 (waived by the maintainer, see TASK-3340 Final Summar
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A tester or bench run with a real thermostat T-frame shows the SAT target equal to the thermostat setpoint within seconds after follow is switched on, with the SATFOLLOW line in telnet
-- [ ] #2 A reboot with follow and SAT on keeps the stored target and only records the first reading; a later change needs two equal readings
+- [ ] #1 Remote telemetry of a unit with a real thermostat on the bus, on a named public beta, shows the SAT target equal to the thermostat setpoint within seconds after follow is switched on; the reading is quoted as a field row in TASK-3482. No complaint is not a signal: without such a reading the task stays In Review.
+- [ ] #2 Same source: a reboot with follow and SAT on keeps the stored target and only records the first reading, and a later change needs two equal readings; quoted as a field row in TASK-3482, or the criterion stays open and the task In Review.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22 22:19 (Robert, interactive, option chosen: 'Akkoord, alle drie (Recommended)'): AC1 and AC2 rewritten from a tester or bench run with a real thermostat to remote telemetry read back as a field row in TASK-3482; no debug hook is added. Checked before placing the text: remote telemetry carries both values: the SAT target is the field target= of the SATTICK line (src/OTGW-firmware/RemoteTelemetryCodec.h:191) and the thermostat setpoint is in the recorded OT frames (RemoteTelemetryCodec.h:490-496, MsgID 16). Not checked: that the frame channel passes every MsgID up to the source; the first field row shows it. The code of this task is on dev since before this session; nothing was built or run for it today. No field reading exists yet, so both criteria stay open and the task goes to In Review.
+
+Field row: F6 in TASK-3482 (2026-12-23 00:23), for AC1 and AC2; window 14 days from the first public beta that carries 16e6e0871 (coordinator), then a report to Robert also when nothing was seen.
+<!-- SECTION:NOTES:END -->
