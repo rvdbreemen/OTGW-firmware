@@ -42,6 +42,7 @@ static void handleDebugFlags(const char[][API_WORD_LEN], uint8_t, HTTPMethod)   
 static void handleDebugRestGate(const char[][API_WORD_LEN], uint8_t, HTTPMethod)  { std::puts("restgate"); }
 static void handleDebugCbufProbe(const char[][API_WORD_LEN], uint8_t, HTTPMethod) { std::puts("cbufprobe"); }
 static void handleDebugPsramHold(const char[][API_WORD_LEN], uint8_t, HTTPMethod) { std::puts("psramhold"); }
+static void handleDebugPsramMalloc(HTTPMethod) { std::puts("psrammalloc"); }
 static void handleDebugOtTiming(HTTPMethod)   { std::puts("ottiming"); }
 static void sendApiMethodNotAllowed(const char*) { std::puts("405"); }
 static bool checkHttpAuth()                   { return true; }
