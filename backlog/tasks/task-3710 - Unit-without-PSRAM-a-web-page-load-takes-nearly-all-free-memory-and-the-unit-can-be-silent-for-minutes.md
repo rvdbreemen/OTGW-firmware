@@ -1,0 +1,74 @@
+---
+id: TASK-3710
+title: >-
+  Unit without PSRAM: a web page load takes nearly all free memory, and the unit
+  can be silent for minutes
+status: To Do
+assignee: []
+created_date: '2026-12-22T12:28:08Z'
+labels:
+  - bug
+  - heap
+  - webui
+  - stability
+  - otgw32
+milestone: 2.0.0
+dependencies: []
+priority: high
+type: bug
+ordinal: 3681000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+On a unit without PSRAM (OTGW32) one load of the web page can take the free heap from more than 20 kB to about 1 kB. Then answers fail or are cut off, and the unit can lose the network for minutes. This is not caused by the MQTT rule of ADR-368: beta.723, which does not have that rule, does it too.
+
+Measured on bench unit .76 (22 December 2026):
+
+| Boot | Version | Situation | Lowest free heap | Seen |
+|---|---|---|---|---|
+| A723_b1, b3, b4 | 723 | page loads repeated for more than a minute | 1256, 1096, 716 B | |
+| K723_b2 | 723 | the same, plus one health request per second | 1156 B | network silence |
+| S731_b2 | 731 | one page load right after the restart | 1160 B | one request without an answer, one 503 |
+| T731_b1 | 731 | one page load while the MQTT broker stands still | 1292 B | |
+| T731_b2 | 731 | the same | 572 B | no ping, web page or telnet for 160.7 s |
+
+| S731r_b3 | 731 | normal restart, normal broker, one page load | 1868 B | no HTTP answer for 237.8 s; ping did not come back after the restart until the end of it |
+
+None of these boots crashed.
+
+S731r_b3 stayed above the limit of 1600 B and was silent all the same. So this task covers the silence too, and a memory limit alone may not cure it. Its silence may have begun when WiFi came up, before the page load.
+
+Robert, 2026-12-22 (interactive, between 12:55 and 13:23, relayed by the coordinator): "A. In 2.0.0, stable wacht (Recommended)". So this task blocks the stable release.
+
+What T731_b2 shows per second: when the page load began, free heap fell by 18.6 kB within one second, while two connections more were open and two were sending. For the next 45 s the samples were between 6.7 and 16.3 kB, with a largest block of 3184 B at most. The silence went on after the memory had come back to 34.9 kB, and ended with a WiFi drop (reason 16), as in TASK-3704.
+
+From a tester: the USB log of a wired OTGW32 has 636 failed writes of web answers in seven bursts, between 312 and 451 s after the boot. The tester was browsing the web UI. The version is not in the log; the unit reported beta.706 earlier that day. The log gives no heap values. It does not show a link with the hang of TASK-3628.
+
+What the source shows (read by otgw-dev-2 and the architect, not measured):
+
+- An answer that uses the growing buffer (`AsyncResponseStream`, `cbuf::resize()`) needs the old buffer, the new buffer and a copy at the same moment. When that fails the browser gets a 200 with cut JSON, because the return value of `write()` is ignored (`jsonEmit.h:15`).
+- `settings`, `device/info` and `graph/history` are sent in pieces and do not have this. `otmonitor`, `ot-support` and others do.
+- One REST request is always admitted when none is running, whatever the free heap is (ADR-300, `restAPI.ino:120`).
+
+Not known: what holds the memory. Candidates are the send buffers of the open connections, the web file being sent, the growing answer buffers and the WebSocket. In S731_b2 no file was being sent at the lowest sample, so a limit on REST requests or files alone may not be enough. That is why the measurement comes first.
+
+Sources and remarks:
+
+- Sources: `OTGW-field-data/bench-76/gate726/` (raw logs hold addresses and a user name, keep them local), `_comms/task-3200-gate/t-runs-723.md`, `_comms/task-3200-gate/dip-compare-723-731.md`, `_comms/usb_log_wired_unit_2026-12-22.md`.
+- The T runs on 723 are still to come. They show whether 723 drops as low with a broker that stands still.
+
+Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A measurement on a unit without PSRAM names what holds the memory during a page load: bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads. Reading the source alone is not enough.
+- [ ] #2 The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR.
+- [ ] #3 With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series.
+- [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. A test shows this red on the old code and green on the new.
+- [ ] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
+- [ ] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
+- [ ] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
+<!-- AC:END -->
