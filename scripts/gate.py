@@ -61,7 +61,7 @@ platform pb partition outside ota net loop local loadtest legacy ipc ino heaphol
 firmware favicon evaluate espasyncws esp elevation docs dl discovery device core cleanup claude clamp
 buildledger bridge25238 bootcount bat asynctcp assert ap analyze agentic agent gate hygiene
 bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status
-boot eth link hourly restack hostcc
+boot eth link hourly restack hostcc ledger pad protected rule wolf worktree
 """.split())
 
 
