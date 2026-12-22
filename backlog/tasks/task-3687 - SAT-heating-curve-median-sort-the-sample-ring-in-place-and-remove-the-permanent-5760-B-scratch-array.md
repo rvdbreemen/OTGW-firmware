@@ -3,11 +3,11 @@ id: TASK-3687
 title: >-
   SAT heating-curve median: sort the sample ring in place and remove the
   permanent 5760 B scratch array
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:09:20Z'
-updated_date: '2026-12-22T15:23:51Z'
+updated_date: '2026-12-22T17:06:51Z'
 labels:
   - firmware
   - sat
@@ -29,7 +29,7 @@ _hcrIntraMedian() (SATcycles.ino) keeps a static float sorted[1440] (5760 B of i
 - [x] #1 Host test on the real function text: the median equals a reference for partly filled, full and wrapped rings and duplicates, and a mutant that sorts one element too few goes red
 - [x] #2 All uses of the sample ring are listed in the notes and none reads it between the sort and the reset
 - [x] #3 Build: .dram0.bss at least 5700 B lower than the same base, no sorted symbol in nm, and scripts/static_ram_baseline.json lowered in the same change
-- [ ] #4 python evaluate.py --quick shows no new FAIL and the tests that read SATcycles.ino pass
+- [x] #4 python evaluate.py --quick shows no new FAIL and the tests that read SATcycles.ino pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -52,10 +52,12 @@ AC4 evidence: evaluate.py --quick as above. 56 host test files on 82272efca (src
 Memory in use, one reading per build at uptime 2 min on .63: free heap 29240 B and largest block 16372 B, beta.732 had 23228 B and 8180 B. One reading each, so no proof of the exact gain in use. Not shown: that page loads or MQTT refusals improve.
 
 Correction to the AC4 note above (otgw-dev-2, 2026-12-22 16:24): AC4 is open again. The 56 files hold 5 of the 40 test files that name SATcycles.ino; the other 35, among them the ones that compile the whole SAT control loop, were not run on this code. They run next, and AC4 is ticked only when they are green.
+
+AC4 evidence, 2026-12-22 18:05: all 40 test files that name SATcycles.ino have now run with exit code 0 (5 on 82272efca, 35 on 5a98ffcb5; src and tests of both equal to aed94ad3e). The second run held 120 files, 1619 Python tests and 5 .mjs files, 0 failures; list and log in OTGW-field-data/_builds/artifacts-b2b/testlist-736-gap.txt and tests-5a98ffcb5/summary.log. evaluate.py --quick rc 0. Of the SATcycles.ino readers, 2 tests in test_sat_pwm_live_flow_duty_2993.py stay skipped if that file is among them: the old code of TASK-2993 no longer compiles in the present harness.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Not final: AC4 is open, 35 test files that read SATcycles.ino still have to run. AC1, AC2 and AC3 are proven, see the notes. Released in 2.0.0-beta.736 (alpha 1584950023442010163).
+The daily heating-curve median is sorted in place, so the 5760 B static copy is gone. AC1: test_sat_hcr_median_in_place.py, 6 tests, red on 58058bbe6 (3 of 6) and green on the new code; mutants differ. AC2: uses listed in the notes, none reads between sort and reset. AC3: .dram0.bss 5760 B lower in the ELF (107920 against 113680), no sorted symbol, baseline lowered to 241291. AC4: evaluate.py --quick rc 0 and all 40 test files that name SATcycles.ino pass. Released in 2.0.0-beta.736 (aed94ad3e), short bench check PASS on both bench units. Not shown: fewer slow pages or refused MQTT messages.
 <!-- SECTION:FINAL_SUMMARY:END -->

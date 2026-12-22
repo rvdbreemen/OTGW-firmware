@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T03:28:00Z'
-updated_date: '2026-11-27T05:47:00Z'
+updated_date: '2026-12-22T17:07:17Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -59,6 +59,8 @@ Sergeant D, entry 437 (#dev-sat-mqtt 2026-11-21 03:25 UTC, msg 15735397191475529
 2026-11-21 (92) CORRECTION of my marceld91d note: my raw duty 1.19 at +50 s was a hand calculation and wrong. otgw-dev's replay through the real beta.410 code (REPORT.md in his scratchpad marcel/): the 30 s window is anchored at the first tick that sees the flame (09:04:10), so 09:04:40 still uses the EMA (0.962); +80 s 1.117 and +110 s 1.046 match (base 20). MM=T at 09:05:10 and 09:05:40 at both bases. Key result: beta.410 switches exactly like beta.392 at this ignition: 09:05:40 PWM -> continuous by ADR-236 (request > flow for 60 s, 0 C margin; gate ended 09:04:50), 09:14:10 fail-safe -> PWM. The duty fix and the 30 s window do not change these switches; this is the guard case (TASK-2989 margin), sequenced after the public duty release by entry 445.
 
 2026-11-27 closed under Robert's waiver 2026-11-27 (chat: Je hebt mijn toestemming om zaken af te ronden); field/.61/bench criteria waived as listed. Status closed from backlog evidence; no new test run in this step.
+
+Found on 2026-12-22 (otgw-dev-2, test run for 2.0.0-beta.736): tests/test_sat_pwm_live_flow_duty_2993.py skips 2 of its 17 tests, test_old_code_reproduces_the_logged_duty and test_old_code_was_at_range_5, with the reason 'the old side does not build with the current harness'. The 15 tests on the present code pass. So this file can no longer show red on the old fault. No follow-up task yet; the coordinator keeps it on a list.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
