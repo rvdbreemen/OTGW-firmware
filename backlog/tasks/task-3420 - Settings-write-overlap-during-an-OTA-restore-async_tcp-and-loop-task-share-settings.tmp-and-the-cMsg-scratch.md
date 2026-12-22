@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T14:56:27Z'
-updated_date: '2026-12-11T14:56:58Z'
+updated_date: '2026-12-22T09:33:51Z'
 labels: []
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 1354000
@@ -31,4 +31,6 @@ Bookkeeping task from the coordinator, 2026-12-11; the text is the architect's, 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-11 otgw-docs, on the coordinator's order (architect's wording): re-weigh the milestone if AC1 shows the overlap can happen in a normal OTA. Until then the milestone is 2.1.0 and the priority low.
+
+2026-12-22 otgw-docs: milestone 2.1.0 to 2.0.0. Robert answered "A" (DM 1584865538147090517, 2026-12-22 09:29:49 UTC, reply to 1584865090946211951) on the advice to move TASK-2032, TASK-3379 and TASK-3420. Stays To Do until no task is In Progress.
 <!-- SECTION:NOTES:END -->
