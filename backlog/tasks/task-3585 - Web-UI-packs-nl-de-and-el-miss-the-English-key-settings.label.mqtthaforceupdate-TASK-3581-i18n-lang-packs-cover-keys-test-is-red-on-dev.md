@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-19T11:55:06Z'
-updated_date: '2026-12-22T05:26:55Z'
+updated_date: '2026-12-22T06:05:46Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -25,7 +25,7 @@ On origin/dev (4be94b44d) tests/webui/i18n-lang.test.mjs 'i18n packs cover the E
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 nl, de and el carry settings.label.mqtthaforceupdate, translated per the glossary
+- [x] #1 nl, de and el carry settings.label.mqtthaforceupdate, translated per the glossary
 - [x] #2 tests/webui/i18n-lang.test.mjs packs-cover-keys: red on dev (counts recorded), green on the fix
 - [x] #3 Neighbour Node tests stay green: i18n-no-hardcoded, i18n-followups, i18n-remote-packs-3566
 <!-- AC:END -->
@@ -34,4 +34,6 @@ On origin/dev (4be94b44d) tests/webui/i18n-lang.test.mjs 'i18n packs cover the E
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: i18n-lang red on 4baf3711e~1 (5 pass, 1 fail), green 6/6; neighbours i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-remote-packs-3566 13/13. AC1 left open: nl, de, el and it carry the label, but the Greek text says room temperature as 'dwmatiou' where i18n/glossary.md row 15 says 'thermokrasia xwrou'.
+
+2026-12-22 otgw-webui, fix on lane/b2-ui-fix, not in beta.723: the two Greek strings that said room temperature as 'dwmatiou' (el.json settings.label.mqtthaforceupdate and kv_i_not_applied) now use the glossary term 'xwrou' (42 other uses). nl, de and it already follow the glossary. i18n-lang 6/6, i18n-no-hardcoded 3/3.
 <!-- SECTION:NOTES:END -->
