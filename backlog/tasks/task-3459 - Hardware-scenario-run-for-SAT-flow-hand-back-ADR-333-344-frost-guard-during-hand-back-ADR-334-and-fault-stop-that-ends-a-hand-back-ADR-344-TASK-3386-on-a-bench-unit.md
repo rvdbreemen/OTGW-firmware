@@ -4,10 +4,11 @@ title: >-
   Hardware scenario run for SAT flow hand-back (ADR-333/344), frost guard during
   hand-back (ADR-334) and fault stop that ends a hand-back (ADR-344, TASK-3386)
   on a bench unit
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T11:44:30Z'
-updated_date: '2026-12-16T11:51:59Z'
+updated_date: '2026-12-22T17:52:50Z'
 labels:
   - sat
   - bench

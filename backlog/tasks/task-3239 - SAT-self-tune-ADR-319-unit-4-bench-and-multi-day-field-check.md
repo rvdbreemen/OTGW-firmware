@@ -1,10 +1,11 @@
 ---
 id: TASK-3239
 title: 'SAT self-tune ADR-319 unit 4: bench and multi-day field check'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T22:35:38Z'
-updated_date: '2026-12-22T05:09:33Z'
+updated_date: '2026-12-22T18:05:55Z'
 labels:
   - sat
   - self-tune

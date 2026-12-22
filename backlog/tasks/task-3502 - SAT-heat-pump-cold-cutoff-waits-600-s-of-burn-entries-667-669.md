@@ -1,10 +1,11 @@
 ---
 id: TASK-3502
 title: 'SAT: heat pump cold cutoff waits 600 s of burn (entries 667, 669)'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-19T14:14:35Z'
+updated_date: '2026-12-22T17:53:18Z'
 labels:
   - sat
 milestone: 2.0.0

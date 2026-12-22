@@ -4,10 +4,11 @@ title: >-
   SAT solar gain: low load follows Alex Wijn 5.1.0 (flame off, or modulation
   known and at most 20 percent); Sergeant D answered B, final (register entry
   673); follows TASK-3037
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-16T10:51:24Z'
+updated_date: '2026-12-22T17:52:21Z'
 labels:
   - sat
 milestone: 2.0.0

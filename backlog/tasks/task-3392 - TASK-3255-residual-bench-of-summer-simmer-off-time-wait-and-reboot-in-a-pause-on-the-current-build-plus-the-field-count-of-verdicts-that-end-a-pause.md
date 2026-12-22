@@ -3,10 +3,11 @@ id: TASK-3392
 title: >-
   TASK-3255 residual: bench of summer simmer, off-time wait and reboot in a
   pause on the current build, plus the field count of verdicts that end a pause
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-11T11:33:20Z'
+updated_date: '2026-12-22T17:48:28Z'
 labels:
   - sat
 milestone: 2.0.0

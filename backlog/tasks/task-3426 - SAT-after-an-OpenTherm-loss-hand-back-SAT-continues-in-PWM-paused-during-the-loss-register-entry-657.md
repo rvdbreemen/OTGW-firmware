@@ -3,9 +3,11 @@ id: TASK-3426
 title: >-
   SAT: after an OpenTherm-loss hand-back SAT continues in PWM, paused during the
   loss (register entry 657)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-12T00:37:35Z'
+updated_date: '2026-12-22T17:50:36Z'
 labels:
   - sat
 milestone: 2.0.0

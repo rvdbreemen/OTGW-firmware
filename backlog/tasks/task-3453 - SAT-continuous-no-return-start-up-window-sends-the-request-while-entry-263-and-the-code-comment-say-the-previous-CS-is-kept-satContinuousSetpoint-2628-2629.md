@@ -4,10 +4,11 @@ title: >-
   SAT continuous no-return start-up window sends the request while entry 263 and
   the code comment say the previous CS is kept (satContinuousSetpoint
   :2628/:2629)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T06:52:57Z'
-updated_date: '2026-12-16T09:04:29Z'
+updated_date: '2026-12-22T17:51:48Z'
 labels:
   - sat
 milestone: 2.0.0

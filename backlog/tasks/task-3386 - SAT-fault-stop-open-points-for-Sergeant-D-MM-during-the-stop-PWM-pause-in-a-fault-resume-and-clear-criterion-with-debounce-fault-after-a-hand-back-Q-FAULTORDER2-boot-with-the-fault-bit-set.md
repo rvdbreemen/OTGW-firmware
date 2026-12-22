@@ -4,10 +4,11 @@ title: >-
   SAT fault stop: open points for Sergeant D (MM during the stop, PWM pause in a
   fault, resume and clear criterion with debounce, fault after a hand-back
   (Q-FAULTORDER2), boot with the fault bit set)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-10T21:31:55Z'
-updated_date: '2026-12-16T18:09:57Z'
+updated_date: '2026-12-22T17:47:48Z'
 labels:
   - needs-sergeant-d
   - sat

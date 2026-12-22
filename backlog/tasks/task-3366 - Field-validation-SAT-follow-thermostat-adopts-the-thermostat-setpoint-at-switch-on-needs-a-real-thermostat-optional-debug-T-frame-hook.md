@@ -3,9 +3,11 @@ id: TASK-3366
 title: >-
   Field validation: SAT follow-thermostat adopts the thermostat setpoint at
   switch-on (needs a real thermostat, optional debug T-frame hook)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-10T11:44:53Z'
+updated_date: '2026-12-22T17:47:18Z'
 labels:
   - sat
 milestone: 2.0.0

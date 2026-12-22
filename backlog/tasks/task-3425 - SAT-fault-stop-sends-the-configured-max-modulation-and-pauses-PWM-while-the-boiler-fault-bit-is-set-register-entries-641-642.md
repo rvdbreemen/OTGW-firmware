@@ -3,9 +3,11 @@ id: TASK-3425
 title: >-
   SAT fault stop sends the configured max modulation and pauses PWM while the
   boiler fault bit is set (register entries 641, 642)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-12T00:09:20Z'
+updated_date: '2026-12-22T17:50:02Z'
 labels:
   - sat
 milestone: 2.0.0

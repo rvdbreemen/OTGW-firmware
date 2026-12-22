@@ -3,9 +3,11 @@ id: TASK-3424
 title: >-
   SAT: a boiler fault after a hand-back makes SAT take control again, and the
   fault stop outranks the frost guard (register entries 656, 658)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-12T00:04:43Z'
+updated_date: '2026-12-22T17:49:25Z'
 labels:
   - sat
 milestone: 2.0.0
