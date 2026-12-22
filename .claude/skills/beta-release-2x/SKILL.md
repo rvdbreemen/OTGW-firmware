@@ -48,8 +48,8 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 
 0. **Open the build ledger** (Robert, 2026-11-29; the rule is in `docs/guides/agent-build-and-bench.md`, "The build ledger"): `python scripts/buildledger.py open <semver>-beta.N`, and link `OTGW-field-data/_builds/<semver>-beta.N.md` in the tracking task. Every phase below appends its facts as ledger lines (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`; types build, bench, soak, test, decision, waiver, publish, note, issue). **A fact that is not in the ledger is not evidence.** A different binary than the soaked one (a new build, a new githash) is a new `build` line with its own `soak` line, or an explicit `waiver` line that quotes Robert's words verbatim.
 1. **CHECKPOINT 1: one public beta per 3 hours, published 07:00 to 22:00** (Robert 2026-11-27: "Je mag publieke beta's
-   uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots of 2026-11-25 22:50, the four-slot rule
-   of 22:20 and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
+   uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots and the four-slot rule
+   of the evening of 2026-11-25 (commits d28999402 and fb4e098c2) and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
    public beta per 3 hours, and only with a candidate that finished its 60 min soak; a window without a soaked candidate is skipped.
    **Release train (Robert, 2026-12-16, interactive, TASK-3465).** The public beta leaves on a train: three cut times per day. Robert's words
    on the cut times: "08:00, 13:00, 18:00". They are inside the window above and 5 hours apart, so the 3 hour rule is not loosened. A candidate
@@ -65,7 +65,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    below), published as the release build that ran at least 1 h on the bench unit (.63) with MQTT
    connected, without a restart (bootcount = flash + 2, no crashlog, heap not trending down). Robert 2026-11-03: "Soak terugbrengen naar zinvol minimum. Beta
    testers zijn er ook om problemen te ontdekken." (was 8 h).
-   **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening at 22:00).** Three levels:
+   **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening, before commit 193ca8e56 of 21:52).** Three levels:
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
    soak end is the publish moment); and for the FINAL release also 60 min, plus field proof from tester telemetry (since 2026-12-16; was a long run of more than 24 h, see the cap below and `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
@@ -85,51 +85,56 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    **The cap is 60 minutes for every validation run, also for the stable candidate** (Robert, interactive 2026-12-16 22:06, asked "always, or an exception for the stable
    candidate?": "A / altijd 60 min"; before that, 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry"). Anything longer is read
    from the remote telemetry of tester units as a TASK-3482 field row (F1 for the stable condition: no restart, no REST 503, largest block >= 8192 B), not run on the bench.
-   The tool enforces it (TASK-3466): `scripts/beta_publish.py` takes 60 min and nothing else, and the ledger gate refuses class small for a release soak.
+   **One rule for a public binary (Robert, 2026-12-22, "Voer uit zoals jij voorstelt", TASK-3666): 60 minutes, and shorter only with his words for that one release.** `scripts/beta_publish.py`
+   refuses less than 60 min unless `--soak-waiver "<his words, verbatim>"` is given (Phase 4 step 3), and the ledger gate refuses class small for a release soak. A shortened soak is stated in the
+   release notes with its minutes, says that the hourly block after 3600 s was not exercised, and gets a row in TASK-3482 so that the telemetry of that beta covers it.
    A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
    stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
      NTP) runs only then; a leak in such a block killed 1.x units at 82 min. The old reason "1 h covers the safeboot rollback window"
      is wrong: the health gate confirms the app after 30 s (`OTGW-firmware.ino:1206`).
-   - **Attribution** (Robert 2026-11-25 22:50: bundling is the default; this replaces "one MQTT/TCP/heap cause per build"): one commit per
+   - **Attribution** (Robert, evening of 2026-11-25, before commit d28999402 of 22:05: bundling is the default; this replaces "one MQTT/TCP/heap cause per build"): one commit per
      task, behaviour changes behind runtime flags, so a failed soak can be traced to one commit. Every candidate has a
      halving fallback: drop one commit, rebuild, soak again.
-   No soak waiver: a slot whose candidate has not finished its 60 min soak waits until it has. Every flash
+   A slot whose candidate has not finished its 60 min soak waits until it has; nobody but Robert shortens it. Every flash
    of the bench unit restarts the soak, so the last flash before a slot is at least 1 h before it. Skip also when nothing user-visible changed or the candidate failed its soak or a bench
    check. Hotfix exception: a public beta that breaks or crashes units may get its fix out at
    once. No per-release question within this rule; still ask (by Discord DM via the coordinator, one question
    each; never an interactive CLI question, TASK-1829) for anything new to weigh: a new waiver, a failed gate, a breaking change. The
    soak/macOS waiver (TASK-1544) carries over and is stated in every notes file.
-   The release docs (notes bundling every beta.N since the previous public beta, CHANGELOG rollover, README link; Phase 1/2) go INSIDE the
-   candidate commit, before the build (Robert 2026-11-25 22:20), so the soaked binary is the published binary: no docs-only release commit
-   on top of the candidate, no second build and no second soak. The tag goes on that candidate commit. Non-destructive 15 min task checks
+   The release docs (notes bundling every beta.N since the previous public beta, CHANGELOG rollover, README link; Phase 1/2) go into ONE docs-only
+   release commit on top of the candidate, after the soak, so that the notes can state the soak result (Robert, 2026-12-22, "Voer uit zoals jij voorstelt", TASK-3667; replaces
+   the docs inside the candidate commit of 2026-11-25). No second build and no second soak: the tag goes on the docs-only commit, the asset is the soaked binary, and
+   `beta_publish.py --build-commit <candidate>` proves both: the sha256 of the `.ino.bin` equals the soaked one, and nothing under `src/`, `libraries/`, `scripts/` of the build, `build.py` or
+   `platformio.ini` changed between the two commits. It refuses when another firmware commit landed in between: the coordinator therefore gives the docs-only commit its
+   push slot before the next firmware push. Non-destructive 15 min task checks
    run during the 60 min soak; destructive ones run first, before the soak starts.
    **Who starts it** (Robert 2026-11-14, standing permission: "Ik wil dat je de release van een beta
-   gewoon uitvoert"): the coordinator invokes this skill itself at T-75 (compose + push the release commit), and
+   gewoon uitvoert"): the coordinator invokes this skill itself at T-75 (push the candidate), and
    publishes at T once the release build passed its soak; Robert does not have to type it. Stable releases (`/release-2x`, `/release`) keep the
    per-action yes.
    **Compose shortly before, publish at the slot** (Robert 2026-11-15: "de release kort van
    tevoren samenstelt. Zodat elke user de nieuwst mogelijke release krijgt. Geen vertraging na de
    soak van een 1 uur."). The soak runs on the RELEASE BUILD itself, so the soak end is the
    publish moment. Timeline for publish time T (07:00 to 22:00, at least 3 hours after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
-   built and soaked earlier, with its release docs already inside the commit, publish at the first slot after its 60 min soak passed (tag, draft,
+   built and soaked earlier, publish at the first slot after its 60 min soak passed (docs-only commit, tag, draft,
    verify, publish, posts; no rebuild):
    - all day: the notes draft and the Discord post draft are kept current after every push
      (one owner, the comms session), so composing takes minutes, not an hour;
-   - **T-75: compose** Phase 1 + 2 together with the newest firmware that passed its own bench, as the candidate commit on top of
-     origin/dev HEAD at that moment, and **push the candidate commit to `dev` at once**. No freeze: the release is that commit, not
-     "HEAD at T". Pushes after it simply land in the next release.
-   - **T-70 to T-62: build** that release commit (Phase 3.1, from a worktree at the commit if
+   - **T-75: candidate** = the newest firmware commit on `dev` that passed its own bench. No freeze for the developers' own work; only the push
+     order counts: the docs-only commit goes first, later firmware lands in the next release.
+   - **T-70 to T-62: build** that candidate (Phase 3.1, from a worktree at the commit if
      the tree moved on).
    - **T-62: flash** the release build on the bench unit (.63) and run the Phase 3 checks: this
      flash starts the 1 h soak (soak end = T-2 at the latest).
-   - **T: soak verdict, then at once** tag THE RELEASE COMMIT (not HEAD; `git tag -a ... <commit>`),
+   - **T-2 to T: soak verdict**, fill the soak numbers into the notes from the ledger line, commit and push the docs-only release commit (Phase 1 + 2).
+   - **T: at once** tag THE RELEASE COMMIT (not HEAD; `git tag -a ... <commit>`),
      draft, verify, publish, posts (Phase 4.2-6). No rebuild after the soak: the soaked binary is
      the published binary (sha256 of the bench artifact = the release asset).
    If the build or the bench check fails, publish at the earliest time a 1 h soak of the fixed
    build can finish, not at the next slot; skip the slot only if the fix needs new firmware.
    **No dev freeze** (Robert 2026-11-15: "Waarom de lange freeze periodes"). Only the bench unit
-   is held, from the flash until the verdict. Phase 4.1's push is the T-75 push above; the
+   is held, from the flash until the verdict. Phase 4.1's push is the docs-only push above; the
    "origin/dev must still be the parent" check and the "beta.N tag out" release message to peers
    fall away.
 2. Run from the main dev tree, on `dev`: `git rev-parse --abbrev-ref HEAD` prints `dev`.
@@ -138,9 +143,9 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    (`git diff -- <files> > "$SCRATCH/maintree-local-edits.patch"`), `git checkout -- <files>`,
    then `git reset --keep origin/dev`. A local commit that `git cherry -v origin/dev dev` marks
    with `-` is already upstream and may go. Name the patch path in the session report.
-4. **No push freeze.** Tell the peers the release commit id once it is pushed (T-75), so the
-   comms session knows where the release ends. Later pushes do not touch the release: it is
-   tagged on that commit and built from it (a worktree at the commit when the tree moved on).
+4. **No push freeze.** Tell the peers the candidate at T-75 and the release commit id once it is pushed, so the
+   comms session knows where the release ends. Pushes after the release commit do not touch the release: it is
+   tagged on that commit and built from the candidate (a worktree at that commit when the tree moved on).
 5. Previous public release and previous 2.x beta:
    ```bash
    gh api repos/rvdbreemen/OTGW-firmware/releases/latest --jq .tag_name   # stays the 1.x stable
@@ -219,7 +224,7 @@ from the file at create time.
      backslash on Windows: stage `src/OTGW-firmware/data/FSexplorer.html` by name).
    - beta.N -> beta.N+1: `bin/bump-prerelease.sh` (stages its own files).
    - **Normal slot release (candidate already at beta.N in `version.h`):** no bump. The release
-     docs (notes, CHANGELOG rollover, README, task file) are part of the candidate commit (since 2026-11-25 22:20) and the tag carries the
+     docs (notes, CHANGELOG rollover, README, task file) are the docs-only release commit on top of the candidate, and the tag carries the
      candidate's number (beta.237, beta.250). Commit as `docs(release): v<semver>-beta.N release
      notes, CHANGELOG rollover and README (TASK-NNN)`.
 2. Check: `grep -E "PRERELEASE|SEMVER_FULL" src/OTGW-firmware/version.h`.
@@ -245,14 +250,14 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    ls -la build | grep "beta.N+<githash>"                               # fresh mtimes
    ```
    Exit 0 alone proves nothing (build.py masks failures).
-   On Windows run `build.bat` by full path from PowerShell (`cmd.exe /c "<repo>uild.bat"`):
+   On Windows run `build.bat` by full path from PowerShell (`cmd.exe /c "<repo>\build.bat"`):
    `./build.sh` in Git Bash can stop at once with "Python 3 not found" (2026-11-14). Kill
    `llama-server` and keep the 2 s guard running from start to BUILD END; check commit charge
    first. A build that outlives the 10-minute foreground limit moves to a background shell: keep
    the session busy until it ends, then check the log, not the exit code. Afterwards restore the
    build stamp (`git checkout -- src/OTGW-firmware/version.h src/OTGW-firmware/data/version.hash`).
 2. The bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11) does steps 2 to 4;
-   request it through the coordinator with the githash and the absolute artifact paths. It saves
+   send it the request yourself, with a copy to the coordinator, with the githash and the absolute artifact paths. It saves
    settings, then OTA-flashes a **Classic + S3 Mini** bench unit (the supported public hardware):
    ```bash
    curl -s http://<ip>/api/v2/settings -o "$SCRATCH/settings-<ip>-before.json"
@@ -381,12 +386,14 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
 3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
    Only the maintainer can waive the 60 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 60 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
    **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 3 hours of the last published 2.x beta; a dry run only reports it. It does not check the cut times of the release train. For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report. An urgent train is no exception to the window.
-4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
+4. The ledger is `_builds/<semver>-beta.N+<githash>.md`; the script finds it by the zip in the build directory (TASK-3472). No copy under another name.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
 ### Phase 5: Publish and verify
 
 0. Read the whole ledger again and run `python scripts/buildledger.py check <build> --for publish`. The coordinator rewrites the STATUS block before each publish. Publish only when the check passes; the publish itself is a `PUBLISHED` line in the ledger (release URL, SHA match). A missing line is a missing proof: ask, do not publish.
+   **A publish by hand skips four things that `beta_publish.py` does by itself. Do them, or do not publish by hand** (beta.706, 2026-12-21: published by hand, the update channel kept naming beta.694 for hours, TASK-3663):
+   the publish window, no loose `.ino.bin` or `.littlefs.bin` asset (TASK-3116), the Pages push with `python scripts/check_pages_release.py --tag v<semver>-beta.N` ending in `RESULT: PASS`, and the `PUBLISHED` ledger line plus `python scripts/ledger_backup.py`.
 1. A draft's URL is `releases/tag/untagged-<id>`. Publish with:
    `gh release edit untagged-<id> --draft=false --prerelease --latest=false --tag v<semver>-beta.N`
    **Every edit of a draft (body, assets) gives it a NEW `untagged-<id>` URL**, and the API then
@@ -481,8 +488,8 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    After sending, read the channel back and check the text arrived intact (every part, in order).
    Record the message ids of all parts in the tracking task; the next release starts its
    change list from this post.
-3. **Tell the people who asked for it** (Robert, standing order 2026-11-27: "Informeer de gebruikers of testers die ideeen, features of taken aangedragen hebben op het moment dat ze gepubliceerd worden als een beta"). The comms session (BlueFlame) owns this step. Map each TASK that shipped to its source: the task file's links, the Discord message, the GitHub issue or PR, `.claude/discord-people.local.md`. Send one short message per person per release, in the place where they asked (their Discord thread or channel, or the GitHub issue), in English, answer first, with the real `<@ID>` mention: what changed, what is and is not verified, and the release link. Only things that actually shipped in this release. Keep a ledger in `OTGW-field-data/_comms/contributor_notices_<tag>.md` (person, task, place, message id); no notice twice. The notes and the CHANGELOG record the source per TASK while the lines are written (Phase 1), so this mapping is cheap.
-4. **Tell Sergeant D what changed in SAT** (Robert, standing order 2026-11-27: "sergeant vertelt wanneer je SAT aanpassing doorgevoerd hebt wat er aangepast is"). Owner: BlueFlame. One post per beta in `#dev-sat-mqtt` (with his real `<@ID>` mention, English, answer first, no build announcement) that lists: the numbers of HIS entries that are implemented in this beta; what the firmware does now, before and after, in plain words; what was tested and what was not (host tests, simulator bench, a real boiler or not); and the beta that carries it. Source: the Final Summaries of the tasks, the "SAT changes in this beta" block of the release notes, and the entries in `docs/sat/decisions`. Only things that shipped in this beta; a change that is not in the build is not announced. Record the message id in the tracking task.
+3. **Tell the people who asked for it** (Robert, standing order 2026-11-27, typed in a session, no message id: "Informeer de gebruikers of testers die ideeen, features of taken aangedragen hebben op het moment dat ze gepubliceerd worden als een beta"). The comms session (BlueFlame) owns this step. Map each TASK that shipped to its source: the task file's links, the Discord message, the GitHub issue or PR, `.claude/discord-people.local.md`. Send one short message per person per release, in the place where they asked (their Discord thread or channel, or the GitHub issue), in English, answer first, with the real `<@ID>` mention: what changed, what is and is not verified, and the release link. Only things that actually shipped in this release. Keep a ledger in `OTGW-field-data/_comms/contributor_notices_<tag>.md` (person, task, place, message id); no notice twice. The notes and the CHANGELOG record the source per TASK while the lines are written (Phase 1), so this mapping is cheap.
+4. **Tell Sergeant D what changed in SAT** (Robert, DM 1575991503850053673, 2026-11-27 22:47: "Ook wil dat je voortaan sergeant vertelt wanneer je SAT aanpassing doorgevoerd hebt wat er aangepast is"). Owner: BlueFlame. One post per beta in `#dev-sat-mqtt` (with his real `<@ID>` mention, English, answer first, no build announcement) that lists: the numbers of HIS entries that are implemented in this beta; what the firmware does now, before and after, in plain words; what was tested and what was not (host tests, simulator bench, a real boiler or not); and the beta that carries it. Source: the Final Summaries of the tasks, the "SAT changes in this beta" block of the release notes, and the entries in `docs/sat/decisions`. Only things that shipped in this beta; a change that is not in the build is not announced. Record the message id in the tracking task.
 
 ### Phase 7: Close out
 
@@ -498,6 +505,12 @@ Assets are immutable after publish; the body is not.
 - Fix the release-notes file on `dev`, commit, push, then
   `gh release edit v<semver>-beta.N --notes-file docs/releases/RELEASE_NOTES_<v>.md`.
 - A broken asset cannot be replaced: ship beta.N+1.
+
+## Times and quotes in this skill
+
+A quote of Robert with a DM id can be read back. A quote with only a date was typed in a session: there is no message to read, and the time is not known. On 2026-12-22
+(TASK-3682) the DM channel of 25 to 28 November was searched for the quotes of those days; three times of 2026-11-25 (22:00, 22:20 and 22:50) turned out to be later than the commits that
+recorded them, so they were replaced by the commit. New lines follow `.claude/rules/discord.md`: the message id, or `interactive, HH:MM` from `date`.
 
 ## Known traps
 

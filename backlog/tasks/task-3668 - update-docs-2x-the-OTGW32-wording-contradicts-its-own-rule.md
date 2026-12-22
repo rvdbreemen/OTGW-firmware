@@ -1,9 +1,10 @@
 ---
 id: TASK-3668
 title: 'update-docs-2x: the OTGW32 wording contradicts its own rule'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:24:55Z'
+updated_date: '2026-12-22T00:01:54Z'
 labels:
   - docs
   - release
@@ -26,7 +27,13 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F25) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Lines 148, 213, 219 and 239 follow the rule on line 41; the check no longer reports OTGW32
-- [ ] #2 The limits stay: no sales date, price or shop that Robert has not given
-- [ ] #3 The other release skills are searched for the same leftover and the result is in the notes
+- [x] #1 Lines 148, 213, 219 and 239 follow the rule on line 41; the check no longer reports OTGW32
+- [x] #2 The limits stay: no sales date, price or shop that Robert has not given
+- [x] #3 The other release skills are searched for the same leftover and the result is in the notes
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Lines 148, 213, 219 and 239 follow the rule of line 41; also the control character in "described as off by default" and the broken path of build.bat in beta-release-2x are repaired. The other release skills carry no ban on the name.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -7,6 +7,8 @@ paths:
 
 # Project navigation: what to read before touching code
 
+**Callers, callees and routes:** `python scripts/graph.py affected <function>`, `explain <function>`, `path <A> <B>`, `query "<question>"`. The graph is fresh by itself and holds every `.ino` function. Run `affected` before you change a function and name the callers in the plan. A call through a macro, a function pointer or a string is not in it: check those with `git grep`.
+
 **Always start with** `docs/c4/c4-context.md` (system overview) and `docs/c4/c4-component.md` (component index).
 
 | Scenario | Read before starting |

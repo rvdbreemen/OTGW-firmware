@@ -242,7 +242,7 @@ the gates are green and the review findings are resolved:
   A worktree lane only for genuine parallel work, deleted right after the merge
   (`git branch -d`, `git push origin --delete`, `git worktree remove`);
 - every `TASK-NNN` in a commit message needs its task file staged (commit-msg hook);
-- run `graphify update src` after source changes; log fixed bugs in
+- the code graph refreshes itself (`python scripts/graph.py`); log fixed bugs in
   `.wolf/buglog.json` and new learnings in `.wolf/cerebrum.md`.
 
 If an AC cannot be evidenced (tester, hardware, maintainer sign-off): leave the task

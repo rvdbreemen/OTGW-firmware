@@ -244,6 +244,10 @@ function extractCalls(code) {
 function autoDetectBugFix(wolfDir, absolutePath, projectRoot, oldStr, newStr) {
     const bugLogPath = path.join(wolfDir, "buglog.json");
     const bugLog = readJSON(bugLogPath, { version: 1, bugs: [] });
+    // This project keeps the bug log as a plain list that people and agents write by hand. Automatic entries are for the tool's own
+    // { bugs: [...] } form only: here they would change a tracked file on every edit that looks like a fix (TASK-3677).
+    if (Array.isArray(bugLog))
+        return;
     const relFile = normalizePath(path.relative(projectRoot, absolutePath));
     const basename = path.basename(absolutePath);
     const ext = path.extname(basename).toLowerCase();

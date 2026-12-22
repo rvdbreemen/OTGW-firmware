@@ -3,14 +3,14 @@ id: TASK-3667
 title: >-
   Beta release docs: in the candidate commit or in a docs-only commit on top,
   one description in the skill
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:24:52Z'
+updated_date: '2026-12-22T00:01:50Z'
 labels:
   - release
   - docs
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -37,8 +37,20 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F25) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 beta-release-2x describes one route in Phase 0, 2, 4 and 6; the other route is gone from the text
-- [ ] #3 The T-75 wording in docs/process/directive-changelog.md matches the choice
-- [ ] #4 With option B: the skill says that the asset is the soaked binary and names the sha256 check of beta_publish.py as the proof
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 beta-release-2x describes one route in Phase 0, 2, 4 and 6; the other route is gone from the text
+- [x] #3 The T-75 wording in docs/process/directive-changelog.md matches the choice
+- [x] #4 With option B: the skill says that the asset is the soaked binary and names the sha256 check of beta_publish.py as the proof
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F25 B, a docs-only commit on top of the soaked binary.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Phase 0, 2, 4 and 6 describe one docs-only commit on top of the soaked candidate. Consequence written down: that commit gets its push slot before the next firmware push, because beta_publish.py refuses a firmware difference between the two.
+<!-- SECTION:FINAL_SUMMARY:END -->

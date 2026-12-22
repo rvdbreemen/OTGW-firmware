@@ -24,6 +24,11 @@ export function readJSON(filePath, fallback) {
         return fallback;
     }
 }
+/** The entries of the bug log. The file is a plain list; the tool's own template is { version, bugs: [...] } (TASK-3677). */
+export function bugEntries(bugLog) {
+    const bugs = Array.isArray(bugLog) ? bugLog : bugLog?.bugs;
+    return Array.isArray(bugs) ? bugs.filter(b => b && typeof b === "object") : [];
+}
 export function writeJSON(filePath, data) {
     const dir = path.dirname(filePath);
     if (!fs.existsSync(dir))

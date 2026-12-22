@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getWolfDir, ensureWolfDir, readJSON, readMarkdown, readStdin } from "./shared.js";
+import { bugEntries, getWolfDir, ensureWolfDir, readJSON, readMarkdown, readStdin } from "./shared.js";
 async function main() {
     ensureWolfDir();
     const wolfDir = getWolfDir();
@@ -78,16 +78,14 @@ function checkBugLog(wolfDir, filePath, oldStr, newStr, content) {
     const bugLogPath = path.join(wolfDir, "buglog.json");
     if (!fs.existsSync(bugLogPath))
         return;
-    const bugLog = readJSON(bugLogPath, { version: 1, bugs: [] });
-    if (bugLog.bugs.length === 0)
+    const bugs = bugEntries(readJSON(bugLogPath, []));
+    if (bugs.length === 0)
         return;
     const basename = path.basename(filePath);
     // ONLY surface bugs that match the SAME file being edited.
     // Cross-file matching is too noisy and risks misdirecting Claude.
-    const fileMatches = bugLog.bugs.filter(b => {
-        const bugBasename = path.basename(b.file);
-        return bugBasename === basename;
-    });
+    // An entry can name more than one file ("a.ino, b.ino") and a line ("a.ino:12").
+    const fileMatches = bugs.filter(b => String(b.file ?? "").split(/[,;\s]+/).some(f => path.basename(f.replace(/\\/g, "/")).split(":")[0] === basename));
     if (fileMatches.length === 0)
         return;
     // Further filter: require tag or error_message overlap with the edit content
@@ -95,11 +93,11 @@ function checkBugLog(wolfDir, filePath, oldStr, newStr, content) {
     const editTokens = tokenize(editText);
     const relevant = fileMatches.filter(bug => {
         // Check if any bug tag appears in the edit content
-        const tagHit = bug.tags.some(t => editText.includes(t.toLowerCase()));
+        const tagHit = (bug.tags ?? []).some(t => editText.includes(String(t).toLowerCase()));
         if (tagHit)
             return true;
         // Check meaningful word overlap (excluding stop words)
-        const bugTokens = tokenize(bug.error_message + " " + bug.root_cause);
+        const bugTokens = tokenize(text(bug.error_message) + " " + text(bug.root_cause));
         const overlap = [...editTokens].filter(t => bugTokens.has(t));
         // Require at least 3 meaningful overlapping words
         return overlap.length >= 3;
@@ -109,11 +107,14 @@ function checkBugLog(wolfDir, filePath, oldStr, newStr, content) {
     // Surface as a FYI, not a directive — Claude should evaluate, not blindly apply
     process.stderr.write(`📋 OpenWolf buglog: ${relevant.length} past bug(s) found for ${basename} — review for context, do NOT apply blindly:\n`);
     for (const bug of relevant.slice(0, 2)) {
-        process.stderr.write(`   [${bug.id}] "${bug.error_message.slice(0, 70)}"\n   Cause: ${bug.root_cause.slice(0, 80)}\n   Fix: ${bug.fix.slice(0, 80)}\n`);
+        process.stderr.write(`   [${bug.id}] "${text(bug.error_message).slice(0, 70)}"\n   Cause: ${text(bug.root_cause).slice(0, 80)}\n   Fix: ${text(bug.fix).slice(0, 80)}\n`);
     }
 }
-function tokenize(text) {
-    return new Set(text.replace(/[^\w\s]/g, " ").split(/\s+/)
+function text(value) {
+    return typeof value === "string" ? value : JSON.stringify(value ?? "");
+}
+function tokenize(words) {
+    return new Set(words.replace(/[^\w\s]/g, " ").split(/\s+/)
         .filter(w => w.length > 3 && !STOP_WORDS.has(w.toLowerCase()))
         .map(w => w.toLowerCase()));
 }

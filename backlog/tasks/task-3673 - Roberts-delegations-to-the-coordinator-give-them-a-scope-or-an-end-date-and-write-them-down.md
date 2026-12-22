@@ -3,13 +3,13 @@ id: TASK-3673
 title: >-
   Robert's delegations to the coordinator: give them a scope or an end date and
   write them down
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:11Z'
+updated_date: '2026-12-22T00:02:11Z'
 labels:
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -37,8 +37,20 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F9) and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 The "Roles" bullet of the AGENT-CORE block, or the guide of the roles task, says what the coordinator decides alone, what he reports afterwards and what he asks first
-- [ ] #3 docs/process/directive-changelog.md has a row per delegation, under in force or under replaced
-- [ ] #4 The hard stops are named as outside every delegation
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 The "Roles" bullet of the AGENT-CORE block, or the guide of the roles task, says what the coordinator decides alone, what he reports afterwards and what he asks first
+- [x] #3 docs/process/directive-changelog.md has a row per delegation, under in force or under replaced
+- [x] #4 The hard stops are named as outside every delegation
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F9 A, technique for the coordinator, scope, priority and waivers for Robert.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The division of decisions is in docs/guides/session-roles.md and in short in the core block. The three permissions of November and December are under Replaced in the changelog.
+<!-- SECTION:FINAL_SUMMARY:END -->

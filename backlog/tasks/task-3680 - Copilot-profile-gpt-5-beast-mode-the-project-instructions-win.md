@@ -1,14 +1,14 @@
 ---
 id: TASK-3680
 title: 'Copilot profile gpt-5-beast-mode: the project instructions win'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:41Z'
+updated_date: '2026-12-22T00:02:26Z'
 labels:
   - docs
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.1.0
 dependencies: []
 references:
@@ -36,7 +36,19 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F17) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 With option A: the conflict rule says that .github/copilot-instructions.md and the AGENT-CORE block win over the profile, and that a hard stop is always asked
-- [ ] #3 The other profiles in .github/agents/ are searched for a rule of the same kind; the result is in the notes
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 With option A: the conflict rule says that .github/copilot-instructions.md and the AGENT-CORE block win over the profile, and that a hard stop is always asked
+- [x] #3 The other profiles in .github/agents/ are searched for a rule of the same kind; the result is in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F17 A, one line, the project instructions win.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The conflict rule says that the project instructions win and a hard stop is always asked. The other profiles were searched: no rule of the same kind.
+<!-- SECTION:FINAL_SUMMARY:END -->

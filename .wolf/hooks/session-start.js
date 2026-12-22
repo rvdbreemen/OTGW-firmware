@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getWolfDir, ensureWolfDir, writeJSON, appendMarkdown, readJSON, timestamp, timeShort } from "./shared.js";
+import { bugEntries, getWolfDir, ensureWolfDir, writeJSON, appendMarkdown, readJSON, timestamp, timeShort } from "./shared.js";
 async function main() {
     ensureWolfDir();
     const wolfDir = getWolfDir();
@@ -60,8 +60,8 @@ async function main() {
     // Check buglog — remind if empty
     try {
         const buglogPath = path.join(wolfDir, "buglog.json");
-        const buglog = readJSON(buglogPath, { bugs: [] });
-        if (buglog.bugs.length === 0) {
+        const buglog = readJSON(buglogPath, []);
+        if (bugEntries(buglog).length === 0) {
             process.stderr.write(`📋 OpenWolf: buglog.json is empty. If you encounter or fix any bugs, errors, or failed tests this session, log them to .wolf/buglog.json.\n`);
         }
     }

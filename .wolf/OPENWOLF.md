@@ -62,7 +62,7 @@ OpenWolf's value comes from learning across sessions. You MUST update `.wolf/cer
 
 **Before fixing:** Read `.wolf/buglog.json` first — the fix may already be known.
 
-**After fixing:** ALWAYS append to `.wolf/buglog.json` with this structure:
+**After fixing:** ALWAYS append to `.wolf/buglog.json`. The file is a plain JSON list (no `{ "bugs": ... }` around it); take the highest `bug-NNN` plus one. Each entry has this structure:
 ```json
 {
   "id": "bug-NNN",

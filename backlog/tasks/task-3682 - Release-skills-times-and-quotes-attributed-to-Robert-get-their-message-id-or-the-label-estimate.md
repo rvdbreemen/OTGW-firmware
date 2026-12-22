@@ -3,9 +3,10 @@ id: TASK-3682
 title: >-
   Release skills: times and quotes attributed to Robert get their message id or
   the label estimate
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:49Z'
+updated_date: '2026-12-22T00:02:30Z'
 labels:
   - docs
   - release
@@ -28,7 +29,13 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F24) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every time or quote of Robert or Sergeant D in beta-release-2x, release-2x and update-docs-2x has a message id or "interactive, HH:MM", or is labelled "time not verified"
-- [ ] #2 The three times of 2026-11-25 are compared with the Discord message or the commit; the right value or the label is in the text
-- [ ] #3 No id or time is filled in from memory: the source of each is in the notes
+- [x] #1 Every time or quote of Robert or Sergeant D in beta-release-2x, release-2x and update-docs-2x has a message id or "interactive, HH:MM", or is labelled "time not verified"
+- [x] #2 The three times of 2026-11-25 are compared with the Discord message or the commit; the right value or the label is in the text
+- [x] #3 No id or time is filled in from memory: the source of each is in the notes
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Times of 2026-11-25 (22:00, 22:20, 22:50) were later than the commits that recorded them; they are replaced by the commit. One standing order has its DM id (1575991503850053673, 22:47). The DM channel was searched for 25 to 28 November only; other quotes with a date alone are explained in "Times and quotes in this skill". No id was filled in from memory.
+<!-- SECTION:FINAL_SUMMARY:END -->

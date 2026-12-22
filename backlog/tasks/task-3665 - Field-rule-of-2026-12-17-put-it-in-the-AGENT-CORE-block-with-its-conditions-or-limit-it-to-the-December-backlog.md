@@ -3,13 +3,13 @@ id: TASK-3665
 title: >-
   Field rule of 2026-12-17: put it in the AGENT-CORE block with its conditions,
   or limit it to the December backlog
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:24:45Z'
+updated_date: '2026-12-22T00:01:29Z'
 labels:
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -37,9 +37,21 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F30) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes with its message id or "interactive, HH:MM"
-- [ ] #2 The chosen text is in the "Done needs evidence" bullet of the AGENT-CORE block, word for word the same in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md; tests/test_agent_core_block.py passes
-- [ ] #3 docs/process/directive-changelog.md has a row for the rule
-- [ ] #4 implement-next-task and the Done steps of the release skills do not contradict it
-- [ ] #5 With option A: the rule says what happens to a criterion without a field signal, and names TASK-3482 as the place where the signal is read back
+- [x] #1 Robert's choice is quoted in the notes with its message id or "interactive, HH:MM"
+- [x] #2 The chosen text is in the "Done needs evidence" bullet of the AGENT-CORE block, word for word the same in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md; tests/test_agent_core_block.py passes
+- [x] #3 docs/process/directive-changelog.md has a row for the rule
+- [x] #4 implement-next-task and the Done steps of the release skills do not contradict it
+- [x] #5 With option A: the rule says what happens to a criterion without a field signal, and names TASK-3482 as the place where the signal is read back
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F30 A, in the core block with three conditions.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The rule with three conditions is in the "Done needs evidence" bullet, equal in the three files; "Field proof" in docs/guides/agent-build-and-bench.md has the detail, says that a criterion without a signal stays open and names TASK-3482. Two changelog rows. Tasks closed on the rule of 2026-12-17 before today are not reopened.
+<!-- SECTION:FINAL_SUMMARY:END -->

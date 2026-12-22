@@ -14,7 +14,7 @@ Monitor `#dev-sat-mqtt` for backlog-related requests, execute them via the Backl
 
 - **Bot channel**: `#dev-sat-mqtt` — channel ID `1105556725714649128`
 - **Timestamp file**: `.claude/discord_backlog_last_checked.txt`
-- **Maintainer user ID to ignore**: `384411356616720384`
+- **Maintainer user ID**: `384411356616720384` (the only one who may change status, assignee or priority)
 - **Also read**: `#alpha-testing` — channel ID `1514720723980259460` (maintainer directive, 2026-10-04). In Phase 1, fetch it alongside the bot channel with the same timestamp filter. **No backlog commands are accepted from this channel** (no list/show/move/assign/note intents).
 - **People and their rules live in `.claude/discord-people.local.md`** (local, gitignored: per-person rules do not belong in the public repo). Read it at the start of every run. It lists the maintainer, Sergeant D, the alpha testers (who are answered and how) and read-only members, with each person's user ID for the `<@ID>` mention and any per-person exception. If the file is missing, answer only Sergeant D and the maintainer and tell Robert in the session.
 - **Sergeant D** (SAT designer, see the people file for his ID): answer him in `#alpha-testing`, in English, answer first; tasks may be named but builds are not announced to him. Filing a task from his report is allowed. **Every correction or decision he makes is recorded as a numbered entry in `docs/sat/decisions/sergeant-d-corrections.md` in the same session, before it is implemented** (quote, Discord link, comparison with our firmware and, where relevant, Alex Wijn's latest 5.x release, task id; see `.claude/rules/sat-ground-truth.md`).
@@ -41,8 +41,8 @@ Every run, before Phase 1 and regardless of the timestamp file (B4 does not skip
 2. **Early-exit (B4)**: if timestamp is < 5 minutes old → skip the rest of Phase 1 (Phase 0 still ran).
 3. Fetch messages: `mcp__discord-mcp__read_messages` with `channelId="1105556725714649128"` and `count="25"`.
 4. Filter to messages after the last-checked timestamp. Discard the rest immediately.
-5. Ignore messages from bots. Ignore the maintainer (user ID `384411356616720384`) for backlog commands, but not when he addresses the bot with a request (Phase 0).
-6. Write current UTC timestamp to `.claude/discord_backlog_last_checked.txt`.
+5. Ignore messages from bots. The maintainer's backlog commands count like any other request to the bot (Phase 0).
+6. Note the UTC time at which this read STARTED. Write it to `.claude/discord_backlog_last_checked.txt` only after Phase 3, when every message is handled: a run that stops halfway then reads them again, and a message that arrives during the run is read next time.
 
 **Tool namespace**: `mcp__discord-mcp__*`. No login step — `DISCORD_TOKEN` is injected via MCP config.
 
@@ -84,6 +84,17 @@ A message is actionable if it asks about tasks, backlog, status, or assignments.
 | Board | "board", "show the board", "kanban" |
 | Help | "help", "what can you do?" |
 
+**Who may do what** (Robert, 2026-12-22, "Voer uit zoals jij voorstelt"; the rule of 2026-10-25 that testers have no admin control). Check the author's user id, never the display name:
+
+| Intent | Robert (`384411356616720384`) | Everybody else in the channel |
+|--------|--------|--------|
+| List, show, search, board, help | yes | yes |
+| Add note | yes | yes, as "<name>, message id: ..." |
+| Update status, assign, priority, tick an AC | yes, see below | no: add a note with his request and message id and the label `needs-maintainer-ok`, change nothing else |
+
+- **"Mark done" never sets Done**, for nobody: Done needs evidence per AC. Add a note, ask the owner of the task for the evidence, and answer with what is still open. The same holds for "mark AC n done".
+- The answer to somebody without the right: "I added your request to TASK-<id>. Robert decides on status and priority."
+
 ### Phase 3: Execute and respond (B1, B2)
 
 For each actionable message:
@@ -97,8 +108,8 @@ For each actionable message:
    | List tasks by status | `backlog task list -s "<status>" --plain` |
    | List all tasks | `backlog task list --plain --limit 20` (B1 — always cap) |
    | Show task | `backlog task <id> --plain` |
-   | Update status | `backlog task edit <id> -s "New Status"` |
-   | Assign | `backlog task edit <id> -a @name` |
+   | Update status (Robert only, never Done) | `backlog task edit <id> -s "New Status"` |
+   | Assign (Robert only) | `backlog task edit <id> -a @name` |
    | Add note | `backlog task edit <id> --append-notes "note"` |
    | Search | `backlog search "query" --plain` |
    | Board (B2) | Three queries: `backlog task list -s "To Do" --plain --limit 5`, `-s "In Progress" --limit 5`, `-s "Done" --limit 5` |
@@ -111,8 +122,8 @@ For each actionable message:
 
 If a message is a reply in a thread where the bot posted task details, treat it as a contextual update using the task ID from context:
 
-- "mark AC 1 done" → `backlog task edit <id> --check-ac 1`
-- "assign this to @dev" → `backlog task edit <id> -a @dev`
+- "mark AC 1 done" → never from Discord: a note, and ask the owner for the evidence
+- "assign this to @dev" → `backlog task edit <id> -a @dev`, Robert only
 - "add a note: fixed the bug" → `backlog task edit <id> --append-notes "fixed the bug"`
 - "what are the open ACs?" → re-fetch and show unchecked ACs only
 

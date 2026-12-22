@@ -614,7 +614,7 @@
     "last_seen": "2026-05-26T16:58:00Z"
   },
   {
-    "id": "bug-033",
+    "id": "bug-8687",
     "timestamp": "2026-05-27T10:22:01.515Z",
     "error_message": "Wrong reference: 066 should be 097",
     "file": "docs/adr/ADR-097-mqtt-publish-gating-by-source-and-slave-echo.md",
@@ -630,7 +630,7 @@
     "last_seen": "2026-05-27T10:22:01.515Z"
   },
   {
-    "id": "bug-034",
+    "id": "bug-8688",
     "timestamp": "2026-05-27T10:22:24.739Z",
     "error_message": "Wrong reference: 066 should be 097",
     "file": "docs/adr/ADR-103-mqtt-source-topic-proxy-answer-routing.md",
@@ -646,7 +646,7 @@
     "last_seen": "2026-05-27T10:22:30.233Z"
   },
   {
-    "id": "bug-035",
+    "id": "bug-8689",
     "timestamp": "2026-05-27T10:22:49.118Z",
     "error_message": "Wrong reference: 066 should be 097",
     "file": "docs/adr/ADR-095-bseparatesources-mutually-exclusive-base-and-source-variants.md",
@@ -662,7 +662,7 @@
     "last_seen": "2026-05-27T10:23:12.88Z"
   },
   {
-    "id": "bug-036",
+    "id": "bug-8690",
     "timestamp": "2026-05-27T10:23:34.904Z",
     "error_message": "Wrong reference: 066 should be 097",
     "file": "docs/adr/ADR-096-mqtt-source-topic-worldview-semantics.md",
@@ -2605,7 +2605,7 @@
     "last_seen": "2026-07-05"
   },
   {
-    "id": "bug-149",
+    "id": "bug-8691",
     "timestamp": "2026-07-08T09:50:00+02:00",
     "error_message": "PIC flash fails 'Too many retries' at 0% on ESP32-S3 2.0.0; all ESP->PIC serial commands silently unanswered on esp32-classic",
     "file": "src/libraries/OTGWSerial/OTGWSerial.cpp",
@@ -3962,7 +3962,7 @@
     "last_seen": "2026-11-15T21:30:00+01:00"
   },
   {
-    "id": "bug-222",
+    "id": "bug-8692",
     "timestamp": "2026-11-14T17:02:53.859065+00:00",
     "error_message": "mix record OT section decoded with every frame shifted to the record t0 (mix_study OT identical: False)",
     "file": "tools/cloud-recorder/otrec.py",
@@ -3979,7 +3979,7 @@
     "last_seen": "2026-11-14T17:02:53.859065+00:00"
   },
   {
-    "id": "bug-223",
+    "id": "bug-8693",
     "timestamp": "2026-11-14T17:21:17.466170+00:00",
     "error_message": "CodeQL: uncontrolled format string in ref_printf.c (PR #701); old binary aborts on %n and segfaults on a trailing %",
     "file": "tools/cloud-recorder/ref_printf.c",
@@ -3997,7 +3997,7 @@
     "last_seen": "2026-11-14T17:21:17.466170+00:00"
   },
   {
-    "id": "bug-224",
+    "id": "bug-8694",
     "timestamp": "2026-11-15T13:36:50+00:00",
     "related_bugs": [],
     "occurrences": 1,
@@ -4351,7 +4351,7 @@
     "last_seen": "2026-12-19T16:30:00+01:00"
   },
   {
-    "id": "bug-245",
+    "id": "bug-8695",
     "timestamp": "2026-12-19T17:10:00+01:00",
     "error_message": "TASK-3516 review: a gateway the maintainer paused (503 otgw-paused at the ingest gate) or a stopped unit backed off up to half the buffer time (3339176 ms) instead of 15 min",
     "file": "src/OTGW-firmware/RemoteTelemetryPolicy.h, src/OTGW-firmware/RemoteTelemetryDevice.h",

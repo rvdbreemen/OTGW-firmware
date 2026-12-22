@@ -1,14 +1,14 @@
 ---
 id: TASK-3666
 title: 'Soak rule: one text for a public beta, with the waiver as a named exception'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:24:48Z'
+updated_date: '2026-12-22T00:01:39Z'
 labels:
   - release
   - process
   - agentic
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -36,8 +36,20 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F31) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Robert's choice is quoted in the notes
-- [ ] #2 The beta-release-2x skill has one description of the soak of a public binary; lines 88 and 97 and Phase 4 agree with it and with scripts/beta_publish.py
-- [ ] #3 With option A: the text says that a shortened soak is stated in the release notes and which later evidence covers the hourly block
-- [ ] #4 docs/process/directive-changelog.md has the row
+- [x] #1 Robert's choice is quoted in the notes
+- [x] #2 The beta-release-2x skill has one description of the soak of a public binary; lines 88 and 97 and Phase 4 agree with it and with scripts/beta_publish.py
+- [x] #3 With option A: the text says that a shortened soak is stated in the release notes and which later evidence covers the hourly block
+- [x] #4 docs/process/directive-changelog.md has the row
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F31 A, 60 minutes, shorter only with his words per release.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+One rule in the beta skill: 60 minutes, shorter only with his words for that release through --soak-waiver, stated in the notes, with a row in TASK-3482. The sentences "takes 60 min and nothing else" and "No soak waiver" are gone.
+<!-- SECTION:FINAL_SUMMARY:END -->

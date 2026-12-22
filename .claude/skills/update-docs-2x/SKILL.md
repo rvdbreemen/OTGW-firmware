@@ -71,7 +71,7 @@ The script prints:
   the table in the script, in the same commit) or no doc impact (say so in the task).
   Developer-only tooling (`ota_flash.py`, `bench_check.py`, `run_tests.py`) is usually
   ch08 at most.
-- **Manual findings**: OTGW32 and ESP8266 mention counts per EN chapter. Put them in
+- **Manual findings**: ESP8266 mention counts per EN chapter. Put them in
   the task description and in the final report; they are Robert's call, not this run's.
 
 Six or more areas, or `--scope full`: all ten chapters are affected.
@@ -145,7 +145,7 @@ For each AC in order:
 > (`## Chapter N:` / `## Hoofdstuk N:`), heading levels and tables. EN in English, NL in
 > idiomatic Dutch (no calques), technical terms in English in both. No em dashes, no
 > emojis. Check every behaviour claim against the code (`file:line`) before writing it.
-> Do not add OTGW32 or `esp32-otgw32` mentions and do not remove existing ones. Do not
+> OTGW32 may be named (writing rules above); do not remove existing mentions. Do not
 > rewrite ESP8266 passages outside the changed behaviour; list any you see as findings.
 > Edit only these two files. Report: sections changed and why, the `file:line` behind
 > each claim, findings, and anything that needs a decision rather than a doc edit.
@@ -154,7 +154,7 @@ For each AC in order:
 the firmware port does (`src/OTGW-firmware/SAT*.ino`). Any statement about what SAT
 should do needs a citation to a recorded decision or our firmware; a statement about Alex Wijn's
 SAT (a reference, not leading) cites `other-projects/SAT-develop/custom_components/sat/<file>:<line>`, opened
-in this run; without one, leave it out and list it as a finding. SAT stays described asoff by default and opt-in unless the release notes say otherwise.
+in this run; without one, leave it out and list it as a finding. SAT stays described as off by default and opt-in unless the release notes say otherwise.
 
 ### 3B: API documentation subagent
 
@@ -210,13 +210,13 @@ One AC each, sequential.
 > Beta mode: keep the beta disclaimer and say what is still untested. Stable mode:
 > remove the beta disclaimer; BREAKING changes since the 1.x line for the first stable,
 > else since the previous 2.x stable. Every claim checked against code or an ADR.
-> English, no em dashes, no emojis, no OTGW32. Links absolute (`https://github.com/...`),
+> English, no em dashes, no emojis. OTGW32 may be named (see the writing rules), never a sales date, price or shop. Links absolute (`https://github.com/...`),
 > because relative links break on the release page.
 
 Checks after 3D-2:
 
 ```bash
-grep -n -E "TODO|TBD|XXX|—|OTGW32|otgw32" docs/releases/RELEASE_NOTES_<version>.md
+grep -n -E "TODO|TBD|XXX|$(printf '\342\200\224')" docs/releases/RELEASE_NOTES_<version>.md
 grep -o -E "\]\([^)]+\)" docs/releases/RELEASE_NOTES_<version>.md | grep -v -E "\(https?://|\(#"
 ```
 
@@ -236,7 +236,7 @@ Both must print nothing.
 > match this beta; nothing is demoted. Stable mode: remove the beta disclaimer; for a
 > new core version demote the previous "What's New in v<prev>" to "What was new in
 > v<prev>" and add "What's New in v<version>" with four to six bullets from the release
-> notes. No OTGW32.
+> notes. OTGW32 may be named (see the writing rules), never a sales date, price or shop.
 
 The CHANGELOG is not part of this skill: the release skills roll `[Unreleased]` over.
 
@@ -309,4 +309,4 @@ task with a final summary that says so.
 - Accuracy over completeness. A claim without a code or ADR source stays out.
 - openapi.yaml matches `kV2Routes[]` in `restAPI.ino`.
 - Never touch `main` or `otgw-1.x.x` from this skill.
-- Robert decides on the OTGW32 and ESP8266 manual findings; report them, every run.
+- Robert decides on the ESP8266 manual findings; report them, every run.
