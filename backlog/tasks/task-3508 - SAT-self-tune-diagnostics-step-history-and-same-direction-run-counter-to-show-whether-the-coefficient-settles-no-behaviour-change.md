@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-22T04:21:51Z'
+updated_date: '2026-12-22T04:48:20Z'
 labels:
   - sat
   - diagnostics
@@ -66,4 +66,8 @@ Fix prepared 2026-12-22 (local, not built): _keepFiles() takes the copy from PSR
 Known limit (coordinator's choice, 2026-12-22): a board without PSRAM (.76, OTGW32) keeps the old rule. A file is copied only while the largest internal block is at least 8192 B plus the file length. Below that a filesystem update loses /sat_tune.json, /sat_tune_steps.json, /dallas_labels.ini, /sat_markers.json, /sat_pwm_state.json, /reboot_count.txt and /reboot_log.txt; /sat_pid_state.json too when no room temperature was seen yet. These come back from RAM when SAT had loaded its state before the update: preset, PID, energy, energy estimate and HCR (satPersistAllToFs, SATcontrol.ino:4428). Settings and the OpenTherm profiles come back from RAM as well.
 
 Correction to the finding above: reboot_log.txt and the other names there follow from the code; the bench reported only /sat_tune_steps.json and reboot_count.txt.
+
+Cause shown on hardware (bench-tester, .63, beta.721+7f05264, 2026-12-22, ledger line 05:46): filesystem-only OTA with telnet at a largest block of 7668 B. Every KEEP_LIST file was logged 'not kept: low heap (largest block 7668)', 'kept 0 bytes'. Lost: /sat_tune_steps.json (a dummy, 404 after), /reboot_log.txt (1149 to 93 B), boot count 12 to 1. Settings came back, settings diff empty, no crash log. Files: OTGW-field-data/bench-63/b2/rep3508.out and rep_telnet.raw. This is the red run on a unit; the green run is asked for the build that holds the PSRAM-first fix.
+
+The fix is on lane/build-b2b as 5b7e651a0 (beta.722), local. The hash 7b16dae28 in earlier notes is the same code without the new helper comment and the CHANGELOG line.
 <!-- SECTION:NOTES:END -->
