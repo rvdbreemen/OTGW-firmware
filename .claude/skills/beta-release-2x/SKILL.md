@@ -251,9 +251,10 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    ```
    Exit 0 alone proves nothing (build.py masks failures).
    On Windows run `build.bat` by full path from PowerShell (`cmd.exe /c "<repo>\build.bat"`):
-   `./build.sh` in Git Bash can stop at once with "Python 3 not found" (2026-11-14). Kill
-   `llama-server` and keep the 2 s guard running from start to BUILD END; check commit charge
-   first. A build that outlives the 10-minute foreground limit moves to a background shell: keep
+   `./build.sh` in Git Bash can stop at once with "Python 3 not found" (2026-11-14). Check
+   commit charge first. Never stop or unload an Ollama model or `llama-server` (Robert, interactive
+   2026-12-22 18:27: "nee, geen unload van ollama uit geheugen"); when the commit charge is too high,
+   pause our own test runs and wait. A build that outlives the 10-minute foreground limit moves to a background shell: keep
    the session busy until it ends, then check the log, not the exit code. Afterwards restore the
    build stamp (`git checkout -- src/OTGW-firmware/version.h src/OTGW-firmware/data/version.hash`).
 2. The bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11) does steps 2 to 4;
