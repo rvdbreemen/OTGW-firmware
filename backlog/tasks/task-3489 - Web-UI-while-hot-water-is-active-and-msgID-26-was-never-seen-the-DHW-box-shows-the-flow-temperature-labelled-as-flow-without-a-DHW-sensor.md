@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-22T16:44:25Z'
+updated_date: '2026-12-22T16:45:30Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -64,4 +64,6 @@ Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/u
 Waiver AC1 (Robert, interactive 09:41): "A. Nieuwe tekst houden (Recommended)" for "visible label 'flow, no DHW sensor' (option A: 'boiler flow (no DHW sensor)' in the wide views, 'FLOW, NO SENSOR' in the small box, same meaning in every language)"
 
 Source of the AC1 words: Robert's clicked label in the coordinator session on 2026-12-22 (question 23; question as DM 1584792425069805739). Risk that stays: none named. Follow-up: none. AC1 stays unticked; the other open criteria are not covered by this waiver.
+
+Full text of the waived AC1: While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading. Only the label wording is waived, not the rest of the sentence.
 <!-- SECTION:NOTES:END -->

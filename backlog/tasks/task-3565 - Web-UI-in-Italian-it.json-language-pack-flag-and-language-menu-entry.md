@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-22T16:44:09Z'
+updated_date: '2026-12-22T16:45:22Z'
 labels:
   - i18n
   - webui
@@ -24,7 +24,7 @@ Remote telemetry (dashboard /api/units, 2026-12-18) shows units in NL (8), GB (2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 i18n/it.json has the same key set, the same {{...}} placeholders and the same HTML tags per key as i18n/de.json (validator output)
+- [x] #1 i18n/it.json has the same key set, the same {{...}} placeholders and the same HTML tags per key as i18n/de.json (validator output)
 - [x] #2 v2.js I18N_LANGS and the v2.html language menu offer Italiano (IT) with a flag; the webui tests that list languages include it and pass
 - [ ] #3 glossary.md has an Italian column, written before the pack
 - [ ] #4 build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL
@@ -59,4 +59,6 @@ Waiver context 2026-12-19 (otgw-webui, relayed by the coordinator; the DM id is 
 Waiver AC3 (Robert, interactive 09:33): "A. Volgorde vervalt (Recommended)" for "glossary.md has an Italian column, written before the pack (option A: the order lapses, the column itself counts)"
 
 Source of the AC3 words: Robert's clicked label in the coordinator session on 2026-12-22 (question 5; question as DM 1584741899766341663). Risk that stays: a term in the pack can differ from the glossary. Follow-up: none. AC3 stays unticked.
+
+2026-12-22 otgw-webui, AC1 evidence on i18n of aed94ad3e: parity script over i18n/it.json and de.json: 2065 keys each, 0 missing, 0 extra, 0 {{...}} placeholder mismatches, 0 HTML tag mismatches.
 <!-- SECTION:NOTES:END -->
