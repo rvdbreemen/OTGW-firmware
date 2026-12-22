@@ -1308,7 +1308,7 @@ static float satMinStartFloor(float cs, float maxSetpoint)
 // cold setpoint, so the cold setpoint is part of the floor, and the floor only ever RAISES the value (a CS above the ceiling is left to the
 // caller's clamp). It is applied only while the flame is off, with heating wanted and no hot water, so the cold cutoff (CS 10), the PWM OFF
 // phase (CS 10) and hot water are never lifted (entries 12, 596, AC3). The two no-return start-up situations (entry 263, PWM ON start and the
-// same in continuous mode) get the same floor since TASK-3563 (entry 680, a coordinator decision under the 24 h rule, open to Sergeant D's
+// same in continuous mode) get the same floor since TASK-3563 (entry 680, a coordinator decision under the 24 h rule; entry 681, Robert's acceptance with interpretation 2; ADR-359; open to Sergeant D's
 // correction): the previous CS (PWM) or the request (continuous) is lifted to it when it lies below the cold setpoint or the user value.
 // The floor ends at flame-on (entry 596): the value BEFORE the lift is kept in _sat_carryUnfloored and the tick stores THAT as the previous CS, so
 // the floor is not carried into the flame-on ticks that keep or clamp against the previous CS. 0 = nothing was lifted this call.
@@ -1781,7 +1781,7 @@ static float satApplyPWM(float pidOutput, bool scheduleDone = false)
     // No-return start-up window (TASK-1412.12, entry 263): the return temperature is not known yet (no MsgID 28 answer this boot, no
     // board reading) and the boiler does not count as a no-return boiler yet (satNoReturnTemp(): 5 minutes, or a confirmed
     // Unknown-DataID). The hold keeps the previous CS, as thermo-nova (heating_control.py:392-395: no return temperature, return).
-    // TASK-3563 (entry 680): the flame is off here, so the previous CS is lifted to the pre-flame floor when it lies below it (entry 263 otherwise intact).
+    // TASK-3563 (entries 680 and 681, ADR-359): the flame is off here, so the previous CS is lifted to the pre-flame floor when it lies below it (entry 263 otherwise intact).
     if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) return satPreFlameCarryFloor(prevCS, satGetMaxSetpoint());
     _pwm_flameOffHoldSetpoint = satPwmFlameOffHold(maxSetpoint);
     return satMinStartFloor(_pwm_flameOffHoldSetpoint, maxSetpoint);   // TASK-3269: pre-flame floor; the stored hold stays unfloored
@@ -2740,7 +2740,7 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
   const bool startRule = settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold();
   if (startRule && !satIsFlameOn()) {
     // No return temperature yet at boot and not (yet) a no-return boiler: no hold, as the PWM start (it keeps the previous CS)
-    // TASK-3563 (entry 680): flame off, heating wanted, no hot water: the pre-flame floor (cold setpoint, user minimum start) also acts here.
+    // TASK-3563 (entries 680 and 681, ADR-359): flame off, heating wanted, no hot water: the pre-flame floor (cold setpoint, user minimum start) also acts here.
     if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) { _sat_contFlameOffHold = 0.0f; return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint()); }
     _sat_contFlameOffHold = satPwmFlameOffHold(satGetMaxSetpoint());
     return satMinStartFloor(_sat_contFlameOffHold, satGetMaxSetpoint());   // TASK-3269 (entry 619): the continuous start hold before the flame

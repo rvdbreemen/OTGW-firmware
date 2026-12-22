@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TASK-3563 (register entry 680, SD-AUTO-20261218-01, Q-MINSP4 option A, coordinator decision under the 24 h rule):
-the cold setpoint floor also acts on the two no-return start-up situations before the flame lights.
+the cold setpoint floor also acts on the two no-return start-up situations before the flame lights
+(entry 681: Robert accepted ADR-359 with interpretation 2, 2026-12-18).
 
 The two situations (SATcontrol.ino at origin/dev a8c046adc):
   PWM   satApplyPWM(): ON phase, protection on, flame off, no return temperature, boiler not yet a no-return boiler (entry 263):

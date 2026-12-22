@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.711
+**  Version  : v2.0.0-beta.712
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -445,7 +445,7 @@ bool writeSettings(bool show)
   writeJsonFloatKV(file, F("SATmaxpressdrop"), settings.sat.fMaxPressureDrop);
   writeJsonIntKV(file, F("SATmanufacturer"), settings.sat.iManufacturer);
   writeJsonBoolKV(file, F("SATweatherenable"), settings.sat.bWeatherEnable);
-  // TASK-3341 (ADR-336): the new keys first (2 decimals), then the old keys with the same location, so a downgrade keeps it (2.0.x dual-write)
+  // TASK-3341 (ADR-336): the new keys first (4 decimals), then the old keys with the same location, so a downgrade keeps it (2.0.x dual-write)
   // Four decimals, about 11 m, on all four lines (coordinator 2026-12-12, architect second read of TASK-3423): the text is the float printed with
   // %.4f, which reads back as the same float32 for every |value| up to 180 and which the recorder snapshot rounds to 0.1 like every other
   // location text. The key names end in lat or lon on purpose: diagNameIsLocation (localRecording.h) matches on that suffix.

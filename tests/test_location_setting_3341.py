@@ -5,7 +5,7 @@ dashboard reads stays as it is.
 What the fix does, and what this file proves on the REAL code, cut from the firmware sources and compiled on the host:
 
   1. settings.location.fLat/fLon replace settings.sat.fWeatherLat/fWeatherLon (Locationtypes.h, ADR-051 section). ini keys
-     locationlat / locationlon (2 decimals). The old ini keys SATweatherlat / SATweatherlon stay as aliases and are dual-written, so a
+     locationlat / locationlon (4 decimals). The old ini keys SATweatherlat / SATweatherlon stay as aliases and are dual-written, so a
      downgrade keeps the location. When a file holds both pairs the NEW key wins, in either line order (explicit rule through
      g_sawLocationLat/Lon, not line order). The same alias holds for REST POST (satweatherlat in lower case) and for the MQTT
      command (it calls updateSetting("SATweatherlat", ...)). A runtime write through the old name is not blocked by an earlier
