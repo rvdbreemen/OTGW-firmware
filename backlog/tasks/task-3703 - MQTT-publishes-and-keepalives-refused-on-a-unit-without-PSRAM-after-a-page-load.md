@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-22T09:34:55Z'
+updated_date: '2026-12-22T10:07:45Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -62,4 +62,6 @@ Limit of this argument: it fails when something uses the RTC memory.
 
 The comparison with beta.706 above rests on one assumption: the RTC memory region (7764 B) is completely free, so it is part of the total free heap that v4 tests. If something starts to use that region, total free heap can be up to 7764 B lower at the same largest block. It would then be 25160 - 7764 = 17396 B in the worst case, below the v4 floor of 23808 B, and v4 would refuse a message that beta.706 accepted.
 How to recognise that: hd_mqtt_drops rises while the reported largest block is 17396 B or more, and the telnet key M no longer shows the RTC region as one free block of 7764 B.
+
+2026-12-22, otgw-dev. v4 had a gap: a dip in free heap between two discovery configs of one id made the drip skip the rest and mark the id done, where beta.706 with a small block kept it pending. Found by the architect, confirmed in the code. Fix: discovery-retry-v2 on ab2e692ef for beta.731, read and approved by the architect. test_net_link_loss_services_3617 was red on v4 and beta.730 (1 of 24, a name missing in the test program, not a firmware fault); the same patch repairs it, 24 of 24. The limits of the fix are in TASK-3705.
 <!-- SECTION:NOTES:END -->

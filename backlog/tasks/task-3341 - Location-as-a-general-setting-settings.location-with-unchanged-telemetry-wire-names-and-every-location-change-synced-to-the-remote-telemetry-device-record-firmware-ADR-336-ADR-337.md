@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-22T09:02:51Z'
+updated_date: '2026-12-22T10:59:54Z'
 labels:
   - remote-telemetry
   - settings
@@ -35,13 +35,13 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [x] #1 settings.location.fLat/fLon (ADR-051 section) replace settings.sat.fWeatherLat/Lon; SAT weather and sun read settings.location; the ini reader accepts SATweatherlat/SATweatherlon as aliases and the new key wins when both are present, in either line order (host test)
 - [x] #2 In 2.0.x writeSettings() writes both the new and the old keys; host test: an ini written by the fix and read by the parser at origin/dev e737f1596 gives the same location (downgrade)
 - [x] #3 REST POST accepts locationlat/locationlon and the aliases satweatherlat/satweatherlon; REST GET returns both pairs; the MQTT topics sat/weather_lat|lon (state and command) are unchanged and tests/test_sat_weather_location_mqtt_3016.py stays green
-- [ ] #4 Wire names (host test on the real updateSetting() and snapshot code): via the new key, the REST alias in lower case and the MQTT command, the EV_SETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetry/otrec.py; a mutant that emits locationlat goes red; an ini with both key pairs gives exactly one pair in the snapshot
+- [x] #4 Wire names (host test on the real updateSetting() and snapshot code): via the new key, the REST alias in lower case and the MQTT command, the EV_SETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetry/otrec.py; a mutant that emits locationlat goes red; an ini with both key pairs gives exactly one pair in the snapshot
 - [ ] #5 Telemetry off: nothing leaves the unit (no connection, no PATCH; host test on the task loop); switching telemetry on later: the first sync sends the current location, also when it changed while telemetry was off, and the session-start snapshot carries it
-- [ ] #6 Setting ui_locationoptout to true clears the location to 0,0 inside updateSetting(), on every path (host test); the device record then gets null
+- [x] #6 Setting ui_locationoptout to true clears the location to 0,0 inside updateSetting(), on every path (host test); the device record then gets null
 - [x] #7 consent_ver is unchanged (a test pins it); tests/remote_telemetry_privacy_sample.cpp, test_sat_static_echo_3129.py, test_location_optout_setting.py and test_sat_sun_elevation.py stay green; docs/telemetry/field-list.md lists devices lat/lon and its version line moves
 - [ ] #8 Bench by otgw-bench-tester with telemetry on: a location change through the web UI, REST and MQTT each shows in the device record within 120 s; a reboot keeps it; with telemetry off no request leaves the unit (telnet log); ledger line
 - [ ] #9 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump
-- [ ] #10 Robert's sixth requirement, every path (host test calling the real updateSetting(), snapshot and sync code): web UI dialog POST, REST POST with new and alias keys, MQTT sat/weather_lat|lon command, settings.ini upload plus reboot, opt-out (location cleared: null), boot with a changed ini; with telemetry on each yields the EV_SETTING item under the old wire name AND bumps remoteTelemetryLocGen, and the next upload sends a separate PATCH ?fields=id,lat,lon with 1 decimal or null; red on origin/dev e737f1596 for the device-record part
+- [x] #10 Robert's sixth requirement, every path (host test calling the real updateSetting(), snapshot and sync code): web UI dialog POST, REST POST with new and alias keys, MQTT sat/weather_lat|lon command, settings.ini upload plus reboot, opt-out (location cleared: null), boot with a changed ini; with telemetry on each yields the EV_SETTING item under the old wire name AND bumps remoteTelemetryLocGen, and the next upload sends a separate PATCH ?fields=id,lat,lon with 1 decimal or null; red on origin/dev e737f1596 for the device-record part
 - [x] #11 Sync state is a generation pair (remoteTelemetryLocGen, remoteTelemetryLocSyncedGen), not a bool: the task reads the generation before the coordinates and marks only that generation synced; host test: a location change during a running PATCH is sent afterwards (a bool mutant goes red)
 - [x] #12 Failure and offline (host test): no answer, 5xx or 401 keep it unsynced and the PATCH rides on the next upload under the existing backoff; a non-auth 4xx, or a 200 whose echo lacks the sent lat/lon, counts loc_sync_fail and waits for the next token refresh (at most 4 tries an hour); every login and token refresh compares the record's lat/lon (remoteTelemetryTakeAuth) and marks synced when equal, unsynced when different; offline the change goes out with the first upload after the return; after a reboot the first upload sends the current value unless the login reply already holds it; no NVS write
 - [x] #13 A location change through the API applies at once: RAM, the sun calculation and a rescheduled weather fetch for the new place within 60 s (red on origin/dev e737f1596 for the weather part, green on the fix); a change to 0,0 (cleared or opt-out) starts no fetch, the guard of SATweather.ino:480-483 and :634 now reads settings.location (host test)
@@ -169,4 +169,13 @@ AC10 per part, host = tests/test_location_chain_3341.py (8 tests OK on 2026-12-2
 - Upload plus reboot and boot with a changed ini: host covers the file load, the unit run the snapshots after a reboot. Enough together.
 - Opt-out: host proves the PATCH with null, the unit run the 0.0 items. Enough.
 - PATCH with 1 decimal or null: host only, with a scripted server. The record on the real server was not read.
+
+2026-12-22 otgw-dev: correction of the note above ("AC10 stays open until a public beta carries the code"). The public beta v2.0.0-beta.706 does carry the code. The search missed it because the counter is called remoteTelemetryLoc.gen in the code, not remoteTelemetryLocGen as in the AC text: remoteTelemetryLocationChanged() calls rtel::locBump (RemoteTelemetryDevice.h:1060-1061), and remoteTelemetryLocSyncSend (:1212) sends the PATCH.
+
+2026-12-22 otgw-dev: host tests run again on 98877f750 (beta.731), MSVC, all green: test_location_chain_3341 8, test_location_setting_3341 73, test_location_devicerecord_3341 78, test_location_otrec_3341 6, test_location_optout_setting 6, test_sat_weather_location_mqtt_3016 8. Logs: OTGW-field-data/_comms/task-3200-gate/tests-98877f750/.
+- AC4 ticked: test_location_otrec_3341 decodes every spelling with otrec.py under the old wire names at 0.1 degree, and the mutant without the translation is caught. An ini with both pairs gives one pair in the snapshot (test_location_setting_3341).
+- AC6 ticked: opting out clears the place through the new name, the old name and the settings file (test_location_setting_3341), and the PATCH then carries null (test_location_chain_3341).
+- AC10 ticked: test_location_chain_3341 runs the chain from updateSetting() to the confirmed PATCH for the web UI and REST keys, the REST alias, the MQTT name and a settings file load, plus opt-out.
+
+Limits of AC10: the old code e737f1596 has no device-record sync, so the test cannot run on it; the mutant that skips the bump stands in for the red run. A real settings.ini upload with a reboot, the REST handler and the telemetry task are not in the host test; they belong to the bench (AC8, AC14). AC5 stays open: "no connection at all" with telemetry off is not proven by these tests and goes to the bench with AC8. The bench run on .63 was on beta.723, which is not a public beta.
 <!-- SECTION:NOTES:END -->

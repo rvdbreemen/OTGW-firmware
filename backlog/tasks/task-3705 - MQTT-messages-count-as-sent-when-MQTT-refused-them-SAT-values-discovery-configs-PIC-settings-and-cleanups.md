@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-22T09:36:40Z'
+updated_date: '2026-12-22T10:07:32Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -63,4 +63,10 @@ Design advice from otgw-architect, to weigh in the plan:
 - One shared "is there room" check for the publish, the SAT pacer and the discovery retry is a design choice inside this task.
 - One-time messages (event_report, command_dropped) may stay lost; no queue for them.
 This changes when a SAT value is sent, not how SAT controls the boiler.
+
+2026-12-22, otgw-dev. The discovery part is handled in TASK-3703 (patch discovery-retry-v2-on-ab2e692ef, sha256 4d3981050809, goes into beta.731): a config that MQTT refuses is tried again on the next tick, 5 times in all, then given up. Tests: tests/test_discovery_drip_per_entity.py 13 of 13 on MSVC and g++; on ab2e692ef 5 fail and 1 gives an error. Bench on 731 is still open.
+
+Two limits of that fix, recorded here on the coordinator's order. (1) Without PSRAM discovery waits while less than 26880 B is free (23808 + 3072), and that wait has no end. It shows as "[HEAP] drip id=N ok=0" at the first wait and in the number of pending ids. Not seen as a steady state: .76, 1.58 million log lines over about 19 hours and many builds, median 40324 B, 1.2 percent below the limit, 10 s in a row at most; one field unit without PSRAM, 26246 lines, lowest 49040 B. That is only two units.
+
+(2) A config that was given up can be missing in Home Assistant for about a day, or longer when the daily re-announce is off. It goes out again after a restart of the unit, more than 5 minutes offline, a rediscovery by hand or by a settings change, or the daily re-announce; a Home Assistant restart does not do it. The log says "given up" and "incomplete", also with MQTT debug off. Decide here, after the bench figures of 731, whether an earlier retry is worth it.
 <!-- SECTION:NOTES:END -->

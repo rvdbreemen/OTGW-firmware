@@ -3,11 +3,11 @@ id: TASK-3217
 title: >-
   Remote telemetry: one buffer, the uploader reads the PSRAM ring (drop the
   separate send queue)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-22T09:41:50Z'
+updated_date: '2026-12-22T11:00:40Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -28,9 +28,9 @@ Robert (DM 1578017820548145245, 2026-12-03): after the merge in dev of the poc r
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Design decision recorded as a Proposed ADR via adr-kit (otgw-architect): one ring, two cursors, ring runs on a PSRAM board whenever telemetry is on or local recording is on
-- [ ] #2 RecRing host tests red on the current code and green on the fix: overwrite versus the record on the wire, upload and download cursor independent, wrap, partial record, record evicted before it was sent counted as lost
+- [x] #2 RecRing host tests red on the current code and green on the fix: overwrite versus the record on the wire, upload and download cursor independent, wrap, partial record, record evicted before it was sent counted as lost
 - [x] #3 The slot table, slotFree/slotOldest/slotForNew and sendingSeq are gone; one copy-out buffer holds the record on the wire; python evaluate.py --quick shows no new FAIL
-- [ ] #4 Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC.
+- [x] #4 Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC.
 - [x] #5 Bench .76 (no PSRAM, if it has none): telemetry stays off, 8 KB local ring unchanged, heap unchanged
 - [ ] #6 Flash size before/after reported (build size report); the app stays under the 95 percent WARN
 - [x] #7 Docs and /api/v2/health remote_telemetry fields updated or kept compatible, decision recorded
@@ -223,4 +223,39 @@ Waiver AC8 (Robert, interactive 09:43): "A. Computertest is genoeg (Recommended)
 Limits: these files changed again after 780793433 for other tasks (336 lines up to ab2e692ef), and the second download of 16041 B was not decoded.
 
 lost_cut, which rose from 2 to 9 in that run, is explained and is not a lost record. It counts texts that are longer than the 256 B limit of one telemetry event (REMOTE_TELEMETRY_EV_TEXT_MAX, RemoteTelemetryDevice.h:613); the text is cut and the event is still stored (:675). The cause here is the MQTT message sat/climate_attributes. The telnet log has it 7 times in the polled time (22:28:03, 22:35:08, 22:46:09, 22:53:39, 23:04:39, 23:15:33, 23:22:45), and lost_cut rose 7 times, each within one 20 s poll after such a message. The code builds it from 16 fields (SATcontrol.ino, up to :6235); the telnet line stops after 210 characters, in the seventh field. The MQTT message itself is not cut; only its copy in the telemetry misses the end. lost_lock and lost_full stayed 0.
+
+2026-12-22 otgw-bench-tester: AC4 approved against the text of 2026-12-17, ticked here by otgw-dev on the bench-tester's behalf. Evidence: ledger _builds/2.0.0-beta.638+6df9525.md, 2026-12-16 22:27 to 23:26, plus the bench-tester's PASS line of 2026-12-22. New today: the file of 16041 B is decoded too, 20 records with 0 gaps, so that limit no longer applies.
+Reservations of the bench-tester: (1) the 276 rows at the collection point were read by the dashboard-builder session; (2) lost_cut rose from 2 to 9, see the explanation above; (3) the local file was not compared with the content of the ring, and "heap and PSRAM" means conn_heap, conn_psram and maxblock from the poll.
+
+2026-12-22 otgw-dev: AC2 ticked. Run on 98877f750 (beta.731), MSVC: test_rec_ring 3 of 3, test_rec_ring_upload_cursor 12 of 12. Each of the 11 ring cases also runs against a mutant of the header and must fail there; case 9 is a source check of the wiring. The red run on the old code is the one of 2026-12-16 (10 FAIL, note above); it was not repeated, because the old RecRing.h has no upload cursor. The first try today was stopped by the memory limit of the PC, the second ran to the end. Logs: OTGW-field-data/_comms/task-3200-gate/tests-98877f750/.
+
+Waiver AC6 (Robert, DM 1584866849466876077): "A" for "the app stays under the 95 percent WARN"
+
+2026-12-22 otgw-dev: AC6 stays unticked under the waiver above. The size half is reported: +560 B for this change. Risk that stays: the app is at 96.0 percent (beta.726) and every build log keeps the warning. Follow-up: none.
+
+2026-12-22 otgw-dev: AC4 is a bench AC. The bench-tester is asked for one confirming line; until it is quoted here the task stays In Review.
+
+2026-12-22: confirmation of AC4 by otgw-bench-tester, literal: "Ik bevestig: TASK-3217 AC4 mag afgevinkt worden (PASS op mijn run van 16 December, .63, 638+6df9525, tegen de AC-tekst van 2026-12-17), met de voorbehouden uit mijn ledgerregel. Vink het namens mij af. otgw-bench-tester, 2026-12-22". AC4 is ticked on their behalf.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Remote telemetry now has one ring buffer in PSRAM. The uploader reads that ring directly; the separate send queue is gone. Landed on dev as 780793433.
+
+Evidence per AC:
+- AC1: ADR-315, accepted by Robert on 2026-12-11.
+- AC2: test_rec_ring 3 of 3 and test_rec_ring_upload_cursor 12 of 12 on 98877f750 (beta.731, MSVC), with mutants. Red on the old code on 2026-12-16 (10 FAIL); that red run was not repeated today.
+- AC3: the slot table is gone from src (git grep); evaluate.py --quick 110 passed, 0 failed (484b011a8 plus the TASK-3703 patch).
+- AC4: bench on .63, 2026-12-16, ledger _builds/2.0.0-beta.638+6df9525.md (22:27 to 23:26, and the PASS line of 2026-12-22 10:41). Pause 1800 s, ring drained from 175 to 0, 276 rows equal the sent delta, 0 duplicates, 20 to 21 records a minute, both local downloads decode with 0 gaps. Ticked for otgw-bench-tester after a written confirmation.
+- AC5: bench on .76, see the notes.
+- AC7: ring fields in /api/v2/health, docs/api/README.md and openapi.yaml.
+
+Waiver AC6 (Robert, DM 1584866849466876077): "A" for "the app stays under the 95 percent WARN"
+The size half is reported: +560 B. Risk that stays: the app is at 96.0 percent (beta.726) and every build log keeps the warning. Follow-up: none.
+
+Waiver AC8 (Robert, interactive 09:43): "A. Computertest is genoeg (Recommended)" for "the full ring buffer during a long server outage is shown on a real unit (lapses, the host test with the real firmware code is enough)"
+The host test is tests/test_rtel_ring_eviction_chain_3217.py (3 tests, 9 mutants red). Risk that stays: nobody has seen a unit keep running with a full ring, nor the uploader and the capture on two cores at once. Follow-up: none.
+
+Limits: the telemetry files changed after the bench run (among others TASK-3213), so AC4 is proven for beta.638, not for beta.731. The bench-tester did not compare the local download with the content of the ring, and the dashboard side counted the rows. lost_cut rose from 2 to 9 in that run: texts over 256 bytes are cut in the event, no record was lost.
+<!-- SECTION:FINAL_SUMMARY:END -->
