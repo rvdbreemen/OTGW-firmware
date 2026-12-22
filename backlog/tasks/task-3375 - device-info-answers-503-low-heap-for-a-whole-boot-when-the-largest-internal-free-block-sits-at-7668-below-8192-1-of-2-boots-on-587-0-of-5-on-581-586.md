@@ -6,12 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T13:33:20Z'
-updated_date: '2026-12-11T22:22:55Z'
+updated_date: '2026-12-22T00:09:00Z'
 labels:
   - bug
   - heap
 milestone: 2.0.0
-dependencies: []
+dependencies:
+  - TASK-3329
 priority: high
 ordinal: 1313000
 ---
@@ -37,4 +38,8 @@ Numbers from the bench-tester table (14:20) and boot-2 report (14:32), unit .63,
 587 boot 1 (after an OTA, 14:02): maxblock 7668 (remote_telemetry.maxblock) in all 5+10 samples at 3-17 min, freeheap 24200 and 20952-23276, device/info 503. 587 boot 2 (soft reset 14:21:50): maxblock 49140 at 5 s, 13812 at 15 s, 12276 at 30 s, 15860 at 60 s, 15348 at 120 s, 14324 at 180-600 s, device/info 200 at all 14 samples. Unit .76 (584+d4c9b7a, no PSRAM, uptime 4h17): 13300, 34068, 200. Caveat: n=2 boots on 587; boot 1 came right after an OTA (settings, ring and telemetry connect timing differ from a soft reset). No mechanism is claimed, the cause is not established.
 
 2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folder rexa, report.md). rexa (builds 574 and 584 swapped): the largest free block is 7,668 B on 994 of 1410 health lines. It fell from 13,300 B (10 Dec 22:19:15 CET) to 7,924 B at 04:01:14 and 7,668 B at 04:02:14 on 11 Dec, inside the minute of the first WiFi outage, and stayed at 7,668 B to the last line. 17 later REST 503 answers on 11 Dec (07:xx 7, 10:xx 1, 13:xx 3, 14:xx 6, last 14:23:43) fall in the stretch with the block constant at 7,668 B. The report calls this consistent with the 503 for a block under 8,192 B that this task describes, not proof: the REST gate counters are not in those events. INDEX.md also lists qtoe with a lowest largest block of 7,668 B (1254 lines). No AC ticked.
+
+2026-12-22 (cloud session, Robert interactive: go for finding what splits the heap after setup(); no new task made, this one covers it). NARROWS THE SEARCH, from TASK-3652 bench on .63, beta.706, 8 boots: the largest block at the end of setup() was 23540 B on all 8 boots, good and bad, and 5 of 8 later sat at 7668 B. So the split happens after setup() returns, not during boot; the first-minute events of AC2 are the place to look (WiFi and MQTT connect, first TLS connect, web UI). It is not caused by the IRAM growth of beta.704 alone: 706 has no pad capture and still lands at 7668 B, and earlier builds did too (first record TASK-1736, beta.146).
+
+Proposed order: (1) land the read-only block map of TASK-3329 (built 2026-12-09 on beta.581, only the task file is on dev), rebased on current dev; (2) take the map at the end of setup() and at 15 s, 30 s, 1, 2 and 10 min after boot, over at least 10 boots of one image, and compare a good boot with a 7668 B boot; (3) name the used block next to the 7668 B gap, then decide the fix (AC3, Robert). Related: TASK-3299.2 asks the same attribution question for a PSRAM unit; one capture can serve both. The small IRAM saving is TASK-3686 and does not solve this.
 <!-- SECTION:NOTES:END -->
