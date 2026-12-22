@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-22T05:59:07Z'
+updated_date: '2026-12-22T06:00:54Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -199,4 +199,6 @@ Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code land
 Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC."
 
 2026-12-22 otgw-dev: AC8, the part a host can prove (nothing ticked). New tests/test_rtel_ring_eviction_chain_3217.py runs the real chain with a 16 KB ring: remoteTelemetryCloseLocked, RingStore, DrainStage, OutcomeKeeps, UploadDone and HealthRead cut from RemoteTelemetryDevice.h, plus RecRing.h, the codec and the policy; the uploaded records are decoded with otrec.py. Case A, 10 records online, 60 during an outage, then the server is back: 110 closed, 69 sent, evicted 41, one gap in the uploaded seq (10 to 50), every uploaded record intact. Case B, a failed first send: the held copy is sent first and not counted, evicted 40, gap 11 to 50. Nine mutants, all red, among them the eviction switched off and the count left out. Run: 3 tests OK, rc 0 (OTGW-field-data/_comms/task-3217-evict/host-test-20261222.log). Seen in the run: an evicted record takes the loss it names with it, so the SEC_LOST counts that arrive add up to 21, not 41. The gap in seq and health evicted give the full number. Not proven: that a real unit keeps running (restart, heap, PSRAM) and the uploader and the capture on two cores at once.
+
+2026-12-22 otgw-dev, reading rule for lost records: never add up the SEC_LOST counts inside the records, they are too low after a long outage. Use the missing seq numbers between two records of the same boot, or evicted in the health JSON (since boot).
 <!-- SECTION:NOTES:END -->
