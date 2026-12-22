@@ -3,7 +3,8 @@
 
 Nothing is re-implemented. The test cuts the real satUpdateSolarGain() (with its static state) out of
 SATcontrol.ino, from "_solar_prevRoomTemp" up to the Summer Simmer banner, and compiles it with a host C++ compiler.
-The harness calls it once per simulated minute with a room that rises 3 C/h, modulation 10 %, valves open, feature on.
+The harness calls it once per simulated minute with a room that rises 3 C/h, flame on at a reported
+modulation of 10 %, valves open, feature on.
 
 Cases:
   nosun  no sun elevation ever received      -> never active (HEAD: active after 10 min of rise rate alone)
@@ -39,12 +40,17 @@ STUBS = r"""
 using std::isnan; using std::isfinite; using std::isinf;
 #define F(x) x
 #define SATDebugTln(x) ((void)0)
-struct SatSettings { bool bSolarGainEnable = true; float fSolarMinRiseRate = 0.6f; float fSolarMinElevation = 12.0f; };
+struct SatSettings { bool bSolarGainEnable = true; float fSolarMinRiseRate = 0.6f; float fSolarMinElevation = 12.0f;
+                     bool bSimulation = false; };
 struct Settings { SatSettings sat; };
 struct SatState { bool bSolarGainActive = false; float fIndoorRiseRate = 0; bool bSunElevationValid = false;
-                  float fSunElevation = 0; uint32_t iSunElevLastMs = 0; bool bValvesOpen = true; };
+                  float fSunElevation = 0; uint32_t iSunElevLastMs = 0; bool bValvesOpen = true;
+                  bool bSimFlameOn = false; uint8_t iSimModulation = 0; };
 struct State { SatState sat; };
-struct OTSys { float RelModLevel = 10.0f; }; static OTSys OTcurrentSystemState;
+struct OTSys { float RelModLevel = 10.0f; uint16_t Statusflags = 0x08; }; static OTSys OTcurrentSystemState;   // flame on
+enum { OT_RelModLevel = 17 };
+static uint16_t g_modReportedAt = 1;                                   // 0 = the boiler never gave a modulation value
+static uint16_t getMsgLastUpdated(uint8_t id) { return id == OT_RelModLevel ? g_modReportedAt : 0; }
 static Settings settings; static State state;
 static uint32_t g_ms = 1000;
 static uint32_t millis() { return g_ms; }
@@ -73,11 +79,13 @@ int main(int argc, char** argv) {
 """
 
 
-def build_cpp(src: str) -> str:
+def build_cpp(src: str, stubs: str = STUBS) -> str:
     a = src.index("static float    _solar_prevRoomTemp")
     b = src.index("//=== Summer Simmer", a)
     b = src.rindex("//=====", a, b)
-    return STUBS.replace("@SPAN@", src[a:b])
+    f = src.index("static bool satIsFlameOn()")   # the real flame test, for TASK-3455
+    flame = src[f:src.index("\n}\n", f) + 3]
+    return stubs.replace("@SPAN@", flame + src[a:b])
 
 
 class SolarGainNoSun(unittest.TestCase):

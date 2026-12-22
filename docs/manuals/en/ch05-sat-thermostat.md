@@ -364,7 +364,7 @@ Solar gain compensation detects when sunlight through windows is heating the roo
 
 **How it works:**
 1. SAT tracks the indoor temperature rise rate using an EMA (exponential moving average).
-2. When the rise rate exceeds the configured minimum and boiler modulation is low (<20%), a solar gain condition is detected.
+2. When the rise rate exceeds the configured minimum and the boiler does little, a solar gain condition is detected. The boiler does little when its flame is off, or when it burns and reports a modulation of 20% or less. A boiler that never reports its modulation only counts while its flame is off.
 3. If a sun elevation is known, SAT also checks that the sun is above the minimum elevation before triggering. Its source: `sat/sun_elevation` pushed over MQTT (for example from the Home Assistant sun entity), which wins while it is younger than 1 hour; otherwise the firmware computes it from the weather latitude and longitude and the NTP time. The SAT weather card in the web UI names the source in use and asks for no location while a pushed value is fresh (TASK-2015).
 4. The condition must be sustained for 10 minutes before activation (to avoid false triggers).
 5. Once active, the flow setpoint is reduced by `fSolarSetpointOffset` (default 2 C).

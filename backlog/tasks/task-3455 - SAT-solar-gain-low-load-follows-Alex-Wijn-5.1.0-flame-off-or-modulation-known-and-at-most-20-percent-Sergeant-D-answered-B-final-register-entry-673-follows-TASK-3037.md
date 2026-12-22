@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-22T17:52:21Z'
+updated_date: '2026-12-22T20:42:47Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -37,4 +37,14 @@ Sergeant D answered Q-SOLAR1 with one letter, B, on 2026-12-16 (register entry 6
 
 2026-12-16: release line decided by Robert, interactive in the coordinator session, relayed by the coordinator, his words verbatim: "2.0.0 voor zin ewinst." (typo his; read as: solar gain, 2.0.0). Recorded in register entry 673 (Release addendum, register commit 23c9a9c). It names the release line, not the next beta. AC 2 ticked with this note as evidence. The port has NOT started: it follows after the wave-2 restack, when the coordinator says so. Agent: Claude (otgw-architect), 2026-12-16.
 2026-12-16 otgw-dev: the flame-duty tracker of register entry 473 point a (commit 5247c37fc, solar hunks only, tests/test_sat_solar_gain_flame_duty.py) is DROPPED from lane wave2-sat by decision B final (entry 673: Sergeant D answered Q-SOLAR1 with B; entry 473 point a is not taken) and stays local only on the branch sat/id25-principle (bundle backup by the coordinator). The earlier TASK-3038 number in the commit title was a mistake: that task is a docs task. Evidence kept for the record: the port test 6 tests OK on the port, 6 tests red (failures=6) against the SATcontrol.ino of origin/dev b9a916933; tests/test_sat_solar_gain_no_sun.py 4 OK. This task ports B (low load = flame off, or flame on with known modulation at most 20 percent, Alex SAT 5.1.0 solar_gain.py:101-109) and is not started by otgw-dev.
+
+Implemented 2026-12-22 by otgw-dev (beta.747). satUpdateSolarGain(): low boiler output = flame off, or flame on with a reported modulation (MsgID 17) of 20.0 % or less; flame on without a reported value is not low. Reference opened in this session: Alexwijn/SAT 5.1.0, 9c2fad9, custom_components/sat/solar_gain.py:101-109 and const.py:38. Entry 673 followed (it takes the place of 473 point a); entries 11, 28 and 118 and our own 10 minutes are unchanged. No new RAM variables. "Reported" = getMsgLastUpdated(17) not 0, the same validity test that stores the value. Own addition: in simulation the simulated modulation is used, because satIsFlameOn() is then the simulated flame.
+
+Evidence (raw logs OTGW-field-data/_comms/task-3455-solar). New tests/test_sat_solar_gain_low_load.py on the real function: old code 5 of 9 red (flame off at 80 %, exactly 20 %, never reported, one burst, simulation), new code 9 of 9 green. test_sat_solar_gain_no_sun: 4 of 4 on old and new; only its stubs changed. Green on the new code: test_sat_room_loss, test_sat_sun_elevation, test_manual_sat_commands, test_sat_curve_advice_removed, test_sat_ground_truth_block, test_sat_rest_contract_1496, test_docs_no_em_dash, test_sat_ch_signals, test_sat_loop_branches, test_sat_min_start_setpoint_3269, test_sat_loop_integration. evaluate.py --quick: 118 checks, 0 failed.
+
+tests/sat_loop_stubs.h got a stub for getMsgLastUpdated(). 22 test files refer to that shared harness and need the SAT sweep: test_sat_fault_after_handback_3386, test_sat_fault_characterisation_3386, test_sat_fault_pause_3386, test_sat_flow_fault_quiet_handback_3036, test_sat_flow_resume_3036, test_sat_frost_flow_handback_3336, test_sat_loop_branches, test_sat_loop_integration, test_sat_min_start_setpoint_3269, test_sat_mm_pwm_zero_3143, test_sat_ot_loss, test_sat_outside_fault_handback_3402, test_sat_outside_src_3254, test_sat_pwm_first_start, test_sat_pwm_handback_3312, test_sat_pwm_pause_3255, test_sat_pwm_pause_3260, test_sat_restart_quiet, test_sat_static_echo_3129, test_sat_thermal_learning_gate, test_sat_valves_open_cycling_3507, test_sat_verdict_heating_off_3311.
+
+AC1, changed texts: docs/sat/firmware-sat-spec.md:753, :3036-3037, :3083, :3395, :3426; docs/sat/sat-comparison.md:815; docs/sat/sat-msgid-inventory.md:90 and :576; docs/diagnostics/sat-event-list.md:193; docs/MANUAL.md:1804; docs/manuals/en/ch05-sat-thermostat.md:367; docs/manuals/nl/h05-sat-thermostaat.md:402. No ADR states the old rule.
+
+Not proven on the host: the build and the static RAM figure; that a real boiler without MsgID 17 is handled right on the bus (the test sets the last-updated time itself; the frame path was only read); the effect on a real room. Known limit: getMsgLastUpdated() also returns 0 for one second in about 18.2 hours, when the last value came in at that second; with the flame on this can restart the 10 minutes once.
 <!-- SECTION:NOTES:END -->

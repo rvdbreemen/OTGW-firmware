@@ -124,6 +124,9 @@ static bool otRealBoilerSeenRecently() { return false; }   // STUB: only SAT sim
 static bool g_unsup28 = false, g_unsup25 = false;                                     // STUB: the OT support map is two flags the test sets
 static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 28 ? g_unsup28 : (id == 25 ? g_unsup25 : false); }
 static bool boilerMsgId28UnknownConfirmed() { return g_unsup28; }
+// TASK-3455: satUpdateSolarGain() asks whether the boiler ever reported MsgID 17. 0 = never (OTGW-Core.ino).
+static uint16_t g_modReportedAt = 1;
+static uint16_t getMsgLastUpdated(uint8_t id) { return id == 17 ? g_modReportedAt : 0; }
 static bool picBoardTretValid() { return false; }                                      // STUB: no PR=E board return sensor
 static bool picBoardTretAbsent() { return true; }
 // STUB: EVALBOOLEAN is the firmware macro verbatim (OTGW-firmware.h)

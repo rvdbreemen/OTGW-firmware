@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- SAT solar gain: the boiler now counts as doing little when its flame is off, or when it burns at a reported modulation of 20 % or less. Before, only a modulation below 20 % counted, so a high last value blocked solar gain while the flame was off, and a boiler that never reports its modulation always counted. Solar gain is off by default (TASK-3455).
+
 ## [2.0.0-beta.736] - 2026-12-22
 
 ### Added

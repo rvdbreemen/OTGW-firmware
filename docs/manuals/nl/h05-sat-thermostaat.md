@@ -399,7 +399,7 @@ Solar gain compensatie detecteert wanneer zonlicht door de ramen de kamer verwar
 
 **Hoe het werkt:**
 1. SAT volgt de stijgsnelheid van de binnentemperatuur met een EMA (exponentieel voortschrijdend gemiddelde).
-2. Wanneer de stijgsnelheid het ingestelde minimum overschrijdt en de ketelmodulatie laag is (<20%), wordt een solar gain conditie gedetecteerd.
+2. Wanneer de stijgsnelheid het ingestelde minimum overschrijdt en de ketel weinig doet, wordt een solar gain conditie gedetecteerd. De ketel doet weinig als de vlam uit is, of als hij brandt en een modulatie van 20% of lager meldt. Een ketel die zijn modulatie nooit meldt, telt alleen mee zolang de vlam uit is.
 3. Als er een zonne-elevatie bekend is, controleert SAT ook of de zon boven de minimale elevatie staat. De bron: `sat/sun_elevation` via MQTT (bijvoorbeeld van de sun-entiteit van Home Assistant), die voorgaat zolang de waarde jonger is dan 1 uur; anders berekent de firmware hem uit de breedte- en lengtegraad van de weerinstellingen en de NTP-tijd. De SAT-weerkaart in de web UI noemt de bron die gebruikt wordt en vraagt geen locatie zolang een gepushte waarde vers is (TASK-2015).
 4. De conditie moet 10 minuten aanhouden voordat activering plaatsvindt (om valse triggers te voorkomen).
 5. Na activering wordt het setpoint verlaagd met `fSolarSetpointOffset` (standaard 2 C).

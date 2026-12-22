@@ -8390,16 +8390,21 @@ static void satUpdateSolarGain()
     return;
   }
 
-  // Detect solar gain condition: rising fast + low boiler modulation + at least one valve open.
+  // Detect solar gain condition: rising fast + low boiler output + at least one valve open.
   // Python solar_gain.py ANDs valves_open into the detection; bValvesOpen defaults true when no
   // TRV data is available, so this only suppresses detection when valves are known to be closed.
-  float modulation = OTcurrentSystemState.RelModLevel;
   bool risingFast = (_solar_riseRateEma > settings.sat.fSolarMinRiseRate);
-  bool lowModulation = (modulation < 20.0f);  // 20% threshold matches Python SAT reference
+  // Low boiler output (TASK-3455, entry 673; Alexwijn/SAT 5.1.0 solar_gain.py:101-109): the flame is off, or the flame is
+  // on and a reported modulation (MsgID 17) is 20 % or less. RelModLevel starts at 0.0, so a boiler that never reported
+  // one must not count as 0 %: with the flame on, an unknown modulation is not low.
+  const bool  simulated = settings.sat.bSimulation;   // satIsFlameOn() is then the simulated flame: take its modulation too
+  const bool  modulationKnown = simulated || getMsgLastUpdated(OT_RelModLevel) != 0;
+  const float modulation = simulated ? (float)state.sat.iSimModulation : OTcurrentSystemState.RelModLevel;
+  bool lowModulation = !satIsFlameOn() || (modulationKnown && modulation <= 20.0f);
   bool valvesOpen = state.sat.bValvesOpen;
 
   if (!_solar_wasActive) {
-    // Not yet active: require sustained rising + low modulation + valves open for 10 min
+    // Not yet active: require sustained rising + low boiler output + valves open for 10 min
     if (risingFast && lowModulation && valvesOpen) {
       if (_solar_conditionMs == 0) _solar_conditionMs = now;
       if ((now - _solar_conditionMs) > 600000UL) { // 10 min sustained
