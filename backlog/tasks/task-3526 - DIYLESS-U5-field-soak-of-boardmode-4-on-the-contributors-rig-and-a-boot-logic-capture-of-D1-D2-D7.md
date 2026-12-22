@@ -3,11 +3,11 @@ id: TASK-3526
 title: >-
   DIYLESS U5: field soak of boardmode 4 on the contributor's rig and a boot
   logic capture of D1/D2/D7
-status: In Progress
+status: In Review
 assignee:
   - otgw-bench-tester
 created_date: '2026-12-17T21:53:49Z'
-updated_date: '2026-12-19T14:40:36Z'
+updated_date: '2026-12-22T01:56:07Z'
 labels:
   - combo
   - hardware
@@ -41,4 +41,6 @@ Finding from the code (beta.653): before readSettings the IMU probe clocks SCL o
 2026-12-17: Robert approved (interactive, 'Yes you may') a comment on PR 716 with the field test request; posted: https://github.com/rvdbreemen/OTGW-firmware/pull/716#issuecomment-7824659866. Waiting for Crash-Evans' capture, health log and telnet log.
 
 Robert, interactive 15:3x: 3116 naar otgw-dev, 3526 naar bench-tester (relayed by the coordinator 2026-12-19).
+
+2026-12-22 otgw-docs: ledger line added to 2.0.0-beta.686+c8cd133 with the tester's soak figures from GitHub #738 (24.0 h, interrupted by the reporter's own update, clean window 20.7 h, software restart failure is TASK-3650). To In Review. Open: AC1, a clean 24 h rerun (reporter plans it on beta.698) and the D1/D2/D7 capture, which the reporter cannot make without a logic analyser. Evidence zip of the issue not opened by me.
 <!-- SECTION:NOTES:END -->

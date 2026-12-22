@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:19:09Z'
-updated_date: '2026-12-19T21:01:00Z'
+updated_date: '2026-12-22T02:07:00Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -29,7 +29,7 @@ Today the coordinator checks every push by hand for dashes, gitlinks, unit ids a
 - [ ] #3 Red then green per check: the red case for the gitlink check is a commit of the shape of e7a5b55d0 (a stray docs/sat/decisions gitlink in a script commit), rejected by the hook and flagged by the CI job; one red case each for a dash, a unit id, an IPv4 outside fixtures and a missing bump; then green on a clean commit. Evidence: commands, exit codes and run URLs, not a statement.
 - [x] #4 The job is run over the last commits of dev as a dry run and the hits are listed (count, and which are false positives), so the false-positive rate is known before the manual check is dropped. Not known today: the rate.
 - [x] #5 The push checklist names the job. The manual check by the coordinator stays until Robert says it can go; this task does not remove it.
-- [ ] #6 The Final Summary states what was NOT verified (for example pushes from forks, rebases that rewrite many commits, binary files) and names the follow-up task id or none.
+- [x] #6 The Final Summary states what was NOT verified (for example pushes from forks, rebases that rewrite many commits, binary files) and names the follow-up task id or none.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,4 +44,13 @@ Dry run (AC4) over the last 300 commits of origin/dev ae2d358d8, first version o
 2026-12-19, PR 733: merging origin/dev into this lane was refused by the new gitlink guard itself, because dev had moved docs/sat/decisions in a register pointer commit: every merge of dev into a lane after such a commit would be refused. Fix in scripts/check_push_hygiene.py run_staged(): during a merge a staged pointer equal to MERGE_HEAD:<path> passes (taken over, not written); a pointer of its own is still refused. The staged diff now uses --no-abbrev (the abbreviated sha never matched). Red then green: tests/test_push_hygiene.py HookGuard.test_green_merge_takes_the_pointer_of_the_merged_branch failed on the old script (commit refused: it changes a submodule pointer) and passes on the fix; test_red_merge_with_a_pointer_of_its_own passes on both. Full file: 16 passed.
 
 PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactive, 21:01 UTC 2026-12-19); CI on head 8b64eb18d1 all green (esp32-combo build, CodeQL, evaluate --quick, push hygiene, claude-review). The open ACs stay open; the task stays In Progress.
+
+2026-12-22 otgw-docs: CI red proof on throwaway branch lane/hygiene-red-3460 (deleted afterwards, coordinator GO): unit id runs/50946647052 (one finding, unit-id), IPv4 runs/50947420479 (one finding, ipv4, an invented private address; the address range reserved for documentation is exempt and stayed green). Earlier runs: dash 49805526484, gitlink 49805800721, green 49805140497. The missing-bump CI case was not pushed: the local hooks refuse such a commit and the bypass is maintainer only; the coordinator asks Robert for one use.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Code is on dev (PR 733, later TASK-3643) and the job runs on every push to dev and lane/**. AC2, AC4, AC5: as recorded earlier in these notes. CI red runs: dash 49805526484, gitlink 49805800721, unit id 50946647052, IPv4 50947420479; green run 49805140497. All under github.com/rvdbreemen/OTGW-firmware/actions/runs/. The job also caught real dashes on dev (runs 50917108061, 50675614131).
+Not verified: a CI red run for a missing prerelease bump (proved only by tests/test_push_hygiene.py), pushes from forks, rebases or force pushes that rewrite many commits, binary files (only added text lines are scanned). The three rule exemptions (UI data and tests for dashes, adr-kit question lines, neutral and documentation addresses) are not confirmed by Robert. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
