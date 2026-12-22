@@ -3,9 +3,10 @@ id: TASK-3681
 title: >-
   SAT register: entries for the approval of the ADR-307 deviation list and the
   ranking directive of 2026-11-21
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:45Z'
+updated_date: '2026-12-22T00:17:11Z'
 labels:
   - sat
   - adr
@@ -28,8 +29,14 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F22) and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The register is searched for both decisions; the entry numbers, or "not found", are in the notes (numbers only, no register text)
-- [ ] #2 A missing entry is added in the private register with the message id, and the pointer commit follows the rule of .githooks/README.md
-- [ ] #3 ADR-307 names the entry number instead of "not yet assigned"
-- [ ] #4 The other Accepted ADRs are searched for "not yet assigned" or an equal phrase; the result is in the notes
+- [x] #1 The register is searched for both decisions; the entry numbers, or "not found", are in the notes (numbers only, no register text)
+- [x] #2 A missing entry is added in the private register with the message id, and the pointer commit follows the rule of .githooks/README.md
+- [x] #3 ADR-307 names the entry number instead of "not yet assigned"
+- [x] #4 The other Accepted ADRs are searched for "not yet assigned" or an equal phrase; the result is in the notes
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: the approval of the ADR-307 deviation list is entry 545 (the DM id is in it); the ranking directive of 2026-11-21 was not in the register. AC2: entry 692 added on 2026-12-22; it says that no verbatim quote and no message id were kept. The index tool reports 692 entries, index current; the pointer moves from b804e41 to 00d1849. AC3: ADR-307 names 545; the open question in ADR-292 is closed. AC4: a search over docs/adr for "not yet assigned" and four equal phrases found only ADR-307.
+<!-- SECTION:FINAL_SUMMARY:END -->

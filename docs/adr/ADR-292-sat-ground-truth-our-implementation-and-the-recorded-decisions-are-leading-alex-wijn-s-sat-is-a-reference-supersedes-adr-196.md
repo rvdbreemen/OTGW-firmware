@@ -304,10 +304,10 @@ cannot read from a diff.
 
 ## Open Questions
 
-- [ ] Robert: record the 2026-11-21 directive as a numbered entry in
+- [x] (entry 692, recorded 2026-12-22, TASK-3681) Robert: record the 2026-11-21 directive as a numbered entry in
   `docs/sat/decisions/sergeant-d-corrections.md` (rank 1 names Robert's SAT decisions,
   but this one is only in the rule block and the directive changelog).
-- [ ] Robert: the parity tests and `scripts/inspect_sat_reference.py` (point at
+- [x] (decided in ADR-329, retired 2026-12-22, TASK-3296) Robert: the parity tests and `scripts/inspect_sat_reference.py` (point at
   `other-projects/SAT-develop/`, at a 7beaaf5 checkout, or retire).
 - [x] Robert: accept this ADR (accepted 2026-11-21); on acceptance write `supersedes: ["ADR-196"]`
   here, mark ADR-196 Superseded by ADR-292 and add the README note.
