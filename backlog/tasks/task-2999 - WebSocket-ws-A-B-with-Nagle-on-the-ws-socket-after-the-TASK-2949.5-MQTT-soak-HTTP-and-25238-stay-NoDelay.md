@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
-updated_date: '2026-12-11T13:48:07Z'
+updated_date: '2026-12-22T15:22:30Z'
 labels:
   - mqtt
   - websocket
@@ -36,4 +36,8 @@ Robert's decision 2026-11-21 (relayed by the coordinator): 'Volg het advies. MQT
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-11 otgw-docs, on the coordinator's order (no new task: this is the Nagle A/B task). Robert answered question 21 of 23 (ADR-267, Nagle on the WebSocket /ws) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: meten op marvin' (label as relayed by the coordinator): measure first on marvin-otgw32 (OTGW32, no PSRAM), build with ADR-266 and ADR-295, a slow /ws reader, with and without Nagle, n=3 per arm; success lines: minimum heap above 10 KB and log latency under 250 ms. The bench slot comes after SAT, remote telemetry and the boot path, in his order. The plan is also in TASK-2954. As put to him: if the dip stays above 10 KB without the change, ADR-267 is Rejected; if it drops below, TASK-2954 lands (one line of code) and ADR-267 is accepted. AC4 (decision to Robert by DM with the numbers) stays as it is. Nothing ticked.
+
+Landed on dev with aed94ad3e (2.0.0-beta.736), pushed 2026-12-22 16:05:21, alpha message 1584950023442010163. Build: ino.bin sha256 7bc47a827171. evaluate.py --quick on aed94ad3e: 110 passed, 0 warnings, 0 failed. Short bench check of that binary PASS on .63 (Classic S3, PSRAM) and .76 (OTGW32, no PSRAM): over the web app and filesystem, MQTT connected, page 200, no crash log, settings diff empty.
+
+What landed is a prerelease switch at run time (wsnagle, default 0, for /ws connections opened after the change) and ws_txpbuf_max, not a pair of builds. tests/test_ws_nagle_knob_2999.py: 3 tests OK on 82272efca. Both bench units report wsnagle 0. So both arms can run in one image, and AC1 as written (two builds, objdump, different sha256) no longer fits; its text needs a new version before the run. No AC is ticked. The A/B run has not been done, and its bench slot is planned after SAT, remote telemetry and the boot path.
 <!-- SECTION:NOTES:END -->

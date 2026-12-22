@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:09:20Z'
-updated_date: '2026-12-22T04:33:06Z'
+updated_date: '2026-12-22T15:23:51Z'
 labels:
   - firmware
   - sat
@@ -28,7 +28,7 @@ _hcrIntraMedian() (SATcycles.ino) keeps a static float sorted[1440] (5760 B of i
 <!-- AC:BEGIN -->
 - [x] #1 Host test on the real function text: the median equals a reference for partly filled, full and wrapped rings and duplicates, and a mutant that sorts one element too few goes red
 - [x] #2 All uses of the sample ring are listed in the notes and none reads it between the sort and the reset
-- [ ] #3 Build: .dram0.bss at least 5700 B lower than the same base, no sorted symbol in nm, and scripts/static_ram_baseline.json lowered in the same change
+- [x] #3 Build: .dram0.bss at least 5700 B lower than the same base, no sorted symbol in nm, and scripts/static_ram_baseline.json lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the tests that read SATcycles.ino pass
 <!-- AC:END -->
 
@@ -42,4 +42,20 @@ Second reader (otgw-architect, 2026-12-22, by reading only): could not refute th
 Test for the repair of head and count (line 1642) added after that review: the real start of satHCRAddSample() from 8 start states, and a mutant without the line. AC1 stays open until that file has run. AC3 needs a build: the 5760 B is calculated from the array size.
 
 AC1 evidence, 2026-12-22 05:32, on the tree of 26a09085a plus the extended test: tests/test_sat_hcr_median_in_place.py, 6 tests OK in 24 s (MSVC). Rings of 0 to 2880 samples against a Python reference, the one-element-short mutant differs, and the mutant without line 1642 differs.
+
+Landed on dev with aed94ad3e (2.0.0-beta.736), pushed 2026-12-22 16:05:21, alpha message 1584950023442010163. Build: ino.bin sha256 7bc47a827171. evaluate.py --quick on aed94ad3e: 110 passed, 0 warnings, 0 failed. Short bench check of that binary PASS on .63 (Classic S3, PSRAM) and .76 (OTGW32, no PSRAM): over the web app and filesystem, MQTT connected, page 200, no crash log, settings diff empty.
+
+AC3 evidence: size of the two ELF files, 736 (aed94ad3e) against 732 (58058bbe6): .dram0.bss 107920 against 113680, 5760 B lower; total static internal RAM 241291 against 247035, 5744 B lower. nm shows no sorted symbol in 736. Difference with the AC text: scripts/static_ram_baseline.json is lowered in a separate commit after the build (this one, 247111 to 241291), on the coordinator's order, because the figures need a finished build.
+
+AC4 evidence: evaluate.py --quick as above. 56 host test files on 82272efca (src, tests and scripts equal to aed94ad3e): 53 PASS by the runner, 3 judged green by hand (two skip a subtest without the AsyncTCP source, run apart: ok; one has its own result format, 0 failures). The test of this task on the old code (58058bbe6): 3 of 6 red as expected; on the new code 6 of 6 OK in 29 s.
+
+Memory in use, one reading per build at uptime 2 min on .63: free heap 29240 B and largest block 16372 B, beta.732 had 23228 B and 8180 B. One reading each, so no proof of the exact gain in use. Not shown: that page loads or MQTT refusals improve.
+
+Correction to the AC4 note above (otgw-dev-2, 2026-12-22 16:24): AC4 is open again. The 56 files hold 5 of the 40 test files that name SATcycles.ino; the other 35, among them the ones that compile the whole SAT control loop, were not run on this code. They run next, and AC4 is ticked only when they are green.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Not final: AC4 is open, 35 test files that read SATcycles.ino still have to run. AC1, AC2 and AC3 are proven, see the notes. Released in 2.0.0-beta.736 (alpha 1584950023442010163).
+<!-- SECTION:FINAL_SUMMARY:END -->
