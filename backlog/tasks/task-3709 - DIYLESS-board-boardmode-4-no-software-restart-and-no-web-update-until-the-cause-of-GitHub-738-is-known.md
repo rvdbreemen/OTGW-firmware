@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T13:47:58Z'
+updated_date: '2026-12-22T13:50:36Z'
 labels:
   - bug
   - safety
@@ -74,4 +74,8 @@ AC5: /ReBoot?force=1 restarts after the normal login check (test_reboot_is_refus
 Not verified: the build, every bench unit, and a real DIYLESS board. AC8, AC9 and AC10 stay open: the page code is on lane/task-3709-ui, and otgw-docs has the new known issue text ready for the first build with this change.
 
 Correction of the evidence note above: 49 more test files, not 47.
+
+Correction of the evidence (2026-12-22): tests/test_update_manual_guard.py was green before the commit but is red on 32e49e03f, 1 of 2 (test_branch_does_not_edit_them). It compares HEAD with origin/dev, so it could not see the uncommitted change. It names scripts/ota_flash.py and tests/test_ota_flash.py. The guard belongs to TASK-3241 (Robert 2026-12-03: the manual binary upload stays) and is empty again once a change is on dev. The change only adds a refusal for a DIYLESS board; every other board uploads as before. Not changed and not waived here: put to the coordinator.
+
+Manual chapter 2 (en, nl) now also says how the board choice DIYLESS takes effect, and docs/MANUAL.md is regenerated with scripts/build_manual.py; test_manual_generated 4 of 4 and test_manual_sat_commands 6 of 6 green. AC9: otgw-docs puts the new known issue text and the update line in the notes of the next beta that carries this change; that part is open until then.
 <!-- SECTION:NOTES:END -->

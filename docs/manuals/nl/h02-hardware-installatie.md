@@ -53,7 +53,7 @@ OTGW-firmware kan in principe ook gebouwd worden voor andere ESP32-S3-boards, ma
 
 ### Het hardwarebord kiezen
 
-In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware op welk bord ze draait. De keuze gaat in na een herstart.
+In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware op welk bord ze draait. De keuze gaat in na een herstart. Kiest u DIYLESS, wacht dan na het opslaan 10 seconden en haal in plaats daarvan 10 seconden de stroom eraf.
 
 | Optie | Waarde | Gebruik |
 |---|---|---|

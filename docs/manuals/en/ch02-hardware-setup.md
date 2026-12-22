@@ -51,7 +51,7 @@ Other ESP32-S3 boards may compile and run the firmware but are not tested or sup
 
 ### Choosing the hardware board
 
-In the web UI, Settings, System, **Hardware board** tells the firmware which board it runs on. It takes effect after a reboot.
+In the web UI, Settings, System, **Hardware board** tells the firmware which board it runs on. It takes effect after a reboot. When you choose DIYLESS, wait 10 seconds after saving and remove the power for 10 seconds instead.
 
 | Option | Value | Use it for |
 |---|---|---|
