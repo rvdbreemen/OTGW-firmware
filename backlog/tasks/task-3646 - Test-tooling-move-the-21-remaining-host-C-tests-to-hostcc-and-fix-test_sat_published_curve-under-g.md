@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-22T07:21:57Z'
+updated_date: '2026-12-22T07:22:18Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -50,4 +50,6 @@ Scope decision (coordinator, 2026-12-22): five more test files with their own co
 Commit 2: the SAT files with their own loop. Compared without compiling (compiler and program faked): the MSVC and the g++ command are the same as on origin/dev 9ff40aad4 for each file. test_sat_autotune_removed compiles nothing on current source, before and after.
 
 Commit 3: files that already had an MSVC path. MSVC command the same. test_otd_master_line_stale_delay was MSVC only and now also compiles with g++; test_remote_telemetry_id_not_from_mac and test_remote_telemetry_identity_secret took MSVC first and now follow the shared order.
+
+Commit 4: these nine had no MSVC path and were skipped on a Windows PC without g++. The g++ command is the same as before; the MSVC compile is new.
 <!-- SECTION:NOTES:END -->

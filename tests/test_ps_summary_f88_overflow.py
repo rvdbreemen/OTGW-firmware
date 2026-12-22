@@ -14,11 +14,12 @@ Run: python tests/test_ps_summary_f88_overflow.py
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(os.environ.get("OTGW_SRC_DIR", ROOT / "src/OTGW-firmware"))
@@ -87,9 +88,6 @@ int main(int argc, char** argv) {
 
 
 def run(values):
-    cc = next((c for c in ("g++", "clang++") if shutil.which(c)), None)
-    if cc is None:
-        raise unittest.SkipTest("no C++ compiler")
     core = (SRC / "OTGW-Core.ino").read_text(encoding="utf-8")
     parts = [
         cut(core, "static bool parseStrictSignedLong(const char *text, long minValue, long maxValue, long &value)"),
@@ -102,10 +100,9 @@ def run(values):
     with tempfile.TemporaryDirectory() as d:
         cpp, exe = Path(d) / "t.cpp", Path(d) / "t"
         cpp.write_text(code)
-        r = subprocess.run([cc, "-std=c++17", "-w", "-g", "-fsanitize=address", "-fno-omit-frame-pointer",
-                            "-o", str(exe), str(cpp)], capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError(r.stderr[-3000:])
+        exe = hostcc.compile_cpp(cpp, exe, gcc_flags=("-w", "-g", "-fsanitize=address", "-fno-omit-frame-pointer"), cl_flags=("/w", "/Zi", "/fsanitize=address"))
+        if exe is None:
+            raise unittest.SkipTest("no C++ compiler")
         return subprocess.run([str(exe), *values], capture_output=True, text=True,
                               env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0"})
 
