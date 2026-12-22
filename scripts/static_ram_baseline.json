@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.736+aed94ad.elf",
-  "note": "beta.736 aed94ad3e, release image; the 5760 B median copy is gone (TASK-3687)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.750+16e6e08.elf",
+  "note": "beta.750 16e6e0871, same figure as beta.745; +24 B over beta.736 accepted by Robert 2026-12-22 (TASK-3690, TASK-3709)",
   "sections": {
     ".iram0.text": 100839,
     ".dram0.data": 32532,
-    ".dram0.bss": 107920
+    ".dram0.bss": 107944
   },
-  "total": 241291
+  "total": 241315
 }
