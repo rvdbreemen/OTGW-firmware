@@ -159,7 +159,7 @@ static void satSaveEstimatedEnergy() {} static void satHCRReset() {}
 struct File {
   FILE* fp = nullptr;
   operator bool() const { return fp != nullptr; }
-  void print(const char* s) { fputs(s, fp); }
+  size_t print(const char* s) { fputs(s, fp); return strlen(s); }   // returns the byte count, as Print::print does (SATcontrol.ino satSavePwmEnabled reads it since beta.750)
   size_t readBytes(char* b, size_t n) { return fread(b, 1, n, fp); }
   void close() { if (fp) fclose(fp); fp = nullptr; }
 };

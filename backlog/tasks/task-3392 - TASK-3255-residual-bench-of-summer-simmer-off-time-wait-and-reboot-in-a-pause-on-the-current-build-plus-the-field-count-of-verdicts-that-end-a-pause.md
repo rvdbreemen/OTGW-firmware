@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-22T21:27:18Z'
+updated_date: '2026-12-22T22:22:55Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -26,8 +26,8 @@ Follow-up of TASK-3255 (SAT PWM pauses through a full heating-off and resumes af
 <!-- AC:BEGIN -->
 - [ ] #1 Bench by otgw-bench-tester on the current build (githash and ledger line quoted): summer simmer pause, the off-time wait with a duty below 1.00 and pwm_off above 0 s (the earlier run had duty 1.00 and pwm_off 0 s), and a reboot inside a pause; narration and /sat_pwm_state.json quoted for each
 - [ ] #2 Same build: the OT-link-lost-after-pause case and the flash writes counted per heating-off from the device, not only by polling the flag
-- [ ] #3 Field count on real-boiler captures (not bench or simulation data), method as in the TASK-3255 notes: per pause the burn before it, keep burns of 180 s or more, the cycle verdict at the flame-off (UNDERHEAT_PWM against the others), whether 'Control mode: continuous (the last PWM cycle stayed under the setpoint, PWM ended)' follows within 1 s, and the tail cross-check; the decision line and the noise floor are written down before the count; unit-hours and number of pauses are quoted
-- [ ] #4 Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line; his answer is recorded in the register before any code, and a task for a behaviour change follows only from it
+- [x] #3 Field count on real-boiler captures (not bench or simulation data), method as in the TASK-3255 notes: per pause the burn before it, keep burns of 180 s or more, the cycle verdict at the flame-off (UNDERHEAT_PWM against the others), whether 'Control mode: continuous (the last PWM cycle stayed under the setpoint, PWM ended)' follows within 1 s, and the tail cross-check; the decision line and the noise floor are written down before the count; unit-hours and number of pauses are quoted
+- [x] #4 Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line; his answer is recorded in the register before any code, and a task for a behaviour change follows only from it
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,4 +44,16 @@ Waiver AC4 (Robert, interactive 12:25): "taak 3392: afsluiten" for "Q-PWMPAUSE1b
 2026-12-22, otgw-dev, beta.750 (AC2, Robert's choice 'Instrument-build met logregel', interactive 22:19, relayed by the SAT session): satSavePwmEnabled() is the only writer of /sat_pwm_state.json (callers satPwmPauseOnHeaterOff() and satPwmSaveStep()). It now logs one telnet line per write: 'SAT: PWM flag saved to flash (pwm=N)'. A failed open logs 'NOT saved, file open failed' once (the loop retries on every pass), a short write logs 'NOT saved, K of 9 bytes written'. An unchanged value writes and logs nothing. No counter; the note bit shares the byte of the old bool. The write, its order and its conditions are unchanged. The line needs the SAT debug flag (on by default).
 
 Proof on the host: tests/test_sat_pwm_flag_log_3392.py, 4 tests, all 4 red on 051fa5f40 and green with the change. Green too: restore_narration_3178 (3, one stub added), slave_lowload (12, one stub renamed), exit_resets_3151 (6), pause_3260 (7), pause_3255 (13). Not proven: the firmware build, static RAM and the line on a unit.
+
+2026-12-22 22:19 (Robert, interactive, option chosen: 'Akkoord, alle drie (Recommended)'): AC3 rewritten from real-boiler captures to remote telemetry read back as a field row in TASK-3482; the task goes to In Review after the bench ACs and a public beta. AC4 text unchanged, re-added only to keep its number. Same answer round, AC2: he chose 'Instrument-build met logregel': beta.750 (2960171a8) logs 'SAT: PWM flag saved to flash (pwm=N)' on telnet after every real write; no counter (static RAM).
+
+2026-12-22, Robert, interactive, 23:00, on the question which of his two decisions of today governs AC3: 'Waiver van 12:25, taak Done (Recommended)'. So the waiver of 12:25 ('taak 3392: afsluiten') governs AC3 and AC4. Waived: the field count on real-boiler captures with enough data (AC3) and the question to Sergeant D that depends on it (AC4). Risk that stays: the count of 2026-12-11 had too little data (46 pauses, 4 with a burn of 180 s or longer, 0 of 4 ended in continuous), so how often a pause ends in continuous in real houses is not known. Follow-up: TASK-3410 (2.1.0); the remote-telemetry wording approved at 22:19 belongs there as its field row. AC1 and AC2 wait for the bench run on beta.750 (log line 'SAT: PWM flag saved to flash').
+
+Correction 2026-12-22 23:1x: AC3 has its original text back and is ticked as waived; the remote-telemetry wording of 22:19 is not an AC of this task any more and moves to TASK-3410.
+
+Waiver AC3 (Robert, interactive 23:00): "Waiver van 12:25, taak Done (Recommended)" for "Field count on real-boiler captures (not bench or simulation data) ... unit-hours and number of pauses are quoted". The 12:25 words ('taak 3392: afsluiten') are quoted from the question he answered and from the earlier note of this task; the coordinator did not find them in today's transcripts. Risk that stays: the count of 2026-12-11 had too little data (46 pauses, 4 with a burn of 180 s or longer, 0 of 4 ended in continuous). Follow-up: TASK-3410.
+
+Waiver AC4 (Robert, interactive 23:00): "Waiver van 12:25, taak Done (Recommended)" for "Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line". Risk that stays: none beyond AC3, the count did not pass the decision line, so no question follows. Follow-up: TASK-3410.
+
+2026-12-22 23:23: the SAT run on 16e6e0871 found one red file from the log line commit 2960171a8: tests/test_sat_flow_missing_handback_3036.py did not compile (t.cpp(661) error C2440, cannot convert from void to size_t), because satSavePwmEnabled() reads the byte count of f.print() since beta.750 and the File stub of tests/test_sat_restart_quiet.py returned void. Tests-only fix: the stub returns size_t. Before: Ran 15, failures=1, skipped=11. After: Ran 15 tests OK. No firmware change.
 <!-- SECTION:NOTES:END -->
