@@ -85,7 +85,7 @@ OT_TIMING_INLINE void otTimingRecordEdge(OTTimingStats& s, uint32_t lateUs)
   if (lateUs > s.maxLateUs) s.maxLateUs = lateUs;
 }
 
-// Start of a master frame at nowUs. The first frame after a reset has no gap; the first frame since boot is remembered.
+// Start of a master frame at nowUs. The first frame after a reset has no gap.
 OT_TIMING_INLINE void otTimingRecordFrame(OTTimingStats& s, uint32_t nowUs)
 {
   if (s.haveFrame) {
@@ -93,10 +93,15 @@ OT_TIMING_INLINE void otTimingRecordFrame(OTTimingStats& s, uint32_t nowUs)
     if (gap > s.maxGapUs) s.maxGapUs = gap;
     if (gap > OT_TIMING_STALL_GAP_US) s.stalls++;
   }
-  if (s.firstFrameUs == 0) s.firstFrameUs = nowUs ? nowUs : 1U;
   s.lastFrameUs = nowUs;
   s.haveFrame = true;
   s.frames++;
+}
+
+// The first master frame since boot, noted by the task that sends it. Not in the interrupt: code there costs IRAM.
+static inline void otTimingNoteFirstFrame(OTTimingStats& s, uint32_t startUs)
+{
+  if (s.firstFrameUs == 0) s.firstFrameUs = startUs ? startUs : 1U;
 }
 
 OT_TIMING_INLINE void otTimingRecordRelay(OTTimingStats& s, uint32_t relayUs)

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.712
+**  Version  : v2.0.0-beta.713
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -132,15 +132,19 @@ static inline void otdTimingHook() {}
 // The interrupt above never runs for a frame that RMT plays, so the task that sends the frame counts it. sentUs is taken just
 // before the send; the start bit follows after the lead-in (RMT_LEAD_IN_US, OpenTherm.cpp:27, not exported). Limits: a task
 // that is held up between the stamp and the send makes the frame look that much earlier, so a gap is good to well under a
-// millisecond only while the task runs on; it is not a measurement of the line. No lock: every field is one 32 bit word.
+// millisecond only while the task runs on; it is not a measurement of the line.
+// The record runs with the interrupts masked, like otdTimingClear(): the POST that clears comes from async_tcp, which runs on the
+// same core with a higher priority and could otherwise clear in the middle of it (a false stall and a huge gap).
+// The first frame since boot is noted here for both transmitters; on a timer line its start is good to about 1 ms.
 static void otdTimingNoteRmtFrame(uint32_t sentUs) {
+  const uint32_t startUs = sentUs + 200U;
+  otTimingNoteFirstFrame(otdTiming, startUs);
 #if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
   if (!otMaster.rmtTxActive()) return;            // a timer line is counted in its interrupt
-  const uint32_t startUs = sentUs + 200U;
+  noInterrupts();
   otTimingRecordFrame(otdTiming, startUs);
   if (otdTimingRelayPending) { otdTimingRelayPending = false; otTimingRecordRelay(otdTiming, otTimingElapsedUs(startUs, otdTimingRelayFromUs)); }
-#else
-  (void)sentUs;
+  interrupts();
 #endif
 }
 #endif
@@ -149,8 +153,9 @@ static unsigned long otdBootSend(unsigned long request) {
 #if defined(_VERSION_PRERELEASE) && defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
   const uint32_t sentUs = (uint32_t)esp_timer_get_time();
   const uint32_t doneBefore = otMaster.rmtTxFramesDone();
+  const bool timerStarts = !otMaster.rmtTxActive() && otMaster.isReady();   // a timer line refuses only when it is not ready
   const unsigned long response = otMaster.sendRequest(request);
-  if (otMaster.rmtTxFramesDone() != doneBefore) otdTimingNoteRmtFrame(sentUs);
+  if (timerStarts || otMaster.rmtTxFramesDone() != doneBefore) otdTimingNoteRmtFrame(sentUs);
   return response;
 #else
   return otMaster.sendRequest(request);

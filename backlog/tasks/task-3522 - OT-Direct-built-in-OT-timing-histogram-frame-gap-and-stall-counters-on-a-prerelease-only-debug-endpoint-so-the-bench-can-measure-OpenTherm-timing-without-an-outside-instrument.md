@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-22T01:59:27Z'
+updated_date: '2026-12-22T02:38:26Z'
 labels:
   - enhancement
   - opentherm
@@ -145,6 +145,10 @@ Waiver for this build only (ledger line 18:13): the rule that nothing reaches te
 Evidence, host only: tests/test_ot_timing_rmt_frames_3522.py on the change Ran 12 OK (with 2 mutants); on the OTDirect.ino and OTTimingStats.h of 105d05b7a 6 of 9 cases fail (frames, gap, stall, relay, first frame, boot frames), the other 3 are controls that must be 0 in both. Not yet compiled for the target, not on a bench unit.
 
 PROPOSAL for the AC text, nothing ticked or changed: AC1 and AC4 ask for the lateness histogram (p50, p99, maximum). On a line that sends with RMT that histogram is empty by design; there the hardware capture of AC7 (mid-bit period) plus frames, gap, stalls and relay latency would be the evidence, and the lateness histogram would apply to a GPTimer build only. This drops a requirement for RMT builds, so Robert decides.
+
+2026-12-22 03:38 beta.709 (480d07bcc) built for the target; static RAM gate red: 247143 B against 247111 (+32 B: .bss +24 from TASK-3649 and TASK-3329, .iram0.text +8 from this task, txIsr 180 to 186 B). beta.709 is not pushed; the work lands with the next build.
+
+2026-12-22 03:38 beta.713: the first-frame time is noted by the task that sends the frame (RMT and timer line, boot handshake included) and no longer in the transmit interrupt. The record on the loop task runs with interrupts masked, so a POST clear from async_tcp cannot land in the middle of it (second read by the architect). Evidence: tests/test_ot_timing_rmt_frames_3522.py 16 OK; the same file against the beta.709 source gives 3 red (first frame of a timer line, first frame in the interrupt, record not masked). test_otd_boot_frames 6 OK, test_otd_boot_restore_order 3 OK. Not yet: target build, static RAM number, bench.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

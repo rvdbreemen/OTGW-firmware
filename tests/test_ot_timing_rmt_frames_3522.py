@@ -42,6 +42,8 @@ PRE = r"""
 static uint32_t g_us = 0;
 static int64_t esp_timer_get_time() { return (int64_t)g_us; }
 static unsigned long millis() { return g_us / 1000U; }
+static void noInterrupts() {}
+static void interrupts() {}
 struct Line {
   bool rmt = true, ready = true, fail = false; uint32_t done = 0;
   bool isReady() const { return ready; }
@@ -149,6 +151,27 @@ class RmtLine(unittest.TestCase):
 
     def test_a_timer_line_is_left_to_its_interrupt(self):
         self.assertEqual(run(self.exe, "timer", "t1000000", "g", "b")["frames"], 0)
+
+    def test_the_first_frame_of_a_timer_line_comes_from_the_sending_task(self):
+        self.assertEqual(run(self.exe, "timer", "t1000000", "g", "t2000000", "g")["first"], 1000200)
+        self.assertEqual(run(self.exe, "timer", "t800000", "b", "t1900000", "g")["first"], 800200)   # boot handshake
+
+    def test_a_first_frame_that_did_not_start_is_not_noted(self):
+        for line in ("timer", "rmt"):
+            with self.subTest(line=line):
+                self.assertEqual(run(self.exe, line, "t1000000", "busy", "g", "b")["first"], 0)
+
+    def test_the_record_is_masked_against_a_clear_from_another_task(self):
+        a = OTD.index("static void otdTimingNoteRmtFrame(")          # source check: a host program has no second task
+        body = OTD[a:OTD.index("\n}\n", a)]
+        order = [body.index(x) for x in ("  noInterrupts();", "otTimingRecordFrame(", "otTimingRecordRelay(", "  interrupts();")]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_interrupt_does_not_carry_the_first_frame(self):
+        h = HDR.read_text(encoding="utf-8").replace("\r\n", "\n")   # code in the interrupt is IRAM, and that is heap on the S3
+        for name in ("otTimingRecordFrame", "otTimingRecordEdge"):
+            a = h.index("void " + name + "(")
+            self.assertNotIn("firstFrameUs", h[a:h.index("\n}\n", a)])
 
 
 class Mutants(unittest.TestCase):
