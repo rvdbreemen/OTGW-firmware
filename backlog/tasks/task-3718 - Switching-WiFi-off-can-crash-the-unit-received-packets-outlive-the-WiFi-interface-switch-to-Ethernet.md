@@ -7,14 +7,14 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-22T17:39:54Z'
+updated_date: '2026-12-22T18:10:58Z'
 labels:
   - firmware
   - wifi
   - network
   - crash
   - otgw32
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 priority: high
 type: bug
@@ -64,4 +64,12 @@ Option 2 (advice): disconnect and stop the radio with esp_wifi_stop(), but keep 
 What decides between option 2 and its variant: the RAM that the driver keeps on a wired unit without PSRAM. Not measured. Write the limit down first, then measure free internal heap and the largest block after WIFI_OFF and after esp_wifi_stop(), on .76 if possible.
 
 Proof needed: the host test only encodes our model of the fault. The bench image for AC4 must hold the old and the new path, triggered during an open TLS handshake; first show how often the old path crashes, else 'no panic in N runs' proves nothing. Also check: the DNS restore order of TASK-3629 and TASK-3649, and WIFI_OFF inside WiFiManager. With option 2 the fixed address of TASK-3713 probably survives by itself; keep applyWifiStaticIp().
+
+Milestone back to 2.0.0 on 2026-12-22 (Robert, interactive 19:06, reported by the coordinator): 2.0.0-rc.1 comes first and stable waits for TASK-3710, so TASK-3718 belongs to 2.0.0 again, not to rc.1. This replaces the note about 2.0.1. The design below is no longer parked; it waits for the choice between the options.
+
+Design addition after reading the framework again (WiFiGeneric.cpp:312-369 and :490-526, esp_wifi.h:415-426). WIFI_OFF does three things in one call: esp_wifi_stop(), destroy both esp_netifs, esp_wifi_deinit(). Option 2 splits them. Now: WiFi.disconnect() and esp_wifi_stop() through a platform shim. Later, from loopEthernet(): WiFi.mode(WIFI_OFF), only when nothing holds a WiFi packet any more. Cable pulled before that moment: the shim calls esp_wifi_start() itself, because getMode() still reports STA and WiFi.mode(WIFI_STA) then returns early. Cable pulled after it: the present code.
+
+Options in short. 2a: never do the later part; simplest, no waiting rule, but the driver's memory stays in use on a wired unit. 2b: do the later part; the memory comes back, but it needs a safe rule for 'nothing holds a packet', the same open list as option 1, though without blocking the loop. Advice: 2a if the measured memory is acceptable on a unit without PSRAM, else 2b.
+
+Not known, to be answered before code: whether releasing a received packet after esp_wifi_stop() and before deinit is safe in the closed WiFi driver (esp_wifi.h does not say it); how much memory the driver keeps after esp_wifi_stop(); whether a socket still bound to the WiFi address ends with an error or waits for its own timeout. The first one decides whether option 2 works at all, so the bench run for it comes first.
 <!-- SECTION:NOTES:END -->
