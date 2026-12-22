@@ -47,27 +47,29 @@ class BandFlagRequired(unittest.TestCase):
         text = CHENABLE.read_text(encoding="utf-8")
         sig = text[text.index("static inline uint8_t satChEnableDecide("):]
         sig = sig[: sig.index(")")]
-        self.assertNotIn("=", sig, "bandOff must have no default value:\n" + sig)
+        self.assertNotIn("=", sig, "bandOff and coldCutHeld must have no default value:\n" + sig)
 
-    def test_five_argument_call_builds_and_runs(self):
+    def test_six_argument_call_builds_and_runs(self):
+        # TASK-3502 (ADR-350): the sixth argument is coldCutHeld, required like bandOff
         with tempfile.TemporaryDirectory() as tmp:
-            exe = _build(Path(tmp), ", false")
+            exe = _build(Path(tmp), ", false, false")
             if not exe:
                 self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
             out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.strip()
             self.assertEqual(out, "1")   # requested 45 above cold 28.2, PWM not driving, no band: CH on
 
-    def test_four_argument_call_does_not_build(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            try:
-                exe = _build(Path(tmp), "")
-            except (subprocess.CalledProcessError, AssertionError):
-                return   # rejected at compile time: the wanted result
-            if not exe:
-                self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
-            self.fail("a four-argument satChEnableDecide() call compiled: bandOff still has a default")
+    def test_four_and_five_argument_calls_do_not_build(self):
+        for extra, what in (("", "four"), (", false", "five")):
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    exe = _build(Path(tmp), extra)
+                except (subprocess.CalledProcessError, AssertionError):
+                    continue   # rejected at compile time: the wanted result
+                if not exe:
+                    self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
+                self.fail("a %s-argument satChEnableDecide() call compiled: bandOff or coldCutHeld has a default" % what)
 
-    def test_every_firmware_call_passes_five_arguments(self):
+    def test_every_firmware_call_passes_six_arguments(self):
         calls = 0
         for path in sorted(SRC_DIR.glob("*.ino")):
             src = path.read_text(encoding="utf-8", errors="replace")
@@ -80,7 +82,7 @@ class BandFlagRequired(unittest.TestCase):
                         args += 1
                     cur += c
                     i += 1
-                self.assertEqual(args + 1, 5, f"{path.name}: satChEnableDecide({cur[:80]}... has {args + 1} arguments")
+                self.assertEqual(args + 1, 6, f"{path.name}: satChEnableDecide({cur[:80]}... has {args + 1} arguments")
                 calls += 1
         self.assertGreaterEqual(calls, 2)
 

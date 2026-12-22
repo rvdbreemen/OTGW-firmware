@@ -38,7 +38,7 @@ class ColdHysteresisSource(unittest.TestCase):
         # Entries 410/417 (TASK-1887) add "&& !_sat_tolBandOff" to the same gate.
         m = re.search(r"if \(pidOutput > satColdThreshold\(\)(?: && !_sat_tolBandOff)?\) \{\r?\n    satCycleCheckOvershootSwitch", src)
         gate = m.start() if m else -1
-        cut = src.find("const bool coldCutoff = satColdCutActive();")   # TASK-1652: the latch unless a lit ON phase burns its 180 s
+        cut = src.find("const bool coldCutoff = satColdCutActive() && !coldCutHeld;")   # ADR-350 (TASK-3502): the latch, unless a heat pump or hybrid burns its minimum
         self.assertGreater(gate, upd[0])
         self.assertGreater(cut, upd[0])
 

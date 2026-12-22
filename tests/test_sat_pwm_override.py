@@ -78,6 +78,7 @@ struct State { SatState sat; };
 struct OTSys { int SlaveStatus = 0; };
 static Settings settings; static State state; static OTSys OTcurrentSystemState;
 static bool satIsEnabled() { return settings.sat.bEnabled; }   // TASK-1345
+static bool satColdCutSourceWaits() { return false; }   // TASK-3502 (ADR-350): the harness source is a gas boiler, its cold cutoff acts at once; tests/test_sat_cold_cut_min_burn.py swaps in the real one
 static uint32_t g_ms = 1000000; static bool g_flame = false; static float g_flow = 33, g_ret = 30;
 static uint32_t g_flameOnStart = 0, g_flameOffStart = 0; static bool g_due = true; static bool g_hourLimit = false; static int g_pwmStarts = 0;
 static int g_csSent = 0; static float g_csLast = 0;
@@ -222,7 +223,7 @@ int main(int argc, char** argv) {
       if (before == SAT_MODE_CONTINUOUS && state.sat.eControlMode == SAT_MODE_CONTINUOUS && cs >= 61.9f) contBefore++;
       if (state.sat.eControlMode == SAT_MODE_PWM) break;
     }
-    const int ch = (int)satChEnableDecide(pid, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false);
+    const int ch = (int)satChEnableDecide(pid, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false, false);
     printf("mode=%d ticks=%d cs=%.1f final=%.1f cont_marker=%d continuous_ticks=%d req=%d drives=%d ch=%d\n", state.sat.eControlMode, ticks + 1, cs,
            state.sat.fFinalSetpoint, (int)(cs >= 61.9f), contBefore, (int)g_swPwmOn, (int)g_swDrives, ch);
 #else
@@ -247,7 +248,7 @@ int main(int argc, char** argv) {
       cs = tickRunSw(p);
       if (state.sat.eControlMode != SAT_MODE_PWM) break;
     }
-    const int ch = (int)satChEnableDecide(p, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false);
+    const int ch = (int)satChEnableDecide(p, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false, false);
     printf("mode=%d ticks=%d cs=%.1f prev=%.1f cont_marker=%d ch=%d\n", state.sat.eControlMode, ticks + 1, cs, prev, (int)(cs >= 61.9f), ch);
 #else
     printf("mode=-1\n");
@@ -1096,7 +1097,7 @@ class SolarSource(unittest.TestCase):
         src = SAT_INO.read_text(encoding="utf-8")
         # TASK-1547: the cutoff is the latch, updated once per tick with satColdCutoffLatched; the PWM gate reads the same threshold
         self.assertIn("_sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis())", src)
-        self.assertIn("const bool coldCutoff = satColdCutActive();", src)   # TASK-1652: the latch, unless a lit ON phase burns its 180 s
+        self.assertIn("const bool coldCutoff = satColdCutActive() && !coldCutHeld;", src)   # ADR-350 (TASK-3502): the latch, unless a heat pump or hybrid burns its minimum
         self.assertIn("pidOutput <= satColdThreshold()", src[src.index("static float satApplyPWM"):])
         self.assertNotIn("(pidOutput < satGetColdSetpoint())", src)
 
@@ -1201,7 +1202,7 @@ class ChEnableSource(unittest.TestCase):
         src = SAT_INO.read_text(encoding="utf-8")
         loop = src[src.index("void satControlLoop"):]
         # TASK-1547; TASK-1887 adds the tolerance-band input (entry 384: a band stop clears only the CH bit)
-        self.assertIn("satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff))", loop)
+        self.assertIn("satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff, coldCutHeld))", loop)
         # TASK-1468 (entry 134): the exits run before the mode is read. An exit that fired has left PWM, so pwmOn and
         # pwmDrivesSetpoint stay false and CH is 1 with the continuous CS; the PWM phase is read only when the tick stays in PWM.
         self.assertLess(loop.index("satCycleCheckPwmExits(pidOutput, _sat_tickMs);"),

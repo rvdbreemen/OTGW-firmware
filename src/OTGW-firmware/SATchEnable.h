@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATchEnable.h
-**  Version  : v2.0.0-beta.745
+**  Version  : v2.0.0-beta.746
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -90,10 +90,13 @@ static inline bool satColdCutoffLatched(float requestedSetpoint, float coldSetpo
 //   pwmOn             PWM mode and bPwmFlameRequested, captured right after the PWM step
 //   bandOff           TASK-1887 (entry 384): the tolerance band holds heating off (after the 180 s minimum burn of
 //                     entries 275/376); only the CH bit follows it, the CS and PWM are not touched
+//   coldCutHeld       ADR-350 (TASK-3502, amends ADR-199 point 2): the cold cutoff is latched but held for the minimum burn of a
+//                     heat pump (600 s) or a hybrid (180 s); rule 1 is skipped and the band still clears CH (rule 3 cannot fire then:
+//                     PWM does not drive the setpoint at a request at or below the cold threshold)
 static inline uint8_t satChEnableDecide(float requestedSetpoint, float coldSetpoint,
-                                        bool pwmDrivesSetpoint, bool pwmOn, bool bandOff)
+                                        bool pwmDrivesSetpoint, bool pwmOn, bool bandOff, bool coldCutHeld)
 {
-  if (satColdCutoff(requestedSetpoint, coldSetpoint)) return 0;
+  if (!coldCutHeld && satColdCutoff(requestedSetpoint, coldSetpoint)) return 0;
   if (bandOff) return 0;
   if (pwmDrivesSetpoint && !pwmOn) return 0;
   return 1;

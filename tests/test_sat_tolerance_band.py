@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     float e = !strcmp(argv[3], "nan") ? NAN : (float)atof(argv[3]);
     printf("%d\n", (int)satToleranceDemand(atoi(argv[2]) != 0, e));
   } else if (!strcmp(argv[1], "ch")) {   // requested 45 vs cold 28.2 (or 20 = cold cut), PWM not driving, band on/off
-    printf("%d\n", (int)satChEnableDecide(atoi(argv[2]) ? 20.0f : 45.0f, 28.2f, false, false, atoi(argv[3]) != 0));
+    printf("%d\n", (int)satChEnableDecide(atoi(argv[2]) ? 20.0f : 45.0f, 28.2f, false, false, atoi(argv[3]) != 0, false));
   } else {
     float ze[4] = {0}; bool zu[4] = {false}; int n = atoi(argv[5]);
     for (int i = 0; i < n; i++) { ze[i] = (float)atof(argv[6 + 2 * i]); zu[i] = atoi(argv[7 + 2 * i]) != 0; }
@@ -385,7 +385,7 @@ class BandSource(unittest.TestCase):
         self.assertLess(i, loop.index("_sat_tolDemand = satToleranceDemand("))
 
     def test_only_the_main_ch_command_reads_the_band(self):   # CS, PWM and the cold cutoff are untouched
-        self.assertIn("satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff)", self.src)
+        self.assertIn("satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff, coldCutHeld)", self.src)
         a = self.src.index("static float satColdThreshold()")
         self.assertNotIn("_sat_tol", self.src[a:self.src.index("\n}\n", a)])
 

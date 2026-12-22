@@ -24,6 +24,13 @@ _sat_tolErr (target - room) is set by the driver (event `tol`, in hundredths of 
 The mutants edit the SATcontrol.ino text in memory: (1) the cutoff waits for the min burn again (the TASK-1652 rule), (2) the band no
 longer waits (its stop acts at once). Each must turn the case that pins the rule red.
 
+TASK-3502 (ADR-350; entries 667, 669, 682 to 688, 691): for a heat pump and a hybrid the effects of a latched cold cutoff are held until
+the flame has burned satMinBurnMs() (600 s, hybrid 180 s) since the flame-on edge of the cycle tracker; gas boiler and AUTO keep acting at
+once. For these cases the real head of the control tick (the state.sat.bActive edge) and the real hot-water branch are compiled in as well
+(extract_head_and_dhw()). NOT compiled in, so not proven here: the fault stop, the valves-closed path and the summer simmer (the driver
+models them as "CS 10, CH 0, return", event `stop`), the thermal-safe path, and the real satApplyContinuous() (a stub returns the value
+the case sets, event `contret`); the 60 s flow follow of continuous mode is therefore not pinned. Those are bench cases.
+
 OTGW_SAT_INO points at another copy for old-vs-fix runs. Run: python tests/test_sat_cold_cut_min_burn.py
 """
 import re
@@ -76,7 +83,7 @@ int main() {
   _pwm_entryPending = true; _pwm_lastUpdateMs = base;     // PWM just entered: the first tick starts ON (entry 43)
   _sat_tolErr = 0.5f;                                      // the room is below target: the band wants heat
   float pid = 35.0f;                                       // duty (35-27.2)/(50-27.2) = 0.34: range 3, on 308 s
-  bool prevDhw = false;
+  bool stop = false; g_contRet = -1.0f;
   for (int sec = 0; sec <= dur; sec++) {
     g_ms = base + (uint32_t)sec * 1000UL;
     for (auto& e : evs) {
@@ -89,12 +96,21 @@ int main() {
       else if (e.kind == "dhw") state.sat.bDhwActive = e.val != 0;
       else if (e.kind == "source") settings.sat.iHeatingSource = (uint8_t)e.val;   // TASK-3422: 0 auto, 1 gas boiler, 2 heat pump, 3 hybrid
       else if (e.kind == "mode") state.sat.eControlMode = e.val;  // 1 continuous, 2 PWM
+      else if (e.kind == "restart") { state.sat.bActive = false; if (e.val) state.sat.eControlMode = SAT_MODE_OFF; }   // TASK-3502: what satDisable() leaves (1), or a hand-back that keeps PWM (0)
+      else if (e.kind == "stop") stop = e.val != 0;       // TASK-3502: an early-return stop path is active (fault, valves closed, summer simmer)
+      else if (e.kind == "contret") g_contRet = (float)e.val;   // TASK-3502: what the continuous computation returns from here on
     }
     if (sec % period != 0) continue;                      // control tick
-    if (state.sat.bDhwActive) {                           // hot water: satControlLoopRun() returns before the tick segment, but first
-      // runs the PWM schedule with the request of the last tick (TASK-3151.4, D4); nothing is sent from there
-      if (state.sat.eControlMode == SAT_MODE_PWM && pid > satColdThreshold()) satPwmSchedule(pid);
+    tickHead();                                           // TASK-3502: the real head of the tick (the bActive edge, the SAT_MODE_OFF branch)
+    if (state.sat.bDhwActive) {                           // hot water: the real branch of satControlLoopRun() (TASK-3502), which returns before the
+      dhwTick();                                          // tick segment and first runs the PWM schedule with the request of the last tick (D4)
       printf("T %d ch=- cs=- mode=%d on=%d flame=%d\n", sec, state.sat.eControlMode, (int)state.sat.bPwmFlameRequested, (int)g_flame);
+      continue;
+    }
+    _sat_prevDhwActive = false;
+    if (stop) {                                           // NOT the firmware code: the fault, valves-closed and summer paths send CS 10 and CH 0 and
+      satPwmPauseOnHeaterOff(); satSendCS(10.0f); satSendCH(0);   // return before the latch; modelled here, only their CH 0 matters to the case
+      printf("T %d ch=0 cs=10.0 mode=%d on=%d flame=%d age=-1 fage=-1\n", sec, state.sat.eControlMode, (int)state.sat.bPwmFlameRequested, (int)g_flame);
       continue;
     }
     _sat_tickMs = g_ms; g_sentCh = -1; g_sentCs = -1;
@@ -127,6 +143,32 @@ def extract_full_tick(src: str) -> str:
     return "\nstatic float fullTick(float pidOutput) {\n" + seg + "  }\n  return state.sat.fFinalSetpoint;\n}\n"
 
 
+def extract_head_and_dhw(src: str, have: str) -> str:
+    """TASK-3502 (ADR-350 Verification, 'reach of the host harness'): the real head of the control tick, from the tick clock to the end
+    of the SAT_MODE_OFF branch (the state.sat.bActive false-to-true edge is in it), as tickHead(), and the real hot-water branch as
+    dhwTick(). The fault stop, the valves-closed path, the summer simmer and the thermal-safe path are NOT cut in: the driver models the
+    first three as 'CS 10, CH 0, return' (event `stop`); the thermal-safe path is not reached."""
+    loop = src[src.index("void satControlLoopRun"):]
+    a = loop.index("  _sat_tickMs = millis();\n")
+    b = loop.index("  if (state.sat.eControlMode == SAT_MODE_OFF) {", a)
+    b = loop.index("\n  }\n", b) + len("\n  }\n")
+    head = loop[a:b]
+    c = loop.index("  if (state.sat.bDhwActive) {\n    // DHW has priority", b)
+    d = loop.index("\n    return;\n  }\n", c) + len("\n    return;\n  }\n")
+    dhw = loop[c:d]
+    pre = "#define SATTickTf(...) ((void)0)\n"
+    for token, stub in (("_sat_cmdResendArmed", "static bool _sat_cmdResendArmed = false;"),
+                        ("_sat_prevDhwActive", "static bool _sat_prevDhwActive = false;"),
+                        ("satCurveTuneNoteTick", "struct SatTuneTickIn { bool satActive = false, dhw = false; float error = 0; };\n"
+                                                 "static void satCurveTuneNoteTick(const SatTuneTickIn&) { }"),
+                        ("satCycleNoteDhwTick", "static void satCycleNoteDhwTick(uint32_t) { }"),
+                        ("satSendMMDuringDhw", "static void satSendMMDuringDhw() { }"),
+                        ("satPublishMQTT", "static void satPublishMQTT() { }")):
+        if not re.search(r"\b%s\b" % token, have):
+            pre += stub + "\n"
+    return pre + "\nstatic void tickHead() {\n" + head + "}\nstatic void dhwTick() {\n" + dhw + "}\n"
+
+
 def build(workdir: Path, edits=()):
     src = base.SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
     for old, new in edits:
@@ -140,7 +182,7 @@ def build(workdir: Path, edits=()):
     cycles = "static uint32_t satPwmLastOffTimeMs() { return _pwm_lastOffTimeMs; }\n" + base.extract_cycles()
     flag = "#define HAS_REQSP 1\n" if "_sat_requestedSetpoint" in body else ""
     stubs = (base.STUBS.replace("@FORCEFIELD@", "uint8_t iHeatingSource = 0;").replace("@AUTOFIELD@", "")
-             .replace("@CHENABLE@", (base.REPO / "src" / "OTGW-firmware" / "SATchEnable.h").as_posix()))
+             .replace("@CHENABLE@", (base.SAT_INO.parent / "SATchEnable.h").as_posix()))   # the header next to the source under test (old-vs-fix runs)
     # TASK-3422: the shared stubs fix satGetMinOnTimeSec() at 180; the real one (600 for a heat pump) is cut from the source instead
     const_stub = "static uint32_t satGetMinOnTimeSec() { return 180; }"
     assert stubs.count(const_stub) == 1, "the shared harness no longer stubs satGetMinOnTimeSec() as expected"
@@ -152,9 +194,16 @@ def build(workdir: Path, edits=()):
     assert real_min_on, "satGetMinOnTimeSec() not found in the source"
     real_source = re.search(r"static uint8_t satGetEffectiveHeatingSource\(\)\n\{.*?\n\}\n", src, re.S)   # the real AUTO mapping runs too
     assert real_source, "satGetEffectiveHeatingSource() not found in the source"
+    waits_stub = "static bool satColdCutSourceWaits() { return false; }"   # TASK-3502: the real predicate instead of the shared gas-boiler stub
+    assert stubs.count(waits_stub) == 1, "the shared harness no longer stubs satColdCutSourceWaits() as expected"
+    real_waits = re.search(r"static bool satColdCutSourceWaits\(\)\n\{.*?\n\}\n", src, re.S)
+    if real_waits:   # a source before TASK-3502 (OTGW_SAT_INO, old-vs-fix runs) has no predicate: nothing calls it, the shared stub stays
+        stubs = stubs[:stubs.index(waits_stub)] + stubs[stubs.index("\n", stubs.index(waits_stub)):]
     workdir.mkdir(exist_ok=True)
     cpp = workdir / "cc.cpp"
-    cpp.write_text(flag + stubs + tick_stubs + real_source.group(0) + real_min_on.group(0) + pre + body + cycles + extract_full_tick(src) + MAIN, encoding="utf-8")
+    text = flag + stubs + tick_stubs + real_source.group(0) + (real_waits.group(0) if real_waits else "") + real_min_on.group(0) + pre + body + cycles
+    text += extract_head_and_dhw(src, text)
+    cpp.write_text(text + extract_full_tick(src) + MAIN, encoding="utf-8")
     return base.compile_cpp(cpp, workdir / "cc.exe")
 
 
@@ -363,6 +412,135 @@ class ColdCutMinBurn(unittest.TestCase):
             self.assertEqual([t for t in rows if t >= stop and rows[t]["ch"] != "0"][:3], [], source)   # CH never comes back
             self.assertFalse([n for n in self.narr if n.startswith("Heating resumes")], (source, self.narr))
 
+
+    # ---- TASK-3502, ADR-350 (entries 667, 669, 682 to 688): the cold cutoff of a heat pump waits 600 s of burn, a hybrid 180 s ----
+    # 1 s ticks unless said. The flame lights at 40 s, the request drops to 20 (below the cold setpoint 28.2) at 85 s.
+    HP_PWM = [(0, "source", 2), (0, "pid", 40), (40, "flame", 1)]
+    HP_CONT = [(0, "mode", 1), (0, "source", 2), (0, "pid", 49), (40, "flame", 1)]
+
+    def assert_held_then_cut(self, rows, drop, cut, label):
+        held = [t for t in sorted(rows) if drop <= t < cut]
+        self.assertEqual({rows[t]["ch"] for t in held}, {"1"}, (label, "CH stays 1 during the wait"))
+        self.assertEqual(self.first_cut(rows), cut, (label, rows.get(cut)))
+        self.assertEqual(int(rows[cut]["fage"]), cut - 40, (label, rows[cut]))
+
+    def test_heat_pump_cutoff_waits_600s_of_burn_in_pwm_and_sends_the_previous_cs(self):
+        rows = self.run_sc(self.HP_PWM + [(85, "pid", 20)], 720, period=1)
+        self.assert_held_then_cut(rows, 85, 640, "heat pump PWM")
+        before = rows[84]["cs"]
+        self.assertGreater(float(before), 10.0, rows[84])
+        self.assertEqual({rows[t]["cs"] for t in range(85, 640)}, {before}, "entry 682: the previous CS during the wait")
+        self.assertEqual({rows[t]["mode"] for t in range(85, 641)}, {"2"}, "PWM is not left")
+        self.assertEqual({rows[t]["on"] for t in range(85, 640)}, {"1"}, "PWM is not paused during the wait")
+        self.assertEqual(rows[640]["on"], "0", rows[640])       # paused on the tick the cutoff takes effect
+        self.assertTrue([n for n in self.narr if n.startswith("Heating off waits for the 600 s minimum burn")], self.narr)
+        off = [n for n in self.narr if n.startswith("Heating off: requested")]
+        self.assertEqual(len(off), 1, self.narr)                 # the edge line fires when the cutoff takes effect, once
+
+    def test_heat_pump_cutoff_waits_600s_of_burn_in_continuous_and_sends_the_continuous_cs(self):
+        # entry 687 (B): the CS during the wait is what continuous mode computes (the stub returns 31 from second 85 on), not the
+        # previous CS (62 before the drop). The real satApplyContinuous() is not compiled in this harness.
+        rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (85, "contret", 31)], 720, period=1)
+        self.assert_held_then_cut(rows, 85, 640, "heat pump continuous")
+        self.assertEqual(rows[84]["cs"], "62.0", rows[84])
+        self.assertEqual({rows[t]["cs"] for t in range(85, 640)}, {"31.0"}, "entry 687: today's continuous computation during the wait")
+
+    def test_hybrid_cutoff_waits_180s_of_burn(self):
+        for label, base_ev in (("pwm", [(0, "source", 3), (0, "pid", 40), (40, "flame", 1)]),
+                               ("continuous", [(0, "mode", 1), (0, "source", 3), (0, "pid", 49), (40, "flame", 1)])):
+            rows = self.run_sc(base_ev + [(85, "pid", 20)], 400, period=1)
+            self.assert_held_then_cut(rows, 85, 220, "hybrid " + label)
+
+    def test_gas_boiler_and_auto_cut_at_once(self):
+        for source in (0, 1):
+            for label, base_ev in (("pwm", [(0, "source", source), (0, "pid", 40), (40, "flame", 1)]),
+                                   ("continuous", [(0, "mode", 1), (0, "source", source), (0, "pid", 49), (40, "flame", 1)])):
+                rows = self.run_sc(base_ev + [(85, "pid", 20)], 300, period=1)
+                self.assertEqual(self.first_cut(rows), 85, (source, label, rows[85]))
+                self.assertFalse([n for n in self.narr if n.startswith("Heating off waits")], (source, label, self.narr))
+
+    def test_request_that_rises_during_the_wait_never_cuts(self):
+        rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (300, "pid", 49)], 720, period=1)
+        self.assertIsNone(self.first_cut(rows), self.first_cut(rows))
+        self.assertEqual({r["ch"] for r in rows.values()}, {"1"})
+        self.assertFalse([n for n in self.narr if n.startswith("Heating off: requested")], self.narr)
+
+    def test_a_dark_flame_ends_the_wait_at_once(self):
+        for label, base_ev in (("pwm", self.HP_PWM), ("continuous", self.HP_CONT)):
+            rows = self.run_sc(base_ev + [(85, "pid", 20), (200, "flame", 0)], 400, period=1)
+            self.assertEqual(rows[199]["ch"], "1", (label, rows[199]))
+            self.assertEqual(self.first_cut(rows), 200, (label, rows[200]))
+
+    def test_an_unlit_heat_pump_is_cut_at_once(self):
+        rows = self.run_sc([(0, "source", 2), (0, "pid", 40), (85, "pid", 20)], 300, period=1)
+        self.assertEqual(self.first_cut(rows), 85, rows[85])
+
+    def test_a_draw_that_starts_during_the_wait_ends_it(self):
+        # entry 686: the request drops at 85 (the wait is armed), a draw runs 120..149; the first tick after it cuts, flame 110 s old
+        for label, base_ev in (("pwm", self.HP_PWM), ("continuous", self.HP_CONT)):
+            rows = self.run_sc(base_ev + [(85, "pid", 20), (120, "dhw", 1), (150, "dhw", 0)], 400, period=1)
+            self.assertEqual(rows[119]["ch"], "1", (label, rows[119]))
+            self.assertEqual(rows[130]["ch"], "-", (label, rows[130]))
+            self.assertEqual(self.first_cut(rows), 150, (label, rows[150]))
+
+    def test_heat_pump_cutoff_during_a_draw_is_taken_on_the_first_tick_after_it(self):
+        # the heat pump variant of the case above at :231: the request drops inside the draw, so no wait may arm after it
+        rows = self.run_sc([(0, "source", 2), (0, "pid", 40), (40, "flame", 1), (100, "dhw", 1), (105, "pid", 20), (155, "dhw", 0)])
+        self.assertEqual(rows[90]["ch"], "1", rows[90])
+        self.assertEqual(self.first_cut(rows), 180, rows)
+
+    def test_the_wait_ends_at_flame_on_plus_600s_when_the_pwm_anchor_was_never_set(self):
+        # 30 s ticks: the flame lights at 40 and the request drops at 45, so the tick at 60 has the latch set and skips the schedule:
+        # the PWM ignition anchor stays 0 (age -1). The clock is the flame-on edge, so the first tick at or past 640 cuts (660).
+        rows = self.run_sc(self.HP_PWM + [(45, "pid", 20)], 900)
+        self.assertEqual((rows[630]["ch"], rows[630]["age"]), ("1", "-1"), rows[630])
+        self.assertEqual(self.first_cut(rows), 660, rows)
+
+    def test_a_cold_request_on_the_first_tick_after_a_start_or_resume_acts_at_once(self):
+        # entry 688 (A): SAT takes control again (hand-back that keeps PWM: restart 0; after satDisable(): restart 1) with the flame
+        # 45 s old and the request at or below cold on that first tick: no wait
+        for label, ev in (("pwm resume", self.HP_PWM + [(85, "restart", 0), (85, "pid", 20)]),
+                          ("continuous start", self.HP_CONT + [(85, "restart", 1), (85, "pid", 20)])):
+            rows = self.run_sc(ev, 300, period=1)
+            self.assertEqual(self.first_cut(rows), 85, (label, rows[85]))
+
+    def test_a_cold_request_after_a_stop_path_never_raises_ch(self):
+        # a fault, valves-closed or summer tick sent CH 0 (modelled by the driver), then the request is cold with a young flame: CH stays 0
+        for label, base_ev in (("pwm", self.HP_PWM), ("continuous", self.HP_CONT)):
+            rows = self.run_sc(base_ev + [(60, "stop", 1), (85, "pid", 20), (85, "stop", 0)], 300, period=1)
+            self.assertEqual({rows[t]["ch"] for t in range(60, 300)}, {"0"}, label)
+
+    def test_a_stop_path_during_the_wait_ends_it(self):
+        # review finding (refute review, 2026-12-22): the wait is armed at 85, a fault / valves-closed / summer tick sends CH 0 at 100..109
+        # (modelled by the driver), then the request is still cold with the flame lit: the hold must not raise CH from 0 to 1
+        for label, base_ev in (("pwm", self.HP_PWM), ("continuous", self.HP_CONT)):
+            rows = self.run_sc(base_ev + [(85, "pid", 20), (100, "stop", 1), (110, "stop", 0)], 300, period=1)
+            self.assertEqual(rows[99]["ch"], "1", (label, rows[99]))
+            self.assertEqual({rows[t]["ch"] for t in range(100, 300)}, {"0"}, label)
+            self.assertEqual(rows[110]["cs"], "10.0", (label, rows[110]))   # the cutoff takes effect on the first tick after the stop path
+
+    def test_a_source_change_during_the_wait_reads_only_the_length(self):
+        rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (300, "source", 1)], 720, period=1)   # heat pump to gas boiler: 180 s are over
+        self.assert_held_then_cut(rows, 85, 300, "heat pump to gas boiler")
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 3), (0, "pid", 49), (40, "flame", 1), (85, "pid", 20), (150, "source", 2)], 720, period=1)
+        self.assert_held_then_cut(rows, 85, 640, "hybrid to heat pump")
+
+    def test_the_band_still_stops_ch_during_the_cold_wait(self):
+        # the band is not changed: in continuous mode the band stop and the cold wait use the same clock (600 s of burn for a heat
+        # pump), so CH goes off on the tick the cold wait ends
+        rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (85, "tol", -30)], 720, period=1)
+        self.assertEqual(self.first_ch_off(rows), 640, rows[640])
+
+    def test_a_band_stop_after_a_relight_ends_the_cold_wait(self):
+        # entry 694 (amendment note on ADR-350): in PWM the band counts from the first ignition of the ON phase (40 s), the cold wait
+        # from the last flame-on edge (the relight at 340 s). The band sends CH 0 at 640; the cold wait would run to 940. Any CH 0 sent
+        # during the wait ends it: the tick after the band's CH 0 takes the cutoff (CS 10), and CH never returns to 1.
+        rows = self.run_sc(self.HP_PWM + [(300, "flame", 0), (340, "flame", 1), (400, "pid", 20), (400, "tol", -30)], 1000, period=1)
+        self.assertEqual(rows[639]["ch"], "1", rows[639])
+        self.assertEqual(self.first_ch_off(rows), 640, rows[640])
+        self.assertEqual(rows[641]["cs"], "10.0", rows[641])
+        self.assertEqual({rows[t]["ch"] for t in range(640, 1000)}, {"0"})
+
     # ---- mutants: each rule must be able to fail ----
     def test_mutant_cutoff_waits_for_the_min_burn_again(self):
         # the TASK-1652 rule: a latched cutoff is deferred while the ON phase's flame is younger than 180 s
@@ -420,6 +598,74 @@ class ColdCutMinBurn(unittest.TestCase):
         print("MUTANT stop-edge-guard-dropped RED in PWM: the pause ends at %r" % late[0])
 
 
+    # ---- TASK-3502 mutants: each guard of the cold cutoff wait must be able to fail ----
+    SRC_GATE = "coldSrc == SAT_SRC_HEAT_PUMP || coldSrc == SAT_SRC_HYBRID"
+    CLOCK = "  const uint32_t burnMs = (uint32_t)(millis() - satCycleGetFlameOnStartMs());"
+
+    def mutant(self, name, old, new):
+        return build(Path(self.tmp.name) / name, edits=[(old, new)])
+
+    def test_mutant_heat_pump_wait_dropped(self):
+        exe = self.mutant("c1", self.SRC_GATE, "coldSrc == SAT_SRC_HYBRID")
+        rows = self.run_sc(self.HP_PWM + [(85, "pid", 20)], 720, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows), 640)
+        print("\nMUTANT hp-wait-dropped RED: first cut at %r instead of 640" % self.first_cut(rows))
+
+    def test_mutant_hybrid_wait_dropped(self):
+        exe = self.mutant("c2", self.SRC_GATE, "coldSrc == SAT_SRC_HEAT_PUMP")
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 3), (0, "pid", 49), (40, "flame", 1), (85, "pid", 20)], 400, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows), 220)
+        print("\nMUTANT hybrid-wait-dropped RED: first cut at %r instead of 220" % self.first_cut(rows))
+
+    def test_mutant_every_source_waits(self):
+        exe = self.mutant("c3", self.SRC_GATE, "true")
+        rows = self.run_sc([(0, "source", 1), (0, "pid", 40), (40, "flame", 1), (85, "pid", 20)], 300, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows), 85)
+        print("\nMUTANT every-source-waits RED: a gas boiler cuts at %r instead of 85" % self.first_cut(rows))
+
+    def test_mutant_pwm_anchor_as_the_clock_never_ends(self):
+        exe = self.mutant("c4", self.CLOCK, "  const uint32_t burnMs = _pwm_flameOnMs ? (uint32_t)(millis() - _pwm_flameOnMs) : 0;   // MUTANT")
+        rows = self.run_sc(self.HP_PWM + [(45, "pid", 20)], 900, exe=exe)
+        self.assertNotEqual(self.first_cut(rows), 660)
+        print("\nMUTANT pwm-anchor-clock RED: first cut at %r instead of 660" % self.first_cut(rows))
+
+    def test_mutant_ch_held_but_cs_forced(self):
+        exe = self.mutant("c5", "  const bool coldCutoff = satColdCutActive() && !coldCutHeld;", "  const bool coldCutoff = satColdCutActive();")
+        rows = self.run_sc(self.HP_PWM + [(85, "pid", 20)], 720, exe=exe, period=1)
+        self.assertEqual((rows[100]["ch"], rows[100]["cs"]), ("1", "10.0"), rows[100])   # what the real test forbids: CS 10 with CH 1
+        print("\nMUTANT cs-forced RED: tick 100 sends CH=%s CS=%s" % (rows[100]["ch"], rows[100]["cs"]))
+
+    def test_mutant_start_edge_setter_dropped(self):
+        exe = self.mutant("c6", "  if (!state.sat.bActive) satColdCutNoteApplied();", "")
+        rows = self.run_sc(self.HP_PWM + [(85, "restart", 0), (85, "pid", 20)], 300, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows), 85)
+        print("\nMUTANT start-edge-setter-dropped RED: first cut at %r instead of 85" % self.first_cut(rows))
+
+    def test_mutant_hot_water_setter_dropped(self):
+        exe = self.mutant("c7", "    satColdCutNoteApplied();                       // ADR-350 (entry 686)", "    //                                             // ADR-350 (entry 686)")
+        rows = self.run_sc([(0, "source", 2), (0, "pid", 40), (40, "flame", 1), (100, "dhw", 1), (105, "pid", 20), (155, "dhw", 0)], exe=exe)
+        self.assertNotEqual(self.first_cut(rows), 180)           # the request dropped inside the draw
+        rows2 = self.run_sc(self.HP_CONT + [(85, "pid", 20), (120, "dhw", 1), (150, "dhw", 0)], 400, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows2), 150)          # the wait was armed before the draw
+        print("\nMUTANT hot-water-setter-dropped RED: cuts at %r and %r instead of 180 and 150" % (self.first_cut(rows), self.first_cut(rows2)))
+
+    def test_mutant_last_ch_guard_dropped(self):
+        exe = self.mutant("c8", "  if (!state.sat.iLastSentCH || !satIsFlameOn() ||", "  if (!satIsFlameOn() ||")
+        rows = self.run_sc(self.HP_CONT + [(60, "stop", 1), (85, "pid", 20), (85, "stop", 0)], 300, exe=exe, period=1)
+        self.assertEqual(rows[85]["ch"], "1", rows[85])          # CH raised from 0 to 1 at a cold request
+        rows2 = self.run_sc(self.HP_CONT + [(85, "pid", 20), (100, "stop", 1), (110, "stop", 0)], 300, exe=exe, period=1)
+        self.assertEqual(rows2[110]["ch"], "1", rows2[110])      # and again after a stop path that interrupted a running wait
+        rows3 = self.run_sc(self.HP_PWM + [(300, "flame", 0), (340, "flame", 1), (400, "pid", 20), (400, "tol", -30)], 1000, exe=exe, period=1)
+        self.assertEqual((rows3[641]["cs"], rows3[939]["cs"], rows3[940]["cs"]), ("49.0", "49.0", "10.0"), rows3[641])   # entry 694: the hold outlives the band's CH 0
+        print("\nMUTANT last-ch-guard-dropped RED: CH=%s at tick 85 after a stop path, CH=%s at 110 after one during the wait, CS=%s at 641 after a band stop" % (rows[85]["ch"], rows2[110]["ch"], rows3[641]["cs"]))
+
+    def test_mutant_dark_flame_exit_dropped(self):
+        exe = self.mutant("c9", "  if (!state.sat.iLastSentCH || !satIsFlameOn() || state.sat.bDhwActive ||", "  if (!state.sat.iLastSentCH || state.sat.bDhwActive ||")
+        rows = self.run_sc(self.HP_CONT + [(85, "pid", 20), (200, "flame", 0)], 400, exe=exe, period=1)
+        self.assertNotEqual(self.first_cut(rows), 200)
+        print("\nMUTANT dark-flame-exit-dropped RED: first cut at %r instead of 200" % self.first_cut(rows))
+
+
 class ColdCutMinBurnSource(unittest.TestCase):
     """The min-burn helper is read by the tolerance band only, never by the cold cutoff (decision 8)."""
 
@@ -446,6 +692,18 @@ class ColdCutMinBurnSource(unittest.TestCase):
         callers = [ln.strip() for ln in self.src.splitlines() if "satBandWaitsForMinBurn()" in ln and not ln.lstrip().startswith("//")]
         self.assertEqual(callers, ["static bool satBandWaitsForMinBurn()",
                                    "bool bandOff = !_sat_tolDemand && !satBandWaitsForMinBurn();"], callers)
+
+
+    def test_the_cold_wait_is_read_once_and_reaches_both_ch_decisions(self):
+        # ADR-350 Must: the diagnostic chAsked and the sent CH get the same held input, or they disagree
+        code = [ln for ln in self.src.splitlines() if not ln.lstrip().startswith("//")]
+        self.assertEqual(len([ln for ln in code if "satColdCutHoldStep(" in ln and "static bool" not in ln]), 1)
+        calls = [ln for ln in code if "satChEnableDecide(" in ln]
+        self.assertEqual(len(calls), 2, calls)
+        for ln in calls:
+            self.assertIn("_sat_tolBandOff, coldCutHeld)", ln)
+        setters = [ln.strip() for ln in code if "satColdCutNoteApplied();" in ln]
+        self.assertEqual(len(setters), 3, setters)   # the bActive edge, the hot-water branch, the tick the cutoff takes effect
 
 
 if __name__ == "__main__":

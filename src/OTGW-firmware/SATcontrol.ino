@@ -320,6 +320,14 @@ static uint8_t satGetEffectiveHeatingSource()
   return settings.sat.iHeatingSource;
 }
 
+// ADR-350 (TASK-3502; entries 667, 684): the sources whose cold cutoff waits for the minimum burn. A gas boiler and AUTO (mapped to
+// a gas boiler above) act at once, as before.
+static bool satColdCutSourceWaits()
+{
+  const uint8_t coldSrc = satGetEffectiveHeatingSource();
+  return coldSrc == SAT_SRC_HEAT_PUMP || coldSrc == SAT_SRC_HYBRID;
+}
+
 // --- User Max flow setpoint (MaxTSet), TASK-1373, Sergeant D entries 48, 51, 54, 67, 100, 110, 148 ---
 // The user picks one value on a slider; SAT caps every CS it sends at it (the PWM ignition hold included)
 // and sends it to the boiler as SH= (MsgID 57). While the user has not chosen a value (stored 0) SAT uses
@@ -469,6 +477,12 @@ static float satGetColdHysteresis()
 
 // Cold cutoff state, latched once per control tick by satColdCutoffLatched (TASK-1547, entry 199).
 static bool _sat_coldCut = false;
+// ADR-350 (TASK-3502; entries 667, 669, 682 to 688): the cold cutoff of a heat pump or a hybrid waits for the minimum burn. The latch
+// above is not changed; these two flags decide whether its effects are taken. _sat_coldCutApplied: no wait may arm (the cutoff has
+// taken effect, or none is owed: boot, SAT start, every resume, a hot-water draw); cleared only by a tick that reaches the latch with
+// the latch clear. _sat_coldCutHeld: a wait is running, CS, PWM, the suppression and the CH bit are left alone.
+static bool _sat_coldCutApplied = true;
+static bool _sat_coldCutHeld = false;
 // Tolerance band on the heating demand (TASK-1887, ADR-250; entries 326, 328, 361, 376, 378, 384). _sat_tolErr is the band input
 // (target - room of the deciding rooms, NAN without one), set in the zone block of the tick; _sat_tolDemand the latched demand;
 // _sat_tolBandOff the CH-off in force after the minimum burn (satMinBurnMs()). Demand starts on (entry 83: the first tick after boot or SAT
@@ -481,6 +495,8 @@ static bool  _sat_tolMinNarrated = false; // the entry-402 minimum line is writt
 
 // The cold cutoff in force: the latch. It acts at once, as thermo-nova (heating_control.py:229-234); the 180 s wait for the
 // minimum burn of a lit PWM ON phase (entry 275) is gone (TASK-3151.4, ADR-305). The tolerance band keeps its own wait.
+// Since ADR-350 (TASK-3502) its effects wait for the minimum burn of a heat pump or a hybrid: satColdCutHoldStep(). This function
+// stays the bare latch; the tick combines it with the hold.
 static bool satColdCutActive()
 {
   return _sat_coldCut;
@@ -1476,7 +1492,8 @@ static uint32_t satMinBurnMs()
 }
 
 // TASK-1887 (entry 376, ADR-250, ADR-343): once an ON phase has lit, a tolerance-band stop does not end it before the minimum burn
-// (satMinBurnMs()) of flame since its ignition (the cold cutoff no longer waits: TASK-3151.4). True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
+// (satMinBurnMs()) of flame since its ignition (the cold cutoff does not read this helper: TASK-3151.4; its own wait for a heat pump
+// and a hybrid is satColdCutHoldStep(), ADR-350). True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
 // anchor _pwm_flameOnMs is younger than the minimum burn, or is not set yet but the schedule sets it on this tick (first ignition, or a first
 // flame after the ignition wait timed out; satPwmSchedule()). A dark flame, hot water or an unlit phase
 // give false, so the band acts at once. The other stop paths (cold cutoff, fault, DHW, SAT off, safety, valves, summer) never read this.
@@ -1499,6 +1516,49 @@ static bool satBandWaitsForMinBurn()
   if (state.sat.eControlMode == SAT_MODE_PWM) return satPwmColdCutWaitsForMinBurn();
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
   return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < satMinBurnMs();
+}
+
+// ADR-350 (TASK-3502): a start, a resume or a hot-water draw. The cutoff counts as applied: a latch that is set on the next tick that
+// reaches it acts at once (entries 686, 688), and a running wait ends.
+static void satColdCutNoteApplied()
+{
+  _sat_coldCutApplied = true;
+  _sat_coldCutHeld = false;
+}
+
+// ADR-350 (TASK-3502): called once per control tick, right after the cold cutoff latch. True while the effects of a latched cutoff are
+// held. A wait arms only on the tick the latch sets after a tick that saw it clear (the stop edge), for a heat pump or a hybrid
+// (sourceWaits, read at that edge only; entries 667, 684). It holds only while the last CH sent is 1, so the hold never raises CH from
+// 0 to 1 after a fault stop, closed valves or the summer simmer, also when one of them interrupts a running wait (anything that
+// sends CH 0 during the wait ends it). It holds while the flame burns, without hot water, and the flame is
+// younger than satMinBurnMs() since the flame-on edge of the cycle tracker, in PWM and in continuous mode alike (entry 683): that
+// clock does not depend on the PWM schedule, which is skipped while the latch is set. A dark flame or a draw ends it at once (entry
+// 686, our advice under the 24 hour rule). No PWM ON-phase condition: no host case goes red without it (Robert, entry 691).
+static bool satColdCutHoldStep(bool latched, bool sourceWaits, float requested)
+{
+  if (!latched) {
+    _sat_coldCutApplied = false;
+    _sat_coldCutHeld = false;
+    return false;
+  }
+  const bool arming = !_sat_coldCutHeld;
+  if (arming) {
+    if (_sat_coldCutApplied) return false;
+    if (!sourceWaits) { _sat_coldCutApplied = true; return false; }
+  }
+  // The last CH sent is read on every tick of the wait, not only when it arms: a fault stop, closed valves or the summer simmer that
+  // sent CH 0 during a running wait return before this helper, and the next tick here must not raise CH again.
+  const uint32_t burnMs = (uint32_t)(millis() - satCycleGetFlameOnStartMs());
+  if (!state.sat.iLastSentCH || !satIsFlameOn() || state.sat.bDhwActive || burnMs >= satMinBurnMs()) {
+    satColdCutNoteApplied();
+    return false;
+  }
+  if (arming) {
+    _sat_coldCutHeld = true;
+    satNarratef_P(PSTR("Heating off waits for the %lu s minimum burn: requested %.1f is at or below the cold setpoint %.1f"),
+                  (unsigned long)(satMinBurnMs() / 1000UL), requested, satGetColdSetpoint());
+  }
+  return true;
 }
 
 // ON->OFF (pwm.py:205-209): the ignition anchor goes with the phase and the off wait is timed from this edge
@@ -8865,6 +8925,7 @@ static void satControlLoopRun()
   // tick at least its length after the first qualifying tick (Sergeant D entries 86 Q46 B, 95 Q46b, 109).
   _sat_tickMs = millis();
 
+  if (!state.sat.bActive) satColdCutNoteApplied();   // ADR-350: boot, SAT start and every resume; a cold request on this tick acts at once (entry 688)
   state.sat.bActive = true;
   if (state.sat.eControlMode == SAT_MODE_OFF) {
     state.sat.eControlMode = SAT_MODE_CONTINUOUS;
@@ -8892,6 +8953,7 @@ static void satControlLoopRun()
     // DHW has priority - don't adjust CH setpoint, boiler manages itself.
     // The DHW setpoint goes out as SW= on a change, not here (TASK-1376, entry 150).
     _sat_cmdResendArmed = false;                   // nothing is sent on this tick: no resend of pre-draw values (TASK-1370)
+    satColdCutNoteApplied();                       // ADR-350 (entry 686): a draw ends the cold cutoff wait; the first tick after it acts at once
     if (!_sat_prevDhwActive) {
       SATDebugTln(F("SATDHW start"));              // TASK-1521
       satNarrate_P(PSTR("Hot water: heating control paused"));
@@ -9156,6 +9218,9 @@ static void satControlLoopRun()
   _sat_requestedSetpoint = pidOutput;   // thermo-nova requested_setpoint (climate.py:394), read by the 3 s refresh and the MQTT publish
   // Cold cutoff latch, once per tick before any user reads satColdThreshold() (TASK-1547, entry 199).
   _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis());
+  // ADR-350 (TASK-3502): a heat pump or a hybrid holds the effects of the cutoff until the flame has burned its minimum; the latch and
+  // every other reader of it stay as they are (the PWM schedule below is skipped, satApplyPWM returns the previous CS: entry 682).
+  const bool coldCutHeld = satColdCutHoldStep(_sat_coldCut, satColdCutSourceWaits(), pidOutput);
   // TASK-1887 tolerance band (ADR-250): the latch from _sat_tolErr (set above), then the minimum burn, 600 s for a heat pump and 180 s otherwise (entries 275, 376, 650)
   // before a stop takes effect. The stop only clears the CH bit below; CS, PWM and the PID keep running (entries 361, 384).
   {
@@ -9287,7 +9352,7 @@ static void satControlLoopRun()
   // --- COLD_SETPOINT cutoff (TASK-891.2, George): requested setpoint below the per-heating-system
   // cold setpoint => no heating needed; command the boiler OFF (CS=MINIMUM => CH=0, MM=100 restore).
   // At or below, like thermo-nova (heating_control.py:72, :385) and the satApplyPWM gate.
-  const bool coldCutoff = satColdCutActive();   // latched above; equals satColdCutoff(pidOutput, satColdThreshold())
+  const bool coldCutoff = satColdCutActive() && !coldCutHeld;   // the cutoff has taken effect: latched above and not held for the minimum burn of a heat pump or hybrid (ADR-350)
   if (coldCutoff != _sat_narrCold) {   // TASK-1521: narrate the edge, with the numbers that decided it
     _sat_narrCold = coldCutoff;
     if (coldCutoff) satNarratef_P(PSTR("Heating off: requested %.1f is at or below the cold setpoint %.1f"),
@@ -9312,7 +9377,7 @@ static void satControlLoopRun()
     SatDiagIn d;
     d.now = _sat_tickMs;
     d.intervalMs = (uint32_t)settings.sat.iControlInterval * 1000UL;
-    d.chAsked = !coldCutoff && satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff);   // TASK-3034: the CH decision satSendCH sends, band included
+    d.chAsked = !coldCutoff && satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff, coldCutHeld);   // TASK-3034: the CH decision satSendCH sends, band included
     d.bandOff = _sat_tolBandOff;
     d.flame = satIsFlameOn();
     d.flowAboveCs = satGetFlowTemp() >= finalSetpoint;
@@ -9336,9 +9401,9 @@ static void satControlLoopRun()
     // TASK-1370: sent every tick. Main control block.
     satSendCS(finalSetpoint);
     satSendMM(mmTarget);   // the value above; never SAT_MM_T here since TASK-3143 (entry 505), see the comment before it (TASK-3513)
-    // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the
+    // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the cold cutoff has taken effect (ADR-350: not while a heat pump or hybrid burns its minimum); that is when the
     // requested setpoint is at or below the cold setpoint or the PWM OFF phase drives the CS, else CH=1.
-    satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff));   // TASK-1887: band
+    satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff, coldCutHeld));   // TASK-1887: band; ADR-350: held
     // Immergas: its TP=11:12 goes with every MM= inside satSendMM() (entry 233, TASK-1537).
     // Push SAT target to thermostat display via TC= command (Task #31)
     if (settings.sat.bPushSetpoint) {

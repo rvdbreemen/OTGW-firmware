@@ -34,8 +34,8 @@ int main(int argc, char** argv) {
     const float req = (float)atof(argv[i]);
     const bool cutH = satColdCutoffLatched(req, cold, false, band);
     const bool cutC = satColdCutoffLatched(req, cold, true, band);
-    const int chH = satChEnableDecide(req, cold + (cutH ? band : 0.0f), false, false, false);
-    const int chC = satChEnableDecide(req, cold + (cutC ? band : 0.0f), false, false, false);
+    const int chH = satChEnableDecide(req, cold + (cutH ? band : 0.0f), false, false, false, false);
+    const int chC = satChEnableDecide(req, cold + (cutC ? band : 0.0f), false, false, false, false);
     printf("%.1f %d %d %d %d\n", req, (int)cutH, chH, (int)cutC, chC);
   }
   return 0;

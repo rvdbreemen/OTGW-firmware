@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-22T19:15:47Z'
+updated_date: '2026-12-22T20:36:34Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -52,4 +52,6 @@ Open code obligations from the three fresh readers: (1) widen the host harness c
 2026-12-22 19:20 (session Openstaande taken): AC1 and AC2 rewritten on Robert's yes (interactive, 19:20: 'Taak 3502 ja'), old and new text shown to him side by side. Reason: the old text was written on 17 December, before entries 683, 684 and 686 and the Accepted ADR-350. Old AC1: '... keeps CH enabled after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the burn reached 600 s, in PWM (clock from the ignition anchor) and in continuous mode (clock from the flame-on edge)'. Old AC2: 'Host test: gas boiler, hybrid and AUTO source keep the cold cutoff acting at once (entry 519 unchanged for them); flame off keeps acting at once for a heat pump too'. What changed: the PWM clock is the cycle tracker flame-on edge (entry 683), a hybrid waits 180 s (entry 684), a hot-water draw ends the wait at once (entry 686, our advice under the 24 hour rule). AC3 to AC6 unchanged. Coordinator order 19:18: lane wt-3502 on candidate 03c9cb576, SATcontrol.ino held by this lane, class A (refute review and second reader), lands after beta.743; no code and no test run before the candidate is built.
 
 2026-12-22 Robert (interactive, 20:15): "A houden". Question put to him: the refute review found that the ADR-350 design text (a hold tick re-reads only the latch, the flame, hot water and the burn age) breaks the ADR's own Must 'the hold never raises CH from 0 to 1' when a fault stop, closed valves or the summer simmer sends CH 0 during a running wait. Option A (built): the hold reads the last sent CH on every tick, anything that sends CH 0 ends the wait. Option B: setters in the three stop paths. He chose A, with an amendment note on ADR-350. Consequence recorded: a tolerance-band stop that takes effect during the wait ends the wait at once instead of leaving it running.
+
+2026-12-22 implementation (lane/task-3502, base 4984436b4, beta.746): satColdCutHoldStep() and satColdCutSourceWaits() in SATcontrol.ino, satChEnableDecide() gets a sixth required argument coldCutHeld. Host: tests/test_sat_cold_cut_min_burn.py red on the old source (39 tests, 9 failed), 51 tests OK and 16 mutants red on the fix. Register entry 694 (Robert, interactive, 20:15: A houden): the hold reads the last CH sent on every tick. evaluate.py --quick: 118 checks, 0 failed. Class A second read by otgw-architect on a12b9732c: not refuted. Open: full SAT sweep, build, bench.
 <!-- SECTION:NOTES:END -->

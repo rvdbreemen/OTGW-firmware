@@ -74,6 +74,8 @@ static bool g_hasOT = true;
 static bool hasOTCommandInterface() { return g_hasOT; }
 static uint8_t satGetEffectiveHeatingSystem() { return (uint8_t)settings.sat.iHeatingSystem; }
 static uint8_t satGetEffectiveHeatingSource() { return (uint8_t)settings.sat.iHeatingSource; }
+static bool satColdCutSourceWaits() { return false; }                       // TASK-3502 (ADR-350): the cut segment calls the cold cutoff hold;
+static bool satColdCutHoldStep(bool, bool, float) { return false; }         // not under test here (tests/test_sat_cold_cut_min_burn.py), never held
 static std::vector<std::string> g_queue;
 enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };   // TASK-1574
 static CmdQueueResult addCommandToQueue(const char* cmd, size_t len, bool, int, bool = false) { g_queue.push_back(std::string(cmd, len)); return CmdQueueResult::Queued; }
