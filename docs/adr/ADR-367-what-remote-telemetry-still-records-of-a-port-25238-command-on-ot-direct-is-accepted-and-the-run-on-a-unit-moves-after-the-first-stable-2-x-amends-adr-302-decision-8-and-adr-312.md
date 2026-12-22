@@ -114,14 +114,18 @@ save without such an event (`:4412`). Not searched further: other lines that oth
 
 ### Two bugs that are repaired first
 
-Both are on OT-Direct, break ADR-302 decision 8, and are repaired under TASK-3210. This ADR does not accept them.
+Both are on OT-Direct and break ADR-302 decision 8. This ADR does not accept them. The repair is on
+`lane/task-3210-refusal-mute` (792f12815 and f2a8bca9a), proven on the host only, not built, benched or on dev yet.
 
 1. The refusal line of SAT. While SAT is on, a refused heating command goes to `satNoteExternalRefused()`
-   (`OTDirect.ino:4522`), after the mute has ended. It prints up to 12 typed characters. The Classic mutes the same call.
-2. Three answers repeat the typed value unchanged: RM= (`:5445`), RS= (`:5508`) and DP= (`:5625`), at most 43 characters
-   (`:3537`). The answer is recorded twice, as `EV_RESPONSE` (`OTGW-Core.ino:6828`) and as a debug line (`:6834`). The
-   recorder is in public betas since v2.0.0-beta.522. On the Classic the PIC checks the argument and prints the parsed
-   result (`other-projects/otgw-6.8/gateway.asm:4311` for DP=, `:4984` for RS=; it has no RM=).
+   (`OTDirect.ino:4522`), after the mute has ended, and up to 12 typed characters were recorded. After 792f12815 the call
+   is muted for a bridge line, as on the Classic. A command from REST or MQTT stays recorded.
+2. Three answers repeated the typed value unchanged: RM= (`:5445`), RS= (`:5508`) and DP= (`:5625`), at most 43
+   characters (`:3537`). An answer is recorded as `EV_RESPONSE` (`OTGW-Core.ino:6828`) and as a debug line (`:6834`), and
+   with MQTT on also as the MQTT message `event_report`. The recorder is in public betas since v2.0.0-beta.522.
+   After f2a8bca9a DP= takes 2 or 3 hex digits and answers 3; RS= takes only the 8 counter codes; RM= refuses text behind
+   the number and more than 4 hex digits. DP= and RS= follow the PIC (`other-projects/otgw-6.8/gateway.asm:4311`,
+   `:4984`); the PIC has no RM=. A valid RM= still repeats its argument: digits, a colon, and at most spaces, a sign or 0x.
 
 ### Two sentences in the record that were wrong
 
@@ -196,7 +200,8 @@ What the host tests cover. They were read for this ADR, not re-run.
 | bridge flag in the ring | `tests/test_otd_ring_bridge_flag_3135.py` compiles the real ring | the command handler is a stand-in |
 | Classic | `tests/test_bridge_line_never_queued_3194.py` | the Classic half only, a check of the source text |
 | the lines in the second table | none | they are recorded on purpose under this ADR |
-| the two bugs | none yet; they come with the TASK-3210 repair | before it, no test covered the OT-Direct refusal call or an answer with typed text |
+| the SAT refusal | `tests/test_remote_telemetry_bridge_mute_real.py` as extended in 792f12815, with mutants | as the first row |
+| RM=, RS=, DP= | `tests/test_otd_answer_no_typed_text.py` (f2a8bca9a) compiles the real branches | uses the `sscanf` of the computer, not that of the ESP32 |
 
 The first test was red on the code before the fix, per the TASK-3210 note of 2026-12-05. That note names the commit
 5b58c9db8; the same change is on dev as 98d53bea0.
@@ -246,8 +251,8 @@ Rejected: it removes field data from this board for a small residual that the co
   the run; (C) keep ADR-312 as it is, so the release waits for the run. Recommendation: A, because the lines hold letters
   and numbers of gateway commands, the recorded answer shows most of them already, and the consent text names them.
 
-- [ ] 2. otgw-architect: write the commit of the TASK-3210 repair here, and describe both places as they are after it. This
-  text is not put to Robert before that.
+- [ ] 2. otgw-architect: replace the two lane commits by the commits on dev once the repair has landed. Acceptance waits for
+  that.
 
 ## Related Decisions
 
