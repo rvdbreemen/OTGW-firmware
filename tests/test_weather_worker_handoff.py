@@ -187,7 +187,7 @@ static HeapHealthLevel getHeapHealth() { return g_heap; }
 // requests (one per started fetch); g_createFails stands for "no sender task".
 static int g_createCalls = 0;
 static bool g_createFails = false;
-static bool webhookTaskAvailable() {
+static bool startWebhookTask() {
   g_createCalls++;
   return !g_createFails;
 }

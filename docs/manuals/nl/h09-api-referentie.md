@@ -704,6 +704,8 @@ Een test-webhook versturen. Authenticatie vereist.
 
 **Query parameter:** `state=on|off|1|0` : te simuleren payload-status.
 
+Op een board zonder PSRAM draait de verzender alleen als de webhook of het ophalen van het weer aan staat. Zonder verzender is het antwoord `409` als de webhook uit staat of geen URL heeft, en `503` als de verzender door geheugengebrek nog niet kon starten.
+
 ---
 
 #### Simulation

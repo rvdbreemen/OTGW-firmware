@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.736
+**  Version  : v2.0.0-beta.737
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -323,22 +323,42 @@ static void webhookTaskBody(void *arg) {
 }
 
 //=======================================================================
-// startWebhookTask — create the job queue + sender task exactly once (ADR-044),
-// called once from setup(). Safe to call before settings load: the task simply
-// blocks on an empty queue until evalWebhook()/testWebhook() enqueue a job.
+// startWebhookTask: create the job queue + sender task exactly once (ADR-044). The same
+// task runs the SAT weather fetch. A board with PSRAM always creates it at boot. A board
+// without PSRAM creates it only when the webhook or the weather fetch is switched on: with
+// both off, the default, the task holds about 10 kB of internal RAM for nothing. Called
+// from setup() and, when one of the two is switched on later, from its first use. Loop task
+// only, so two calls never race. Every call is a real try: the caller spaces its own tries
+// (webhookTaskReady() here, the fetch backoff in SATweather.ino). The task is never deleted
+// (TASK-1669). True when the task exists.
 //=======================================================================
+#define WEBHOOK_TASK_RETRY_MS 60000UL
+static uint32_t g_webhookTaskFailMs = 0;          // millis() of the last failed try by webhookTaskReady(), 0 = none
+static bool     g_webhookTaskStartFailed = false; // the last start failed for lack of memory; written by the loop task only
 bool webhookTaskAvailable() {
   return g_webhookTask != nullptr;
 }
 
-void startWebhookTask() {
-  if (g_webhookTask != nullptr) return;                 // create exactly once
+bool webhookTaskNeeded() {
+  return settings.sat.bWeatherEnable ||
+         (settings.webhook.bEnabled && (settings.webhook.sURLon[0] != '\0' || settings.webhook.sURLoff[0] != '\0'));
+}
+
+// device/info webhook_task_failed: the webhook or the weather is on, but its task could not start
+bool webhookTaskStartFailed() {
+  return g_webhookTaskStartFailed && webhookTaskNeeded();
+}
+
+bool startWebhookTask() {
+  if (g_webhookTask != nullptr) return true;            // create exactly once
+  if (!platformHasPsram() && !webhookTaskNeeded()) return false;
   if (webhookQueue == nullptr) {
     webhookQueue = platformQueueCreate(WEBHOOK_QUEUE_DEPTH, sizeof(WebhookJob));
   }
   if (webhookQueue == nullptr) {
     DebugTln(F("ERROR: failed to create webhook queue"));
-    return;
+    g_webhookTaskStartFailed = true;
+    return false;
   }
   // 8192-byte stack: the HTTPClient GET/POST + TLS-free WiFiClient chain is
   // deeper than the PIC task's shallow serial byte-I/O. The same stack runs the
@@ -349,9 +369,21 @@ void startWebhookTask() {
       webhookTaskBody, "webhook", 8192, nullptr, 1);
   if (g_webhookTask == nullptr) {
     DebugTln(F("ERROR: failed to create webhook task"));
-  } else {
-    DebugTln(F("Webhook sender task started"));
+    g_webhookTaskStartFailed = true;
+    return false;
   }
+  g_webhookTaskStartFailed = false;
+  DebugTln(F("Webhook sender task started"));
+  return true;
+}
+
+// evalWebhook() asks on every loop pass, so a failed start is tried again after 60 s.
+static bool webhookTaskReady() {
+  if (g_webhookTask != nullptr) return true;
+  if (g_webhookTaskFailMs != 0 && (uint32_t)(millis() - g_webhookTaskFailMs) < WEBHOOK_TASK_RETRY_MS) return false;
+  if (startWebhookTask()) return true;
+  g_webhookTaskFailMs = millis();
+  return false;
 }
 
 //=======================================================================
@@ -359,11 +391,12 @@ void startWebhookTask() {
 // Called from the AsyncTCP web-server task (restAPI test endpoint), so the
 // OpenTherm-state read inside buildWebhookJob() is wrapped in an OTStateLock.
 // Enqueues a job and returns immediately — the blocking send happens on the
-// webhook task, never on the AsyncTCP task.
+// webhook task, never on the AsyncTCP task. Returns false when there is no sender
+// task; it never creates one, because startWebhookTask() belongs to the loop task.
 //=======================================================================
-void testWebhook(bool testOn) {
+bool testWebhook(bool testOn) {
   DebugTf(PSTR("Webhook: test requested for state %s\r\n"), testOn ? "ON" : "OFF");
-  if (webhookQueue == nullptr) return;
+  if (!webhookTaskAvailable()) return false;
   WebhookJob job;
   bool built;
   {
@@ -380,6 +413,7 @@ void testWebhook(bool testOn) {
       DebugTln(F("Webhook: test enqueue dropped (queue full)"));
     }
   }
+  return true;
 }
 
 //=======================================================================
@@ -424,7 +458,7 @@ static bool evalTriggerBit() {
 void evalWebhook() {
   if (!settings.webhook.bEnabled) return;
   if (strlen(settings.webhook.sURLon) == 0 && strlen(settings.webhook.sURLoff) == 0) return;
-  if (webhookQueue == nullptr) return;  // task not started yet
+  const bool taskReady = webhookTaskReady();   // switched on after boot: this starts the task
   // TASK-3617: no webhook handling while the link is down. The edge is not latched, so when the network returns the
   // next tick compares the live bit with the last delivered state and sends only if they differ.
   if (!isUplinkUp()) return;
@@ -437,6 +471,9 @@ void evalWebhook() {
     webhookInitialized = true;
     return;
   }
+
+  // No sender task yet. The edge is not latched, so the then-current state goes out once the task runs.
+  if (!taskReady) return;
 
   // TASK-3617: a send the task stopped at a link loss was never delivered. Un-latch it so the current state goes out,
   // even when the bit still reads the undelivered state. Only once the task released the gate (it sets the flag first).

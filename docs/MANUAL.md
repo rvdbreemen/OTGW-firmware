@@ -1979,7 +1979,7 @@ The roster is exposed at:
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
+| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). The scanner starts once a sensor is chosen or after **Rescan**. No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
 | `satbleriskack` | false | bool | Kept for settings files from older firmware; it no longer opens BLE on a board without PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | "" | MAC address | Pinned sensor MAC (set via roster select). Empty = no BLE room source: SAT does not use BLE |
 | `satblefailover` | false | bool | When the pinned sensor goes stale, use the first fresh BLE sensor that you assigned to an area (never a sensor that only advertises nearby). Off by default. SAT returns to the pinned sensor when it is fresh again (TASK-3011) |
@@ -4510,6 +4510,8 @@ Manage per-message-ID overrides.
 Trigger a test webhook delivery. Sends the configured webhook URL an HTTP POST with a test payload. Authentication required.
 
 **Query parameter:** `state=on|off|1|0` : payload state to simulate.
+
+On a board without PSRAM the sender runs only when the webhook or the weather fetch is on. Without a sender the answer is `409` when the webhook is off or has no URL, and `503` when the sender could not start yet for lack of memory.
 
 ---
 

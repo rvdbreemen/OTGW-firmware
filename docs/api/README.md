@@ -178,6 +178,7 @@ Returns comprehensive device information as a flat JSON map. Boolean values are 
     "internal_free": 180000,
     "internal_maxblk": 110000,
     "dram_free": 172000,
+    "webhook_task_failed": false,
     "chip_model_est": "ESP32-S3FH4R2",
     "chip_model": "ESP32-S3FH4R2",
     "module_kind": "flash-psram",
@@ -252,6 +253,7 @@ The ESP32-S3 chip/memory fields feed the Debug screen (all integers, bytes unles
 - `internal_free`: free internal (non-PSRAM) heap
 - `internal_maxblk`: largest free internal (non-PSRAM) heap block
 - `dram_free`: `internal_free` without the RTC FAST RAM (about 7.7 kB). For diagnosis only; the gateway's own memory checks use `freeheap` and `maxfreeblock`
+- `webhook_task_failed`: `true` when the webhook or the SAT weather fetch is switched on but the task that runs both could not start for lack of memory. The gateway keeps trying; a restart solves it when that does not help
 - `chip_model_est`: the ESP32-S3 part from eFuse (same as `chip_model`, ADR-357 item 8); only when the eFuse reads unknown, the older best-effort part number extrapolated from flash + PSRAM (string, e.g. `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM)
 - `chip_model`: the ESP32-S3 part the chip's eFuse describes (TASK-3529, ADR-357 item 8): `"ESP32-S3"` (no in-package flash or PSRAM, e.g. a WROOM-1 N4), `"ESP32-S3FN8"`, `"ESP32-S3FH4R2"` (LOLIN S3 Mini), `"ESP32-S3R8"` (WROOM-1 N8R8), `"ESP32-S3R8V"`, `"ESP32-S3-PICO-1"`, or `"unknown"` for codes outside the known tables
 - `module_kind`: `bare`, `flash`, `flash-psram`, `psram` or `unknown`, the same eFuse reading as a class
@@ -959,6 +961,8 @@ Triggers a test webhook call to verify the configured webhook URL is reachable.
 - `400` - Missing or invalid `state` parameter
 - `401` - Authentication required
 - `403` - CSRF protection
+- `409` - The webhook is off or has no URL, on a board without PSRAM where the sender does not run
+- `503` - The sender could not start yet for lack of memory
 
 ---
 

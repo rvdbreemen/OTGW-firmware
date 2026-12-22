@@ -816,6 +816,8 @@ Trigger a test webhook delivery. Sends the configured webhook URL an HTTP POST w
 
 **Query parameter:** `state=on|off|1|0` : payload state to simulate.
 
+On a board without PSRAM the sender runs only when the webhook or the weather fetch is on. Without a sender the answer is `409` when the webhook is off or has no URL, and `503` when the sender could not start yet for lack of memory.
+
 ---
 
 #### Simulation

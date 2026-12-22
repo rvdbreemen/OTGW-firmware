@@ -939,6 +939,9 @@ paths:
                       dram_free:
                         type: integer
                         description: Free internal heap without the RTC FAST RAM, in bytes (diagnostics only)
+                      webhook_task_failed:
+                        type: boolean
+                        description: True when the webhook or the SAT weather fetch is on but the task that runs both could not start for lack of memory
                       chip_model_est:
                         type: string
                         description: 'Best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (e.g. "ESP32-S3FH4R2", "ESP32-S3FN8")'
@@ -2461,6 +2464,9 @@ paths:
       summary: Test webhook delivery
       description: |
         Triggers a test webhook call to verify the configured webhook URL is reachable.
+        On a board without PSRAM the sender runs only when the webhook or the weather fetch is on. Without a
+        sender the answer is 409 when the webhook is off or has no URL, and 503 when the sender could not
+        start yet for lack of memory.
         Requires authentication when HTTP password is configured.
       operationId: testWebhook
       parameters:
@@ -2490,6 +2496,10 @@ paths:
           description: Authentication required
         '403':
           description: CSRF protection - invalid origin
+        '409':
+          description: The webhook is off or has no URL
+        '503':
+          description: The sender could not start yet for lack of memory
         '405':
           $ref: '#/components/responses/MethodNotAllowedJson'
     put:

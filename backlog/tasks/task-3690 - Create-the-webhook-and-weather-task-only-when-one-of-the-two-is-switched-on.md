@@ -1,9 +1,11 @@
 ---
 id: TASK-3690
 title: Create the webhook and weather task only when one of the two is switched on
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T02:05:02Z'
+updated_date: '2026-12-22T13:17:04Z'
 labels:
   - firmware
   - heap
@@ -28,3 +30,13 @@ The webhook task (8192 B stack plus its queue, 9486 B payload, about 10 kB with 
 - [ ] #5 Bench Classic: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
 - [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22 variant B, chosen by the coordinator (14:11): a board with PSRAM makes the task at boot as before. A board without PSRAM makes it at boot or later, only when the webhook or the weather is on. Reason: on .63 with BLE on the median largest block was 7924 B (706+b190fb2, 3 boots), under the 8192 B stack, so a late start there would normally fail until a restart. The shortage is on boards without PSRAM.
+
+Later option A, not built: the stack in PSRAM through platformTaskCreatePinnedPsramStack(). It needs an ADR that amends ADR-263 (its Must Not limits PSRAM buffers to BLE and remote telemetry). Reading the code found no flash access in this task.
+
+Also in this change: a webhook change during a failed start is delivered once the task runs; the webhook and the weather no longer use up each other's try; device/info webhook_task_failed; wh_stack_free in the telnet heap line, to decide about a smaller stack. The text in the web UI waits for Robert. State: written, not compiled, no test run, no build, no bench.
+<!-- SECTION:NOTES:END -->

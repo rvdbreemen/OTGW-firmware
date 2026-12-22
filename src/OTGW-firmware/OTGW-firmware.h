@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.736
+**  Version  : v2.0.0-beta.737
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -415,8 +415,10 @@ void applyLegacyPort25238Setting();
 void handleOTGWstream();
 void testWebhook(bool testOn);
 void evalWebhook();
-void startWebhookTask();  // ADR-123 Phase-4: create the webhook sender task once (webhook.ino)
+bool startWebhookTask();  // ADR-123 Phase-4: create the webhook sender task once; without PSRAM only when it is needed (webhook.ino, loop task only)
+bool webhookTaskNeeded(); // the webhook or the SAT weather fetch is switched on
 bool webhookTaskAvailable();
+bool webhookTaskStartFailed(); // switched on, but the task could not start for lack of memory
 uint8_t webFileInFlightNow();
 uint8_t restInFlightNow();
 uint16_t mqttQueueNow();                 // TASK-1679: MQTT outbox entries (heap diagnostics)

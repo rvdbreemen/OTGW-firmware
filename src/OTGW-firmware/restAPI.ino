@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.736
+**  Version  : v2.0.0-beta.737
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1074,7 +1074,11 @@ static void handleWebhook(const char words[][API_WORD_LEN], uint8_t wc, HTTPMeth
       sendApiError(400, F("Invalid state; expected on|1 or off|0"));
       return;
     }
-    testWebhook(isOn);
+    if (!testWebhook(isOn)) {
+      if (webhookTaskNeeded()) sendApiError(503, F("The webhook sender is not running yet: try again in a minute, or restart the gateway"));
+      else                     sendApiError(409, F("Switch the webhook on and set a URL first"));
+      return;
+    }
     sendCorsOriginHeader();
     webSend(200, F("application/json"), F("{\"status\":\"ok\"}"));
   } else {
@@ -3645,6 +3649,7 @@ struct DeviceInfoSnap {
   int32_t   ipc0StackMin;        // TASK-1865: ipc0 / ipc1 stack free at its low point since boot, bytes (-1 = not found)
   int32_t   ipc1StackMin;
   uint8_t   fragPct;
+  bool      webhookTaskFailed;   // TASK-3690, in the padding byte before pendingDiscoveryIds
   uint16_t  pendingDiscoveryIds;
   int32_t   rssi;
   uint32_t  cpuFreq;
@@ -3721,6 +3726,7 @@ void sendDeviceInfoV2()
   snap->internalMaxBlk  = (int32_t)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
   snap->dramFree        = platformFreeDram();
   snap->fragPct         = getHeapFragmentation();
+  snap->webhookTaskFailed = webhookTaskStartFailed();
   snap->pendingDiscoveryIds = countPendingDiscoveryIds();
   snap->rssi            = WiFi.RSSI();
   snap->cpuFreq         = platformCpuFreqMHz();
@@ -3949,6 +3955,7 @@ void sendDeviceInfoV2()
     je.field(F("internal_free"),  snap->internalFree);
     je.field(F("internal_maxblk"),snap->internalMaxBlk);
     je.field(F("dram_free"),      snap->dramFree);
+    je.field(F("webhook_task_failed"), snap->webhookTaskFailed);   // TASK-3690: webhook or weather is on, its task could not start
     {
       const uint32_t flashMB = ESP.getFlashChipSize() / (1024UL * 1024UL);
       const uint32_t psramMB = ESP.getPsramSize()    / (1024UL * 1024UL);

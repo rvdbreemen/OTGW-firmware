@@ -96,6 +96,7 @@ static int g_sent = 0; static bool g_lastSentState = false;
 static bool evalTriggerBit() { return g_bit; }
 static bool buildWebhookJob(bool s, WebhookJob& j) { j.stateOn = s; return true; }
 static bool platformQueueSend(void*, const void* p) { g_sent++; g_lastSentState = ((const WebhookJob*)p)->stateOn; return true; }
+static bool webhookTaskReady() { return true; }   // its own test: test_webhook_task_when_used.py
 static bool webhookInitialized = false;
 static bool webhookLastState = false;
 static volatile bool webhookInFlight = false;
@@ -284,6 +285,7 @@ static bool webhookLastState = false;
 static volatile bool webhookInFlight = false;
 static bool webhookRedeliver = false;
 static WebhookJob g_webhookJob;
+static bool webhookTaskReady() { return true; }
 
 @@CODE@@
 
@@ -437,6 +439,7 @@ static bool g_bit = false; static bool evalTriggerBit() { return g_bit; }
 static bool buildWebhookJob(bool s, WebhookJob& j) { j.stateOn = s; return true; }
 static bool platformQueueSend(void*, const void*) { g_hooks++; return true; }
 static bool webhookInitialized = false, webhookLastState = false, webhookRedeliver = false; static volatile bool webhookInFlight = false;
+static bool webhookTaskReady() { return true; }
 
 @@CODE@@
 

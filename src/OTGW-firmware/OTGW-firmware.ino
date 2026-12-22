@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.736
+**  Version  : v2.0.0-beta.737
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -730,8 +730,9 @@ void setup() {
   startPICSerialTask();
   // TASK-865.13 (ADR-123 Phase-4): start the dedicated webhook sender task. It
   // owns the blocking HTTPClient send off the loop; evalWebhook() and the REST
-  // test endpoint only detect+enqueue. Created once (ADR-044); blocks on an
-  // empty queue until an edge fires, so order vs settings load is immaterial.
+  // test endpoint only detect+enqueue. Created once (ADR-044). A board
+  // without PSRAM gets it here only when the webhook or the SAT weather fetch is
+  // switched on (the settings are loaded).
   startWebhookTask();
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetrySetup();          // TASK-2901 PoC: off unless /telemetry.cfg enables it

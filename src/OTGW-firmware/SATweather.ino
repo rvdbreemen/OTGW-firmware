@@ -493,7 +493,7 @@ static int weatherRequestFetch()
   }
   weatherSeedWork();
   __atomic_store_n(&_wxState, WX_RUNNING, __ATOMIC_RELEASE);
-  if (!webhookTaskAvailable()) {
+  if (!startWebhookTask()) {   // weather switched on after boot: the task starts here
     __atomic_store_n(&_wxState, WX_IDLE, __ATOMIC_RELEASE);
     DebugTln(F("Weather: no worker task to run the fetch"));
     state.sat.weather.iFetchErrors++;

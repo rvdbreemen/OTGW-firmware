@@ -316,7 +316,7 @@
 - `buildWebhookJob(bool stateOn, WebhookJob&)` (`webhook.ino:201`): picks `sURLon` / `sURLoff`, expands the payload and content type at enqueue time; returns false when no URL is configured for that state.
 - `sendWebhookJob(const WebhookJob&)` (`:246`): `isLocalUrl()` check, `HTTPClient` with 1000 ms timeout; GET when no payload (Shelly-style), otherwise POST; true on HTTP 2xx.
 - `webhookTaskBody()` (`:299`): task loop that blocks on the queue, then up to 3 attempts with a 30 s `platformTaskDelay()` backoff between attempts, then clears `webhookInFlight`.
-- `startWebhookTask()` (`:327`, called once from `setup()`): creates the queue (`WEBHOOK_QUEUE_DEPTH` 2) and the pinned task `"webhook"` (8192-byte stack, priority 1).
+- `startWebhookTask()` (called from `setup()`; a board without PSRAM creates the task only when the webhook or the weather fetch is on, so there it can also start later from `evalWebhook()` or `weatherRequestFetch()`): creates the queue (`WEBHOOK_QUEUE_DEPTH` 2) and the pinned task `"webhook"` (8192-byte stack, priority 1).
 
 #### Edge Detection (loop task)
 

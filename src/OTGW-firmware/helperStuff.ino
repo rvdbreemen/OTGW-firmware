@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.736
+**  Version  : v2.0.0-beta.737
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1405,11 +1405,13 @@ void logHeapStats() {
   
   // TASK-2007: fsw_stack_free = the fswriter task's free stack at its low point (bytes, -1 = no task); its 4096 B
   // stack is only resized once field values exist. platformIpcStackHighWater() works for any task name.
-  DebugTf(PSTR("Heap: %u bytes free, %u max block, level=%s, WS_drops=%u, MQTT_drops=%u, fsw_stack_free=%ld\r\n"),
+  // wh_stack_free = the same for the webhook task, which also runs the weather fetch (8192 B stack, TASK-3690).
+  DebugTf(PSTR("Heap: %u bytes free, %u max block, level=%s, WS_drops=%u, MQTT_drops=%u, fsw_stack_free=%ld, wh_stack_free=%ld\r\n"),
           freeHeap, maxBlock, levelStr,
           (uint32_t)state.heapdiag.iWsDropsTotal,
           (uint32_t)state.heapdiag.iMqttDropsTotal,
-          (long)platformIpcStackHighWater("fswriter"));
+          (long)platformIpcStackHighWater("fswriter"),
+          (long)platformIpcStackHighWater("webhook"));
 }
 
 //===========================================================================================
