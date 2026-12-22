@@ -7,6 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
+updated_date: '2026-12-22T12:30:13Z'
 labels:
   - bug
   - safety
@@ -48,3 +49,15 @@ Scope: measures A and B plus the warning of OTGW-field-data/_comms/diyless-resta
 <!-- SECTION:PLAN:BEGIN -->
 Plan v1: OTGW-field-data/_comms/task-3707-diyless/plan-v1.md, with otgw-architect for a second read. No code before that read, no compiler or test run before the coordinator opens the slot.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Plan review (2026-12-22): otgw-architect approved the plan with changes, all taken over; otgw-webui wrote the page texts and makes the page code on lane/task-3709-ui. Plan, reviews and texts: OTGW-field-data/_comms/task-3707-diyless/.
+
+Condition of otgw-architect, agreed by the coordinator: going on without a restart after the first WiFi setup needs a bench run on .63 with the rule forced to true, from an empty WiFi store (web page, telnet, MQTT, web socket, and reconnect after the access point was away). That is a separate test build, never released.
+
+Found while answering otgw-architect: an uploaded settings.ini applies at the next boot, so RAM still says mode 0 after a USB update and a restored backup; the restart would have been accepted. The upload now looks for board mode 4 in the file (state.hw.bDiylessUploaded). flash_otgw --migrate now reads the answer of /ReBoot and asks for the power cut on a 409.
+
+Risks that stay, also for the release notes: (1) a USB update of the web files clears the board choice; until DIYLESS is chosen again and the power is removed, the unit is not recognised and can restart; (2) a crash or watchdog reset can still leave the board silent; (3) the restart links of the WiFi setup portal page itself (WiFiManager) are not covered; (4) not known: whether the board comes back from the reset at the end of a USB flash or from its reset button.
+<!-- SECTION:NOTES:END -->
