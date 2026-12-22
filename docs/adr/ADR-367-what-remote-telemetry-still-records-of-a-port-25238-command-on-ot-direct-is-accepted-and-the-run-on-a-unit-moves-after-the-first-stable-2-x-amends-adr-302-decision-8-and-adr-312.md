@@ -94,7 +94,7 @@ Two places that print typed text are not in it: they are bugs, see "Two bugs tha
 
 | Line in `OTDirect.ino` | What it shows | Does the recorded answer (ADR-326) show the same? |
 |---|---|---|
-| `:3526` "OTD: CS -> MsgID 1 frame ..." | command letters and value, for CS, C2, CC, CL, SW, SH, MM, OT, VS, and in master mode BS, TT, TC | yes: the answer holds letters and value |
+| `:3526` "OTD: CS -> MsgID 1 frame ..." | command letters and value, for CS, C2, CC, CL, SW, SH, MM, OT, VS, and in master mode BS, TT, TC | yes: the answer holds letters and value. One exception: `TT=0` in master mode writes back an earlier room value (`:3796`), a number that the answer does not show |
 | `:3958-4005` "OTD: mode -> ...", `:5051`, `:5066` "full gateway reset" | the result of an accepted `GW=` | yes: the answer is `GW: ` and the typed character |
 | `:871` "queue coalesced MsgID ..." | the frame, so the value, of a command that replaces a waiting one | yes: the answer holds letters and value |
 | `:3750`, `:3757`, `:3807` "OVR-set / OVR-flags / OVR-clear ... dropped" | fixed text: a TT or TC in master mode met a full queue; no value | partly: the answer holds letters and value, not the drop |
@@ -109,13 +109,13 @@ So what is recorded beyond the answers is small: commands that were refused or d
 free text is not printed by these lines.
 
 One line comes from another file: an accepted `GW=` saves the mode, and a changed mode is recorded as a setting change
-(`OTDirect.ino:4022`, `settingStuff.ino:1706`). It shows a number, and the answer shows the same command. SW, SH and SB
-save without such an event (`:4412`). Not searched further: other lines that other files print as a consequence of a command.
+(`OTDirect.ino:4022`, `settingStuff.ino:1706`). It shows a number, and the answer shows the same command. All other
+commands of the handler save without such an event (`:4412`). Not searched further: other lines that other files print as a consequence of a command.
 
 ### Two bugs that are repaired first
 
 Both are on OT-Direct and break ADR-302 decision 8. This ADR does not accept them. The repair is on
-`lane/task-3210-refusal-mute` (792f12815 and f2a8bca9a), proven on the host only, not built, benched or on dev yet.
+`lane/task-3210-refusal-mute` (792f12815 and 5288a0d39), proven on the host only, not built, benched or on dev yet.
 
 1. The refusal line of SAT. While SAT is on, a refused heating command goes to `satNoteExternalRefused()`
    (`OTDirect.ino:4522`), after the mute has ended, and up to 12 typed characters were recorded. After 792f12815 the call
@@ -123,9 +123,9 @@ Both are on OT-Direct and break ADR-302 decision 8. This ADR does not accept the
 2. Three answers repeated the typed value unchanged: RM= (`:5445`), RS= (`:5508`) and DP= (`:5625`), at most 43
    characters (`:3537`). An answer is recorded as `EV_RESPONSE` (`OTGW-Core.ino:6828`) and as a debug line (`:6834`), and
    with MQTT on also as the MQTT message `event_report`. The recorder is in public betas since v2.0.0-beta.522.
-   After f2a8bca9a DP= takes 2 or 3 hex digits and answers 3; RS= takes only the 8 counter codes; RM= refuses text behind
-   the number and more than 4 hex digits. DP= and RS= follow the PIC (`other-projects/otgw-6.8/gateway.asm:4311`,
-   `:4984`); the PIC has no RM=. A valid RM= still repeats its argument: digits, a colon, and at most spaces, a sign or 0x.
+   After 5288a0d39 DP= takes 2 or 3 hex digits and answers 3; RS= takes only the 8 counter codes; RM= takes only 1 to 3
+   decimal digits, a colon and 1 to 4 hex digits. DP= and RS= follow the PIC (`other-projects/otgw-6.8/gateway.asm:4311`,
+   `:4984`); the PIC has no RM=. A valid RM= still repeats its argument: digits and a colon only.
 
 ### Two sentences in the record that were wrong
 
@@ -182,7 +182,7 @@ OT-Direct unit is no longer a condition for the first stable 2.x release.
 - Say in a release note, the field list or a support answer that nothing of a bridge command is recorded on OT-Direct, or
   that the OT-Direct part was proven on a unit before the run of TASK-3393.
 - Print the text of a bridge command in a new line that is not muted.
-- Answer a command with the typed value unchanged: the answer is built from the checked value.
+- Answer a command with typed text that was not checked as a whole. One character is allowed.
 - Read this ADR as a waiver of the whitelist (ADR-312 condition 3).
 
 ### Exceptions
@@ -201,7 +201,7 @@ What the host tests cover. They were read for this ADR, not re-run.
 | Classic | `tests/test_bridge_line_never_queued_3194.py` | the Classic half only, a check of the source text |
 | the lines in the second table | none | they are recorded on purpose under this ADR |
 | the SAT refusal | `tests/test_remote_telemetry_bridge_mute_real.py` as extended in 792f12815, with mutants | as the first row |
-| RM=, RS=, DP= | `tests/test_otd_answer_no_typed_text.py` (f2a8bca9a) compiles the real branches | uses the `sscanf` of the computer, not that of the ESP32 |
+| RM=, RS=, DP= | `tests/test_otd_answer_no_typed_text.py` (5288a0d39) compiles the real branches | compiled for the computer, with its `isdigit`, `isxdigit` and `strtoul` |
 
 The first test was red on the code before the fix, per the TASK-3210 note of 2026-12-05. That note names the commit
 5b58c9db8; the same change is on dev as 98d53bea0.
