@@ -333,7 +333,7 @@
   - Builds the job, sets `webhookInFlight`, enqueues; on a full queue it clears the flag
 
 ##### testWebhook()
-- **Signature**: `void testWebhook(bool testOn)`; **Location**: `webhook.ino:356`
+- **Signature**: `bool testWebhook(bool testOn)`; **Location**: `webhook.ino:397`
 - **Purpose**: Manual fire from `POST|PUT /api/v2/webhook/test` (`state=on|off|1|0`, `handleWebhook()` in `restAPI.ino`). Runs on the AsyncTCP task: builds the job under a bounded `OTStateLock(OT_STATE_READ_LOCK_MS)` and enqueues; the send itself happens on the webhook task.
 
 ---
@@ -471,7 +471,7 @@ classDiagram
     namespace "Webhook" {
         class WebhookEdgeDetect {
             +evalWebhook() void
-            +testWebhook() void
+            +testWebhook() bool
             -evalTriggerBit() bool
             -buildWebhookJob() bool
         }

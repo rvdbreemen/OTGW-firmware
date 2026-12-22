@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.743
+**  Version  : v2.0.0-beta.745
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -413,7 +413,7 @@ void startPICStream();
 void stopPICStream();
 void applyLegacyPort25238Setting();
 void handleOTGWstream();
-void testWebhook(bool testOn);
+bool testWebhook(bool testOn);
 void evalWebhook();
 bool startWebhookTask();  // ADR-123 Phase-4: create the webhook sender task once; without PSRAM only when it is needed (webhook.ino, loop task only)
 bool webhookTaskNeeded(); // the webhook or the SAT weather fetch is switched on

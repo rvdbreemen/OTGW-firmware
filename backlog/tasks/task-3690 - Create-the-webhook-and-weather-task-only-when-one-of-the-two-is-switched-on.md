@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-22T14:15:58Z'
+updated_date: '2026-12-22T18:42:39Z'
 labels:
   - firmware
   - heap
@@ -41,4 +41,6 @@ Later option A, not built: the stack in PSRAM through platformTaskCreatePinnedPs
 Also in this change: a webhook change during a failed start is delivered once the task runs; the webhook and the weather no longer use up each other's try; device/info webhook_task_failed; wh_stack_free in the telnet heap line, to decide about a smaller stack. The text in the web UI waits for Robert. State: written, not compiled, no test run, no build, no bench.
 
 2026-12-22 otgw-webui, web message on lane/task-3690-ui (beta.738, on e9df4ee56): banner while device/info webhook_task_failed is true, five languages, no extra request. webhook-task-failed-3690 11/11 green. Limit: the page does not poll device/info, so the banner can appear late or stay until a reload; the text tells the user to reload. Not run: a real board, the rest of the web sweep.
+
+2026-12-22: the first build of the candidate 03c9cb576 failed: OTGW-firmware.h still declared testWebhook() as void while webhook.ino returns bool since 8382571d0. Fixed in beta.745 (local). New host test test_the_header_declares_what_webhook_ino_defines: 1 failure on the old line (testWebhook), 10 tests OK on the fix. evaluate.py and the host tests did not see it, because none of them compiles the whole firmware.
 <!-- SECTION:NOTES:END -->

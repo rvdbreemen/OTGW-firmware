@@ -179,6 +179,15 @@ class Compiled(unittest.TestCase):
 
 
 class Source(unittest.TestCase):
+    def test_the_header_declares_what_webhook_ino_defines(self):
+        # The harness above compiles without OTGW-firmware.h: a void/bool mismatch passed it and broke the build of 03c9cb576.
+        header, src = text("OTGW-firmware.h"), webhook()
+        for name in ("testWebhook", "evalWebhook", "startWebhookTask", "webhookTaskNeeded", "webhookTaskAvailable", "webhookTaskStartFailed"):
+            with self.subTest(function=name):
+                decl = re.findall(r"^(\w+ " + name + r"\([^)]*\));", header, re.M)
+                self.assertEqual(decl, re.findall(r"^(\w+ " + name + r"\([^)]*\)) \{", src, re.M))
+                self.assertEqual(len(decl), 1)
+
     def test_only_loop_side_code_starts_the_task(self):
         users = {p.name for p in FW.glob("*.ino") if "startWebhookTask()" in text(p.name)}
         self.assertEqual(users, {"OTGW-firmware.ino", "SATweather.ino", "webhook.ino"})   # never restAPI.ino (async_tcp)
