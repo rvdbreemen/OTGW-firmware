@@ -2543,6 +2543,50 @@ class WorkspaceEvaluator:
                 "Coding", "port-80 listener retry", "PASS",
                 "A refused port-80 bind is logged and retried from doBackgroundTasks()"))
 
+    def check_generated_headers_current(self):
+        """TASK-3638 gate: the committed generated PROGMEM headers (settingsHelpGz.h, otgwSimulationFixtureZ.h) hold what
+        scripts/webui_pages.py writes now, so a source edit without a regenerate is caught before the push. Commit 67f86848f
+        changed settingsHelp.h without settingsHelpGz.h and nothing noticed. Same comparison as
+        tests/test_progmem_assets_deflated.py test_2 (array contents, not deflate bytes, TASK-3020), done here without
+        unittest: its diff of two 20 KB byte strings ran past 120 s. One result on pass and on fail."""
+        import gzip as _gzip
+        import importlib.util as _ilu
+        import zlib as _zlib
+        print(f"\n{Colors.BOLD}{Colors.OKBLUE}=== Generated PROGMEM headers are current (TASK-3638) ==={Colors.ENDC}")
+        name = "generated headers current"
+        gen = self.project_dir / "scripts" / "webui_pages.py"
+        fw = self.project_dir / "src" / "OTGW-firmware"
+
+        def unpacked(header):
+            out = {}
+            for nm in re.findall(r"static const uint8_t (\w+)\[\] PROGMEM", header):
+                m = re.search(nm + r"\[\]\s*PROGMEM\s*=\s*\{(.*?)\};", header, re.S)
+                data = bytes(int(x, 16) for x in re.findall(r"0x([0-9a-f]{2})", m.group(1))) if m else b""
+                out[nm] = _gzip.decompress(data) if data[:2] == b"\x1f\x8b" else _zlib.decompress(data)
+            return out
+
+        try:
+            spec = _ilu.spec_from_file_location("webui_pages_eval3638", gen)
+            mod = _ilu.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            stale = []
+            for hname, want in mod.asset_headers(self.project_dir).items():
+                have = (fw / hname).read_text(encoding="utf-8").replace("\r\n", "\n")
+                if unpacked(have) != unpacked(want):
+                    stale.append(hname)
+        except Exception as exc:   # a broken generator or header is a finding, not a crash of the gate
+            self.add_result(EvaluationResult("Build", name, "FAIL", f"could not compare the generated headers: {exc}",
+                                             f"Run: python tests/test_progmem_assets_deflated.py"))
+            return
+        if stale:
+            self.add_result(EvaluationResult(
+                "Build", name, "FAIL", ", ".join(stale) + " stale: its source changed without a regenerate",
+                "Regenerate with the build (or webui_pages.write_asset_headers) and commit the header with its source; "
+                "details: python tests/test_progmem_assets_deflated.py"))
+        else:
+            self.add_result(EvaluationResult("Build", name, "PASS",
+                                             "settingsHelpGz.h and otgwSimulationFixtureZ.h equal the generator output"))
+
     def check_settings_writer_separator(self):
         """TASK-1242/1244 gate: settings.ini stays valid JSON.
 
@@ -4042,6 +4086,7 @@ class WorkspaceEvaluator:
         self.check_poll_window_coupling()             # TASK-1037, ADR-172/173
         self.check_webserver_listener_retry()         # TASK-1130
         self.check_settings_writer_separator()        # TASK-1242/1244
+        self.check_generated_headers_current()        # TASK-3638
 
         if not quick:
             # Detailed checks

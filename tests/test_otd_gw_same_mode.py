@@ -52,6 +52,8 @@ static void sendWebSocketJSON(const char*) {}
 static bool updateSetting(const char*, const char* v) { g_settingWrites++; strncpy(g_lastMode, v, sizeof(g_lastMode) - 1); return true; }
 struct MockOT { void begin(void (*)(), void (*)(unsigned long, int)) {} void end() {} };
 static MockOT otSlave;
+// The RMT transmitter opt-in after each OT line begin (ADR-355) and the TASK-3522 measuring hooks; not under test here.
+template <class T> static void otdEnableRmtTx(T&) {}
 static void slaveISR() {}
 static void handleSlaveRequest(unsigned long, int) {}
 struct OtdSettings { bool bEnableSlave; };

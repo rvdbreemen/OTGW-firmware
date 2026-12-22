@@ -1,12 +1,13 @@
 # Agentic setup plates
 
-Generators for the two reference wireframes and the overview poster used by `docs/process/agentic-setup.md`, its visual version
-`agentic-setup.html` and the image brief `docs/process/agentic-setup-image-brief.md` (TASK-1984; labels refreshed to the setup on dev of 2026-11-29 in TASK-3170).
+Generators for the two reference wireframes and the overview poster used by `docs/process/agentic-setup-reference-2026-12-21.md`, its visual version
+`agentic-setup.html` and the image brief `docs/process/agentic-setup-image-brief.md` (TASK-1984; labels refreshed to the setup on dev of 2026-11-29 in TASK-3170 and of 2026-12-21 in TASK-3655).
 
 | Plate | Script | Output |
 |---|---|---|
 | A, the whole agentic workshop | `plate_a.py` | `docs/process/images/agentic-setup-plate-a.svg` / `.png` |
 | B, BlueFlame Bot and its channels | `plate_b.py` | `docs/process/images/agentic-setup-plate-b.svg` / `.png` |
+| Workflows, from report to release (2400 x 1500, for `docs/process/agentic-workflows.md`, 2026-12-21) | `plate_workflows.py` | `docs/process/images/agentic-workflows-overview.svg` / `.png` |
 | Overview, architecture at a glance (2560 x 1440, English only) | `plate_overview.py` | `docs/process/images/agentic-setup-overview.svg` / `.png`, plus downloads `-2x.png` (5120 x 2880) and `.pdf` (vector, fonts embedded) |
 
 Light theme, English labels (the scripts also hold a Dutch label set: pass `nl`). Palette and symbols live in

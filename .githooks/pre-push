@@ -14,7 +14,7 @@
 #      tests/test_ino_prototype_hoisting.py against the pushed tree (scripts/check_ino_hoisting_pre_push.py).
 #      A push without such a file does not run it. Maintainer only: OTGW_HOISTING_HOOK_DISABLE=1
 #   5. Mechanical push gate (TASK-3592): a push to dev carries no gitlink change (except the register pointer
-#      docs/sat/decisions), no en or em dash, otgw-<12 hex>, IPv4 or local path in an added line, and no
+#      docs/sat/decisions and the library pointer src/libraries/OpenTherm, TASK-3643), no en or em dash, otgw-<12 hex>, IPv4 or local path in an added line, and no
 #      src/ or tests/ change in a commit whose subject starts with docs( or backlog:
 #      (scripts/check_push_gate.py). Override only with OTGW_PREPUSH_SKIP=<reason>, logged to stderr.
 # origin/dev not fetched: each check warns and limits itself to what it can see.

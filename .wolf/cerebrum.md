@@ -15,6 +15,7 @@
 - 2026-11-14 coordinator rules for pushes to origin/dev from the cloud session (TASK-1862): commit locally, push at most once per hour as one batch; before a push check that origin/dev has no commit changing src/OTGW-firmware/version.h in the last 5 minutes (unsure: wait 15 min, check again); touch only docs/diagnostics/ and backlog/tasks/task-1862*; rebase onto origin/dev just before the push, never force-push; after the push write one line with the commit range in TASK-1862's notes. Reason: shared dev, a build zip's githash must equal dev HEAD.
 
 ## Key Learnings
+- **ESP-IDF DHCP address check is NOT lwIP acd.c (2026-12-21, TASK-3628):** with CONFIG_LWIP_DHCP_DOES_ARP_CHECK=y (our sdkconfig) the IDF compiles components/lwip/port/acd_dhcp_check.c: 2 ARP probes 500 ms apart, bind about 0.5-1 s after the ACK. The RFC 5227 timings in esp-lwip acd.c (6-9 s) do not apply. Ethernet linkUp() changes only on a successful W5500 PHYCFGR read with a changed link bit (esp_timer every 2000 ms); a failed SPI read changes nothing.
 
 - 2026-12-20 (TASK-3617): MQTT runs with UseInternalTask::NO and only handleMQTT() pumps MQTTclient, and handleMQTT() sits behind the isNetworkUp() gate in doBackgroundTasks(). After a link loss the client stays State::connected until something pumps it, so any code that runs without a network (the OT-Direct engine since TASK-3521) must not publish: the send funnels (mqttPublishRaw, sendMQTTData, wsTextAllNoThrow, hasWebSocketClients) now refuse on !isNetworkUp() and netLinkEdgeTick() force-disconnects MQTT and aborts /ws on the edge.
 - 2026-12-20: many host tests cut code regions out of the .ino files with their own stub sets; a new call in such a region (isNetworkUp(), wsInitialized) breaks them at compile time. After touching webSocketStuff.ino/MQTTstuff.ino/webhook.ino/OTGW-firmware.ino run every test that reads them (grep -l in tests/), not just the obvious ones.
@@ -129,11 +130,17 @@
 - 2026-12-19 Renumbering a duplicate task id: the backlog CLI has no id-change command. Recreate with `backlog task create` (copy title, -d, --ac, -l, --priority, -m milestone, --ordinal, --no-dod-defaults; put original created_date and provenance in --notes), then `git rm` the old file. Not `task archive`: the archive copy keeps the id and check_backlog_task_ids.py scans backlog/archive/tasks too. Renumber the one with the fewest immutable references (commit subjects, PRs). Done for TASK-3170 -> TASK-3599 (a82f8f861).
 
 ## Do-Not-Repeat
+- [2026-12-21] Never report a test file as "passed" because it is missing from the failure list: grep the run log for its own PASS line ("PASS ... tests/<file> (N tests)") or the selection list first. I told the coordinator two files passed that were never selected. Also: a LTO function (name with $lto_priv$) may show as raw data words in xtensa objdump; decode its L32R literals from objdump -s instead.
 - 2026-12-19: the cloud session clone is shallow (git rev-parse --is-shallow-repository = true): git merge-base and trial merges then give a wrong base (271 false conflicts on PR 733 instead of 2). Run git fetch --unshallow origin before any merge-base, cherry or trial merge.
 
 - [2026-12-17] Before claiming the firmware LACKS a feature (in a report, comparison or public page), search `backlog search <topic>` and grep src/ for it. A VTherm comparison wrongly said we had no heating-failure detection; TASK-1882 (Done) implements heating_failure/no_ignition events. Also check for an earlier comparison doc (docs/sat/vtherm-comparison-2026-11-13.md, TASK-1879) before redoing one.
 
 Moved to `.wolf/do-not-repeat.md` (TASK-3391 stage 1). Add new Do-Not-Repeat entries there.
+
+- 2026-12-21 (otgw-dev-2): never rebase a dirty worktree with --autostash; it uses the stash machinery the no-stash rule forbids. Commit first, then rebase.
+- 2026-12-21 (otgw-dev-2): appending to .wolf/buglog.json: load, append, dump with indent=2 and ensure_ascii=True; any other dump rewrites every line. Ids continue from the highest bug-NNNN below 100000 (one stray bug-20261111 exists).
+- 2026-12-21 (otgw-dev-2): public posts, the alpha zip -m line included, name no ADR number; say 'a design proposal' (coordinator).
+- 2026-12-21 (otgw-dev-2): python inside Git Bash does not see /tmp paths; pass a C:/ path as an argument.
 
 ## Decision Log
 - 2026-05-05: MQTT discovery drip is platform-aware on 2.0.0 — ESP8266 keeps `HEAP_LOW`/2000ms; ESP32 uses a shorter burst cooldown and enters slow-mode only when free heap AND largest block are both low.
@@ -168,3 +175,6 @@ Moved to `.wolf/do-not-repeat.md` (TASK-3391 stage 1). Add new Do-Not-Repeat ent
 - 2026-10-24: git log --format=%h can give 9 chars; build artifact names use 7 (git rev-parse --short=7 HEAD).
 - 2026-11-15 (Robert): cloud recording / telemetry describes what OUR firmware does, not thermo-nova. Deriving telemetry fields (e.g. SAT_EVENT) from firmware code is fine and needs no Sergeant D question; only a claim about how SAT *should* behave goes to Sergeant D.
 - 2026-11-15 Do-Not-Repeat: pioarduino hybrid compile (custom_sdkconfig) copies only top-level component archives into framework-arduinoespressif32-libs; mbedTLS core (mbedtls/mbedtls/library/libmbedtls.a -> libmbedtls_2.a, libmbedcrypto, libmbedx509, everest, p256m) is NOT copied, so MBEDTLS_* sdkconfig changes silently do not reach the firmware. Check the ELF (nm for esp_mbedtls_free_buf etc.) before claiming an mbedTLS option is active. scripts/tlsdyn_mbedtls_libs.py fixes it for esp32-combo-tlsdyn. Also: a new custom_sdkconfig line needs the generated sdkconfig.<env> deleted first.
+
+- 2026-12-19: Do not call a fix 'smallest change' because it is little code. Rank options by impact on the running system (persistent PIC EEPROM state, thermostat-side protocol effects, behaviour after release), not by lines of code. Robert corrected 'UI=16 + AA=1' being labelled least-impact (TASK-3600).
+- 2026-12-19: Do not create an implementation task for one remedy before Robert has chosen the remedy. Put options in one decision task (TASK-3602 for GH 709) and create the implementation task after the choice. TASK-3600 was archived for this reason.

@@ -1,11 +1,11 @@
 ---
 id: TASK-3488
 title: 'Web UI: print the msgID on every cell of the Monitor > OT support grid'
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:13:19Z'
-updated_date: '2026-12-19T13:19:53Z'
+updated_date: '2026-12-21T13:00:53Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -26,7 +26,7 @@ Robert (2026-12-16, screenshot of Monitor > OT support): the msgID should be pri
 - [x] #2 The number fits for three-digit ids at 375 px and is not clipped; hover and pinned outlines are kept
 - [x] #3 Red-then-green page test: red on the old v2.css, green on the fix
 - [x] #4 Screenshots before and after with the synthetic grid only
-- [ ] #5 Bench on .76 through the bench-tester in the LittleFS-only candidate batch with TASK-3484
+- [x] #5 Bench on .76 through the bench-tester in the LittleFS-only candidate batch with TASK-3484
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,3 +46,9 @@ Code landed 41bd5aa33 on origin/dev, only bench/field AC open, moved per Robert 
 
 Code landed 41bd5aa33 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: 41bd5aa33 is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/webui/ot-support-cell-ids-3488.test.mjs, 4 of 4 green on the fix, red on the old v2.css (task notes; noted at the lane sha 516a35fe0, whose v2.css and test hunks are byte-identical to 41bd5aa33). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #5 Bench on .76 through the bench-tester in the LittleFS-only candidate batch with TASK-3484. Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,0 +1,53 @@
+---
+id: TASK-3669
+title: >-
+  Binding ADRs and drift tests in CI: run the declarative ADR judge and the
+  instruction tests on GitHub too
+status: To Do
+assignee: []
+created_date: '2026-12-21T23:24:58Z'
+updated_date: '2026-12-21T23:31:12Z'
+labels:
+  - ci
+  - adr
+  - agentic
+  - needs-maintainer-ok
+milestone: 2.0.0
+dependencies: []
+references:
+  - docs/process/agentic-setup-reference-2026-12-21.md
+priority: medium
+ordinal: 3655000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+CLAUDE.md says that a pattern-level ADR names its CI gate. Ten Accepted ADRs have binding: true (088, 091, 097, 101, 146, 177, 201, 217, 239, 242); ADR-122 and ADR-124 also carry the flag but are Superseded. CI covers four of the ten through evaluate.py: 088, 091, 097 and 146. ADR-101 and ADR-177 depend on adr-judge in the pre-commit hook, which skips itself with a message when the plugin is not in the cache (seen on 2026-12-22 in a cloud checkout). ADR-201, 217, 239 and 242 depend on a local test run or build. Of the Python test files CI runs one by name, tests/test_adr_governance.py, and adr-governance.yml does not start when CLAUDE.md, AGENTS.md or the Copilot instructions change. TASK-3463 looks at the whole suite in CI; this task is the small part that does not have to wait for it.
+
+Robert decides. Options:
+A. Also in CI, first as a warning. The first run can show old violations.
+B. Local only, as now. A machine without the plugin skips the judge.
+C. Change the binding status to what really runs. Honest, but it weakens the rules on MQTT and the PIC byte stream.
+
+Recommendation: A. push-hygiene.yml shows that the same check locally and in CI works.
+
+The label needs-maintainer-ok keeps the auto-advance away from this task until he has chosen.
+
+Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F12) and chapter 14 (P3, question 3). Filed on Robert's order in the Cowork session, 2026-12-22: "Kan je all bevindingen opnemen in de backlog, met voldoende detail."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Robert's choice is quoted in the notes
+- [ ] #2 With option A: a workflow runs on a change of CLAUDE.md, AGENTS.md, .github/copilot-instructions.md, .claude/rules/** and docs/adr/** and runs test_agent_core_block, test_sat_ground_truth_block, test_claude_md_core, test_adr_governance and the tests named in the gate field of ADR-201, 217, 239 and 242
+- [ ] #3 The declarative rules of ADR-101 and ADR-177 run in CI from bin/adr-judge, without a plugin cache and without the LLM part
+- [ ] #4 One red run on a throwaway branch and one green run, both URLs in the notes
+- [ ] #5 The binding flag of the two Superseded ADRs is removed, or the notes say why it stays
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22: found while checking these commits: adr-judge (plugin 0.61.1 or newer) ignores the Enforcement block of ADR-163 (web asset cache control, Accepted, not binding) because it has the unknown keys version and rules. It prints a notice and exits 0, so this rule is not enforced at all. Fix the block, or remove it, when the judge goes to CI, and let CI fail on an ignored block.
+<!-- SECTION:NOTES:END -->

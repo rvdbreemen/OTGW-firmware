@@ -67,7 +67,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    testers zijn er ook om problemen te ontdekken." (was 8 h).
    **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening at 22:00).** Three levels:
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
-   soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
+   soak end is the publish moment); and for the FINAL release also 60 min, plus field proof from tester telemetry (since 2026-12-16; was a long run of more than 24 h, see the cap below and `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
    **Soak class small (Robert, 2026-12-16, interactive, TASK-3466).** Robert's words: "1 uur verkorten voor kleine wijzigingen" and, asked how
    long, "15 min voor klein"; on the definition: "Ja, zoals voorgesteld (Recommended)". His words of 2026-11-25 above stay as written and hold
@@ -379,6 +379,8 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
    ```
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
 3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
+   Only the maintainer can waive the 60 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 60 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
+   **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 3 hours of the last published 2.x beta; a dry run only reports it. It does not check the cut times of the release train. For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report. An urgent train is no exception to the window.
 4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
@@ -510,6 +512,7 @@ Assets are immutable after publish; the body is not.
 9. **Tag the release commit, not HEAD**: with no freeze, HEAD has usually moved on by T. `git tag -a v<semver>-beta.N <release commit>` and check `git rev-parse --short "v<semver>-beta.N^{}"` equals it.
 10. **Numbers in the notes come from the verdict file and the ledger, never from a draft** (beta.635, 2026-12-16): its body said "52 minutes" and "two more hours" before the run had finished; the live body was replaced with `gh release edit` after the real figures were known. Fill every soak placeholder (`<<...>>`) from the ledger line, grep the final file for `<<` and for em dashes, and read the live body back after any edit (the old claim is gone and the new one occurs once).
 11. **The zip post from the build worktree**: when the build was made in a lane worktree whose HEAD still equals the zip githash and `src/` is clean (beta.636: HEAD `abcfb3783`, zip `abcfb37`), run `scripts/discord-post-build.sh` from there with `OTGW_REPO` set to that worktree. If the key is already in `published-tags.txt`, post the note instead (Phase 6.1).
+12. **Loose capture tools must be uploaded BEFORE the publish** (beta.706, 2026-12-21): the release is immutable, so the bat/sh/py/wheel set could not be added after publish and the beta.706 notes had to say the tools are only inside the flash zip. Next beta: run `scripts/beta_publish.py`, which uploads the loose set to the draft before publishing, and check the draft lists them before `gh release edit --draft=false`.
 
 ## Important rules
 

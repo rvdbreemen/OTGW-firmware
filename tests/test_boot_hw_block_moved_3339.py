@@ -4,8 +4,8 @@ with ONE call site, and the boot order is unchanged by the move.
 
 Text pins on src/OTGW-firmware/OTGW-firmware.ino (the move is a text move; the behaviour of the block itself is pinned by
 tests/test_board_detect_persist_gate.py and tests/test_w5500_otdirect_only_on_otgw32.py, which compile and cut that very block).
-What this file adds: exactly one definition, exactly one call, the call is in setup() after the OLED bring-up and after startWiFi() (today's order;
-U3 changes this one assertion on purpose), the block markers occur once and only inside the function, initEthernet() keeps one call site.
+What this file adds: exactly one definition, exactly one call, the call is in setup() after the OLED bring-up and inside the [boot-net-order] block (U3b:
+the order against startWiFi() is per board, tests/test_boot_hw_before_wifi_3339.py), the block markers occur once and only inside the function, initEthernet() keeps one call site.
 NOT proven here: that the moved code compiles and behaves on a unit (the build and the boot canary of the build that carries it).
 Run: python tests/test_boot_hw_block_moved_3339.py   (OTGW_INO points at another copy)
 """
@@ -50,8 +50,10 @@ def problems(src):
             out.append("call is not inside setup()")
         if src.find("initOLEDBeforeDetect();") > c:
             out.append("call before the OLED bring-up")
-        if src.find("startWiFi(CSTR(settings.sHostname)") > c:
-            out.append("call before startWiFi (U3 changes this on purpose)")
+        # TASK-3339 U3b: the call sits in the [boot-net-order] block; which of startWiFi() and this call runs first is
+        # decided there per board and tested in tests/test_boot_hw_before_wifi_3339.py.
+        if not src.find("// [boot-net-order:start]") < c < src.find("// [boot-net-order:end]"):
+            out.append("call outside the [boot-net-order] block")
     for m in (MARK_START, MARK_END):
         if src.count(m) != 1 or m not in fn:
             out.append("marker not exactly once inside the function: " + m.strip())

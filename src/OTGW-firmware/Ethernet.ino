@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -47,47 +47,133 @@ static void deriveEthMAC() {
 }
 
 //=======================================================================
-// Initialize the Ethernet library and attempt DHCP.
-// Called once at boot, and again on hot-plug.
-// Returns true if DHCP succeeds and a link is present.
+// Start the Ethernet library ONCE and wait at most waitMs for link and address.
+// Returns true when the link is up and the interface has an address.
 // The first call installs the ESP-IDF W5500 driver, which resets the chip
 // (RST pin + MR.RST) and polls VERSIONR for up to 100 ms before it accepts
 // it; Ethernet.hardwareStatus() reports the outcome, cable or not.
+//
+// TASK-3641: the library's begin() runs once per boot. Called again on an interface that exists, begin(mac, timeout)
+// runs config(INADDR_NONE) first, which stops the DHCP client: a bound lease is released, the DNS servers are
+// cleared and DHCP starts over (tester capture 2026-12-21, fw 697: a DHCPRELEASE 2 s after the first ACK at boot).
+// The DHCP client is started by the driver at link-up and keeps running, so after the one begin() this code only
+// asks whether link and address are there. begin() gets timeout 0: the wait below is ours.
 //=======================================================================
-static bool startEthernet(uint16_t dhcpTimeoutMs) {
-  w5500Driver.setSPI(ethSPI);
-  w5500Driver.setSpiFreq(10);  // 10 MHz
-  w5500Driver.setPhyAddress(0);
-  Ethernet.init(w5500Driver);
+static bool ethBegun = false;
 
-  if (settings.eth.bStaticIP) {
-    // Static IP configuration
-    IPAddress ip, gw, sn, dns;
-    ip.fromString(settings.eth.sIPaddress);
-    gw.fromString(settings.eth.sGateway);
-    sn.fromString(settings.eth.sSubnet);
-    dns.fromString(settings.eth.sDNS);
-    // If DNS is 0.0.0.0, use gateway as DNS
-    if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
-    Ethernet.begin(ethMac, ip, dns, gw, sn);
-    DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
-            ip.toString().c_str(), gw.toString().c_str());
-  } else {
-    // DHCP
-    if (!Ethernet.begin(ethMac, dhcpTimeoutMs)) {
-      DebugTln(F("Ethernet DHCP failed"));
-      return false;
+// TASK-3641: counters since boot for /api/v2/device/info. The boot is not on telnet (no client is connected yet), so
+// these show afterwards what happened: eth_begins (library begin() calls, 1 on every healthy boot), eth_dns_renews
+// (lease renew tries, 0 when the DNS table was never empty) and eth_dns_lost_at_switch (switches to the wire that
+// found the DNS table at 0.0.0.0). Saturating, plain integers.
+static uint16_t ethBeginCalls      = 0;
+static uint16_t ethDnsRenewsTotal  = 0;
+static uint16_t ethDnsLostAtSwitch = 0;
+static uint16_t ethLinkBlips       = 0;   // TASK-3641: down samples on the wire that the debounce did not act on
+static void ethCountUp(uint16_t &c) { if (c != 0xFFFF) c++; }
+
+// TASK-3641: link-loss debounce. The design proposal falls back to WiFi when the wire is lost for more than 5 s; the
+// poll samples the link every 5 s, so one down sample is not 5 s of loss. The IDF reads the link from the W5500 PHY
+// register every 2 s and a short down reading already drops the address (esp_netif_lwip.c:1848-1854); on link-up the
+// IDF starts DHCP again by itself. Staying on the wire through one down sample loses nothing: while the link is down
+// no interface carries traffic. Only the second consecutive down sample switches.
+#define ETH_LINK_DOWN_SAMPLES 2
+static uint8_t ethLinkDownSamples = 0;
+
+// Link AND address, never the address alone: with a static address the library reports an address without a cable.
+static bool ethLinkAndAddress() {
+  return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
+}
+
+static bool startEthernet(uint16_t waitMs) {
+  if (!ethBegun) {
+    ethBegun = true;
+    ethCountUp(ethBeginCalls);
+    w5500Driver.setSPI(ethSPI);
+    w5500Driver.setSpiFreq(10);  // 10 MHz
+    w5500Driver.setPhyAddress(0);
+    Ethernet.init(w5500Driver);
+
+    if (settings.eth.bStaticIP) {
+      // Static IP configuration
+      IPAddress ip, gw, sn, dns;
+      ip.fromString(settings.eth.sIPaddress);
+      gw.fromString(settings.eth.sGateway);
+      sn.fromString(settings.eth.sSubnet);
+      dns.fromString(settings.eth.sDNS);
+      // If DNS is 0.0.0.0, use gateway as DNS
+      if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
+      Ethernet.begin(ethMac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
+      DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
+              ip.toString().c_str(), gw.toString().c_str());
+      waitMs = 0;
+    } else {
+      Ethernet.begin(ethMac, 0UL);   // DHCP; returns at once
     }
   }
 
-  if (Ethernet.linkStatus() != LinkON) {
-    DebugTln(F("Ethernet: no link"));
+  const uint32_t waitStart = millis();
+  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < waitMs) delay(10);
+
+  if (!ethLinkAndAddress()) {
+    DebugTln(F("Ethernet: no link or no address yet"));
     return false;
   }
 
   DebugTf(PSTR("Ethernet: IP=%s, link=UP\r\n"),
           Ethernet.localIP().toString().c_str());
   return true;
+}
+
+//=======================================================================
+// TASK-3629: keep the Ethernet DNS server. lwIP has ONE DNS table for all interfaces, and a WiFi station (re)connect
+// clears it (NetworkInterface::config() -> esp_netif dns_clear_servers), also when the entry came from the Ethernet
+// DHCP. The unit then ran on the wire with DNS 0.0.0.0 until the DHCP renewal (tester capture 2026-12-21, fw 642).
+// ethDnsRemember() keeps the server while it is set (a renewal with another server replaces it);
+// ethDnsRestoreIfLost() puts it back when the table reads 0.0.0.0. Forgotten in switchToWiFi().
+//=======================================================================
+static IPAddress ethDnsKnown;   // 0.0.0.0 = nothing remembered
+static void ethDnsRemember() {
+  IPAddress dns = Ethernet.dnsServerIP();
+  if ((uint32_t)dns != 0) ethDnsKnown = dns;
+}
+static void ethDnsRestoreIfLost() {
+  if ((uint32_t)ethDnsKnown == 0) return;
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
+  Ethernet.setDnsServerIP(ethDnsKnown);
+  DebugTln(F("Ethernet: DNS server was cleared, restored"));
+}
+
+//=======================================================================
+// TASK-3641: on the wire with DHCP, an address, no DNS server and none remembered.
+// The table can be emptied between the DHCP answer and the switch to the wire (a WiFi association clears the one
+// shared table), and then there is nothing to restore. Ask the server for the same lease again: its answer carries
+// the DNS servers. A renew releases nothing and the address stays, so MQTT, the web UI and telnet keep running.
+// Limits: the first try 10 s after the switch to the wire, then at most once a minute, 3 tries per switch. A network
+// that hands out no DNS server at all gets exactly those 3 requests.
+//=======================================================================
+static const uint8_t  ETH_DNS_RENEW_MAX      = 3;
+static const uint32_t ETH_DNS_RENEW_FIRST_MS = 10000UL;
+static const uint32_t ETH_DNS_RENEW_EVERY_MS = 60000UL;
+static uint8_t  ethDnsRenewCount  = 0;
+static uint32_t ethDnsRenewMarkMs = 0;   // the switch to the wire, or the last try
+static void ethDnsRenewReset() {
+  ethDnsRenewCount  = 0;
+  ethDnsRenewMarkMs = millis();
+}
+static void ethDnsRenewIfEmpty() {
+  if (settings.eth.bStaticIP) return;                      // no lease to renew
+  if ((uint32_t)ethDnsKnown != 0) return;                  // a server was seen: ethDnsRestoreIfLost() handles it
+  if ((uint32_t)Ethernet.dnsServerIP() != 0) return;
+  if (ethDnsRenewCount >= ETH_DNS_RENEW_MAX) return;
+  if (!ethLinkAndAddress()) return;
+  const uint32_t wait = (ethDnsRenewCount == 0) ? ETH_DNS_RENEW_FIRST_MS : ETH_DNS_RENEW_EVERY_MS;
+  if ((uint32_t)(millis() - ethDnsRenewMarkMs) < wait) return;
+  ethDnsRenewMarkMs = millis();
+  ethDnsRenewCount++;
+  ethCountUp(ethDnsRenewsTotal);
+  const bool sent = platformDhcpRenew(Ethernet.netif());
+  DebugTf(PSTR("Ethernet: no DNS server from DHCP, lease renew %u of %u %s\r\n"),
+          (unsigned)ethDnsRenewCount, (unsigned)ETH_DNS_RENEW_MAX, sent ? "asked" : "not sent");
 }
 
 //=======================================================================
@@ -100,9 +186,18 @@ static void switchToEthernet() {
   // set in startWiFi(); a bare WiFi.disconnect() would let auto-reconnect resurrect
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
+  if ((uint32_t)Ethernet.dnsServerIP() == 0) ethCountUp(ethDnsLostAtSwitch);   // TASK-3641: device/info counter
+  ethDnsRemember();                       // TASK-3629: the DHCP answer is fresh here, before the radio goes down
+  ethDnsRenewReset();                     // TASK-3641: the 3 renew tries count per switch to the wire
+  WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
   WiFi.disconnect();
   WiFi.mode(WIFI_OFF);
+  // TASK-3630: WIFI_OFF also took the SoftAP down, so forget the AP fallback a boot with stored but unreachable WiFi
+  // started (startAPFallback()). Left set, device/info reported "AP Mode", the OLED kept the AP config page and
+  // isNetworkUp() counted the dead AP while the unit ran on the wire.
+  state.net.bAPFallback = false;
+  state.net.sAPSSID[0] = '\0';
   state.net.bEthernetLink = true;
   ethInitialized = true;
   // Re-register mDNS on the new interface
@@ -125,6 +220,7 @@ static void switchToWiFi() {
   state.net.eMode = NET_WIFI;
   state.net.bEthernetLink = false;
   ethInitialized = false;
+  ethDnsKnown = IPAddress();   // TASK-3629: another network may hand out another DNS server
   // Symmetric undo of switchToEthernet()'s WIFI_OFF: power the station radio
   // back up and restore SDK auto-reconnect before begin(), otherwise begin()
   // does nothing while the radio is still off.
@@ -141,9 +237,10 @@ static void switchToWiFi() {
 // initEthernet() — called once from setup() after I2C init.
 // Same sequence as the OT-Thing reference (main.cpp setup()):
 // 1. Starts the SPI bus and derives the MAC
-// 2. Starts the W5500 driver and attempts DHCP (1s timeout); the driver
+// 2. Starts the W5500 driver and waits up to 1 s for link and address; the driver
 //    install verifies the chip, so presence is known even without a cable
-// 3. If cable is in and DHCP succeeds, switches away from WiFi
+// 3. If cable is in and the address is there, switches away from WiFi;
+//    otherwise loopEthernet() switches when it arrives (DHCP keeps running)
 //=======================================================================
 void initEthernet() {
   ethSPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
@@ -160,7 +257,7 @@ void initEthernet() {
   if (linkReady) {
     switchToEthernet();
   } else {
-    DebugTln(F("Ethernet: W5500 present but no link/DHCP — staying on WiFi"));
+    DebugTln(F("Ethernet: W5500 present, no link or address yet, staying on WiFi"));
   }
 }
 
@@ -170,7 +267,7 @@ void initEthernet() {
 // Self-guarded: returns immediately if no W5500 hardware.
 //
 // Transition logic:
-//   WiFi active + cable inserted  → DHCP → switchToEthernet() (publishes "ethernet")
+//   WiFi active + link up + address → switchToEthernet() (publishes "ethernet")
 //   Ethernet active + cable lost  → switchToWiFi()             (publishes "wifi" via loopWifi/RECONNECTED)
 //=======================================================================
 void loopEthernet() {
@@ -187,15 +284,28 @@ void loopEthernet() {
 
   bool linkUp = (Ethernet.linkStatus() == LinkON);
   state.net.bEthernetLink = linkUp;
+  if (linkUp) {
+    if (ethLinkDownSamples > 0 && ethLinkDownSamples < ETH_LINK_DOWN_SAMPLES && state.net.eMode == NET_ETHERNET) {
+      ethCountUp(ethLinkBlips);
+      DebugTln(F("Ethernet: link back after one check, stayed on the wire"));
+    }
+    ethLinkDownSamples = 0;
+  } else {
+    if (ethLinkDownSamples < 0xFF) ethLinkDownSamples++;
+    if (ethLinkDownSamples == 1 && state.net.eMode == NET_ETHERNET) {
+      DebugTln(F("Ethernet: link down at one check, waiting for the next before falling back"));
+    }
+  }
 
   if (linkUp && state.net.eMode == NET_WIFI) {
-    // Cable just plugged in — try to switch to Ethernet
-    DebugTln(F("Ethernet: link detected, attempting DHCP"));
-    if (startEthernet(2000)) {
+    // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
+    // waits: the DHCP client runs since the link came up (a static address is set since boot).
+    if (Ethernet.hasIP()) {
+      DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
-  } else if (!linkUp && state.net.eMode == NET_ETHERNET) {
-    // Cable unplugged — fall back to WiFi.
+  } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
+    // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     // Publish while MQTT is still connected via Ethernet (before the switch drops it).
     sendMQTTData(F("otgw-firmware/network/mode"), F("wifi"), true);
     DebugTln(F("Ethernet: link lost, falling back to WiFi"));
@@ -205,6 +315,9 @@ void loopEthernet() {
   // Keep DHCP lease alive when on Ethernet
   if (state.net.eMode == NET_ETHERNET) {
     Ethernet.maintain();
+    ethDnsRemember();        // TASK-3629
+    ethDnsRestoreIfLost();
+    ethDnsRenewIfEmpty();    // TASK-3641
   }
 }
 

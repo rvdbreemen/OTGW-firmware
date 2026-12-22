@@ -25,6 +25,18 @@ static const uint32_t REST_RULE_BNEED       = 8192;
 static const uint32_t REST_RULE_FNEED_BASE  = 8192;
 static const uint32_t REST_RMAX             = 14336;
 
+// TASK-3652: the floor of /api/v2/device/info, from what that handler really allocates. Two allocations must fit, and on a boot
+// whose largest block is the 7668 B region (bench .63, 3 of 7 boots of beta.705) they must fit in that one block: the snapshot
+// std::make_shared<DeviceInfoSnap> (restAPI.ino sendDeviceInfoV2; it throws on failure, so it must never be tried without room) and
+// the response's send buffer (ESPAsyncWebServer WebResponses.cpp, new (std::nothrow) std::array<ASYNC_RESPONCE_BUFF_SIZE>).
+// DEVICE_INFO_FLOOR_MARGIN covers the shared_ptr control blocks, the emit closure, the AsyncChunkedResponse (152 B) and the
+// allocator headers. Replaces the 8192 B constant that predated the chunked emit (TASK-883).
+static const uint32_t DEVICE_INFO_FLOOR_MARGIN = 1024;
+static constexpr uint32_t deviceInfoFloor(uint32_t snapBytes, uint32_t sendBufBytes) {
+  return snapBytes + sendBufBytes + DEVICE_INFO_FLOOR_MARGIN;
+}
+static inline bool deviceInfoAdmit(uint32_t maxBlock, uint32_t floorBytes) { return maxBlock >= floorBytes; }
+
 enum RestGateReason : uint8_t { RGR_NONE = 0, RGR_FLOOR, RGR_BLOCK, RGR_FREE, RGR_CAP, RGR_TX, RGR_LOWHEAP, RGR_COUNT };
 
 // Why the requirement rule refuses a NEW request while one is in flight, or RGR_NONE when it admits up to the base cap. The 16000 B

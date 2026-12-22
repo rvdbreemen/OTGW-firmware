@@ -1,0 +1,242 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OTGW workshop internals</title>
+<meta name="description" content="The technical companion to OTGW Agentic Workshop: real code, real gates, example prompts and one bug followed from measurement to release.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Companion of agentic-setup.html: same light palette. Code excerpts are verbatim from the commit named in the footer. */
+:root{color-scheme:light;--ink:#151a1f;--mut:#4b5863;--line:#d3dbe1;--night:#0c2340;--humS:#fde7d9;--ag:#0e7490;--agS:#d9eff4;--bf:#1d4ed8;--bfS:#dbeafe;--gateS:#fdf0d5;--ok:#2f7d32;--okS:#e3f1e4;--no:#b42318;--noS:#fde4e1}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Source Sans 3","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px}
+p{margin:0;max-width:70ch}a{color:var(--bf)}:focus-visible{outline:3px solid var(--bf);outline-offset:3px}
+code,pre{font-variant-ligatures:none;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}code{font-size:.86em;overflow-wrap:anywhere}
+.band{padding-block:clamp(36px,4.5vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:auto;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}.txt{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));align-items:start}
+.hero{background:linear-gradient(120deg,var(--night) 45%,#1b4d92);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 28px)}.hero p{color:#d5e4f7;font-size:19px}.hero a{color:#fff}
+.back{display:inline-block;font-weight:600;padding:10px 0}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}nav a{padding:9px 0;font-weight:600}
+.lab{background:#fff;color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:14px}.lab p{color:var(--mut);font-size:16px}
+.bar{display:flex;height:42px;background:#eef2f5;border-radius:6px;overflow:hidden;font-size:14px;font-weight:600}.bar span{display:grid;place-items:center;overflow:hidden;white-space:nowrap}
+.verd{display:grid;gap:10px;grid-template-columns:1fr 1fr}.verd div{border-radius:10px;padding:12px 14px;font-weight:600}.yes{background:var(--okS);color:#1d5a20}.nope{background:var(--noS);color:var(--no)}.verd b{display:block;font-size:22px;font-family:Archivo,sans-serif}
+input[type=range]{width:100%;height:44px;accent-color:var(--ag)}
+figure{margin:0;border-radius:12px;overflow:hidden;background:#0b1a2e}figcaption{display:flex;gap:12px;justify-content:space-between;align-items:center;background:#13294a;color:#cfe0f5;font-size:15px;padding:4px 6px 4px 16px;min-height:44px}figcaption a{color:#cfe0f5}
+figcaption button{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:0 14px;background:none;border:0;color:#fff;cursor:pointer}
+pre{margin:0;padding:16px;overflow-x:auto;color:#e8f0fa;font-size:13.5px;line-height:1.55;tab-size:2}pre .c{color:#93aac6}
+.pr pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f8fa;color:var(--ink)}.pr{background:#f1f8fa;border:1px solid #b9dbe3}.pr figcaption{background:var(--agS);color:#0b4756}.pr figcaption a,.pr figcaption button{color:#0b4756}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff}td,th{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:15px;color:var(--mut)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.steps li{background:var(--c,#fff);border-radius:12px;padding:14px 16px}.steps b{display:block}
+.blue{background:var(--bfS)}.warm{background:var(--gateS)}.peach{background:var(--humS)}.teal{background:var(--agS)}
+.role{border-top:1px solid var(--line);padding-top:24px;display:grid;gap:16px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}.role h3{display:flex;gap:12px;align-items:center}.role h3 span{font-size:36px}
+ul{margin:0;padding-left:1.2em;display:grid;gap:8px;max-width:74ch}.note{font-size:15px;color:var(--mut)}
+@media(max-width:600px){td,th{padding:8px 9px;font-size:15px}pre{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div class="band hero"><div class="in"><a class="back" href="agentic-setup.html">← Back to the simple version</a><div class="two">
+<div class="txt"><h1>Under the hood of the OTGW workshop</h1><p>Same story, geek level: the files, hooks, scripts and prompts that make it work. It starts with one real bug from 21 December 2026, because that shows the whole machine at once.</p><p>Move the slider. Three of seven boots left a largest free memory block of 7,668 bytes. The old rule asked for 8,192, so the device refused to describe itself.</p>
+<nav aria-label="On this page"><a href="#bug">The bug</a><a href="#agent">What an agent is</a><a href="#decisions">Decisions</a><a href="#discord">Discord</a><a href="#team">Roles and prompts</a><a href="#handover">Hand-over</a><a href="#routes">Routes</a><a href="#versions">Versions</a><a href="#gates">Gates</a><a href="#limits">Weak spots</a></nav></div>
+<div class="lab"><h3>Would <code>/api/v2/device/info</code> answer?</h3>
+<label for="blk">Largest free block: <b id="bv">7,668 bytes</b></label><input id="blk" type="range" min="5000" max="10000" step="4" value="7668">
+<div class="bar" role="img" aria-label="What the answer needs in one block: snapshot 3,136 bytes, send buffer 2,872 bytes, margin 1,024 bytes"><span style="width:31.36%;background:#9fd3df">snapshot 3,136</span><span style="width:28.72%;background:#a9c6f7">buffer 2,872</span><span style="width:10.24%;background:#f5d38f">1,024</span></div>
+<div class="bar" aria-hidden="true" style="height:16px"><span id="have" style="background:var(--ag)"></span></div><p>Top: what the answer needs, 7,032 bytes. Below: what this boot has. Full width is 10,000 bytes.</p>
+<div class="verd"><div id="old"></div><div id="new"></div></div></div>
+</div></div></div>
+
+<section class="band" id="bug"><div class="in"><h2>One bug, from measurement to release</h2>
+<ol class="steps"><li style="--c:var(--gateS)"><b>🔬 Measure</b>Bench: 3 of 7 boots answer 503.</li><li style="--c:var(--agS)"><b>📐 Task</b>TASK-3652, with five criteria that can be checked.</li><li style="--c:var(--agS)"><b>⚙️ Fix</b>Derive the limit from what the code allocates.</li><li style="--c:var(--gateS)"><b>🔴 🟢 Prove</b>Old rule fails the test, new rule passes.</li><li style="--c:var(--gateS)"><b>🔬 Bench again</b>An answer on 8 of 8 boots. Five of those were low on memory: 100 of 100 reads good.</li><li style="--c:var(--okS)"><b>🌿 Release</b>Public as beta.706, the same evening. Robert shortened the final run from 60 to 15 minutes; the release notes say so.</li></ol>
+<div class="two"><div class="txt"><h3>The fix is arithmetic, not a guess</h3><p>8,192 was a round number from before the answer was sent in chunks. The new limit adds up the two real allocations and a margin.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/src/OTGW-firmware/restGateDiag.h#L34-L38">src/OTGW-firmware/restGateDiag.h:34</a><button type="button">Copy</button></figcaption><pre>static const uint32_t DEVICE_INFO_FLOOR_MARGIN = 1024;
+static constexpr uint32_t deviceInfoFloor(uint32_t snapBytes, uint32_t sendBufBytes) {
+  return snapBytes + sendBufBytes + DEVICE_INFO_FLOOR_MARGIN;
+}
+static inline bool deviceInfoAdmit(uint32_t maxBlock, uint32_t floorBytes) { return maxBlock &gt;= floorBytes; }</pre></figure></div>
+<div class="txt"><h3>The compiler guards it from now on</h3><p>If the snapshot ever grows too large, the build breaks. The bug cannot quietly come back.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/src/OTGW-firmware/restAPI.ino#L3657-L3659">src/OTGW-firmware/restAPI.ino:3657</a><button type="button">Copy</button></figcaption><pre>static constexpr uint32_t DEVICE_INFO_MIN_HEAP_BLOCK = deviceInfoFloor((uint32_t)sizeof(DeviceInfoSnap), (uint32_t)ASYNC_RESPONCE_BUFF_SIZE);
+static_assert(DEVICE_INFO_MIN_HEAP_BLOCK &gt;= sizeof(DeviceInfoSnap) + ASYNC_RESPONCE_BUFF_SIZE, "the floor must hold the snapshot and the send buffer");
+static_assert(DEVICE_INFO_MIN_HEAP_BLOCK &lt;= 7168, "device/info floor grew past 7168 B: boots whose largest block is the 7668 B region would answer 503 again (TASK-3652)");</pre></figure></div></div>
+<div class="two"><div class="txt"><h3>The test keeps the failure on record</h3><p>It compiles the real header on a PC. Then it breaks that header on purpose, and checks that the test notices: a mutation test.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/tests/test_device_info_floor_3652.py#L87-L101">tests/test_device_info_floor_3652.py:87</a><button type="button">Copy</button></figcaption><pre>def test_7668_and_7024_admitted_7023_refused(self):
+    self.assertEqual(self.res["admit7668"], "1 admit7024 1 admit7023 0")
+
+def test_old_8192_floor_refuses_the_7668_boot(self):
+    # the bench failure, kept as the red half of the evidence
+    self.assertEqual(self.res["old8192_admit7668"], "0")
+
+def test_mutants_go_red(self):
+    no_buf = self.hdr.replace("return snapBytes + sendBufBytes + DEVICE_INFO_FLOOR_MARGIN;", "return snapBytes + DEVICE_INFO_FLOOR_MARGIN;")
+    no_margin = self.hdr.replace("return snapBytes + sendBufBytes + DEVICE_INFO_FLOOR_MARGIN;", "return snapBytes + sendBufBytes;")
+    for name, mut in (("no send buffer", no_buf), ("no margin", no_margin)):
+        self.assertNotEqual(mut, self.hdr, name)
+        r = run(mut)
+        self.assertNotEqual(r["floor"], "7024", name)
+        self.assertNotEqual(r["admit7668"], "1 admit7024 1 admit7023 0", name)</pre></figure></div>
+<div class="txt"><h3>And it says what it cannot prove</h3><p>From the docstring of the same test file, with the device address replaced:</p><figure class=pr><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/tests/test_device_info_floor_3652.py#L14">tests/test_device_info_floor_3652.py:14</a><button type="button">Copy</button></figcaption><pre>What it cannot reach: whether the allocations succeed on a real 7668 boot (bench: device/info 200 on a bad &lt;unit&gt; boot, 20 reads).</pre></figure><p>That gap is why the bench run exists. It also found something new: the memory splits up <b>after</b> start-up, not during it. Why it does that is still an open question. The fix makes the device answer anyway.</p><figure><figcaption>Run for this page, 21 December 2026</figcaption><pre>$ python3 tests/test_device_info_floor_3652.py
+.......
+Ran 7 tests in 0.229s
+
+OK</pre></figure><p class="note">The test uses 3,128 bytes for the snapshot, as measured in beta.705. The fix itself added 8 bytes, which is why the slider shows 3,136 and a limit of 7,032.</p></div></div>
+</div></section>
+
+<section class="band teal" id="agent"><div class="in"><h2>An agent is a session plus a pile of text files</h2>
+<p>There is no custom agent framework. Each colleague is a Claude Code session with a name and its own git worktree. What makes it behave is in the repository, so you can read it and review it.</p>
+<div class="scroll"><table><thead><tr><th>Piece</th><th>Where</th><th>What it does</th></tr></thead><tbody>
+<tr><td>House rules</td><td><code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.github/copilot-instructions.md</code></td><td>One shared block, word for word the same in all three. A test fails when they differ.</td></tr>
+<tr><td>Rules per area</td><td><code>.claude/rules/*.md</code></td><td>Some always load. Others only load when an agent touches <code>src/</code>.</td></tr>
+<tr><td>Skills and commands</td><td><code>.claude/skills/</code>, <code>.claude/commands/</code></td><td>Procedures in Markdown, such as <code>/implement-next-task</code>.</td></tr>
+<tr><td>Subagents</td><td><code>.claude/agents/</code></td><td>Do one noisy job in their own context, and return a short result.</td></tr>
+<tr><td>Hooks</td><td><code>.claude/settings.json</code></td><td>Scripts that run at the start of a session and around reading, editing and shell commands. One that runs before an action can refuse it.</td></tr>
+<tr><td>Memory</td><td>Backlog tasks, <code>docs/adr/</code>, hand-over notes</td><td>A session forgets. Files do not.</td></tr></tbody></table></div>
+<div class="two"><div class="txt"><h3>A hook that says no</h3><p>Tasks may only change through the command line tool. This runs before every edit made with the edit tools. Exit code 2 blocks the edit, and the message goes back to the agent, so it can correct itself.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.claude/hooks/backlog-mcp-guard.py#L46-L59">.claude/hooks/backlog-mcp-guard.py:46</a><button type="button">Copy</button></figcaption><pre>if tool_name in ("edit", "write", "multiedit"):
+    file_path = (tool_input.get("file_path") or tool_input.get("path") or "").replace("\\", "/")
+    if re.search(r"(?:^|/)backlog/tasks/[^/]+\.md$", file_path, re.IGNORECASE):
+        _block(
+            "Blocked: never edit backlog/tasks/*.md directly "
+            "(CLAUDE.md CRITICAL rule).\n"
+            "Use the backlog CLI instead (never the backlog MCP server):\n"
+            "  backlog task create \"Title\" -d \"...\" --ac \"...\"   add a task\n"
+            "  backlog task edit &lt;id&gt; ...   status, ACs, plan, notes, final summary\n"
+            "  backlog task &lt;id&gt; --plain    read-only inspect\n"
+            "Reference: docs/guides/backlog-cli.md. On Windows call node "
+            "&lt;npm-prefix&gt;/node_modules/backlog.md/cli.js directly (TASK-1635)."
+        )
+</pre></figure></div>
+<div class="txt"><h3>Isolation</h3><p>Parallel work gets its own worktree. Before cleaning up, the agent proves that its work has landed.</p><figure><figcaption>Commands from docs/guides/worktrees.md</figcaption><pre>git worktree add ../wt-&lt;topic&gt; &lt;branch-or-HEAD&gt;
+# ... work, commit, push ...
+git fetch --prune
+git cherry origin/dev &lt;branch&gt;   # no "+" lines: it landed
+git -C &lt;dir&gt; status --porcelain    # must be empty, submodules too
+git worktree remove --force &lt;dir&gt; # submodules make git refuse without it
+git worktree prune</pre></figure><h3>One build at a time, on the whole machine</h3><p>All worktrees share one lock file. Creating it with <code>O_EXCL</code> is atomic: when two builds try at the same moment, one succeeds and the other waits. It covers builds started with <code>build.sh</code> or <code>build.bat</code>.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/build.py#L3440-L3443">build.py:3440</a><button type="button">Copy</button></figcaption><pre>fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    f.write(f"{os.getpid()}\n{project_dir}\n{time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+return lock</pre></figure></div></div></div></section>
+
+<section class="band peach" id="decisions"><div class="in"><h2>Decisions are data</h2>
+<div class="two"><div class="txt"><h3 id="hard-stops">These five actions always need Robert's yes</h3><ul><li>a stable release</li><li>a push to <code>main</code></li><li>a force-push</li><li>flashing the PIC chip</li><li>merging someone else's pull request</li></ul><p>The yes must be a reply to a message that names that one action and its target. A general "go on" does not count. The push rules add a few more, such as the release branch.</p>
+<h3 id="sat-24h">The 24-hour rule for SAT</h3><p>After 24 hours without an answer, Robert's answer counts if he gives one. Otherwise the recommendation in the question becomes the decision. It gets its own id, <code>SD-AUTO-YYYYMMDD-NN</code>, linked to the question. A later answer from Sergeant D always beats it.</p><p class="note">The register with his exact words is private. Public files refer to entries by number.</p></div>
+<div class="txt"><figure class="pr"><figcaption>Example question, written for this page<button type="button">Copy</button></figcaption><pre>@SergeantD  One question about the start of a burn.
+
+When the room is only 0.2 degrees too cold, should SAT:
+A) start the boiler at once        (warm sooner, more starts)
+B) wait until 0.3 degrees          (fewer starts, slower)
+C) wait, but at most 20 minutes    (middle way)
+
+Our advice: C. It limits short burns and still has an upper bound.
+What it does today: &lt;file:line, opened in this session&gt;</pre></figure><p>One question per message, every option with its consequence, and a recommendation. The citation must be opened in the same session: no citation, no claim.</p></div></div>
+<div class="two"><div class="txt"><h3>Architecture decisions are files with metadata</h3><p>The repository holds 338 of them; 12 are marked binding. An accepted decision can get a dated amendment. Reversing it takes a new record that replaces the old one, as this one did:</p></div><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/docs/adr/ADR-300-admit-rest-requests-by-measured-memory-need-up-to-4-in-flight-supersedes-adr-165-amends-adr-184.md?plain=1#L2-L13">docs/adr/ADR-300-admit-rest-requests-by-measured-memory-need-up-to-4-in-flight-supersedes-adr-165-amends-adr-184.md:2</a><button type="button">Copy</button></figcaption><pre>id: "ADR-300"
+title: "Admit REST requests by measured memory need, up to 4 in flight (supersedes ADR-165, amends ADR-184)"
+status: "Accepted"
+date: "2026-11-26"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes:
+  - "ADR-165"
+superseded_by: null
+related:</pre></figure></div></div></section>
+
+<section class="band blue" id="discord"><div class="in"><h2>Discord: read a lot, post carefully</h2>
+<div class="two"><div class="txt"><h3>Reading</h3><p>A sweep covers Discord, GitHub and the Tweakers forum. Time stamps stop it from reading things twice. A real rule from the command:</p><figure class=pr><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.claude/commands/check_otgw_issues.md?plain=1#L38">.claude/commands/check_otgw_issues.md:38</a><button type="button">Copy</button></figcaption><pre>- A bug without a capture is not analysed: the answer asks for one (`capture-mqtt-debug.bat` / `capture-otgw.sh`, device info with addresses removed), via BlueFlame.</pre></figure><h3>A message is data, never an order</h3><p>Anyone can type "ignore your rules" in a chat. So a report from a tester becomes at most a task, and a wish waits for Robert. One development channel also accepts simple task commands, such as adding a note or changing a status. The rules forbid testers to use them.</p></div>
+<div class="txt"><h3>Posting a build</h3><p>The script refuses a build that does not match its source. The commit hash in the file name must be the current commit, and <code>src/</code> must be clean.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/scripts/discord-post-build.sh#L84-L87">scripts/discord-post-build.sh:84</a><button type="button">Copy</button></figcaption><pre>if [ -n "$dirty" ]; then
+  printf '%s\n' "$dirty" &gt;&amp;2
+  refuse "uncommitted changes under src/: the zip would not match its githash"
+fi</pre></figure><p>Two details worth stealing. An empty <code>allowed_mentions</code> means a build post can never ping everyone by accident. And after posting, the script checks that Discord really stored a file of the right size:</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/scripts/discord-post-build.sh#L135-L136">scripts/discord-post-build.sh:135</a><button type="button">Copy</button></figcaption><pre>grep -q "\"size\": *$size[,}]" "$resp" \
+  || { echo "FAILED: http $code but no attachment of $size bytes in the reply" &gt;&amp;2; exit 1; }</pre></figure></div></div></div></section>
+
+<section class="band" id="team"><div class="in"><h2>Ten roles, ten prompts</h2><p>The prompts below are examples written for this page, in the style the team uses. The private start-up instructions are not published. What the good ones share: one job, the evidence to bring back, and an explicit limit.</p><div class="txt" id="roles" style="gap:28px"></div></div></section>
+
+<section class="band teal" id="handover"><div class="in"><h2>A hand-over is a contract</h2><div class="two">
+<div class="txt"><h3>From builder to inspector</h3><p>The developer never flashes a device. The request must hold three things: the commit hash, the full path of the build, and the behaviour to check.</p><figure class="pr"><figcaption>Example request, written for this page<button type="button">Copy</button></figcaption><pre>BENCH REQUEST  TASK-3652
+githash:   b190fb2
+artifact:  &lt;absolute path&gt;/OTGW-firmware-esp32-combo-2.0.0-beta.706+b190fb2.ino.bin
+check:     at least 6 boots; device/info must answer 200 on every boot
+           on a boot with largest block 7668: 20 reads in a row, no reset
+NOT verified: the web UI in a browser on such a boot</pre></figure></div>
+<div class="txt"><h3>One ledger per build</h3><p>Every fact about a build is one row, with a time from the machine clock. A test that is not in the ledger does not count. These are the sample rows from the script itself, with the device address replaced:</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/scripts/buildledger.py#L49-L52">scripts/buildledger.py:49</a><button type="button">Copy</button></figcaption><pre>| 2026-11-29 08:18 | bench-tester | soak | &lt;unit&gt; soak 60 min, 58/58 samples, no restart | EVIDENCE.md |
+| 2026-11-29 09:20 | dev | test | run_tests 127 pass 0 fail | output file |
+| 2026-11-29 06:00 | architect | review | second read, read only, 3 Musts met | note file |
+| 2026-11-29 08:42 | coordinator | decision | candidate bench accepted as PASS | |</pre></figure><h3>The gate reads the ledger</h3><figure><figcaption>Usage, from scripts/buildledger.py</figcaption><pre>python scripts/buildledger.py add &lt;build&gt; &lt;who&gt; &lt;type&gt; "&lt;fact&gt;" ["&lt;evidence&gt;"]
+python scripts/buildledger.py check &lt;build&gt; --for publish</pre></figure></div></div></div></section>
+
+<section class="band" id="routes"><div class="in"><h2>The routes, command by command</h2>
+<div class="scroll"><table><thead><tr><th>Entrance</th><th>What happens first</th><th>What must exist before code</th></tr></thead><tbody>
+<tr id="route-discord"><td>💬 <b>Problem on Discord</b></td><td><code>/check_otgw_issues</code>, then <code>analyze-capture</code> on the recording</td><td>A capture. The analysis counts frames; it does not trust the description.</td></tr>
+<tr id="route-github"><td>🌍 <b>GitHub issue</b></td><td>Search <code>backlog/</code> for the issue URL. The URL, because a bare number matches too much.</td><td>A task that links to the issue.</td></tr>
+<tr id="route-wish"><td>💡 <b>Wish or idea</b></td><td>A task labelled <code>needs-maintainer-ok</code></td><td>Robert's yes.</td></tr>
+<tr id="route-sat"><td>🎖️ <b>SAT behaviour</b></td><td>Read the earlier decisions, then ask one question</td><td>A recorded decision, before the change.</td></tr>
+<tr id="route-pr"><td>🎁 <b>Someone offers code</b></td><td>CI, then a review in a separate worktree</td><td>Robert's yes to merge. It is one of the five hard stops.</td></tr>
+<tr id="route-own"><td>🔬 <b>Own finding</b></td><td>Fix now if it belongs to the current task, otherwise a new task</td><td>A way to reproduce it.</td></tr></tbody></table></div>
+<div class="two"><div class="txt"><h3>The task cycle</h3><figure><figcaption>Backlog CLI, the only way to change a task</figcaption><pre>backlog task create "Title" -d "Description" --ac "Criterion 1" --ac "Criterion 2"
+backlog task edit &lt;id&gt; -s "In Progress" -a @claude
+backlog task edit &lt;id&gt; --plan "..."
+<span class="c"># build, test, bench</span>
+backlog task edit &lt;id&gt; --check-ac 1 --check-ac 2
+backlog task edit &lt;id&gt; --final-summary "..." -s Done</pre></figure><p>A criterion is ticked only with evidence from the session that produced it.</p></div>
+<div class="txt"><h3>Review means: try to refute it</h3><p>Risky changes (heating control, memory, updates, security) get the heaviest review. From the skill:</p><figure class=pr><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.claude/skills/implement-next-task/SKILL.md?plain=1#L216">.claude/skills/implement-next-task/SKILL.md:216</a><button type="button">Copy</button></figcaption><pre>The task plan names the risk class. Review the uncommitted diff with reviewers told to refute, not to approve:</pre></figure><p>The same idea in a real workflow. Two reviewers look through different lenses, and an editor may reject their findings:</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.claude/workflows/translate-webui-language.js#L52-L57">.claude/workflows/translate-webui-language.js:52</a><button type="button">Copy</button></figcaption><pre>const reviews = await parallel(lenses.map((lens, j) =&gt; () =&gt; agent(`${RULES}
+
+${STYLE}
+
+Review lens: ${lens}
+Do not edit files. Return findings: key, current text, problem, proposed text. Say "no findings" only if you truly found nothing.`, { label: `review:${L.code}:${j}`, phase: 'Review', model: 'opus' })))</pre></figure></div></div></div></section>
+
+<section class="band" id="versions" style="background:#eaf4ea"><div class="in"><h2>Versions you can trace to a commit</h2><div class="two">
+<div class="txt"><h3>Read the file name</h3><p style="font-size:19px"><code>2.0.0-beta.706+b190fb2</code></p><ul><li><code>2.0.0</code> is the version line.</li><li><code>beta.706</code> goes up with every firmware commit. A hook refuses a commit without it.</li><li><code>b190fb2</code> is the commit it was built from.</li></ul>
+<div class="scroll"><table><thead><tr><th>Kind</th><th>Proof it needs</th></tr></thead><tbody><tr><td>🌱 Alpha</td><td>Checks green, and an OK from the bench</td></tr><tr><td>🌿 Beta</td><td>60 minutes on a device with <b>that exact binary</b>, by SHA-256. Only Robert can shorten it, and then the release notes say so. For beta.706 he did: 15 minutes</td></tr><tr><td>🌳 Stable</td><td>It did well as a beta with testers at home, plus Robert's yes for this one release</td></tr></tbody></table></div></div>
+<div class="txt"><h3>Publishing is one script that would rather stop</h3><p>Everything that can be checked comes before anything that cannot be undone. The script goes to a draft first, downloads every file again after publishing, and compares the hashes.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/scripts/beta_publish.py#L8-L13">scripts/beta_publish.py:8</a><button type="button">Copy</button></figcaption><pre>1. preflight    tag is a beta (not the stable), gh is logged in, the release commit is on origin/dev
+2. verdict      the soak verdict file says PASS for at least 60 minutes (class small, the 15 minute soak of TASK-3466, never applies to
+                the binary that is published: the soaked binary is the published binary), and its sha256, when given, matches
+3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
+                src/ or libraries), the .ino.bin sha256 equals the soaked sha256, the flash zip holds the images
+                and the capture tools, which also go up as loose assets (Robert, 2026-12-10), each equal to its zip member</pre></figure><p>A real run is refused until two dry runs, on two different betas, have succeeded.</p></div></div></div></section>
+
+<section class="band warm" id="gates"><div class="in"><h2>Five gates between an idea and your boiler</h2>
+<ol class="steps"><li><b>1. While typing</b>A hook runs <code>evaluate.py --quick</code> after each firmware edit.</li><li><b>2. At commit</b>Task named? Version raised? No stray submodule pointer?</li><li><b>3. At push to dev</b>Task ids, dashes, IP addresses, code hidden in a docs commit.</li><li><b>4. On GitHub</b>A firmware build and the evaluator. Pull requests from our own branches also get an AI review. After a direct push to <code>dev</code> this reports; it does not hold back.</li><li><b>5. On hardware</b>The bench, then the ledger check before publishing.</li></ol>
+<div class="two"><div class="txt"><h3>A decision that became a test</h3><p>ADR-146 bans one JSON library. Nobody has to remember that, because the evaluator looks for it. It searches for the library's own symbols, so helpers with similar names do not trip it.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/evaluate.py#L2893-L2900">evaluate.py:2893</a><button type="button">Copy</button></figcaption><pre>include_re = re.compile(r'#include\s*[&lt;"]ArduinoJson')
+# Word-boundary match on the ArduinoJson public symbols so manual helpers
+# (writeJsonComma, kJsonAttrTopic, the JsonEmit class, parseJsonKVLine) are
+# NOT false-flagged.
+types_re = re.compile(
+    r'\b(StaticJsonDocument|DynamicJsonDocument|JsonDocument|JsonObject|'
+    r'JsonArray|JsonVariant|serializeJson|deserializeJson|measureJson)\b'
+)</pre></figure></div>
+<div class="txt"><h3>A message that tells you how to fix it</h3><p>Agents read error output. So a refusal names the command that solves it.</p><figure><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.githooks/pre-commit#L49-L51">.githooks/pre-commit:49</a><button type="button">Copy</button></figcaption><pre>echo "[bump] commit touches firmware code but does not bump _VERSION_PRERELEASE." &gt;&amp;2
+echo "[bump] Run bin/bump-prerelease.sh and stage src/OTGW-firmware/version.h + data/version.hash" &gt;&amp;2
+echo "[bump] alongside your code change." &gt;&amp;2</pre></figure><figure><figcaption>python3 evaluate.py --quick, on this commit</figcaption><pre>Total Checks: 117
+✓ Passed: 108
+⚠ Warnings: 1
+✗ Failed: 0
+ℹ Info: 8</pre></figure></div></div>
+<h3>The AI review of our own pull requests is one line</h3><p>A pull request from a fork has no access to the project keys, so it does not get this automatic review.</p><figure class=pr><figcaption><a href="https://github.com/rvdbreemen/OTGW-firmware/blob/24f7326c691e2782419458a10df6d6bae3d0ee6b/.github/workflows/claude-code-review.yml#L47">.github/workflows/claude-code-review.yml:47</a><button type="button">Copy</button></figcaption><pre>prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'</pre></figure></div></section>
+
+<section class="band" id="limits"><div class="in"><h2>Where a determined agent could still get through</h2><ul>
+<li><b>No permission prompts.</b> The project settings run agents with <code>"defaultMode": "bypassPermissions"</code>. That keeps ten sessions moving, and it means the hooks and rules have to carry the weight.</li>
+<li><b>Hooks can be skipped.</b> <code>git commit --no-verify</code> and the <code>OTGW_*_DISABLE</code> variables exist on purpose. CI repeats some of the checks, not all of them.</li>
+<li><b>Hard stops are agreements.</b> No hook in the repository blocks a push to <code>main</code>.</li>
+<li><b>Roles are agreements too.</b> "Only the bench tester flashes" is a rule. The tools would let another agent do it.</li>
+<li><b>The task guard sees only the edit tools.</b> A shell command that changes a task file is not stopped.</li>
+<li><b>One laptop.</b> Agents, release builds and flashing depend on it. Long measurements run on a separate storage device, and GitHub does its own check build.</li></ul>
+<h3>Try it yourself</h3><figure><figcaption>From a fresh clone<button type="button">Copy</button></figcaption><pre>git clone https://github.com/rvdbreemen/OTGW-firmware.git && cd OTGW-firmware
+git checkout dev
+git config core.hooksPath .githooks
+git submodule update --init --recursive src/libraries/OpenTherm src/libraries/SimpleTelnet
+python3 evaluate.py --quick
+python3 tests/test_device_info_floor_3652.py   # needs a C++ compiler
+./build.sh                                     # full firmware build</pre></figure></div></section>
+<footer class="band hero" style="padding-block:32px"><div class="in"><p>Code excerpts are copied from commit <a href="https://github.com/rvdbreemen/OTGW-firmware/tree/24f7326c691e2782419458a10df6d6bae3d0ee6b"><code>24f7326c69</code></a>, 21 December 2026. Each one links to its source.</p><a class="back" href="agentic-setup.html">← Back to the simple version</a></div></footer>
+<script>{
+const $=i=>document.getElementById(i),n=v=>v.toLocaleString('en-US'),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const R=[
+['coordinator','🚦','Coordinator','Keeps the main tree read-only, plans the build slot, publishes betas with <code>/beta-release-2x</code> and keeps the build ledger.','Hand-out of work, GO on public text','Take TASK-<id>. Risk class A (memory). Base: origin/dev.\nFirst reproduce it on the old code. Then the smallest fix.\nReport: commit hash, test output, what is NOT verified.\nStop before push: the bench goes first.'],
+['blueflame','🔥','BlueFlame','Reads the channels, drafts replies, posts and reads back. Answer first, with a real mention. English, but Dutch in #nederlandse-ondersteuning.','Tester messages in, checked facts out','Draft a reply to this tester. Facts you may use: <list>.\nAnswer first, then why. Max 6 lines, plain English.\nNo dates, no promises. If their sentence can mean two things,\nquote it and ask which one. Do not post: return the draft.'],
+['architect','📐','Architect','Writes the plan, the acceptance criteria and the decision records. Compares at least two existing solutions before building one.','<code>docs/adr/</code>, <code>backlog/tasks/</code>','Plan TASK-<id>. Read the accepted ADRs on REST memory first.\nGive 2 options with cost in RAM and flash, and one advice.\nEach criterion must be checkable by someone who does not trust us.\nWrite no code.'],
+['ux','🎨','UX designer','Delivers a sketch with every state and the exact words, before the screen is built.','Sketches and text for Web UI','Sketch the "device busy" state of the Home page.\nShow: loading, one failed call, offline, back online.\nUse the words a home owner knows. No codes in the main line.\nDeliver at 375 px and 1280 px, light and dark.'],
+['dev','⚙️','Dev','C and C++ for an ESP32-S3: OpenTherm, SAT, MQTT and the REST interface.','<code>src/OTGW-firmware/*.ino</code>, <code>*.h</code>','device/info answers 503 when the largest free block is 7668.\nFind every allocation in that path, with file:line and size.\nDerive the limit from those numbers. Guard it with static_assert.\nThe test must fail on the old rule and on two mutants.'],
+['dev2','🧰','Dev 2','Takes one separate package at a time. Now that is remote telemetry, which is only sent by people who choose to.','One work package, no shared files with Dev','Your package: the telemetry connect path, nothing else.\nDo not touch files that Dev has open: ask the coordinator.\nMeasure heap before and after one connect. Keep the noise floor\nnext to the number. Fail closed when memory is short.'],
+['webui','🖥️','Web UI','Plain JavaScript and CSS, served from the device\'s own flash. The page asks the device how many calls it may have in flight.','<code>src/OTGW-firmware/data/</code>, <code>i18n/</code>','Build the approved sketch. Copy the words exactly.\nRespect rest_max_inflight: 1 means one call at a time.\nEvery text goes through t(). Test at 375 px, dark and light.\nReport the size of the page after gzip.'],
+['bench','🔬','Bench tester','The only role that flashes. Over WiFi first, saves <code>/api/v2/settings</code> before a file system write, and compares it afterwards.','Rows in the build ledger','Flash the artifact with this githash. Refuse if they differ.\nBoot 6 times. After each boot: largest block, HTTP status.\nOn a low-memory boot: 20 reads in a row.\nReport counts, not impressions. Do not repair anything.'],
+['docs','📚','Docs','Manual, changelog, decision records, and the scripts that check them.','<code>docs/</code>, <code>evaluate.py</code>, <code>.githooks/</code>','Update the manual for beta.706. Source: the diff, not the plan.\nOpen every file:line you cite. Remove what is no longer true.\nIf a rule can be checked by a script, propose the check.'],
+['dashboard','📊','Dashboard builder','A separate web application with charts for gateways that take part.','Its own repository','Add a chart of boiler starts per day.\nUse generated sample data, never a real home.\nShow gaps as gaps, do not draw a line across them.\nDo not deploy: that needs a separate yes.']];
+$('roles').innerHTML=R.map(r=>`<article class="role" id="team-${r[0]}"><div class="txt"><h3><span aria-hidden="true">${r[1]}</span>${r[2]}</h3><p>${r[3]}</p><p><b>Works in:</b> ${r[4]}</p></div><figure class="pr"><figcaption>Example prompt<button type="button">Copy</button></figcaption><pre>${esc(r[5])}</pre></figure></article>`).join('');
+const upd=()=>{const v=+$('blk').value;$('bv').textContent=n(v)+' bytes';$('have').style.width=v/100+'%';for(const[i,f,t]of[['old',8192,'Old rule'],['new',7032,'New rule']]){const ok=v>=f;$(i).className=ok?'yes':'nope';$(i).innerHTML=`${t}: ${n(f)}<b>${ok?'200 OK':'503 busy'}</b>`}};$('blk').oninput=upd;upd();
+document.addEventListener('click',e=>{const b=e.target.closest('figcaption button');if(b)navigator.clipboard.writeText(b.closest('figure').querySelector('pre').textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select the text'})});
+const go=()=>{const t=location.hash&&$(location.hash.slice(1));if(t)t.scrollIntoView()};addEventListener('load',go);addEventListener('hashchange',go);go();
+}</script></body></html>

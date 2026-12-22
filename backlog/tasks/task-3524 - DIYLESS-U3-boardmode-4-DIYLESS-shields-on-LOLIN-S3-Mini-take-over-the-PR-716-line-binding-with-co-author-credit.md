@@ -3,11 +3,11 @@ id: TASK-3524
 title: >-
   DIYLESS U3: boardmode 4 DIYLESS shields on LOLIN S3 Mini, take over the PR 716
   line binding with co-author credit
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:43Z'
-updated_date: '2026-12-19T13:40:07Z'
+updated_date: '2026-12-21T13:01:07Z'
 labels:
   - combo
   - hardware
@@ -27,7 +27,7 @@ ADR-354 Decision 1-4, 6, 8 and option G3/F1: COMBO_MAP_DIYLESS_S3MINI profile (O
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 U1 tests pass; esp32-combo builds; telnet shows the DIYLESS pin-map line on a DIYLESS stack (field evidence from the contributor)
+- [x] #1 U1 tests pass; esp32-combo builds; telnet shows the DIYLESS pin-map line on a DIYLESS stack (field evidence from the contributor)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Code landed f2b27e7da on origin/dev, only bench/field AC open, moved per Robert 
 
 Code landed f2b27e7da on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: b9282c17a is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/test_otd_diyless_pinmap.py, red before the fix 7 of 7 (5 failures, 2 errors), green on the fix (task notes); rerun 2026-12-21 by otgw-docs: Ran 5, OK, 1 class skipped (no host C++ compiler on this machine). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #1 U1 tests pass; esp32-combo builds; telnet shows the DIYLESS pin-map line on a DIYLESS stack (field evidence from the contributor). The DIYLESS telnet line itself was not seen. Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

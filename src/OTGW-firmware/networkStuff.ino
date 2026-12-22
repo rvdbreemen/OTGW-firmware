@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -763,6 +763,44 @@ static void wifiLinkProbeReset()
   wifiWitnessLogged     = false;
 }
 
+// [link-dead-rule:start]
+// TASK-3628 U1a (ADR-364 point 2): the rules of the dead-link check as functions without state, clock or side effect,
+// so the same rules can judge the wired link later and a host test can run them (tests/test_link_dead_rule_3628.py).
+// Plain integer types on purpose: the Arduino prototype generator hoists these above every enum and struct.
+#define LINK_DEAD_COUNTING      0   // no decision point yet (not armed, or fewer than WIFI_PROBE_FAILS_TO_ACT dead probes)
+#define LINK_DEAD_HOLD_WITNESS  1   // decision point, but traffic flows: no action
+#define LINK_DEAD_CAPPED_WAIT   2   // restart cap reached and the capped step ran less than WIFI_CAPPED_RECONNECT_MIN ago
+#define LINK_DEAD_CAPPED_STEP   3   // restart cap reached: the first step only, never a restart
+#define LINK_DEAD_FIRST_STEP    4   // the cheap step (WiFi: a forced reconnect)
+#define LINK_DEAD_RESTART       5   // the first step did not bring traffic back: restart, counted toward the cap
+
+// Called for an unanswered probe, with deadProbes already counting it.
+static uint8_t linkDeadDecide(bool armed, uint8_t deadProbes, bool witness, uint8_t restarts, bool firstStepDone,
+                              bool cappedStepDone, uint32_t cappedStepAgeMs)
+{
+  if (!armed) return LINK_DEAD_COUNTING;
+  if (deadProbes < WIFI_PROBE_FAILS_TO_ACT) return LINK_DEAD_COUNTING;
+  if (witness) return LINK_DEAD_HOLD_WITNESS;
+  if (restarts >= WIFI_DEAD_RESTART_CAP) {
+    return (cappedStepDone && cappedStepAgeMs < WIFI_CAPPED_RECONNECT_MIN * 60000UL) ? LINK_DEAD_CAPPED_WAIT : LINK_DEAD_CAPPED_STEP;
+  }
+  if (!firstStepDone) return LINK_DEAD_FIRST_STEP;
+  return LINK_DEAD_RESTART;
+}
+
+// ADR-258: a probe that could not run for lack of memory counts as dead only when the check is armed and the heap is starved.
+static bool linkProbeUnrunnableCountsDead(bool armed, uint32_t maxBlock)
+{
+  return armed && maxBlock < WIFI_STARVED_MAXBLOCK;
+}
+
+// ADR-261: a link that came back starts a fresh dead streak, except while the heap is starved.
+static bool linkStreakResetsOnReconnect(uint32_t maxBlock)
+{
+  return maxBlock >= WIFI_STARVED_MAXBLOCK;
+}
+// [link-dead-rule:end]
+
 static void wifiDeadLinkReconnect()
 {
   wifiDeadReconnectDone = true;
@@ -804,10 +842,12 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
             WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
   }
-  if (wifiDeadProbes < WIFI_PROBE_FAILS_TO_ACT) return;
+  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(), wifiDeadRestarts, wifiDeadReconnectDone,
+                                        wifiCappedReconnectDone, (uint32_t)(now - wifiCappedReconnectMs));
+  if (action == LINK_DEAD_COUNTING) return;
   wifiDeadProbes = 0;
 
-  if (wifiLanTrafficSeen()) {
+  if (action == LINK_DEAD_HOLD_WITNESS) {
     if (!wifiWitnessLogged) {   // once, until the gateway answers again
       wifiWitnessLogged = true;
       DebugTln(F("WiFi: gateway silent but MQTT, REST or port 25238 traffic flows, no action"));
@@ -815,11 +855,10 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     return;
   }
   wifiWitnessLogged = false;
-  if (wifiDeadRestarts >= WIFI_DEAD_RESTART_CAP) {
-    // Cap reached: no more restarts, and at most one forced reconnect per
-    // WIFI_CAPPED_RECONNECT_MIN so a false verdict cannot bounce every session.
-    if (wifiCappedReconnectDone
-        && (uint32_t)(now - wifiCappedReconnectMs) < WIFI_CAPPED_RECONNECT_MIN * 60000UL) return;
+  // Cap reached: no more restarts, and at most one forced reconnect per
+  // WIFI_CAPPED_RECONNECT_MIN so a false verdict cannot bounce every session.
+  if (action == LINK_DEAD_CAPPED_WAIT) return;
+  if (action == LINK_DEAD_CAPPED_STEP) {
     DebugTf(PSTR("WiFi: no traffic, restart cap (%u) reached, reconnecting only\r\n"),
             (unsigned)WIFI_DEAD_RESTART_CAP);
     wifiCappedReconnectDone = true;
@@ -827,7 +866,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     wifiDeadLinkReconnect();
     return;
   }
-  if (!wifiDeadReconnectDone) {
+  if (action == LINK_DEAD_FIRST_STEP) {
     DebugTln(F("WiFi: connected but no traffic, forcing a reconnect"));
     wifiDeadLinkReconnect();
     return;
@@ -847,9 +886,8 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
 // answered since boot). Returns true when the probe was counted.
 static bool wifiProbeStarvedDead(PGM_P why)
 {
-  if (wifiArmedGateway == 0) return false;
   const uint32_t maxBlock = platformMaxFreeBlock();
-  if (maxBlock >= WIFI_STARVED_MAXBLOCK) return false;
+  if (!linkProbeUnrunnableCountsDead(wifiArmedGateway != 0, maxBlock)) return false;
   if (!wifiStarvedLogged) {
     wifiStarvedLogged = true;
     DebugTf(PSTR("WiFi: gateway probe not possible (%s), heap starved (largest block %u B): counted as dead\r\n"),
@@ -940,7 +978,7 @@ static void wifiLinkProbeOnReconnect()
   // dead streak under 8 for 30 min, so a starved, unreachable unit was never recovered. While the heap is starved
   // (largest free block below WIFI_STARVED_MAXBLOCK) a re-association is part of the symptom: the streak continues.
   const uint32_t maxBlock = platformMaxFreeBlock();
-  if (maxBlock >= WIFI_STARVED_MAXBLOCK) {
+  if (linkStreakResetsOnReconnect(maxBlock)) {
     wifiDeadProbes = 0;
   } else if (wifiDeadProbes > 0) {
     DebugTf(PSTR("WiFi: re-associated while the heap is starved (largest block %u B), dead-link streak kept at %u\r\n"),
@@ -1186,6 +1224,9 @@ static void sendTelnetBanner(const char* ip)
     (unsigned)platformMinFreeHeap(),
     (unsigned)platformMaxFreeBlock(),
     (unsigned)platformFreeSketchSpace());
+  // TASK-3652: the largest block at two boot points, from before any telnet client could connect (0 = not reached)
+  _debugPrintf_P(PSTR("  Boot heap: maxBlk before WiFi %lu  at setup end %lu\r\n"),
+    (unsigned long)state.heapdiag.iBootBlkPreWifi, (unsigned long)state.heapdiag.iBootBlkSetupEnd);
   _debugPrintf_P(PSTR("  Drops: ws %lu  mqtt %lu   low/warn/crit %lu/%lu/%lu   slow %lu   maxLoopGap %lu ms\r\n"),
     (unsigned long)state.heapdiag.iWsDropsTotal,
     (unsigned long)state.heapdiag.iMqttDropsTotal,

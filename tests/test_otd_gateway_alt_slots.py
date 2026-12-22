@@ -211,6 +211,8 @@ static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 28 && g_ret2
 // TASK-1761: the sliced head of loopOTDirect() drains the off-loop command ring; nothing is queued here.
 static void otdCmdTextDrain() {}
 static void otdMasterStatus() {}   // TASK-1980: mirrors the in-flight flag to state.otd, not under test here
+static void otdPadLoop() {}       // TASK-3522 measuring tool, prerelease only; not under test here
+static void otdRmtTxWatch() {}    // logs a run-time change of transmitter (ADR-355); not under test here
 static bool otdRelayRead99(unsigned long, unsigned long &) { return false; }   // TASK-1906: MsgID 99 relay, tests/test_otd_msgid99_relay.py
 static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }   // TASK-1803, tests/test_otd_relay_rw.py
 static unsigned long otdReply99(unsigned long r) { return r; }

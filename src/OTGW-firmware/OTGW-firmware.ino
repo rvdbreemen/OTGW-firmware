@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -287,8 +287,8 @@ void storeBoardModeHint(uint8_t mode) {
 
 #if HAS_RUNTIME_HW_DETECT
 // ===== TASK-3339 U2 (ADR-335): the combo hardware-mode resolution of setup(), moved as it was into ONE function with ONE call site.
-// No behaviour change: same statements, same order, called at the same place (after the WiFi phase, before the NTP/service start).
-// earlyI2c is the only local of setup() the block reads. The early Ethernet path of ADR-335 will call this function before startWiFi().
+// The block itself is unchanged by the move: same statements, same order. earlyI2c is the only local of setup() it reads.
+// TASK-3339 U3b: WHERE it runs depends on the board, see the [boot-net-order] block in setup().
 static void resolveHardwareMode(bool earlyI2c) {
   if (settings.iBoardMode == 4) {
     // DIYLESS shields on a LOLIN S3 Mini (ADR-357 item 4, TASK-3524). Same recovery as forced OT-Direct below
@@ -437,6 +437,17 @@ static void resolveHardwareMode(bool earlyI2c) {
               (long)state.heapdiag.iIpc0StackMinHwDetect, (long)state.heapdiag.iIpc1StackMinHwDetect);
 }
 #endif
+
+// TASK-3339 U3b: the WiFi phase of setup(), in one function so the [boot-net-order] block can run it before or after the
+// hardware-mode resolution. startWiFi() returns at once (TASK-3618): loopWifi() connects, a portal is non-blocking.
+static void bootStartWiFi(bool forcePortal) {
+  state.heapdiag.iBootBlkPreWifi = platformMaxFreeBlock();   // TASK-3652: before telnet exists; shown in the banner and the APIs
+  startWiFi(CSTR(settings.sHostname), 240, forcePortal);
+  bootHeapPhase(PSTR("setup-services"));
+  if (state.net.bAPFallback) {
+    SetupDebugf(PSTR("WiFi: running in AP fallback mode, SSID=[%s]\r\n"), state.net.sAPSSID);
+  }
+}
 
 //=====================================================================
 void setup() {
@@ -597,16 +608,15 @@ void setup() {
   SetupDebugln(F("Attempting to connect to WiFi network\r"));
 
   bool forceWifiPortal = shouldForceWifiConfigPortal();
-  startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal);  // TASK-3618: returns at once, loopWifi() connects (no boot wait, non-blocking portal)
-  bootHeapPhase(PSTR("setup-services"));
 
-  if (state.net.bAPFallback) {
-    SetupDebugf(PSTR("WiFi: running in AP fallback mode, SSID=[%s]\r\n"), state.net.sAPSSID);
-  }
-
-  // ===== Hardware-mode resolution (ADR-127) =====
-  // Runs AFTER WiFi configuration (TASK-853): the captive portal on a fresh
-  // flash must never be blocked by the PIC probe or a starved UART.
+  // ===== Hardware-mode resolution (ADR-127) and the WiFi phase: their order (TASK-3339 U3b, ADR-363) =====
+  // A board that can NOT be an OTGW32 (a Classic: a LOLIN module, an S3 Mini Pro, or a persisted board mode 1/3) keeps
+  // WiFi first (TASK-853): the captive portal on a fresh flash must never be blocked by the PIC probe or a starved
+  // UART, and the PIC is not probed or reset before the portal (ADR-335 rejected the early PIC probe on a Classic).
+  // A board that can be an OTGW32 resolves the hardware first, so the wired probe of ADR-363 can run before
+  // startWiFi() (U3c). Cost on that board: the PIC probe (up to three detectPIC() tries, benign PIC-NACK) now runs
+  // before the WiFi association starts; its duration is not measured yet.
+  // The hardware-mode block:
   // Fixed boards: detect PIC, then init OTDirect if compiled in (unchanged).
   // Combo board: honour the MANUAL settings.iBoardMode override (1/2/3), else
   // (0=auto) PIC-probe-first EVERY boot — the PIC is the only reliable
@@ -614,6 +624,13 @@ void setup() {
   // persists its verdict into iBoardMode (that conflated auto with a user force
   // and stuck OTDirect); it re-detects each boot and defaults to OTGW32 when no
   // live PIC + no live OT bus (bench / non-production).
+  // [boot-net-order:start]
+#if HAS_RUNTIME_HW_DETECT
+  const bool hwFirst = isOtgw32HardwarePossible();
+#else
+  const bool hwFirst = false;   // fixed boards: today's order
+#endif
+  if (!hwFirst) bootStartWiFi(forceWifiPortal);
 #if HAS_RUNTIME_HW_DETECT
   resolveHardwareMode(earlyI2c);
 #else
@@ -623,6 +640,8 @@ void setup() {
   initOTDirect();         // initialize OT-direct GPIO (OTGW32 only)
   #endif
 #endif
+  if (hwFirst) bootStartWiFi(forceWifiPortal);
+  // [boot-net-order:end]
 
   // TASK-865.17: universal human-readable boot banner for the resolved hardware
   // mode on the telnet/debug stream (all three targets). The combo's log_e above
@@ -739,6 +758,7 @@ void setup() {
   clearWifiPortalResetState();
   triggerPICsettingsReadout();  // Start initial PIC settings discovery cycle
   bootHeapPhase(PSTR("wait-mqtt"));  // setup() done; runs until onMqttConnect
+  state.heapdiag.iBootBlkSetupEnd = platformMaxFreeBlock();  // TASK-3652: the boot's layout decides device/info, read it here
   state.bSetupComplete = true; // ADR-036: allow doBackgroundTasks() to run service handlers
 }
 //=====================================================================

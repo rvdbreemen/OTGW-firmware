@@ -1,6 +1,6 @@
 ---
 name: check-discord-issues
-description: Scan Discord for new OTGW-firmware issues, triage them, and prepare an approved fix workflow.
+description: Scan Discord for new OTGW-firmware issues, triage them, and hand them over as backlog tasks.
 agent: agent
 tools:
    - discord/*
@@ -9,7 +9,7 @@ argument-hint: Optional context, for example "focus on beta channels" or "only a
 
 # Check Discord Issues
 
-Scan the OTGW-firmware Discord server for new user-reported issues since the last check, analyze them, propose a fix, and only implement after explicit developer approval.
+Scan the OTGW-firmware Discord server for new user-reported issues since the last check, analyze them and propose a fix. The result is a backlog task, not a code change.
 
 ## Important limitation
 
@@ -64,43 +64,18 @@ Checkpoint: ask the developer which issue or issues to work on. Do not proceed u
    - testing approach
 4. Present the plan to the developer.
 
-Checkpoint: wait for developer approval before editing any files.
+Checkpoint: wait for developer approval before filing tasks. Do not edit code from this prompt.
 
-### Phase 4: Branch and version preparation
+### Phase 4: Hand over
 
-1. Check whether the working tree is clean.
-2. If there are uncommitted changes, warn the developer and stop.
-3. Derive a short kebab-case description from the issue, maximum 5 words.
-4. Create a branch from `dev` named `fix-issue-<short-description>`.
-5. Bump the patch version in `src/OTGW-firmware/version.h` and refresh derived version strings consistently.
-6. Run `python scripts/autoinc-semver.py src/OTGW-firmware --filename version.h --update-all --increment-build 0`.
-7. Commit the version bump separately.
+This prompt does not branch, bump, build, flash or push. The fix runs through the normal task cycle.
 
-### Phase 5: Implement the fix
+1. Look for an existing task: `backlog search "<topic>" --plain`. If there is one, append the new evidence with `backlog task edit <id> --append-notes "..."`.
+2. Otherwise create one task per issue with `backlog task create`: the message link, the reporter's words, the firmware line (1.x or 2.x), and acceptance criteria that can be checked. A wish or change request gets the label `needs-maintainer-ok`.
+3. A bug without a capture is not ready: say so, and name the capture to ask for (`capture-mqtt-debug.bat` or `capture-otgw.sh`).
+4. Report: issues found, task ids filed or updated, and what you did not check.
 
-1. Follow the approved plan.
-2. Respect OTGW-firmware project rules from workspace instructions, especially:
-   - use PROGMEM helpers for string literals
-   - avoid `String` in hot paths
-   - never write to `Serial`
-   - use the OTGW command queue where applicable
-   - validate buffer sizes
-   - feed the watchdog in long-running loops
-3. Build with `python build.py --firmware`.
-4. Run `python evaluate.py --quick`.
-5. Fix relevant build or evaluation problems before proceeding.
-
-### Phase 6: Report results
-
-1. Commit the fix with a descriptive message.
-2. Present a summary including:
-   - the Discord issue being addressed
-   - what changed
-   - build status
-   - evaluation status
-   - branch name
-   - follow-up risks or open items
-3. Do not push to remote unless the developer explicitly asks.
+The rules for the fix itself are in `.github/copilot-instructions.md` and `AGENTS.md`: work on `dev`, build through `build.bat` / `./build.sh`, and only the bench-tester flashes.
 
 ## Rules
 

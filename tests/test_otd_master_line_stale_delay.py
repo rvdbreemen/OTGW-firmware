@@ -73,7 +73,7 @@ struct gptimer_t;
 typedef gptimer_t *gptimer_handle_t;
 typedef enum { GPTIMER_CLK_SRC_DEFAULT } gptimer_clock_source_t;
 typedef enum { GPTIMER_COUNT_UP } gptimer_count_direction_t;
-typedef struct { gptimer_clock_source_t clk_src; gptimer_count_direction_t direction; uint32_t resolution_hz; } gptimer_config_t;
+typedef struct { gptimer_clock_source_t clk_src; gptimer_count_direction_t direction; uint32_t resolution_hz; int intr_priority; } gptimer_config_t;
 typedef struct { uint64_t count_value; uint64_t alarm_value; } gptimer_alarm_event_data_t;
 typedef bool (*gptimer_alarm_cb_t)(gptimer_handle_t, const gptimer_alarm_event_data_t *, void *);
 typedef struct { gptimer_alarm_cb_t on_alarm; } gptimer_event_callbacks_t;
@@ -147,6 +147,22 @@ def run_library(cpp_text, h_text):
         (work / "stub" / "Arduino.h").write_text(ARDUINO_H, encoding="utf-8")
         (work / "stub" / "FunctionalInterrupt.h").write_text("#pragma once\n#include <functional>\n", encoding="utf-8")
         (work / "stub" / "driver" / "gptimer.h").write_text(GPTIMER_H, encoding="utf-8")
+        # TASK-3620 (library e150abf): the tx interrupt writes the pad with gpio_ll_set_level() and stamps with
+        # esp_timer_get_time(). Stubs: the pad write is a no-op, the timestamp is the same fake clock as micros().
+        # The old pin (f7d8254) includes none of these, so its red stays the old code's own.
+        (work / "stub" / "hal").mkdir()
+        (work / "stub" / "soc").mkdir()
+        (work / "stub" / "esp_idf_version.h").write_text(
+            "#pragma once\n#define ESP_IDF_VERSION_VAL(a, b, c) (((a) << 16) | ((b) << 8) | (c))\n"
+            "#define ESP_IDF_VERSION ESP_IDF_VERSION_VAL(5, 5, 0)\n", encoding="utf-8")
+        (work / "stub" / "esp_timer.h").write_text(
+            "#pragma once\n#include <stdint.h>\nextern unsigned long g_us;\n"
+            "inline int64_t esp_timer_get_time() { return (int64_t)g_us; }\n", encoding="utf-8")
+        (work / "stub" / "soc" / "gpio_struct.h").write_text(
+            "#pragma once\nstruct gpio_dev_t { int unused; };\ninline gpio_dev_t GPIO;\n", encoding="utf-8")
+        (work / "stub" / "hal" / "gpio_ll.h").write_text(
+            "#pragma once\n#include <stdint.h>\n#include <soc/gpio_struct.h>\n"
+            "inline void gpio_ll_set_level(gpio_dev_t *, uint32_t, uint32_t) {}\n", encoding="utf-8")
         (work / "lib" / "OpenTherm.cpp").write_text(cpp_text, encoding="utf-8")
         (work / "lib" / "OpenTherm.h").write_text(h_text, encoding="utf-8")
         (work / "main.cpp").write_text(MAIN_CPP, encoding="utf-8")

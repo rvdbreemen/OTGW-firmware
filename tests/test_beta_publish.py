@@ -8,6 +8,7 @@ The happy paths run the real script end to end: dry run (throw-away tag, draft d
     python tests/test_beta_publish.py
     BETA_PUBLISH_SCRIPT=<path> python tests/test_beta_publish.py     # run the same tests against a mutant copy
 """
+import datetime
 import hashlib
 import io
 import json
@@ -33,6 +34,7 @@ bp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bp)
 REAL_ORIGIN_HOSTS = getattr(bp, "PAGES_ORIGIN_HOSTS", None)      # what a real run accepts as origin host; the test world's origin is a local bare repo
 
+NOON = datetime.datetime(2026, 12, 21, 12, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
 TAG, SEMVER = "v2.0.0-beta.440", "2.0.0-beta.440"
 EM = "—"
 
@@ -83,6 +85,8 @@ class World:
         # the bare origin sits where a GitHub remote of the repository would (beta_publish.py refuses to push Pages to an origin that is not
         # --slug); it is a local path, so the host rule (GitHub only) is switched off here: self.origin_hosts = REAL_ORIGIN_HOSTS turns it on
         self.origin_hosts = None
+        # the publish window (07:00 to 22:00) reads the clock: every test runs at noon unless it sets another time
+        self.now = NOON
         self.origin, self.repo, self.build = self.tmp / "rvdbreemen" / "OTGW-firmware.git", self.tmp / "repo", self.tmp / "build"
         self.ghdir, self.scratch, self.ledger = self.tmp / "gh", self.tmp / "scratch", self.tmp / "ledger.tsv"
         sh(self.tmp, "git", "init", "-q", "--bare", str(self.origin))
@@ -169,7 +173,8 @@ class World:
         out, err = io.StringIO(), io.StringIO()
         os.environ["FAKE_GH_DIR"] = str(self.ghdir)
         with mock.patch.dict(os.environ, self.env), redirect_stdout(out), redirect_stderr(err), \
-                mock.patch.object(bp, "PAGES_ORIGIN_HOSTS", self.origin_hosts, create=True):
+                mock.patch.object(bp, "PAGES_ORIGIN_HOSTS", self.origin_hosts, create=True), \
+                mock.patch.object(bp, "_now", lambda: self.now, create=True):
             rc = bp.main(argv, gh_cmd=[sys.executable, str(FAKE_GH)])
         return rc, out.getvalue(), err.getvalue()
 
@@ -710,6 +715,159 @@ class LedgerGate(Base):
         w.ledger.write_text("t\t2.0.0-beta.435\tok\n")
         out, err = self.refused(w, "the gate is 2", "--yes-publish")
         self.assertIn("build ledger gate SKIPPED", out)
+
+
+class SoakWaiver(Base):
+    """--soak-waiver (beta.694, 2026-12-21): a PASS soak under 60 min is accepted only with the maintainer's quoted words, which go to
+    the step output, the build ledger and the PUBLISHED line. It lifts nothing else: soak_class small, a non-PASS verdict and an
+    empty quote stay refused."""
+    WORDS = "publeiek beta's mogen, soak mag ingekort worden tot 15 minuten om een beta te publiceren voor deze keer."
+
+    def test_15_min_without_the_waiver_is_still_refused(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "15 min", "--dry-run")
+
+    def test_15_min_with_the_waiver_passes_and_says_so(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        rc, out, err = w.run("--dry-run", "--soak-waiver", self.WORDS)
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("WAIVER", out)
+        self.assertIn(self.WORDS, out)
+
+    def test_empty_or_blank_waiver_is_refused(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "")
+        self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "   ")
+
+    def test_the_waiver_does_not_lift_the_class_small(self):
+        w = World(self)
+        w.write_verdict(minutes="15", extra=["soak_class: small"])
+        self.refused(w, "never applies to a publish", "--dry-run", "--soak-waiver", self.WORDS)
+
+    def test_the_waiver_does_not_lift_a_failed_soak(self):
+        w = World(self)
+        w.write_verdict(verdict="FAIL", minutes="15")
+        self.refused(w, "not PASS", "--dry-run", "--soak-waiver", self.WORDS)
+
+    def test_a_real_run_records_the_words_in_the_ledger_and_the_published_line(self):
+        w = World(self)
+        w.env = {"OTGW_BUILD_LEDGER": "1", "OTGW_BUILD_LEDGER_DIR": str(w.bl_dir)}
+        bl = bp._build_ledger()
+        bl.open_ledger(SEMVER, w.bl_dir)
+        git = w.cand[:7]
+        bl.add(SEMVER, "dev", "build", f"RELEASE BUILD {SEMVER}+{git}: .ino.bin 100 B sha256 {w.soaked[:12]}", "", w.bl_dir)
+        bl.add(SEMVER, "bench-tester", "bench", f"OTA of {git} on .63 ok", "", w.bl_dir)
+        bl.add(SEMVER, "robert", "waiver", f"15 min soak of {git}", "", w.bl_dir)
+        w.write_verdict(minutes="15")
+        w.two_dry_runs_on_record()
+        rc, out, err = w.run("--yes-publish", "--soak-waiver", self.WORDS)
+        self.assertEqual(rc, 0, out + err)
+        text = bl.ledger_path(SEMVER, w.bl_dir).read_text(encoding="utf-8")
+        waiver_rows = [ln for ln in text.splitlines() if "soak WAIVER" in ln and "PUBLISHED" not in ln]
+        self.assertEqual(len(waiver_rows), 1, text)
+        self.assertIn(self.WORDS.replace("|", "/")[:40], waiver_rows[0])
+        published = [ln for ln in text.splitlines() if ln.startswith("|") and f"PUBLISHED {TAG}" in ln]
+        self.assertEqual(len(published), 1, text)
+        self.assertIn("soak WAIVER", published[0])
+        self.assertIn(self.WORDS, out)
+
+
+class PublishWindow(Base):
+    """A real run starts between 07:00 and 22:00 and at least 3 hours after the last public 2.x beta (Robert, 2026-11-27). Nothing is
+    created by a refusal; --window-exception goes around it with a reason that is recorded; a dry run only reports."""
+    REASON = "hotfix: beta.439 crashes units at boot"
+
+    @staticmethod
+    def at(hour, minute=0, second=0):
+        return NOON.replace(hour=hour, minute=minute, second=second)
+
+    @staticmethod
+    def rel(tag, published_at, draft=False, rid=1):
+        return {"id": rid, "tag": tag, "draft": draft, "prerelease": True, "assets": {}, "published_at": published_at}
+
+    def ready(self, now=NOON, releases=()):
+        w = World(self)
+        w.two_dry_runs_on_record()
+        w.now = now
+        w.state(releases=list(releases))
+        return w
+
+    def stopped(self, w, needle, *extra):
+        before = w.state().get("releases", [])
+        rc, out, err = w.run("--yes-publish", *extra)
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn(needle, err)
+        self.assertEqual(w.state().get("releases", []), before, "a refusal must not create or change a release")
+        self.assertEqual(w.remote_tags(), [], "a refusal must not push a tag")
+
+    def test_outside_the_hours_is_refused(self):
+        for now in (self.at(22, 1), self.at(23, 30), self.at(3), self.at(6, 59, 59)):
+            with self.subTest(now=now):
+                self.stopped(self.ready(now), "between 07:00 and 22:00")
+
+    def test_the_edges_of_the_window_are_allowed(self):
+        for now in (self.at(7), self.at(22), self.at(22, 0, 59)):
+            with self.subTest(now=now):
+                self.assertEqual(bp.window_problems(now, None), [])
+        rc, out, err = self.ready(self.at(7)).run("--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("publish window ok", out)
+
+    def test_less_than_3_hours_after_the_last_beta_is_refused(self):
+        w = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T08:01:00Z")])          # 09:01 local, 2 h 59 min before noon
+        self.stopped(w, "v2.0.0-beta.439 was published at 2026-12-21 09:01")
+
+    def test_exactly_3_hours_after_the_last_beta_is_allowed(self):
+        rc, out, err = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T08:00:00Z")]).run("--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+
+    def test_the_newest_publish_time_counts_not_the_order_or_the_number(self):
+        w = self.ready(releases=[self.rel("v2.0.0-beta.438", "2026-12-21T10:00:00Z", rid=1), self.rel("v2.0.0-beta.439", "2026-12-20T10:00:00Z", rid=2)])
+        self.stopped(w, "v2.0.0-beta.438 was published")
+
+    def test_drafts_1x_betas_and_stable_releases_do_not_count(self):
+        recent = "2026-12-21T10:30:00Z"
+        w = self.ready(releases=[self.rel("v2.0.0-beta.439", None, draft=True, rid=1), self.rel("v1.8.0-beta.3", recent, rid=2),
+                                 self.rel("v1.7.10", recent, rid=3)])
+        rc, out, err = w.run("--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+
+    def test_an_unreadable_publish_time_is_refused(self):
+        self.stopped(self.ready(releases=[self.rel("v2.0.0-beta.439", "soon")]), "no readable published_at")
+
+    def test_an_empty_exception_is_refused(self):
+        self.stopped(self.ready(self.at(23)), "--window-exception is empty", "--window-exception", "  ")
+
+    def test_an_exception_publishes_and_is_recorded(self):
+        w = self.ready(self.at(23))
+        rows = []
+        with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": rows.append(fact)):
+            rc, out, err = w.run("--yes-publish", "--window-exception", self.REASON)
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn(f"window    : window EXCEPTION: it is 23:00", out)
+        self.assertEqual(len([r for r in rows if r.startswith("window EXCEPTION") and self.REASON in r]), 1, rows)
+        self.assertEqual(len([r for r in rows if r.startswith("PUBLISHED") and self.REASON in r]), 1, rows)
+
+    def test_an_exception_that_is_not_needed_is_said_and_not_recorded(self):
+        w = self.ready()
+        rows = []
+        with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": rows.append(fact)):
+            rc, out, err = w.run("--yes-publish", "--window-exception", self.REASON)
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("given but not needed", out)
+        self.assertEqual([r for r in rows if "EXCEPTION" in r], [])
+
+    def test_a_dry_run_at_night_only_reports(self):
+        w = self.ready(self.at(2))
+        rc, out, err = w.run("--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("a real run would be REFUSED now", out)
+
+    def test_the_real_clock_knows_its_zone(self):
+        self.assertIsNotNone(bp._now().tzinfo)
 
 
 if __name__ == "__main__":

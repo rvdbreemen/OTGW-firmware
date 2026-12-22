@@ -3,11 +3,11 @@ id: TASK-3484
 title: >-
   Web UI: hide the raw locationlat/locationlon rows in the System card, the
   Location card reads and writes the new keys
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:25:10Z'
-updated_date: '2026-12-19T13:21:56Z'
+updated_date: '2026-12-21T13:08:26Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -25,10 +25,10 @@ Robert (2026-12-16, screenshot of the .63 unit): the Settings > System card show
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 catFor()/SET_META knows locationlat and locationlon, no raw row shows in the System card
-- [ ] #2 Location card, dialog and onboarding step read and write locationlat/locationlon; satweather* only as fallback for older firmware
+- [x] #2 Location card, dialog and onboarding step read and write locationlat/locationlon; satweather* only as fallback for older firmware
 - [x] #3 Red-then-green page test: red on the old v2.js, green on the fix
 - [x] #4 Screenshots before and after with synthetic coordinates only
-- [ ] #5 Bench on .76 through the bench-tester (rides the next candidate build, LittleFS change only)
+- [x] #5 Bench on .76 through the bench-tester (rides the next candidate build, LittleFS change only)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -45,4 +45,12 @@ Evidence 2026-12-17, committed dcf81ce34. Test tests/webui/location-keys-3484.te
 Screenshots with synthetic coordinates 52.09 / 5.12: shots-2026-12-17/3484-settings-system-before.png (raw Locationlat and Locationlon rows above the Location card) and 3484-settings-system-after.png (only Hostname and the Location card). AC2 stays open: the dialog and the save path are covered by K2 (POST order and key names for both, new and old key sets); the onboarding step uses the same dialog code but has no test of its own. Observation, not fixed here: the Settings rail count for SAT went from 3 to 5 on the synthetic store, because catShown('sat') counts every key of the category, including the hidden location keys (the old pair was already counted before). Bench AC5 rides the C1 candidate on .76 through the bench-tester.
 
 otgw-webui 2026-12-19, backlog cleanup: AC2 is implemented (v2.js location keys at the TASK-3484 comment blocks near lines 5186 and 9484-9549: reads and writes locationlat/locationlon, satweather* only as fallback) and covered by tests/webui/location-keys-3484.test.mjs K1 and K2 (Chrome). I did not run that file in this session (no Chrome slot, hold), so AC2 is not ticked. I tick it after the slot run and the neighbour page tests. AC5 bench rides the next LittleFS candidate.
+
+Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed under Robert's rule of 17 Dec. Code 11d6f54be is in v2.0.0-beta.694, but AC2 has no red/green run: tests/webui/location-keys-3484.test.mjs K1/K2 was never run (otgw-webui 2026-12-19: no Chrome slot). Robert's hard stop: no red/green test, no close. Blocking AC: #2. Next: run that file once (red on the old v2.js, green on dev), then AC2 and the bench AC5 close by the rule.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs under Robert's rule, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." Code 11d6f54be is an ancestor of the public tag v2.0.0-beta.694. AC1: catFor()/SET_META, screenshots before and after (notes). AC2: tests/webui/location-keys-3484.test.mjs, run 2026-12-21 by otgw-webui on a temporary worktree at 5b444ca54: on the old data dir (git archive of 11d6f54be^ = 312f052e9) rc=1, 6 tests, 2 pass, 4 fail (K1 both, K1 new, K2 both, K2 new red; K1 old and K2 old are the older-firmware guard and pass on both); on dev rc=0, 6 of 6 pass. AC5 (bench on .76) met by the rule through that host test and the public beta. Not verified: a run on a real unit; no bench or field report was read. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -664,6 +664,8 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   // watermark hd_min_free_heap can be lower: the loop only sees what it samples).
   uint32_t iDipFreeHeap            = 0xFFFFFFFF;
   uint32_t iDipMaxBlock            = 0;
+  uint32_t iBootBlkPreWifi         = 0;  // TASK-3652: largest block just before startWiFi() (0 = not reached)
+  uint32_t iBootBlkSetupEnd        = 0;  // TASK-3652: largest block at the end of setup() (0 = not reached)
   uint32_t iDipTxBytes             = 0;  // bytes port-80 pcbs hold in their send queue
   uint16_t iDipTxPcbs              = 0;  // port-80 pcbs with unsent/unacked data
   uint16_t iDipActivePcbs          = 0;

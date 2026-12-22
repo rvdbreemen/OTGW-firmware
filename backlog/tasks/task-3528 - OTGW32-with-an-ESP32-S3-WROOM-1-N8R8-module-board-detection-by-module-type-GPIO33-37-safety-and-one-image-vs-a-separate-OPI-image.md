@@ -3,11 +3,11 @@ id: TASK-3528
 title: >-
   OTGW32 with an ESP32-S3-WROOM-1 N8R8 module: board detection by module type,
   GPIO33-37 safety and one image vs a separate OPI image
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-19T13:40:31Z'
+updated_date: '2026-12-21T13:01:15Z'
 labels:
   - combo
   - hardware
@@ -28,7 +28,7 @@ Robert 2026-12-17 (interactive, 21:51 UTC): 'Ja er staat een otgw32 met N8P8 in 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bench: boot of today's qspi esp32-combo on an N8R8 module recorded (psramFound, flash size, OT-Direct starts, no reset)
+- [x] #1 Bench: boot of today's qspi esp32-combo on an N8R8 module recorded (psramFound, flash size, OT-Direct starts, no reset)
 - [x] #2 Module-type helper in the Platform library reads PSRAM mode/size and flash size independent of sdkconfig (eFuse or chip ID), with the source cited
 - [x] #3 No GPIO33-37 access before the module type is known; host test
 - [x] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
@@ -67,3 +67,9 @@ Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert 
 
 Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-21 by otgw-docs on the coordinator's order, under Robert, 2026-12-17 09:37 (CLI, verbatim): "als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel." and "Bench test = Host test." His hard stop (09:38): "harde stop is al er geen groen / rood test zijn die een fix of change of code aantonen." Code: fdb7067f8 is an ancestor of the public tag v2.0.0-beta.694 (git merge-base --is-ancestor, checked 2026-12-21). Red/green: tests/test_n8r8_module_gate.py, red on a546457 (5 of 6 fail), green on the fix (task notes). The earlier ACs were ticked with the evidence in the notes. Open AC met by the rule (bench test = host test, field = the public beta): #1 Bench: boot of today's qspi esp32-combo on an N8R8 module recorded (psramFound, flash size, OT-Direct starts, no reset). Not verified: this AC on a real unit; no bench run and no field report was read for this close. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

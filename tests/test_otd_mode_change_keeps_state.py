@@ -94,6 +94,8 @@ static bool updateSetting(const char*, const char*) { return true; }
 struct MockOT { void begin(void (*)(), void (*)(unsigned long, int)) {} void end() {} };
 static MockOT otSlave;
 static void slaveISR() {}
+// The RMT transmitter opt-in after each OT line begin (ADR-355); not under test here.
+template <class T> static void otdEnableRmtTx(T&) {}
 static void handleSlaveRequest(unsigned long, int) {}
 """
 

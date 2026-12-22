@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-19T13:40:38Z'
+updated_date: '2026-12-21T13:02:36Z'
 labels:
   - combo
   - hardware
@@ -46,4 +46,6 @@ ADR-357 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 
 Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed. Code 194f53f18 is in v2.0.0-beta.694, but AC1 is unfinished work, not a bench check: the espefuse summary of each bench module has to be recorded in this task and in ADR-357, and a public beta does not produce that data. Blocking AC: #1.
 <!-- SECTION:NOTES:END -->

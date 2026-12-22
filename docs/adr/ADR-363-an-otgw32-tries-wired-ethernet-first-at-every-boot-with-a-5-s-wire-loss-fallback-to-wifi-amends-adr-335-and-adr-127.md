@@ -1,8 +1,8 @@
 ---
 id: "ADR-363"
 title: "An OTGW32 tries wired Ethernet first at every boot with a 5 s wire-loss fallback to WiFi (amends ADR-335 and ADR-127)"
-status: "Proposed"
-date: "2026-12-20"
+status: "Accepted"
+date: "2026-12-21"
 binding: false
 gate: null
 documents_shipped: false
@@ -11,13 +11,8 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-127"
-  - "ADR-201"
-  - "ADR-211"
-  - "ADR-258"
-  - "ADR-261"
-  - "ADR-330"
   - "ADR-335"
-  - "ADR-357"
+  - "ADR-364"
 topics:
   - "ethernet"
   - "boot-order"
@@ -44,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-20.
+Accepted, 2026-12-21.
 
 ## Status History
 
@@ -55,11 +50,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-21
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 10:41 on 2026-12-21, verbatim: \"Accepteerr ADR 363\" (relayed by the coordinator, who asked: ADR-363 accepteren, met de 10 s voor link up geen adres, advies 10 s te houden). Labelled interpretation the coordinator acts on: accepted as written, including the 10 s value for link up but no address. Open Question 1 (2.0.0, DM 1584236255607267372) and Open Question 2 (Optie 1, DM 1584250306970263703) were decided earlier. The architect set the status on the coordinator's order with these words. Evidence added 2026-12-21: BerserkeR capture, firmware 642, WiFi/AP starts before Ethernet DHCP."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-ADR-335 (Accepted 2026-12-18) lets an OTGW32 that has NO stored WiFi probe Ethernet before it opens the WiFi setup portal, and ships in 2.1.0. A unit WITH stored WiFi keeps WiFi first (ADR-335 Decision 1 and its Must Not: the early path does not run "on a unit with stored WiFi"). Robert's 2026-12-16 directive widens this: the wire is tried first at every boot, stored WiFi or not.
+ADR-335 (Accepted 2026-12-18) lets an OTGW32 that has NO stored WiFi probe Ethernet before it opens the WiFi setup portal, and ships in 2.1.0. A unit with stored WiFi keeps WiFi first (ADR-335 Decision 1 and its Must Not: the early path does not run "on a unit with stored WiFi"). Robert's 2026-12-16 directive widens this: the wire is tried first at every boot, stored WiFi or not. Terms used below: Dynamic Host Configuration Protocol (DHCP) hands out the IP address; the physical-layer chip (PHY) of the Ethernet port reports the cable link; the Serial Peripheral Interface (SPI) is the bus to the Ethernet chip; the Espressif development framework (IDF) is the system layer under Arduino; LOLIN (a maker of ESP32 modules) names the boards without Ethernet.
 
 **Source of the directive.** No DM id exists. Robert typed it in the coordinator's CLI session on 2026-12-16 and the coordinator relayed it; it is recorded verbatim in the task file of TASK-3339 (commit 4fa93e2cd, 2026-12-16 20:45 laptop time, by otgw-docs). The original session record is the coordinator's transcript, which the architect cannot read; nothing below is reconstructed from memory. His words, as relayed (spelling as relayed, the "knopje" is written with quote marks around "start wifi configuration"):
 
@@ -130,7 +130,7 @@ Decision points, each from his words (labelled):
 
 ## State on 2026-12-21: non-blocking WiFi boot (TASK-3618)
 
-Facts read at origin/dev a9a32daff, not run. TASK-3618 (97dccbaa1) made `startWiFi()` return at once (`OTGW-firmware.ino:447`). A saved network is handed to `loopWifi()` (`networkStuff.ino:439`); with no credentials a non-blocking WiFiManager portal without a timeout is serviced by `loopWifiPortal()` (`networkStuff.ino:300`), which stops the portal when `state.net.eMode == NET_ETHERNET` (`:303`). The premise of ADR-335's context (a blocking `startWiFi()` of 240 s followed by a restart) and of ADR-127 and ADR-036 is gone. ADR-335 Decisions 2 and 3 (probe before the portal, bounded wait) are still NOT implemented: TASK-3339 U1 (cded06252) added only pure functions, not wired into `setup()`.
+Facts read at origin/dev a9a32daff, not run. TASK-3618 (97dccbaa1) made `startWiFi()` return at once (`OTGW-firmware.ino:447`). A saved network is handed to `loopWifi()` (`networkStuff.ino:439`); with no credentials a non-blocking WiFiManager portal without a timeout is serviced by `loopWifiPortal()` (`networkStuff.ino:300`), which stops the portal when `state.net.eMode == NET_ETHERNET` (`:303`). The premise of ADR-335's context (a blocking `startWiFi()` of 240 s followed by a restart) and of ADR-127 and ADR-036 is gone. ADR-335 Decisions 2 and 3 (probe before the portal, bounded wait) are still not implemented: TASK-3339 U1 (cded06252) added only pure functions, not wired into `setup()`.
 
 What this changes for this ADR: "run the wired probe before `startWiFi()`" and "open the portal after 5 s without a wire" must be read for a `startWiFi()` that no longer waits. The wire can now win after `startWiFi()` returns, and the portal already yields to a wire. Where the wired probe sits relative to the new `startWiFi()` is an implementation question for TASK-3339 (U3 re-scope by otgw-dev), not a decision change; the decisions above stand. Source comments at `OTGW-firmware.ino:432-433` and `:439` still say the portal blocks `setup()`.
 
@@ -139,9 +139,11 @@ What this changes for this ADR: "run the wired probe before `startWiFi()`" and "
 
 **Open value, proposed by the architect, not decided by Robert:** a link that is up but gives no address. ADR-335 Decision 3 already carries a starting value of 10 s (not measured; TASK-3411 measures link-up and DHCP time). This ADR keeps 10 s as that starting value for the DHCP wait: after it the unit falls back to the stored WiFi, or opens the setup portal when none is stored. The 5 s wire-loss rule and the flap rule apply once a wire has worked, not at this first wait (TASK-3485). The PHY link-up time after a cold W5500 init is unknown until a bench measures it.
 
+**Clarification 2026-12-21 (by the architect on the coordinator's word; not Robert's words; no decision and no status changes).** The DHCP wait is non-blocking: neither `setup()` nor a loop pass waits on it. The reason is the one given above: the OT engine runs from `loop()` (`runOTDirectEngine()`, `OTGW-firmware.ino:1220`) and must not wait on the network. DHCP is started and the link and the address are checked on every loop pass against the 10 s deadline; an address in time takes the wire, the deadline passing gives the stored WiFi or the setup portal. Whether the Ethernet library keeps DHCP running after `begin()` returns was not read; the implementation (TASK-3339) must show it.
+
 ## Proposed amendment of ADR-335
 
-ADR-335 is Accepted and is NOT edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
+ADR-335 is Accepted and is not edited. This section is the amendment text; it takes effect only when this ADR is Accepted by Robert's own yes.
 
 - **ADR-335 Decision 1** ("an OTGW32 without stored WiFi probes Ethernet before the portal") is replaced by Decision point 1 above: the wire is probed first at every boot, with or without stored WiFi.
 - **ADR-335 release line** ("Release stays 2.1.0") is replaced by: the wired-first boot ships in 2.0.0 (Robert, DM 1584236255607267372, "Ja in 2.0.0"). The W5500 bench of TASK-3411 stays a 2.1.0 item for ADR-335's other parts; the cable bench for the wired-first boot is waived (see Verification).
@@ -154,9 +156,9 @@ ADR-335 is Accepted and is NOT edited. This section is the amendment text; it ta
   - **A) 2.0.0, as you decided on 2026-12-16 (Q1).** Consequence: every OTGW32 in the stable gets the new boot order without our own cable test (waived), field row TASK-3482 as safety net; TASK-3339 stays a 2.0.0 blocker; the release line "Release stays 2.1.0" of ADR-335 is amended. **Architect recommendation: A**, because it is his own recorded decision of 2026-12-16 and TASK-3339 is already planned to that scope.
   - **B) 2.1.0, as ADR-335 says, together with the W5500 bench (TASK-3411).** Consequence: no cable test gap in the stable, but a 2.0.0 OTGW32 with stored WiFi keeps WiFi first and the wired first boot stays as it is today; the plan on dev would have to be rescoped.
   - If the acceptance of ADR-335 on 2026-12-18 was meant to put it back to 2.1.0, then B stands.
-- [x] **Robert, Open Question 2, the flap rule. DECIDED 2026-12-20: Option 1.** Robert, DM 1584250306970263703 (REST 2026-12-20T16:45Z), verbatim: "Optie 1". The rule is restated to what the 2 s link poll can see: three ETH_DISCONNECTED events inside 30 s mean the wire is unstable. No library patch. The options as asked stay below for the record. His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it was NOT taken as decided on its own; his "Optie 1" above now decides it.
+- [x] **Robert, Open Question 2, the flap rule. DECIDED 2026-12-20: Option 1.** Robert, DM 1584250306970263703 (REST 2026-12-20T16:45Z), verbatim: "Optie 1". The rule is restated to what the 2 s link poll can see: three ETH_DISCONNECTED events inside 30 s mean the wire is unstable. No library patch. The options as asked stay below for the record. His sentence says "meer dan 5x ... binnen de 5 seconden" (see Context). The stock library polls the link every 2 s, so 6 down-and-up cycles in 5 s cannot be observed. The TASK-3339 file also states, without a message id, that three ETH_DISCONNECTED events inside 30 s mark the wire unstable and calls it his answer of the same evening; the architect found no original of that answer, so it was not taken as decided on its own; his "Optie 1" above now decides it.
   - **Option 1: restate the rule in what the stock library can see:** three ETH_DISCONNECTED events inside 30 s mean unstable. Consequence: no library change, cheap, observable on the stock 2 s poll; it is not the number he typed, and a very fast flap that fits between two polls is missed. **Architect recommendation: Option 1**, then patch the poll only if a bench or a tester shows real cables flapping faster.
-  - **Option 2: keep his literal rule (more than 5 down-and-up cycles in 5 s)** and make the poll fast enough to count it: lower `check_link_period_ms` to about 100 ms by a build-time patch of the registry copy (the ADR-232 pattern, `scripts/patchpiolibs.py`) or a fork. Consequence: his exact rule, but a library patch with a PHY register read over SPI every 100 ms, whose cost is NOT measured, and it needs a W5500 bench we do not have.
+  - **Option 2: keep his literal rule (more than 5 down-and-up cycles in 5 s)** and make the poll fast enough to count it: lower `check_link_period_ms` to about 100 ms by a build-time patch of the registry copy (the ADR-232 pattern, `scripts/patchpiolibs.py`) or a fork. Consequence: his exact rule, but a library patch with a PHY register read over SPI every 100 ms, whose cost is not measured, and it needs a W5500 bench we do not have.
 
 ## Related Decisions
 

@@ -412,6 +412,13 @@ var OTGWUpd = (function () {
   // The web files are always sent, also when the unit already reports this githash: the filesystem
   // identity is only that 7-character hash, so a match is not proof the files are there.
   // Can the safeboot updater be reached from this page? It has no mDNS name, so only by IP address (or a proxy that does), on a unit that has it.
+  // TASK-3631: the safeboot updater has no Ethernet driver (safeboot/src/main.cpp joins the stored WiFi, else opens
+  // its own AP after 30 s), so on a unit on Ethernet the page says so before the jump. '' for any other unit.
+  function safebootNetNote(s) {
+    if (!s || !s.ok || s.net !== 'Ethernet') return '';
+    return 'This unit is connected by Ethernet. Safe mode (the firmware updater) works over WiFi or the AP "' + (s.host || 'OTGW2') +
+      '-safeboot" after 30 s, not over Ethernet: it comes up at another address, or as that WiFi network (join it and open http://192.168.4.1/).';
+  }
   function canUpdater(s, host) { return !!(s && s.ok && s.sb && !s.appOta && isIPv4(host)); }
   function planFor(s, r, host) {
     var w = r.warns.slice(), ok = !!(s && s.ok), same = ok && s.ver === r.E, mb = function (n) { return (n / 1048576).toFixed(2) + ' MB'; };
@@ -768,7 +775,7 @@ var OTGWUpd = (function () {
     }, function (e) { return e && e.ok === false ? e : fail('internal', String((e && e.message) || e)); });
   }
   return { ghBlock: ghBlock, ghPrepare: ghPrepare, cmpVer: cmpVer, ghChannels: ghChannels, ghChoose: ghChoose, ghRepairPick: ghRepairPick, ghRepairFits: ghRepairFits, ghManifest: ghManifest, Sha256: Sha256, sha256Hex: sha256Hex, classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
-           snapshot: snapshot, SNAP_TRIES: SNAP_TRIES, causeText: causeText, planFor: planFor, canUpdater: canUpdater, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
+           snapshot: snapshot, SNAP_TRIES: SNAP_TRIES, causeText: causeText, safebootNetNote: safebootNetNote, planFor: planFor, canUpdater: canUpdater, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
 })();
 </script>
 <script>
@@ -937,7 +944,7 @@ var OTGWUpd = (function () {
       else if (!U.isIPv4(location.hostname)) {
         blockOne('This page was opened as "' + location.hostname + '". The updater can only be reached by IP address, so open this page by IP:', s.ip ? 'http://' + s.ip + '/update' + (location.hash === '#github' ? '#github' : '') : '');
       }
-      if (s.net === 'Ethernet') note('This unit is connected by Ethernet. The updater only uses WiFi, so it may come up at another address. See the recovery text if this page loses the unit.', 'warn');
+      if (U.safebootNetNote(s)) note(U.safebootNetNote(s), 'warn');
       if (s.fsMatch === false) note('The web files on the unit do not match its firmware, so an earlier update was not finished. Look for a release below, which can repair them when it is the version the unit runs, or choose the files of the release you want and press Update.', 'warn');
       applyManual(s);
       $('ghBeta').checked = /-[a-z]+\.\d+/.test(s.ver || '');
@@ -1345,16 +1352,24 @@ var OTGWUpd = (function () {
     if (info.sb) {
       var title = document.createElement('b');
       title.textContent = 'Firmware update by hand runs in the safeboot updater';
+      var netNote = U.safebootNetNote(info);   // TASK-3631: Ethernet unit, said before the jump
       var text = document.createElement('p');
-      text.textContent = 'The device restarts into a small updater at the same address. ' +
+      text.textContent = 'The device restarts into a small updater' + (netNote ? '. ' : ' at the same address. ') +
         'Upload the .ino.bin firmware file there; it then restarts into the new firmware. ' +
         'The gateway does not run while the updater is active.';
+      var warnP = null;
+      if (netNote) {
+        warnP = document.createElement('p');
+        warnP.className = 'warn';
+        warnP.style.padding = '6px 8px';
+        warnP.textContent = netNote;
+      }
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = 'Restart into the firmware updater';
       var msg = document.createElement('p');
       btn.addEventListener('click', function() {
-        if (!confirm('Restart into the firmware updater now? The gateway stops until you upload a firmware or restart.')) return;
+        if (!confirm('Restart into the firmware updater now? The gateway stops until you upload a firmware or restart.' + (netNote ? '\n\n' + netNote : ''))) return;
         btn.disabled = true;
         fetch('safeboot', { method: 'POST' })
           .then(function(r) { return r.text().then(function(t) { return { ok: r.ok, t: t }; }); })
@@ -1370,7 +1385,7 @@ var OTGWUpd = (function () {
           })
           .catch(function() { msg.textContent = 'Request failed.'; btn.disabled = false; });
       });
-      box.appendChild(title); box.appendChild(text); box.appendChild(btn); box.appendChild(msg);
+      box.appendChild(title); box.appendChild(text); if (warnP) box.appendChild(warnP); box.appendChild(btn); box.appendChild(msg);
     } else {
       box.innerHTML = '<b>This unit needs a one-time USB update first</b><br>' +
         'It still has the old partition table without the firmware updater, so a firmware image cannot be written over WiFi ' +

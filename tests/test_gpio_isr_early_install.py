@@ -82,7 +82,8 @@ class SourceOrder(unittest.TestCase):
     def test_early_install_comes_before_wifi_otdirect_and_s0(self):
         i = self._call("platformGpioIsrServiceInstallEarly")
         self.assertGreaterEqual(i, 0, "early install missing")
-        for later in ("startWiFi", "initOTDirect", "initS0Count"):
+        # TASK-3339 U3b: setup() runs the WiFi phase through bootStartWiFi() (before or after the hardware-mode block).
+        for later in ("bootStartWiFi", "initOTDirect", "initS0Count"):
             j = self._call(later)
             self.assertGreaterEqual(j, 0, "%s() not found in setup()" % later)
             self.assertLess(i, j, "the early GPIO ISR install must come before %s()" % later)

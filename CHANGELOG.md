@@ -5,7 +5,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-Everything on dev after the public beta.642, up to the dev banner beta.671 (builds beta.643 to beta.671 were not public). Notes draft: `docs/releases/RELEASE_NOTES_2.0.0-beta.next-draft.md`.
+## [2.0.0-beta.706] - 2026-12-21
+
+Builds in this beta: beta.706 (previous public beta: beta.694; builds beta.695 to beta.705 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.706.md`. Soak shortened to 15 minutes by the maintainer's decision.
+
+### Added
+
+- OTGW32: OpenTherm transmit frames are played by the RMT peripheral instead of per-edge timer interrupts. Built in with `-DOPENTHERM_TX_RMT` and used only on a board with the RMT capability (the OTGW32); every other board, and a channel that cannot be allocated, stays on the timer transmitter, which remains the fallback (TASK-3522). Bench: one unit without a boiler, sending only, no frame rejected. Not shown: the absolute bit time on the wire, reception, a boiler answering a frame sent this way, load.
+- Prerelease builds only: `GET /api/v2/debug/ottiming` reports the lateness of the transmit interrupt as a histogram, frame gaps and stalls, which transmitter each line uses and the RMT counters; `POST` clears them. The telnet state dump gets `ot_timing` and `ot_tx` lines (TASK-3522). The tool that records the transmit pad is a bench build option (`-DOTGW_PAD_CAPTURE`) and is compiled out of the release image; the endpoint then reports `pad.compiled` as false. `scripts/check_static_ram.py` checks the static memory of an image against a baseline (TASK-3651).
+
+### Changed
+
+- Boot order, groundwork for wired Ethernet first (ADR-363): on a board that can be an OTGW32 the hardware mode is resolved before WiFi starts; a Classic keeps WiFi first. No wired probe runs before WiFi yet. One edge: an OTGW Classic with an ESP32-S3 module that is not a LOLIN S3 Mini, in automatic board mode, has its PIC probed before the WiFi setup portal on its first boot only; after that the board mode is stored and WiFi comes first again. Host tests only, not yet checked on hardware (TASK-3339).
+- The check for a WiFi link that is up but passes no traffic is one block of rules, called by the WiFi supervisor. No change in behaviour is intended; first step of the work on the wired network hang. Host tests only (TASK-3628).
+
+### Fixed
+
+- Device info page: on some boots of a Classic with an S3 module, /api/v2/device/info answered "busy, low memory" on every call although the gateway had enough free memory. Its memory check asked for one free block of 8192 bytes; it now asks for what the page really needs (about 7 KB: its snapshot and one send buffer, plus a margin), which those boots have. On such a boot the gateway still admits only one web API request at a time (the rule for a second request is unchanged): the web UI follows the number the gateway reports and a second request in parallel gets the usual short busy answer. The largest free block at two boot points is now shown in the telnet banner and in device/info (TASK-3652).
+- Wired Ethernet: the Ethernet DNS server is kept across the switch away from WiFi and written back when it is lost, so a unit with stored but unreachable WiFi no longer runs without a DNS server until the next renewal. Host tests only; not yet confirmed on a wired unit (TASK-3629).
+- Wired Ethernet: one bad link reading no longer throws the gateway off the wire. It falls back to WiFi only when the link reads down at two 5 s checks in a row, so a real cable pull now switches at most 5 s later. A single down reading is counted in `/api/v2/device/info` as `eth_link_blips` (TASK-3641). This is not a fix for the network hang that was reported on wired units. Host tests only; not yet confirmed on a wired unit.
+- Wired Ethernet at boot: the gateway no longer releases its DHCP lease and asks again a few seconds after the first answer. The DHCP client is started once; the 5 s check only looks whether link and address are there, and no loop pass waits on DHCP anymore (TASK-3641, TASK-3634). When the unit runs on the wire with DNS 0.0.0.0 and no server remembered, it asks the DHCP server for the same lease again (at most 3 times per switch to the wire, a minute apart); the address stays in use. `/api/v2/device/info` shows what happened since boot: `eth_begins` (1 on a healthy boot), `eth_dns_renews` and `eth_dns_lost_at_switch`. Host tests only; not yet confirmed on a wired unit.
+
+## [2.0.0-beta.694] - 2026-12-21
+
+Builds in this beta: beta.694 (previous public beta: beta.642; builds beta.643 to beta.693 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.694.md`. Soak shortened to 15 minutes by a one-time decision of the maintainer.
 
 ### Added
 - Setting "HA force_update" (default off): adds `force_update: true` to the Home Assistant discovery configs of the room (ID 24) and outside (ID 27) temperature sensors. Meant for Home Assistant consumers outside this firmware (TASK-3581).
@@ -31,15 +54,25 @@ Everything on dev after the public beta.642, up to the dev banner beta.671 (buil
 - Web UI fonts load from the OTGW site with system fonts as fallback (TASK-3570); Settings > System hides the raw location rows (TASK-3484); the Monitor OT support grid prints the message ID on every cell (TASK-3488); the Home schematic puts the setpoint line on its own row (TASK-3520).
 - The legacy PIC 4.3 hex image is removed from the file system image (TASK-3568).
 - Every beta body tells units on beta.504 or older to do the one-time USB step first (TASK-3573).
+- The OT-Direct engine keeps running when the network is down (TASK-3521). Host tests only.
+- MQTT, WebSocket and webhook handling stop when the link drops and stay silent in the access point fallback; the web server keeps serving over the access point (TASK-3617). Host tests only.
+- Boot no longer waits for WiFi or the setup portal; the reconnect runs from the main loop (TASK-3618). Host tests only.
+- OT-Direct transmit edges are written from IRAM and the GPTimer interrupt runs at priority 3 (TASK-3620, OpenTherm library). Host tests only.
+- Remote telemetry backs off up to half of the unit's buffer time (15 to 240 minutes) when the service is silent, resets only on a stored record, and sends catch-up bursts of at most 5 records, then one every 2.5 seconds (TASK-3516).
+- The update page warns a unit on Ethernet before the safe-mode jump: the safe-mode updater has no Ethernet driver (TASK-3631).
+
+### Removed
+- BREAKING: the 7-day curve advice: REST `curve_tune.advice_7d` in `/api/v2/sat`, the MQTT topics `sat/curve_tune/advice_7d/{state,days_with_data,coeff}`. The firmware no longer writes `/sat_advice7d.json`; a leftover copy (at most 448 B) stays on flash unused (TASK-3483). A sensor of your own on those topics shows unavailable. Host tests only.
 
 ### Fixed
+- A unit that fell back to the access point and then switched to Ethernet no longer reports AP Mode in device info, REST and on the display (TASK-3630). Host test only; the check on a unit is open.
 - PIC boot commands such as C2= and H2= are no longer skipped as invalid (TASK-3480).
 - A PS=1 summary field outside the f8.8 range is rejected instead of overrunning a buffer (TASK-3114).
 
 ### Internal
 - No change in behaviour, code or tests: TASK-3513, TASK-3514, TASK-3517, TASK-3509, TASK-3515, TASK-3529, TASK-3530, TASK-3538, TASK-3572.
-- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3483, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
-- Renumbered: the self-tune confidence commit names TASK-3516, now TASK-3518; TASK-3516 itself (upload schedule) has no commit on dev in this range.
+- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
+- Renumbered: the subject of the self-tune confidence commit carries TASK-3516; that work is TASK-3518. The TASK-3516 lines above are the upload schedule.
 - 1.x line only (shipped in v1.8.0-beta.1): TASK-3222, TASK-3444, TASK-3474, TASK-3475, TASK-3476, TASK-3477, TASK-3577, TASK-3478.
 - New or follow-up tasks, nothing built yet: TASK-3522, TASK-3536, TASK-3560, TASK-3561, TASK-3562, TASK-3569, TASK-3571.
 
@@ -1661,7 +1694,9 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...HEAD
+[2.0.0-beta.706]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...v2.0.0-beta.706
+[2.0.0-beta.694]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...v2.0.0-beta.694
 [2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
 [2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
 [2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637

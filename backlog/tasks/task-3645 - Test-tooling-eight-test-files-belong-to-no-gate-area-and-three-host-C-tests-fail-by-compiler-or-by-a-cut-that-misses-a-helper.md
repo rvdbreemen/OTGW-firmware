@@ -1,0 +1,38 @@
+---
+id: TASK-3645
+title: >-
+  Test tooling: eight test files belong to no gate area, and three host C++
+  tests fail by compiler or by a cut that misses a helper
+status: To Do
+assignee: []
+created_date: '2026-12-21T15:55:15Z'
+updated_date: '2026-12-21T15:56:21Z'
+labels:
+  - tooling
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 3636000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Part A, gate areas. On origin/dev e3a367f2a, 'python tests/test_gate.py' (run by otgw-docs 2026-12-21): Ran 15, FAILED (failures=1), test_every_tracked_test_file_belongs_to_an_area_or_a_listed_family lists eight files: test_boot_early_ethernet, test_boot_hw_before_wifi_3339, test_boot_hw_block_moved_3339, test_eth_dns_kept_3629, test_eth_switch_clears_ap_fallback_3630, test_hourly_facts, test_link_dead_rule_3628, test_restack. otgw-dev-2's lane adds a ninth, test_eth_dhcp_once_3641. Their families (boot, eth, link, hourly, restack) are in no area and not in FULL_ONLY_FAMILIES (scripts/gate.py:54-63); classify() (:71) maps a file by the first word after test_. otgw-dev-2 suggests an ethernet area. Follow-up of TASK-3462 (gate.py).
+
+Part B, host compiler. Every host C++ test compiles through compile_cpp(), defined in six test files and imported by 247 (test_sat_pwm_override 205, test_sat_published_curve 35, test_ot_log_order 4, test_sat_curve_selftune 3). The pick at tests/test_sat_pwm_override.py:567-578 and tests/test_ot_log_order.py:173-186: g++ if shutil.which finds it, else clang++, else MSVC cl through vswhere and vcvars64.bat. So the compiler is whatever the PATH of the calling session holds; in otgw-docs' session neither g++ nor clang++ is on PATH, so MSVC compiles. run_tests.py does not choose the compiler (it only counts skips for lack of one, scripts/run_tests.py:33-35).
+
+The three failures reported by the coordinator, each traced by reading on e3a367f2a. (1) test_net_link_loss_services_3617, MSVC 'C2065 __ATOMIC_ACQ_REL' and 'C3861 __atomic_exchange_n': the cut includes webhook.ino code with the GCC builtin __atomic_exchange_n (added by be0e0c700, TASK-3617); MSVC has no __atomic builtins, g++ and clang++ do, so this one depends on the compiler. (2) test_ha_force_update, 'C3861 strlcpy': MQTTHaDiscovery.cpp:2498 calls strlcpy; MSVC has none, and glibc has it only from 2.38, so this can fail with g++ too, which fits otgw-dev-2 seeing it fail as well. (3) test_pic_settings_cycle_drip, 'C3861 otgwStreamClientHoldsPIC': the test cuts OTGW-Core.ino from 'bool picSettingsCycleActive' (:1288) to the handlePRresponse banner (:1397); since d802dfaed (TASK-3584, 2026-12-19) that block calls otgwStreamClientHoldsPIC(), defined at :1119, outside the cut. That is not a compiler question: g++ must fail the same on this source. Not verified: why it passes in otgw-dev-2's worktree; most likely that worktree's base predates d802dfaed. Ask for its base sha before acting.
+
+Proposed fix (no code yet, for the coordinator to assign). A: add the five families to FULL_ONLY_FAMILIES now (one line, the gate goes green, the same pattern as the 2026-12-19 line); a separate network area in AREAS only if someone wants to run these files as their own gate group, which is a larger change (run_area, the ledger fact, the docstring). B1: one shared helper tests/hostcc.py with compile_cpp() and an optional OTGW_HOST_CXX environment variable that pins the compiler, used by the four source copies; the run prints which compiler it used, so two worktrees can be compared. B2: each failing test gets its own fix: 3617 adds a small _MSC_VER shim for __atomic_exchange_n and __ATOMIC_* in its stub prelude; ha_force_update adds a strlcpy stub to its prelude; the drip test also cuts otgwStreamClientHoldsPIC() (or stubs it). Each test red on MSVC before, green after, and green under g++ where one is available (WSL).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 tests/test_gate.py passes on dev: every tracked test file belongs to an area or a listed family, including test_eth_dhcp_once_3641 when it lands
+- [ ] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
+- [ ] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
+- [ ] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
+- [ ] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
+- [ ] #6 python evaluate.py --quick shows no new FAIL
+<!-- AC:END -->

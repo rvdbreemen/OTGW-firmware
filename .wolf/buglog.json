@@ -4447,5 +4447,142 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-20T19:10:00Z"
+  },
+  {
+    "id": "bug-8679",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "DNS server 0.0.0.0 on Ethernet after the switch away from WiFi (TASK-3629)",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "lwIP has one global DNS table; a pending STA reconnect or DHCP start clears it after Ethernet took over",
+    "fix": "remember the Ethernet DNS before WiFi off, setAutoReconnect(false), restore in loopEthernet when cleared",
+    "tags": [
+      "ethernet",
+      "dns",
+      "lwip"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8680",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "test_self_marks_sit_right_before_their_disconnect failed after the 3629 edit",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "new lines were placed between wifiLinkMarkSelf() and WiFi.disconnect()",
+    "fix": "moved the new lines before the mark; gate untouched",
+    "tags": [
+      "test-gate",
+      "wifi-link-record"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8681",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "settingsHelpGz.h stale against settingsHelp.h; I reverted the regenerated header as a build stamp",
+    "file": "src/OTGW-firmware/settingsHelpGz.h",
+    "root_cause": "generated header not committed with its source (TASK-3581); build diff mistaken for a stamp",
+    "fix": "regenerate with webui_pages.write_asset_headers and commit with the source; evaluate --quick now gates it (TASK-3638)",
+    "tags": [
+      "generated-header",
+      "progmem"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8682",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "build-verify ran with OpenTherm submodule at 51aa68e while the gitlink was e150abf",
+    "file": "src/libraries/OpenTherm",
+    "root_cause": "submodule checkout not updated after a gitlink bump on dev",
+    "fix": "git submodule update src/libraries/OpenTherm before a build; build.py now refuses on drift (TASK-3639)",
+    "tags": [
+      "submodule",
+      "build"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8683",
+    "timestamp": "2026-12-21T13:20:00Z",
+    "error_message": "test_gpio_isr_early_install: startWiFi() not found in setup() after TASK-3339 U3b",
+    "file": "tests/test_gpio_isr_early_install.py",
+    "root_cause": "the test matched the literal call name; setup() now calls bootStartWiFi()",
+    "fix": "test looks for bootStartWiFi; run every test that names a moved symbol before commit",
+    "tags": [
+      "test-gate",
+      "boot-order"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T13:20:00Z"
+  },
+  {
+    "id": "bug-8684",
+    "timestamp": "2026-12-21T15:10:00+01:00",
+    "error_message": "Ethernet at boot: DHCPRELEASE about 2 s after the first ACK, second DHCP round, DNS 0.0.0.0 until the lease renews (tester capture 2026-12-21, fw 2.0.0-beta.697)",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "loopEthernet() tested 'link up and mode WiFi' and called startEthernet(2000) again. EthernetESP32 begin(mac, timeout) on an existing interface runs config(INADDR_NONE) first: the DHCP client stops (a bound lease is released), the DNS table is cleared and DHCP restarts. A round longer than 2 s repeated it every 5 s. How the DNS servers of the second ACK get lost is not proven; a WiFi association in the gap between ACK and bind clears the shared table.",
+    "fix": "TASK-3641 A: the library's begin() runs once per boot (timeout 0); the boot wait and the 5 s poll only ask for link AND address, nothing restarts DHCP and no loop pass waits. Part B (renew when the DNS table is empty) follows.",
+    "tags": [
+      "ethernet",
+      "dhcp",
+      "dns",
+      "w5500",
+      "TASK-3641",
+      "TASK-3634"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T15:10:00+01:00"
+  },
+  {
+    "id": "bug-8685",
+    "timestamp": "2026-12-21T15:40:00+01:00",
+    "error_message": "Ethernet: DNS server 0.0.0.0 after the switch to the wire, nothing for TASK-3629 to restore (tester capture 2026-12-21, fw 2.0.0-beta.697)",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "Not proven on the chip. Read in the IDF: a WiFi association starts the WiFi DHCP client, which clears the one shared DNS table; landing between the Ethernet ACK (DNS written) and the bind leaves the wire with no server and nothing remembered.",
+    "fix": "TASK-3641 B: platformDhcpRenew() (lwIP dhcp_renew under the core lock, only for a lease in use) when on the wire with DHCP, DNS 0.0.0.0 and nothing remembered; first try 10 s after the switch, then once a minute, 3 per switch. A first test version only checked end states; a mutant that switched on the address alone survived, so the test now also checks that no switch happened.",
+    "tags": [
+      "ethernet",
+      "dhcp",
+      "dns",
+      "lwip",
+      "renew",
+      "TASK-3641"
+    ],
+    "related_bugs": [
+      "bug-8684"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T15:40:00+01:00"
+  },
+  {
+    "id": "bug-8686",
+    "timestamp": "2026-12-21T16:10:00+01:00",
+    "error_message": "Wired OTGW32 switches to WiFi on a single 'link not up' sample of the 5 s Ethernet poll; the design proposal says wire lost for more than 5 s",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "loopEthernet() called switchToWiFi() on the first poll that read Ethernet.linkStatus() != LinkON while in Ethernet mode; no debounce. linkUp() follows the IDF netif state, which a single W5500 PHYCFGR read with the link bit at 0 (2000 ms esp_timer) already flips.",
+    "fix": "Count consecutive down samples; switch only at the second (>= 5 s of loss), reset on every up sample; a suppressed single sample increments eth_link_blips (device/info). Host scenarios blip_one_sample and hour_blip_no_ap, red on the pre-debounce code (3 failures), green on the fix (32 OK).",
+    "tags": [
+      "ethernet",
+      "debounce",
+      "link",
+      "w5500",
+      "TASK-3641"
+    ],
+    "related_bugs": [
+      "bug-8684",
+      "bug-8685"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-21T16:10:00+01:00"
   }
 ]

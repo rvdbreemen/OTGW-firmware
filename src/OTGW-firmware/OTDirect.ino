@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.692
+**  Version  : v2.0.0-beta.706
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -75,6 +75,57 @@ static int otdSlaveOutPin() {
 // Line binding design: Crash-Evans, rvdbreemen/OTGW-firmware#716 (TASK-3524).
 alignas(OpenTherm) static unsigned char otMasterStore[sizeof(OpenTherm)];
 static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);
+// TASK-3522: OT timing statistics, a measuring tool with no behaviour change, prerelease builds only. otMaster stays a
+// plain library OpenTherm (TASK-1980). OTDTimingAccess is never instantiated: a derived class may name the library's
+// protected TX timer, TX index and TX callback, and a pointer to member taken through it applies to the plain object
+// (no library change; the three names exist in library 51aa68e and e150abf). otdTimingHook() puts txIsr in front of
+// the library's own callback: it records how late the interrupt was entered, then calls the library callback unchanged.
+// Limits: it measures interrupt ENTRY, not the line (output stage and rise time are not in it), on the unit's own clock,
+// so it is a relative tool; a build that sends frames with RMT has no interrupt per edge and shows no histogram here.
+#if defined(_VERSION_PRERELEASE)
+#include "OTTimingStats.h"
+static OTTimingStats otdTiming = {};              // written in the TX interrupt, read by the loop task
+static volatile bool otdTimingRelayPending = false;
+static volatile uint32_t otdTimingRelayFromUs = 0;
+static volatile uint32_t otdTimingHookErr = 9;    // 0 = hooked; 1 = no TX timer; 2 = the driver refused the callback; 9 = never hooked
+static volatile uint32_t otdTimingAcceptedUs = 0; // stop bit of the thermostat frame that waits to be relayed
+#endif
+#if defined(_VERSION_PRERELEASE) && defined(SOC_GPTIMER_SUPPORTED) && SOC_GPTIMER_SUPPORTED
+struct OTDTimingAccess : public OpenTherm {
+  static gptimer_handle_t timerOf(OpenTherm& line) { return line.*(&OTDTimingAccess::txTimer); }
+  static bool txIsr(gptimer_handle_t timer, const gptimer_alarm_event_data_t* eData, void* uData);
+};
+// In the TX interrupt: integer only, no logging, no allocation, no lock; the record functions are forced inline (IRAM).
+// The library callback runs FIRST, so the edge is on the pad before any bookkeeping: code in front of it would delay
+// the edge, and by a different amount on the first edge of a frame. Only the frame index is read before it (one load,
+// the same on every edge). The lateness comes from the count the driver latched, so it does not move with this order.
+bool IRAM_ATTR OTDTimingAccess::txIsr(gptimer_handle_t timer, const gptimer_alarm_event_data_t* eData, void* uData) {
+  OpenTherm* line = static_cast<OpenTherm*>(uData);
+  const bool frameStart = (line->*(&OTDTimingAccess::txIndex) == 0);   // first edge of a master frame
+  const bool yield = OpenTherm::onTxTimer(timer, eData, uData);
+  otTimingRecordEdge(otdTiming, otTimingLateUs(eData->count_value));
+  if (frameStart) {
+    const uint32_t nowUs = (uint32_t)esp_timer_get_time();
+    otTimingRecordFrame(otdTiming, nowUs);
+    if (otdTimingRelayPending) { otdTimingRelayPending = false; otTimingRecordRelay(otdTiming, otTimingElapsedUs(nowUs, otdTimingRelayFromUs)); }
+  }
+  return yield;
+}
+// After otMaster.begin(): a new timer, not started, with the library callback registered. Replacing the callback is
+// allowed on an enabled timer once the driver has its interrupt (IDF gptimer.c: the state check sits in the lazy install
+// only), so the timer is not disabled here: no step of this hook can leave the line without a working timer. If the
+// driver refuses, the library callback stays, the bus works as before and the endpoint shows hook = 2.
+static void otdTimingHook() {
+  gptimer_handle_t tmr = OTDTimingAccess::timerOf(otMaster);
+  otTimingForgetLastFrame(otdTiming);             // a restart of the line is not a stall
+  otdTimingRelayPending = false;
+  if (tmr == NULL) { otdTimingHookErr = 1; return; }
+  gptimer_event_callbacks_t cbs = { .on_alarm = OTDTimingAccess::txIsr };
+  otdTimingHookErr = (gptimer_register_event_callbacks(tmr, &cbs, &otMaster) == ESP_OK) ? 0 : 2;
+}
+#else
+static inline void otdTimingHook() {}
+#endif
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
 // getSmartPowerState() (OpenTherm.cpp:540-544) returns LOW or HIGH and never MEDIUM, so it cannot give the
 // PIC's three levels; the levels are protected members, read here without changing the library.
@@ -83,6 +134,7 @@ public:
   using OpenTherm::OpenTherm;
   bool txRaised()   const { return txIdleLevel; }   // PIC TransmitMode: raised idle current to the thermostat
   bool rxInverted() const { return rxIdleLevel; }   // PIC ReceiveModeT: thermostat line voltage inverted
+  uint32_t lastRxEdgeUs() const { return (uint32_t)responseTimestamp; }   // TASK-3522: last edge of the thermostat frame (its stop bit)
 };
 alignas(OTDSlaveLine) static unsigned char otSlaveStore[sizeof(OTDSlaveLine)];
 static OTDSlaveLine& otSlave = *new (otSlaveStore) OTDSlaveLine(PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, true);  // true = slave mode
@@ -95,6 +147,319 @@ static void otdBindLinePins() {
   if (otdMasterInPin() < 0 || otdSlaveInPin() < 0) return;   // a board without OT-Direct lines: keep the start-up objects
   new (otMasterStore) OpenTherm(otdMasterInPin(), otdMasterOutPin());
   new (otSlaveStore) OTDSlaveLine(otdSlaveInPin(), otdSlaveOutPin(), true);
+}
+
+// TASK-3651: the pad capture is a bench tool, compiled only with -DOTGW_PAD_CAPTURE (a bench build:
+// PLATFORMIO_BUILD_FLAGS=-DOTGW_PAD_CAPTURE). It links the RMT RX driver interrupt code into IRAM (about 1.2 KB) plus
+// its buffers (about 0.5 KB) on every board, also where it never runs: on beta.704 that moved the internal heap start
+// far enough that a Classic with PSRAM (.63) had a largest free block of 7668 B, under the 8192 B floor of
+// /api/v2/device/info (restAPI.ino DEVICE_INFO_MIN_HEAP_BLOCK), so device/info answered 503 on every call.
+#if defined(_VERSION_PRERELEASE) && defined(OTGW_PAD_CAPTURE) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+#define OTD_PAD_CAPTURE 1
+#else
+#define OTD_PAD_CAPTURE 0
+#endif
+
+#if OTD_PAD_CAPTURE
+// TASK-3522 pad capture begin (AC7)
+// An RMT RX channel listens on the pad of the boiler-side TX pin and timestamps the edges of a transmitted frame in
+// hardware (0.25 us ticks). The pad stays an output: the channel only adds an input path to it. The capture is the same
+// for a frame sent from the timer interrupt and for one sent by RMT. The interrupt of the capture only notes that a
+// capture is complete; the loop task turns it into mid-bit periods (OTTimingStats.h) and arms the next one, so a frame
+// that starts before the loop has armed again is missed or cut (counted as bad), never measured wrong.
+// Limits: the pad as the chip sees it, not the bus behind the output stage; the unit's own clock; not every frame.
+// The capture is not free: the RMT driver copies symbols inside short critical sections that also hold off the TX
+// timer interrupt (in the middle of a long frame, 3 ms after a frame, and when the next capture is armed). The edge
+// that triggers the copy is the master line's own, so its next edge is 500 us away; an edge of the thermostat-side
+// line can fall inside. Compare late_bins of a run with and without the capture before reading small differences.
+#include <driver/rmt_rx.h>
+#include <driver/gpio.h>
+#define OTD_PAD_SYMBOLS 48                         // one RMT memory block: 96 levels, a frame has at most 68
+static rmt_channel_handle_t otdPadRx = NULL;
+static rmt_symbol_word_t otdPadSym[OTD_PAD_SYMBOLS];
+static volatile uint32_t otdPadSymCount = 0;
+static volatile bool otdPadDone = false;
+static OTPadStats otdPad = {};
+static volatile uint32_t otdPadSeq = 0;           // odd while the loop task updates otdPad (the only writer of otdPad)
+static volatile bool otdPadClearReq = false;      // the endpoint asks, the loop task clears
+static bool otdPadArmed = false;                  // a capture is waiting for a frame
+static uint32_t otdPadArmRetryMs = 0;
+static uint32_t otdPadErr = 9;                    // 0 = capturing; 1 new channel, 2 callback, 3 enable failed; 9 = never started
+static uint32_t otdPadArmFail = 0;                // rmt_receive() refused
+static uint32_t otdPadLastLevels = 0;             // the last capture, raw: number of levels and the first and last lengths
+static uint16_t otdPadLastHead[4] = {0, 0, 0, 0};
+static uint16_t otdPadLastTail = 0;
+static bool IRAM_ATTR otdPadRxDone(rmt_channel_handle_t, const rmt_rx_done_event_data_t* e, void*) {
+  otdPadSymCount = (uint32_t)e->num_symbols;
+  otdPadDone = true;
+  return false;
+}
+static void otdPadArm() {
+  // Input path of the pad on again before every capture (one register bit, the output is not touched): a later
+  // routing of an output signal to the pad (the RMT TX build does that per frame) is not proven to leave it on.
+  gpio_input_enable((gpio_num_t)otdMasterOutPin());
+  rmt_receive_config_t rc = {};
+  rc.signal_range_min_ns = 2000;                  // shorter is a glitch (the filter holds at most 3187 ns)
+  rc.signal_range_max_ns = 3000000;               // 3 ms without an edge ends the capture: longer than any level of a frame
+  otdPadArmed = (rmt_receive(otdPadRx, otdPadSym, sizeof(otdPadSym), &rc) == ESP_OK);
+  if (!otdPadArmed) otdPadArmFail++;
+  otdPadArmRetryMs = millis();
+}
+// After otMaster.begin(): the pin is an output already. Once per boot; a restart of the line keeps the channel.
+static void otdPadStart() {
+  if (otdPadRx != NULL) return;
+  const int pin = otdMasterOutPin();
+  rmt_rx_channel_config_t cfg = {};
+  cfg.gpio_num = (gpio_num_t)pin;
+  cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+  cfg.resolution_hz = 1000000UL * OT_PAD_TICKS_PER_US;
+  cfg.mem_block_symbols = OTD_PAD_SYMBOLS;
+  if (rmt_new_rx_channel(&cfg, &otdPadRx) != ESP_OK) { otdPadRx = NULL; otdPadErr = 1; return; }
+  gpio_pullup_dis((gpio_num_t)pin);               // the driver switched the pull-up on; the pad had none before
+  rmt_rx_event_callbacks_t cbs = {};
+  cbs.on_recv_done = otdPadRxDone;
+  if (rmt_rx_register_event_callbacks(otdPadRx, &cbs, NULL) != ESP_OK) { otdPadErr = 2; return; }
+  if (rmt_enable(otdPadRx) != ESP_OK) { otdPadErr = 3; return; }
+  otdPadErr = 0;
+  otdPadArm();
+}
+// Loop task: clear on request, one finished capture into the statistics, then arm the next.
+static void otdPadLoop() {
+  if (otdPadClearReq) {
+    otdPadSeq = otdPadSeq + 1;
+    otPadReset(otdPad);
+    otdPadSeq = otdPadSeq + 1;
+    otdPadClearReq = false;
+  }
+  if (!otdPadDone) {
+    // An arm that was refused would leave the capture dead: try again once a second.
+    if (otdPadErr == 0 && !otdPadArmed && (uint32_t)(millis() - otdPadArmRetryMs) >= 1000UL) otdPadArm();
+    return;
+  }
+  otdPadDone = false;
+  otdPadArmed = false;
+  uint16_t dur[2 * OTD_PAD_SYMBOLS];
+  const uint32_t syms = otdPadSymCount > OTD_PAD_SYMBOLS ? OTD_PAD_SYMBOLS : otdPadSymCount;
+  const uint32_t n = otPadUnpack((const uint32_t*)otdPadSym, syms, dur, 2 * OTD_PAD_SYMBOLS);
+  otdPadSeq = otdPadSeq + 1;
+  otPadProcessFrame(otdPad, dur, n);
+  otdPadLastLevels = n;
+  for (uint32_t i = 0; i < 4; i++) otdPadLastHead[i] = (i < n) ? dur[i] : 0;
+  otdPadLastTail = n ? dur[n - 1] : 0;
+  otdPadSeq = otdPadSeq + 1;
+  otdPadArm();
+}
+// Endpoint side (another task): ask the loop task to clear and wait for it, at most 50 ms. False = not cleared yet.
+static bool otdPadClear() {
+  otdPadClearReq = true;
+  for (uint8_t i = 0; i < 50 && otdPadClearReq; i++) delay(1);
+  return !otdPadClearReq;
+}
+// A copy that belongs together: retried while the loop task is in the middle of an update. False = may be torn.
+// (void*: the build tool hoists a prototype of every function above the include that declares OTPadStats.)
+static bool otdPadCopy(void* out) {
+  for (uint8_t tries = 0; tries < 5; tries++) {
+    const uint32_t before = otdPadSeq;
+    memcpy(out, &otdPad, sizeof(otdPad));
+    if ((before & 1U) == 0U && before == otdPadSeq) return true;
+    delay(1);
+  }
+  return false;
+}
+// TASK-3522 pad capture end
+#else
+static inline void otdPadStart() {}
+static inline void otdPadLoop() {}
+#endif
+
+#if defined(_VERSION_PRERELEASE)
+// TASK-3522 timing endpoint begin
+static uint32_t otdTimingSinceMs = 0;             // millis() of the last reset of the statistics (0 = since boot)
+// Copy or clear with the interrupts masked for the length of a 160 byte copy (about a microsecond), so the numbers of
+// one answer belong together. Loop task or async_tcp only, never from an interrupt.
+static void otdTimingCopy(void* out) {
+  noInterrupts();
+  memcpy(out, &otdTiming, sizeof(otdTiming));
+  interrupts();
+}
+static void otdTimingClear() {
+  noInterrupts();
+  otTimingReset(otdTiming);
+  interrupts();
+  otdTimingSinceMs = millis();
+}
+// max_relay_us runs from the stop bit of the thermostat frame to the first edge of the frame to the boiler, so it
+// includes the time the frame waited for a busy bus. edges counts interrupt entries: 69 per frame. Reading or clearing
+// masks the TX interrupt for the length of the copy: an edge that falls in it is that much late and is measured as
+// such, so do not poll inside a measuring window.
+// GET /api/v2/debug/ottiming: the OT timing statistics. POST clears them (start of a bench run). Prerelease builds only;
+// a stable build has no such route. Limits of the tool: it measures the ENTRY of the TX timer interrupt, not the line
+// (output stage and rise time are not in it), on the clock of the unit under test, so it is a relative tool: absolute
+// claims need a logic analyzer or the PIC diagnostic. late_bins[i] counts entries that were i*10 to i*10+9 us late, the
+// last bin takes everything from 310 us up; p50 and p99 are the upper edge of their bin. hook is 0 when the statistics
+// are in front of the TX callback (1 = no TX timer, 2 = the driver refused the callback, 9 = never hooked); a build that sends with RMT has no edge interrupts.
+void handleDebugOtTiming(HTTPMethod method)
+{
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_GET && method != HTTP_POST) { sendApiMethodNotAllowed(F("GET, POST")); return; }
+  bool padCleared = true;
+  if (method == HTTP_POST) {
+    otdTimingClear();
+#if OTD_PAD_CAPTURE
+    padCleared = otdPadClear();
+#endif
+  }
+  (void)padCleared;
+  OTTimingStats s;
+  otdTimingCopy(&s);
+  AsyncResponseStream* strm = restBeginStream("application/json");
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.beginObject(F("ottiming"));
+    je.field(F("hook"), (uint32_t)otdTimingHookErr);
+    je.field(F("window_ms"), (uint32_t)(millis() - otdTimingSinceMs));
+    je.field(F("bin_us"), (uint32_t)OT_TIMING_BIN_US);
+    je.field(F("edges"), s.edges);
+    je.field(F("max_late_us"), s.maxLateUs);
+    je.field(F("p50_late_us"), otTimingPercentileUs(s, 50));
+    je.field(F("p99_late_us"), otTimingPercentileUs(s, 99));
+    je.field(F("frames"), s.frames);
+    je.field(F("max_gap_us"), s.maxGapUs);
+    je.field(F("max_relay_us"), s.maxRelayUs);
+    je.field(F("stalls"), s.stalls);
+    je.beginArray(F("late_bins"));
+    for (uint32_t b = 0; b < OT_TIMING_BINS; b++) je.value(s.bins[b]);
+    je.endArray();
+    je.endObject();
+#if !OTD_PAD_CAPTURE
+    // TASK-3651: a build without -DOTGW_PAD_CAPTURE says so instead of leaving the object out silently.
+    je.beginObject(F("pad"));
+    je.field(F("compiled"), false);
+    je.endObject();
+#else
+    // The pad capture (AC7): mid-bit periods of whole captured frames. period_bins[i] counts periods of 900 + i*10 us
+    // up to the next bin, the last bin includes 1150 us; below and above are outside that window. Times in ticks of
+    // 1/ticks_per_us us, mean and sd in 0.01 us. last_* is the newest capture, raw, to see why frames are bad.
+    {
+      OTPadStats p;
+      const bool whole = otdPadCopy(&p);
+      char num[24];
+      je.beginObject(F("pad"));
+      je.field(F("compiled"), true);
+      je.field(F("err"), otdPadErr);
+      je.field(F("torn"), (uint32_t)(whole ? 0 : 1));              // 1 = the copy may mix two states, read again
+      je.field(F("clear_pending"), (uint32_t)(padCleared ? 0 : 1)); // 1 = the loop task has not cleared yet
+      je.field(F("arm_fail"), otdPadArmFail);
+      je.field(F("ticks_per_us"), (uint32_t)OT_PAD_TICKS_PER_US);
+      je.field(F("frames"), p.frames);
+      je.field(F("bad_frames"), p.badFrames);
+      je.field(F("periods"), p.periods);
+      je.field(F("below"), p.below);
+      je.field(F("above"), p.above);
+      je.field(F("min_ticks"), p.minTicks);
+      je.field(F("max_ticks"), p.maxTicks);
+      je.field(F("mean_cus"), otPadMeanCentiUs(p));
+      je.field(F("sd_cus"), otPadStdDevCentiUs(p));
+      snprintf_P(num, sizeof(num), PSTR("%lld"), (long long)p.sumDev);
+      je.field(F("sum_dev_ticks"), num);
+      snprintf_P(num, sizeof(num), PSTR("%llu"), (unsigned long long)p.sumSqDev);
+      je.field(F("sumsq_dev_ticks"), num);
+      je.field(F("last_levels"), otdPadLastLevels);
+      je.field(F("last_tail"), (uint32_t)otdPadLastTail);
+      je.beginArray(F("last_head"));
+      for (uint32_t i = 0; i < 4; i++) je.value((uint32_t)otdPadLastHead[i]);
+      je.endArray();
+      je.beginArray(F("period_bins"));
+      for (uint32_t b = 0; b < OT_PAD_BINS; b++) je.value(p.bins[b]);
+      je.endArray();
+      je.endObject();
+    }
+#endif
+    // Which transmitter each line uses, and the RMT transmitter's own counters (0 on a line that sends with the timer).
+    je.beginObject(F("tx"));
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+    je.field(F("rmt_compiled"), true);
+    for (uint8_t line = 0; line < 2; line++) {
+      OpenTherm& ot = (line == 0) ? (OpenTherm&)otMaster : (OpenTherm&)otSlave;
+      je.beginObject(line == 0 ? F("master") : F("slave"));
+      je.field(F("rmt"), ot.rmtTxActive());
+      je.field(F("frames_done"), ot.rmtTxFramesDone());
+      je.field(F("alloc_fail"), ot.rmtTxAllocFailures());
+      je.field(F("transmit_fail"), ot.rmtTxTransmitFailures());
+      je.field(F("stall_aborts"), ot.rmtTxStallAborts());
+      je.field(F("late_pad_switch"), ot.rmtTxLatePadSwitches());
+      je.field(F("recover_fail"), ot.rmtTxRecoverFailures());
+      je.endObject();
+    }
+#else
+    je.field(F("rmt_compiled"), false);
+#endif
+    je.endObject();
+    je.endObject();
+  }
+  restFinalize();
+}
+// Telnet state dump (handleDebug.ino): one line with the longest gap and the stall count, one with the transmitter in use.
+void otdTimingTelnetLine()
+{
+  OTTimingStats s;
+  otdTimingCopy(&s);
+  Debugf(PSTR("ot_timing: frames=%lu max_gap_us=%lu stalls=%lu max_late_us=%lu max_relay_us=%lu hook=%lu (interrupt entry, own clock, relative)\r\n"),
+         (unsigned long)s.frames, (unsigned long)s.maxGapUs, (unsigned long)s.stalls, (unsigned long)s.maxLateUs,
+         (unsigned long)s.maxRelayUs, (unsigned long)otdTimingHookErr);
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+  for (uint8_t line = 0; line < 2; line++) {
+    OpenTherm& ot = (line == 0) ? (OpenTherm&)otMaster : (OpenTherm&)otSlave;
+    Debugf(PSTR("ot_tx: %s tx=%s frames=%lu alloc_fail=%lu transmit_fail=%lu stall_aborts=%lu late_pad_switch=%lu recover_fail=%lu\r\n"),
+           line == 0 ? "master" : "slave", ot.rmtTxActive() ? "rmt" : "timer", (unsigned long)ot.rmtTxFramesDone(),
+           (unsigned long)ot.rmtTxAllocFailures(), (unsigned long)ot.rmtTxTransmitFailures(), (unsigned long)ot.rmtTxStallAborts(),
+           (unsigned long)ot.rmtTxLatePadSwitches(), (unsigned long)ot.rmtTxRecoverFailures());
+  }
+#else
+  Debugf(PSTR("ot_tx: timer transmitter on both lines (RMT transmitter not compiled in)\r\n"));
+#endif
+}
+// TASK-3522 timing endpoint end
+#endif
+
+// ADR-355: the RMT transmitter is compiled in with -DOPENTHERM_TX_RMT (set for esp32-combo in platformio.ini) and is used only on a
+// board profile with BOARD_CAP_OT_TX_RMT (the OTGW32). DIYLESS and the PIC boards stay on the GPTimer path. A failed channel
+// allocation keeps the GPTimer path and is logged; the counters of the OpenTherm object (rmtTx*()) are on the prerelease debug
+// endpoint /api/v2/debug/ottiming ("tx") and in the telnet state dump (ot_tx lines).
+// "static inline void": three words in front of the name keep the build tool from hoisting a prototype above the include of OpenTherm.h.
+static inline void otdEnableRmtTx(OpenTherm& ot) {
+#if defined(OPENTHERM_TX_RMT)
+  if (boardProfileHas(comboActivePinMap(), BOARD_CAP_OT_TX_RMT)) {
+    const bool wasActive = ot.rmtTxActive();
+    const bool ok = ot.beginRmtTx();
+    if (!wasActive) {
+      OTDDebugTf(PSTR("OT-direct: RMT TX %s (core %d)\r\n"), ok ? "active" : "not available, GPTimer path stays", (int)xPortGetCoreID());
+    }
+  }
+#else
+  (void)ot;
+#endif
+}
+// A line that sent with RMT and no longer does changed transmitter at run time (the library gave the channel up after failed
+// stall recoveries): say so once per change. A line that was stopped on purpose (end()) has no new recovery failure and stays
+// silent. Called from the OT-direct loop; cheap (a few reads per line).
+static inline void otdRmtTxWatch() {
+#if defined(OPENTHERM_TX_RMT)
+  static bool was[2] = {false, false};
+  static uint32_t seenFail[2] = {0, 0};
+  for (uint8_t line = 0; line < 2; line++) {
+    OpenTherm& ot = (line == 0) ? (OpenTherm&)otMaster : (OpenTherm&)otSlave;
+    const bool now = ot.rmtTxActive();
+    const uint32_t fails = ot.rmtTxRecoverFailures();
+    if (was[line] && !now && fails != seenFail[line]) {
+      OTDDebugTf(PSTR("OT-direct: %s line left the RMT transmitter, GPTimer path takes over (stall_aborts=%lu recover_fail=%lu)\r\n"),
+                 line == 0 ? "master" : "slave", (unsigned long)ot.rmtTxStallAborts(), (unsigned long)ot.rmtTxRecoverFailures());
+    }
+    was[line] = now;
+    seenFail[line] = fails;
+  }
+#endif
 }
 
 // ISR handlers — must be free functions for attachInterrupt
@@ -1056,6 +1421,9 @@ static void handleSlaveRequest(unsigned long request, OpenThermResponseStatus st
   if (status == OpenThermResponseStatus::SUCCESS) {
     otSlaveFrame = request;
     otSlaveFramePending = true;
+#if defined(_VERSION_PRERELEASE)
+    otdTimingAcceptedUs = otSlave.lastRxEdgeUs();   // TASK-3522: its stop bit, taken now, before a later edge moves the stamp
+#endif
     otSlaveFrameNoted = false;
   }
 }
@@ -1527,6 +1895,9 @@ void initOTDirect() {
 
   // 4. Start OpenTherm master (talks to boiler)
   otMaster.begin(masterISR);
+  otdEnableRmtTx(otMaster);
+  otdTimingHook();   // TASK-3522, prerelease only: timing statistics in front of the TX callback
+  otdPadStart();     // TASK-3522 AC7, prerelease only: hardware capture of the TX pad
   OTDDebugTln(F("OT-direct: Master interface started"));
 
   // 5. Start OpenTherm slave (listens to thermostat)
@@ -1538,6 +1909,7 @@ void initOTDirect() {
   }
   if (startSlave) {
     otSlave.begin(slaveISR, handleSlaveRequest);
+    otdEnableRmtTx(otSlave);
     OTDDebugTln(F("OT-direct: Slave interface started"));
   }
 
@@ -2108,7 +2480,19 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
   if (!otMaster.isReady()) return false;  // bus busy — try again later
   otLastSentRequest = request;
   otLastRequestOrigin = origin;
+#if defined(_VERSION_PRERELEASE)
+  // TASK-3522: relay latency = thermostat stop bit to the first edge of the boiler frame, taken in the TX interrupt.
+  if (origin == OT_DIRECT_ORIGIN_THERMOSTAT || origin == OT_DIRECT_ORIGIN_THERMOSTAT_OVERRIDDEN) {
+    otdTimingRelayFromUs = otdTimingAcceptedUs;
+    otdTimingRelayPending = true;
+  } else {
+    otdTimingRelayPending = false;
+  }
+#endif
   otMasterRequestActive = otMaster.sendRequestAsync(request);
+#if defined(_VERSION_PRERELEASE)
+  if (!otMasterRequestActive) otdTimingRelayPending = false;   // nothing was sent: the stamp must not reach a later frame
+#endif
   if (otMasterRequestActive) {
     bridgeSentRequest(request, origin);
     otLastAnySendMs = millis();  // MI= gap tracking: covers thermostat-forward and gateway paths
@@ -2936,7 +3320,9 @@ void loopOTDirect() {
 
   // Process OpenTherm library state machines (drives ISR-based TX/RX)
   otMaster.process();
+  otdPadLoop();        // TASK-3522 AC7, prerelease only (empty otherwise)
   otdMasterStatus();
+  otdRmtTxWatch();
   otSlave.process();
   otdReplyService();   // TASK-1798: a held answer leaves once the slave gate opens
 
@@ -3580,6 +3966,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
 #endif
       // Ensure slave interface is running (may have been stopped in master mode)
       otSlave.begin(slaveISR, handleSlaveRequest);
+      otdEnableRmtTx(otSlave);
       OTDDebugTln(F("OTD: mode -> gateway (OT-direct active, overrides enabled)"));
       sendWebSocketJSON("{\"type\":\"status\",\"msg\":\"OTDirect: mode gateway\"}");
       break;
@@ -3590,6 +3977,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
 #endif
       // Ensure slave interface is running (may have been stopped in master mode)
       otSlave.begin(slaveISR, handleSlaveRequest);
+      otdEnableRmtTx(otSlave);
       OTDDebugTln(F("OTD: mode -> monitor (transparent pass-through)"));
       sendWebSocketJSON("{\"type\":\"status\",\"msg\":\"OTDirect: mode monitor\"}");
       break;
@@ -3601,6 +3989,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
       // Start or stop slave interface based on bEnableSlave setting
       if (settings.otd.bEnableSlave) {
         otSlave.begin(slaveISR, handleSlaveRequest);
+        otdEnableRmtTx(otSlave);
         OTDDebugTln(F("OTD: mode -> master (slave enabled for thermostat)"));
       } else {
         otSlave.end();
@@ -4670,7 +5059,10 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otSlave.end();
       delay(100);
       otMaster.begin(masterISR);
+      otdEnableRmtTx(otMaster);
+      otdTimingHook();   // TASK-3522: end() deleted the timer, the new one needs the hook again
       otSlave.begin(slaveISR, handleSlaveRequest);
+      otdEnableRmtTx(otSlave);
       OTDDebugTln(F("OTD: OT interfaces restarted"));
       // TASK-1804 B4: after its reset the PIC greets with its banner (GreetingStr "OpenTherm Gateway ", version,
       // gateway.asm 6.6 :5435, printed at boot :1322). The same line, in the PR=A form, goes to the port 25238 bridge

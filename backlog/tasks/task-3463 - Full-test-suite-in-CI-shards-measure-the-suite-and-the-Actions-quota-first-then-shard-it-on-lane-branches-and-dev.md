@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:20:47Z'
-updated_date: '2026-12-16T12:33:32Z'
+updated_date: '2026-12-21T23:26:27Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -30,3 +30,9 @@ The full suite (522 test files; run with -j 2 at BelowNormal priority and CPU pa
 - [ ] #5 The wall-clock time of the sharded run is stated next to the laptop number from the first AC, with the Actions minutes it used, so the effect is a measurement, not an estimate.
 - [ ] #6 The Final Summary states what was NOT verified (for example tests that need a bench unit or a Chrome profile that CI cannot give) and names the follow-up task id or none.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22: finding F12 (binding ADRs and drift tests not in CI) has a small task of its own, TASK-3669, that does not have to wait for the measurement here. See docs/process/agentic-setup-reference-2026-12-21.md, chapter 13.
+<!-- SECTION:NOTES:END -->

@@ -48,6 +48,10 @@ PRE = r"""
 #endif
 // TASK-3524: the OT line binding of initOTDirect() (profile pins); not under test here.
 static void otdBindLinePins() {}
+// The RMT transmitter opt-in after each OT line begin (ADR-355) and the TASK-3522 measuring hooks; not under test here.
+template <class T> static void otdEnableRmtTx(T&) {}
+static void otdTimingHook() {}
+static void otdPadStart() {}
 static int otdMasterInPin() { return 21; }
 static int otdMasterOutPin() { return 1; }
 static int otdSlaveInPin() { return 6; }

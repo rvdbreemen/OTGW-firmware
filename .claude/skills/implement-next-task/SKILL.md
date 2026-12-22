@@ -152,7 +152,7 @@ picked up through step 1.
 
 Review the design as if someone else wrote it: missed callers and readers, other
 platforms and boards (`HAS_*`), old-firmware/new-UI mixes, settings migration, the
-2-concurrent-API rule, PROGMEM/no-String/no-ArduinoJson, MQTT/REST/HA contracts, and for SAT
+API call limit (`rest_max_inflight`, ADR-300), PROGMEM/no-String/no-ArduinoJson, MQTT/REST/HA contracts, and for SAT
 every entry in `docs/sat/decisions/sergeant-d-corrections.md` (a conflict goes to Sergeant D). Then
 call the **advisor** with the plan (no advisor tool in this session: run one `opus`
 review agent on the plan instead). Adapt the plan to findings that hold; if you
@@ -175,7 +175,7 @@ writing to the production telemetry server, and the bench request already demand
 changes how SAT controls the boiler (setpoint, PWM, PID, cutoffs, modulation, defaults
 of SAT control settings), post the plan to Sergeant D (`<@821036882946424852>`) asking
 for his advice and his OK, name the open points, and do **not** implement until he
-agrees. The plan quotes our current implementation of that area and the recorded decisions it
+agrees, or until the 24 hour rule below decides. The plan quotes our current implementation of that area and the recorded decisions it
 rests on, with `file:line` citations, and names how Alex Wijn's SAT (`other-projects/SAT-develop/`, a reference,
 not leading) handles it where that helps, as the "SAT ground truth" block (`.claude/rules/sat-ground-truth.md`)
 requires; a plan without them is not ready to post. Record the wait in the task notes, leave the task `In Progress`, and continue
@@ -183,7 +183,10 @@ the cycle with the next task that does not change SAT behaviour. When his answer
 arrives (via `/backlog_discord`), record it as a numbered entry in
 `docs/sat/decisions/sergeant-d-corrections.md` (quote, Discord link, firmware and, where relevant, Alex's code
 comparison, task id; SAT ground truth block in `.claude/rules/sat-ground-truth.md`) and in the task notes, then resume
-the task. The same applies to any correction he makes outside a pending question. SAT changes without a
+the task. **24 hour rule (maintainer directive, 2026-12-17, entry 678):** a question that has waited longer than
+24 hours is decided by Robert's answer, or else by the recommendation in the question, never earlier. Record it as
+`SD-AUTO-YYYYMMDD-NN` before you build and tell Sergeant D the outcome; his later answer always wins. The full rule is in
+`.claude/rules/sat-ground-truth.md`. The same recording applies to any correction he makes outside a pending question. SAT changes without a
 behaviour choice (logging, UI, graphs, docs) do not wait.
 
 ## Step 5: implement, verify, collect evidence
@@ -195,8 +198,8 @@ Evidence lives in the build ledger (`OTGW-field-data/_builds/<build>.md`, "The b
 2. Implementation agent (`sonnet`): give it the plan, the files and the exact rules
    that apply; it edits, adds tests, updates docs, and does not build, bump or commit.
 3. Run the gates (the main session, so it reads the raw output itself). One build at a time across ALL
-   agents and sessions on the machine, at most 4 jobs (`build.py` caps it), esp32-combo
-   only (maintainer 2026-10-29, TASK-1456):
+   agents and sessions on the machine, at most 6 jobs (`build.py` caps it), esp32-combo
+   only (maintainer 2026-10-29 and 2026-12-19, TASK-1456, TASK-3590):
    - `build.bat` by its full path (firmware + filesystem, esp32-combo); no
      `--target all`, also when `HAS_*`, `boards.h`, platform headers or `platformio.ini`
      changed. Check the SUCCESS line and fresh artifact timestamps; exit 0 alone is
@@ -205,7 +208,7 @@ Evidence lives in the build ledger (`OTGW-field-data/_builds/<build>.md`, "The b
 4. Prove the behaviour: the same reproduction red on the old code and green on the
    fix. Use the boiler emulator, frame replay or host tests as simulation; use the
    bench through the bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11): never flash a
-   unit yourself; request the run through the coordinator, and the bench-tester flashes and tests (OTGW32 test unit, WiFi OTA through safeboot for the app and `/update?cmd=100` for the filesystem; USB only when OTA cannot work, and then `flash_otgw --migrate --host`; save
+   unit yourself; send the request straight to the bench-tester with a copy to the coordinator (Robert, 2026-12-16), and the bench-tester flashes and tests (OTGW32 test unit, WiFi OTA through safeboot for the app and `/update?cmd=100` for the filesystem; USB only when OTA cannot work, and then `flash_otgw --migrate --host`; save
    `/api/v2/settings` first; never flash or reset a PIC without an explicit order).
    For UI changes take screenshots before and after.
 5. Append evidence to the task notes as you go and tick each AC only with evidence
@@ -254,7 +257,7 @@ plainly what is not verified yet.
 
 ## Step 9: leave the build ready
 
-The bench request to the coordinator names the ledger file next to the githash and the artifact path; the bench-tester appends its `bench` and `soak` lines there and ticks the bench ACs from those lines. A different binary than the one benched (a rebuild after a rebase) is a new `build` line and a new bench run, or a `waiver` line with Robert's words verbatim.
+The bench request (to the bench-tester, copy to the coordinator) names the ledger file next to the githash and the artifact path; the bench-tester appends its `bench` and `soak` lines there and ticks the bench ACs from those lines. A different binary than the one benched (a rebuild after a rebase) is a new `build` line and a new bench run, or a `waiver` line with Robert's words verbatim.
 
 Every alpha tag that reaches `dev` is published, also one another session built: follow the
 "Every alpha tag on `dev` is published" protocol in `.claude/rules/discord.md` (build from the pushed HEAD, post
@@ -262,7 +265,7 @@ the zip, report to the coordinating session, ledger check before each post).
 
 Per-task cadence (maintainer directive, 2026-10-30, `docs/guides/agent-build-and-bench.md`
 "Per-task cadence"): after the commit of step 7, build esp32-combo and request a bench run from
-`otgw-bench-tester` through the coordinator (githash, absolute artifact path, behaviour to check). The
+`otgw-bench-tester`, with a copy to the coordinator (githash, absolute artifact path, behaviour to check). The
 bench-tester flashes, tests and ticks the bench ACs. Only after its passing report: push, post the zip and
 the step 8 report. A failed bench test publishes nothing: fix it, build again and request a new run.
 Tasks that are ready at the same moment may share one build, but each task's behaviour is

@@ -94,7 +94,7 @@ def main(argv=None):
     print(f"  behind {n['behind']}  ahead {n['ahead']}  (of {a.base})")
     print(f"  files {n['files']}  nonbacklog {n['nonbacklog']}  taskfile-only {'yes' if n['files'] and not n['nonbacklog'] else 'no'}")
     print(f"  diff {n['stat']}")
-    print("  gitlink lines in diff " + str(n["gitlinks"]) + " (the gate allows only the register pointer)  | gate counts: " + "  ".join(f"{r} {counts[r]}" for r in RULES)
+    print("  gitlink lines in diff " + str(n["gitlinks"]) + " (the gate allows only the register or the library pointer)  | gate counts: " + "  ".join(f"{r} {counts[r]}" for r in RULES)
           + f"  ({ncommits} commits checked)")
     for sha, items in found[:5]:
         subj = git(root, "log", "-1", "--format=%h %s", sha).stdout.strip()[:90]

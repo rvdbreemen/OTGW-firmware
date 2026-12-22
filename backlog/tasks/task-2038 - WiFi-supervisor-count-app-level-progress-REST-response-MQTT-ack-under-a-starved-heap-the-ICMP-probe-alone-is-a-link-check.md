@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-10T19:31:41Z'
+updated_date: '2026-12-21T12:39:26Z'
 labels:
   - wifi
   - watchdog
@@ -47,4 +47,6 @@ Line correction of the plan (checked with grep on origin/dev 5628a0804): wifiLan
 2026-12-07 00:05 otgw-architect: Robert's decision, interactive 2026-12-06 23:41 (option label picked in the question dialog, relayed by the coordinator at 00:03), verbatim: 'A: ja, met guard tegen rustige units'. Drafted ADR-330 (Proposed, amends ADR-258 and ADR-261; acceptance is Robert's). Design: under the starved-heap gate (largest block < 4096 B, check armed) a probe tick with DEMAND (a REST request arrived in the last 120 s) and no PROGRESS (no completed REST response, no handled inbound MQTT message, no port 25238 byte in 120 s) counts as dead even when ICMP answers; under the gate the witness accepts progress only. A unit with no REST request in the window keeps today's ICMP rule, so a quiet unit never restarts. Not covered: MQTT-only units (QoS 0 gives no ack; the client's _lastServerActivity is private in the vendored library, ADR-264), ADR-330 Open Question 1. Test plan in ADR-330 Verification; scenario 1 (quiet unit, 60 min, no action) is written first. AC2 stays open until Robert accepts ADR-330. Order: after TASK-2916 (same loopWifi path; Robert 23:37 'B: alleen in prerelease (Aanbevolen)').
 
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists for this task (only the plan and ADR-330, Proposed, Robert decision 'A: ja, met guard tegen rustige units' of 2026-12-06 23:41), nobody is working on it, milestone 2.1.0. In Progress was wrong; the plan and decisions in the notes stay valid.
+
+2026-12-21 (coordinator decision, TASK-3628): ADR-330 is Accepted but not in the code (0 hits for ADR-330 or TASK-2038 in src/OTGW-firmware). The rules of the dead-link check now sit in one block, networkStuff.ino [link-dead-rule:start..end] (linkDeadDecide, linkProbeUnrunnableCountsDead for ADR-258, linkStreakResetsOnReconnect for ADR-261; TASK-3628 U1a, ADR-364 Proposed). When this task is built, ADR-330's rule goes into that same block, so it applies to WiFi and to the wired link at once; test it in tests/test_link_dead_rule_3628.py style with a mutant per rule.
 <!-- SECTION:NOTES:END -->

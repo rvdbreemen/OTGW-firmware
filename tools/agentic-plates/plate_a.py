@@ -5,52 +5,54 @@ from svgkit import Svg, PAL, flame
 LANG = sys.argv[2] if len(sys.argv) > 2 else 'nl'
 L = {
     'nl': dict(
-        title='OTGW agentic werkplaats', sub='architectuuroverzicht · plaat A · peildatum 2026-11-29',
+        title='OTGW agentic werkplaats', sub='architectuuroverzicht · plaat A · peildatum 2026-12-21',
         people='MENSEN', channels='KANALEN', agents='AGENTLAAG', knowledge='KENNIS EN REGELS', pipeline='PIJPLIJN EN POORTEN',
         ships='NAAR BUITEN', sources='EXTERNE KENNISBRONNEN',
         persons=[('group', 'Eindgebruikers', 'meldingen en vragen'), ('key', 'Maintainer', 'scope, prioriteit, vrijgave'),
-                 ('designer', 'SAT-ontwerper', 'beslist SAT-gedrag, eerst vastgelegd'), ('tester', 'Alpha-testers', 'flashen, captures, geen beslismacht')],
-        chans=[('rss', 'Tweakers-topic', 'RSS · alleen lezen'), ('branch', 'GitHub', 'issues · PR\'s · releases'),
-               ('chat', 'Discord-support', '4 kanalen · lezen · aankondigen · antwoorden'), ('mail', 'DM met maintainer', 'één vraag per bericht'),
+                 ('designer', 'SAT-ontwerper', 'beslist SAT-gedrag · wacht hoogstens 24 uur'), ('tester', 'Alpha-testers', 'flashen, captures, geen beslismacht')],
+        chans=[('rss', 'Tweakers-topic', 'RSS · alleen lezen'), ('branch', 'GitHub', 'issues · PR\'s · releases · Pages'),
+               ('chat', 'Discord-support', '4 kanalen · lezen · antwoord na GO'), ('mail', 'DM met maintainer', 'één vraag per bericht'),
                ('chat', '#dev-sat-mqtt', 'backlog-commando\'s · SAT-post'), ('chat', '#alpha-testing', 'builds · verslagen · SAT')],
         bot='BlueFlame Bot', botsub='coördinator en comms-sessie',
-        hexes=[('S', 'Sonnet', 'implementatie'), ('H', 'Haiku', 'runners'), ('O', 'Opus', 'correctheidsreview'),
-               ('A', 'Advisor', 'zelfreview van het plan'), ('L', 'Reviewlenzen', 'regels · tests · SAT')],
-        bench='Bench-tester', benchsub='flasht en test als enige', others='Andere agents', otherssub='Codex · Copilot · CI-Claude', comms='Comms-sessie', commssub='heet BlueFlame · meldingen',
-        know=[('book', 'Regels', 'CLAUDE.md · AGENTS.md · rules/'), ('stamp', "ADR's + ADR-kit", '289 besluiten · 10 binding'),
+        hexes=[('S', 'Sonnet', 'implementatie'), ('O', 'Opus', 'weerlegt klasse A'),
+               ('A', 'Advisor', 'zelfreview van het plan'), ('R', 'Review naar risico', 'A Opus · B Sonnet · C geen')],
+        ledger='Build-ledger', ledgersub='één bestand per build · het enige bewijs',
+        bench='Bench-tester', benchsub='flasht en test als enige', others='Andere agents', otherssub='Codex · Copilot · CI-Claude', comms='Comms-sessie', commssub='BlueFlame · post na GO',
+        know=[('book', 'Regels', 'CLAUDE.md · AGENTS.md · rules/'), ('stamp', "ADR's + ADR-kit", '337 besluiten · 10 binding'),
               ('map', 'C4-kaart', 'welk component bezit welke code'), ('ledger', 'SAT-beslisregister', 'privé submodule · eerst vastleggen'),
-              ('queue', 'Open vragen', 'privé wachtrij met status'), ('kanban', 'Backlog.md', 'elke wijziging begint hier'),
-              ('wolf', 'OpenWolf', 'anatomy · cerebrum · buglog'), ('graph', 'graphify', 'codegraaf van src/')],
-        pipe=['Backlog-taak', 'Plan + zelfreview', 'Code rood → groen', 'Reviewteam', 'evaluate · tests', 'Bump + commit-hooks',
-              'Build esp32-combo · lock', 'Bench via OTA', 'Push dev · post zip'],
+              ('queue', 'Open vragen', 'privé wachtrij met status'), ('kanban', 'Backlog.md', '1.237 actieve taken · elke wijziging begint hier'),
+              ('wolf', 'OpenWolf', 'do-not-repeat · cerebrum · buglog'), ('graph', 'graphify', 'codegraaf van src/')],
+        pipe=['Backlog-taak', 'Plan + zelfreview', 'Code rood → groen', 'Review naar risicoklasse', 'evaluate · tests', 'Bump + commit-hooks',
+              'Tweede lezing · build · lock', 'Bench via OTA', 'Slot · push dev · post zip'],
         out=[('lock', '1.x LTS', 'otgw-1.x.x → main'), ('lock', 'Stabiel 2.x', 'release/2.x · na go'),
-             ('clock', 'Beta 2.x', 'max 1 per 3 uur · 07-22 u'), ('package', 'Alpha-zip', 'per getest taakresultaat')],
-        srcs=[('globe', 'OpenTherm-matrix'), ('branch', 'Alex Wijn SAT 5.x'), ('book', 'OpenTherm-spec'), ('server', 'toolchains')],
+             ('clock', 'Beta 2.x', 'trein om 08 · 13 · 18 u'), ('package', 'Alpha-zip', 'per getest taakresultaat')],
+        srcs=[('globe', 'OpenTherm-matrix'), ('branch', 'Alex Wijn SAT 5.x'), ('book', 'OpenTherm-spec'), ('server', 'toolchains'), ('graph', 'telemetry')],
         lines=dict(decide='besluit van een mens', work='werk tussen agents', read='alleen lezen', ship='naar buiten', gate='poort', stop='harde stop'),
         lbl=dict(know='leest regels · schrijft register en notes', pipe='voert uit', session='opdrachten in de sessie', loop='naar testers'),
     ),
     'en': dict(
-        title='OTGW agentic workshop', sub='architecture overview · plate A · as of 2026-11-29',
+        title='OTGW agentic workshop', sub='architecture overview · plate A · as of 2026-12-21',
         people='PEOPLE', channels='CHANNELS', agents='AGENT LAYER', knowledge='KNOWLEDGE & RULES', pipeline='PIPELINE & GATES',
         ships='WHAT SHIPS', sources='EXTERNAL KNOWLEDGE',
         persons=[('group', 'End users', 'reports and questions'), ('key', 'Maintainer', 'scope, priority, release'),
-                 ('designer', 'SAT designer', 'decides SAT behaviour, recorded first'), ('tester', 'Alpha testers', 'flash, capture, no decisions')],
-        chans=[('rss', 'Tweakers topic', 'RSS · read only'), ('branch', 'GitHub', 'issues · PRs · releases'),
-               ('chat', 'Discord support', '4 channels · read · announce · replies'), ('mail', 'DM with maintainer', 'one question per message'),
+                 ('designer', 'SAT designer', 'decides SAT behaviour · 24-hour limit'), ('tester', 'Alpha testers', 'flash, capture, no decisions')],
+        chans=[('rss', 'Tweakers topic', 'RSS · read only'), ('branch', 'GitHub', 'issues · PRs · releases · Pages'),
+               ('chat', 'Discord support', '4 channels · read · replies after GO'), ('mail', 'DM with maintainer', 'one question per message'),
                ('chat', '#dev-sat-mqtt', 'backlog commands · SAT post'), ('chat', '#alpha-testing', 'builds · reports · SAT')],
         bot='BlueFlame Bot', botsub='coordinator and comms session',
-        hexes=[('S', 'Sonnet', 'implementation'), ('H', 'Haiku', 'runners'), ('O', 'Opus', 'correctness review'),
-               ('A', 'Advisor', 'plan self-review'), ('L', 'Review lenses', 'rules · tests · SAT')],
-        bench='Bench tester', benchsub='the only one that flashes', others='Other agents', otherssub='Codex · Copilot · CI Claude', comms='Comms session', commssub='named BlueFlame · notices',
-        know=[('book', 'Rules', 'CLAUDE.md · AGENTS.md · rules/'), ('stamp', 'ADRs + ADR kit', '289 decisions · 10 binding'),
+        hexes=[('S', 'Sonnet', 'implementation'), ('O', 'Opus', 'refutes class A'),
+               ('A', 'Advisor', 'plan self-review'), ('R', 'Review by risk class', 'A Opus · B Sonnet · C none')],
+        ledger='Build ledger', ledgersub='one file per build · the only evidence',
+        bench='Bench tester', benchsub='the only one that flashes', others='Other agents', otherssub='Codex · Copilot · CI Claude', comms='Comms session', commssub='BlueFlame · posts after GO',
+        know=[('book', 'Rules', 'CLAUDE.md · AGENTS.md · rules/'), ('stamp', 'ADRs + ADR kit', '337 decisions · 10 binding'),
               ('map', 'C4 map', 'which component owns which code'), ('ledger', 'SAT register', 'private submodule · record first'),
-              ('queue', 'Open questions', 'private queue with status'), ('kanban', 'Backlog.md', 'every change starts here'),
-              ('wolf', 'OpenWolf', 'anatomy · cerebrum · buglog'), ('graph', 'graphify', 'code graph of src/')],
-        pipe=['Backlog task', 'Plan + self-review', 'Code red → green', 'Review team', 'evaluate · tests', 'Bump + commit hooks',
-              'Build esp32-combo · lock', 'Bench via OTA', 'Push dev · post zip'],
+              ('queue', 'Open questions', 'private queue with status'), ('kanban', 'Backlog.md', '1,237 active tasks · every change starts here'),
+              ('wolf', 'OpenWolf', 'do-not-repeat · cerebrum · buglog'), ('graph', 'graphify', 'code graph of src/')],
+        pipe=['Backlog task', 'Plan + self-review', 'Code red → green', 'Review by risk class', 'evaluate · tests', 'Bump + commit hooks',
+              'Second read · build · lock', 'Bench via OTA', 'Slot · push dev · post zip'],
         out=[('lock', '1.x LTS', 'otgw-1.x.x → main'), ('lock', 'Stable 2.x', 'release/2.x · after go'),
-             ('clock', 'Beta 2.x', 'max 1 per 3 h · 07-22 h'), ('package', 'Alpha zip', 'per tested task')],
-        srcs=[('globe', 'OpenTherm matrix'), ('branch', 'Alex Wijn SAT 5.x'), ('book', 'OpenTherm spec'), ('server', 'toolchains')],
+             ('clock', 'Beta 2.x', 'train at 08 · 13 · 18 h'), ('package', 'Alpha zip', 'per tested task')],
+        srcs=[('globe', 'OpenTherm matrix'), ('branch', 'Alex Wijn SAT 5.x'), ('book', 'OpenTherm spec'), ('server', 'toolchains'), ('graph', 'telemetry')],
         lines=dict(decide='human decision', work='work between agents', read='read only', ship='ships', gate='gate', stop='hard stop'),
         lbl=dict(know='reads rules · writes register and notes', pipe='executes', session='instructions in the session', loop='to testers'),
     ),
@@ -133,7 +135,7 @@ for icon, name, sub in L['know']:
 py = 396
 stations = []
 for i, name in enumerate(L['pipe']):
-    s.rect(1510, py, 380, 46, fill=P['surface'], stroke=P['cool'] if i not in (4, 5, 6, 7) else P['amber'], sw=1.2)
+    s.rect(1510, py, 380, 46, fill=P['surface'], stroke=P['cool'] if i not in (4, 5, 6, 7, 8) else P['amber'], sw=1.2)
     s.use('shield', 1534, py + 23, 20, P['amber'])
     s.text(1556, py + 29, f'{i + 1}', size=12, fill=P['muted'], family='m')
     s.text(1578, py + 29, name, size=15, weight=600)
@@ -155,24 +157,22 @@ s.path(f'M760,166 C760,190 958,188 958,212 V292 C958,316 990,312 990,{BUS + 18} 
 s.text(1000, 352, L['lbl']['session'], size=12, fill=P['flame'])
 
 # skill chips
-chips_l = ['/implement-next-task', '/backlog_discord', '/check_otgw_issues']
+chips_l = ['/implement-next-task', '/backlog_discord', '/check_otgw_issues', '/dl-remote-telemetry']
 chips_r = ['/beta-release-2x', '/release-2x', '/update-docs-2x', '/analyze-capture']
 for i, c in enumerate(chips_l):
-    s.rect(700, 392 + i * 34, 196, 26, fill=P['bg'], stroke=P['cool'], sw=1, rx=13)
-    s.text(798, 410 + i * 34, c, size=12, fill=P['cool'], family='m', anchor='middle')
+    s.rect(700, 392 + i * 30, 196, 24, fill=P['bg'], stroke=P['cool'], sw=1, rx=12)
+    s.text(798, 409 + i * 30, c, size=12, fill=P['cool'], family='m', anchor='middle')
 for i, c in enumerate(chips_r):
     s.rect(1026, 392 + i * 30, 180, 24, fill=P['bg'], stroke=P['cool'], sw=1, rx=12)
     s.text(1116, 409 + i * 30, c, size=12, fill=P['cool'], family='m', anchor='middle')
 
 # subagent ring
-hexpos = [(700, 612), (790, 762), (960, 812), (1130, 762), (1220, 612)]
+hexpos = [(700, 612), (790, 762), (1130, 762), (1220, 612)]
 for (mono, name, sub), (hx, hy) in zip(L['hexes'], hexpos):
     import math
     ang = math.atan2(hy - CY, hx - CX)
     sx, sy = CX + 94 * math.cos(ang), CY + 94 * math.sin(ang)
     ex, ey = hx - 40 * math.cos(ang), hy - 40 * math.sin(ang)
-    if hx == CX:
-        sy = 756  # start below the BlueFlame label so the line does not cross it
     s.path(f'M{sx:.0f},{sy:.0f} L{ex:.0f},{ey:.0f}', P['cool'], sw=1.4, end='ah-cool')
     s.hexagon(hx, hy, 34, P['cool_soft'], P['cool'])
     s.text(hx, hy + 7, mono, size=20, weight=800, family='d', fill=P['cool'], anchor='middle')
@@ -196,6 +196,13 @@ for i in range(3):
     s.use('sat', 694 + (i % 2) * 16, 860 + i * 13, 15, P['muted'])
 s.text(724, 872, L['others'], size=15, weight=700, family='d')
 s.text(724, 893, L['otherssub'], size=11, fill=P['muted'])
+# build ledger: one file per build, outside the repository (dashed), fed by the bench tester and the sessions
+s.path('M960,756 V838', P['cool'], sw=1.4, end='ah-cool')
+s.rect(892, 842, 270, 70, fill=P['bg'], stroke=P['muted'], sw=1.2, dash='5 4')
+s.use('ledger', 916, 877, 28, P['muted'])
+s.text(940, 872, L['ledger'], size=15, weight=700, family='d')
+s.text(940, 893, L['ledgersub'], size=11, fill=P['muted'])
+s.path('M1188,877 H1166', P['cool'], sw=1.4, end='ah-cool')
 s.rect(1190, 842, 270, 70, fill=P['surface'], stroke=P['cool'], sw=1.4)
 s.use('bench', 1226, 877, 40, P['cool'])
 s.text(1256, 872, L['bench'], size=16, weight=700, family='d')
@@ -206,7 +213,7 @@ s.path(f'M1460,877 C1485,877 1490,{stations[7] + 23} 1506,{stations[7] + 23}', P
 s.path('M30,932 H1890', P['line'], sw=1)
 s.zone_label(40, 958, L['sources'])
 for i, (icon, name) in enumerate(L['srcs']):
-    x = 80 + i * 170
+    x = 80 + i * 150
     s.add(f'<circle cx="{x}" cy="1004" r="24" fill="{P["surface"]}" stroke="{P["muted"]}" stroke-width="1"/>')
     s.use(icon, x, 1004, 26, P['muted'])
     s.text(x, 1052, name, size=12, fill=P['muted'], anchor='middle')
