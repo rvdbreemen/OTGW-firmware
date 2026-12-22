@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-22T02:50:20Z'
+updated_date: '2026-12-22T04:19:25Z'
 labels:
   - bug
   - network
@@ -68,4 +68,6 @@ AC6 as behaviour: the new case ApFallbackIsSilent compiles the real isUplinkUp()
 AC3 stays open: a send that is already running when the link drops ends at its own timeout, only no new attempt starts. The wording is with Robert. AC5 (bench) is open. Not run here: the bench, a build of this commit.
 
 2026-12-22 otgw-dev-2: correction in beta.714 after the architect's second read. An invalid port or a host name of 64 characters or more was counted as a failed lookup, so a wrong URL was tried three times with 60 s of backoff while the same task also runs the weather fetch. netResolveUrlHost() now leaves the port at 0 for a malformed URL and sets it before the lookup; only a well-formed URL whose lookup fails gets the retry. Test test_a_malformed_url_is_dropped_at_once (bad_port, long_host) uses the real netResolveUrlHost() and netUrlHostSpan(): red on the 711 source (backoff_s=60), green on the fix; 24 tests OK, test_net_connecturl_dns_line 5 OK, test_no_hostbyname 12 OK, test_weather_worker_handoff 16 OK.
+
+2026-12-22 otgw-dev-2: test_net_link_loss_services_3617 compiles with MSVC in all three host programs (the stubs for the GCC __atomic builtins stood in the first program only, strings.h does not exist there). 24 OK with cl on Windows and 24 OK with g++ in WSL. Test only.
 <!-- SECTION:NOTES:END -->

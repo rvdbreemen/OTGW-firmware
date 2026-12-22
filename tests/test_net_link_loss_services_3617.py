@@ -58,13 +58,7 @@ def braced(text, start_pat):
     return None
 
 
-PROG = r"""
-#include <cstdio>
-#include <cstring>
-#include <cstdarg>
-#include <cstdint>
-#define PSTR(s) (s)
-#define F(s) (s)
+MSVC_ATOMICS = r"""
 #ifdef _MSC_VER
 // TASK-3645: MSVC has no GCC __atomic builtins; this host test is single-threaded, so plain access keeps the meaning
 #define __ATOMIC_RELAXED 0
@@ -75,6 +69,15 @@ template <class T, class V> static T __atomic_exchange_n(T* p, V v, int) { T o =
 template <class T, class V> static void __atomic_store_n(T* p, V v, int) { *p = v; }
 template <class T> static T __atomic_load_n(const T* p, int) { return *p; }
 #endif
+"""
+
+PROG = MSVC_ATOMICS + r"""
+#include <cstdio>
+#include <cstring>
+#include <cstdarg>
+#include <cstdint>
+#define PSTR(s) (s)
+#define F(s) (s)
 static void DebugTf(const char*, ...) {}
 static void DebugTln(const char*) {}
 static bool g_net = true;
@@ -188,14 +191,19 @@ class LinkLossBehaviour(unittest.TestCase):
         self.run_case("webhook_redeliver")
 
 
-TASK_PROG = r"""
+TASK_PROG = MSVC_ATOMICS + r"""
 #include <cstdio>
 #include <cstring>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
+#ifdef _MSC_VER
+#define strcasecmp _stricmp
+#define strncasecmp _strnicmp
+#else
 #include <strings.h>
+#endif
 #define PSTR(s) (s)
 #define F(s) (s)
 #define strncasecmp_P strncasecmp
@@ -388,7 +396,7 @@ class WebhookTaskLinkLoss(unittest.TestCase):
                 self.run_case(case)
 
 
-AP_PROG = r"""
+AP_PROG = MSVC_ATOMICS + r"""
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
