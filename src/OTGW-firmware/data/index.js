@@ -2554,17 +2554,19 @@ function setupOTLogControls() {
 //============================================================================
 let statusClearTimer = null;
 
+// Command shape: a letter, then a letter or a digit (C2=, H2=), as otgwCommandFormatOk() in the firmware.
+// tests/test_rest_command_format.py checks that both accept the same commands.
 function normalizeOTGWcommand(cmd) {
   var trimmedCmd = (cmd || '').trim();
   if (!trimmedCmd) return '';
 
   var normalizedCmd = trimmedCmd.replace(/\s*=\s*/g, '=');
-  var spacedCommandMatch = normalizedCmd.match(/^([A-Za-z]{2})\s+(.+)$/);
+  var spacedCommandMatch = normalizedCmd.match(/^([A-Za-z][A-Za-z0-9])\s+(.+)$/);
   if (spacedCommandMatch) {
     normalizedCmd = spacedCommandMatch[1] + '=' + spacedCommandMatch[2].trim();
   }
 
-  var compactMatch = normalizedCmd.match(/^([A-Za-z]{2})=(.+)$/);
+  var compactMatch = normalizedCmd.match(/^([A-Za-z][A-Za-z0-9])=(.+)$/);
   if (compactMatch) {
     return compactMatch[1].toUpperCase() + '=' + compactMatch[2].trim();
   }
@@ -2594,7 +2596,7 @@ function sendOTGWcommand(cmd) {
     return;
   }
 
-  if (!/^[A-Z]{2}=.+$/.test(normalizedCmd)) {
+  if (!/^[A-Z][A-Z0-9]=.+$/.test(normalizedCmd)) {
     if (statusEl) {
       statusEl.textContent = 'Use XX=value, e.g. PS=1 or TT=20.5';
       statusEl.className = 'ot-cmd-status ot-cmd-error';

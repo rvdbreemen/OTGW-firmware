@@ -4,8 +4,13 @@ The REST handler (restAPI.ino handleCommandSubmit) validates the command shape. 
 PIC commands C2= (CH2 setpoint) and H2= (CH2 enable) got HTTP 400. This test compiles the predicate the handler calls,
 otgwCommandFormatOk() from OTGW-firmware.h, and checks that handleCommandSubmit really calls it. On the old code the predicate does not
 exist and the handler still carries the two-letter check, so the test fails there.
+
+The web UI command bar (data/index.js) checks the command before it sends it. WebUiCommandFormat runs that code in
+Node on the same ACCEPT and REJECT lists, so the UI and the firmware accept the same commands.
 """
+import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -18,6 +23,7 @@ from test_ot_log_order import compile_cpp  # noqa: E402
 
 HDR = REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"
 REST = REPO / "src" / "OTGW-firmware" / "restAPI.ino"
+INDEX_JS = REPO / "src" / "OTGW-firmware" / "data" / "index.js"
 CORE = REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"
 
 ACCEPT = ("C2=40", "H2=1", "c2=40", "CS=40.0", "CH=0", "HW=1", "PR=A", "GW=1", "TT=19.5")
@@ -81,6 +87,22 @@ class RestCommandFormat(unittest.TestCase):
         loop = body[i:body.index("strtok(NULL", i)]
         self.assertIn("otgwCommandFormatOk(cmd, cmdLen)", loop)
         self.assertNotIn("isalpha((unsigned char)cmd[1])", loop)
+
+
+class WebUiCommandFormat(unittest.TestCase):
+    def test_same_verdict_as_firmware(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("no node on PATH")
+        js = INDEX_JS.read_text(encoding="utf-8")
+        start = js.index("function normalizeOTGWcommand(cmd) {")
+        norm = js[start:js.index("\n}\n", start) + 3]
+        check = re.search(r"if \(!(/\^.+\$/)\.test\(normalizedCmd\)\)", js).group(1)
+        cases = [(c, True) for c in ACCEPT + ("C2 40", "h2 = 1")] + [(c, False) for c in REJECT]
+        prog = (norm + "const cases = " + json.dumps(cases) + ";\nconsole.log(JSON.stringify(cases.filter("
+                "([c, want]) => " + check + ".test(normalizeOTGWcommand(c)) !== want)));")
+        r = subprocess.run([node, "-e", prog], capture_output=True, text=True, timeout=30, check=True)
+        self.assertEqual(json.loads(r.stdout), [], "commands where the web UI differs from the firmware (command, wanted)")
 
 
 if __name__ == "__main__":
