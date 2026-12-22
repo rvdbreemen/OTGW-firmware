@@ -82,7 +82,7 @@ The uploaded file counts because it only takes effect at the next start: the mem
 | `POST /update` | writes, restarts | 409, before anything is written |
 | `POST /safeboot` | hands over, restarts | 409, before the boot partition changes |
 
-**3. The interface.** `/api/v2/device/info` gets the field `restart_needs_power_cut` (true or false). The web page and `ota_flash.py` read it, or handle the 409, and tell the user what to do. `flash_otgw` gets the same in a separate change (lane/ux-3394).
+**3. The interface.** `/api/v2/device/info` gets the field `restart_needs_power_cut` (true or false). `ota_flash.py` reads it and stops before it sends anything. The web page and `flash_otgw` get the same in separate changes (lane/task-3709-ui and lane/ux-3394). The three belong in one release: without them the user sees a refusal but no instruction.
 
 After an uploaded `settings.ini`, `POST /api/v2/settings` already answers 409 on every board. That stays; on this board the text says "remove the power for 10 seconds to apply it" instead of "reboot to apply it".
 
@@ -170,6 +170,6 @@ None about the design. The acceptance is asked separately by the coordinator.
 ## References
 
 - GitHub #738; TASK-3650 (analysis), TASK-3702, TASK-3709 (implementation).
-- Read in the working tree of TASK-3709 on 2026-12-22, not compiled or tested at that moment: `src/OTGW-firmware/OTGW-firmware.h` (`restartNeedsPowerCut()`), `FSexplorer.ino` (`reBootESP()`, `resetWirelessButton()`, `noteUploadedBoardMode()`), `networkStuff.ino` (`loopWifiPortal()`, `handleWifiProbeVerdict()`, `wifiDeadLinkFailedRetry()`), `OTGW-ModUpdateServer-esp32.h`, `restAPI.ino` (`sendDeviceInfoV2()`).
+- Read at commit 32e49e03f (lane/task-3709) on 2026-12-22; its host tests pass, no firmware build or bench run yet: `src/OTGW-firmware/OTGW-firmware.h` (`restartNeedsPowerCut()`), `FSexplorer.ino` (`reBootESP()`, `resetWirelessButton()`, `noteUploadedBoardMode()`), `networkStuff.ino` (`loopWifiPortal()`, `handleWifiProbeVerdict()`, `wifiDeadLinkFailedRetry()`), `OTGW-ModUpdateServer-esp32.h`, `restAPI.ino` (`sendDeviceInfoV2()`).
 - All restarts before the change, at f3b0cc6f7: `OTGW-firmware.ino:322`, `:1090`; `networkStuff.ino:317`, `:877`, `:1102`; `FSexplorer.ino:893`; `OTGW-ModUpdateServer-esp32.h:552`, `:572`; `helperStuff.ino:880`.
 - WiFiManager 2.0.17, `WiFiManager.cpp:651-659`, `:2352`, `:2387`, `:4012`.
