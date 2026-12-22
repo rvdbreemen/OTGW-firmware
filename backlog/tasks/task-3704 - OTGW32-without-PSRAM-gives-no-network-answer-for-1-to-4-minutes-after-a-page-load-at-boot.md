@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
+updated_date: '2026-12-22T11:24:23Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -38,3 +39,9 @@ Open questions:
 - [ ] #3 After the fix the same load gives no silence of 10 s or longer in at least 5 boots; the old build shows it in the same series
 - [ ] #4 The notes say whether TASK-3628 has the same cause, with the evidence
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Idea, not for B2 (otgw-dev-2, 2026-12-22): restEffectiveInflightCap() (restAPI.ino) always admits one REST request when none runs, whatever the free heap is (ADR-300). It could answer 503 when the heap is short and a file is being sent. The gain is not measured. In S731_b2 (beta.731, unit .76, lowest free heap 1160 B) the lowest loop sample showed 3204 B free, 1 REST request, 9 TCP connections and 0 files, so this rule might not have helped there. A change needs a decision on ADR-300. Source: OTGW-field-data/bench-76/gate726/S731_b2_devinfo.json.
+<!-- SECTION:NOTES:END -->
