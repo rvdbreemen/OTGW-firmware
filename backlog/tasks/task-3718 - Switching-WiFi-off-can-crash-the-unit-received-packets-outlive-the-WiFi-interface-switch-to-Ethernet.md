@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-22T18:10:58Z'
+updated_date: '2026-12-22T18:22:53Z'
 labels:
   - firmware
   - wifi
@@ -72,4 +72,12 @@ Design addition after reading the framework again (WiFiGeneric.cpp:312-369 and :
 Options in short. 2a: never do the later part; simplest, no waiting rule, but the driver's memory stays in use on a wired unit. 2b: do the later part; the memory comes back, but it needs a safe rule for 'nothing holds a packet', the same open list as option 1, though without blocking the loop. Advice: 2a if the measured memory is acceptable on a unit without PSRAM, else 2b.
 
 Not known, to be answered before code: whether releasing a received packet after esp_wifi_stop() and before deinit is safe in the closed WiFi driver (esp_wifi.h does not say it); how much memory the driver keeps after esp_wifi_stop(); whether a socket still bound to the WiFi address ends with an error or waits for its own timeout. The first one decides whether option 2 works at all, so the bench run for it comes first.
+
+Second opinion of otgw-architect (2026-12-22, ESP-IDF 5.5.1 source read, nothing tested): option 2 agreed, 2a when the memory is acceptable; no ADR for 2a. TCP connections on the old address end with an error soon after the disconnect; a packet already waiting in a socket stays until the task reads or closes it. Releasing after esp_wifi_stop() is likely safe, but the last step is closed code, so the bench must confirm it.
+
+For 2b, if 2a costs too much memory: count received WiFi packets at the input pointer of the station's lwIP netif, as the bench image of TASK-3704 does, and call WIFI_OFF only at count 0. Count before the original input is called; do not count in esp_netif_free_rx_buffer(). Ask the architect again first, that needs an ADR.
+
+Rules for the 2a shim: AP mode off first, then disconnect, then esp_wifi_stop(); back with esp_wifi_start() before WiFi.begin(). When esp_wifi_stop() fails: log it, keep the disconnected station, do not fall through to WIFI_OFF. Check every reader of WiFi.getMode() and WiFi.status(), because the mode still says STA on a wired unit. The second caller of switchToWiFi() in ADR-364 needs the same start.
+
+Bench code written, not compiled and not run: branch bench/3718-radio, 7b3487465, local, bench only. It keeps DNS answers unread in a socket while the radio goes off, on the old path, on 2a and on 2b, and logs the free internal heap at every step. Plan: OTGW-field-data/_comms/task-3718-wifi-off/run-plan-v1.md. The coordinator plans the build and the bench time after the release candidate.
 <!-- SECTION:NOTES:END -->
