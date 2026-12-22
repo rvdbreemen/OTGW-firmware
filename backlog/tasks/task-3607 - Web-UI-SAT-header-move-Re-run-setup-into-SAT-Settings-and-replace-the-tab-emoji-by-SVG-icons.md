@@ -3,10 +3,11 @@ id: TASK-3607
 title: >-
   Web UI: SAT header, move Re-run setup into SAT Settings and replace the tab
   emoji by SVG icons
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-20T10:07:09Z'
-updated_date: '2026-12-20T10:18:17Z'
+updated_date: '2026-12-20T14:57:52Z'
 labels:
   - ux
   - webui

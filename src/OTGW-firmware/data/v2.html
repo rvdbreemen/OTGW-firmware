@@ -353,15 +353,14 @@
   <h2 class="sr-only" data-i18n="nav.sat">SAT</h2>
   <div class="sat-head">
     <div class="sat-title">SAT · Smart Autotune Thermostat <span class="sat-pill off" id="satPill">…</span></div>
-    <button id="satRerunSetup" class="fs-btn" style="margin-left:auto" data-i18n="h_mon.sat_rerun_setup">Re-run setup</button>
-    <label class="sat-switch" style="margin-left:12px"><span id="satEnableLbl" aria-hidden="true">Enabled</span><input type="checkbox" class="sw" id="satEnable" aria-label="SAT" data-i18n-aria-label="core.sat_switch_name"></label>
+    <label class="sat-switch"><span id="satEnableLbl" aria-hidden="true">Enabled</span><input type="checkbox" class="sw" id="satEnable" aria-label="SAT" data-i18n-aria-label="core.sat_switch_name"></label>
   </div>
 
   <div class="sat-views hscroll">
-    <button class="satview-btn active" data-sv="simple" aria-current="true"><b>🏠 <span data-i18n="h_mon.sv_thermo">Thermostat</span></b><small data-i18n="h_mon.sv_thermo_sub">simple</small></button>
-    <button class="satview-btn" data-sv="control"><b>🎛 <span data-i18n="h_mon.sv_control">Control</span></b><small data-i18n="h_mon.sv_control_sub">operational</small></button>
-    <button class="satview-btn" data-sv="technical"><b>🔬 <span data-i18n="h_mon.sv_tech">Technical</span></b><small data-i18n="h_mon.sv_tech_sub">the control loop</small></button>
-    <button class="satview-btn" data-sv="settings"><b>⚙ <span data-i18n="h_mon.sv_settings">SAT Settings</span></b><small data-i18n="h_mon.sv_settings_sub">all settings</small></button>
+    <button class="satview-btn active" data-sv="simple" aria-current="true"><b><svg class="satview-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="h_mon.sv_thermo">Thermostat</span></b><small data-i18n="h_mon.sv_thermo_sub">simple</small></button>
+    <button class="satview-btn" data-sv="control"><b><svg class="satview-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="h_mon.sv_control">Control</span></b><small data-i18n="h_mon.sv_control_sub">operational</small></button>
+    <button class="satview-btn" data-sv="technical"><b><svg class="satview-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="h_mon.sv_tech">Technical</span></b><small data-i18n="h_mon.sv_tech_sub">the control loop</small></button>
+    <button class="satview-btn" data-sv="settings"><b><svg class="satview-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg><span data-i18n="h_mon.sv_settings">SAT Settings</span></b><small data-i18n="h_mon.sv_settings_sub">all settings</small></button>
   </div>
 
   <!-- no-data banner: shown when /api/v2/sat/status is unreachable (older firmware / build without SAT) -->
@@ -493,7 +492,14 @@
 
     <!-- TASK-3345: every SAT setting, in six topics behind a rail (the pattern of the Settings page); renderSatSettings fills the rail and the topic on show.
          The rail is static so its ids and landmark survive every rebuild; its own id and label keep it apart from #setRail. -->
-    <div class="sat-l4"><div class="set-layout">
+    <div class="sat-l4">
+    <!-- TASK-3607: the setup wizard lives in SAT Settings, not in the page header -->
+    <div class="sat-setup" id="satSetup">
+      <div class="sat-setup-title" data-i18n="h_mon.sat_setup_title">Setup wizard</div>
+      <p class="sat-hint" id="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup_hint">Starts the setup wizard again. Your current settings stay until you finish it.</p>
+      <button id="satRerunSetup" class="fs-btn" aria-describedby="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup">Re-run setup</button>
+    </div>
+    <div class="set-layout">
       <nav id="satSetRail" class="set-rail set-rail--wrap" data-i18n-aria-label="h_mon.sat_rail_aria" aria-label="SAT settings sections" hidden></nav>
       <div id="satSetL4"></div>
     </div></div>

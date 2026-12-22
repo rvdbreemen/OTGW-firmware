@@ -822,6 +822,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
      adds L3. Bound to real /api/v2/sat/status data (renderSatPage in v2.js). */
   .sat-switch{display:inline-flex;align-items:center;gap:9px;font-size:.85rem;font-weight:700;color:var(--text);cursor:pointer;user-select:none}
   .sat-head{display:flex;align-items:center;gap:12px;margin:2px 2px 12px;flex-wrap:wrap}
+  .sat-head .sat-switch{margin-left:auto}
+  /* TASK-3607: setup wizard block above the SAT settings; SVG tab icons (16 px, currentColor) */
+  .sat-setup{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 2px 16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .sat-setup .sat-hint{margin:0}
+  .sat-setup-title{font-size:.6875rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .satview-ic{width:16px;height:16px;margin-right:6px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  @media(max-width:719px){.sat-setup .fs-btn{width:100%;min-height:44px}}
   .sat-title{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:10px}
   .sat-pill{font-size:.7rem;font-weight:700;color:var(--on-hot);background:var(--hot-fill);border-radius:10px;padding:3px 10px}
   .sat-pill.idle,.sat-pill.off{background:var(--pill-off);color:#fff}

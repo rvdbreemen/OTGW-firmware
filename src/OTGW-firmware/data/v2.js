@@ -733,8 +733,10 @@
       "sat_pwm_phases": "PWM ON phases: asked vs done",
       "sat_raise": "raise target",
       "sat_rerun_setup": "Re-run setup",
+      "sat_rerun_setup_hint": "Starts the setup wizard again. Your current settings stay until you finish it.",
       "sat_room_lost": "Room temperature lost: heating on the curve only",
       "sat_save": "Save settings",
+      "sat_setup_title": "Setup wizard",
       "sat_rail_aria": "SAT settings sections",
       "sat_topic_dirty": "Unsaved changes in this section",
       "sat_topic_system": "System & boiler",
@@ -10031,7 +10033,11 @@
       return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value }) })
         .then(function (r) { if (!r.ok) throw new Error('POST ' + name + ' -> ' + r.status); return r; });
     }
-    function close() { if (back.parentNode) back.parentNode.removeChild(back); }
+    function close() {
+      if (back.parentNode) back.parentNode.removeChild(back);
+      // TASK-3607: a wizard started from the SAT Settings button hands focus back to it
+      if (reason === 'rerun') { var rb2 = document.getElementById('satRerunSetup'); if (rb2 && rb2.offsetParent !== null) rb2.focus(); }
+    }
     function dismiss() { if (migrate) { post('sat_onboarded', true).then(function () { }, function () { }); } close(); }
     function slopePct(v) { return Math.round(((v - 0.1) / (5.0 - 0.1)) * 100); }   // TASK-1359: slider 0.1-5.0, the setting's range
     function syncInputs() {
