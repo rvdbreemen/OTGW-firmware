@@ -3445,9 +3445,8 @@ static bool replayNextOTGWSimulationLine(File& otgwSimulationFile, char* sReplay
   if (haveReplayLine) {
     // Synthetic lines never pass the serial read loop, so they need their own
     // write to the ser2net clients (see dispatchOTGWInputLine).
-    OTGWstream.write(reinterpret_cast<const uint8_t*>(sReplay), replayLen);
-    OTGWstream.write('\r');
-    OTGWstream.write('\n');
+    OTGWstream.writeWholeLines(reinterpret_cast<const uint8_t*>(sReplay), replayLen);
+    OTGWstream.writeWholeLines(reinterpret_cast<const uint8_t*>("\r\n"), 2);
     dispatchOTGWInputLine(sReplay, replayLen);
     state.debug.iOTGWSimulationNextDueMs = millis() + state.debug.iOTGWSimulationIntervalMs;
     return true;
@@ -5055,7 +5054,8 @@ void handleOTGW()
     // be clobbered if handleOTGW() re-entered via yield -> doBackgroundTasks.
     // TASK-1109: forward every byte to the ser2net clients exactly as it comes
     // off the wire, independent of the line assembly below. A prompt that ends
-    // without a newline reaches the client immediately, and CR/LF/NUL bytes
+    // without a newline reaches the client (writeWholeLines() holds it for
+    // about 20 ms, to send a line in one piece), and CR/LF/NUL bytes
     // inside a payload survive instead of being eaten as terminators. The
     // buffer is on the stack and always flushed before returning, so a
     // re-entrant handleOTGW() cannot inherit a half-filled chunk.
@@ -5070,8 +5070,8 @@ void handleOTGW()
       outByte = OTGWSerial.read();
       serialBytesProcessed++;
       passthru[passthruLen++] = outByte;
-      // TASK-3444 (GH #715): cut the chunk at every line end so writeWholeLines() can drop a
-      // whole line for a client whose TCP buffer is full instead of cutting it in half.
+      // TASK-3444 (GH #715): writeWholeLines() collects the pieces of a line and drops a whole
+      // line for a client that cannot take it, instead of cutting it in half.
       if (passthruLen == sizeof(passthru) || outByte == '\n') {
         OTGWstream.writeWholeLines(passthru, passthruLen);
         forwardDiagnoseChunk(passthru, passthruLen);

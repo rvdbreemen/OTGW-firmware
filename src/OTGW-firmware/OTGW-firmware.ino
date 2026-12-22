@@ -484,10 +484,12 @@ void doBackgroundTasks()
     } else {
       //while connected handle everything that uses network stuff
       debugTelnet.loop();
-      OTGWstream.loop();
       handleDebug();
       handleMQTT();
       handleOTGW();
+      // After handleOTGW(), GH #715: loop() sends text that got no new bytes for 20 ms. The bytes that
+      // waited in the serial buffer during a slow pass must be added first, or a line is cut in two.
+      OTGWstream.loop();
       handleWebSocket();
       // Gate steady-state HTTP serving on heap fragmentation (TASK-841): under heavy
       // browser/dashboard load the webserver fragments the heap until a later alloc
