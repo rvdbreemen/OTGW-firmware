@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-19T13:22:18Z'
+updated_date: '2026-12-22T01:52:05Z'
 labels:
   - webui
   - remote-telemetry
@@ -61,4 +61,6 @@ Copy decisions from the architect and the ux-designer, relayed by the coordinato
 Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a Known issue for 2.0.0 stable, not a gate (class waivable, TASK-1740 plan table 2.4); it stays in the 2.0.0 milestone until Robert says otherwise.
 
 otgw-webui 2026-12-19, backlog cleanup, reconcile with TASK-3484/3346/3227: by reading the code, AC3 (posts locationlat/locationlon, old keys not shown twice) is what TASK-3484 landed (v2.js TASK-3484 blocks, test location-keys-3484 K1/K2). AC6 (Location card in Settings, outside the SAT lock) is what TASK-3346 landed (test location-card-3346, setcard-location). AC7 order location dialog before consent: tests location-save-order-3427 and location-dialog-3227 are the candidates. I have NOT run these tests in this session (no Chrome slot), so no AC is ticked; after the slot run I tick AC3, AC6, AC7 with the run output or mark the remainder as the real gap. AC1 designer copy, AC2 telemetry keeps running, AC4 screenshots and AC5 bench are still open. Proposal: split the unfinished part into a new task once the slot run shows what is left.
+
+2026-12-22 otgw-docs: manual corrected to the current build (ch05 EN and NL, docs/MANUAL.md): switching remote telemetry on does not ask for a location first, and the opt-out is offered also while telemetry is on and then erases the place. Checked in data/v2.js and settingStuff.ino on origin/dev. When AC6 and AC7 land, the same commit puts the manual text back (otgw-webui, per the coordinator).
 <!-- SECTION:NOTES:END -->

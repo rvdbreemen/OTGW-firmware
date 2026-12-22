@@ -216,7 +216,7 @@ De `esp32-combo`-binary linkt beide OT-engines en kiest er één bij het opstart
 | `3` | Force PIC | LOLIN S3 Mini Pro in de Classic-socket |
 | `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini met DIYLESS OpenTherm-shields (ADR-357): draait alleen als het moduletype uit de eFuse een LOLIN S3 Mini is (ESP32-S3FH4R2, `platformModuleKind()`), de IMU van de Pro ontbreekt en geen PIC antwoordt; een PIC corrigeert naar `1`/`3`, een andere module zet terug naar `0`. De OT-lijnen komen uit de boardprofieltabel in `boards.h`. |
 
-De S3 Mini Pro onderscheidt zich van de gewone S3 Mini door zijn onboard QMI8658C IMU. De Pro herbedraadt zijn Classic I2C-headers en heeft een andere Classic pin map nodig; `state.hw.bClassicPro` legt het resultaat vast. AUTO probeert tot 3 keer per boot de PIC te vinden. Een gevonden PIC wordt vastgelegd als `1` (S3 Mini) of `3` (S3 Mini Pro). Een misser draait alleen die boot OT-Direct en wordt nooit naar `iBoardMode` geschreven, zodat de volgende boot opnieuw probeert (ADR-201). Niets in de firmware schrijft uit zichzelf `2`.
+De S3 Mini Pro onderscheidt zich van de gewone S3 Mini door zijn onboard QMI8658C IMU. De Pro herbedraadt zijn Classic I2C-headers en heeft een andere Classic pin map nodig; `state.hw.bClassicPro` legt het resultaat vast. AUTO probeert tot 3 keer per boot de PIC te vinden. Een gevonden PIC wordt vastgelegd als `1` (S3 Mini) of `3` (S3 Mini Pro). Een misser draait alleen die boot OT-Direct, behalve op een LOLIN-module (een Classic waarvan de PIC niet antwoordde): daar start OT-Direct niet. Een misser wordt nooit naar `iBoardMode` geschreven, zodat de volgende boot opnieuw probeert (ADR-201). Niets in de firmware schrijft uit zichzelf `2`.
 
 #### PSRAM
 

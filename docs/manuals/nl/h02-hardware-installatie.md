@@ -48,7 +48,7 @@ In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware 
 
 | Optie | Waarde | Gebruik |
 |---|---|---|
-| Automatisch herkennen (standaard) | 0 | De OTGW Classic en de OTGW32. Een PIC die antwoordt betekent een Classic (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start. |
+| Automatisch herkennen (standaard) | 0 | De OTGW Classic en de OTGW32. Een PIC die antwoordt betekent een Classic (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start, behalve op een LOLIN-module: daar start OT-Direct dan niet. |
 | OTGW Classic (LOLIN S3 Mini) | 1 | Een Classic met een LOLIN S3 Mini. |
 | OTGW Classic (LOLIN S3 Mini Pro) | 3 | Een Classic met een LOLIN S3 Mini Pro. |
 | OTGW32 | 2 | De OTGW32. Een PIC die antwoordt zet hem toch terug naar Classic. |

@@ -46,7 +46,7 @@ In the web UI, Settings, System, **Hardware board** tells the firmware which boa
 
 | Option | Value | Use it for |
 |---|---|---|
-| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot. |
+| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
 | OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
 | OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
 | OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |

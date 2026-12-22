@@ -78,7 +78,7 @@ De instelling **Hardwarebord** bepaalt hoe vaak de firmware het probeert en wat 
 | OTGW32 (2) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen, dan start ze OT-Direct, en dat is fout op een Classic. |
 | DIYLESS-shields op LOLIN S3 Mini (4) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen en is de module een LOLIN S3 Mini, dan start ze OT-Direct op de DIYLESS-pinnen, en dat is fout op een Classic. |
 
-Zolang er geen PIC bekend is, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. Met hardwarebord **OTGW Classic** blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. In **Automatisch herkennen** sluit de firmware de seriële verbinding na een gemiste detectie bij het opstarten; de logregel verschijnt nog wel, maar pas de volgende herstart probeert het echt opnieuw.
+Zolang er geen PIC bekend is en OT-Direct niet draait, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. Met hardwarebord **OTGW Classic**, en bij **Automatisch herkennen** op een LOLIN-module waarvan de PIC niet antwoordde (een Classic), blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. Bij **Automatisch herkennen** op een OTGW32 (geen PIC verwacht) sluit de firmware de seriële verbinding, start OT-Direct en zoekt niet opnieuw tot de volgende herstart.
 
 #### Het opstartverslag: `/bootdetect.log`
 

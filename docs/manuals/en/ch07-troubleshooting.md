@@ -53,7 +53,7 @@ The **Hardware board** setting decides how often it tries and what it remembers 
 | OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
 | DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
 
-While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
+While no PIC is known and OT-Direct is not running, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board, and in **Auto-detect** on a LOLIN module whose PIC did not answer (a Classic), the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** on an OTGW32 (no PIC expected) the firmware closes the serial link, starts OT-Direct and does not probe again until the next reboot.
 
 #### The boot record: `/bootdetect.log`
 
