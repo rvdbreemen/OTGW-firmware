@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.735
+**  Version  : v2.0.0-beta.736
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -80,6 +80,7 @@ static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
 static RestGateKnobs g_restKnobs;
+static volatile uint16_t g_wsTxPbufMax = 0;   // TASK-2999: longest /ws send queue in pbufs since the last "wsnagle" (webSocketStuff.ino)
 static RestGateRow   g_restRows[REST_ROWS];
 static uint32_t      g_restRefused[RGR_COUNT];   // why a request was refused, per reason (index = RestGateReason)
 static uint32_t      g_restGateSeq = 0;
@@ -2335,12 +2336,17 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("boot_blk_prewifi"), state.heapdiag.iBootBlkPreWifi);     // TASK-3652: readable on a boot where device/info is 503
     je.field(F("boot_blk_setupend"), state.heapdiag.iBootBlkSetupEnd);
     je.field(F("psram_free"), restGatePsramFree());
+    je.field(F("dram_free"), platformFreeDram());                        // without RTC RAM, diagnostics only
+    je.field(F("dram_maxblk"), platformMaxFreeDramBlock());
+    je.field(F("psram_malloc_limit"), platformPsramMallocLimit());
     je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
     je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
     je.field(F("restrule"), (uint32_t)g_restKnobs.rule);
     je.field(F("restcap"), (uint32_t)state.debug.iRestCap);
     je.field(F("txcap"), (uint32_t)g_restKnobs.txcap);
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);
+    je.field(F("wsnagle"), (uint32_t)g_restKnobs.wsnagle);
+    je.field(F("ws_txpbuf_max"), (uint32_t)g_wsTxPbufMax);
     je.field(F("gate_floor"), g_restRefused[RGR_FLOOR]);
     je.field(F("gate_block"), g_restRefused[RGR_BLOCK]);
     je.field(F("gate_free"), g_restRefused[RGR_FREE]);
@@ -2370,6 +2376,28 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.endObject();
   }
   restFinalize();
+}
+
+// POST /api/v2/debug/psrammalloc?limit=N, prerelease builds only: the size up to which malloc prefers internal RAM
+// (1024 to 4096, default 4096, RAM only). For the A/B run of the lower limit on one boot. It empties the Rmax samples of the
+// restgate table, so the samples of two arms never mix. An OTA upload sets the default back.
+static void handleDebugPsramMalloc(HTTPMethod method)
+{
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+  if (!platformHasPsram()) { sendApiError(409, F("This board has no PSRAM")); return; }
+  const long n = hasArgCompat("limit") ? atol(argCompat("limit")) : 0;
+  if (n < 1024 || n > PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT) { sendApiError(400, F("limit must be 1024 to 4096")); return; }
+  platformSetPsramMallocLimit((uint32_t)n);
+  for (uint8_t i = 0; i < REST_ROWS; i++) {
+    RestGateRow& r = g_restRows[i];
+    r.rn = r.rmaxMax = 0;
+    r.rpos = r.rcount = 0;
+  }
+  DebugTf(PSTR("REST: debug psrammalloc limit = %ld\r\n"), n);
+  char resp[40];
+  snprintf_P(resp, sizeof(resp), PSTR("{\"psram_malloc_limit\":%ld}"), n);
+  webSend(200, F("application/json"), resp);
 }
 
 // POST /api/v2/debug/cbufprobe: once, no load: where does a 8192 B cbuf come from, the internal heap or PSRAM? Free internal heap and
@@ -2559,8 +2587,8 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     // TASK-3104 parts A and B: restrule, restlog, restrmax, txcap (restGateDiag.h), RAM only
     if (!restCapSet) {
       const int k = restKnobSet(g_restKnobs, name, value);
-      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10)")); return; }
-      if (k > 0) { restCapSet = true; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
+      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, wsnagle 0|1)")); return; }
+      if (k > 0) { restCapSet = true; if (restKnobEq(name, "wsnagle")) g_wsTxPbufMax = 0; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
     }
 #endif
     if (!restCapSet) {
@@ -2588,6 +2616,7 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.field(F("restlog"),  (uint32_t)g_restKnobs.log);        // TASK-3104: the one-line-per-second telnet sampler
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);       // TASK-3104: Rmax the requirement rule assumes
     je.field(F("txcap"),    (uint32_t)g_restKnobs.txcap);      // TASK-3104: the ADR-188 send cap
+    je.field(F("wsnagle"),  (uint32_t)g_restKnobs.wsnagle);    // TASK-2999: Nagle on /ws, for connections opened after the change
 #endif
     je.endObject();
   }
@@ -2602,6 +2631,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("psrammalloc")) == 0) { handleDebugPsramMalloc(method); return; }
 #endif
 #if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
   if (wc > 4 && strcasecmp_P(words[4], PSTR("ottiming")) == 0)  { handleDebugOtTiming(method); return; }                // TASK-3522
@@ -3611,6 +3641,7 @@ struct DeviceInfoSnap {
   int32_t   psramFree;           // TASK-1910: the three heap reads were live in the closure; a value that gained a
   int32_t   internalFree;        // digit between window passes repeated the closing '}' (DETERMINISM CONTRACT,
   int32_t   internalMaxBlk;      // jsonChunked.h)
+  uint32_t  dramFree;            // internal free without RTC RAM, diagnostics only
   int32_t   ipc0StackMin;        // TASK-1865: ipc0 / ipc1 stack free at its low point since boot, bytes (-1 = not found)
   int32_t   ipc1StackMin;
   uint8_t   fragPct;
@@ -3688,6 +3719,7 @@ void sendDeviceInfoV2()
   snap->psramFree       = (int32_t)ESP.getFreePsram();
   snap->internalFree    = (int32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
   snap->internalMaxBlk  = (int32_t)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  snap->dramFree        = platformFreeDram();
   snap->fragPct         = getHeapFragmentation();
   snap->pendingDiscoveryIds = countPendingDiscoveryIds();
   snap->rssi            = WiFi.RSSI();
@@ -3916,6 +3948,7 @@ void sendDeviceInfoV2()
     je.field(F("flash_size"),     (int32_t)ESP.getFlashChipSize());
     je.field(F("internal_free"),  snap->internalFree);
     je.field(F("internal_maxblk"),snap->internalMaxBlk);
+    je.field(F("dram_free"),      snap->dramFree);
     {
       const uint32_t flashMB = ESP.getFlashChipSize() / (1024UL * 1024UL);
       const uint32_t psramMB = ESP.getPsramSize()    / (1024UL * 1024UL);

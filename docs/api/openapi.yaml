@@ -936,6 +936,9 @@ paths:
                       internal_maxblk:
                         type: integer
                         description: Largest free internal (non-PSRAM) heap block in bytes
+                      dram_free:
+                        type: integer
+                        description: Free internal heap without the RTC FAST RAM, in bytes (diagnostics only)
                       chip_model_est:
                         type: string
                         description: 'Best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (e.g. "ESP32-S3FH4R2", "ESP32-S3FN8")'

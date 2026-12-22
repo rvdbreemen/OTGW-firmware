@@ -344,6 +344,17 @@ inline uint32_t platformMaxFreeBlock() {
   return ESP.getMaxAllocHeap();
 }
 
+// Free internal RAM without the RTC FAST region, for diagnostics only. The two figures above count MALLOC_CAP_INTERNAL,
+// which includes about 7.7 kB of RTC FAST RAM: a largest block of 7668 B is that region, and the real DRAM blocks are then
+// smaller. RTC RAM is the only internal heap without MALLOC_CAP_DMA. Never use these for admission or pacing: a plain
+// malloc does use RTC RAM, so they would refuse requests that fit.
+inline uint32_t platformFreeDram() {
+  return (uint32_t)heap_caps_get_free_size(MALLOC_CAP_DMA);
+}
+inline uint32_t platformMaxFreeDramBlock() {   // walks the heap
+  return (uint32_t)heap_caps_get_largest_free_block(MALLOC_CAP_DMA);
+}
+
 // Heap fragmentation as percentage (0 = none, 100 = worst). ESP32 has no
 // native fragmentation API, so we compute it the same way ESP8266 core does:
 // 100 - (maxBlock * 100 / totalFree). 0 when heap is empty.
@@ -435,6 +446,18 @@ inline bool platformHasPsram() {
   return psramFound();
 }
 
+// The size up to which a plain malloc prefers internal RAM; a larger one prefers PSRAM. The Arduino core sets the default
+// when it adds the PSRAM to the heap. Without PSRAM there is nothing to choose: set() does nothing and returns false.
+#define PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT 4096
+inline volatile uint32_t& platformPsramMallocLimitRef() { static volatile uint32_t v = PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT; return v; }
+inline uint32_t platformPsramMallocLimit() { return platformPsramMallocLimitRef(); }
+inline bool platformSetPsramMallocLimit(uint32_t bytes) {
+  if (!platformHasPsram()) return false;
+  heap_caps_malloc_extmem_enable(bytes);
+  platformPsramMallocLimitRef() = bytes;
+  return true;
+}
+
 // TASK-3529 (ADR-357 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
 // bit offsets esptool uses (espefuse efuse_defs/esp32s3.yaml). esp_efuse_read_block rather than the IDF field
 // table, because that table has no PSRAM_CAP_3 (bit 179). Read once; a read error leaves the field 0.
@@ -502,6 +525,15 @@ inline void platformTcpCapSendBuffer(struct tcp_pcb* pcb, uint16_t cap) {
   UNLOCK_TCPIP_CORE();
 }
 
+// TASK-2999: Nagle on for one connection. AsyncClient::setNoDelay() changes the pcb flags without the core lock, while the
+// tcpip task changes the same word.
+inline void platformTcpEnableNagle(struct tcp_pcb* pcb) {
+  if (pcb == nullptr) return;
+  LOCK_TCPIP_CORE();
+  tcp_nagle_enable(pcb);
+  UNLOCK_TCPIP_CORE();
+}
+
 // TASK-1673: who holds TCP memory at a heap dip. Under the core lock: active pcbs, pcbs on
 // localPort with unsent or unacked data, the bytes queued in their unsent and unacked segments and
 // the TIME_WAIT pcbs. Called only when the loop task sees a new free-heap minimum.
@@ -555,6 +587,19 @@ inline uint8_t platformTcpAbortWhere(PlatformTcpMatchFn match) {
   for (uint8_t i = 0; i < n; i++) tcp_abort(hit[i]);
   UNLOCK_TCPIP_CORE();
   return n;
+}
+
+// TASK-2999: the longest send queue, in pbufs, of the connections match() selects. A small segment holds a full-MSS pbuf until
+// it is acknowledged, so this count and not the byte count shows what a stream of small frames costs.
+inline uint16_t platformTcpMaxQueuedPbufs(PlatformTcpMatchFn match) {
+  uint16_t most = 0;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb *pcb = tcp_active_pcbs; pcb != nullptr; pcb = pcb->next) {
+    if (!IP_IS_V4(&pcb->remote_ip) || pcb->snd_queuelen <= most) continue;
+    if (match(pcb->local_port, ip4_addr_get_u32(ip_2_ip4(&pcb->remote_ip)), pcb->remote_port)) most = pcb->snd_queuelen;
+  }
+  UNLOCK_TCPIP_CORE();
+  return most;
 }
 
 inline uint16_t platformTcpActivePcbCount() {

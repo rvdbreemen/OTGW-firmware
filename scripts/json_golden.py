@@ -28,7 +28,7 @@ VOLATILE_EXACT = {
  "freeheap","heap","maxfreeblock","minfreeheap","hd_fragmentation_pct","sketchsize",
  # internal-DRAM counterparts of freeheap/maxfreeblock (PSRAM-aware heap split,
  # TASK-978/994) on /v2/device/info + /v2/device/time -- live, fluctuate every fetch:
- "internal_free","internal_maxblk",
+ "internal_free","internal_maxblk","dram_free",
  "freesketchspace","wifirssi","wifiquality","wifiquality_text","time","datetime",
  "dateTime","epoch","timestamp","millis","now","flashchipmode","lastreset",
  # flash/version artifacts (app-only flash -> fw githash changes, fs unchanged):
