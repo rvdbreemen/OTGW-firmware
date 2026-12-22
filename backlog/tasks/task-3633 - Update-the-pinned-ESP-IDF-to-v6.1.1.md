@@ -4,7 +4,7 @@ title: Update the pinned ESP-IDF to v6.1.1
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:49:15Z'
-updated_date: '2026-12-21T10:00:24Z'
+updated_date: '2026-12-22T11:08:13Z'
 labels:
   - build
 milestone: 2.1.0
@@ -43,4 +43,6 @@ Options for the decision (AC3), recommendation first. A (recommended): stay on p
 Correction of two soft claims in the options note: 'no API break' for the 3.3.x line (55.03.313) is an expectation from the patch version number, not something I verified; and 'the 4MB app slot is nearly full' was not measured by me (ADR-316 grows the slot to 2368K), so treat the flash size effect as unknown.
 
 2026-12-21 otgw-docs, decision relayed by the coordinator (Robert informed, he ordered the task and the milestone himself: DM 10:46, interactive 10:48): v6.1.1 lands in 2.1.0 through pioarduino 61.04.00 (Arduino-ESP32 4.0.0) as its OWN epic, AFTER the OT timing epic (TASK-3622) and after the stable 2.0.0; 2.0.0 stays on 55.03.35. The optional 55.03.313 stepping stone is decided at plan time (one extra rebuild of the breaking change surface against smaller steps). The needs-maintainer-ok label is removed for that reason. AC2 stays open until a build proves the compatibility items listed in AC4. The NOT verified list of the research note stands: nothing was built, W5500 Ethernet, WiFiManager, AsyncTCP, NimBLE-Arduino and the unread IDF 6.0 pages are unchecked.
+
+2026-12-22 otgw-architect, found while reading for TASK-3628 (source and upstream only, nothing built): our W5500 Ethernet driver (IDF commit 9bb7aa84fe) can loop for ever on a corrupt receive length (esp-eth-drivers issue 151). The fix is ESP-IDF b37764cd1, in v5.5.6 and not in v5.5.4, so the optional stepping stone 55.03.313 (Arduino 3.3.13, IDF 5.5.6 per the research note above) would carry it. It does not explain the hang of TASK-3628, because sending goes on in that loop. Also to check at plan time: the late SEND_OK read (issue 198, fixed upstream 2026-12-14), the reset pulse of 100 us that upstream made 500 us (issue 178), and a socket that stays closed after a failed link-down (issue 201, still open).
 <!-- SECTION:NOTES:END -->
