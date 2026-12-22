@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-22T09:32:17Z'
+updated_date: '2026-12-22T12:48:16Z'
 labels:
   - github
   - 1.x
@@ -56,4 +56,6 @@ AC3: issue 715 has the fix explanation with PR #729 (comment 7852826323) and the
 2026-12-19: Robert decided (relayed by the coordinator) that TASK-3444 stays open and goes to In Review: the remaining AC is a bench AC, no waiver. Code on otgw-1.x.x: fd18b4929 and f1a47cd88; shipped in v1.8.0-beta.1.
 
 Review 2026-12-22: GH #715 reopened, only partly solved in v1.8.0-beta.1. Reproduced on the real SimpleTelnet library in a host test: a line that arrives in pieces while the send buffer is nearly full still gives glued lines (MM:R00390000). A line that arrives in one piece is dropped whole, as intended. A fix is being written in the library, not compiled or tested yet; it needs its own push to the SimpleTelnet repo, with Robert's yes.
+
+2026-12-22: remaining gap of GH #715 fixed in ca2fa5a6e with SimpleTelnet 289220d (both local, not pushed): a serial line that arrives in pieces goes out as one write. test_simpletelnet_whole_lines: red on 742f5b19a (1880 writes for 200 lines, cut lines glued), 11/11 on the fix. AC6 and AC7 were ticked for the beta.1 code; the full 1.x suite, evaluate and the esp8266 build with this change have not run yet. Limit: a line over 128 bytes can still be cut for a slow client. AC1 and AC2 (pyotgw) stay open.
 <!-- SECTION:NOTES:END -->
