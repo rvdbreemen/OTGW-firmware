@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-22T08:20:24Z'
+updated_date: '2026-12-22T10:09:47Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -97,4 +97,13 @@ Area run on df90abb43: 121 files, 120 green, 1 red, 5 of the green files with on
 2026-12-22 (otgw-architect) AC5: ADR-367 written through adr-kit as Proposed; it amends ADR-302 decision 8 and ADR-312. It names the debug lines that handleOTDirectCommand() and its helpers still record for a bridge command after the mute ends at OTDirect.ino:4504 (found by the heap session as second reader), and it moves the run on an OT-Direct unit to TASK-3393. Those lines carry letters and numbers, not the typed line as a whole; the whitelist as designed in TASK-3280.2 does not remove them. AC5 stays open until Robert chooses. AC2: the build and evaluate evidence was not checked here.
 
 2026-12-22 otgw-architect, ADR-367 (Proposed) revised on order of the coordinator, not final. It now names two bugs that are repaired first and are not accepted by it: the SAT refusal line on OT-Direct and the answers to RM=, RS= and DP= that repeat typed text. It corrects one sentence of ADR-312 point 5 and the reason behind the ADR-326 question, and adds four recorded lines. docs/telemetry/field-list.md:31 and :103 said that answers do not show a value: corrected. Open: the commit of the repair; the text goes to Robert only after that.
+
+2026-12-22 otgw-architect, count of answers to DP=, RM= and RS= in the recordings we hold locally (order of the coordinator; counts only, no typed text and no unit id printed or stored). Result: none.
+
+| source | searched | DP | RM | RS |
+|---|---|---|---|---|
+| remote telemetry, local copies, beta.537 to beta.642 | 796533 unique records, 434209 answers | 0 | 0 | 0 |
+| tester captures | about 34000 text files | 0 | 0 | 0 |
+
+Limits: (1) the server holds more than the local copies and was not queried, so this does not show that the server has none; (2) there are no local telemetry records of beta.694 or beta.706; (3) only answers were counted, not the commands that were sent. All records decoded without errors, and the search does find answers to other commands (CS 168438, PR 72071, MM 66928). The fix stays needed.
 <!-- SECTION:NOTES:END -->
