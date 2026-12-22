@@ -14,6 +14,8 @@ LittleFS stubbed. Checks: no start before the uptime threshold (1 h with a loade
 one OT ID per step; exactly the never-seen, unannounced, unqueued IDs with rows are cleared, never 0 or 27;
 an ID that shows up on the bus during the run is skipped; a failed publish retries the same ID; the marker
 file stops a second automatic run.
+S0 part (GH #711): with the S0 counter off, its four entities (pseudo ID 245) are cleared after the cleanup and
+when the counter is switched off; switching it on queues them once; a failed removal is retried.
 Wiring part: the drip loop runs the step only after its pending scan, a verify that finds configs missing
 re-announces only bus-seen IDs, and POST /api/v2/discovery/cleanup exists.
 
@@ -81,17 +83,19 @@ const char kPicSubtreePrefix[] PROGMEM = "pic/";
 
 // ---- sketch-side stubs for the engine ----
 #define bitRead(v, b) (((v) >> (b)) & 1u)
+#define bitClear(v, b) ((v) &= ~(1u << (b)))
 #define CSTR(x) (x)
 #define MQTTDebugTf(...) ((void)0)
 #define MQTTDebugTln(...) ((void)0)
 #define _VERSION "test"
-static uint8_t OTGWcmddropid = 241;
-struct { struct { bool bEnable = true; const char *sHaprefix = "homeassistant"; } mqtt; } settings;
-struct { struct { bool bConnected = true; } mqtt; struct { uint32_t iSeconds = 0; } uptime; } state;
+static uint8_t OTGWcmddropid = 241, OTGWs0dataid = 245;
+struct { struct { bool bEnable = true; const char *sHaprefix = "homeassistant"; } mqtt; struct { bool bEnabled = false; } s0; } settings;
+struct { struct { bool bConnected = true; } mqtt; struct { uint32_t iSeconds = 0; } uptime; struct { uint16_t iPublishedTopicCount = 0; } discovery; } state;
 static PubSubClient MQTTclient;
 static char NodeId[] = "otgw";
 uint32_t MQTTautoConfigMap[8] = {0};
 uint32_t MQTTautoCfgPendingMap[8] = {0};
+void setMQTTConfigPending(uint8_t id){ MQTTautoCfgPendingMap[id >> 5] |= 1u << (id & 31); }
 static bool g_mapLoaded = true;
 bool otSupportMapLoadedAtBoot(){ return g_mapLoaded; }
 bool getMQTTConfigDone(uint8_t id){ return (MQTTautoConfigMap[id >> 5] >> (id & 31)) & 1u; }
@@ -211,6 +215,59 @@ static void freshMapWaits24h() {
   CHECK(true, "trigger: fresh-map case covered in separate process");
 }
 
+static bool pending(int id) { return (MQTTautoCfgPendingMap[id >> 5] >> (id & 31)) & 1u; }
+
+static void s0Counter() {
+  HaDiscoveryContext ctx; memset(&ctx, 0, sizeof ctx);
+  ctx.nodeId = "otgw"; ctx.hostname = "otgw"; ctx.version = "1"; ctx.mqttPubTopic = "OTGW/value/otgw";
+  ctx.mqttSubTopic = "OTGW/set/otgw"; ctx.haPrefix = "homeassistant"; ctx.configUrl = "http://1.2.3.4/";
+  ctx.sourceSuffix = ""; ctx.sourceName = ""; ctx.sourceTopicSegment = "";
+  g_pubs.clear();
+  for (uint16_t i = readSensorIndex(245); i < MQTT_HA_SENSOR_COUNT; i++) {
+    MqttHaSensorCfg c = readSensorCfg(i); if (c.id != 245) break; streamSensorDiscovery(MQTTclient, c, ctx);
+  }
+  const std::set<std::string> s0Topics = topicsOf(g_pubs, false);
+  CHECK(s0Topics.size() == 4, "S0: the table has four S0 entities");
+
+  // Cleanup after an upgrade, counter off.
+  g_pubs.clear(); CHECK(!s0RemovalStep() && g_pubs.empty(), "S0: nothing removed before a cleanup or a switch");
+  CHECK(startOrphanDiscoveryCleanup(true), "S0: cleanup started");
+  for (int i = 0; i < 400 && isOrphanDiscoveryCleanupActive(); i++) orphanCleanupStep();
+  g_pubs.clear(); CHECK(s0RemovalStep(), "S0: removal step after the cleanup");
+  CHECK(topicsOf(g_pubs, true) == s0Topics, "S0: cleanup clears exactly the four S0 configs");
+  g_pubs.clear(); CHECK(!s0RemovalStep() && g_pubs.empty(), "S0: removed once");
+
+  // Switch on: queued once, never removed.
+  settings.s0.bEnabled = true; onS0CounterEnabledChanged(true);
+  CHECK(pending(245), "S0: switching on queues the entities");
+  CHECK(!s0RemovalStep() && g_pubs.empty(), "S0: nothing removed while the counter is on");
+  MQTTautoCfgPendingMap[245 >> 5] &= ~(1u << (245 & 31));      // the drip published them
+  MQTTautoConfigMap[245 >> 5] |= 1u << (245 & 31); state.discovery.iPublishedTopicCount = 10;
+  startOrphanDiscoveryCleanup(true);
+  for (int i = 0; i < 400 && isOrphanDiscoveryCleanupActive(); i++) orphanCleanupStep();
+  CHECK(!s0RemovalStep() && !topicsOf(g_pubs, false).count(*s0Topics.begin()), "S0: a cleanup leaves an active counter alone");
+
+  // Switch off: removed, also when the first attempt fails.
+  settings.s0.bEnabled = false; onS0CounterEnabledChanged(false);
+  g_pubs.clear(); g_failAfter = 2; s0RemovalStep();
+  CHECK(getMQTTConfigDone(245) && state.discovery.iPublishedTopicCount == 10, "S0: a failed removal changes nothing");
+  g_pubs.clear(); s0RemovalStep();
+  CHECK(topicsOf(g_pubs, true) == s0Topics, "S0: switching off clears the four configs");
+  CHECK(!getMQTTConfigDone(245) && !pending(245) && state.discovery.iPublishedTopicCount == 6, "S0: bits and published count follow");
+
+  // Off and on again before the removal ran: keep the entities.
+  settings.s0.bEnabled = true; onS0CounterEnabledChanged(true);
+  settings.s0.bEnabled = false; onS0CounterEnabledChanged(false);
+  settings.s0.bEnabled = true; onS0CounterEnabledChanged(true);
+  g_pubs.clear(); s0RemovalStep();
+  CHECK(g_pubs.empty() && pending(245), "S0: on again before the removal keeps the entities");
+  MQTTautoCfgPendingMap[245 >> 5] &= ~(1u << (245 & 31));      // published: 4 topics on top of 6
+  MQTTautoConfigMap[245 >> 5] |= 1u << (245 & 31); state.discovery.iPublishedTopicCount = 10;
+  settings.s0.bEnabled = false; onS0CounterEnabledChanged(false);
+  settings.s0.bEnabled = true; onS0CounterEnabledChanged(true); s0RemovalStep();
+  CHECK(g_pubs.empty() && !pending(245) && state.discovery.iPublishedTopicCount == 10, "S0: announced entities are not counted twice");
+}
+
 int main(int argc, char **argv) {
   if (argc > 1 && strcmp(argv[1], "fresh") == 0) {
     g_markerExists = false; g_mapLoaded = false; state.uptime.iSeconds = 3600;
@@ -223,6 +280,8 @@ int main(int argc, char **argv) {
     checkOrphanCleanupAutoStart();
     CHECK(!isOrphanDiscoveryCleanupActive(), "trigger: marker file present, no second automatic run");
     CHECK(startOrphanDiscoveryCleanup(true), "trigger: manual start still works with the marker present");
+  } else if (argc > 1 && strcmp(argv[1], "s0") == 0) {
+    s0Counter();
   } else {
     removalMatchesPublish();
     engine();
@@ -293,6 +352,10 @@ class OrphanCleanup(unittest.TestCase):
         self.run_case("marker")
 
 
+    def test_s0_counter(self):
+        self.run_case("s0")
+
+
 class OrphanCleanupWiring(unittest.TestCase):
     def read(self, name):
         return (SRC / name).read_text(encoding="utf-8")
@@ -302,6 +365,14 @@ class OrphanCleanupWiring(unittest.TestCase):
         loop = fn(m, "void loopMQTTDiscovery()\n{")
         self.assertIn("orphanCleanupStep();", loop)
         self.assertLess(loop.index("for (uint8_t group = 0; group < 8; group++)"), loop.index("orphanCleanupStep();"))
+
+    def test_s0_wiring(self):
+        m = self.read("MQTTstuff.ino")
+        loop = fn(m, "void loopMQTTDiscovery()\n{")
+        self.assertLess(loop.index("for (uint8_t group = 0; group < 8; group++)"), loop.index("s0RemovalStep()"))
+        self.assertIn("if (settings.s0.bEnabled) setMQTTConfigPending(OTGWs0dataid);", fn(m, "void publishNonOTDiscoveryConfigs()\n{"))
+        self.assertIn("if (settings.s0.bEnabled != s0WasEnabled) onS0CounterEnabledChanged(settings.s0.bEnabled);",
+                      self.read("settingStuff.ino"))
 
     def test_verify_reannounces_seen_only(self):
         self.assertIn("verifyAccessorMarkSeenMQTTConfigPending();", self.read("mqtt_discovery_verify.cpp"))

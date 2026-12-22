@@ -8,6 +8,8 @@ and compiles it on the host with a stub discovery table: OT IDs 3, 6, 25 and 80 
 Pseudo IDs (Dallas 246, firmware info 248) and ID 0/27 stay pending. The explicit republish
 (markAllMQTTConfigPending) still marks everything, ID 80 included.
 On v1.7.11 the daily heal calls markAllMQTTConfigPending(), so ID 80 becomes pending: the test fails there.
+The S0 pulse counter (pseudo ID 245) is announced only while it is switched on: with the counter off neither the
+daily heal nor the explicit republish may queue it (the s0_pulse_count example in GH #711).
 OTGW_SRC_DIR points at another copy of src/OTGW-firmware (old-vs-fix). Run: python tests/test_discovery_daily_heal_seen.py
 """
 import os
@@ -63,8 +65,9 @@ typedef uint8_t byte;
 #define MQTTDebugTln(...) ((void)0)
 #define MQTT_HA_INDEX_NONE 0xFFFF
 static byte OTGWcmddropid = 241, OTGWdhwmeterid = 243, OTGWpictempid = 242, OTGWdallasdataid = 246,
-            OTGWheapstatsid = 247, OTGWfwinfoid = 248, OTGWpicinfoid = 249, OTGWpicsettingsid = 250, OTGWpiccontrolsid = 251;
-static std::set<int> rows = {3, 6, 25, 80, 242, 243, 246, 248};
+            OTGWheapstatsid = 247, OTGWfwinfoid = 248, OTGWpicinfoid = 249, OTGWpicsettingsid = 250, OTGWpiccontrolsid = 251, OTGWs0dataid = 245;
+static struct { struct { bool bEnabled = false; } s0; } settings;
+static std::set<int> rows = {3, 6, 25, 80, 242, 243, 245, 246, 248};
 static std::set<int> ackedRead = {3, 6}, ackedWrite = {}, sentWrite = {25};
 static std::set<int> pending;
 static bool dripDeviceInfoPending = false;
@@ -83,7 +86,8 @@ static bool isThermostatMsgIdSentWrite(uint8_t id) { return sentWrite.count(id);
 
 def run(daily, explicit):
     main = ("\nstatic void dump(const char* tag){ printf(\"%s\", tag); for (int i : pending) printf(\" %d\", i); printf(\"\\n\"); pending.clear(); }\n"
-            "int main(){ " + daily + "(); dump(\"DAILY\"); " + explicit + "(); dump(\"EXPLICIT\"); return 0; }\n")
+            "int main(){ " + daily + "(); dump(\"DAILY\"); " + explicit + "(); dump(\"EXPLICIT\");\n"
+            "settings.s0.bEnabled = true; " + daily + "(); dump(\"DAILY_S0\"); " + explicit + "(); dump(\"EXPLICIT_S0\"); return 0; }\n")
     with tempfile.TemporaryDirectory() as d:
         cpp = Path(d) / "t.cpp"
         cpp.write_text(PRE + heal_code() + main, encoding="utf-8")
@@ -105,6 +109,12 @@ class DailyHeal(unittest.TestCase):
         self.assertTrue({0, 3, 6, 25, 27, 246, 248} <= daily, daily)
         self.assertNotIn(243, daily)   # water meter without data (TASK-1093) still skipped
         self.assertNotIn(242, daily)   # PIC temperature without data (TASK-1147) still skipped
+
+    def test_s0_counter_only_when_switched_on(self):
+        self.assertNotIn(245, self.res["DAILY"], "the daily heal announces a disabled S0 counter (GH #711)")
+        self.assertNotIn(245, self.res["EXPLICIT"], "the explicit republish announces a disabled S0 counter")
+        self.assertIn(245, self.res["DAILY_S0"])
+        self.assertIn(245, self.res["EXPLICIT_S0"])
 
     def test_explicit_republish_marks_all_rows(self):
         self.assertTrue({0, 3, 6, 25, 27, 80, 246, 248} <= self.res["EXPLICIT"], self.res["EXPLICIT"])

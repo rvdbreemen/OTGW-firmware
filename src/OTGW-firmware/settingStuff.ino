@@ -639,7 +639,9 @@ void updateSetting(const char *field, const char *newValue)
   }
   else if (strcasecmp_P(field, PSTR("S0COUNTERenabled")) == 0)
   {
+    const bool s0WasEnabled = settings.s0.bEnabled;
     settings.s0.bEnabled = EVALBOOLEAN(newValue);
+    if (settings.s0.bEnabled != s0WasEnabled) onS0CounterEnabledChanged(settings.s0.bEnabled);
     Debugln();
     DebugTf(PSTR("Need reboot before S0 Counter starts counting on pin GPIO%d!\r\n\n"), settings.s0.iPin);
   }

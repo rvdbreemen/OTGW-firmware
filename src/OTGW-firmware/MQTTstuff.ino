@@ -1671,6 +1671,7 @@ void publishNonOTDiscoveryConfigs()
   setMQTTConfigPending(OTGWpiccontrolsid);  // PIC controls: resetgateway button, GPIO/LED selects
   setMQTTConfigPending(OTGWconnstatusid);   // gateway_mode + otgw_connected binary-sensors (faux id 244)
   setMQTTConfigPending(OTGWcmddropid);      // command_dropped sensor + command_retry_exceeded binary-sensor (faux id 241)
+  if (settings.s0.bEnabled) setMQTTConfigPending(OTGWs0dataid);  // S0 pulse counter (faux id 245), only when in use (GH #711)
   dripDeviceInfoPending = true;
   MQTTDebugTln(F("MQTT discovery: non-OT configs queued; OT IDs will publish JIT"));
 }
@@ -1716,6 +1717,8 @@ static void markMQTTConfigPendingImpl(bool includeUnseen)
       if (static_cast<uint8_t>(i) == OTGWdhwmeterid && !dhwWaterMeterHasData()) continue;
       // TASK-1147: same for the PIC temperature reading, announced on its first valid PR=E.
       if (static_cast<uint8_t>(i) == OTGWpictempid && !picTempSensorHasData()) continue;
+      // GH #711: a disabled S0 counter never publishes a value, so its four entities would stay unknown.
+      if (static_cast<uint8_t>(i) == OTGWs0dataid && !settings.s0.bEnabled) continue;
       // TASK-3475 (GH #711): the daily heal only re-announces real OT IDs that carried a value on this
       // bus, as JIT discovery (ADR-041/073) would. Without it every table row got a retained config,
       // and HA showed ~190 entities that stay unknown forever. ID 0 (climate) and 27 are marked below.
@@ -1763,6 +1766,7 @@ static uint8_t  sOrphanCleanupCursor  = 1;
 static uint16_t sOrphanCleanupTopics  = 0;
 static uint16_t sOrphanCleanupIds     = 0;
 static int8_t   sOrphanCleanupMarker  = -1;    // -1 unknown, 0 absent, 1 present (read once per boot)
+static bool     sS0RemovalPending     = false; // S0 counter switched off, or a cleanup reached its end with S0 off
 
 // The OT IDs the cleanup may remove: a real OT ID with discovery rows that this bus never carried,
 // that is not announced now and not queued. ID 0 (climate) and ID 27 (number plus Toutside) are
@@ -1831,6 +1835,35 @@ static void checkOrphanCleanupAutoStart()
   if (!startOrphanDiscoveryCleanup(false)) sChecked = false;   // MQTT down: try again later
 }
 
+// The S0 counter was switched on or off (settingStuff.ino). On: announce its entities. Off: remove them,
+// they get no value any more. Without MQTT the removal waits in RAM; after a restart the manual cleanup does it.
+void onS0CounterEnabledChanged(bool enabled)
+{
+  const uint8_t group = OTGWs0dataid >> 5, bit = OTGWs0dataid & 0x1F;
+  sS0RemovalPending = !enabled;
+  if (!enabled) bitClear(MQTTautoCfgPendingMap[group], bit);
+  // Still announced (off and on again before the removal ran): publishing again would count twice.
+  else if (!getMQTTConfigDone(OTGWs0dataid)) setMQTTConfigPending(OTGWs0dataid);
+}
+
+// Remove the discovery configs of a disabled S0 counter. Returns true when it used this drip tick.
+static bool s0RemovalStep()
+{
+  if (!sS0RemovalPending) return false;
+  if (settings.s0.bEnabled) { sS0RemovalPending = false; return false; }
+  if (!MQTTclient.connected()) return false;
+  const int n = removeDiscoveryForOtId(MQTTclient, OTGWs0dataid, CSTR(settings.mqtt.sHaprefix), NodeId);
+  if (n < 0) return true;                             // retry on the next tick
+  sS0RemovalPending = false;
+  if (getMQTTConfigDone(OTGWs0dataid)) {
+    // Keep the published count in step, or the discovery verify reports these configs as missing (ADR-062).
+    bitClear(MQTTautoConfigMap[OTGWs0dataid >> 5], OTGWs0dataid & 0x1F);
+    state.discovery.iPublishedTopicCount -= ((uint32_t)n < state.discovery.iPublishedTopicCount) ? n : state.discovery.iPublishedTopicCount;
+  }
+  MQTTDebugTf(PSTR("[cleanup] S0 counter is off: %d retained configs cleared\r\n"), n);
+  return true;
+}
+
 // One step of the cleanup: at most one OT ID per call. Returns true when it used this drip tick.
 static bool orphanCleanupStep()
 {
@@ -1851,6 +1884,8 @@ static bool orphanCleanupStep()
     return true;
   }
   sOrphanCleanupActive = false;
+  // Earlier versions announced the S0 entities also with the counter off (GH #711).
+  if (!settings.s0.bEnabled) sS0RemovalPending = true;
   writeOrphanCleanupMarker();
   MQTTDebugTf(PSTR("[cleanup] done: %u OT IDs, %u retained configs cleared\r\n"),
               (unsigned)sOrphanCleanupIds, (unsigned)sOrphanCleanupTopics);
@@ -2001,6 +2036,7 @@ void loopMQTTDiscovery()
   }
 
   // TASK-3577: nothing pending, so this tick may serve the one-time orphan cleanup.
+  if (s0RemovalStep()) return;
   checkOrphanCleanupAutoStart();
   orphanCleanupStep();
 }
