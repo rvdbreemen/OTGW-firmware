@@ -139,8 +139,11 @@ int main(int argc, char** argv) {
 #define F(x) x
 #define PSTR(x) x
 #define SATDebugTf(...) ((void)0)
+#define SATDebugTln(x) ((void)0)
 #define DebugTln(...) ((void)0)
 enum { SAT_HSYS_RADIATORS=1, SAT_HSYS_UNDERFLOOR=2 };
+static const float SAT_PID_DEADBAND = 0.1f;   // SATtypes.h (TASK-1417); an old SATpid.ino copy ignores it
+static const float SAT_PID_KP_FACTOR = 2.0f;  // SATtypes.h (entry 666)
 typedef uint8_t byte;
 static uint32_t g_ms=1000000;
 static uint32_t millis(){return g_ms;}
@@ -156,6 +159,7 @@ static bool g_changing=false;
 static float roomAtElapsed(int elapsed){ const float error=g_changing ? (float)(.05+.04*sin(elapsed/97.0)) : .05f; return 21-error; }
 bool satPidGatherInputs(float* room,float* target,float* curve,float* dbx){
   *room=roomAtElapsed((int)((g_ms-1000000UL)/1000UL)); *target=21; *curve=40; *dbx=0; return true; }
+bool satPidGatherInputs(float* room,float* target,float* curve){ float dbx; return satPidGatherInputs(room,target,curve,&dbx); }   // current signature; the 4-argument one above is for old copies
 void satZonePidAdvanceAll(){}
 """.replace("@TIMERS@", (repo / "src/OTGW-firmware/safeTimers.h").as_posix())
         pid_main = r"""

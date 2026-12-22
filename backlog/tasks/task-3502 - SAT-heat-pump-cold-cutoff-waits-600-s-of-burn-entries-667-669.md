@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-22T20:36:34Z'
+updated_date: '2026-12-22T23:03:10Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -22,11 +22,11 @@ Register entry 667 (Sergeant D, Q-HPCOLD1 answered B, release 2.0.0): the cold c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real code, red on origin/dev then green: a heat pump with a lit flame younger than 600 s keeps CH 1 after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the flame has burned 600 s, counted from the flame-on edge of the cycle tracker in PWM and in continuous mode alike (entry 683); a hybrid does the same with 180 s (entry 684); with the PWM ignition anchor still 0 the cutoff still acts at flame-on + 600 s
-- [ ] #2 Host test: gas boiler and AUTO keep the cold cutoff acting at once (entry 519 unchanged for them); a dark flame and a hot-water draw end the wait at once for a heat pump and a hybrid (entry 686)
-- [ ] #3 Host test: hot water, a boiler fault, SAT off and valves closed keep their existing exits during the 600 s (unchanged exceptions, our reading of entry 667 interpretation 4)
-- [ ] #4 Mutants: removing the heat pump wait, the source test or the burn clock each fails at least one test
-- [ ] #5 Entry 669 and ADR-305 decision 8: the narrowing is recorded in the amending ADR (ADR-350 as Proposed by the architect) and the docs say the cold cutoff of a heat pump waits 600 s; no ADR acceptance by this lane
+- [x] #1 Host test on the real code, red on origin/dev then green: a heat pump with a lit flame younger than 600 s keeps CH 1 after the requested setpoint falls to or below the cold setpoint, and the cutoff acts once the flame has burned 600 s, counted from the flame-on edge of the cycle tracker in PWM and in continuous mode alike (entry 683); a hybrid does the same with 180 s (entry 684); with the PWM ignition anchor still 0 the cutoff still acts at flame-on + 600 s
+- [x] #2 Host test: gas boiler and AUTO keep the cold cutoff acting at once (entry 519 unchanged for them); a dark flame and a hot-water draw end the wait at once for a heat pump and a hybrid (entry 686)
+- [x] #3 Host test: hot water, a boiler fault, SAT off and valves closed keep their existing exits during the 600 s (unchanged exceptions, our reading of entry 667 interpretation 4)
+- [x] #4 Mutants: removing the heat pump wait, the source test or the burn clock each fails at least one test
+- [x] #5 Entry 669 and ADR-305 decision 8: the narrowing is recorded in the amending ADR (ADR-350 as Proposed by the architect) and the docs say the cold cutoff of a heat pump waits 600 s; no ADR acceptance by this lane
 - [ ] #6 Gates: all tests/test_sat_*.py one at a time, python evaluate.py --quick shows no new FAIL, full python scripts/run_tests.py sweep for src, and the combined esp32-combo build; bench AC by the bench-tester (waiver form allowed under Robert's order of 2026-12-17 09:16 for bench only)
 <!-- AC:END -->
 
@@ -54,4 +54,18 @@ Open code obligations from the three fresh readers: (1) widen the host harness c
 2026-12-22 Robert (interactive, 20:15): "A houden". Question put to him: the refute review found that the ADR-350 design text (a hold tick re-reads only the latch, the flame, hot water and the burn age) breaks the ADR's own Must 'the hold never raises CH from 0 to 1' when a fault stop, closed valves or the summer simmer sends CH 0 during a running wait. Option A (built): the hold reads the last sent CH on every tick, anything that sends CH 0 ends the wait. Option B: setters in the three stop paths. He chose A, with an amendment note on ADR-350. Consequence recorded: a tolerance-band stop that takes effect during the wait ends the wait at once instead of leaving it running.
 
 2026-12-22 implementation (lane/task-3502, base 4984436b4, beta.746): satColdCutHoldStep() and satColdCutSourceWaits() in SATcontrol.ino, satChEnableDecide() gets a sixth required argument coldCutHeld. Host: tests/test_sat_cold_cut_min_burn.py red on the old source (39 tests, 9 failed), 51 tests OK and 16 mutants red on the fix. Register entry 694 (Robert, interactive, 20:15: A houden): the hold reads the last CH sent on every tick. evaluate.py --quick: 118 checks, 0 failed. Class A second read by otgw-architect on a12b9732c: not refuted. Open: full SAT sweep, build, bench.
+
+Evidence per criterion, 2026-12-22. Code: cc786be62 (beta.746), unchanged in src up to the build tip 16e6e0871 (beta.750). tests/test_sat_cold_cut_min_burn.py on 2960171a8 (src equal to the build tip), run 22:40: Ran 51 tests OK, 204 s. Red on the old source (OTGW_SAT_INO at 4984436b4): 39 tests, 9 failed.
+
+AC1: heat pump 600 s in PWM: test_heat_pump_cutoff_waits_600s_of_burn_in_pwm_and_sends_the_previous_cs; in continuous: test_heat_pump_cutoff_waits_600s_of_burn_in_continuous_and_sends_the_continuous_cs; hybrid 180 s, both modes: test_hybrid_cutoff_waits_180s_of_burn; PWM ignition anchor 0: test_the_wait_ends_at_flame_on_plus_600s_when_the_pwm_anchor_was_never_set; a rising request never cuts: test_request_that_rises_during_the_wait_never_cuts.
+
+AC2: gas boiler and AUTO at once: test_gas_boiler_and_auto_cut_at_once; dark flame: test_a_dark_flame_ends_the_wait_at_once and test_an_unlit_heat_pump_is_cut_at_once; hot-water draw: test_a_draw_that_starts_during_the_wait_ends_it and test_heat_pump_cutoff_during_a_draw_is_taken_on_the_first_tick_after_it; first tick after a start or resume: test_a_cold_request_on_the_first_tick_after_a_start_or_resume_acts_at_once (entry 688).
+
+AC3: test_a_stop_path_during_the_wait_ends_it (CH 1 at 99 s, CH 0 from 100 to 300 s, CS 10.0 on the first tick after the stop) and test_a_cold_request_after_a_stop_path_never_raises_ch. Limit: the driver models fault, valves closed and summer as one stop event that sent CH 0; the real stop functions are not in this harness. What is proven is the mechanism they share: the hold reads the last CH sent and never raises it (Robert, interactive 20:15, 'A houden', entry 694). The hot-water exit runs on the real path. Recorded consequence: a tolerance-band stop also ends the wait (test_a_band_stop_after_a_relight_ends_the_cold_wait). Architect second read (a12b9732c, src identical): not refuted; its LOW names the same gap (thermal-safe stop then wait, 60 s continuous flow follow), covered by bench request A.
+
+AC4: 16 mutants, each red: the three named ones are test_mutant_heat_pump_wait_dropped (the wait), test_mutant_auto_source_maps_to_the_heat_pump and test_mutant_every_source_waits (the source test), test_mutant_pwm_anchor_as_the_clock_never_ends (the burn clock); also hybrid_wait_dropped, ch_held_but_cs_forced, start_edge_setter_dropped, hot_water_setter_dropped, last_ch_guard_dropped, dark_flame_exit_dropped, stop_edge_guard_dropped.
+
+AC5: docs/sat/firmware-sat-spec.md:283 (minimum burn of a heat pump first) and :967 (the CH=0 exception); ADR-350 is Accepted (docs/adr/README.md:865 and :1678) and its amendment note of 2026-12-22 is in docs/adr/README.md, same commit cc786be62. This lane accepted no ADR. AC6 open: full SAT run on the build tip, build, bench.
+
+2026-12-23 00:03: scripts/verify_sat_low_load.py was red in the SAT run on 16e6e0871 (rc=2, host compile of its pid probe: SATDebugTln, SAT_PID_DEADBAND and SAT_PID_KP_FACTOR not defined, satPidGatherInputs called with 3 arguments). Older than this task: SATpid.ino is untouched by the stack (git diff 4984436b4 16e6e0871 on it is empty). Probe prelude brought up to date (two constants, one macro, a 3-argument wrapper). After the fix: rc=0, 'SAT low-load: complete; acceptance=blocked; tests=234; xfail=0; blockers=18', 4 contract probes pass, 18 unavailable (they need a boiler or field data, as before).
 <!-- SECTION:NOTES:END -->
