@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """ADR-302 decision 8 (the port 25238 bridge is not recorded) for the DEBUG TEXT of an OT-Direct bridge command.
 
-A command typed into port 25238 on an OT-Direct board prints three debug lines (telnet shows them, that is wanted):
+A command typed into port 25238 on an OT-Direct board prints these debug lines (telnet shows them, that is wanted):
   A  "OTDirect bridge: Sending [PR=A] (4)"   handleOTDirectBridgeStream()  (OTDDebugTf = DEBUG_GATED, DBGREC_OTDIRECT)
   B  "> PR=A"                                  otDirectBridgeEvent(): Debug(ot_log_buffer), no category gate at all
+  E  the note of satNoteExternalRefused()      handleOTDirectCommand(), when SAT refuses the command (TASK-3210)
   C  "OTD: cmd \"PR=A\" (len=4)"              handleOTDirectCommand(), same gate as A, for a line carrying otdBridgeLine
 On a telemetry build Debug() is remoteTelemetryTee.print (debugStuff.h), which feeds telnet AND the recorder; only the per-task
 remoteTelemetryMute() keeps a line out of the recorder (RemoteTelemetryDevice.h). remoteTelemetryEvBridge() is a no-op, so the EVENT
 EV_BRIDGE_IN is never written.
 State of the flip tip 4bf290c67 (read 2026-12-02): A and C are muted (dd78ec58b), a bridge line that waits in otdCmdTextRing keeps its flag
-(c201a5e87, tests/test_otd_ring_bridge_flag_3135.py); B was not muted. This test pins all three and that the helper behind B has no other caller,
+(c201a5e87, tests/test_otd_ring_bridge_flag_3135.py); B was not muted. This test pins them all and that the helper behind B has no other caller,
 so muting it cannot hide a line that is not a bridge line.
 
 What this test is, said plainly: a SOURCE check. The firmware cannot be compiled on the host (GNU statement expressions in DEBUG_GATED,
 FreeRTOS in the recorder), so it cannot call the code; it reads the real files, like tests/test_remote_telemetry_record_only.py. It checks
-that each of A, B and C sits inside a remoteTelemetryMute(true) ... remoteTelemetryMute(false) scope (C: the scope guarded by
+that each site sits inside a remoteTelemetryMute(true) ... remoteTelemetryMute(false) scope (C and E: the scope guarded by
 otdBridgeLine, the flag that already keeps a bridge line out of EV_OTD_CMD). The checker is validated on a site that is known muted
 (OTGW-Core.ino "Sending to Serial [") and on mutants. It does not see what a callee does to the one-slot mute: the real proof that no line
 reaches the stream is the bench, a command through 25238 with the stream on, then a decode of the download (bench-tester).
@@ -66,11 +67,22 @@ PIC_SIG = "bool sendPICSerial(const char* buf, int len)"
 SITE_D = 'OTDebugTf(PSTR("sendPICSerial: OT-Direct command [%.*s] dropped, text ring full\\r\\n")'   # ring full: the command text is printed
 
 
+SITE_E = "satNoteExternalRefused(buf, len);"   # SAT refuses the command: the note prints and records up to 12 typed characters (TASK-3210)
+
+
+def nth(src, old, new, n):
+    """`src` with only the n-th (from 0) `old` replaced."""
+    parts = src.split(old)
+    assert len(parts) > n + 1, f"occurrence {n} of {old!r} not found"
+    return old.join(parts[:n + 1]) + new + old.join(parts[n + 1:])
+
+
 def sites(ot_src, core_src=None):
     core = core_src if core_src is not None else read("OTGW-Core.ino")
     return {"A Sending line": muted(fn_body(ot_src, STREAM_SIG), SITE_A),
             "B > echo": muted(fn_body(ot_src, ECHO_SIG), SITE_B),
             "C OTD: cmd line": muted(fn_body(ot_src, CMD_SIG), SITE_C, C_ON, C_OFF),
+            "E SAT refusal": muted(fn_body(ot_src, CMD_SIG), SITE_E, C_ON, C_OFF),
             "D ring-full line": muted(fn_body(core, PIC_SIG), SITE_D, C_ON, C_OFF)}
 
 
@@ -85,7 +97,7 @@ class BridgeTextNotRecorded(unittest.TestCase):
         self.assertTrue(muted(body, 'OTDebugT(F("Sending to Serial ["));'), "the checker must accept the existing event-duplicate mute")
         self.assertFalse(muted(body, "remoteTelemetryEvPicCmd(buf, (size_t)n);"), "and refuse a statement outside the scope")
 
-    def test_the_four_bridge_lines_are_kept_out_of_the_recorder(self):
+    def test_the_five_bridge_lines_are_kept_out_of_the_recorder(self):
         got = sites(self.ot)
         self.assertEqual({k: v for k, v in got.items() if not v}, {}, f"reach the recorder: {sorted(k for k, v in got.items() if not v)}")
 
@@ -113,12 +125,18 @@ class BridgeTextNotRecorded(unittest.TestCase):
         got = sites(no_a)
         self.assertFalse(got["A Sending line"])
         self.assertTrue(got["B > echo"] and got["C OTD: cmd line"], "dropping A's mute loses only A")
-        no_c = self.ot.replace(C_ON, "", 1)
-        got = sites(no_c)
-        self.assertFalse(got["C OTD: cmd line"])
-        self.assertTrue(got["A Sending line"] and got["B > echo"], "dropping C's mute loses only C")
-        c_always = self.ot.replace(C_ON, MUTE_ON, 1).replace(C_OFF, MUTE_OFF, 1)   # unguarded: every command, REST and SAT too, would vanish
-        self.assertNotIn(C_ON, fn_body(c_always, CMD_SIG))
+        # C and E use the same guarded text in handleOTDirectCommand: every occurrence is mutated on its own, and a new one needs a site here
+        self.assertEqual(self.ot.count(C_ON), 2, "a third guarded mute needs its own site in this test")
+        self.assertEqual(self.ot.count(C_OFF), 2)
+        for n, (own, other) in enumerate((("C OTD: cmd line", "E SAT refusal"), ("E SAT refusal", "C OTD: cmd line"))):
+            for what, mutant in (("mute dropped", nth(self.ot, C_ON, "", n)),
+                                 ("mute not closed", nth(self.ot, C_OFF, "", n)),
+                                 # unguarded: every command, REST and SAT too, would vanish from the recording
+                                 ("guard dropped", nth(nth(self.ot, C_ON, MUTE_ON, n), C_OFF, MUTE_OFF, n))):
+                with self.subTest(site=own, mutant=what):
+                    got = sites(mutant)
+                    self.assertFalse(got[own])
+                    self.assertTrue(got["A Sending line"] and got["B > echo"] and got[other], "loses only its own site")
         core = read("OTGW-Core.ino")
         no_d = core.replace(C_ON, "", 1)
         got = sites(self.ot, no_d)

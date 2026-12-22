@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-22T06:53:14Z'
+updated_date: '2026-12-22T08:20:24Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -91,4 +91,6 @@ Own senders checked with git grep -nE '(^|[^A-Za-z0-9_])(DP|RS|RM)=' and 'debugp
 RM= tightened after a remark of the coordinator: digits only, no sign, 0x or space. RM= does not exist on the PIC; its hex parser (GetHexDigit, gateway.asm 6.6 :5038) refuses all three. Five cases red on the first version (RM=1:-3C0 stored FC40), then 5 of 5 tests green. The check no longer uses siscanf, so the difference between the host and the ESP32 scanf does not matter here. The answer went to three recorded places: the OT log line, EV_RESPONSE and the MQTT publish event_report (found by otgw-architect); the fix repairs the value itself and covers all three.
 
 Docs, after a check by otgw-docs: MQTT.md, openapi.yaml, the API README, the English manual and c4-code-otdirect.md now give the limits of RM=. They called it a mask; applyResponseModifiers() replaces the whole data word. The Dutch manual has no RM= line; that is older and not changed here.
+
+Area run on df90abb43: 121 files, 120 green, 1 red, 5 of the green files with one skipped test each (OTGW-field-data/_comms/task3210_refusal_mute_2026-12-22/summary.log). The red one, test_remote_telemetry_bridge_text_not_recorded.py, was out of date: its mutant expected one guarded mute in handleOTDirectCommand and there are two since 792f12815 (OTDirect.ino:4606 and :4629). It now checks the SAT refusal as its own site, and drops each mute, each closing and each guard separately. Red on 35c76280a (only the SAT refusal), 6 of 6 green on the fix.
 <!-- SECTION:NOTES:END -->
