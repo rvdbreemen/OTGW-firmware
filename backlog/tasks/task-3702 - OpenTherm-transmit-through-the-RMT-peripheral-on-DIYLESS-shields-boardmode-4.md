@@ -4,7 +4,9 @@ title: OpenTherm transmit through the RMT peripheral on DIYLESS shields (boardmo
 status: To Do
 assignee: []
 created_date: '2026-12-22T08:54:50Z'
+updated_date: '2026-12-22T09:13:02Z'
 labels: []
+milestone: 2.0.0
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/738
@@ -27,3 +29,9 @@ Start only after the cause of GitHub #738 is known (TASK-3650), so that two chan
 - [ ] #3 A named public beta carries the change, and a tester with a DIYLESS shield reports valid boiler answers with tx.master.rmt true; the report is quoted here
 - [ ] #4 Not started before the cause of GitHub #738 is recorded in TASK-3650
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, 2026-12-22 (interactive, in the answers of 10:06 and 10:11, relayed by the coordinator): milestone "2.0.0". The option he chose said that the 2.0.0 stable then waits for the cause of GitHub #738 and for the proof of a tester.
+<!-- SECTION:NOTES:END -->
