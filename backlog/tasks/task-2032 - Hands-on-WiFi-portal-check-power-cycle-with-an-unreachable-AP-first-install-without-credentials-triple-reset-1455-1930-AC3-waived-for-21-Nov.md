@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-18T15:40:00Z'
-updated_date: '2026-12-22T09:34:17Z'
+updated_date: '2026-12-22T09:36:24Z'
 labels:
   - needs-maintainer-ok
   - wifi
@@ -46,4 +46,6 @@ Step 2 (AC3): reset 3 times in a row (reset button or pull the plug), each withi
 Step 3 (AC2): without entering anything, pull the plug, wait 10 seconds, power up. Expected: the setup portal opens again (no saved credentials). This is the same code path as a first install; a real first install would need a full flash erase, which also wipes all settings. Then enter the WiFi details in the portal.
 
 AC1 as written says a power cycle with the saved AP unreachable opens the config portal. Since TASK-3618 (Robert, 2026-12-20) a saved network never opens the portal at boot; the fallback access point is the designed behaviour. The AC text needs Robert's decision before it can be ticked.
+
+2026-12-22 otgw-docs, correction of the steps (coordinator): before step 1, save the settings (Settings page), because step 2 clears the WiFi settings. Step 1 must take away only the gateway's WiFi, not the router: first connect the unit to a guest network or a second access point that can be switched off on its own, and switch that one off.
 <!-- SECTION:NOTES:END -->
