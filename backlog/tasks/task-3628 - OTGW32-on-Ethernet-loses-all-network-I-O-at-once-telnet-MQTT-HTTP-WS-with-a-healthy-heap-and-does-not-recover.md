@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-22T01:32:26Z'
+updated_date: '2026-12-22T07:48:21Z'
 labels:
   - bug
   - ethernet
@@ -111,4 +111,10 @@ Cosmetic candidate (no task opened, coordinator 2026-12-21): in OT-Direct master
 AC1 ticked 2026-12-22: yes, the hang still occurs on 686 or newer. Evidence: hang-2026-12-21-2017-telnet-tail.txt (telnet ends 20:17:50.122 in mid traffic, sha256 in the analysis note above). Limit: the file has no version string; beta.702 and the dead ports are the tester's words (#beta-testing 1584653333841317993).
 
 Hang 6, OT-Direct GATEWAY mode, relayed by the coordinator 2026-12-22 (tester report, #beta-testing 1584683157045907557, not checked by us): beta.702, switched to gateway mode 20:40, hung 21:48:29, so about 1 h 08 after the switch. The telnet tail hang-2026-12-21-2148-telnet-tail.txt is attached there; not downloaded and not read yet. If it holds, master mode is not a condition for the hang; the earlier lane remark that master mode is common to all hangs no longer stands.
+
+2026-12-22 otgw-dev, design for AC2 (coordinator 08:47: no separate task; build only after the key T run on the .76 bench unit, prerelease only, static RAM measured in the build before anything else, not in B2). NOT BUILT, nothing run. Purpose: tell 'no memory for a buffer' from 'tcpip task does not run' from 'driver or chip below lwIP'. (1) Failed allocations: heap_caps_register_failed_alloc_callback() (esp_heap_caps.h:66 in the prebuilt libs). The callback runs in the task that failed, so it only adds to a counter and stores size and second of the last failure: no print, no allocation. (2) tcpip heartbeat: one message made once at start with tcpip_callbackmsg_new() and posted once a second by the loop with tcpip_callbackmsg_trycallback() (lwip/tcpip.h:90-92); the function writes the current uptime second. Not posted again while the previous one has not run. Not tcpip_try_callback(): that takes memory per call (to be confirmed in the lwIP source) and would fail from the shortage itself.
+
+Design, continued. (3) Storage: the byte 'reserved' of TcpRingSample (tcpRingDiag.h at 35c76280a), so the ring stays 12 bytes per second and 240 s. Low 4 bits: failed allocations in that second, 15 = 15 or more. High 4 bits: age of the heartbeat in seconds, 14 = 14 or more, 15 = post refused (mailbox full). Telnet key T prints it as an extra field. (4) device/info, prerelease only: total failed allocations, last size, last second, heartbeat age. That is the counter AC2 names. (5) Reading during a silence: failures rise = no memory. Heartbeat age rises or post refused = tcpip task blocked. Neither = the driver or chip below lwIP, or async_tcp when only HTTP and WebSocket are silent. (6) Limit: after a hang on a wired unit telnet and device/info are dead and a power cycle clears RAM, so for that unit the values must also go into the NVS record proposed earlier in these notes; the ring alone serves .76, which comes back by itself.
+
+Design, tests before the build: host test for packing and clamping of the byte, for the no-second-post rule, and for a stable build that compiles to nothing (as tests/test_tcp_ring_diag.py does now); each with a mutant that turns red. Static RAM: estimate under 32 B, not measured; scripts/check_static_ram.py has no room above its baseline, so an increase needs a saving elsewhere or a decision first. Compared with the .76 outage of 2026-12-22 (reading only): there free heap fell to 1.1 to 3.2 kB before the outage and the unit came back after the access point dropped it; here 68 to 81 kB was free around the hangs and only a power cycle helped. So .76 is NOT used as a reproduction for AC2 (coordinator 08:47); it is the test bench for this diagnostic. AC2 stays open.
 <!-- SECTION:NOTES:END -->
