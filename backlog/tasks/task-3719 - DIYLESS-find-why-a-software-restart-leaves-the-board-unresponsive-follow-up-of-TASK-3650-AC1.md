@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T18:23:34Z'
+updated_date: '2026-12-22T19:06:25Z'
 labels: []
+milestone: 2.0.1
 dependencies: []
 ordinal: 3686000
 ---
@@ -21,3 +23,9 @@ Follow-up of TASK-3650 AC1, waived there by Robert on 2026-12-22 (interactive 19
 <!-- AC:BEGIN -->
 - [ ] #1 Root cause of the stalled software restart on a DIYLESS board found and written down with file:line, separating facts from hypotheses
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone 2.0.1: Robert, typed at 20:05 on 2026-12-22, relayed by the coordinator, verbatim: "3. Ja taak 3719 naar 2.0.1".
+<!-- SECTION:NOTES:END -->
