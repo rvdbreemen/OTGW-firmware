@@ -4,6 +4,7 @@ Unit part: pick() with a fake PATH lookup and a fake vswhere, so it runs the sam
 Real part: one compile of a tiny program with whatever compiler this machine has (skipped when it has none).
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,15 @@ class Pick(unittest.TestCase):
             self.assertNotIn("shutil.which(cc)", text, name)
 
 
+    def test_no_other_test_file_picks_its_own_compiler(self):
+        # TASK-3646: a quoted compiler name or a vcvars64.bat path in a test means a second pick that OTGW_HOST_CXX does not reach
+        root = Path(__file__).resolve().parent.parent
+        own = re.compile(r"""["'](?:g\+\+|clang\+\+|c\+\+)["']|vcvars64\.bat|import _vcvars""")
+        found = [p.relative_to(root).as_posix() for d in ("tests", "test/host") for p in sorted((root / d).rglob("*.py"))
+                 if p.name not in ("hostcc.py", "test_hostcc.py") and own.search(p.read_text(encoding="utf-8", errors="replace"))]
+        self.assertEqual(found, [])
+
+
 class Command(unittest.TestCase):
     """The command line compile_cpp() builds, without a compiler."""
     def command(self, choice, **kw):
@@ -84,6 +94,52 @@ class Command(unittest.TestCase):
         self.assertTrue(cmd.endswith('"%s" "w/b.cpp"' % Path("w/t.cpp")), cmd)
         self.assertIn('/Fo:"obj', cmd)
         self.assertEqual((kw["cwd"], exe), (Path("obj"), Path("w/t.exe")))
+
+
+class HostCxxBuild(unittest.TestCase):
+    """host_cxx_build() in test/host/test_ot_reserved_range.py uses the same pick (TASK-3646)."""
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "test" / "host"))
+        import test_ot_reserved_range
+        self.mod = test_ot_reserved_range
+        sys.path.pop(0)
+
+    def build(self, which, vcvars, pin=None):
+        """Run host_cxx_build() with a fake PATH; returns its result and the command (the .bat text with MSVC)."""
+        ran = []
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ), \
+                mock.patch.object(hostcc, "vcvars", lambda: vcvars), \
+                mock.patch.object(hostcc, "_announce", lambda choice: None), \
+                mock.patch.object(hostcc, "pick", lambda real=hostcc.pick: real(fake_which(which))):
+            os.environ.pop(hostcc.ENV, None)
+            if pin:
+                os.environ[hostcc.ENV] = pin
+            exe = Path(d) / "t.exe"
+
+            def fake_run(cmd, **k):
+                ran.append(Path(cmd[2]).read_text() if cmd[0] == "cmd.exe" else " ".join(cmd))
+                exe.write_text("")
+                return subprocess.CompletedProcess(cmd, 0, "out", "err")
+            with mock.patch.object(self.mod.subprocess, "run", fake_run):
+                return self.mod.host_cxx_build(["a.cpp"], exe, defines=["X=1"], workdir=d), ran[0]
+
+    def test_default_without_gpp_is_msvc_with_the_same_result_shape(self):
+        result, cmd = self.build(set(), "vc.bat")
+        self.assertEqual(result, (True, "outerr"))
+        self.assertIn('call "vc.bat"', cmd)
+        self.assertIn("cl /nologo /EHsc /W3 /std:c++17 /utf-8 /D_CRT_SECURE_NO_WARNINGS /DX=1 ", cmd)
+
+    def test_the_pin_is_respected(self):
+        self.assertIn("cl /nologo", self.build({"g++"}, "vc.bat", pin="cl")[1])
+        self.assertTrue(self.build({"g++", "clang++"}, "vc.bat", pin="clang++")[1].startswith("clang++ -std=c++17 "))
+
+    def test_a_pinned_compiler_that_is_missing_gives_an_error_and_no_fallback(self):
+        with self.assertRaisesRegex(RuntimeError, "OTGW_HOST_CXX=g[+][+] but g[+][+] is not on PATH"):
+            self.build(set(), "vc.bat", pin="g++")
+
+    def test_no_compiler_at_all_stops_with_a_message(self):
+        with self.assertRaisesRegex(SystemExit, "no C[+][+] compiler"):
+            self.build(set(), None)
 
 
 class RealCompile(unittest.TestCase):

@@ -13,13 +13,13 @@ fail exactly its cases and pass the rest, so the cases can go red:
   no-pass-word      "pass" removed from the secret words   -> S1, S2, B1, B2
   no-body-in-value  a setting value is not body-redacted    -> P1, P2
   no-location       the 0.1 degree location rounding is off -> S8-S12
-Compiler: MSVC through vswhere. Exit: 0 PASS, 1 FAIL, 2 error.
+Compiler: picked by tests/hostcc.py. Exit: 0 PASS, 1 FAIL, 2 error.
 """
 import re
 import subprocess
 import sys
 
-from test_ot_reserved_range import GEN, HERE, REPO, find_vcvars
+from test_ot_reserved_range import GEN, HERE, REPO, host_cxx_build
 
 HEADER = REPO / "src" / "OTGW-firmware" / "localRecording.h"
 MUTANTS = [
@@ -47,16 +47,9 @@ def build_and_run(label, inc_dir, out_dir):
     exe = out_dir / "test_local_recording_redaction.exe"
     if exe.exists():
         exe.unlink()
-    bat = out_dir / "_compile.bat"
-    fwd = str(out_dir).replace("\\", "/")
-    bat.write_text("@echo off\r\n"
-                   f"call \"{find_vcvars()}\" >nul 2>nul\r\n"
-                   f"cl /nologo /EHsc /W3 /std:c++17 /utf-8 /D_CRT_SECURE_NO_WARNINGS "
-                   f"/Fo:\"{fwd}/\" /Fe:\"{exe}\" \"{HERE / 'test_local_recording_redaction.cpp'}\" /I\"{inc_dir}\"\r\n",
-                   encoding="ascii")
-    c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
-    if c.returncode != 0 or not exe.exists():
-        print(c.stdout[-4000:], c.stderr[-2000:])
+    ok, out = host_cxx_build([HERE / "test_local_recording_redaction.cpp"], exe, includes=[inc_dir], workdir=out_dir)
+    if not ok:
+        print(out[-6000:])
         print(f"COMPILATION FAILED ({label})")
         sys.exit(2)
     r = subprocess.run([str(exe)], capture_output=True, text=True, errors="replace")

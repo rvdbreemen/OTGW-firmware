@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-22T07:22:36Z'
+updated_date: '2026-12-22T07:22:53Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -54,4 +54,6 @@ Commit 3: files that already had an MSVC path. MSVC command the same. test_otd_m
 Commit 4: these nine had no MSVC path and were skipped on a Windows PC without g++. The g++ command is the same as before; the MSVC compile is new.
 
 Commit 5: tests/sat_loop_build.py alone, because the whole-loop SAT files import it. The MSVC command is the same (checked with test_sat_loop_integration).
+
+Commit 6, can be reverted alone: host_cxx_build uses the hostcc pick and returns the same (ok, output). test_local_recording_redaction and test_dhw_water_meter follow it. MSVC command the same for every other file that uses it; test_dhw_water_meter was not compared. test_hostcc without the real compile: Ran 12, OK. The check that no other test file picks its own compiler is red on origin/dev (28 files) and green here.
 <!-- SECTION:NOTES:END -->
