@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-22T03:02:53Z'
+updated_date: '2026-12-22T06:12:38Z'
 labels:
   - ot-direct
   - sat
@@ -34,7 +34,7 @@ In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint 
 - [ ] #7 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
 - [ ] #8 Host tests are red on the current code and green on the fix, and the same tests show PIC and OT-Direct gateway mode unchanged; python evaluate.py --quick shows no new FAIL
 - [ ] #9 One Opus refute review of the firmware change; findings fixed or accepted with a reason
-- [ ] #10 Bench by otgw-bench-tester on .76 (OT-Direct, master mode, no thermostat, at most 60 minutes): TT= and TC= still write MsgID 16 and 100 to the boiler side and TT=0 ends it, so a unit without a thermostat behaves as before; evidence line in the build ledger
+- [x] #10 Bench by otgw-bench-tester on .76 (OT-Direct, master mode, no thermostat, at most 60 minutes): TT= and TC= still write MsgID 16 and 100 to the boiler side and TT=0 ends it, so a unit without a thermostat behaves as before; evidence line in the build ledger
 - [ ] #11 Field: a unit with a thermostat in OT-Direct master mode on a named public beta that carries this code: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, and MsgID 16 on the boiler no longer alternates between two values (21.0/16.0 in the berserker capture); read back from remote telemetry or a tester's capture and quoted in the notes. No complaint is not a signal. Field row in TASK-3482
 <!-- AC:END -->
 
@@ -76,4 +76,6 @@ NOT verified: no build and no hardware run yet; part (c) test only proves the ca
 2026-12-22: Sergeant D was told on 2026-12-18 in #dev-sat-mqtt (message 1583462510420295731); the coordinator read it back today and did not look for a reply. The 'Open' line of register entry 685 is only out of date on this point.
 
 2026-12-22 second read by otgw-architect (reading only, on the diff on e02d4252f): no code defect against ADR-360 and register entry 685. Two out-of-date comments in OTDirect.ino fixed. Known effect, accepted in ADR-360 and without a test: in the window of up to 1 s before 'served' turns true, the thermostat's own write of MsgID 16 can already be in the schedule slot; otdRemoteWriteStep() then calls otdReleaseRemoteWrites(), which clears that slot, so the boiler gets the thermostat's value only at its next write of MsgID 16.
+
+2026-12-22 otgw-dev: AC10 met, ticked on the coordinator's order after the bench-tester confirmed the ledger line (OTGW-field-data/_builds/2.0.0-beta.721+7f05264.md line 59, 06:49). Unit .76, 2.0.0-beta.721+7f05264, OT-Direct in master mode, no thermostat and no boiler, 06:30 to 06:40, SAT off during the commands. TT=20.5 gave R90101480 and R10640303; TC=20.5 gave R90101480 and R10640101; TT=0 and TC=0 each gave R10640000, no new R90101480, and slot 16 was cleared. SAT on again, settings diff empty, no crashlog. Raw logs: OTGW-field-data/bench-76/b2/ac10/telnet_ac10.raw and telnet_ac10_b.raw. Limits: without a boiler the unit repeats no writes (OTDirect.ino:2863), so the absence of R90101480 after TT=0 is no proof by itself. The overrides list never shows MsgID 100, because it is not in that table (OTDirect.ino:947-957). 'Behaves as before' rests on the control cases b1 and b4 of tests/test_otd_master_override_write_3571.py, not on a bench run of an older build. AC11 (field) stays open.
 <!-- SECTION:NOTES:END -->

@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T07:57:10Z'
-updated_date: '2026-12-16T20:21:21Z'
+updated_date: '2026-12-22T06:12:47Z'
 labels:
   - remote-telemetry
   - firmware
@@ -78,6 +78,8 @@ Waiver AC1 (Robert, interactive 21:08): “Sluit 3363 af, ik hoef de oorzaak van
 Risk that stays: the cause of the 8 lost records stays unknown; the fix keeps a refused record queued and counts the give-up, so a repeat is visible in the health field refused_lost. Follow-up: the review task (field results), id follows, row 3363 AC1.
 
 2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3363 AC1.
+
+2026-12-22 otgw-dev, correction to AC3 (it stays ticked, the fix stays proven): 'so the dashboard decode.lost shows it' is not always true. When the ring overflows, the record that names a loss can be lost itself, and its count then never reaches the dashboard. The loss is still not silent: the health JSON (evicted, refused_lost) and the gap in seq show it. Evidence: tests/test_rtel_ring_eviction_chain_3217.py, 41 records lost, the counts that arrived add up to 21. Follow-up for the tools: TASK-3700.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
