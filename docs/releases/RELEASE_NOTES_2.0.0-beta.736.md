@@ -1,6 +1,6 @@
 # OTGW-firmware v2.0.0-beta.736
 
-> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build ran for 60 minutes on one test unit, an OTGW Classic S3: no restart, no crash, all 122 checks answered and MQTT connected in every check. The lowest free memory was 25680 bytes. About 3 % of the pings got no answer (99 of 3735). An earlier run stopped after 45 minutes because both test units lost power; it does not count. Not done: a run longer than 60 minutes, and a long run on an OTGW32. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now.
+> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build ran for 60 minutes on one test unit, an OTGW Classic S3: no restart, no crash, all 122 checks answered and MQTT connected in every check. The lowest free memory the unit recorded since its start was 19404 bytes. The test opened no web page, so this figure says nothing about memory while you use the web pages, and it cannot be compared with the beta.732 figure. About 3 % of the pings got no answer (99 of 3735). An earlier run stopped after 45 minutes because both test units restarted at the same moment, apparently a power cut; it does not count. Not done: a run longer than 60 minutes, and a long run on an OTGW32. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now.
 
 ## SAT is off by default
 
