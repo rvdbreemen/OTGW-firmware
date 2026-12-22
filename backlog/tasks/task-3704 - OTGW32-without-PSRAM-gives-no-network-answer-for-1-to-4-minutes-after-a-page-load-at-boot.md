@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-22T14:53:36Z'
+updated_date: '2026-12-22T18:20:45Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -58,4 +58,8 @@ Laptop: very unlikely as the cause, because the drop is an exchange between acce
 Buffers in our build (Arduino core, WiFiGeneric.cpp, wifiLowLevelInit): 4 static receive buffers, at most 32 dynamic receive buffers and at most 32 dynamic transmit buffers, both from the heap. Management frames have their own fixed buffers (sdkconfig ESP_WIFI_STATIC_RX_MGMT_BUFFER). So a unit can lose data frames and still receive management frames. Not shown: that this happens here. A plain lack of memory does not explain it alone, because in T731_b2 and K723_b2 the silence went on after memory had come back.
 
 Next measurement, proposal for a bench-only build: count per second in the existing ring of telnet key T the frames that lwIP receives from WiFi, the frames that the WiFi driver accepts, and the frames that it refuses. Read it after the silence. No administrator rights and no capture needed.
+
+Lead from one boot, not a cause (otgw-architect, 2026-12-22 evening, existing logs only). T731_b2 (beta.731, unit .76, key T, one sample per second): the last answered ping was at uptime 199 s. From 203 to 213 s the active connections rose from 4 to 11 and the connections on port 80 with unconfirmed data from 1 to 6, while active plus TIME_WAIT stayed at 16 from 208 to 226 s, the lwIP limit in our build (CONFIG_LWIP_MAX_ACTIVE_TCP=16). They disappeared from 227 to 234 s, about 20 s after they came, which is the time lwIP waits for a half-open connection (TCP_SYN_RCVD_TIMEOUT, tcp_priv.h:131).
+
+Reading: at the start of this silence the unit still received, and what it sent did not arrive. That one fault would fit the lost pings, a laptop that stops sending (its address question gets no answer) and the failed group key exchange at the end. Limits: one boot; 'half-open' is derived from the 20 s, not read; the only other ring (K723_b2) misses its first 39 s. Not known: whether the frames stay in the driver, get lost in the air or stop at the access point. The counter image (fa3da7f13) must decide that. Its reading rules were corrected before the first run: an early window for receiving, a late window for sending.
 <!-- SECTION:NOTES:END -->

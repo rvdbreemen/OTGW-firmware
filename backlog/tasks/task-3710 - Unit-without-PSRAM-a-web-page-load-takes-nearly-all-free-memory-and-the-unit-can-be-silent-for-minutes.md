@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-22T14:55:58Z'
+updated_date: '2026-12-22T18:21:08Z'
 labels:
   - bug
   - heap
@@ -86,4 +86,8 @@ Limits of these runs: in T723_b3 the stall began before discovery had started (1
 2026-12-22, otgw-architect, correction of the count of silences: one more was found in the logs. A1_731_b7 (beta.731, normal load boot, series of 20) gave no HTTP answer for 12.6 s, from about 2 s into the load, and ended with a WiFi drop, reason 16, like the long ones. So beta.731 had a silence in two normal load boots (A1_731_b7 and S731r_b3) and in one with a stalled broker (T731_b2). In the 20 + 20 boots of the comparison this is 1 of 20 for 731 and 0 of 20 for 723, which does not separate them. Lowest free heap in A1_731_b7: 3748 B.
 
 All ten WiFi drops of .76 on 22 December lie on one raster of 300 s, which fits the renewal of the group key by the access point. The renewal ends a silence, so its length says nothing about how bad the fault is. Details and the next measurement: TASK-3704.
+
+Relation to TASK-3704 (otgw-architect, 2026-12-22 evening, existing logs only). A lead from one boot, not a cause: in T731_b2 the silence starts with a fault in sending, while receiving still works. The unit also stays silent after free heap has come back (34.8 kB free in the last 28 s of T731_b2, 24 kB or more in the kept part of K723_b2). So a repair of the memory use may leave the silence; the criterion about the silence needs its own evidence.
+
+At the WiFi drop that ends the silence about 11 kB comes free within one second (T731_b2 11472 B, K723_b2 11024 B). Who held it is not known; frames that wait in the WiFi driver would fit. For the first criterion a bench-only image is planned that records per caller which live blocks exist at the lowest point; the totals per second that we have now miss that point.
 <!-- SECTION:NOTES:END -->
