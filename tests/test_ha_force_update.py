@@ -119,6 +119,14 @@ PRE = r"""
 #define memcpy_P memcpy
 #define strlen_P strlen
 #define snprintf_P snprintf
+#ifdef _MSC_VER
+// TASK-3645: MSVC has no strlcpy (glibc 2.38+ and the ESP32 libc have it); same contract: copy at most n-1, return strlen(s)
+static size_t strlcpy(char* d, const char* s, size_t n) {
+  size_t l = strlen(s);
+  if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; }
+  return l;
+}
+#endif
 """
 
 

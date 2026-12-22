@@ -32,6 +32,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+import hostcc  # TASK-3645: tests/ is on sys.path (this file's own folder)
 
 REPO = Path(__file__).resolve().parent.parent
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"))
@@ -516,17 +517,8 @@ def extract(src: str) -> str:
     return clock + block + "\n" + mm + "\n" + tick
 
 
-def _vcvars():
-    vswhere = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / \
-        "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vswhere.exists():
-        return None
-    out = subprocess.run([str(vswhere), "-latest", "-products", "*", "-requires",
-                          "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"],
-                         capture_output=True, text=True).stdout.strip()
-    bat = Path(out) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat" if out else None
-    return bat if bat and bat.exists() else None
+def _vcvars():   # TASK-3645: one place, tests/hostcc.py
+    return hostcc.vcvars()
 
 
 def extract_cycles() -> str:
@@ -565,18 +557,8 @@ def extract_cycles() -> str:
 
 
 def compile_cpp(cpp: Path, exe: Path):
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc /Fe:"{exe}" /Fo:"{cpp.parent}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=cpp.parent, capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
-        return exe
-    return None
+    # TASK-3645: the compiler choice lives in tests/hostcc.py (OTGW_HOST_CXX pins it)
+    return hostcc.compile_cpp(cpp, exe)
 
 
 def build(workdir: Path):

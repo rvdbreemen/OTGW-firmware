@@ -115,7 +115,12 @@ def setUpModule():
     block = core[a:b]
     task3 = braced(main_ino, r"void doTaskEvery3s\(\)\s*\{")
     has_poll = "pollPICsettingsQuery(" in block
-    src = ("#define HAVE_POLL 1\n" if has_poll else "") + PRE + drip + "\n" + block + "\n" + task3 + "\n" + MAIN
+    # TASK-3645: since TASK-3584 the block calls otgwStreamClientHoldsPIC(), defined above the cut; it reads the
+    # port 25238 client list, so the stub says "no client holds the PIC" (the case this test measures)
+    hold = ""
+    if "otgwStreamClientHoldsPIC()" in block and "bool otgwStreamClientHoldsPIC()" not in block:
+        hold = "static bool otgwStreamClientHoldsPIC() { return false; }\n"
+    src = ("#define HAVE_POLL 1\n" if has_poll else "") + PRE + hold + drip + "\n" + block + "\n" + task3 + "\n" + MAIN
     _tmp = Path(tempfile.mkdtemp(prefix="pic_cycle_"))
     cpp = _tmp / "t.cpp"
     cpp.write_text(src, encoding="utf-8")
