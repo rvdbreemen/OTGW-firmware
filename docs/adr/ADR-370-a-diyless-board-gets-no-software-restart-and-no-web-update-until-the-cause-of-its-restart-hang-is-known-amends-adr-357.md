@@ -1,7 +1,7 @@
 ---
 id: "ADR-370"
 title: "A DIYLESS board gets no software restart and no web update until the cause of its restart hang is known (amends ADR-357)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-22"
 binding: false
 gate: null
@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "software restart"
   - "web update"
@@ -22,6 +21,7 @@ components:
 symbols:
   - "restartNeedsPowerCut"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -30,11 +30,11 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-22.
+Accepted, 2026-12-22.
 
 Guideline-level per ADR-080: guarded by host tests, no `evaluate.py` gate (`binding: false`).
 
-**Decision Maker:** Robert decided the behaviour on 2026-12-22 (quoted below). The acceptance of this ADR is still his own yes. The technical rules are choices by Agent: Claude (otgw-dev and otgw-architect).
+**Decision Maker:** Robert decided the behaviour on 2026-12-22 (quoted below) and accepted this ADR the same day. The technical rules are choices by Agent: Claude (otgw-dev and otgw-architect).
 
 ## Status History
 
@@ -45,6 +45,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-22
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 18:44 on 2026-12-22, in the coordinator session, relayed by the coordinator, to the question whether he accepts ADR-370: \"Ja, accepteren (Recommended)\"."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -101,7 +106,7 @@ After an uploaded `settings.ini`, `POST /api/v2/settings` already answers 409 on
 
 ### Must
 
-- Ask `restartNeedsPowerCut()` before every planned software restart, and before a web update writes to flash or RTC memory or unmounts the file system.
+- Ask `restartNeedsPowerCut()` before every planned software restart, and before a web update writes to flash or RTC (real-time clock) memory or unmounts the file system.
 - Refuse an upload before the unit marks itself as flashing.
 - Check `POST /update` again in its final handler, because a request without a file never reaches the upload handler.
 - Let the user know what to do in every refusal: remove the power, or update over USB.
@@ -113,7 +118,7 @@ After an uploaded `settings.ini`, `POST /api/v2/settings` already answers 409 on
 - Restart this board from a timer or a supervisor.
 - Clear the WiFi settings for a page that did not tell the user about the power cut.
 - Show the test restart in the web page or the manual.
-- Lower the heat demand or change SAT behaviour under this ADR.
+- Lower the heat demand or change SAT (Smart Autotune Thermostat) behaviour under this ADR.
 
 ### Exceptions
 
@@ -157,7 +162,7 @@ We have no DIYLESS board. The behaviour on the real board can only be shown by t
 
 ## Open Questions
 
-None about the design. The acceptance is asked separately by the coordinator.
+None.
 
 ## Related Decisions
 
