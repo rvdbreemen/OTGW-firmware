@@ -31,7 +31,7 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/738 by Crash-Evans. LOLIN S3 
 - [ ] #2 Before the restart (reboot, OTA hand-over to safeboot) the OT output pin is driven to the OpenTherm idle level and the line state during and after the restart is known from the shield circuit; shown by a test that is red on the old code and green on the fix, or by honest host evidence that names what it cannot show
 - [ ] #3 The software restart completes on the DIYLESS profile: red-green reproduction on the old code and the fix (host or bench), or the gap named and a field check asked from the reporter
 - [ ] #4 The web OTA app update no longer leaves a DIYLESS unit dead, or the safeboot hand-over gap is named with a follow-up task
-- [ ] #5 Reply to the reporter on GitHub only after Robert decides its text
+- [x] #5 Reply to the reporter on GitHub only after Robert decides its text
 - [ ] #6 Until a fix lands, the beta known-issues text tells DIYLESS owners what to do, covering every software restart path (Reboot, web update, settings saves that reboot, nightly restart, automatic WiFi restarts); text decided by Robert
 <!-- AC:END -->
 
@@ -63,4 +63,6 @@ Parked idea, not in the notes (coordinator, 2026-12-22): tell DIYLESS owners to 
 2026-12-22 correction (otgw-architect), from the Espressif sources, not measured: the note 'Boiler during the hang' says that the CPU reset puts GPIO36 to its reset default. ESP-IDF v5.5.1 says otherwise. components/esp_system/include/esp_system.h:76: 'Peripherals (except for Wi-Fi, BT, UART0, SPI1, and legacy timers) are not reset.' components/esp_system/port/soc/esp32s3/system_internal.c, esp_system_reset_modules_on_exit() (from :34) resets no GPIO block, and esp_restart_noos() ends in a CPU reset. So GPIO36 should keep the level and direction it had before the restart, until our own code or the bootloader changes it. The level on the pin and on the OpenTherm line during the hang is still not known. Measures that lower the risk without the cause: private page diyless-restart-measures-20261222.md, a question to Robert.
 
 2026-12-22: Crash-Evans posted the 24 h report on GitHub #738 (issuecomment-7923317436, 2026-12-21T19:04Z). It is the completed run of the soak (21.5 h) described above: started 2026-12-20 16:51 UTC on beta.686+c8cd133, ended 2026-12-21 16:51 UTC on beta.698 after the reporter's own OTA update and USB recovery. New in the report, reporter's table: 24.0 h, boilerconnected 99.85 %, boiler_age_s at most 4 s; the 20.7 h clean window ran on beta.686, not on 698; the reboot criterion failed through that update. A clean rerun on beta.698 is planned. Attachment diyless-evidence-issue738.zip not opened. No question in it, no reply posted.
+
+2026-12-22 otgw-docs: AC5. Robert decided the text and the place: the measurement request (both parts) is posted on GitHub #738, https://github.com/rvdbreemen/OTGW-firmware/issues/738#issuecomment-7943882214 (2026-12-22T08:44:16Z), his words "A. Ja, op GitHub #738 (Recommended)" (interactive 09:38). The other criteria wait for the reporter.
 <!-- SECTION:NOTES:END -->

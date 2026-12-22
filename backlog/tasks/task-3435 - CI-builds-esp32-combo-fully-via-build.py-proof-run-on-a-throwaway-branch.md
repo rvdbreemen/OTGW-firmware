@@ -1,11 +1,11 @@
 ---
 id: TASK-3435
 title: CI builds esp32-combo fully via build.py, proof run on a throwaway branch
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T12:48:57Z'
-updated_date: '2026-12-17T07:21:49Z'
+updated_date: '2026-12-22T08:56:17Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -22,7 +22,7 @@ Option B of the CI build offload memo (OTGW-field-data/_comms/ci_build_offload_m
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Workflow file .github/workflows/ci-proof-build.yml is the only changed file on the branch; coordinator saw the file and diff stat before the push
-- [ ] #2 Run 1 (cold) green: build.sh exit 0, full build/ set plus SHA256SUMS uploaded as an artifact with retention-days 3; duration per step recorded
+- [x] #2 Run 1 (cold) green: build.sh exit 0, full build/ set plus SHA256SUMS uploaded as an artifact with retention-days 3; duration per step recorded
 - [ ] #3 Run 2 (empty commit push) green; cold vs warm duration recorded
 - [ ] #4 File list of the CI artifact compared with a local build of the same commit (names and sizes); hashes expected to differ (build stamps date and time); githash in the zip name equals the pushed commit
 - [ ] #5 Remote branch lane/ci-proof-3435 and the worktree deleted; run logs and artifact list kept in OTGW-field-data
@@ -90,4 +90,22 @@ Peak RAM on the runner, artifact quota, whether evaluate-type gates should run o
 2026-12-16, CORRECTION of the note above (an append, because notes cannot be replaced without losing the older ones): the standing rule is now recorded in Robert's own words, which replace the coordinator's wording of that note. Robert, interactive in the coordinator session, 2026-12-16 (no clock time), his words verbatim: "Ja, lane/** mag, ik beheer het (Recommended)". The content as the coordinator reported it stays the reading: lane/** branches may be pushed to the public repository; each lane branch is deleted after landing; no register content on a branch, only the pointer; the coordinator reports each push; for lane/** only this replaces the part of AC 1 that reads 'coordinator saw the file and diff stat before the push'. At commit time this copy of the task file is rebased onto the then-current file on origin/dev plus the edits in the main tree (diff the two first, keep both), per the coordinator. Agent: Claude (otgw-architect), 2026-12-16.
 
 2026-12-17 otgw-dev, RENAME of the proof branch, Robert interactive 08:17 (CLI, relayed by the coordinator), his words: hernoem 3435. Reason: Robert standing push permission covers only lane/** branches, so the throwaway proof branch is now named lane/ci-proof-3435 and not ci-proof/**. Changed in this task: the description (workflow trigger text) and AC5. The workflow file name .github/workflows/ci-proof-build.yml in AC1 is a file name, not a branch, and stays. The notes of 2026-12-12 and 2026-12-16 keep the old name ci-proof/TASK-3435-20261212 because it is the historical name of the branch the first proof ran on (run ids 48977516629 and 48978094746); that branch is not the one to push now. Not created: the workflow file, any branch, any push. Sign 2026-12-17
+
+2026-12-22 otgw-docs: AC2 ticked on the proof of 2026-12-12, run https://github.com/rvdbreemen/OTGW-firmware/actions/runs/48977516629 (cold, success, 4 min 50 s: venv 7 s, pio pkg install 95 s, build.sh --no-archive 173 s exit 0; 13 of 13 sha256 equal the run SHA256SUMS). Robert's answer on question 13 (DM 1584753696716103691) lets the proof count for the other four criteria; follow-up TASK-3701 (the real build check).
+
+Waiver AC1 (Robert, interactive 09:38): "A. Ja, het telt (Recommended)" for "coordinator saw the file and diff stat before the push (option A: the proof counts although this was not recorded)"
+
+Waiver AC3 (Robert, interactive 09:38): "A. Ja, het telt (Recommended)" for "cold vs warm duration recorded (option A: the proof counts although both runs were cold)"
+
+Waiver AC4 (Robert, interactive 09:38): "A. Ja, het telt (Recommended)" for "file list compared with a local build of the same commit (option A: a local build of the same source counts)"
+
+Waiver AC5 (Robert, interactive 09:38): "A. Ja, het telt (Recommended)" for "remote branch lane/ci-proof-3435 deleted (option A: the proof branch had another name)"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC2: run https://github.com/rvdbreemen/OTGW-firmware/actions/runs/48977516629 of 2026-12-12 was green on ubuntu-latest, 13 of 13 expected esp32-combo files, githash in the zip name equal to the commit; run 48978094746 was green too.
+Waived by Robert (interactive 09:38, "A. Ja, het telt (Recommended)", question 13): AC1 (coordinator saw the file and diff stat before the push), AC3 (cold vs warm duration), AC4 (file list compared with a local build of the same commit), AC5 (remote branch lane/ci-proof-3435 deleted; the proof branch had another name and was deleted).
+Risk that stays: no measured gain of a warm cache, and a CI-built binary never ran on a device. Follow-up: TASK-3701.
+<!-- SECTION:FINAL_SUMMARY:END -->

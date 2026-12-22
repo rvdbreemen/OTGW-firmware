@@ -3,11 +3,11 @@ id: TASK-3460
 title: >-
   CI push-hygiene job and gitlink pre-commit hook: mechanical checks replace the
   manual diff check before a push to dev and lane branches
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:19:09Z'
-updated_date: '2026-12-22T02:07:00Z'
+updated_date: '2026-12-22T08:56:02Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -24,9 +24,9 @@ Today the coordinator checks every push by hand for dashes, gitlinks, unit ids a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A CI job runs on pushes to dev and lane/** and checks the ADDED lines of the push for: en and em dashes, gitlink changes (only the register pointer docs/sat/decisions is allowed), the unit-id pattern otgw-<12 hex>, IPv4 addresses outside test fixtures, and a _VERSION_PRERELEASE bump for every commit that touches src/OTGW-firmware or src/libraries. Evidence: workflow file path and one run URL per check.
+- [x] #1 A CI job runs on pushes to dev and lane/** and checks the ADDED lines of the push for: en and em dashes, gitlink changes (only the register pointer docs/sat/decisions is allowed), the unit-id pattern otgw-<12 hex>, IPv4 addresses outside test fixtures, and a _VERSION_PRERELEASE bump for every commit that touches src/OTGW-firmware or src/libraries. Evidence: workflow file path and one run URL per check.
 - [x] #2 A pre-commit hook rejects any gitlink change unless a documented environment variable is set by the coordinator; the variable name and the doc that names it are in the evidence. The register-pointer commit by the coordinator still passes with the variable set.
-- [ ] #3 Red then green per check: the red case for the gitlink check is a commit of the shape of e7a5b55d0 (a stray docs/sat/decisions gitlink in a script commit), rejected by the hook and flagged by the CI job; one red case each for a dash, a unit id, an IPv4 outside fixtures and a missing bump; then green on a clean commit. Evidence: commands, exit codes and run URLs, not a statement.
+- [x] #3 Red then green per check: the red case for the gitlink check is a commit of the shape of e7a5b55d0 (a stray docs/sat/decisions gitlink in a script commit), rejected by the hook and flagged by the CI job; one red case each for a dash, a unit id, an IPv4 outside fixtures and a missing bump; then green on a clean commit. Evidence: commands, exit codes and run URLs, not a statement.
 - [x] #4 The job is run over the last commits of dev as a dry run and the hits are listed (count, and which are false positives), so the false-positive rate is known before the manual check is dropped. Not known today: the rate.
 - [x] #5 The push checklist names the job. The manual check by the coordinator stays until Robert says it can go; this task does not remove it.
 - [x] #6 The Final Summary states what was NOT verified (for example pushes from forks, rebases that rewrite many commits, binary files) and names the follow-up task id or none.
@@ -46,11 +46,13 @@ Dry run (AC4) over the last 300 commits of origin/dev ae2d358d8, first version o
 PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactive, 21:01 UTC 2026-12-19); CI on head 8b64eb18d1 all green (esp32-combo build, CodeQL, evaluate --quick, push hygiene, claude-review). The open ACs stay open; the task stays In Progress.
 
 2026-12-22 otgw-docs: CI red proof on throwaway branch lane/hygiene-red-3460 (deleted afterwards, coordinator GO): unit id runs/50946647052 (one finding, unit-id), IPv4 runs/50947420479 (one finding, ipv4, an invented private address; the address range reserved for documentation is exempt and stayed green). Earlier runs: dash 49805526484, gitlink 49805800721, green 49805140497. The missing-bump CI case was not pushed: the local hooks refuse such a commit and the bypass is maintainer only; the coordinator asks Robert for one use.
+
+2026-12-22 otgw-docs: missing-bump red run on GitHub. Robert, interactive 09:35, question 9 (one use of OTGW_BUMP_HOOK_DISABLE for one test commit on a throwaway branch, branch deleted afterwards): "A. Ja, één keer (Recommended)". One commit f597c1d4b (one comment line in src/OTGW-firmware/debugFlags.h, no bump) on lane/ci-proof-3460, pushed once. Run https://github.com/rvdbreemen/OTGW-firmware/actions/runs/51014947254: failure, one finding "bump f597c1d4b src/OTGW-firmware/debugFlags.h no _VERSION_PRERELEASE bump of its own". Same result from check_push_hygiene.py --range origin/dev..HEAD before the push. Branch deleted on the remote (ls-remote empty) and locally; nothing went to dev.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Code is on dev (PR 733, later TASK-3643) and the job runs on every push to dev and lane/**. AC2, AC4, AC5: as recorded earlier in these notes. CI red runs: dash 49805526484, gitlink 49805800721, unit id 50946647052, IPv4 50947420479; green run 49805140497. All under github.com/rvdbreemen/OTGW-firmware/actions/runs/. The job also caught real dashes on dev (runs 50917108061, 50675614131).
-Not verified: a CI red run for a missing prerelease bump (proved only by tests/test_push_hygiene.py), pushes from forks, rebases or force pushes that rewrite many commits, binary files (only added text lines are scanned). The three rule exemptions (UI data and tests for dashes, adr-kit question lines, neutral and documentation addresses) are not confirmed by Robert. Follow-up: none.
+Code is on dev (PR 733, later TASK-3643) and the job (.github/workflows/push-hygiene.yml) runs on every push to dev and lane/**. AC1 and AC3, CI red runs under https://github.com/rvdbreemen/OTGW-firmware/actions/runs/: dash 49805526484, gitlink 49805800721, unit id 50946647052, IPv4 50947420479, missing bump 51014947254; green run 49805140497. The job also caught real dashes on dev (runs 50917108061, 50675614131). AC2, AC4, AC5: as recorded in the notes.
+Not verified: pushes from forks, rebases or force pushes that rewrite many commits, binary files (only added text lines are scanned). The three rule exemptions (UI data and tests for dashes, adr-kit question lines, neutral and documentation addresses) are not confirmed by Robert. Follow-up: none.
 <!-- SECTION:FINAL_SUMMARY:END -->
