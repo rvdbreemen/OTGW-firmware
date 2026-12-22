@@ -4,7 +4,7 @@ title: 'SAT self-tune ADR-319 unit 4: bench and multi-day field check'
 status: To Do
 assignee: []
 created_date: '2026-12-03T22:35:38Z'
-updated_date: '2026-12-16T20:57:27Z'
+updated_date: '2026-12-22T05:09:33Z'
 labels:
   - sat
   - self-tune
@@ -33,4 +33,6 @@ ADR-319 unit 4 of 4, milestone 2.0.0. Bench by otgw-bench-tester (only it flashe
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, 2026-12-16, interactive 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry. Dus stop daarmee in AC's. Verder kort de ACs in naar 60min, en kijk wat er al gedaan is." AC3 (5 day capture) is read from remote telemetry and testers captures, never a bench run: TASK-3482 row F4. The description sentence on the 5 day capture says the same.
+
+2026-12-22, for TASK-3483 AC15: the 7-day advice was removed in 2.0.0 (TASK-3483, ADR-352). Read the description and AC3 without the comparison next to the 7-day advice. The field capture is judged on the self-tune itself: the sized step, the next 12 counted hours and the double steps.
 <!-- SECTION:NOTES:END -->

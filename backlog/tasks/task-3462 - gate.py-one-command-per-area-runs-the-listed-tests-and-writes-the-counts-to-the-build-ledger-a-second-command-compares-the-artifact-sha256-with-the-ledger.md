@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-22T02:03:27Z'
+updated_date: '2026-12-22T05:10:22Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -27,9 +27,9 @@ Today the list of which tests to run before a push is prose, and the gates are r
 <!-- AC:BEGIN -->
 - [ ] #1 scripts/gate.py has the areas sat, otd, webui and full. Each runs its listed tests ONE AT A TIME (no parallel jobs for sat and otd), prints one result per file and a total, and exits non-zero on any failure. The list per area lives in code, and a test fails when a tests/ file belongs to no area and is not marked unlisted on purpose.
 - [ ] #2 Each run appends one line to the build ledger OTGW-field-data/_builds/<build>.md through scripts/buildledger.py: area, passed, failed, skipped, the git sha it ran on and whether the tree was dirty. Evidence: the ledger lines of one real run per area.
-- [ ] #3 gate.py refuses to run the full area on a dirty tree, and says which sha it ran on, so the 2026-12-16 case (sweep started on a tip that was not final) is visible in the ledger line; this refusal is a proposal of this plan, not a decision of Robert, and the developer may replace it with a lighter rule if it is shown to get in the way.
-- [ ] #4 A second command (for example gate.py artifact <file>) computes the sha256 of a build artifact and compares it with the sha256 in the ledger of that build; exit non-zero on mismatch. Red case: an artifact of a different build than the ledger names; green case: the artifact the ledger names. Evidence: both runs with exit codes.
-- [ ] #5 Red case for the seam-test gap of 2026-12-16: reproduce the gap (the restart_quiet and ot_loss stubs; the details come from the coordinator and otgw-dev, they are not in this task) so that gate.py sat or gate.py otd fails on it, then show it green after the stubs exist. A host test that re-implements the code under test proves nothing: say so in the evidence if that is the case.
+- [x] #3 gate.py refuses to run the full area on a dirty tree, and says which sha it ran on, so the 2026-12-16 case (sweep started on a tip that was not final) is visible in the ledger line; this refusal is a proposal of this plan, not a decision of Robert, and the developer may replace it with a lighter rule if it is shown to get in the way.
+- [x] #4 A second command (for example gate.py artifact <file>) computes the sha256 of a build artifact and compares it with the sha256 in the ledger of that build; exit non-zero on mismatch. Red case: an artifact of a different build than the ledger names; green case: the artifact the ledger names. Evidence: both runs with exit codes.
+- [x] #5 Red case for the seam-test gap of 2026-12-16: reproduce the gap (the restart_quiet and ot_loss stubs; the details come from the coordinator and otgw-dev, they are not in this task) so that gate.py sat or gate.py otd fails on it, then show it green after the stubs exist. A host test that re-implements the code under test proves nothing: say so in the evidence if that is the case.
 - [ ] #6 The Final Summary states what was NOT verified (for example the time a full run takes on the laptop, areas beyond sat, otd, webui and full) and names the follow-up task id or none.
 <!-- AC:END -->
 
@@ -41,4 +41,10 @@ Today the list of which tests to run before a push is prose, and the gates are r
 PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactive, 21:01 UTC 2026-12-19); CI on head 8b64eb18d1 all green (esp32-combo build, CodeQL, evaluate --quick, push hygiene, claude-review). The open ACs stay open; the task stays In Progress.
 
 2026-12-22 otgw-docs: AC1 gap rechecked on origin/dev: 605 test files, 15 unclassified before the held commit; with the held families (boot eth link hourly restack hostcc) 6 remained (ledger_backup, pad_capture_gate_3651, protected_push, rule_change, wolf_buglog_hook, worktree_report); with ledger pad protected rule wolf worktree added: 0 (gate.classify over every tests/test_*.py). The tests/test_gate.py run itself is still pending: it waits for the running build to end.
+
+2026-12-22 otgw-dev: evidence copied from lane/ci-hygiene-3460 (3ec89e656 and 8cb249799 of 16 and 17 December); that lane never landed, so these notes were missing on dev. scripts/gate.py on dev differs from the tested version (e6432e417) only in the list of test families, 4 lines. AC3: full on a dirty tree exits 2, writes no ledger line and names the sha. AC4: artifact of the named build exit 0, artifact of another build exit 1 MISMATCH, no ledger exit 2.
+
+AC5, the gap of 2026-12-16 on the real files: gate.py sat with --only test_sat_restart_quiet.py and --only test_sat_ot_loss.py exits 1 on b9a916933 (both files fail, 21 and 7 tests) and exits 0 on the test-only fix e4df4c755 (45 tests OK). This shows that the gate sees red files, not that somebody runs it before a push.
+
+Still open: AC1, because the run of tests/test_gate.py after the last family change is not recorded here yet. AC2, because no ledger line of a real run per area exists: the gate.py runs on the final tip of the integrated build give those. AC6: the summary text exists in 8cb249799 and is written here when AC1 and AC2 are done.
 <!-- SECTION:NOTES:END -->

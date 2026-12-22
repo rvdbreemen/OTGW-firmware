@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-22T05:07:29Z'
+updated_date: '2026-12-22T05:09:21Z'
 labels:
   - enhancement
   - opentherm
@@ -26,7 +26,7 @@ We cannot measure OpenTherm timing on our own bench; the only numbers come from 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The endpoint exists only in prerelease builds (compiled out or refusing in a stable build, shown by a build or test) and returns the lateness histogram (32 bins of 10 us plus maximum), frame count, longest gap between master frames, longest relay latency and the stall count, as JSON built without ArduinoJson (ADR-146)
+- [x] #1 The endpoint exists only in prerelease builds (compiled out or refusing in a stable build, shown by a build or test) and returns the lateness histogram (32 bins of 10 us plus maximum), frame count, longest gap between master frames, longest relay latency and the stall count, as JSON built without ArduinoJson (ADR-146)
 - [ ] #2 Cost measured and recorded in the build ledger: RAM bytes added (expected about 200), interrupt cycles added per edge, flash bytes added; the interrupt code stays IRAM resident, no floating point, no logging and no allocation inside the interrupt
 - [ ] #3 The endpoint answer is small enough for the REST admission rule (ADR-300) and does not raise the unit's own load: 60 minutes of the b642 poller recipe with the endpoint polled once a second shows no new 503 pattern compared with the same run without it (numbers named)
 - [ ] #4 Baseline run recorded on beta.642 or later on an OTGW32: 60 minutes under the b642 poller load, histogram p50, p99 and maximum lateness, longest gap and longest relay latency, in the build ledger; the result is compared with the 130 to 160 us tail seen by the PIC author's instrument: if our histogram shows no tail while his does, the delay lies outside the interrupt (output path) and that is written down
@@ -151,6 +151,8 @@ PROPOSAL for the AC text, nothing ticked or changed: AC1 and AC4 ask for the lat
 2026-12-22 03:38 beta.713: the first-frame time is noted by the task that sends the frame (RMT and timer line, boot handshake included) and no longer in the transmit interrupt. The record on the loop task runs with interrupts masked, so a POST clear from async_tcp cannot land in the middle of it (second read by the architect). Evidence: tests/test_ot_timing_rmt_frames_3522.py 16 OK; the same file against the beta.709 source gives 3 red (first frame of a timer line, first frame in the interrupt, record not masked). test_otd_boot_frames 6 OK, test_otd_boot_restore_order 3 OK. Not yet: target build, static RAM number, bench.
 
 2026-12-22 AC1, no trace of the endpoint in a stable build: new host test tests/test_ot_timing_stable_route_3522.py. It compiles the real handleDebugDump head with the real version.h, once as it is and once with the define commented out as the release flow does. On 7f052640f: 7 tests OK. Stable: GET falls through to the general debug dump, POST gives 405, the handler is not there. With the route guard removed from the real source 2 of 7 fail. No complete stable image was built. JSON on a unit: .76 on 7f052640f, 276 frames in a 5 minute window, equal to the rise of frames_done, 0 stalls (build ledger, 05:21).
+
+AC1 ticked 2026-12-22 on tests/test_ot_timing_stable_route_3522.py, lane commit 866c2c39e (the hash changes when the lane lands on dev). The evidence is in the note above.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
