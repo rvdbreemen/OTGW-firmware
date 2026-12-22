@@ -12,8 +12,9 @@ Checks, per non-merge commit in the range, on the ADDED lines of text files:
             adr-kit open-question line (its answer separator is " - **Answered" with an em dash)
   unit-id   the legacy remote telemetry id pattern otgw-<12 hex> (it embeds a MAC address)
   ipv4      a dotted IPv4 address, except the neutral ones (0.0.0.0, 127.x, 255.x masks, the three RFC 5737
-            documentation ranges, the ESP SoftAP address 192.168.4.1, the public resolvers 1.1.1.1, 8.8.8.8,
-            8.8.4.4, 9.9.9.9) and every line in a test fixture path (tests/, fixtures/)
+            documentation ranges, the ESP SoftAP address and the public resolvers, all listed in
+            NEUTRAL_IPS) and every line in a test fixture path (tests/, fixtures/). Under test/ the address
+            exception of check_push_gate.py applies (test_address_ok)
   gitlink   a change of a submodule pointer (mode 160000). The only pointer that may move is
             docs/sat/decisions (the private register), and only in a commit whose subject says
             "register pointer". Second exception (TASK-3643, Robert 2026-12-21): src/libraries/OpenTherm, when
@@ -39,13 +40,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_prerelease_bump as bump  # noqa: E402
+import check_push_gate as gate  # noqa: E402
 
 REGISTER = "docs/sat/decisions"
 LIBRARY = "src/libraries/OpenTherm"   # TASK-3643: the second pointer that may move, see the gitlink check above
 DASH_RE = re.compile(r"[\u2013\u2014]")
 UNIT_RE = re.compile(r"\botgw-[0-9a-f]{12}\b")
 IPV4_RE = re.compile(r"(?<![\w.])((?:\d{1,3}\.){3}\d{1,3})(?![\w]|\.\d)")
-DOC_NETS = ("192.0.2.", "198.51.100.", "203.0.113.")
+DOC_NETS = gate.DOC_NETS
 NEUTRAL_IPS = {"0.0.0.0", "192.168.4.1", "1.1.1.1", "8.8.8.8", "8.8.4.4", "9.9.9.9"}
 DASH_SKIP_PREFIXES = ("src/OTGW-firmware/data/", "tests/")
 ADR_OQ_RE = re.compile(r"^\s*- \[[ x]\] .*\u2014 \*\*")
@@ -107,7 +109,7 @@ def check_commit(root, sha):
             found.append(("unit-id", path, no, "otgw-<12 hex> id"))
         if not is_fixture(path):
             for m in IPV4_RE.finditer(text):
-                if not neutral_ip(m.group(1)):
+                if not neutral_ip(m.group(1)) and not gate.test_address_ok(path, m.group(1)):
                     found.append(("ipv4", path, no, m.group(1)))
     links = gitlink_changes(root, sha)
     for path in links:

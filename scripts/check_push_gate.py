@@ -67,6 +67,11 @@ ALLOW = {
 }
 
 
+def test_address_ok(path, ip):
+    """The address exception under tests/ and test/. check_push_hygiene.py (CI) calls this too: one rule."""
+    return path.startswith(TEST_DIRS) and (ip == EXAMPLE_IP or ip.startswith(DOC_NETS))
+
+
 def _git(root, *args):
     return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True,
                           encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
@@ -145,8 +150,8 @@ def check_text(root, sha):
             if rule == "dash" and (path == UI_JS or path.startswith("tests/webui/")):
                 scan = LONE_DASH_RE.sub("", text)
             hits = [m.group(0) for m in rx.finditer(scan)]
-            if rule == "ipv4" and path.startswith(TEST_DIRS):
-                hits = [h for h in hits if h != EXAMPLE_IP and not h.startswith(DOC_NETS)]
+            if rule == "ipv4":
+                hits = [h for h in hits if not test_address_ok(path, h)]
             if rule == "ipv4":
                 hits = [h for h in hits if h not in LOOPBACK]   # 127.0.0.1 and 0.0.0.0 are not a user's address
             if hits and not allowed(path, rule):

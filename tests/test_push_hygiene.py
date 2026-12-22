@@ -43,6 +43,7 @@ class Repo:
         (self.root / "scripts").mkdir()
         shutil.copy(SCRIPT, self.root / "scripts" / "check_push_hygiene.py")
         shutil.copy(BUMP, self.root / "scripts" / "check_prerelease_bump.py")
+        shutil.copy(REPO / "scripts" / "check_push_gate.py", self.root / "scripts" / "check_push_gate.py")
         (self.root / "README.md").write_text("start\n", encoding="utf-8")
         (self.root / "src" / "OTGW-firmware").mkdir(parents=True)
         (self.root / "src" / "OTGW-firmware" / "version.h").write_text(
@@ -122,6 +123,16 @@ class RangeChecks(unittest.TestCase):
         self.r.commit_file("tests/fixtures/x.json", '{"ip": "192.168.88.99"}\n')
         rc, out = self.r.check()
         self.assertEqual(rc, 0, out)
+
+    def test_the_gate_address_exception_covers_test_host(self):
+        # 192.168.1.x built at run time: the same rule as check_push_gate.py (test_address_ok)
+        self.r.commit_file("test/host/a.cpp", "// setServer(%s, 1883)\n" % ("192.168." + "1.10"))
+        rc, out = self.r.check()
+        self.assertEqual(rc, 0, out)
+
+    def test_red_other_address_in_test_host(self):
+        self.r.commit_file("test/host/a.cpp", "// broker %s\n" % ("192.168." + "1.234"))
+        self.red("ipv4")
 
     def test_red_gitlink_in_a_script_commit_like_e7a5b55d0(self):
         self.r.add_gitlink("docs/sat/decisions")
