@@ -1,0 +1,33 @@
+---
+id: TASK-3688
+title: 'OT-Direct boards: do not create the picSerial task and the two PIC UART queues'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-22T01:23:12Z'
+updated_date: '2026-12-22T03:58:58Z'
+labels:
+  - firmware
+  - heap
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3675000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+On a unit that runs OT-Direct the firmware still creates the picSerial task (4096 B stack), otTxQueue (32 x 134 B) and otRawQueue (16 x 65 B); the task parks at once and the queues stay empty. That is about 10.0 kB of internal heap on the board class without PSRAM (calculated, not measured). Gate on isOTDirectEnabled() only, never on isPICEnabled(): a degraded Classic needs the task and the TX queue for the per-minute PR=A recovery probe. The amendment of ADR-130 decision item 3 is part of this task. Part of the heap lane Robert ordered on 2026-12-22 (interactive, 01:48): "Voer ALLE voorstellen uit."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 With OT-Direct active the task and both queues are not created; in PIC, DEGRADED and UNKNOWN mode they are created as today (test on the real source, red on the old code)
+- [ ] #2 Every producer and consumer of the queues and the task handle is listed in the notes with its null path
+- [ ] #3 The queues exist before the first producer runs on a Classic
+- [ ] #4 ADR-130 is amended through adr-kit and put to Robert for acceptance
+- [ ] #5 Bench OTGW32, same base and settings, 3 boots per arm: free internal heap at the same uptime at least 9000 B higher; bench Classic: PIC found, and recovery after a missed boot probe still works
+- [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #7 Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, MQTT debug on, same settings and same clients: the telnet lines 'packet not queued' and 'Subscribe ... FAILED' and the largest free block are counted per boot for both images. The verdict quotes those counts next to hd_mqtt_drops, which does not count refusals by the client. The build carries TASK-3687 as well, so the result is reported for both changes together
+<!-- AC:END -->

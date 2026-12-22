@@ -1506,27 +1506,23 @@ uint32_t satCycleGetPhaseDurationSec()
 //   - Daily error ring buffer persists to LittleFS (/sat_hcr.json) so the recommendation
 //     survives reboots.
 
-//--- Compute median of the intra-day sample buffer (insertion-sort on local copy) ---
-// sorted[] is static to avoid a large stack frame: on ESP32 HCR_INTRADAY_SIZE=1440 (5760 bytes).
-// This function runs once per day and is not re-entrant, so static is safe.
+//--- Compute median of the intra-day sample buffer (insertion sort IN PLACE) ---
+// Destroys the sample order: the caller must empty the ring (head and count to 0) right after it.
+// A ring that is not full holds its samples in slots 0..n-1 (satHCRAddSample() keeps head equal to
+// count until then) and a full ring is the whole array: sorting slots 0..n-1 covers every sample.
+// No copy, because a copy costs 5760 bytes of internal RAM for a function that runs once a day.
 static float _hcrIntraMedian()
 {
-  if (_hcr_sCount == 0) return 0.0f;
-  static float sorted[HCR_INTRADAY_SIZE];
-  uint16_t n = _hcr_sCount;
-  for (uint16_t i = 0; i < n; i++) {
-    uint16_t src = (_hcr_sHead + HCR_INTRADAY_SIZE - n + i) % HCR_INTRADAY_SIZE;
-    sorted[i] = _hcr_samples[src];
-  }
-  // Insertion sort — n <= HCR_INTRADAY_SIZE, runs once per day
+  const uint16_t n = _hcr_sCount;   // read once: satHCRReset() can run on the web server task
+  if (n == 0) return 0.0f;
   for (uint16_t i = 1; i < n; i++) {
-    float key = sorted[i];
+    float key = _hcr_samples[i];
     int16_t j  = (int16_t)i - 1;
-    while (j >= 0 && sorted[j] > key) { sorted[j + 1] = sorted[j]; j--; }
-    sorted[j + 1] = key;
+    while (j >= 0 && _hcr_samples[j] > key) { _hcr_samples[j + 1] = _hcr_samples[j]; j--; }
+    _hcr_samples[j + 1] = key;
   }
-  // Median: lower-middle for even n
-  return sorted[n / 2];
+  // Median: upper-middle for even n
+  return _hcr_samples[n / 2];
 }
 
 //--- Save HCR state to LittleFS (called on day-commit) ---
@@ -1642,6 +1638,8 @@ void satHCRAddSample()
 
   float roomError = -state.sat.fError;  // positive: room warmer than target
 
+  // satHCRReset() can run on the web server task in the middle of this function and leave head and count out of step
+  if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sHead = _hcr_sCount;
   _hcr_samples[_hcr_sHead] = roomError;
   _hcr_sHead = (_hcr_sHead + 1) % HCR_INTRADAY_SIZE;
   if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sCount++;
@@ -1662,7 +1660,7 @@ void satHCRAddSample()
   if (dayNum > _hcr_lastDayNum) {
     // New day: commit the accumulated intra-day samples as a daily median
     if (_hcr_sCount >= 2) {
-      float med = _hcrIntraMedian();
+      float med = _hcrIntraMedian();   // sorts the ring in place; it is emptied below
       _hcr_dailyMedian[_hcr_head] = med;
       _hcr_head = (_hcr_head + 1) % HCR_DAYS;
       if (_hcr_count < HCR_DAYS) _hcr_count++;
