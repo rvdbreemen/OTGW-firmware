@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-22T05:09:47Z'
+updated_date: '2026-12-22T05:28:34Z'
 labels:
   - sat
   - removal
@@ -31,7 +31,7 @@ Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 
 - [x] #4 Home Assistant effect stated and checked: ADR-310 added no HA discovery row for advice_7d, and the topics are published without retain (SATcontrol.ino:5779-5782), so no discovery entity and no retained message needs cleaning; a user with a hand made MQTT sensor on these topics sees it go unavailable; this is named in the release note.
 - [x] #5 /sat_advice7d.json: the keep-list entry is removed (OTGW-ModUpdateServer-esp32.h:981-989, tests/test_fs_update_keep.py) and the task decides and states whether a leftover file on flash is deleted once at boot or left as a harmless 320 byte leftover; test for the choice.
 - [x] #6 docs/api/MQTT.md (lines 568-570), docs/api/openapi.yaml (4835, 5116), docs/manuals ch09 and h09, docs/MANUAL.md, docs/diagnostics/sat-event-list.md, docs/sat/sat-log-format.md and docs/sat/sat-msgid-inventory.md are updated; the release note of the shipping build has a BREAKING line naming the removed REST object and topics.
-- [ ] #7 tests/test_sat_curve_advice.py is removed or inverted (a test that the topics and the REST object are absent: red on the old source, green on the new); tests/test_sat_curve_selftune.py, tests/test_fs_update_keep.py and tests/webui/sat-tune-needs-loc-order-3179.test.mjs are adapted; one file at a time for the web UI test.
+- [x] #7 tests/test_sat_curve_advice.py is removed or inverted (a test that the topics and the REST object are absent: red on the old source, green on the new); tests/test_sat_curve_selftune.py, tests/test_fs_update_keep.py and tests/webui/sat-tune-needs-loc-order-3179.test.mjs are adapted; one file at a time for the web UI test.
 - [x] #8 Static DRAM and flash deltas measured from an old versus a new esp32-combo build and reported in bytes (the advice RAM ring was about 100 B plus code).
 - [ ] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
 - [ ] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
@@ -88,4 +88,6 @@ Correction 2026-12-20: the 3483 test run in WSL of tests/test_sat_tune_step_hist
 2026-12-22 AC14, the shape line over the real loop: new test in tests/test_sat_loop_integration.py, run through the real SATcontrol loop and tuner. Whole file on 7f052640f: 30 tests OK. Two mutants of the real source fail: without the shape line the curve step is +0.05 instead of +0.16 (1.05 instead of 1.16).
 
 2026-12-22 criteria 1 to 6, 8 and 12 to 15 ticked. AC1: the ADR-352 word list over src, docs, tests, scripts, both flash scripts and .claude/skills on 7f052640f gives the absence test itself, audit traces in docs/sat/sat-msgid-inventory.md, and three empty stubs in tests/test_sat_tune_step_history_3508.py that let the older source compile. AC4 and AC6: the BREAKING line is in the notes of beta.694 and in CHANGELOG.md. AC8: RAM -576 B and flash -332 B, measured against beta.671, which also misses other changes, so this is not the pure effect of this task. AC14: lane commit 5ce315f0c. AC15: both maxima were lowered together (13056 to 12608); TASK-3508 raised both to 13120 later; TASK-3239 has the note on how to read it. Open: AC7 (web UI test not run), AC9 (bench on .63), AC10 (TASK-3177 is still To Do), AC11 (full test run on the final tip).
+
+2026-12-22 AC7: tests/webui/sat-tune-needs-loc-order-3179.test.mjs run in headless Chrome on 0d399ce3c (web UI files as in 7f052640f): 15 pass, 0 fail, 0 skipped. otgw-webui ran it on an export of 7f052640f with the same result. It needs no npm packages. The other tests of this criterion ran on 2026-12-19 and 2026-12-20, see above. Open now: AC9 (bench on .63), AC10 (TASK-3177 is closed in the commit that sets this task In Review) and AC11 (full test run on the final tip).
 <!-- SECTION:NOTES:END -->
