@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-22T08:57:40Z'
+updated_date: '2026-12-22T08:59:51Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -25,7 +25,7 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Maintainer decision recorded in the notes: accept, decline or reshape the request, with the reason
+- [x] #1 Maintainer decision recorded in the notes: accept, decline or reshape the request, with the reason
 - [ ] #2 Reply to the issue drafted for the maintainer, based on what 2.x already exposes (retained topics, REST, device info boot data), checked in code with file and line
 - [ ] #3 If accepted: a plan with ADR check, REST and MQTT contract change, host tests red then green
 <!-- AC:END -->
@@ -36,4 +36,6 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 2026-12-22: MrBambix offers a small pull request (issuecomment-7941247091 and the comment of 07:23:59Z): a separate control change counter, a boot identifier and a read-only REST status endpoint with regression tests; no change to SAT or OpenTherm control. Checked on origin/dev 9ff40aad4: GET /api/v2/otgw/overrides exists (restAPI.ino:1020, ADR-118), device info has bootcount (restAPI.ino:3872), otOverrideSeq (OTGW-Core.ino:6026) counts noted commands only; no change counter is exposed. The question whether the pull request is welcome is with Robert (DM 1584836104345882656), advice: yes, design in the issue first, not for 2.0.0. No reply posted.
 
 2026-12-22 otgw-docs: question 28 = A (Robert, DM 1584849175760080969). Reply posted on GitHub #737, https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-7943224044 (2026-12-22T08:25:54Z): a small pull request is welcome, not for 2.0.0, short design in the issue first, extend the existing endpoint, OpenTherm and SAT control unchanged, red tests required. Stays To Do, milestone 2.1.0.
+
+2026-12-22 otgw-docs: AC1: the maintainer decision is accept, reshaped: a small pull request is welcome, not for 2.0.0, design in the issue first, extend the existing endpoint, no change to OpenTherm or SAT control (Robert, question 28 = A, DM 1584849175760080969; reply on #737, issuecomment-7943224044).
 <!-- SECTION:NOTES:END -->

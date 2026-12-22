@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:19:09Z'
-updated_date: '2026-12-22T08:56:02Z'
+updated_date: '2026-12-22T08:59:37Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -48,6 +48,8 @@ PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactiv
 2026-12-22 otgw-docs: CI red proof on throwaway branch lane/hygiene-red-3460 (deleted afterwards, coordinator GO): unit id runs/50946647052 (one finding, unit-id), IPv4 runs/50947420479 (one finding, ipv4, an invented private address; the address range reserved for documentation is exempt and stayed green). Earlier runs: dash 49805526484, gitlink 49805800721, green 49805140497. The missing-bump CI case was not pushed: the local hooks refuse such a commit and the bypass is maintainer only; the coordinator asks Robert for one use.
 
 2026-12-22 otgw-docs: missing-bump red run on GitHub. Robert, interactive 09:35, question 9 (one use of OTGW_BUMP_HOOK_DISABLE for one test commit on a throwaway branch, branch deleted afterwards): "A. Ja, één keer (Recommended)". One commit f597c1d4b (one comment line in src/OTGW-firmware/debugFlags.h, no bump) on lane/ci-proof-3460, pushed once. Run https://github.com/rvdbreemen/OTGW-firmware/actions/runs/51014947254: failure, one finding "bump f597c1d4b src/OTGW-firmware/debugFlags.h no _VERSION_PRERELEASE bump of its own". Same result from check_push_hygiene.py --range origin/dev..HEAD before the push. Branch deleted on the remote (ls-remote empty) and locally; nothing went to dev.
+
+2026-12-22 otgw-docs, exact use of the bypass: Robert allowed one commit and one push with OTGW_BUMP_HOOK_DISABLE, and that is what happened. The variable was set for the commit (the first try was refused by another check, the adr-judge regex budget, so nothing was committed; the second try made f597c1d4b) and for its one push. It was not set for the branch delete.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
