@@ -188,6 +188,31 @@ class HistoryRecords(Base):
             h, *_ = self.hist([], tag=tag)
             self.assertEqual((h["steps"], h["history"]), (0, []), bad[:40])
 
+    def test_damaged_v2_file_starts_empty(self):
+        """Each text has the current version, so it is refused for its own defect and not for the version number."""
+        d = Path(self.tmp.name)
+        good = ('{"v":2,"steps":3,"run":2,"sign_flips":2,"last_sign":1,"band_hours":0,"confidence":0.00,'
+                '"history":[[1700000001,1.51,1.52],[1700000002,1.52,1.53],[1700000003,1.53,1.54]]}')
+        (d / "good.steps.json").write_text(good)
+        h, *_ = self.hist([], tag="good")
+        self.assertEqual((h["steps"], h["run"], len(h["history"])), (3, 2, 3), "control: the undamaged text loads")
+        # a write that stopped anywhere before the closing bracket of the history, and an empty file
+        end = good.index("]]}") + 1
+        cuts = {f"cut{n}": good[:n] for n in (0, 1, 6, 20, 60, good.index("[[") + 1, good.index("[[") + 8,
+                                              good.index(",[1700000002") + 1, end - 3, end)}
+        bad = dict(cuts,
+                   coeff=good.replace("1.54]", "9.20]"),
+                   pair=good.replace(",1.54]", "]"),
+                   many=good[:good.index("[[") + 1] + ",".join(["[1,1.51,1.52]"] * 17) + "]}",
+                   run=good.replace('"run":2', '"run":200'),
+                   text=good.replace("1700000002", "xx"))
+        for tag, text in bad.items():
+            with self.subTest(tag):
+                self.assertNotEqual(text, good)
+                (d / f"{tag}.steps.json").write_text(text)
+                h, *_ = self.hist([], tag=tag)
+                self.assertEqual((h["steps"], h["run"], h["sign_flips"], h["history"]), (0, 0, 0, []), text[-60:])
+
     def test_file_round_trip_at_the_limits(self):
         d = Path(self.tmp.name)
         steps = [[4294967295, 5.0, 0.1] if i % 2 else [4294967295, 0.1, 5.0] for i in range(16)]
