@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-22T10:37:44Z'
+updated_date: '2026-12-22T10:39:55Z'
 labels:
   - field-report
 milestone: 2.0.0
@@ -94,4 +94,6 @@ What this shows and what not: it makes the access point a stronger hint. It does
 Did the unit recover by itself in both gaps? Yes, without a reboot (reboot_count and bootcount 5 at capture start, at 18:51 UTC and in the stop snapshot; newest reboot_log.txt line 16:50:51 local). Gap 1: 449 s, by the dead-link check (above). Gap 2: last telnet line 19:03:46 UTC, still 'No route to host' for the first requests of the stop run (file time 19:10:11), HTTP 200 later in the same run, so at least 6 min 25 s; the end time and what ended it are not in the capture. Open point: the tester wrote that ping failed until the power cycle, which came after the stop run, so either a later outage followed that no file shows, or the tries fell inside gap 2.
 
 2026-12-22 otgw-docs, on the coordinator's order: waits for the result of TASK-3704 (network capture planned for today). No decision asked from Robert yet. The unit of this report HAS PSRAM (device state files of the 7 December capture: ESP32-S3FH4R2, psram_found 1, psram_size 2097152, hardwaremode PIC), so it differs from the TASK-3704 case (OTGW32 without PSRAM); what they share is that the outage began right after a browser page load. Same cause not shown.
+
+2026-12-22: marceld91d, #beta-testing 1584882511094489250 (10:37:16 UTC), verbatim: 'I thought you would find that in the telemetry, but I just updated to beta 706'. So the quiet period from 7 to 22 December covers beta.574 and the versions after it, not beta.706.
 <!-- SECTION:NOTES:END -->
