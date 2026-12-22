@@ -3,10 +3,10 @@ id: TASK-3684
 title: >-
   Worktrees: a script that says per worktree whether its work is on dev, then
   remove what has landed
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:57Z'
-updated_date: '2026-12-22T00:00:46Z'
+updated_date: '2026-12-22T00:21:26Z'
 labels:
   - tooling
   - cleanup
@@ -31,8 +31,8 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F36) and
 <!-- AC:BEGIN -->
 - [x] #1 A script prints per worktree: path, branch, last commit date, dirty or clean, commits not on origin/dev (git cherry), and one verdict: landed, open work, or unclear
 - [x] #2 The script removes nothing; a test covers a landed lane, a lane landed by rebase, a dirty tree and a detached head
-- [ ] #3 Worktrees with the verdict landed and a clean tree are removed with git worktree remove after the owner or the coordinator agrees; everything else stays
-- [ ] #4 Leftover directories go to RvdB/OTGW-worktree-leftovers/; the count before and after is in the notes
+- [x] #3 Worktrees with the verdict landed and a clean tree are removed with git worktree remove after the owner or the coordinator agrees; everything else stays
+- [x] #4 Leftover directories go to RvdB/OTGW-worktree-leftovers/; the count before and after is in the notes
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,3 +40,9 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F36) and
 <!-- SECTION:NOTES:BEGIN -->
 AC1 and AC2: scripts/worktree_report.py removes nothing; tests/test_worktree_report.py covers landed, landed by rebase, ahead, dirty, untracked, detached and a missing folder.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 and AC2: scripts/worktree_report.py removes nothing; tests/test_worktree_report.py covers landed, landed by rebase, ahead, dirty, untracked, detached and a missing folder. First run on 2026-12-22: 77 worktrees, 14 landed, 62 open work, 1 main. AC3: on Robert's order five landed worktrees with nothing outside git in them are gone (wt-task-lastseen, wt-sat680, wt-pilot-lastseen, wt-task3588, wt-newtask2) with their two lane branches. Left for their owners: wt-docs-b706, wt-rmt-base and wt-rmt-int (used the day before), and wt-rel642, wt-bisect-dev, wt-i18n-it, wt-alpha671, wt-docs-tests and wt-3483 (landed, but with build output or a keep folder that git does not hold). AC4: 77 before, 72 after. The 62 with open work, among them eight dead-code lanes of 2026-12-13, are for the coordinator: python scripts/worktree_report.py prints the list.
+<!-- SECTION:FINAL_SUMMARY:END -->

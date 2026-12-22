@@ -3,10 +3,10 @@ id: TASK-3669
 title: >-
   Binding ADRs and drift tests in CI: run the declarative ADR judge and the
   instruction tests on GitHub too
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-21T23:24:58Z'
-updated_date: '2026-12-21T23:59:59Z'
+updated_date: '2026-12-22T00:17:17Z'
 labels:
   - ci
   - adr
@@ -41,7 +41,7 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F12) and
 - [x] #1 Robert's choice is quoted in the notes
 - [x] #2 With option A: a workflow runs on a change of CLAUDE.md, AGENTS.md, .github/copilot-instructions.md, .claude/rules/** and docs/adr/** and runs test_agent_core_block, test_sat_ground_truth_block, test_claude_md_core, test_adr_governance and the tests named in the gate field of ADR-201, 217, 239 and 242
 - [x] #3 The declarative rules of ADR-101 and ADR-177 run in CI from bin/adr-judge, without a plugin cache and without the LLM part
-- [ ] #4 One red run on a throwaway branch and one green run, both URLs in the notes
+- [x] #4 One red run on a throwaway branch and one green run, both URLs in the notes
 - [x] #5 The binding flag of the two Superseded ADRs is removed, or the notes say why it stays
 <!-- AC:END -->
 
@@ -53,4 +53,12 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F12) and
 AC2: .github/workflows/instruction-gates.yml runs scripts/ci_instruction_gates.py, which reads the tests from the gate field of the binding ADRs (201, 217, 239, 242) and runs the five instruction tests. AC3: the declarative rules run from bin/adr-judge without plugin and without LLM; a violation is a warning (JUDGE_BLOCKS), an unreadable rule block fails. ADR-163 had such a block and is repaired: a planted violation is now found. AC5: ADR-122 and ADR-124 carry binding: false. AC4: see the notes for the two run URLs.
 
 Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F12 A, in CI too, first as a warning.
+
+AC4: red run on the throwaway branch ci/instruction-gates-red (a changed AGENT-CORE line and a planted ADR-163 violation): https://github.com/rvdbreemen/OTGW-firmware/actions/runs/50932945065 failure. Green run on dev, commit 0db11d332: https://github.com/rvdbreemen/OTGW-firmware/actions/runs/50932927261 success. The branch is deleted. The red commit was made and pushed with --no-verify, on purpose, because its violations would have been refused.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: see the notes. AC2: .github/workflows/instruction-gates.yml runs scripts/ci_instruction_gates.py, which reads the tests from the gate field of the binding ADRs (201, 217, 239, 242) and runs the five instruction tests. AC3: the declarative rules run from bin/adr-judge without plugin and without LLM; a violation is a warning (JUDGE_BLOCKS), an unreadable rule block fails, and a push too large for the judge gives a warning instead of a silent pass. ADR-163 had an unreadable block and is repaired: a planted violation is found. AC4: both run URLs are in the notes. AC5: ADR-122 and ADR-124 carry binding: false.
+<!-- SECTION:FINAL_SUMMARY:END -->

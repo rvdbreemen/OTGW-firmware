@@ -5365,33 +5365,33 @@ De tabellen hierboven beschrijven de stand op 2026-12-21. Sindsdien heeft elke o
 
 | # | Taak | Stand op 2026-12-22 |
 |---|---|---|
-| F9 | TASK-3672 (comms-sessie), TASK-3673 (delegaties) | Besluit van Robert |
-| F10 | TASK-3658, TASK-2962 | Opgelost; TASK-2962 wacht op een volledige testrun |
-| F11 | TASK-3660 | Opgelost voor de directives sinds 2026-11-29 |
-| F12 | TASK-3669 | Besluit van Robert |
-| F13 | TASK-3658 | Opgelost |
-| F14 | TASK-3662 (shell), TASK-3670 (`main`, force-push) | Deels opgelost; rest: besluit van Robert |
-| F15 | TASK-3675 | Uitvoerbaar |
-| F16 | TASK-3674 | Besluit van Robert |
-| F17 | TASK-3679 (gidsen), TASK-3680 (Beast Mode) | Gidsen uitvoerbaar; profiel: besluit van Robert |
-| F18 | TASK-3676, TASK-2955.1 (vendored kopie) | Uitvoerbaar |
-| F19 | TASK-3677 (buglog-hook), TASK-3678 (codegraaf) | Hook uitvoerbaar; graaf: besluit van Robert |
-| F20 | TASK-3296 (bestond al) | Uitvoerbaar, besloten in ADR-329 |
-| F21 | TASK-3659 | Opgelost |
-| F22 | TASK-3681 | Uitvoerbaar, in het privé-register |
-| F24 | TASK-3682 | Uitvoerbaar |
-| F25 | TASK-3667 (plaats van de release-docs), TASK-3668 (OTGW32) | Eerste: besluit van Robert; tweede uitvoerbaar |
-| F26 | TASK-2955.1 | Uitvoerbaar |
-| F27 | TASK-3671 | Besluit van Robert |
-| F28 | TASK-3672 | Besluit van Robert |
-| F29 | TASK-3663 | **Eerst doen**, de staande toestemming dekt het |
-| F30 | TASK-3665 | Besluit van Robert, vóór de stabiele 2.0.0 |
-| F31 | TASK-3656 (24 uur in `/release-2x`), TASK-3666 | Deels opgelost; rest: besluit van Robert |
-| F32 | TASK-3664 | **Vóór 2026-12-23**, de coördinator |
-| F33 | TASK-3657 | Opgelost |
-| F34 | TASK-3683, na TASK-3472 | Besluit van Robert over de plek |
-| F35 | TASK-3661 | Opgelost |
-| F36 | TASK-3684, TASK-3464 | Uitvoerbaar |
+| F9 | TASK-3672 (comms-sessie), TASK-3673 (delegaties) | Opgelost op 2026-12-22 |
+| F10 | TASK-3658, TASK-2962 | Opgelost op 2026-12-22 |
+| F11 | TASK-3660 | Opgelost op 2026-12-22 |
+| F12 | TASK-3669 | Opgelost op 2026-12-22 |
+| F13 | TASK-3658 | Opgelost op 2026-12-22 |
+| F14 | TASK-3662 (shell), TASK-3670 (`main`, force-push) | Opgelost op 2026-12-22 |
+| F15 | TASK-3675 | Opgelost op 2026-12-22 |
+| F16 | TASK-3674 | Opgelost op 2026-12-22 |
+| F17 | TASK-3679 (gidsen), TASK-3680 (Beast Mode) | Opgelost op 2026-12-22 |
+| F18 | TASK-3676, TASK-2955.1 (vendored kopie) | Opgelost op 2026-12-22 |
+| F19 | TASK-3677 (buglog-hook), TASK-3678 (codegraaf, vernieuwd en in gebruik) | Opgelost op 2026-12-22 |
+| F20 | TASK-3296 (bestond al) | Opgelost op 2026-12-22 |
+| F21 | TASK-3659 | Opgelost op 2026-12-22 |
+| F22 | TASK-3681 | Opgelost op 2026-12-22 |
+| F24 | TASK-3682 | Opgelost op 2026-12-22 |
+| F25 | TASK-3667 (plaats van de release-docs), TASK-3668 (OTGW32) | Opgelost op 2026-12-22 |
+| F26 | TASK-2955.1 | Opgelost op 2026-12-22 |
+| F27 | TASK-3671 | Opgelost op 2026-12-22 |
+| F28 | TASK-3672 | Opgelost op 2026-12-22 |
+| F29 | TASK-3663 | Opgelost op 2026-12-22 |
+| F30 | TASK-3665 | Opgelost op 2026-12-22 |
+| F31 | TASK-3656 (24 uur in `/release-2x`), TASK-3666 | Opgelost op 2026-12-22 |
+| F32 | TASK-3664 | Opgelost op 2026-12-22 |
+| F33 | TASK-3657 | Opgelost op 2026-12-22 |
+| F34 | TASK-3683, na TASK-3472 | Opgelost op 2026-12-22 |
+| F35 | TASK-3661 | Opgelost op 2026-12-22 |
+| F36 | TASK-3684, TASK-3464 | Open: zie de epic |
 
 ---
 

@@ -1,10 +1,10 @@
 ---
 id: TASK-3683
 title: 'Build ledgers: a second copy of the evidence behind every public beta'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-21T23:25:53Z'
-updated_date: '2026-12-22T00:00:41Z'
+updated_date: '2026-12-22T00:17:26Z'
 labels:
   - release
   - process
@@ -39,8 +39,8 @@ Source: docs/process/agentic-setup-reference-2026-12-21.md, chapter 13 (F34) and
 <!-- AC:BEGIN -->
 - [x] #1 Robert's choice of the place is quoted in the notes
 - [x] #2 After each publish the ledger of that beta is copied to the second place by a script, and the copy is compared by sha256
-- [ ] #3 The ledgers of the published betas that still exist are copied once; the ones that are missing are listed
-- [ ] #4 A restore is tried once: a ledger is read back from the second place and buildledger.py check passes on it
+- [x] #3 The ledgers of the published betas that still exist are copied once; the ones that are missing are listed
+- [x] #4 A restore is tried once: a ledger is read back from the second place and buildledger.py check passes on it
 - [x] #5 TASK-3472 is Done first, so that the copied file is the one the gate read
 <!-- AC:END -->
 
@@ -51,3 +51,9 @@ AC2: scripts/ledger_backup.py, run by beta_publish.py after a publish, sha256 co
 
 Robert, interactive in a Cowork session, 2026-12-22 (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt." He answered a table that named this choice: F34 A, the NAS.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: see the notes. AC2: scripts/ledger_backup.py, run by beta_publish.py after a publish, sha256 compared. AC3: first copy on 2026-12-22, 143 files, 0 problems. Every public 2.0.0 beta from beta.504 on has its ledger there; the betas up to beta.503 and all 1.x releases never had one, because the ledger started on 2026-11-29; 1.8.0-beta.1 has none either. AC4: the ledger of beta.706 restored, sha256 equal. AC5: TASK-3472 is Done. The NAS stands in the same house: option B (a private repository) is the next step when off site matters.
+<!-- SECTION:FINAL_SUMMARY:END -->

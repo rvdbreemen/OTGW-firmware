@@ -4,7 +4,7 @@ title: 'EPIC: agentic setup review 2026-12-21, follow the 27 open findings to Do
 status: In Progress
 assignee: []
 created_date: '2026-12-21T23:35:31Z'
-updated_date: '2026-12-21T23:35:47Z'
+updated_date: '2026-12-22T00:21:29Z'
 labels:
   - epic
   - process
@@ -73,31 +73,31 @@ Order:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 F9 comms session and delegations: TASK-3672, TASK-3673 Done
-- [ ] #2 F10 old procedures: TASK-3658, TASK-2962 Done
+- [x] #1 F9 comms session and delegations: TASK-3672, TASK-3673 Done
+- [x] #2 F10 old procedures: TASK-3658, TASK-2962 Done
 - [x] #3 F11 directive changelog: TASK-3660 Done
-- [ ] #4 F12 binding ADRs and drift tests in CI: TASK-3669 Done
+- [x] #4 F12 binding ADRs and drift tests in CI: TASK-3669 Done
 - [x] #5 F13 rules for Codex and Copilot: TASK-3658 Done
-- [ ] #6 F14 hook gaps: TASK-3662, TASK-3670 Done
-- [ ] #7 F15 last-checked stamps: TASK-3675 Done
-- [ ] #8 F16 backlog commands from Discord: TASK-3674 Done
-- [ ] #9 F17 guides and the Beast Mode profile: TASK-3679, TASK-3680 Done
-- [ ] #10 F18 ADR kit versions and index counts: TASK-3676, TASK-2955.1 Done
-- [ ] #11 F19 buglog hook and code graph: TASK-3677, TASK-3678 Done
-- [ ] #12 F20 SAT parity tests that skip: TASK-3296 Done
+- [x] #6 F14 hook gaps: TASK-3662, TASK-3670 Done
+- [x] #7 F15 last-checked stamps: TASK-3675 Done
+- [x] #8 F16 backlog commands from Discord: TASK-3674 Done
+- [x] #9 F17 guides and the Beast Mode profile: TASK-3679, TASK-3680 Done
+- [x] #10 F18 ADR kit versions and index counts: TASK-3676, TASK-2955.1 Done
+- [x] #11 F19 buglog hook and code graph: TASK-3677, TASK-3678 Done
+- [x] #12 F20 SAT parity tests that skip: TASK-3296 Done
 - [x] #13 F21 SAT ranking in derived texts: TASK-3659 Done
-- [ ] #14 F22 SAT register entries: TASK-3681 Done
-- [ ] #15 F24 attributed times: TASK-3682 Done
-- [ ] #16 F25 release skills contradict themselves: TASK-3667, TASK-3668 Done
-- [ ] #17 F26 clean-up plan C2, C3, C5, C8: TASK-2955.1 Done
-- [ ] #18 F27 rule changes without a task: TASK-3671 Done
-- [ ] #19 F28 session roles: TASK-3672 Done
-- [ ] #20 F29 update channel: TASK-3663 Done
-- [ ] #21 F30 field rule: TASK-3665 Done
-- [ ] #22 F31 soak rule: TASK-3656, TASK-3666 Done
-- [ ] #23 F32 check that refuses by date: TASK-3664 Done
+- [x] #14 F22 SAT register entries: TASK-3681 Done
+- [x] #15 F24 attributed times: TASK-3682 Done
+- [x] #16 F25 release skills contradict themselves: TASK-3667, TASK-3668 Done
+- [x] #17 F26 clean-up plan C2, C3, C5, C8: TASK-2955.1 Done
+- [x] #18 F27 rule changes without a task: TASK-3671 Done
+- [x] #19 F28 session roles: TASK-3672 Done
+- [x] #20 F29 update channel: TASK-3663 Done
+- [x] #21 F30 field rule: TASK-3665 Done
+- [x] #22 F31 soak rule: TASK-3656, TASK-3666 Done
+- [x] #23 F32 check that refuses by date: TASK-3664 Done
 - [x] #24 F33 one decision, two values: TASK-3657 Done
-- [ ] #25 F34 second copy of the ledgers: TASK-3683, TASK-3472 Done
+- [x] #25 F34 second copy of the ledgers: TASK-3683, TASK-3472 Done
 - [x] #26 F35 publish window: TASK-3661 Done
 - [ ] #27 F36 worktrees: TASK-3684, TASK-3464 Done
 <!-- AC:END -->
@@ -106,4 +106,8 @@ Order:
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: ticked at the start because their tasks are Done: F11, F13, F21, F33, F35. Partly done: F10 (TASK-2962 waits for a full test sweep), F14 (TASK-3662 Done), F31 (TASK-3656 Done).
+
+2026-12-22, second round: ticked because every task they name is Done with its own evidence: F9, F10, F12, F14, F15, F16, F17, F18, F19, F20, F22, F24, F25, F26, F27, F28, F29, F30, F31, F32, F34. Open: F36 (TASK-3464). Robert answered the open choices in the Cowork session (read between 00:43 and 00:46): "Voer uit zoals jij voorstelt", and for the code graph "Ik wil dat je codegraph wel implementeerd, en ook gebruikt."
+
+When the new hooks start to work: core.hooksPath and the Claude Code hooks point at the main tree, so every worktree uses the hooks of the commit that the main tree is on. On 2026-12-22 the main tree stood on claude/gallant-allen-euv97y. The checks of TASK-3662, TASK-3664, TASK-3670 and TASK-3671 and the buglog hook of TASK-3677 are live on the workstation after the main tree is on dev at or after 0db11d332. The branch protection and the CI gates are live now.
 <!-- SECTION:NOTES:END -->
