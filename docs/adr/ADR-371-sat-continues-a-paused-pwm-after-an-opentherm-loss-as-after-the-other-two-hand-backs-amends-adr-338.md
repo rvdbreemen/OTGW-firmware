@@ -1,7 +1,7 @@
 ---
 id: "ADR-371"
 title: "SAT continues a paused PWM after an OpenTherm loss as after the other two hand-backs (amends ADR-338)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-22"
 binding: false
 gate: null
@@ -41,7 +41,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-22.
+Accepted, 2026-12-22.
 
 ## Status History
 
@@ -52,6 +52,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-22
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, typed in the coordinator session at 20:05 on 2026-12-22, relayed by the coordinator: \"2. Ja accepteer ADR 371\". Recorded by Agent: Claude (otgw-architect). The question named register entry 657, not the partial difference with entry 79."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms
@@ -183,7 +188,7 @@ Entry 657 is Robert's decision. Sergeant D was not asked; the entry says he will
 
 ## Open Questions
 
-- [ ] OQ1 (Robert): acceptance. Our advice: accept. The code follows after TASK-3502.
+- [x] OQ1 (Robert): acceptance. Our advice: accept. The code follows after TASK-3502. - **Answered 2026-12-22 by Robert, recorded by Agent: Claude (otgw-architect):** typed in the coordinator session at 20:05 on 2026-12-22, relayed by the coordinator: "2. Ja accepteer ADR 371". The question to Robert named register entry 657, not the partial difference with entry 79.
 
 ## Related Decisions
 

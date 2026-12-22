@@ -16148,7 +16148,7 @@
       "title": "SAT continues a paused PWM after an OpenTherm loss as after the other two hand-backs (amends ADR-338)",
       "path": "ADR-371-sat-continues-a-paused-pwm-after-an-opentherm-loss-as-after-the-other-two-hand-backs-amends-adr-338.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-22",
       "decision_summary": "After an OpenTherm-loss hand-back SAT continues in PWM when it was in PWM before, with PWM paused during the loss, by...",
       "topics": [
@@ -16180,7 +16180,7 @@
           "Resume through the existing schedule only.",
           "Save the PWM flag as off while paused.",
           "Keep a loss that starts in continuous ending in continuous.",
-          "End PWM when the user switches SAT off, or the takeover after an MQTT loss is lifted, during the loss. Both call satDisable() without the argument (settingStuff.ino:1328, SATcontrol.ino:8456)."
+          "End PWM when the user switches SAT off, or the takeover after an MQTT (Message Queuing Telemetry Transport) loss is lifted, during the loss. Both call satDisable() without the argument (settingStuff.ino:1328, SATcontrol.ino:8456)."
         ],
         "must_not": [
           "Add a second pause state, a saved phase, a timer or a time limit on the pause.",
