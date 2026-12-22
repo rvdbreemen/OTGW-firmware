@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-19T21:57:11Z'
+updated_date: '2026-12-22T05:52:40Z'
 labels:
   - sat pic gh-709
 dependencies:
@@ -33,4 +33,8 @@ Follow-up of GH 709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709). Fi
 
 <!-- SECTION:NOTES:BEGIN -->
 Findings moved from TASK-3600 (archived 2026-12-19 22:56 on Robert's remark that a solution task before a choice is premature). PIC 6.8: MsgID 1 is substituted only in a thermostat MsgID 1 write (gateway.asm:2799-2811); sent as an alternative it always becomes a WRITE with the user CS (:2807-2809, :2812, :2822-2828); alternatives go only into slots of Data-IDs 0..127 that the boiler rejected 3 times or that UI= marks unknown (:2399-2418, :3519-3538), IDs 128+ never (:3526-3527); default list 116..123 (:5521). Slot budget: CS=, CH=, MM=, PR= use no free slot; PM= (before alternatives, :3464-3470) and rare SH=/SW=/TP= do. Risks of option 7 (UI=16 plus AA=1): thermostat gets Unknown-DataID on MsgID 16 (OTGW-Protocol.md:206); unknown how long a boiler holds Tset between MsgID 1 frames; UI/AA/DeleteAlt change PIC EEPROM persistently; Tset 0 in the alternative slot after SAT releases (:2822-2828). Robert: option 7 is NOT the least-impact option.
+
+2026-12-22 (otgw-architect, coordinator order; description and ACs unchanged). Two statements in the description are wrong for this unit, see the analysis in TASK-3221. (1) 'the reporter thermostat sends MsgID 1 only during its own heat demand': it stops sending for minutes to hours while it still asks for heat; each stop has the same signature (last value exactly 80.00, CH bit off, then heat requests with the CH bit only), which looks like a switch to on/off control (reading, not confirmed). (2) 'followed its own target': the boiler keeps the last value it received. Remedies 3 and 4 (keep the thermostat asking for heat, so that it keeps sending) rest on statement 1 and are not supported by this data. Remedy 5 (CH-only mode) has to deal with the held value: SAT's off value of 10 can be the last one, and then CH=1 gives almost no heat.
+
+Proposed new sentences for the description: 'The reporter's thermostat stops sending MsgID 1 for long periods, also while it asks for heat; the cause is not known. In such a period the boiler gets CH enable but no SAT setpoint, and it keeps the last setpoint it received.' For AC1: thermostat Intergas Comfort Touch (named by the reporter 2026-12-20), boiler Intergas Kombi Kompakt HReco 36 (2026-12-03); the thermostat's OpenTherm settings are still unknown and are asked in the draft reply for the issue. For the open point 'unknown how long a boiler holds Tset': this boiler held it for more than two hours; other boilers are not measured. The remedies touch SAT behaviour and go to Sergeant D when this task is picked up.
 <!-- SECTION:NOTES:END -->
