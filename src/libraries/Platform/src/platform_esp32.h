@@ -344,6 +344,17 @@ inline uint32_t platformMaxFreeBlock() {
   return ESP.getMaxAllocHeap();
 }
 
+// Free internal RAM without the RTC FAST region, for diagnostics only. The two figures above count MALLOC_CAP_INTERNAL,
+// which includes about 7.7 kB of RTC FAST RAM: a largest block of 7668 B is that region, and the real DRAM blocks are then
+// smaller. RTC RAM is the only internal heap without MALLOC_CAP_DMA. Never use these for admission or pacing: a plain
+// malloc does use RTC RAM, so they would refuse requests that fit.
+inline uint32_t platformFreeDram() {
+  return (uint32_t)heap_caps_get_free_size(MALLOC_CAP_DMA);
+}
+inline uint32_t platformMaxFreeDramBlock() {   // walks the heap
+  return (uint32_t)heap_caps_get_largest_free_block(MALLOC_CAP_DMA);
+}
+
 // Heap fragmentation as percentage (0 = none, 100 = worst). ESP32 has no
 // native fragmentation API, so we compute it the same way ESP8266 core does:
 // 100 - (maxBlock * 100 / totalFree). 0 when heap is empty.

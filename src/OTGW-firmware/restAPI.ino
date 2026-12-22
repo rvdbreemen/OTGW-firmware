@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.706
+**  Version  : v2.0.0-beta.707
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2335,6 +2335,8 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("boot_blk_prewifi"), state.heapdiag.iBootBlkPreWifi);     // TASK-3652: readable on a boot where device/info is 503
     je.field(F("boot_blk_setupend"), state.heapdiag.iBootBlkSetupEnd);
     je.field(F("psram_free"), restGatePsramFree());
+    je.field(F("dram_free"), platformFreeDram());                        // without RTC RAM, diagnostics only
+    je.field(F("dram_maxblk"), platformMaxFreeDramBlock());
     je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
     je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
     je.field(F("restrule"), (uint32_t)g_restKnobs.rule);
@@ -3611,6 +3613,7 @@ struct DeviceInfoSnap {
   int32_t   psramFree;           // TASK-1910: the three heap reads were live in the closure; a value that gained a
   int32_t   internalFree;        // digit between window passes repeated the closing '}' (DETERMINISM CONTRACT,
   int32_t   internalMaxBlk;      // jsonChunked.h)
+  uint32_t  dramFree;            // internal free without RTC RAM, diagnostics only
   int32_t   ipc0StackMin;        // TASK-1865: ipc0 / ipc1 stack free at its low point since boot, bytes (-1 = not found)
   int32_t   ipc1StackMin;
   uint8_t   fragPct;
@@ -3686,6 +3689,7 @@ void sendDeviceInfoV2()
   snap->psramFree       = (int32_t)ESP.getFreePsram();
   snap->internalFree    = (int32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
   snap->internalMaxBlk  = (int32_t)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+  snap->dramFree        = platformFreeDram();
   snap->fragPct         = getHeapFragmentation();
   snap->pendingDiscoveryIds = countPendingDiscoveryIds();
   snap->rssi            = WiFi.RSSI();
@@ -3910,6 +3914,7 @@ void sendDeviceInfoV2()
     je.field(F("flash_size"),     (int32_t)ESP.getFlashChipSize());
     je.field(F("internal_free"),  snap->internalFree);
     je.field(F("internal_maxblk"),snap->internalMaxBlk);
+    je.field(F("dram_free"),      snap->dramFree);
     {
       const uint32_t flashMB = ESP.getFlashChipSize() / (1024UL * 1024UL);
       const uint32_t psramMB = ESP.getPsramSize()    / (1024UL * 1024UL);
