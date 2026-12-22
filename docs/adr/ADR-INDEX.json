@@ -16084,6 +16084,63 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-370",
+      "title": "A DIYLESS board gets no software restart and no web update until the cause of its restart hang is known (amends ADR-357)",
+      "path": "ADR-370-a-diyless-board-gets-no-software-restart-and-no-web-update-until-the-cause-of-its-restart-hang-is-known-amends-adr-357.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-22",
+      "decision_summary": "A board that runs on, or is about to start on, the DIYLESS profile does not restart by software and is not updated ov...",
+      "topics": [
+        "diyless board",
+        "software restart",
+        "web update"
+      ],
+      "aliases": [
+        "boardmode 4 restart hang",
+        "restart needs power cut"
+      ],
+      "components": [
+        "restart rule of the DIYLESS board"
+      ],
+      "symbols": [
+        "restartNeedsPowerCut"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask restartNeedsPowerCut() before every planned software restart, and before a web update writes to flash or RTC memory or unmounts the file system.",
+          "Refuse an upload before the unit marks itself as flashing.",
+          "Check POST /update again in its final handler, because a request without a file never reaches the upload handler.",
+          "Let the user know what to do in every refusal: remove the power, or update over USB.",
+          "Give the same behaviour as before on every other board.",
+          "Keep a test that lists every caller of a restart function and goes red on a new one."
+        ],
+        "must_not": [
+          "Restart this board from a timer or a supervisor.",
+          "Clear the WiFi settings for a page that did not tell the user about the power cut.",
+          "Show the test restart in the web page or the manual.",
+          "Lower the heat demand or change SAT behaviour under this ADR."
+        ],
+        "exceptions": [
+          "The board-mode fallback in resolveHardwareMode() still restarts. It only runs when the module cannot be a DIYLESS board.",
+          "A crash, a watchdog reset or a brownout cannot be refused."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26505,6 +26562,54 @@
     },
     {
       "source": "ADR-369",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-056",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-134",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
+      "target": "ADR-357",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-370",
       "target": "ADR-364",
       "type": "related",
       "resolved": true
