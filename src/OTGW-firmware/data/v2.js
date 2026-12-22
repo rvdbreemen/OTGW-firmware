@@ -924,6 +924,9 @@
       "lcd_lead_ch": "CH",
       "lcd_lead_hp": "HP",
       "lcd_dhw": "DHW {{temp}}°",
+      "lcd_dhw_flow": "DHW flow {{temp}}°",
+      "dhw_flow_label": "flow, no DHW sensor",
+      "dhw_flow_chip": "FLOW, NO SENSOR",
       "lcd_standby": "STANDBY",
       "tile_compressor": "Compressor",
       "tile_flame": "Flame",
@@ -3217,9 +3220,9 @@
     }
     var seen = 0;
     for (var id = 0; id < 128; id++) {
-      var cell = grid.children[id], cls = supState(id).cls;
+      var cell = grid.children[id], st = supState(id), cls = st.cls;
       cell.className = 'mcellq' + (cls === 'off' ? '' : ' ' + cls) + (id === supPinned ? ' sel' : '');
-      if (cls !== 'off') seen++;
+      if (supIsSeen(st)) seen++;
     }
     var sc = document.getElementById('supCount'); if (sc) sc.textContent = seen;
     // refresh the pinned panel so observed value/count track the live bus
@@ -3229,7 +3232,7 @@
   // ({msgids:[{id,label,tsR,tsW,blAR,blAW,blUR,blUW}]}, compact: only set rows;
   // restAPI.ino otgw/ot-support). Survives reboots, so the map is filled before the
   // bus has shown anything this session. Read on tab open, at most once per 60 s.
-  var otSup = {}, otSupLastMs = 0, otSupInflight = false;
+  var otSup = {}, otSupLastMs = 0, otSupInflight = false, otSupLoaded = false;   // TASK-3489: otSupLoaded = the persisted map arrived once
   function fetchOtSupport() {
     if (otSupInflight || (otSupLastMs && Date.now() - otSupLastMs < 60000)) return;
     otSupInflight = true; otSupLastMs = Date.now();
@@ -3239,7 +3242,7 @@
         if (!j || !Array.isArray(j.msgids)) { otSupLastMs = 0; return; }
         var o = {};
         j.msgids.forEach(function (r) { if (r && r.id >= 0 && r.id < 128) o[r.id] = r; });
-        otSup = o;
+        otSup = o; otSupLoaded = true;
         if (isMonitorVisible('msupport')) renderSupport();
       }).catch(function () { otSupInflight = false; otSupLastMs = 0; });
   }
@@ -3255,6 +3258,9 @@
     if (b) return { cls: 'bonly', label: t('stats.sup_bonly'), sv: 'var(--zone-warn)' };
     return { cls: 'off', label: t('stats.sup_off'), sv: 'var(--tile-off)' };
   }
+  // TASK-3489: the ONE 'seen' predicate. The OT support grid colours a cell from it and the DHW display (dhwView) asks it
+  // about msgID 26, so the grid and the DHW box cannot disagree: a cell that is not 'off' has been seen, live or persisted.
+  function supIsSeen(st) { return st.cls !== 'off'; }
   var SUP_BADGE = { both: '✓', tonly: '↑', bonly: '↓', unsup: '⚠', off: '○' };
   // Direction texts and conclusions of the OTMSG table are looked up by key; the table text is the fallback.
   var SUP_DIR_KEY = { 'Read · boiler → thermostat': 'stats.dir_read_bt', 'Write · thermostat → boiler': 'stats.dir_write_tb', 'Read / Write': 'stats.dir_read_write', 'Undefined': 'stats.dir_undefined' };
@@ -3548,6 +3554,24 @@
   function roomDiffers() { return roomFromSat() && sat.roomSrc !== 'thermostat'; }
   // The source SAT takes its room temperature from, named as on the SAT page; external when the firmware has not said (never an invented name).
   function satRoomSrcName() { return t('tools.sat_room_src_' + (sat.roomSrc || 'other')); }
+  // TASK-3489: the DHW temperature to show. The real value (msgID 26) when there is one; else, ONLY while the DHW-active bit is set,
+  // msgID 26 was never seen (supIsSeen, the OT support grid's own notion, live or persisted) and the flow is known, the flow
+  // temperature flagged flow:true so every display place labels it. Until the persisted support map has loaded, or when its GET
+  // failed, there is no fallback (the old dash). Display only: model.dhw, the graph and the history are never touched.
+  function dhwView() {
+    if (model.dhw !== null) return { v: model.dhw, flow: false };
+    if (model.dhw_on && otSupLoaded && typeof model.flow === 'number' && !isNaN(model.flow) && !supIsSeen(supState(26))) return { v: model.flow, flow: true };
+    return { v: null, flow: false };
+  }
+  function dhwText(dp) { var d = dhwView(); return d.v === null ? '—' : (dp ? d.v.toFixed(dp) : Math.round(d.v)) + '°'; }
+  // the schematic chip's small caption: DHW, or the short flow label (squeezed to the chip width) while the chip shows the flow
+  function dhwChipCaption(flow) {
+    var sub = document.querySelector('[data-i18n="h_home.svg_dhw"]'); if (!sub) return;
+    sub.textContent = flow ? t('home.dhw_flow_chip') : t('h_home.svg_dhw');
+    sub.removeAttribute('textLength');
+    try { if (flow && sub.getComputedTextLength() > 96) { sub.setAttribute('textLength', 96); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
+    if (flow) sub.setAttribute('title', t('home.dhw_flow_label')); else sub.removeAttribute('title');
+  }
   function fmt(v, dp, suffix) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     return v.toFixed(dp === undefined ? 1 : dp) + (suffix || '');
@@ -3597,7 +3621,8 @@
     }
     txt('aFlow', fmt(model.flow, 1, '°'));
     txt('aRet', fmt(model.ret, 1, '°'));
-    txt('aDhw', model.dhw === null ? '—' : Math.round(model.dhw) + '°');
+    txt('aDhw', dhwText(0));
+    dhwChipCaption(dhwView().flow);   // TASK-3489
     // TASK-984: decorate the outside-temp and room-setpoint readouts with ⛓ when
     // those specific values are being gateway-injected (MsgID 27, resp. 9/16).
     var ovrOut = ovrRows.some(function (o) { return ovrMark(o.id) === 'aOut'; });
@@ -3624,7 +3649,7 @@
     // LCD context line: FAULT / DHW xx° / HP|CH xx% / HP|CH idle
     var lead = t(isHP ? 'home.lcd_lead_hp' : 'home.lcd_lead_ch');
     var lcd = model.fault ? t('home.lcd_fault')
-            : model.dhw_on ? t('home.lcd_dhw', { temp: model.dhw === null ? '--' : Math.round(model.dhw) })
+            : model.dhw_on ? (dhwView().flow ? t('home.lcd_dhw_flow', { temp: Math.round(dhwView().v) }) : t('home.lcd_dhw', { temp: dhwView().v === null ? '--' : Math.round(dhwView().v) }))
             : model.flame ? (lead + ' ' + (model.mod === null ? '--' : Math.round(model.mod)) + '%')
             : (model.ch ? t('home.lcd_idle', { lead: lead }) : t('home.lcd_standby'));
     txt('aLcd', lcd);
@@ -3661,7 +3686,7 @@
     // mobile chip strip (≤719px) — same six values as the schematic
     var strip = document.getElementById('aStrip');
     if (strip) {
-      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [t('home.chip_dhw'), model.dhw === null ? '—' : Math.round(model.dhw) + '°', ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
+      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [dhwView().flow ? t('home.dhw_flow_label') : t('home.chip_dhw'), dhwText(0), ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
       strip.textContent = '';
       chips.forEach(function (c) {
         var ch = document.createElement('span'); ch.className = 'mchip';
@@ -3707,8 +3732,9 @@
     txt('bDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
     txt('bPress', fmt(model.pressure, 2, ' bar'));
     txt('bMod', model.mod === null ? '—' : Math.round(model.mod) + '%');
-    txt('bDhw', model.dhw === null ? '—' : Math.round(model.dhw) + '°');
+    txt('bDhw', dhwText(0));
     txt('bDhwState', model.dhw_on ? ((effectiveSource() === 2 || sat.tank) ? t('home.dhw_charging') : t('home.dhw_running')) : t('home.dhw_standby'));
+    if (dhwView().flow) txt('bDhwState', document.getElementById('bDhwState').textContent + ' · ' + t('home.dhw_flow_label'));   // TASK-3489
     txt('bOut', t('home.outside_firmware', { temp: fmt(model.outside, 1, '°') }));
     var fill = document.getElementById('bModFill');
     if (fill) fill.style.height = (model.mod === null ? 0 : Math.max(0, Math.min(100, model.mod))) + '%';
@@ -3759,7 +3785,7 @@
       [t('home.cell_outside'), fmt(model.outside, 1, '°'), ''],
       [t('home.cell_modulation'), model.mod === null ? '—' : Math.round(model.mod) + '%', model.flame ? 'ok' : ''],
       [t('home.cell_ch_setpoint'), fmt(model.chSet, 1, '°'), ''],
-      [t('home.cell_dhw'), model.dhw === null ? '—' : fmt(model.dhw, 1, '°'), ''],
+      [dhwView().flow ? t('home.cell_dhw') + ' (' + t('home.dhw_flow_label') + ')' : t('home.cell_dhw'), dhwText(1), ''],
       [t('home.cell_pressure'), fmt(model.pressure, 2, ' bar'), pressClass(model.pressure)],
       [t('home.cell_flame'), model.flame ? t('home.on') : t('home.off'), model.flame ? 'ok' : ''],
       [t('home.cell_status'), model.fault ? t('home.fault') : t('home.ok'), model.fault ? 'alert' : 'ok']
@@ -10933,6 +10959,7 @@
     setTimeout(maybePromptSimulation, 12000);
     // TASK-2023: the GitHub version check (or its one-time question), well after the boot burst and the sim prompt.
     setTimeout(maybeUpdateCheck, 30000);
+    setTimeout(fetchOtSupport, 2600);   // TASK-3489: the persisted support map, once, through the single-flight queue; the DHW fallback waits for it
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
     // TASK-984: close the floating override panel on an outside click. The two triggers

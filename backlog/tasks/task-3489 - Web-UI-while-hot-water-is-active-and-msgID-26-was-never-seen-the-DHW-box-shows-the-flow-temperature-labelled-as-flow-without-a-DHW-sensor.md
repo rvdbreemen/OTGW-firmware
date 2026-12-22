@@ -1,0 +1,53 @@
+---
+id: TASK-3489
+title: >-
+  Web UI: while hot water is active and msgID 26 was never seen, the DHW box
+  shows the flow temperature, labelled as flow without a DHW sensor
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-16T21:27:31Z'
+updated_date: '2026-12-17T23:38:52Z'
+labels:
+  - ux
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1381000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert (2026-12-16, interactive, option B in 2.0.0): in a tester capture the boiler sent no msgID 26 at all, the flow (msgID 25) was 60 to 71 degrees during a hot water run, and the UI showed 'DHW --' because v2.js applyFrame sets model.dhw only from msgID 26 (v2.js:2769). Display rule: when the DHW-active status bit (model.dhw_on, v2.js:2737) is set and msgID 26 has never been seen on this bus, the DHW box shows the flow temperature with a visible label such as 'flow, no DHW sensor'. Never shown as if it were a DHW sensor reading. msgID 26 wins as soon as it is seen. DHW not active: the old dash. Web UI only: no firmware, MQTT or REST change; model.dhw stays untouched (the fallback is computed at display time, never stored, never sent to the graph or history). DHW display spots found: aDhw chip (v2.js:3477, 3541), LCD (3504), bDhw tile (3587), value cell (3639).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
+- [ ] #2 msgID 26 wins as soon as it is seen (same 'seen' notion as the OT support grid, no invented timer); when DHW is not active the old dash shows; nothing is shown when flow is unknown
+- [ ] #3 model.dhw and the graph/history series stay untouched: the fallback exists only at display time, no change to MQTT or REST
+- [ ] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
+- [ ] #5 Screenshots with synthetic data (labelled flow, real DHW value, dash), desktop and 375 px, and the neighbour page tests pass
+- [ ] #6 Bench on .76 through the bench-tester in the LittleFS-only candidate batch
+- [ ] #7 No display path reads model.dhw directly any more except through the one helper (grep or test check); the graph and history keep model.dhw
+- [ ] #8 The 'seen' predicate for msgID 26 is written once and shared by the OT support grid cell state and the DHW helper, so the DHW box and the grid cannot disagree (a unit whose grid says Not seen for 26 shows the labelled flow)
+- [ ] #9 persisted support map (otSup) is loaded once at start through the single-flight queue within rest_max_inflight (2 when none is reported), no extra parallel call at page load, no retry loop; until it has loaded, or when the GET fails, the helper shows the old dash and never the label
+- [ ] #10 Page test adds: otSup not yet loaded shows the dash; otSup says seen shows the real value or the dash, never the flow; otSup says never seen plus DHW on plus flow shows the label
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+One helper dhwShown() in v2.js returns {text, flowFallback}: the old dash when the DHW-active bit is off, when flow is unknown, when the persisted support map has not loaded or its GET failed, or when msgID 26 was seen; the real value when model.dhw is set; the labelled flow only when the DHW bit is on, the support map has loaded, msgID 26 was never seen and flow is a number. The seen predicate is extracted from supState() into one function used by the grid and the helper. The five display places (aDhw chip in two spots, LCD line, bDhw tile, value cell) call the helper; the graph and history keep model.dhw. otSup is fetched once at start through the existing single-flight path. Label text in English plus nl, de, el packs. Test: location of frames synthetic (hot water on, no ID26, flow 70; ID26 present; DHW off; otSup not loaded; otSup seen; otSup never seen) red on old v2.js, green on the fix, plus a grep-style check that no display path reads model.dhw directly. Committed after 3484 and 3488 so each commit stays one task; same LittleFS candidate.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-18 handoff (otgw-webui): code and test written locally in wt-ba-gruijter, NOT committed: v2.js (dhwView, dhwText, dhwChipCaption, supIsSeen, otSupLoaded, fetchOtSupport 2.6 s after start, 5 display places), i18n nl/de/el (lcd_dhw_flow, dhw_flow_label, dhw_flow_chip), tests/webui/dhw-flow-fallback-3489.test.mjs.
+
+Evidence so far (tree 5a0c8958b plus the uncommitted diff): green run 10 of 10 pass, rc=0, chrome.exe 0 to 0 (log lane-green-dhw-flow-fallback-3489.log in OTGW-field-data/webui-lane-2026-12-16/logs). Red run on the old data copy from abcfb3783: 10 tests, 4 pass (F2 F3 F4 F5 dash cases) and 6 fail (F1, F6 nl/de/el, G1, G2), rc=1. A first green run had 9 of 10 (G1 failed because the test sliced CRLF source wrongly and counted comments); G1 was fixed and the green run repeated, so the first run is void for G1 only.
+
+Open: neighbour page tests (ot-support-cell-ids-3488, room-tile-sat-target, no-sample-values, i18n-lang, i18n-no-hardcoded; the first attempt was stopped by the CPU gate at 99 percent, nothing ran), screenshots (labelled flow, real value, dash; desktop and 375 px), evaluate.py --quick, bench on .76 through the bench-tester. Then commit (bin/bump-prerelease.sh, task file staged) and ask the coordinator for a push slot. No Chrome run without his slot rule: CPU under 90, free RAM 4.5 GB or more, commit under 75, no build, lock free.
+<!-- SECTION:NOTES:END -->
