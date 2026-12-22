@@ -46,8 +46,6 @@ AC5 evidence: firmware commit 3ec374d (pointer to e150abf, bump beta.691, test),
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 
-2026-12-20 23:04 UTC: rvdbreemen/opentherm_library master fast-forwarded 996d8fc..e150abf (git push e150abf:refs/heads/master, ls-remote confirms refs/heads/master = e150abfa5dcd71c4cf25a81017bc482105783379). No merge commit, no rewrite. The firmware gitlink on dev now points to a commit on library master. Robert's go, verbatim, in the cloud session in reply to the question naming the action and its target (merge claude/tx-isr-iram-priority e150abf into master of rvdbreemen/opentherm_library): "Yes" (interactive, 23:04). The branch claude/tx-isr-iram-priority stays for now; it is fully contained in master.
-
 Architect note 2026-12-21 on ADR-355 (Accepted, spike first): ADR-355 Decision says an IRAM register write in onTxTimer() may make the RMT backend unnecessary if the jitter tail comes from flash cache misses, and that the TASK-3522 baseline histogram comes first. This task did that cheaper step before the baseline exists (3522 is To Do). No conflict with the ADR text; it is an ordering fact.
 
 Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build that includes this task (library e150abf). If the post-3620 histogram meets the 900 to 1150 us window with std dev below 5 us, ADR-355 is not needed and Robert may retire it through a superseding ADR. ADR-355 itself is not edited.
