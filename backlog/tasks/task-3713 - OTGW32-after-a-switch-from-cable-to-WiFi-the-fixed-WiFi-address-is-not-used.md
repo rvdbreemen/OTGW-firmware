@@ -4,6 +4,7 @@ title: 'OTGW32: after a switch from cable to WiFi the fixed WiFi address is not 
 status: To Do
 assignee: []
 created_date: '2026-12-22T13:56:29Z'
+updated_date: '2026-12-22T13:58:50Z'
 labels:
   - bug
   - needs-maintainer-ok
@@ -43,3 +44,17 @@ ordinal: 3684000
 - [ ] #3 Bench without a cable, with a throwaway test build that is not merged: it runs the radio steps of the switch (WiFi off, then switchToWiFi()) on a unit with a fixed WiFi address. Without the call the unit comes back on another address, with the call on the fixed address. This proves the radio steps, not the cable switch
 - [ ] #4 Field proof of the cable switch itself, which cannot be tested here because there is no network cable for the OTGW32 on the bench: a named public beta carries the fix, and a tester with a cable and a fixed WiFi address reports that the unit answers on that address after the cable is pulled. The report is quoted in the notes. No complaint is not proof
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22, otgw-architect and otgw-dev, agreed by reading the code, nothing run yet: the bench test of AC 3 shares one bench-only image with the portal test of TASK-3709, on unit .63 (no Ethernet chip, no cable). otgw-dev writes the patch, it is never committed, it is kept as a patch file with its checksum next to the image, and otgw-architect reads it before the build.
+
+Radio test: a telnet key asks for it and loopWifi() runs it in one go. It copies the start of switchToEthernet() (network mode NET_ETHERNET, auto-reconnect off, disconnect, WIFI_OFF), waits 2 s and calls the real switchToWiFi(). Key 1 runs the code as on dev and must end on the address of the router. Key 2 adds applyWifiStaticIp() and must end on the fixed address.
+
+Order: key 1, restart, key 2, restart, portal without the call, restart, portal with the call. Each run starts from its own restart, because startWiFi() then sets the fixed address again. The portal tests come last, because they clear the WiFi settings.
+
+Valid only when the fixed address differs from the address that the router gives this unit, and when both control runs go wrong. If a control run ends on the fixed address, the test proves nothing. The log names the variant of every run. Addresses are filled in locally by otgw-bench-tester and never go into a message, a commit or a note.
+
+What this does not prove: the cable switch itself. That stays AC 4, field proof.
+<!-- SECTION:NOTES:END -->
