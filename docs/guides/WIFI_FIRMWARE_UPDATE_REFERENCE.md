@@ -71,7 +71,7 @@ Kept, copied to the heap before the image is written and written back after the 
 | `reboot_count.txt` | reboot counter | 16 B |
 | `reboot_log.txt` | the last reboot causes (20 lines) | 3 KB |
 
-Worst case on the heap during the upload: 7.7 KB (2 + 2.5 + 0.016 + 3 KB) in at most four blocks, and only when the largest free block is at least 8 KB above the copy being made. The copies are freed when the update ends, fails or is aborted. The log says why a file was skipped: over its cap, over the 8 KB total, or low heap.
+On a board with PSRAM the copies go to PSRAM first (TASK-3508), so a fragmented internal heap no longer drops them. Without PSRAM, or when it is full: worst case on the heap during the upload: 7.7 KB (2 + 2.5 + 0.016 + 3 KB) in at most four blocks, and only when the largest free block is at least 8 KB above the copy being made. The copies are freed when the update ends, fails or is aborted. The log says why a file was skipped: over its cap, over the 8 KB total, or low heap.
 
 The SAT heating-curve file lives in the `/sat` folder, which a fresh image does not contain. The firmware creates the folder when it writes or migrates the file. Before TASK-1286 it did not, so the heating-curve recommendation was lost at every restart of a unit that started from a fresh image.
 

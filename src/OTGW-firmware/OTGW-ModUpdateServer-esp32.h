@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.721
+**  Version  : v2.0.0-beta.722
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -1032,7 +1032,10 @@ private:
         f.close();
         continue;
       }
-      if (platformMaxFreeBlock() < len + KEEP_HEAP_RESERVE) {
+      // TASK-3508: PSRAM first. The reserve protects the internal heap only: with a largest block of 7668 B it refused
+      // every file, also the reboot counter. free() takes a PSRAM block as well.
+      uint8_t *buf = static_cast<uint8_t *>(platformPsramAllocOnce(len));
+      if (buf == nullptr && platformMaxFreeBlock() < len + KEEP_HEAP_RESERVE) {
         if (_serial_output) {
           DebugTf(PSTR("[OTA] %s not kept: low heap (largest block %u)\r\n"),
                   KEEP_LIST[i].path, static_cast<unsigned>(platformMaxFreeBlock()));
@@ -1040,7 +1043,7 @@ private:
         f.close();
         continue;
       }
-      uint8_t *buf = static_cast<uint8_t *>(malloc(len));
+      if (buf == nullptr) buf = static_cast<uint8_t *>(malloc(len));
       if (buf != nullptr) {
         if (f.read(buf, len) == len) {
           _keepBuf[i] = buf;

@@ -175,7 +175,7 @@ class TestKeepList(unittest.TestCase):
 
     def test_heap_checked_before_alloc(self):
         body = function_body(UPD, r"void _keepFiles\(\)")
-        check = re.search(r"if \(platformMaxFreeBlock\(\) < len \+ KEEP_HEAP_RESERVE\)", body)
+        check = re.search(r"if \(buf == nullptr && platformMaxFreeBlock\(\) < len \+ KEEP_HEAP_RESERVE\)", body)
         self.assertTrue(check, "no heap check against the largest free block")
         self.assertLess(check.start(), body.index("malloc("))
 
@@ -184,7 +184,7 @@ class TestKeepList(unittest.TestCase):
         body = function_body(UPD, r"void _keepFiles\(\)")
         self.assertRegex(body, r"if \(len > KEEP_LIST\[i\]\.maxLen\) \{[^}]*too large to keep")
         self.assertRegex(body, r"if \(total \+ len > KEEP_TOTAL_MAX\) \{[^}]*total cap")
-        self.assertRegex(body, r"if \(platformMaxFreeBlock\(\) < len \+ KEEP_HEAP_RESERVE\) \{[^}]*low heap")
+        self.assertRegex(body, r"if \(buf == nullptr && platformMaxFreeBlock\(\) < len \+ KEEP_HEAP_RESERVE\) \{[^}]*low heap")
         self.assertNotIn("||", body[:body.index("malloc(")], "a combined condition would share one message")
 
     def test_restore_and_drop(self):

@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-22T02:23:48Z'
+updated_date: '2026-12-22T04:20:00Z'
 labels:
   - sat
   - diagnostics
@@ -58,4 +58,8 @@ Correction 2026-12-17: the clock-path convergence test referred to above as TASK
 2026-12-22 otgw-dev-2 (beta.711): /sat_tune_steps.json was in no keep list, so every filesystem update erased the step history that AC3 needs. Added to KEEP_LIST (512 B = SAT_CT_HIST_BUF), to MIGRATE_KEEP_FILES in flash_otgw.bat and flash_otgw.sh; the total cap goes from 12608 to 13120 B (the maxima add up to 12956 B). The copies take heap only during the update and only for the real file sizes.
 
 Evidence 2026-12-22: tests/test_fs_update_keep.py 3 failures with the old lists, 39 OK with the new; a new test ties the limit to SAT_CT_HIST_BUF. tests/test_migrate_keep_list.py 7 OK, tests/test_flash_migrate_restore_retry.py 12 OK. Not verified: a filesystem update on a unit.
+
+2026-12-22 otgw-dev-2, bench finding on beta.721 (.63), reported by the coordinator: after a filesystem OTA /sat_tune_steps.json was gone (404) and reboot_count.txt went from 40 to 1. Likely cause, NOT proven until the repeated OTA with telnet shows 'not kept: low heap': _keepFiles() copies a file only while the largest internal block is at least 8192 B above its length, and .63 stood at 7668 B. The rule dates from 41b4d3b5c (2026-10-22), not from this task. It would also explain a loss of the self-tune window, Dallas names, markers, PWM flag and reboot log; the other SAT state is written back from RAM.
+
+Fix prepared 2026-12-22 (local, not built): _keepFiles() takes the copy from PSRAM first; the reserve counts only for a copy from the internal heap. .63 has PSRAM (bench ledgers 660, 704, 705, 706). Host test tests/test_fs_keep_low_heap_3508.py on the real keep code, largest block 7668: old code 0 of 12 files back, fix 12 of 12, no internal allocation, nothing leaked; test_fs_update_keep 39 OK (WSL g++). Limit: a board without PSRAM (.76) is unchanged and still loses these files when its largest block is below 8192 B plus the file length. Not verified: PSRAM copy and write-back on a unit.
 <!-- SECTION:NOTES:END -->
