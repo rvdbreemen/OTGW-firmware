@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-22T01:37:47Z'
+updated_date: '2026-12-22T08:53:54Z'
 labels:
   - opentherm
   - performance
@@ -57,4 +57,8 @@ Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build t
 2026-12-21 18:13: from TASK-3522 (beta.704, commit e698b8482) the gitlink points to 1f283fa on branch rmt-tx-adr355, not on master; library master stays e150abf. Fast-forwarding master to 1f283fa is a separate hard stop for Robert, not done.
 
 2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694 and beta.706. Open: AC2 (a readable proof whether interrupt priority 3 was granted or the fallback taken, or a waiver), AC3 (bench run with valid boiler responses) and AC4 (the before leg was dropped; the question to run it or waive it is with Robert).
+
+Waiver AC4 (Robert, interactive 09:33): "A. Vervalt, RMT-taak erbij (Recommended)" for "TX timing measured before the change, 3 runs, and the before/after decision rule (option A: the measurement before lapses, the 3 runs after it stay)"
+
+2026-12-22 otgw-dev: after AC4 the 3 runs after the change stay required. Open: AC2 (proof that the timer runs with priority 3, or its fallback) and AC3 (unchanged frame with valid boiler responses). RMT on DIYLESS is a separate task.
 <!-- SECTION:NOTES:END -->

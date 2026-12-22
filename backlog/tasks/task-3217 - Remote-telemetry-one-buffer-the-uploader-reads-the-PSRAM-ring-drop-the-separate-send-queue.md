@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-22T06:00:54Z'
+updated_date: '2026-12-22T08:54:35Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -201,4 +201,8 @@ Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de 
 2026-12-22 otgw-dev: AC8, the part a host can prove (nothing ticked). New tests/test_rtel_ring_eviction_chain_3217.py runs the real chain with a 16 KB ring: remoteTelemetryCloseLocked, RingStore, DrainStage, OutcomeKeeps, UploadDone and HealthRead cut from RemoteTelemetryDevice.h, plus RecRing.h, the codec and the policy; the uploaded records are decoded with otrec.py. Case A, 10 records online, 60 during an outage, then the server is back: 110 closed, 69 sent, evicted 41, one gap in the uploaded seq (10 to 50), every uploaded record intact. Case B, a failed first send: the held copy is sent first and not counted, evicted 40, gap 11 to 50. Nine mutants, all red, among them the eviction switched off and the count left out. Run: 3 tests OK, rc 0 (OTGW-field-data/_comms/task-3217-evict/host-test-20261222.log). Seen in the run: an evicted record takes the loss it names with it, so the SEC_LOST counts that arrive add up to 21, not 41. The gap in seq and health evicted give the full number. Not proven: that a real unit keeps running (restart, heap, PSRAM) and the uploader and the capture on two cores at once.
 
 2026-12-22 otgw-dev, reading rule for lost records: never add up the SEC_LOST counts inside the records, they are too low after a long outage. Use the missing seq numbers between two records of the same boot, or evicted in the health JSON (since boot).
+
+Waiver AC8 (Robert, interactive 09:43): "A. Computertest is genoeg (Recommended)" for "the full ring buffer during a long server outage is shown on a real unit (lapses, the host test with the real firmware code is enough)"
+
+2026-12-22 otgw-dev: AC8 lapses by Robert's answer; the proof is tests/test_rtel_ring_eviction_chain_3217.py (3 tests OK, 9 mutants red). Risk that stays: nobody has seen a unit keep running with a full ring (restart, heap, PSRAM), nor the uploader and the capture on two cores at once. Follow-up: none.
 <!-- SECTION:NOTES:END -->

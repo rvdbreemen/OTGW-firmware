@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-22T05:09:21Z'
+updated_date: '2026-12-22T08:54:21Z'
 labels:
   - enhancement
   - opentherm
@@ -153,6 +153,12 @@ PROPOSAL for the AC text, nothing ticked or changed: AC1 and AC4 ask for the lat
 2026-12-22 AC1, no trace of the endpoint in a stable build: new host test tests/test_ot_timing_stable_route_3522.py. It compiles the real handleDebugDump head with the real version.h, once as it is and once with the define commented out as the release flow does. On 7f052640f: 7 tests OK. Stable: GET falls through to the general debug dump, POST gives 405, the handler is not there. With the route guard removed from the real source 2 of 7 fail. No complete stable image was built. JSON on a unit: .76 on 7f052640f, 276 frames in a 5 minute window, equal to the rise of frames_done, 0 stalls (build ledger, 05:21).
 
 AC1 ticked 2026-12-22 on tests/test_ot_timing_stable_route_3522.py, lane commit 866c2c39e (the hash changes when the lane lands on dev). The evidence is in the note above.
+
+Waiver AC2 (Robert, interactive 09:40): "A. Aanpassen aan RMT (Recommended)" for "interrupt cycles added per edge (option A: lapses because RMT makes the edges in hardware; RAM and flash stay measured)"
+
+Waiver AC4 (Robert, interactive 09:40): "A. Aanpassen aan RMT (Recommended)" for "histogram p50, p99 and maximum lateness (option A: 60 minutes under load with frame count, longest gap, stalls and the pad measurement instead)"
+
+2026-12-22 otgw-dev: after the two waivers still required on the build that ships: the 60 minute run under load with frame count, longest gap, stalls and the pad measurement (AC4), and AC3 (two runs of 60 minutes). RAM and flash of AC2 stay measured. Risk that stays: how the old transmitter behaves under load is unknown.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

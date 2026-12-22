@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:58:24Z'
-updated_date: '2026-12-22T01:15:30Z'
+updated_date: '2026-12-22T08:54:09Z'
 labels:
   - bug
   - memory
@@ -39,6 +39,10 @@ Follow-up of TASK-3522. Bench .63 (Classic, ESP32-S3FH4R2, PSRAM): device/info a
 Build 2.0.0-beta.705+84239ef, default flags: Build completed successfully!, firmware SUCCESS 00:03:18.230, filesystem SUCCESS 00:00:24.648; copy OTGW-field-data/_builds/artifacts-task3651/beta705-84239ef; ledger lines build and test 19:26. scripts/check_static_ram.py: 705 .iram0.text 100851 .dram0.data 32516 .dram0.bss 113744 total 247111, no pad symbols, exit 0, recorded as scripts/static_ram_baseline.json (ratchet, no 702 elf exists); 704 total 248683, exit 1, pad symbols otdPadSym rmt_isr_handle_rx_done rmt_rx_default_isr. 704 to 705: iram -1180, bss -392, data 0 = -1572 B. 705 is still about 900 B above 702 (RMT TX path, timing hook, bigger OpenTherm objects). Expected .63 maxblock if it follows the heap start one to one: about 9240 B, margin about 1050 B; not shown until the bench.
 
 2026-12-22 bench-tester, AC4: .76 OTGW32 on 2.0.0-beta.705+84239ef, 15 min run, master-TX only, no boiler. tx.master.rmt true; frames_done 71 (OTGW-field-data/bench-76/b705run/pre.json) to 870 (b705run/run.json); alloc_fail, transmit_fail, stall_aborts, late_pad_switch, recover_fail all 0 at both reads, as on 704. Not carried over from 704: pad capture evidence (pad.compiled false: bad_frames, periods, min/max ticks). Ledger 2.0.0-beta.705+84239ef.md:37. Not shown: frames on the wire, boiler answer, load.
+
+Waiver AC3 (Robert, interactive 09:31): "A. Antwoord is genoeg (Recommended)" for "maxblock >= 8192 at both reboots on .63 (option A: device/info 200 at every boot is enough, the block size lapses)"
+
+2026-12-22 otgw-dev: AC3 is met in one half and waived in the other: device/info 200 at 8 of 8 boots of beta.706, largest block 7668 B at 5 of 8 boots. Risk that stays: a function that needs a larger block can still fail after such a boot. Follow-up: TASK-3329, TASK-3375. Open: AC2, a build with -DOTGW_PAD_CAPTURE that has the pad capture symbols; needs a build slot.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

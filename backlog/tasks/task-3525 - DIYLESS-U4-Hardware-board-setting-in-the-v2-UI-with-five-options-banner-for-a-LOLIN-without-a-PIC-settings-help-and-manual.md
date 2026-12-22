@@ -3,11 +3,11 @@ id: TASK-3525
 title: >-
   DIYLESS U4: Hardware board setting in the v2 UI with five options, banner for
   a LOLIN without a PIC, settings help and manual
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:46Z'
-updated_date: '2026-12-22T05:28:08Z'
+updated_date: '2026-12-22T09:10:01Z'
 labels:
   - combo
   - hardware
@@ -47,4 +47,21 @@ otgw-webui 2026-12-19, backlog cleanup: the single AC is split: settingsHelpGz r
 2026-12-22 otgw-docs: manual corrected (ch02, ch07, ch08 EN and NL): on a LOLIN module whose PIC did not answer in Auto-detect, OT-Direct is not started and the PIC link stays open (OTGW-firmware.ino, TASK-1730 and TASK-1790 comments).
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: board-setting-3525 green 3/3, red on 68632df2a~1 (1 pass, 2 fail). Screenshots shots/3525-{otgw32,lolin-nopic,diyless}.png; the LOLIN-without-PIC banner is SIMULATED (fake device answers boardmode 0, no PIC, module_kind flash-psram). AC1 stays open: it asks for a bench unit.
+
+Waiver AC1 (Robert, interactive 10:03): "Ja, laat vervallen (Recommended)" for "Screenshot of the banner on a bench unit"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The setting "Hardware board" with five options, the note for a LOLIN without a PIC, the settings help and the manual are on dev (68632df2a) and in public beta.694.
+
+AC1, by part:
+- Screenshot of the setting on a bench unit: OTGW-field-data/bench-63/b2/web/settings.png, seen on 2026-12-22 (Settings > System > Hardware board, OTGW Classic (LOLIN S3 Mini)).
+- settingsHelpGz regenerated: TASK-3587 (34792ba6b), tests/test_progmem_assets_deflated.py 4 of 4.
+- Manual: chapters 2, 7 and 8 in EN and NL, corrected on 2026-12-22.
+- Screenshot of the banner on a unit: waived by Robert (interactive 10:03).
+
+Host evidence for the banner: tests/webui/board-setting-3525.test.mjs, 3 of 3 on the change, 2 of 3 red on the old web files (2026-12-17).
+Risk that stays: if the banner does not appear on a real LOLIN without a PIC, a user finds it. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

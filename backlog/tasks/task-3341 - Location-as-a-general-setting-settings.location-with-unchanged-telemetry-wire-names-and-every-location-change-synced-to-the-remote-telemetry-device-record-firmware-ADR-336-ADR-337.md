@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-20T14:40:22Z'
+updated_date: '2026-12-22T09:02:51Z'
 labels:
   - remote-telemetry
   - settings
@@ -158,4 +158,15 @@ Published-tag check (git grep on v2.0.0-beta.642, a published GitHub prerelease)
 AC3 ticked 2026-12-20 on the coordinator's rule (code in a published tag, verified with git grep on v2.0.0-beta.642: restAPI.ino:4812 addNum locationlat, :5081 locationlat in knownSettings). Evidence is a TEXT PIN, not handler behaviour: tests/test_location_setting_3341.py test_rest_get_and_post and test_mqtt_topics_and_command_names_are_unchanged read restAPI.ino and MQTTstuff.ino; tests/test_sat_weather_location_mqtt_3016.py Ran 8 OK. The real async REST handler is not compiled on the host: its behaviour stays with the field and the bench rows. AC4, AC5, AC6 and AC10 not ticked here: they need the slice B device-record code (remoteTelemetryLocGen), which is in no published tag yet; the host evidence is in the notes above.
 
 Closes after the first public beta tag that contains remoteTelemetryLocGen (git grep on the tag); then AC4, AC5, AC6 and AC10 can be ticked on the host evidence in the notes above (coordinator 15:38). Bench AC8 and AC14 stay with the bench-tester.
+
+2026-12-22 otgw-dev: AC10 stays open until a public beta carries the code. git grep remoteTelemetryLocGen on v2.0.0-beta.706 finds nothing in src/.
+
+Unit evidence (coordinator, .63 on beta.723, 06:44 to 06:55 UTC, 97 records, 1 item lost by the gateway): web UI, REST locationlat and REST satweatherlat gave one setting item each under the old wire name SATweatherlat, with 1 decimal. After each of the three reboots (two uploads, one restore) the snapshot had the right pair. Opt-out: ui_locationoptout true and both items 0.0. The MQTT echo is rounded to 0.1 degree.
+
+AC10 per part, host = tests/test_location_chain_3341.py (8 tests OK on 2026-12-20, MSVC and g++, not run again on 2026-12-22):
+- Web UI, REST new key, REST alias: host (setting, generation, PATCH) plus the unit run. Enough.
+- MQTT command: host only, the real setter under the MQTT name. The topic parsing is not in that program. Enough for this AC, which asks for a host test.
+- Upload plus reboot and boot with a changed ini: host covers the file load, the unit run the snapshots after a reboot. Enough together.
+- Opt-out: host proves the PATCH with null, the unit run the 0.0 items. Enough.
+- PATCH with 1 decimal or null: host only, with a scripted server. The record on the real server was not read.
 <!-- SECTION:NOTES:END -->

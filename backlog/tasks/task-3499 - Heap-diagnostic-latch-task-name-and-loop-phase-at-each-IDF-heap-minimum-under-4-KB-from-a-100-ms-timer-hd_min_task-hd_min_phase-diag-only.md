@@ -3,11 +3,11 @@ id: TASK-3499
 title: >-
   Heap diagnostic: latch task name and loop phase at each IDF heap minimum under
   4 KB from a 100 ms timer (hd_min_task, hd_min_phase), diag only
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T06:04:42Z'
-updated_date: '2026-12-17T17:20:33Z'
+updated_date: '2026-12-22T08:54:49Z'
 labels:
   - heap
   - diag
@@ -77,4 +77,22 @@ Heap dips happen WITHOUT the latch too: the lowest dip in the control run was 93
 Unexplained in the control run: one 503 on a lone request at 17:54:19 (cause not established), and the device counter hd_rest_503 went from 0 to 53 against the coordinator's own count of 57 (2 poll + 55 burst); the difference of 4 is not explained.
 
 STATE after the control run: one hang in one latch run, none in one control run, n=1 each, so no conclusion on whether the latch contributes to the hang; open question stays. Commit 84a036540 stays OFF dev (coordinator decision 2026-12-17: no field unit without PSRAM exists, so the latch would collect nothing in the field); it stays on the lane for bench use. TASK-3499 stays In Progress: AC2 (CHANGELOG line, belongs to the commit that ships) and AC4 stay open.
+
+Waiver AC2 (Robert, interactive 09:31): "A. Sluiten (Recommended)" for "device/info carries hd_min_task and hd_min_phase; openapi, MQTT docs and the device-info test list them (option A: close as a test tool)"
+
+Waiver AC4 (Robert, interactive 09:31): "A. Sluiten (Recommended)" for "Bench on .76: an idle poll over at least 60 min with the full device/info kept on any event (option A: the existing 60 minute run counts, although it was not fully idle)"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed as a test tool by Robert's answer (interactive 09:31, "A. Sluiten (Recommended)"). The code stays off dev: commit 84a036540 on lane/task-3499-hdlatch, for bench use.
+
+AC1: tests/test_heap_min_latch_3499.py, 25 tests OK on 2026-12-17, red without the header, 5 mutants red.
+AC2: waived. The fields exist only in the lane, not in dev.
+AC3: measured in the build of 84a036540 against beta.642: 368 B fixed RAM, 1056 B app image. No allocation after init and no String, checked in the source by the test.
+AC4: waived. The 60 minute run of 2026-12-17 on .76 was not fully idle. The latch recorded 5 events (loopTask, IDLE1, async_tcp), lowest free heap 1028 B. They do not point to one cause.
+
+Not explained: the unit gave no answer for about 3 minutes in that run. One control run without the latch had no such silence, so the latch is not ruled out as the cause.
+Risk that stays: beta units do not report which task causes a dip. Follow-up: TASK-3299.1.
+<!-- SECTION:FINAL_SUMMARY:END -->
