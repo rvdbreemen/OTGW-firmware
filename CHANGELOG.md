@@ -5,19 +5,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Prerelease builds only: telnet key `M` prints a map of the internal heap; it takes memory only while it runs (TASK-3329).
+
 ### Changed
 
+- Web UI, DHW box: when a boiler never sends the DHW temperature (msgID 26), the box now shows the flow temperature while hot water runs, labelled "boiler flow (no DHW sensor)", instead of a dash. It is not a tank temperature. Graphs and history are unchanged (TASK-3489).
+- Web UI, SAT page: the message panel now shows the most severe message first (TASK-3605).
+- Web UI, SAT page: the setup wizard moved from the page header ("Re-run setup") to SAT Settings, and the tab icons are drawn icons instead of emoji (TASK-3607).
+- Web UI, Home: the second line of the room display reads "thermostat reads 20.9° · via BLE sensor", so the measured room temperature is no longer mistaken for a setpoint; a wide font no longer clips the line (TASK-3608).
 - OT-Direct: `DP=` (MQTT `debugptr`) now takes 2 or 3 hex digits like the PIC, so use `DP=00` instead of `DP=0`; the answer is always 3 digits (`DP: 000`). `RS=` (MQTT `resetcounter`) with a wrong counter code answers `SE` instead of `BV`, and text behind a valid code is refused. `RM=` takes an ID of 1 to 3 digits and a value of 1 to 4 hex digits; anything else (more digits, a sign, `0x`, a space, text behind it) is refused with `BV`. Before, `RM=1:3C00F` stored `C00F` and `RM=1:-3C0` stored `FC40` without a warning. Valid `RS=` and `RM=` commands answer as before (TASK-3210).
 
 ### Fixed
 
-- Remote telemetry on an OT-Direct board (OTGW32): a setpoint command that you type on port 25238 while SAT is on is refused, and the text of that refused command is no longer recorded. The answers to `DP=`, `RS=` and `RM=` no longer repeat free text either (TASK-3210).
 - Webhook: when the network drops during the third and last attempt, or while the name of the webhook server is looked up, the current state is now sent once the network is back; before, it was lost. A name that cannot be looked up is tried three times, like a server that does not answer (TASK-3617).
 - SAT self-tune: the history of the last 16 curve steps (`/sat_tune_steps.json`) now survives a filesystem update, over the web page and with the flash scripts; before, every filesystem update erased it (TASK-3508).
-- Filesystem update over the web page: on a board with PSRAM the kept files (self-tune window and steps, Dallas sensor names, SAT markers, PWM flag, reboot counter and log) are now copied to PSRAM first; before, they were lost when the internal memory was fragmented. The firmware that is running makes the copy, so this helps from the first filesystem update after the new firmware has started. A board without PSRAM is unchanged: these files are still lost when its largest free block is smaller than 8192 bytes plus the file (TASK-3508). Host tests only.
 - Wired Ethernet DNS at boot comes back faster. The gateway now keeps the DNS server from the moment its wired address is assigned, so a failing WiFi reconnect that wipes the DNS table before the switch to the wire no longer leaves it without DNS: the server is put back at the switch itself. When nothing was kept, the gateway asks the DHCP server for the same lease at the switch and then once per 5 s check for 60 s, then at most 3 more times a minute apart (15 requests per switch on a network that hands out no DNS server; beta.706 asked 3 times, a minute apart). This brings DNS back within 60 s only when the DHCP server answers; with no answer at all the unit stays without DNS, and `/api/v2/device/info` shows it (`eth_dns_renews`, `eth_current_dns` 0.0.0.0). New in device/info: `eth_dns_from_gotip` and `eth_dns_restore_ms` (TASK-3649). Host tests only; not yet confirmed on a wired unit.
 - Prerelease builds only: on a board that sends OpenTherm frames with RMT, `ottiming` now counts frames, the longest gap, stalls and the relay latency (they stayed 0 before), and it reports `first_frame_ms`, the time from the start of the firmware to the first master frame. The lateness histogram stays empty there: RMT has no interrupt per edge. (TASK-3522)
 - OT-Direct in master mode with a thermostat connected: Push setpoint and Follow thermostat setpoint now work. The thermostat gets the pushed setpoint when it asks for it, a setpoint dialled on the thermostat ends the push, and the boiler gets only the setpoint of the thermostat instead of two values in turn. Without a thermostat nothing changes (TASK-3571).
+- Web UI settings: the help of the hardware board setting is correct for a LOLIN module without a PIC, and every settings control has a name for screen readers (TASK-3525).
+- Remote telemetry on an OT-Direct board (OTGW32): a setpoint command that you type on port 25238 while SAT is on is refused, and the text of that refused command is no longer recorded. The answers to `DP=`, `RS=` and `RM=` no longer repeat free text either (TASK-3210).
+- Filesystem update over the web page: on a board with PSRAM the kept files (self-tune window and steps, Dallas sensor names, SAT markers, PWM flag, reboot counter and log) are now copied to PSRAM first; before, they were lost when the internal memory was fragmented. The firmware that is running makes the copy, so this helps from the first filesystem update after the new firmware has started. A board without PSRAM is unchanged: these files are still lost when its largest free block is smaller than 8192 bytes plus the file (TASK-3508). Checked on a bench unit with PSRAM; the board without PSRAM with host tests only.
 
 ## [2.0.0-beta.706] - 2026-12-21
 
