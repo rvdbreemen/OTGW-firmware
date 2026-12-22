@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-22T14:13:30Z'
+updated_date: '2026-12-22T14:55:58Z'
 labels:
   - bug
   - heap
@@ -82,4 +82,8 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 Where the low value comes from: away from the page load the lowest free heap during the stall was 20424 to 27156 B on 723, and 17364 and 19840 B on 731. In T723_b1, T723_b2 and T731_b1 the low value was first seen in the sample at the page load. In T731_b2 it was first seen after the silence that began at the page load.
 
 Limits of these runs: in T723_b3 the stall began before discovery had started (1270 bytes sent, against about 33000 in the others), so only two 723 boots are the same situation. Which version drops lower is not decided. Free heap 90 to 120 s into the stall, median per boot: 723 30052, 24580 and 30402 B, 731 24368 and 25214 B. By the rule fixed in t-runs-723.md this is not separated.
+
+2026-12-22, otgw-architect, correction of the count of silences: one more was found in the logs. A1_731_b7 (beta.731, normal load boot, series of 20) gave no HTTP answer for 12.6 s, from about 2 s into the load, and ended with a WiFi drop, reason 16, like the long ones. So beta.731 had a silence in two normal load boots (A1_731_b7 and S731r_b3) and in one with a stalled broker (T731_b2). In the 20 + 20 boots of the comparison this is 1 of 20 for 731 and 0 of 20 for 723, which does not separate them. Lowest free heap in A1_731_b7: 3748 B.
+
+All ten WiFi drops of .76 on 22 December lie on one raster of 300 s, which fits the renewal of the group key by the access point. The renewal ends a silence, so its length says nothing about how bad the fault is. Details and the next measurement: TASK-3704.
 <!-- SECTION:NOTES:END -->
