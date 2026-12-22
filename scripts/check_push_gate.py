@@ -8,9 +8,12 @@ Per pushed commit (merge commits are skipped, as in the other pre-push checks):
             "accept ADR-359 and bump register" carries the ADR and the pointer together). Second exception
             (TASK-3643, Robert 2026-12-21): exactly one gitlink line at src/libraries/OpenTherm in a commit
             whose subject contains "library pointer" (case ignored).
-  dash      No en or em dash (U+2013, U+2014) in an ADDED line.
+  dash      No en or em dash (U+2013, U+2014) in an ADDED line. One exception: in the web UI script and
+            under tests/webui/, a string literal whose complete content is one dash (the "no value" sign).
   unitid    No `otgw-<12 hex>` unit id in an ADDED line.
-  ipv4      No IPv4 address in an ADDED line.
+  ipv4      No IPv4 address in an ADDED line. One exception: under tests/ and test/, the made-up example
+            address and the three documentation ranges. Not the whole /24 of the example: it also holds
+            real rig addresses.
   path      No local path (rvdbr, C:/Users, AppData) in an ADDED line.
   codeindocs  A commit whose subject starts with `docs(` or `backlog:` changes nothing under src/ or tests/:
             the docs slot must not carry code.
@@ -37,6 +40,12 @@ import sys
 ZERO = "0" * 40
 REGISTER = "docs/sat/decisions"
 LIBRARY = "src/libraries/OpenTherm"   # TASK-3643
+
+UI_JS = "src/OTGW-firmware/data/v2.js"
+TEST_DIRS = ("tests/", "test/")
+EXAMPLE_IP = "192.168.1.10"
+DOC_NETS = ("192.0.2.", "198.51.100.", "203.0.113.")   # RFC 5737
+LONE_DASH_RE = re.compile("([\'\"`])[\u2013\u2014]\\1")   # a literal that is nothing but the dash
 
 LOOPBACK = {"127.0.0.1", "0.0.0.0"}
 DASH_RE = re.compile("[\u2013\u2014]")
@@ -132,7 +141,12 @@ def check_text(root, sha):
     bad = []
     for path, lineno, text in added_lines(root, sha):
         for rule, rx in (("dash", DASH_RE), ("unitid", UNITID_RE), ("ipv4", IPV4_RE), ("path", PATH_RE)):
-            hits = [m.group(0) for m in rx.finditer(text)]
+            scan = text
+            if rule == "dash" and (path == UI_JS or path.startswith("tests/webui/")):
+                scan = LONE_DASH_RE.sub("", text)
+            hits = [m.group(0) for m in rx.finditer(scan)]
+            if rule == "ipv4" and path.startswith(TEST_DIRS):
+                hits = [h for h in hits if h != EXAMPLE_IP and not h.startswith(DOC_NETS)]
             if rule == "ipv4":
                 hits = [h for h in hits if h not in LOOPBACK]   # 127.0.0.1 and 0.0.0.0 are not a user's address
             if hits and not allowed(path, rule):

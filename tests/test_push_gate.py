@@ -224,6 +224,46 @@ class PushGate(unittest.TestCase):
         self.r.commit("chore: generated and translated")
         self.allowed()
 
+    # TASK-3592 follow-up: example address in tests, the "no value" dash in the web UI
+    EXAMPLE = "192.168." + "1.10"
+    RIG = "192.168." + "1.234"          # the same /24 holds real rig addresses
+
+    def test_example_and_documentation_addresses_in_tests_are_allowed(self):
+        self.r.write("tests/test_a.py", f'u = "http://{self.EXAMPLE}/on"\nv = "{"203.0." + "113.5"}"\n')
+        self.r.write("test/host/a.cpp", f'// setServer({self.EXAMPLE}, 1883) {"192.0." + "2.1"} {"198.51." + "100.7"}\n')
+        self.r.commit("test: a")
+        self.allowed()
+
+    def test_other_addresses_in_tests_are_refused(self):
+        for addr in (self.RIG, "192.168." + "88.32", self.EXAMPLE + "0"):
+            with self.subTest(addr=addr):
+                self.r.write("tests/test_a.py", f'u = "{addr}"\n')
+                self.r.commit("test: a")
+                self.refused("ipv4")
+                self.r.git("reset", "-q", "--hard", self.r.base)
+
+    def test_the_example_address_outside_tests_is_refused(self):
+        self.r.write("docs/a.md", f"the unit is at {self.EXAMPLE}\n")
+        self.r.commit("docs: a")
+        self.refused("ipv4")
+
+    def test_a_dash_as_a_whole_ui_string_is_allowed(self):
+        self.r.write("src/OTGW-firmware/data/v2.js", f"return v === null ? '{EMDASH}' : \"{ENDASH}\";\n")
+        self.r.write("tests/webui/a.test.mjs", f"assert.equal(a, '{EMDASH}'); assert.equal(b, `{EMDASH}`);\n")
+        self.r.commit("feat: a")
+        self.allowed()
+
+    def test_a_dash_inside_ui_text_is_refused(self):
+        for rel, line in (("src/OTGW-firmware/data/v2.js", f"t = 'Heating {EMDASH} off';\n"),
+                          ("src/OTGW-firmware/data/v2.js", f"t = '{EMDASH}'; // none {EMDASH} yet\n"),
+                          ("src/OTGW-firmware/data/v2.js", f"t = ' {EMDASH} ';\n"),
+                          ("docs/a.md", f"the sign '{EMDASH}' means none\n")):
+            with self.subTest(rel=rel, line=line):
+                self.r.write(rel, line)
+                self.r.commit("feat: a")
+                self.refused("dash")
+                self.r.git("reset", "-q", "--hard", self.r.base)
+
     # code inside docs commits
     def test_code_in_docs_commit_is_refused(self):
         self.r.write("src/x.ino", "int a;\n")

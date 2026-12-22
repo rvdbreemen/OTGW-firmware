@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T15:03:15Z'
-updated_date: '2026-12-19T15:32:06Z'
+updated_date: '2026-12-22T03:52:08Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -38,6 +38,8 @@ Robert decided 'Voer alle 7 verbeteringen door' (CLI, interactive 16:0x laptop c
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-19 otgw-docs: pushed as 405155925 (85a5d1be4..405155925) and the fail-open fixes plus ok line as ae063a36a (8347cc018..ae063a36a, ls-remote equal, cherry empty); the new hook ran on that push and printed '[push-gate] ok: 1 commits checked, 0 findings'. AC1: tests/test_push_gate.py 28 cases on a throwaway repo; RED against an always-exit-0 stub (12 failed of 22) and the 6 later cases RED on the pushed script (6 failed), GREEN 28 passed; real end-to-end push to a bare remote refused with a dash and allowed with OTGW_PREPUSH_SKIP. AC2: python scripts/check_push_gate.py --last 200 (before the fail-open fix: 8 commits with a hit, dash 10, IPv4 1, path 1, code-in-docs 1 commit; after it: dash 17); false positives fixed in the rules or listed in ALLOW with a reason (rvdbreemen read as a path, .wolf/ and i18n/ dashes, loopback); real hits go to TASK-3593. AC3: wired as the fifth pre-push check, documented in .githooks/README.md and docs/guides/agent-build-and-bench.md; evaluate.py --quick 106 passed, 0 failed. Not verified: no run of the gate on a push of someone else's lane branch (the gate only checks refs/heads/dev); a first push of a branch without origin/dev fetched skips the gate with a warning.
+
+2026-12-22 otgw-docs (coordinator order, B2): two false positives removed. In the web UI script and under tests/webui/ a string literal that is only a dash passes (the no-value sign). Under tests/ and test/ the one made-up example address and the three documentation ranges pass; the rest of that /24 stays refused because it also holds rig addresses. tests/test_push_gate.py: 39 run, 2 red on the old gate, 39 OK on the new; --range over the B2 web UI tip daa4c9f25: 18 commits, 0 findings. The CI hygiene job has its own rules and was not changed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
