@@ -251,5 +251,48 @@ class OtLossFromPwm(unittest.TestCase):
         print("    red because: " + str(cm.exception).splitlines()[0][:170])
 
 
+def underheat_driver():
+    """driver() plus: `chbit` keeps the CH-enable bit of MsgID 0 set (the shared harness never sets it, so every cycle there is of unknown kind
+    and UNCERTAIN), `weak` makes the boiler model 1 kW with water at 33 C, `cls` prints the verdict of the last cycle."""
+    d = driver()
+    old = "  OTcurrentSystemState.SlaveStatus = (bo.flame"
+    assert d.count(old) == 1
+    d = d.replace(old, "  if (g_chbit) OTcurrentSystemState.Statusflags |= 0x0100;\n" + old)
+    old = "static bool g_dhw = false;"
+    assert d.count(old) == 1
+    d = d.replace(old, old + "\nstatic bool g_chbit = false;")
+    old = "    else return 2;"
+    cmds = ('    else if (!strcmp(cmd, "chbit")) g_chbit = true;\n'
+            '    else if (!strcmp(cmd, "weak")) { bo.qMax = 1.0f; bo.flow = 33.0f; }\n'
+            '    else if (!strcmp(cmd, "cls")) ev("CLS", "%d %d", (int)state.sat.eLastCycleClass, (int)SAT_CYCLE_UNDERHEAT_PWM);\n')
+    return d.replace(old, cmds + old)
+
+
+class UnderheatVerdictEndsThePause(unittest.TestCase):
+    """ADR-371, Consequences: the burn that ran at the loss is closed at the first pass after the resume; an UNDERHEAT_PWM verdict then switches to
+    continuous. The same as after the outside-temperature hand-back (ADR-338)."""
+
+    def check(self, lose, back):
+        P.driver = underheat_driver
+        try:
+            e = P.build("underheat")
+        finally:
+            P.driver = _BASE_DRIVER
+        r = L.Run(e, ["outside -5", "chbit", "run 3500000", "untilon", "weak", "runfor 240000", "cls", "mark lost", lose, "runfor 60000", "mark back", back,
+                      "runfor 1000", "cls", "mark end"], env=ENV)
+        lost, bk, end = r.mark("lost"), r.mark("back"), r.mark("end")
+        before, after = [x.split() for _, x in r.kind("CLS")]
+        self.assertNotEqual(before[0], before[1], "setup: the verdict was there before the loss")
+        self.assertEqual([m for t, m in P.modes(r) if lost - 240000 <= t < bk], [], "the mode changed before the source was back: %r" % P.modes(r))
+        self.assertEqual(after[0], after[1], "setup: the burn did not end as UNDERHEAT_PWM: %r" % after)
+        self.assertEqual([m for t, m in P.modes(r) if bk <= t <= end], [1], "the verdict did not switch PWM to continuous: %r" % P.modes(r))
+
+    def test_after_an_opentherm_loss(self):
+        self.check("link 0", "link 1")
+
+    def test_after_an_outside_temperature_hand_back(self):
+        self.check("wxexpire", "wxon")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
