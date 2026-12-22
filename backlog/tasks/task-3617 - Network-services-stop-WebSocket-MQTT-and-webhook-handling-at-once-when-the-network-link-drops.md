@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-22T02:23:31Z'
 labels:
   - bug
   - network
@@ -33,7 +33,7 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 - [ ] #3 A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)
 - [x] #4 Host test on the real code: red on the old code, green on the fix
 - [ ] #5 Bench: WiFi off 120 s on an OTGW32 with MQTT, an open web UI and a webhook configured: MQTT outbox/heap does not grow, no WS sends, no webhook attempt; after WiFi returns MQTT reconnects, the UI reconnects and the webhook converges on the current state
-- [ ] #6 In AP fallback (no station link, no Ethernet) MQTT makes no connect attempt and publishes nothing, the WebSocket funnel sends nothing and no webhook is sent; isUplinkUp() is the single predicate
+- [x] #6 In AP fallback (no station link, no Ethernet) MQTT makes no connect attempt and publishes nothing, the WebSocket funnel sends nothing and no webhook is sent; isUplinkUp() is the single predicate
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -56,4 +56,14 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 2026-12-20 AP-mode follow-up: tests/test_net_link_loss_services_3617.py now 13 tests: 12 FAILED on the parent commit's files, 13 OK on the fix (test_uplink_excludes_ap_fallback reads the current header, a structure check). 128 test files reading OTGW-firmware.ino/.h, MQTTstuff.ino, webSocketStuff.ino or webhook.ino: 11 FAIL, all on the origin/dev 800f545 baseline list (pre-existing in this container); test_otd_engine_network_down.py got an isUplinkUp() stub. evaluate.py --quick: 107 pass, 1 warn, 0 FAIL.
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+2026-12-22 otgw-dev-2, AC3 defects found by reading and fixed (beta.710): (1) a link loss during attempt 3 ended as 'max retries reached' and the latched state was never sent again; webhookTaskBody() now checks isUplinkUp() after every failed send. (2) A failed host name lookup counted as a policy block, so nothing was retried or redelivered; isLocalUrl() now reports it apart and sendWebhookJob() returns false. A real policy block (not http, not a local address) is still not retried.
+
+Visible change: a webhook host name that never resolves is now tried three times, 30 s apart, like a server that does not answer; before, it was dropped after the first try.
+
+Evidence 2026-12-22 (host, WSL g++, real code): tests/test_net_link_loss_services_3617.py 23 tests OK on the fix; with webhook.ino of 5cde49c44 3 failures (loss in attempt 3, lookup fails in a link loss, lookup that never answers). Run on the base 5cde49c44, before the move to 480d07bcc.
+
+AC6 as behaviour: the new case ApFallbackIsSilent compiles the real isUplinkUp(), netLinkEdgeTick(), evalWebhook(), mqttPublishRaw(), mqttIsConnected(), hasWebSocketClients(), wsTextAllNoThrow() and the real gates of handleMQTT() and sendMQTTData() (both cut right after the gate). AP fallback on and no station link: no connect step, no publish, no WebSocket send, no webhook in 5 passes; with a station link or Ethernet everything is sent. Mutant: isUplinkUp() that counts the AP is red.
+
+AC3 stays open: a send that is already running when the link drops ends at its own timeout, only no new attempt starts. The wording is with Robert. AC5 (bench) is open. Not run here: the bench, a build of this commit.
 <!-- SECTION:NOTES:END -->

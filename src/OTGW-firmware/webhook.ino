@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.709
+**  Version  : v2.0.0-beta.710
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -31,7 +31,9 @@ static bool webhookInitialized = false;
 //    netResolveUrlHost) and the caller connects to exactly that IP, so the
 //    address that passed this check is the one that gets the request.
 //=======================================================================
-static bool isLocalUrl(const char* url, IPAddress& ip, uint16_t& port) {
+// lookupFailed: the URL names a host but no address came back. That is a network fault, not a policy block (TASK-3617).
+static bool isLocalUrl(const char* url, IPAddress& ip, uint16_t& port, bool& lookupFailed) {
+  lookupFailed = false;
   // Scheme must be http://
   if (strncasecmp_P(url, PSTR("http://"), 7) != 0) {
     DebugTln(F("Webhook: URL rejected (scheme must be http://)"));
@@ -39,6 +41,8 @@ static bool isLocalUrl(const char* url, IPAddress& ip, uint16_t& port) {
   }
 
   if (!netResolveUrlHost(url, ip, port)) {
+    size_t hostLen = 0;
+    lookupFailed = netUrlHostSpan(url, hostLen) != nullptr && hostLen > 0;
     DebugTln(F("Webhook: URL rejected (invalid host or port, or DNS lookup failed)"));
     return false;
   }
@@ -216,7 +220,9 @@ static bool sendWebhookJob(const WebhookJob& job) {
   // Enforce local-network-only policy on every send (ADR-003/ADR-032, ADR-057 §3)
   IPAddress ip;
   uint16_t port = 80;
-  if (!isLocalUrl(job.sURL, ip, port)) {
+  bool lookupFailed = false;
+  if (!isLocalUrl(job.sURL, ip, port, lookupFailed)) {
+    if (lookupFailed) return false;   // TASK-3617: retry like a failed connect; a link loss then redelivers the state
     DebugTln(F("Webhook: blocked (must target local subnet; see ADR-032)"));
     return true; // policy block is not a retryable error
   }
@@ -295,6 +301,9 @@ static void webhookTaskBody(void *arg) {
       if (!isUplinkUp()) { linkLost = true; break; }   // TASK-3617
       sent = sendWebhookJob(job);
       if (sent) break;
+      // TASK-3617: the link dropped during this attempt. Without this check a loss in attempt 3 counted as "giving up"
+      // and the latched state was never sent again.
+      if (!isUplinkUp()) { linkLost = true; break; }
       if (attempt < 3) {
         DebugTf(PSTR("Webhook: send failed, retry %u/3 in 30s\r\n"), attempt);
         // 30 s backoff (ADR-057 §5) in 1 s steps, so a link loss stops the retry within a second (TASK-3617)
