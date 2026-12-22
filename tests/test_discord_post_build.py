@@ -128,6 +128,15 @@ class DiscordPostBuildRefusals(unittest.TestCase):
         self.assertIn("message 42", r.stdout)
         self.assertEqual(len(log.read_text(encoding="utf-8").splitlines()), 1)
 
+    def test_open_marker_refused(self):
+        self.make_zip(self.head)
+        for text in (self.alpha_text(body="How far it is tested: @@RESULT@@"), "TASK-1 see @@LINK_2@@"):
+            r = self.run_script("--dry-run", "-m", text)
+            self.assertEqual(r.returncode, 2, r.stdout)
+            self.assertIn("open marker", r.stderr)
+        r = self.run_script("--dry-run", "-m", "two at signs @@ alone, and a@@b, are fine")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_hash_not_head_refused(self):
         self.make_zip("deadbee")
         r = self.run_script("--dry-run")

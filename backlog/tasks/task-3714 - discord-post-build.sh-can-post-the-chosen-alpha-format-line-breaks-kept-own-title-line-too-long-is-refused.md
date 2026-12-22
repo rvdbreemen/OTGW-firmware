@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T15:55:11Z'
-updated_date: '2026-12-22T16:00:08Z'
+updated_date: '2026-12-22T16:06:57Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -28,6 +28,12 @@ Robert chose an alpha post format on 2026-12-22 (OTGW-field-data/_comms/alpha_po
 - [x] #4 Every other check stays and the post log still gets one line per post
 - [x] #5 The new tests fail on the old script and pass on the new one; nothing is posted by a test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Coordinator asked on 2026-12-22 for one more refusal: a text with an open marker of the form @@NAME@@ is not posted. New test red on commit 445b315c9, green after; tests 16 of 16 and payload test 2 of 2.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

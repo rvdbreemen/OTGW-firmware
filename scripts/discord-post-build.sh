@@ -14,7 +14,8 @@
 #
 # Refuses (exit 2) when the zip githash is not HEAD, when src/ has uncommitted
 # changes (build stamps in version.h / data/version.hash excepted), or when the zip
-# exceeds the 10 MB upload limit, or when the message is over 2000 characters. Exit 1 on a failed post.
+# exceeds the 10 MB upload limit, when the message is over 2000 characters or still
+# holds a marker such as @@RESULT@@. Exit 1 on a failed post.
 set -euo pipefail
 
 REPO="${OTGW_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -27,7 +28,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry_run=1 ;;
     -m) shift; extra="${1:-}" ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) zip="$1" ;;
   esac
   shift
@@ -98,6 +99,9 @@ case "$extra" in
   "**Alpha $version**"*) content="$extra" ;;
   "**Alpha "*) refuse "the title line of the text names another version than the zip ($version)" ;;
 esac
+# A draft with a left-over marker such as @@RESULT@@ is not finished (TASK-3714).
+open_marker='@@[A-Za-z0-9_]+@@'
+[[ "$content" =~ $open_marker ]] && refuse "the text still holds an open marker: ${BASH_REMATCH[0]}"
 # JSON payload, ASCII-only (TASK-1610): non-ASCII characters become \uXXXX escapes, because the payload
 # reaches the Windows-native curl.exe as a command-line argument, which Windows converts through the
 # ANSI code page ("Andre" with an accent arrived as "Andr?"). The text goes to Python on stdin as raw
