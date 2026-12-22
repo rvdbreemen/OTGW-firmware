@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T12:28:08Z'
+updated_date: '2026-12-22T14:13:30Z'
 labels:
   - bug
   - heap
@@ -72,3 +73,13 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 - [ ] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
 - [ ] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22, otgw-architect: the T runs on 723 are done (unit .76, run by otgw-bench-tester, raw files OTGW-field-data/bench-76/gate726/T723_b1.json to T723_b3.json). Lowest free heap 3300, 520 and 5656 B; 731 had 1292 and 572 B. No crash, and no silence after the page load on 723. So 723 also drops below 1600 B with a page load while the broker stands still.
+
+Where the low value comes from: away from the page load the lowest free heap during the stall was 20424 to 27156 B on 723, and 17364 and 19840 B on 731. In T723_b1, T723_b2 and T731_b1 the low value was first seen in the sample at the page load. In T731_b2 it was first seen after the silence that began at the page load.
+
+Limits of these runs: in T723_b3 the stall began before discovery had started (1270 bytes sent, against about 33000 in the others), so only two 723 boots are the same situation. Which version drops lower is not decided. Free heap 90 to 120 s into the stall, median per boot: 723 30052, 24580 and 30402 B, 731 24368 and 25214 B. By the rule fixed in t-runs-723.md this is not separated.
+<!-- SECTION:NOTES:END -->
