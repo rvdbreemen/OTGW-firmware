@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-19T13:48:43Z'
+updated_date: '2026-12-22T05:28:20Z'
 labels:
   - i18n
   - webui
@@ -28,7 +28,7 @@ Remote telemetry (dashboard /api/units, 2026-12-18) shows units in NL (8), GB (2
 - [x] #2 v2.js I18N_LANGS and the v2.html language menu offer Italiano (IT) with a flag; the webui tests that list languages include it and pass
 - [ ] #3 glossary.md has an Italian column, written before the pack
 - [ ] #4 build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL
-- [ ] #5 Screenshot of the UI in Italian against the fake device
+- [x] #5 Screenshot of the UI in Italian against the fake device
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -53,4 +53,6 @@ otgw-webui 2026-12-19, backlog cleanup: AC2 ticked with evidence from this sessi
 Waiver AC4 (Robert, DM 1583842154885685258): "Klaar niet wachten." for "build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL"
 
 Waiver context 2026-12-19 (otgw-webui, relayed by the coordinator; the DM id is Robert's, read from the coordinator message): interpreted as: waive AC4, do not wait. Reading is ours. Risk that stays: none known. AC4 is superseded by TASK-3566, where it.json is a remote pack that build.py deliberately does not stage (a test fails when a remote pack is staged), and the web UI side is green (i18n-remote-packs-3566 13 of 13 on tree b9c510176). Follow-up: TASK-3566.
+
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: AC5: screenshots shots/3565_it_{home,settings}_{1280,375}.png of the Italian UI against a fake device; the remote pack is answered from i18n/it.json of the tree, nothing was fetched from GitHub.
 <!-- SECTION:NOTES:END -->

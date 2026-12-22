@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:46Z'
-updated_date: '2026-12-22T01:52:29Z'
+updated_date: '2026-12-22T05:28:08Z'
 labels:
   - combo
   - hardware
@@ -45,4 +45,6 @@ otgw-webui 2026-12-19, backlog cleanup: the single AC is split: settingsHelpGz r
 2026-12-22 otgw-docs: to In Review. Code, generated help and EN/NL manual are on dev (68632df2a) and in public beta.694. Open: AC1, only the bench screenshot of Settings > System > Hardware board. The banner needs a LOLIN S3 Mini without a PIC, otherwise Robert waives that half.
 
 2026-12-22 otgw-docs: manual corrected (ch02, ch07, ch08 EN and NL): on a LOLIN module whose PIC did not answer in Auto-detect, OT-Direct is not started and the PIC link stays open (OTGW-firmware.ino, TASK-1730 and TASK-1790 comments).
+
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: board-setting-3525 green 3/3, red on 68632df2a~1 (1 pass, 2 fail). Screenshots shots/3525-{otgw32,lolin-nopic,diyless}.png; the LOLIN-without-PIC banner is SIMULATED (fake device answers boardmode 0, no PIC, module_kind flash-psram). AC1 stays open: it asks for a bench unit.
 <!-- SECTION:NOTES:END -->

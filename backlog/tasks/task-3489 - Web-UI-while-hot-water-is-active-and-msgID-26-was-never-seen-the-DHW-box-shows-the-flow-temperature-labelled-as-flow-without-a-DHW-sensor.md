@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-19T12:49:12Z'
+updated_date: '2026-12-22T05:27:58Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -27,10 +27,10 @@ Robert (2026-12-16, interactive, option B in 2.0.0): in a tester capture the boi
 - [ ] #1 While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading
 - [ ] #2 msgID 26 wins as soon as it is seen (same 'seen' notion as the OT support grid, no invented timer); when DHW is not active the old dash shows; nothing is shown when flow is unknown
 - [ ] #3 model.dhw and the graph/history series stay untouched: the fallback exists only at display time, no change to MQTT or REST
-- [ ] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
-- [ ] #5 Screenshots with synthetic data (labelled flow, real DHW value, dash), desktop and 375 px, and the neighbour page tests pass
+- [x] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
+- [x] #5 Screenshots with synthetic data (labelled flow, real DHW value, dash), desktop and 375 px, and the neighbour page tests pass
 - [ ] #6 Bench on .76 through the bench-tester in the LittleFS-only candidate batch
-- [ ] #7 No display path reads model.dhw directly any more except through the one helper (grep or test check); the graph and history keep model.dhw
+- [x] #7 No display path reads model.dhw directly any more except through the one helper (grep or test check); the graph and history keep model.dhw
 - [ ] #8 The 'seen' predicate for msgID 26 is written once and shared by the OT support grid cell state and the DHW helper, so the DHW box and the grid cannot disagree (a unit whose grid says Not seen for 26 shows the labelled flow)
 - [ ] #9 persisted support map (otSup) is loaded once at start through the single-flight queue within rest_max_inflight (2 when none is reported), no extra parallel call at page load, no retry loop; until it has loaded, or when the GET fails, the helper shows the old dash and never the label
 - [ ] #10 Page test adds: otSup not yet loaded shows the dash; otSup says seen shows the real value or the dash, never the flow; otSup says never seen plus DHW on plus flow shows the label
@@ -52,4 +52,6 @@ Evidence so far (tree 5a0c8958b plus the uncommitted diff): green run 10 of 10 p
 Open: neighbour page tests (ot-support-cell-ids-3488, room-tile-sat-target, no-sample-values, i18n-lang, i18n-no-hardcoded; the first attempt was stopped by the CPU gate at 99 percent, nothing ran), screenshots (labelled flow, real value, dash; desktop and 375 px), evaluate.py --quick, bench on .76 through the bench-tester. Then commit (bin/bump-prerelease.sh, task file staged) and ask the coordinator for a push slot. No Chrome run without his slot rule: CPU under 90, free RAM 4.5 GB or more, commit under 75, no build, lock free.
 
 Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/ux/ux_specs_3492_3533_3489_2026-12-19.md): label becomes 'boiler flow (no DHW sensor)', LCD line 'Boiler flow {{temp}} degrees', value cell caption 'DHW: boiler flow (no DHW sensor)' (no nested brackets), mobile strip chip label 'Boiler flow' with title and aria-label 'Boiler flow 70 degrees, no DHW sensor', tile state line wraps to a second line, no new chip colour (no existing derived chip style found). Open: measured widths of the schematic chip caption and nl/de/el/it strings at 375 px, to be sent to the designer from the Chrome run.
+
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: dhw-flow-fallback-3489 green 10/10, red on 1c0803bc4~1 (4 pass, 6 fail). Screenshots shots/3489_{labelled-flow,real-value,dash}_{1280,375}.png (synthetic). AC1 open: the wording 'boiler flow (no DHW sensor)' is the ux designer's (2026-12-19), Robert has not approved it yet. Defect seen: the short caption in the schematic DHW box is 96 SVG units wide in a 92 unit box in en, nl, de and el (3489-caption-width.log), so it sticks out on both sides; not fixed, B2 is unchanged.
 <!-- SECTION:NOTES:END -->

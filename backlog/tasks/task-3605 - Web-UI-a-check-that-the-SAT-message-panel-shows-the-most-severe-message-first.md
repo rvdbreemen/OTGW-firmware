@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:05:19Z'
-updated_date: '2026-12-21T05:13:02Z'
+updated_date: '2026-12-22T05:27:26Z'
 labels:
   - ux
   - webui
@@ -27,7 +27,7 @@ UX review 2026-12-20 finding 6. The five hints in #satMsgs (v2.html ~389-396) ha
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A host test activates every pair of messages and records the order shown, with the result in the task notes
-- [ ] #2 If the order is wrong for a pair, the test is red on the old code and green after the fix; if all pairs are right, the task closes with the test kept and no code change
+- [x] #2 If the order is wrong for a pair, the test is red on the old code and green after the fix; if all pairs are right, the task closes with the test kept and no code change
 - [x] #3 Severity order is written in the test header (OT lost and outside missing above room lost above CS not delivered above push refused), confirmed by the coordinator before any code change
 <!-- AC:END -->
 
@@ -41,4 +41,6 @@ Pairs of all ten, order shown: OT lost + outside missing = OT first (equal rank,
 Method and limit: the three hints toggle only .hidden in v2.js (v2.js:8563-8568, 8715-8721) and never move, so the order a user sees is the markup order; the test checks the markup and that v2.js has no insertBefore/appendChild/prepend/before/after/replaceWith on the hints. It does not render the page; satWhyReasons() output below the panel is not covered. Next: reorder the five hints in v2.html (OT lost, outside missing, room lost, CS not delivered, push refused) in my stack, then the same test must be green; ux-designer is advisor.
 
 2026-12-21 green result (otgw-webui): after the markup reorder in v2.html (OT lost, outside missing, room lost, CS not delivered, push refused) node --test tests/webui/sat-msg-order-3605.test.mjs passes 3 of 3; i18n-no-hardcoded 3/3 and no-em-dash-ui-strings 3/3 stay green; pytest tests/test_sat_cs_delivery, test_sat_enabled_once_3340, test_sat_follow_thermostat, test_sat_push_refused 103 passed 1 skipped. AC1 and AC3 ticked: the test enumerates all ten pairs and prints the order, the severity order is in its header and was confirmed by the coordinator 2026-12-21. AC2 stays open until the fix is committed; page tests sat-explain-state, sat-polish-3012 and sat-push-refused-hint need Chrome and are not run yet.
+
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: sat-msg-order-3605 red on 2765ee9ea~1 (2 pass, 1 fail), green 3/3; i18n-no-hardcoded 3/3, no-em-dash-ui-strings 3/3.
 <!-- SECTION:NOTES:END -->

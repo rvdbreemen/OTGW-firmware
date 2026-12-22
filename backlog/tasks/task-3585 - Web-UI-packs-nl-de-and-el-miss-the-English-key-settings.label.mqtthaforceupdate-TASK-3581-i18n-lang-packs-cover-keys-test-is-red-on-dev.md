@@ -4,9 +4,11 @@ title: >-
   Web UI packs: nl, de and el miss the English key
   settings.label.mqtthaforceupdate (TASK-3581); i18n-lang packs-cover-keys test
   is red on dev
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-19T11:55:06Z'
+updated_date: '2026-12-22T05:26:55Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -24,6 +26,12 @@ On origin/dev (4be94b44d) tests/webui/i18n-lang.test.mjs 'i18n packs cover the E
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 nl, de and el carry settings.label.mqtthaforceupdate, translated per the glossary
-- [ ] #2 tests/webui/i18n-lang.test.mjs packs-cover-keys: red on dev (counts recorded), green on the fix
-- [ ] #3 Neighbour Node tests stay green: i18n-no-hardcoded, i18n-followups, i18n-remote-packs-3566
+- [x] #2 tests/webui/i18n-lang.test.mjs packs-cover-keys: red on dev (counts recorded), green on the fix
+- [x] #3 Neighbour Node tests stay green: i18n-no-hardcoded, i18n-followups, i18n-remote-packs-3566
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: i18n-lang red on 4baf3711e~1 (5 pass, 1 fail), green 6/6; neighbours i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-remote-packs-3566 13/13. AC1 left open: nl, de, el and it carry the label, but the Greek text says room temperature as 'dwmatiou' where i18n/glossary.md row 15 says 'thermokrasia xwrou'.
+<!-- SECTION:NOTES:END -->

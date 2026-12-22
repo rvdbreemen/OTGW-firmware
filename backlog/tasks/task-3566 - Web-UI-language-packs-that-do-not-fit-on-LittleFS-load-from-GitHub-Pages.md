@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:03:03Z'
-updated_date: '2026-12-22T02:13:59Z'
+updated_date: '2026-12-22T05:28:32Z'
 labels:
   - i18n
   - webui
@@ -27,8 +27,8 @@ LittleFS on dev has 4 KiB headroom (540 KiB + 96 KiB reserve of 640 KiB); a new 
 - [x] #1 ADR (Proposed) amending ADR-318 and ADR-219/220/221 written and accepted by Robert
 - [x] #2 build.py stages only the local packs from an explicit list; a test fails when a remote pack is staged; build.bat LittleFS minimum image size back at about 540 KiB
 - [x] #3 Release flow (beta_publish.py, stable flow) publishes releases/<tag>/i18n/<lang>.json for remote packs and check_pages_release verifies them
-- [ ] #4 v2.js loads a remote pack from releases/<tag>/i18n/ of the running version, falls back to the channels.json beta tag, then English; host tests red on old code, green on new
-- [ ] #5 Consent rule per Robert's answer implemented and tested
+- [x] #4 v2.js loads a remote pack from releases/<tag>/i18n/ of the running version, falls back to the channels.json beta tag, then English; host tests red on old code, green on new
+- [x] #5 Consent rule per Robert's answer implemented and tested
 - [ ] #6 Bench: a unit with a published beta shows Italian after the menu choice; offline it stays English without errors
 <!-- AC:END -->
 
@@ -56,6 +56,8 @@ Maintainer decision 2026-12-18 (interactive, 01:08): Robert answered "A" to the 
 otgw-webui 2026-12-19, backlog cleanup: web UI side evidence this session: node --test tests/webui/i18n-remote-packs-3566.test.mjs 13 of 13 pass (remote tag order, consent rule, offline fallback, local pack never fetched, markup safety). That covers the host test part of AC4 and AC5 on green; the red-on-old-code run is not repeated this session, so neither is ticked. AC3 (beta_publish.py, stable flow, check_pages_release) is not web UI: owner is otgw-dev or whoever owns the release scripts. AC6 needs the bench-tester with a published beta.
 
 2026-12-22 otgw-docs, AC3 evidence. Stable step: release_stable_manifest.py already passes read_remote_packs to publish; new test LanguagePacks in tests/test_release_stable_manifest.py publishes HEAD into a temporary Pages directory and compares i18n/it.json byte for byte: 14 tests OK, red on a mutant with i18n_packs=None (1 failure, it was not published). Gate: tests/test_check_pages_release.py 13 OK (missing and other pack fail), tests/test_release_manifest.py 38 OK. Beta path: the published it.json of v2.0.0-beta.706 on Pages (HTTP 200) has the same sha256 as i18n/it.json at b190fb298. Not verified: a real stable release (none made); beta_publish.py has no unit test of its own for the packs.
+
+2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: i18n-remote-packs-3566 green 13/13; red with v2.js of f2b27e7da~1 (1 pass, 12 fail). Limit of that red run: the old file has no remote loader at all, so the failures show absence, not wrong behaviour.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
