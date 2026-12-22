@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.732] - 2026-12-22
+
 ### Added
 
 - Prerelease builds only: telnet key `M` prints a map of the internal heap; it takes memory only while it runs (TASK-3329).
@@ -19,7 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Webhook: when the network drops during the third and last attempt, or while the name of the webhook server is looked up, the current state is now sent once the network is back; before, it was lost. A name that cannot be looked up is tried three times, like a server that does not answer (TASK-3617).
+- Webhook: when the network drops during the third and last attempt, or while the name of the webhook server is looked up, the current state is now sent once the network is back; before, it was lost. A very short drop inside one attempt can still be missed. A name that cannot be looked up is tried three times, like a server that does not answer (TASK-3617).
 - SAT self-tune: the history of the last 16 curve steps (`/sat_tune_steps.json`) now survives a filesystem update, over the web page and with the flash scripts; before, every filesystem update erased it (TASK-3508).
 - Wired Ethernet DNS at boot comes back faster. The gateway now keeps the DNS server from the moment its wired address is assigned, so a failing WiFi reconnect that wipes the DNS table before the switch to the wire no longer leaves it without DNS: the server is put back at the switch itself. When nothing was kept, the gateway asks the DHCP server for the same lease at the switch and then once per 5 s check for 60 s, then at most 3 more times a minute apart (15 requests per switch on a network that hands out no DNS server; beta.706 asked 3 times, a minute apart). This brings DNS back within 60 s only when the DHCP server answers; with no answer at all the unit stays without DNS, and `/api/v2/device/info` shows it (`eth_dns_renews`, `eth_current_dns` 0.0.0.0). New in device/info: `eth_dns_from_gotip` and `eth_dns_restore_ms` (TASK-3649). Host tests only; not yet confirmed on a wired unit.
 - Prerelease builds only: on a board that sends OpenTherm frames with RMT, `ottiming` now counts frames, the longest gap, stalls and the relay latency (they stayed 0 before), and it reports `first_frame_ms`, the time from the start of the firmware to the first master frame. The lateness histogram stays empty there: RMT has no interrupt per edge. (TASK-3522)
@@ -1717,7 +1719,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.732...HEAD
+[2.0.0-beta.732]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...v2.0.0-beta.732
 [2.0.0-beta.706]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...v2.0.0-beta.706
 [2.0.0-beta.694]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...v2.0.0-beta.694
 [2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
