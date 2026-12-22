@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:11:00Z'
-updated_date: '2026-12-22T02:40:51Z'
+updated_date: '2026-12-22T02:43:41Z'
 labels:
   - sat
   - integration
@@ -30,7 +30,7 @@ VTherm 13.0.0-alpha1 (c269d8a) switches a central boiler with an HA service call
 - [ ] #1 Replay or bench run on the current dev build: VTherm-like valves_open toggling (5 min TPI cycle, over_switch and over_valve patterns) with burner starts, burn times and CS/CH per tick recorded in the build ledger
 - [x] #2 Result states whether valves_open=false can end a burn shorter than 180 s or exceed the starts-per-hour limit, with the capture as evidence
 - [ ] #3 If it can: one question to Sergeant D (options: A keep as is and document VTherm activation delay as the mitigation, B make valves_open=false respect minimum burn, C rate-limit valves_open transitions), recorded in open-questions.md, answered or SD-AUTO decided, before any code change
-- [ ] #4 A user-facing note in the docs on coupling VTherm to SAT (topics, activation delay, over_valve preferred), matching the outcome
+- [x] #4 A user-facing note in the docs on coupling VTherm to SAT (topics, activation delay, over_valve preferred), matching the outcome
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +57,10 @@ Decision: when sat/valves_open goes to 0 SAT keeps stopping the burner at once (
 Options B, C and D (a wait like the cold cutoff wait, ADR-350) were not chosen. If he answers one of them, the work starts with an ADR amending ADR-350 (it leaves the valves path untouched) before any code. The simulation facts stay labelled: gas boiler model only, no real installation, no heat pump measurement.
 
 2026-12-22 architect: host test on origin/dev c6d25b5d6 (src equal to b190fb2, beta.706): 3 tests OK. 60 minutes per pattern: valves_open always on 1 start, no burn under 180 s; 150 s on and 150 s off 2 starts, both under 180 s; 60 s on and 240 s off 11 starts, all under 180 s and all ended by valves_open. Ledger line added to 2.0.0-beta.706+b190fb2; log OTGW-field-data/_tests_3507/2026-12-22_c6d25b5d6_host.log. AC1 stays open: the run records no CS and CH per tick and has no over_valve pattern.
+
+2026-12-22 architect, developer job for AC1, step 1 of 2, the over_valve pattern. Extend tests/test_sat_valves_open_cycling_3507.py. Source fact (VTherm c269d8a, noted above): with over_valve a device stays active while its opening is above the threshold (underlyings.py:1531-1536), so valves_open does not follow the 5 minute cycle. Pattern overvalve, 60 minutes after the same 20 minute warm-up: valves_open 1 for 40 minutes (8 whole cycles), 0 for 10 minutes (2 cycles, all rooms warm), then 1 for 10 minutes. The changes fall on a 5 minute cycle border. The 40, 10 and 10 minutes are our choice, not a VTherm value; say so in the test. Keep baseline, duty50 and duty20 (the over_switch cases) as they are.
+
+Step 2 of 2, the output. For every pattern one CSV with one row per SAT control tick (30 s) and these columns: pattern, t_s (seconds since the start of the pattern), valves_open (0 or 1), cs_c (the last CS value SAT sent, C), ch (the last CH value sent, 0 or 1), mm_pct (the last MM value sent), flame (0 or 1, the model boiler), flow_c (the model flow temperature), room_c. Next to it the existing summary table (starts, shortest and median burn, burns under 180 s, burns ended by valves_open) with a row for overvalve. The new assertion for overvalve: the closing gives CS 10 and CH 0 within one control tick; do not assert a number of starts, only record it. Store the CSV files in OTGW-field-data/_tests_3507 and add one ledger line for the build tested, with the path. No firmware change.
+
+2026-12-22 architect, AC3: no new question. Q-VALVES1 already asked exactly this on 2026-12-19 and was decided under the 24 hour rule as SD-AUTO-20261220-01, option A: our own advice, open to Sergeant D's correction. It is register entry 693, written locally and not pushed yet; AC3 is ticked when the register push has landed. Today's test gives the same numbers as the simulation the question was based on, so it is no new fact. AC4: the manual text is on dev (docs/manuals/en/ch05-sat-thermostat.md:65 and docs/manuals/nl/h05-sat-thermostaat.md:70), read today; it names the topic, the missing minimum burn, valve-based control and the switch-on delay, and matches the outcome.
 <!-- SECTION:NOTES:END -->
