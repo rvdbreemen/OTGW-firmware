@@ -473,7 +473,8 @@
       "clock_browser": "Browser time (device time not read yet)",
       "fs_mismatch": "The web files do not match the firmware (firmware {{fw}}, web files {{fs}}).",
       "fs_unknown": "unknown",
-      "fs_flash_link": "Repair them on the update page"
+      "fs_flash_link": "Repair them on the update page",
+      "worker_start_failed": "Weather and webhook could not start. The gateway keeps trying by itself. If you still see this message when you reload the page a few minutes later, a restart usually helps."
     },
     "graph": {
       "series_flow": "boiler",
@@ -2598,6 +2599,20 @@
         var a = document.createElement('a'); a.href = BASE + 'update#github'; a.textContent = t('core.fs_flash_link');
         b.appendChild(a); b.hidden = false;
       }).catch(function () { });
+  }
+
+  // TASK-3690: device/info webhook_task_failed (absent on older firmware = false). The firmware already sends true only
+  // while the webhook or the weather is on, so a fresh answer decides alone. A refused call keeps the last state; no
+  // request of its own. A settings load or save that shows both off clears it until the next device/info.
+  var workerStartFailed = false;
+  function applyWorkerFail(d) { workerStartFailed = d.webhook_task_failed === true; renderWorkerFail(); }
+  function renderWorkerFail() {
+    var b = document.getElementById('workerFail'); if (b) b.hidden = !workerStartFailed;
+  }
+  // Call only after a full settings load or a save of one of these two: else setData may be older than the last device/info.
+  function clearWorkerFailIfOff() {
+    var off = function (k) { return !!setData[k] && String(setData[k].value) !== 'true'; };
+    if (off('webhookenable') && off('satweatherenable')) { workerStartFailed = false; renderWorkerFail(); }
   }
 
   // ---------- connectivity model + always-visible strip (live; fed by fetchConn) ----------
@@ -5408,6 +5423,7 @@
             !(k === 'otdmode' && otdRunningDiffers(keepDirty[k]))) return;
         setDirty[k] = keepDirty[k];
       });
+      clearWorkerFailIfOff();   // TASK-3690
       renderSettings();
       updateSaveBar();
       fetchBle();
@@ -6049,6 +6065,7 @@
       // TASK-1732: only when something was posted. A save that held only a key handed to the SAT
       // wizard (satenabled) or a refused BLE switch (satbleenable, TASK-2025) stored nothing yet.
       if (keys.length) bleToast(t('settings.saved'));
+      if (keys.indexOf('webhookenable') >= 0 || keys.indexOf('satweatherenable') >= 0) clearWorkerFailIfOff();   // TASK-3690
       renderSettings();
       if (bleName) bleAction('rescan');   // TASK-1231: re-apply the name filter (classic parity)
       if (satEnabling) startSatOnboarding('enable');   // TASK-1012: wizard owns the actual enable
@@ -7035,6 +7052,7 @@
       var d = (j && j.device) || null;
       if (d) {
         devInfoCache = d; devInfoTs = Date.now();
+        applyWorkerFail(d);   // TASK-3690: fresh answers only, never the stale cache
         simActive = (d.otgwsimulation === true || d.otgwsimulation === 'true');
         if (!hdrFilled) { try { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } catch (e) { } }   // TASK-3335
       }

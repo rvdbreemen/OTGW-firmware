@@ -215,7 +215,8 @@
     "clock_browser": "Browserzeit (Gerätezeit noch nicht gelesen)",
     "fs_mismatch": "Firmware und Dateisystem passen nicht zusammen (Firmware {{fw}}, Dateisystem {{fs}}).",
     "fs_unknown": "unbekannt",
-    "fs_flash_link": "Passendes LittleFS-Image flashen"
+    "fs_flash_link": "Passendes LittleFS-Image flashen",
+    "worker_start_failed": "Wetter und Webhook konnten nicht starten. Das Gateway versucht es von selbst weiter. Ist diese Meldung auch nach erneutem Laden der Seite einige Minuten später noch da, hilft meist ein Neustart."
   },
   "graph": {
     "series_flow": "Kessel",

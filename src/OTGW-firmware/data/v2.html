@@ -64,6 +64,8 @@
   </div>
 </div>
 <div class="fs-banner" id="fsMismatch" role="alert" hidden></div>
+<!-- TASK-3690: device/info webhook_task_failed (weather and webhook share one background sender); v2.js renderWorkerFail -->
+<div class="fs-banner" id="workerFail" role="alert" hidden><span aria-hidden="true">⚠</span> <span data-i18n="core.worker_start_failed">Weather and webhook could not start. The gateway keeps trying by itself. If you still see this message when you reload the page a few minutes later, a restart usually helps.</span></div>
 <nav class="switcher hscroll" aria-label="Main" data-i18n-aria-label="core.nav_main">
   <button class="seg active" data-page="home" aria-current="page"><b data-i18n="nav.home">Home</b><small data-i18n="h_home.nav_home_sub">opening page</small></button>
   <button class="seg" data-page="sat"><b data-i18n="nav.sat">SAT</b><small data-i18n="h_home.nav_sat_sub">thermostat · control · technical</small></button>

@@ -215,7 +215,8 @@
     "clock_browser": "Ora del browser (ora del dispositivo non ancora letta)",
     "fs_mismatch": "I file web non corrispondono al firmware (firmware {{fw}}, file web {{fs}}).",
     "fs_unknown": "sconosciuto",
-    "fs_flash_link": "Riparali nella pagina di aggiornamento"
+    "fs_flash_link": "Riparali nella pagina di aggiornamento",
+    "worker_start_failed": "Meteo e webhook non sono riusciti ad avviarsi. Il gateway continua a riprovare da solo. Se vedi ancora questo messaggio ricaricando la pagina qualche minuto dopo, di solito un riavvio aiuta."
   },
   "graph": {
     "series_flow": "caldaia",

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-22T13:17:04Z'
+updated_date: '2026-12-22T14:15:58Z'
 labels:
   - firmware
   - heap
@@ -39,4 +39,6 @@ The webhook task (8192 B stack plus its queue, 9486 B payload, about 10 kB with 
 Later option A, not built: the stack in PSRAM through platformTaskCreatePinnedPsramStack(). It needs an ADR that amends ADR-263 (its Must Not limits PSRAM buffers to BLE and remote telemetry). Reading the code found no flash access in this task.
 
 Also in this change: a webhook change during a failed start is delivered once the task runs; the webhook and the weather no longer use up each other's try; device/info webhook_task_failed; wh_stack_free in the telnet heap line, to decide about a smaller stack. The text in the web UI waits for Robert. State: written, not compiled, no test run, no build, no bench.
+
+2026-12-22 otgw-webui, web message on lane/task-3690-ui (beta.738, on e9df4ee56): banner while device/info webhook_task_failed is true, five languages, no extra request. webhook-task-failed-3690 11/11 green. Limit: the page does not poll device/info, so the banner can appear late or stay until a reload; the text tells the user to reload. Not run: a real board, the rest of the web sweep.
 <!-- SECTION:NOTES:END -->

@@ -215,7 +215,8 @@
     "clock_browser": "Browsertijd (apparaattijd nog niet gelezen)",
     "fs_mismatch": "De webbestanden horen niet bij de firmware (firmware {{fw}}, webbestanden {{fs}}).",
     "fs_unknown": "onbekend",
-    "fs_flash_link": "Herstel ze op de updatepagina"
+    "fs_flash_link": "Herstel ze op de updatepagina",
+    "worker_start_failed": "Weer en webhook konden niet starten. De gateway blijft het zelf proberen. Staat deze melding er nog als je de pagina een paar minuten later opnieuw laadt, dan helpt een herstart meestal."
   },
   "graph": {
     "series_flow": "ketel",
