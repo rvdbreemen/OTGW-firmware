@@ -3,11 +3,11 @@ id: TASK-2904
 title: >-
   Remote telemetry: lossless firmware-side compression of the record, and an
   explicit blocked reply that turns the opt-in off at once
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:40:00Z'
-updated_date: '2026-12-20T14:16:24Z'
+updated_date: '2026-12-22T05:45:35Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -56,5 +56,11 @@ Rewritten AC2 is now AC5 (the CLI appends); ticked with the evidence above. Fina
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 76747d8d8 and 157181663 on dev (ancestor of HEAD), earliest tag v2.0.0-beta.522; RemoteTelemetryDevice.h:1569 comment records Robert 2026-11-19 decision (TASK-2901) that a block never turns telemetry off; ADR-317/299 per analyst (I). Commits: 76747d8d8, 157181663. Earliest beta tag: v2.0.0-beta.522. Reason: Compression, CRC and blocked reply are merged in beta.522. AC2 as written is superseded by Robert's 2026-11-19 decision (a block pauses upload with backoff). Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: none.
+AC rewritten: AC2 was replaced by AC5 on 2026-12-20 by the coordinator (YES 15:11, in the notes). Old text: 'Firmware: a 403 blocked reply turns the opt-in off at once and stops all further connections'. Reason: Accepted ADR-299 (a blocked gateway stays opted in, pauses and backs off) and ADR-317 part A (backoff cap 15 min) decided the opposite. It is not a waiver. The notes say that Robert is informed afterwards; a message id for that is not in this task. The title still names the old behaviour.
+
+Evidence per AC (numbers from the notes, not re-run on 2026-12-22). AC1: test_client.py checks 1 to 10 PASS against a local PocketBase; without blocked.pb.js check 9 FAILs. AC2 (measured variants): the 2026-11-15 note has the sizes per stream and the RAM figure (3.2 KB static); LZ plus range coder chosen. AC3: tests/test_cloudrec_lz.py 5 of 5, 3,000 generated inputs identical in C and Python and decoded back exactly; a record is sent compressed only when that is smaller. AC4: esp32-combo-tlsdyn built with exit 0, evaluate --quick 0 FAIL. AC5: policy test 6 OK, upload_outcome 9 OK, backoff_cap 6 OK, text pin in stop_resume; five mutants each turned a test red.
+
+Field proof rule (2026-12-22): it applies to a bench criterion that is ticked on field proof. No AC here asks for a bench or a field result, so no field signal is claimed. The code (76747d8d8, 157181663) is public since v2.0.0-beta.522.
+
+NOT verified: what a real unit does after a real 403 block. The AC5 text pin proves what the function contains, not what a unit does. That check is TASK-3213 AC3 (open, In Review).
 <!-- SECTION:FINAL_SUMMARY:END -->

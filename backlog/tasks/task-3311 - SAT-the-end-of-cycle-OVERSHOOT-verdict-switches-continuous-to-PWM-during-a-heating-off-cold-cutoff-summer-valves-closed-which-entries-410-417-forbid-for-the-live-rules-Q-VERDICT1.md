@@ -4,11 +4,11 @@ title: >-
   SAT: the end-of-cycle OVERSHOOT verdict switches continuous to PWM during a
   heating-off (cold cutoff, summer, valves closed), which entries 410/417 forbid
   for the live rules (Q-VERDICT1)
-status: In Review
+status: Done
 assignee:
   - sat-verdict
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-17T07:53:46Z'
+updated_date: '2026-12-22T05:46:40Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -25,10 +25,10 @@ Found by the TASK-2978 TLC model (rule BAND_7) and confirmed by a second reader.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sergeant D's answer to Q-VERDICT1 is recorded as a register entry (number cited) before any code change
-- [ ] #2 If the answer changes behaviour: a host test on the real satCycleApplyEndOfCycle path fails on the old code and passes on the fix (CONT plus heating-off plus OVERSHOOT tail)
+- [x] #1 Sergeant D's answer to Q-VERDICT1 is recorded as a register entry (number cited) before any code change
+- [x] #2 If the answer changes behaviour: a host test on the real satCycleApplyEndOfCycle path fails on the old code and passes on the fix (CONT plus heating-off plus OVERSHOOT tail)
 - [x] #3 Answer to Q-VERDICT1 is entry 604 (verdict kept, flame seconds after heating-off ignored); the keep-as-now branch does not apply.
-- [ ] #4 Answer C is implemented as in register entry 604: the verdict ignores the flame seconds after the heating-off; the plan fixes the start edge and the end edge (put to Sergeant D through BlueFlame if the edge changes behaviour); host test on the real classifier and satCycleApplyEndOfCycle: a real overshoot before the heating-off still switches to PWM, a burn whose high flow comes only after the heating-off does not, red on the old code and green on the fix
+- [x] #4 Answer C is implemented as in register entry 604: the verdict ignores the flame seconds after the heating-off; the plan fixes the start edge and the end edge (put to Sergeant D through BlueFlame if the edge changes behaviour); host test on the real classifier and satCycleApplyEndOfCycle: a real overshoot before the heating-off still switches to PWM, a burn whose high flow comes only after the heating-off does not, red on the old code and green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -56,3 +56,15 @@ lane sat-verdict started 2026-12-11, worktree wt-sat-verdict
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 635c9725f (end-of-cycle verdict leaves out the heating-off seconds; tests test_sat_verdict_heating_off_3311 and test_sat_cycle_classifier); open ACs wait for: AC1 the register entry number cited in the task (entry 604 is named in AC4), AC2 and AC4 evidence ticks of the host tests, and Sergeant D through BlueFlame only if the start or end edge changes behaviour. Not re-run today.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The end-of-cycle OVERSHOOT verdict no longer counts the flame seconds in which heating is switched off (cold cutoff, summer, valves closed). A real overshoot before the heating-off still switches continuous to PWM; one that comes only after it does not. Landed on dev as 635c9725f, public since v2.0.0-beta.641.
+
+Evidence per AC. AC1: the answer to Q-VERDICT1 is register entry 604, in the register since 2026-12-07 (commit 5e13893); the edges are entry 655, in the register since 2026-12-11 (b0d4769); release by entry 607. The code is of 2026-12-17, so both came first. AC2 and AC4, from the note of 2026-12-16 (otgw-dev): tests/test_sat_verdict_heating_off_3311.py runs the real control loop with satCycleApplyEndOfCycle: 5 failures on the old sources (the switch to PWM at flame-off after the heating-off), 7 tests OK on the fix. tests/test_sat_cycle_classifier.py runs the real classifier: 3 failures on the old sources, 49 tests OK on the fix. Mutants for each. AC4 edges: start is the first tick that switches heating off, end is the tick that switches it on again or the flame off (entry 655). AC3: entry 604; the AC was rewritten on 2026-12-11 on Robert's choice (in the notes).
+
+Field proof rule (2026-12-22): it applies to a bench criterion that is ticked on field proof. AC2 and AC4 ask for a host test, so no field signal is needed or claimed.
+
+NOT verified: hardware behaviour was not seen. No bench run and no field recording shows a heating-off with the flame still burning for 18 s or more that ends without the switch to PWM. The bench check that the 2026-12-16 note asks for was not done. The tests were not re-run on 2026-12-22. Alex Wijn's current code was not compared for this case after the change.
+<!-- SECTION:FINAL_SUMMARY:END -->
