@@ -15873,9 +15873,9 @@
       "title": "An Ethernet link that stays up but passes no traffic is detected by the gateway probe and its witnesses and recovered in rising steps (amends ADR-258, ADR-261, ADR-330 and ADR-363)",
       "path": "ADR-364-an-ethernet-link-that-stays-up-but-passes-no-traffic-is-detected-by-the-gateway-probe-and-its-witnesses-and-recovered-in-rising-steps-amends-adr-258-adr-261-adr-330-and-adr-363.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-21",
-      "decision_summary": "Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's; Robert...",
+      "status": "Accepted",
+      "date": "2026-12-22",
+      "decision_summary": "While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the...",
       "topics": [
         "dead-link-supervisor",
         "ethernet",
@@ -15909,14 +15909,20 @@
           "Keep the OT engine and SAT running in every step except the restart.",
           "While the wire is held after a dead verdict, block every return to it (the switch; DHCP on the wire is started by the network stack and is not blocked): the existing path in loopEthernet() (Ethernet.ino:303-306) and the 30 s return of AD...",
           "Set the ADR-211 skip-portal mark before the restart of step 3 case (b).",
-          "Count restarts toward the cap of 3 and stop restarting at the cap."
+          "Count restarts of the wire in a count of their own, toward the cap of 3, and stop restarting at the cap.",
+          "Give the restart a reason text of its own, so that the reboot log tells it from a user restart and from a WiFi supervisor restart.",
+          "Store the record before the chip is read, and skip the chip read when the driver task has not run for 5 s or runs abnormally much.",
+          "Keep the armed state of the wire, with its gateway address, across the hold and across every software restart, in a copy that the WiFi check cannot clear.",
+          "Give one reset pulse per boot, ours of at least 500 us with 1 ms of rest after it, and none by the driver.",
+          "Mark a WiFi attempt that started from a held wire, so that its failure leads to the restart of step 3 case (b) and not to the access point."
         ],
         "must_not": [
-          "No recovery step (point 5) on dev before Robert has accepted this ADR.",
+          "No recovery step (point 5) on dev before the detector and the record (points 1 to 4) are there.",
           "No per-frame hook and no rebuild of the prebuilt network libraries for a counter.",
           "No access to non-volatile storage in setup() or in the boot path for this record.",
-          "No recovery step that fits only one open case (point 8) before a field record has named that case.",
-          "No call that waits without a bound in setup() or in a loop pass.",
+          "No stop, uninstall or new begin of the Ethernet driver at runtime (point 8).",
+          "No timed return to a held wire.",
+          "No call that waits without a bound in setup() or in a loop pass. One exception: the chip read of point 4 waits for the SPI lock. The record is already stored then, and the worst case is the restart by the 30 s watchdog.",
           "No action while a witness shows traffic, and none before the gateway has answered once.",
           "No recovery step opens the setup portal. (The boot after a restart follows ADR-211 and ADR-363, Decision point 5 step 4.)"
         ],
@@ -15928,10 +15934,11 @@
           "Host test on the real decision function: armed and not armed, 7 and 8 unanswered probes, each witness alone, a changed gateway address, the starved-heap cases of ADR-258 and ADR-261, WiFi and Ethernet. No ADR-330 case: that rule and its...",
           "Host test of the record: fields, version byte, fixed size, own slot, the cap on writes per boot, and no address or name in it. Whether scripts/checkrtclayout.py covers a record in non-volatile storage is not known (the architect did not...",
           "Host test or source gate: the heartbeat post does not block, the record is not read in the boot path.",
-          "A bench proof of case 2 is possible in principle: pulse the chip's reset pin on a running unit and see whether the wire stays dead with the link reported up. It is a job for the bench-tester on the coordinator's order and is not a condit...",
+          "A bench proof of a lost setup is possible in principle: pulse the chip's reset pin on a running unit and see whether the wire stays dead with the link reported up. It needs a cable, so not on our bench today; it is a job for the bench-te...",
+          "Bench, no cable needed: the length of the OpenTherm gap in a restart of step 3, and that the W5500 is still found with our own reset pulse.",
           "Host test or source gate: the probe pcb is bound while Ethernet is active.",
-          "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi and the cap.",
-          "Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit with a capture, and a remote telemetry field row (TASK-3482)."
+          "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi, the cap in its own count with its own clear after an hour, and a static address whose wire is still dead after a restart and af...",
+          "Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit in a named public beta, judged by Decision point 9, and a remote telemetry field row (TASK-3482)."
         ]
       },
       "scope": {

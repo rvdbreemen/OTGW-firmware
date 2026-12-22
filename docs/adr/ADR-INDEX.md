@@ -342,6 +342,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-361 | Accepted | - | The fonts live on the OTGW site, at https://otgw.vandenbreemen.net/fonts/inter-400.woff2, inter-700.woff2 and jetbrai... |
 | ADR-362 | Accepted | - | Which packs are where. |
 | ADR-363 | Accepted | - | On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO... |
-| ADR-364 | Proposed | - | Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's; Robert... |
+| ADR-364 | Accepted | - | While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the... |
 | ADR-367 | Proposed | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |
 | ADR-369 | Accepted | - | At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th... |

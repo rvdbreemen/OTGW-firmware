@@ -1,8 +1,8 @@
 ---
 id: "ADR-364"
 title: "An Ethernet link that stays up but passes no traffic is detected by the gateway probe and its witnesses and recovered in rising steps (amends ADR-258, ADR-261, ADR-330 and ADR-363)"
-status: "Proposed"
-date: "2026-12-21"
+status: "Accepted"
+date: "2026-12-22"
 binding: false
 gate: null
 documents_shipped: false
@@ -42,7 +42,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-21.
+Accepted, 2026-12-22.
 
 ## Status History
 
@@ -53,11 +53,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-22
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive, 12:35 on 2026-12-22, in the coordinator session (relayed by the coordinator): \"A. Eerst wifi, anders herstart (Recommended)\". The question said that A also accepts this ADR."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-An OTGW32 that runs on wired Ethernet can lose all network traffic while the cable link stays up, and today nothing in the firmware notices it. Terms used below: ICMP (the ping protocol), MQTT (the message protocol to the home automation broker), REST (the HTTP interface of the web UI), DHCP (automatic address assignment), LWT (the "offline" message a broker sends for a client that went silent), RTC (memory that survives a software restart), SPI (the bus to the W5500 Ethernet chip), SAT (the Smart Autotune Thermostat function), lwIP (the network stack of the firmware), pcb (an lwIP connection record), netif (an lwIP network interface).
+An OTGW32 that runs on wired Ethernet can lose all network traffic while the cable link stays up, and today nothing in the firmware notices it. Terms used below: ICMP (the ping protocol), MQTT (the message protocol to the home automation broker), REST (the HTTP interface of the web UI), DHCP (automatic address assignment), LWT (the "offline" message a broker sends for a client that went silent), RTC (memory that survives a software restart), SPI (the bus to the W5500 Ethernet chip), SAT (the Smart Autotune Thermostat function), lwIP (the network stack of the firmware), pcb (an lwIP connection record), netif (an lwIP network interface), PID (the control loop of SAT that computes the setpoint), MAC (the part of the Ethernet chip that sends and receives frames), PHY (the part that drives the cable).
 
 **What happened (TASK-3628).** A tester capture of 2026-12-21, firmware 2.0.0-beta.642, an OTGW32 on Ethernet. The architect read the task description, not the capture itself. The telnet stream ends at 08:28:11.7, the broker reports LWT offline about 90 s later, and every REST snapshot after that times out. The health snapshots before the hang are flat (free heap 75 to 79 kB, largest block 31732 B, largest loop gap 1429 ms). The tester reports that SAT kept running and that the unit did not reboot; that is their observation and is not in the capture. An earlier hang came after about 14 h 40 min of uptime, this one after about 11 h 20 min. **The cause of the hang is unknown.** This ADR does not explain or fix it; TASK-3628 acceptance criterion 2 (localise the hang to one layer) stays open.
 
@@ -129,10 +134,12 @@ The last row: the lwIP thread holds the core lock at all times except while it w
 
 ## Decision
 
-Proposal (Proposed, not accepted. Robert decided the times and the restart step on 2026-12-21 and the direction "A. Herstel in 2.0.0 (Recommended)" on 2026-12-22; neither accepts this text): while Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery then switches to the stored WiFi, or restarts the gateway when that is not possible.
+While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery then switches to the stored WiFi, or restarts the gateway when that is not possible.
+
+**Decision Maker:** Robert chose this form on 2026-12-22 (interactive, 12:35), verbatim: "A. Eerst wifi, anders herstart (Recommended)". The question said that A also accepts this ADR. The technical details are choices by Agent: Claude (otgw-architect).
 
 1. **Scope.** Only while `state.net.eMode == NET_ETHERNET` on a board with a W5500. The WiFi supervisor is unchanged while WiFi is the active transport.
-2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered AND no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258 and ADR-261, which are in the code, apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set. ADR-330 is accepted and unbuilt: its rule enters that function with TASK-2038, for both transports at once, and until then neither WiFi nor the wire has it (coordinator, 2026-12-21).
+2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered and no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258 and ADR-261, which are in the code, apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set. ADR-330 is accepted and unbuilt: its rule enters that function with TASK-2038, for both transports at once, and until then neither WiFi nor the wire has it (coordinator, 2026-12-21).
 3. **The probe leaves over the wire.** The probe pcb is bound to the Ethernet interface with `raw_bind_netif()` while Ethernet is the active transport. It costs one call and removes the doubt of fact 1, also for a later state in which both interfaces are up.
 4. **A record at every dead verdict,** written before any recovery step, from the loop task only (changed 2026-12-21, evening, after the third hang: a power cycle clears RTC memory, so the record goes to flash).
    - *Place.* Non-volatile storage through the existing `platformRtcWrite()` and `platformRtcRead()` shim (`platform_esp32.h:946-967`; it is storage in flash, in spite of the name), in slot 97; slot 96 is the portal state. Chosen over a file because the update server's keep list drops files at low heap (`OTGW-ModUpdateServer-esp32.h:1034`). As built on lane/boot-path (5a3972c15, `LinkDeadRecord.h`): version byte, 92 bytes, two entries of 44 bytes (the first dead verdict of the boot and the latest), at most 3 writes per boot.
@@ -163,7 +170,7 @@ Proposal (Proposed, not accepted. Robert decided the times and the restart step 
    - *With stored WiFi whose network is gone:* two connection attempts of 30 s fail first, so about 1 minute more than without stored WiFi, and then the restart (step 3 case (b)). After that restart no portal and no access point is opened.
    - *The reporting tester:* wrote on 2026-12-21 that the unit is cable only since the first setup and that the WiFi network was removed from the access point (#beta-testing message 1584578130234974219). The old WiFi data is probably still stored in the unit; that was not checked. Either way this unit gets a restart at every hang, so for this unit the ladder gives the same as a restart at once, at most about 1 minute later.
    - *It repeats at every hang.* This is a safety net and no repair: for this tester a unit that is dead until somebody walks to it becomes a unit that is away for about 10 minutes, at every hang.
-7. **Scope split.** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance (coordinator, 2026-12-21); they are written on lane/boot-path (5a3972c15, 16d5222a9). Point 5 waits for Robert's acceptance of this ADR and is meant for 2.0.0 (his direction of 2026-12-22).
+7. **Scope split.** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance (coordinator, 2026-12-21); they are written on lane/boot-path (5a3972c15, 16d5222a9). Point 5 is accepted by Robert (2026-12-22) and goes into 2.0.0 (his direction of the same day).
 8. **Not part of this proposal: re-initialise the Ethernet driver at runtime** (added 2026-12-21, judged 2026-12-22). The facts name it: a full uninstall and install writes the setup again, and OpenTherm and SAT would keep running. It is left out for three reasons, all read in the source. (a) The library's `end()` returns without a teardown when the driver stop fails; the driver has then already left its running state, so every later `end()` fails too and `begin()` logs "already started", reports success and does nothing. (b) Otherwise `end()` waits without a time limit for a stop event. (c) The uninstall deletes the receive task, and a task that is deleted while it holds the SPI lock leaves that lock taken for ever. Bounding (b) needs a helper task and a guard on every use of the Ethernet object, without a cable to test it on. A restart runs the same install and has none of these risks. It comes back as its own task when a field record shows a lost setup or a closed socket and the restarts turn out to be too heavy.
 9. **What the record must show for "recovered"** (field proof on the tester's unit in a named public beta). All of these, from one hang, without a power cycle:
    - `eth_dead_latest` names boot N and the step that was taken (`step` is not 0);
@@ -174,9 +181,9 @@ Proposal (Proposed, not accepted. Robert decided the times and the restart step 
 
    The step works as a net when this holds for three hangs in a row. The record keeps one boot, so repeats are read from the reboot log. A restart followed by a silent wire is just as clear an answer: then only removing the power helps, and the restart step does not help this unit.
 
-**Amendments this ADR proposes:** ADR-258, ADR-261 and ADR-330 keep their rules (ADR-330's is not built yet, TASK-2038); their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:303-306`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
+**Amendments:** ADR-258, ADR-261 and ADR-330 keep their rules (ADR-330's is not built yet, TASK-2038); their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:303-306`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
 
-**Consequence for a user setting (named in the acceptance question):** with the no-portal setting (TASK-1645) the WiFi code today never restarts the gateway; it keeps retrying. Under this ADR a unit with that setting, a wire that was judged dead and stored WiFi that does not connect does restart (step 3 case (b)), at most 3 times. The setting keeps its meaning: no portal and no AP are opened, also not on the boot after that restart. Without this the unit would stay silent for ever.
+**Consequence for a user setting (not named in the question that Robert answered; the architect passed it to the coordinator on 2026-12-22, to be reported to him):** with the no-portal setting (TASK-1645) the WiFi code today never restarts the gateway; it keeps retrying. Under this ADR a unit with that setting, a wire that was judged dead and stored WiFi that does not connect does restart (step 3 case (b)), at most 3 times. The setting keeps its meaning: no portal and no AP are opened, also not on the boot after that restart. Without this the unit would stay silent for ever.
 
 ## Decision Contract
 
@@ -200,7 +207,7 @@ Proposal (Proposed, not accepted. Robert decided the times and the restart step 
 
 ### Must Not
 
-- No recovery step (point 5) on dev before Robert has accepted this ADR.
+- No recovery step (point 5) on dev before the detector and the record (points 1 to 4) are there.
 - No per-frame hook and no rebuild of the prebuilt network libraries for a counter.
 - No access to non-volatile storage in `setup()` or in the boot path for this record.
 - No stop, uninstall or new begin of the Ethernet driver at runtime (point 8).
@@ -269,7 +276,7 @@ Proposal (Proposed, not accepted. Robert decided the times and the restart step 
   - **A) The WiFi values:** about 8 minutes per step, restart allowed with the cap of 3. Consequence: a silent unit is reachable again after 8 to 24 minutes; the OT engine is interrupted only by the restart, for one boot, as with WiFi today. Architect's advice.
   - **B) The same times, no restart.** Consequence: the OT engine is never interrupted, but a unit without working WiFi stays unreachable until a power cycle.
   - **C) Shorter, about 4 minutes per step, restart allowed.** Consequence: faster recovery, but a router reboot of a few minutes can trigger a step.
-  - **The consequence of A as the Decision stands now** (changed after his answer; his choice stands; the acceptance question shows him this line): the Ethernet restart step was dropped, so the options above, written for three steps, no longer describe the ladder. Now: after about 8 minutes without an answer and without a witness the unit switches to the stored WiFi and holds the wire; if that WiFi does not connect it restarts about a minute later, so after about 9 minutes. A unit without stored WiFi restarts as its first step, after about 8 minutes. At most 3 restarts; after that a unit without stored WiFi takes no further action on the wire, while on WiFi the supervisor at its cap still forces one reconnect per 15 minutes.
+  - **The consequence of A as the Decision stands now** (changed after his answer; his choice stands; the acceptance question of 2026-12-22 described the new order): the Ethernet restart step was dropped, so the options above, written for three steps, no longer describe the ladder. Now: after about 8 minutes without an answer and without a witness the unit switches to the stored WiFi and holds the wire; if that WiFi does not connect it restarts about a minute later, so after about 9 minutes. A unit without stored WiFi restarts as its first step, after about 8 minutes. At most 3 restarts; after that a unit without stored WiFi takes no further action on the wire, while on WiFi the supervisor at its cap still forces one reconnect per 15 minutes.
 - [x] **Technical: can the Ethernet interface be stopped and started again at runtime without a call that waits without a bound? ANSWERED 2026-12-21: no, step 5.1 is dropped.** otgw-dev-2 read EthernetESP32 1.0.2 `Ethernet.cpp:50-125`: `end()` waits without a time limit (`:114-116`) and returns without teardown when the stop call fails (`:109-111`); `begin(mac, timeout)` is bounded by its argument (`:50-63`). Not read: what the driver stop does on a chip that no longer answers (source not in the prebuilt package).
 - [x] Technical: the size of the record (point 4). Named by the implementation: slot 97, 92 bytes, version 1 (5a3972c15).
 - [x] **DECIDED 2026-12-22 by the coordinator: the chip read is in, record version 2, detection and record only. Technical: how does detection read the chip state (version register, socket mode, socket status, hardware address register)?** This replaces option C of 2026-12-21, which rested on a wrong fact: the text of option B said that the library does not expose the SPI device or lock. It has a public read that takes the lock (see Context). Built is B in the form of point 4, supported by otgw-dev-2 after reading the source. The read is safe next to the driver task (one transaction under the lock, and reading changes nothing) and does not block on a silent chip, because the ESP32 drives the clock. The options as they were put:
@@ -278,13 +285,18 @@ Proposal (Proposed, not accepted. Robert decided the times and the restart step 
   - **C) A first, B only after a field record shows "everything alive, nothing leaves".** Cost: one more hang may be needed. Gain: no new bus code before 2.0.0.
   - **Architect's recommendation: C.** A already separates what it can; B adds bus code to the supervisor at the worst moment without hardware proof. A bench proof (a reset pulse on a running unit) can show first whether case 2 behaves as read, so that B is written against known behaviour. The coordinator decides; Robert only if B enters 2.0.0.
 - [x] Technical: can the driver be uninstalled and installed again at runtime without a call that waits without a bound (point 8)? ANSWERED 2026-12-22 from the source at the build commit: not through the library, see point 8.
-- [ ] Should the boot after a restart of step 3 case (a) (no stored WiFi, link up, no address) open the setup portal? As written it does, by ADR-363's own rule. The other way is a new mark that keeps the portal closed on that boot and keeps trying the wire. Architect's advice: keep it as written. The portal does not stop the OT engine, it closes when the wire gets an address, it is what any boot of such a unit does when DHCP is dead, and it gives a local way in to a unit that is otherwise unreachable; a new mark is more RTC state for no gain in reachability.
+- [x] **Technical, DECIDED 2026-12-22 by the architect: as written, the portal may open.** Should the boot after a restart of step 3 case (a) (no stored WiFi, link up, no address) open the setup portal? As written it does, by ADR-363's own rule. The other way is a new mark that keeps the portal closed on that boot and keeps trying the wire. Architect's advice: keep it as written. The portal does not stop the OT engine, it closes when the wire gets an address, it is what any boot of such a unit does when DHCP is dead, and it gives a local way in to a unit that is otherwise unreachable; a new mark is more RTC state for no gain in reachability.
+- [x] **Robert, how the unit recovers, and the acceptance. DECIDED 2026-12-22: A.** His choice, interactive, 12:35, in the coordinator session, verbatim: "A. Eerst wifi, anders herstart (Recommended)" (relayed by the coordinator; the question was also sent as DM 1584892214364872887). The options as asked:
+  - **A) The stored WiFi first, otherwise a restart.** The unit stays on WiFi until the cable is replugged or it restarts, an exception to "the wire wins" (ADR-363).
+  - **B) Always a restart.** The wire gets a new chance at once, but OpenTherm stops for a moment at every hang and SAT sends nothing for 60 s after it.
+  - **C) Record only.** The unit stays unreachable until the power is cycled.
+  - The question also said: with A or B the network chip gets a longer reset pulse at every start; it is not proven that a restart is enough; the reporting tester gets a restart at every hang with A as well; and there is no test with a cable on our side.
 - [x] The release of the recovery steps (point 5): 2.0.0, Robert's direction of 2026-12-22, "A. Herstel in 2.0.0 (Recommended)" (relayed by the coordinator). Point 8 has no release.
-- [ ] Field, no decision needed: does less than a power cycle end a hang? At the next hang, on a build with the record after a wait of at least 10 minutes: replug the cable, then press the reset button, then cycle the power, and note which one brought the unit back. A replug points to a closed socket; the reset button says that a restart can work; only the power says that step 3 does not help this unit.
+- [x] **Not a decision; a field check that stays open in TASK-3628.** Does less than a power cycle end a hang? At the next hang, on a build with the record after a wait of at least 10 minutes: replug the cable, then press the reset button, then cycle the power, and note which one brought the unit back. A replug points to a closed socket; the reset button says that a restart can work; only the power says that step 3 does not help this unit.
 
 **Before the recovery steps land on dev** (rewritten 2026-12-22; it was a list before acceptance, which asked for code on dev that waits for the same bundle):
 
-1. Robert has accepted this ADR. With it he agrees with the hold of point 5.2, which amends point 4 of ADR-363.
+1. Done 2026-12-22: Robert has accepted this ADR in form A. The question named the hold of point 5.2 as an exception to "the wire wins" (ADR-363).
 2. The detector and the record (points 1 to 4) are on dev with their host tests green.
 3. The host tests of the recovery steps have shown red on the old code and green on the new.
 
