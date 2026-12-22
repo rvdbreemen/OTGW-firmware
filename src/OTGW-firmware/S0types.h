@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : S0types.h
-**  Version  : v2.0.0-beta.729
+**  Version  : v2.0.0-beta.732
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
