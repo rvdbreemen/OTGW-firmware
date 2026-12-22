@@ -30,6 +30,7 @@ prev=""; out=""
 for a in "$@"; do out="$a"; done
 case " $* " in
   *" read_flash "*) cp "$FAKE_TABLE" "$out" ;;
+  *" read_mac "*) echo "Serial port COM990"; echo "MAC: 10:20:BA:00:00:01" ;;   # TASK-3708: factory names the board
 esac
 exit 0
 """

@@ -34,6 +34,7 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; i++) { all += argv[i]; all += " "; }
   const char* log = getenv("FAKE_LOG");
   if (log) { FILE* f = fopen(log, "ab"); if (f) { fprintf(f, "%s\n", all.c_str()); fclose(f); } }
+  if (all.find("read_mac") != std::string::npos) puts("Serial port COM990\nMAC: 10:20:BA:00:00:01");   // TASK-3708
   if (all.find("read_flash") != std::string::npos) {
     const char* tbl = getenv("FAKE_TABLE");
     FILE* in = tbl ? fopen(tbl, "rb") : nullptr;

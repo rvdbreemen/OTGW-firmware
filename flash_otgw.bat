@@ -312,6 +312,8 @@ if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
 
 REM ---- Step 5d: factory mode needs the typed word ERASE (TASK-2968) ---------
 if "%ARG_MIGRATE%"=="0" if "%ARG_UPDATE%"=="0" (
+    call :identify_erase_board
+    if errorlevel 1 goto :otgw_fail1
     call :confirm_erase
     if errorlevel 1 exit /b !ERRORLEVEL!
 )
@@ -742,6 +744,49 @@ echo           flash_otgw.bat --migrate --host ^<device ip^>
 exit /b 1
 
 
+:read_usb_board
+REM Opens the board esptool picks (read_mac resets it): sets USB_MAC, USB_PORT and NPORTS. Exit 1 when esptool fails.
+set "USB_MAC="
+set "USB_PORT="
+set "NPORTS="
+set "RB_TMP=%TEMP%\otgw-usbread-%RANDOM%%RANDOM%"
+"%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% read_mac > "!RB_TMP!.out" 2>&1
+if errorlevel 1 (
+    type "!RB_TMP!.out"
+    del "!RB_TMP!.out" >nul 2>&1
+    echo [ERROR] esptool could not read the MAC of the USB board. Nothing was written.
+    exit /b 1
+)
+for /f "tokens=2" %%N in ('findstr /c:"Found " "!RB_TMP!.out"') do set "NPORTS=%%N"
+for /f "tokens=3" %%P in ('findstr /b /c:"Serial port " "!RB_TMP!.out"') do set "USB_PORT=%%P"
+for /f "tokens=2" %%M in ('findstr /b /c:"MAC: " "!RB_TMP!.out"') do set "USB_MAC=%%M"
+del "!RB_TMP!.out" >nul 2>&1
+if defined USB_PORT set "USB_PORT=!USB_PORT::=!"
+exit /b 0
+
+:identify_erase_board
+REM TASK-3708: factory mode names the board it will erase before the ERASE question, pins the write to that port, and stops
+REM when esptool sees more than one candidate port and no --port was given. --yes skips the question, never this check.
+echo [STEP] Reading which board is about to be erased...
+call :read_usb_board
+if errorlevel 1 exit /b 1
+if "%ARG_PORT%"=="" if defined NPORTS if !NPORTS! GTR 1 (
+    echo [ERROR] esptool found !NPORTS! candidate USB ports and --port was not given; it opened !USB_PORT! ^(MAC !USB_MAC!^). A factory reset erases a whole board. Nothing was written.
+    echo         Run again with --port ^<the port of the unit to erase^>, or unplug the other board^(s^).
+    exit /b 1
+)
+if "!USB_MAC!"=="" (
+    echo [ERROR] Could not read the MAC of the USB board from the esptool output. Nothing was written.
+    exit /b 1
+)
+if "!USB_PORT!"=="" (
+    echo [ERROR] Could not read the port of the USB board from the esptool output. Nothing was written.
+    exit /b 1
+)
+echo [OK] Board to erase: !USB_PORT!, MAC !USB_MAC!
+set "ESPTOOL_PORT_ARGS=--port !USB_PORT!"
+exit /b 0
+
 :verify_usb_host
 REM TASK-3258: with --host the USB board must be the host unit. Incident 2026-12-04: two boards on USB, esptool took the first,
 REM the settings came from the other unit, and the write went to the wrong board. Reads the host MAC (device/info "macaddress")
@@ -752,9 +797,6 @@ set "CURL_AUTH="
 if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
 set "VU_TMP=%TEMP%\otgw-usbcheck-%RANDOM%%RANDOM%"
 set "HOST_MAC="
-set "USB_MAC="
-set "USB_PORT="
-set "NPORTS="
 curl.exe -s -f --max-time 5 !CURL_AUTH! -o "!VU_TMP!.info" "http://%ARG_HOST%/api/v2/device/info"
 REM TASK-2966: PowerShell stays here, a JSON field read; batch has no JSON parser and findstr cannot cut one value out of the one-line device/info answer.
 if exist "!VU_TMP!.info" for /f "delims=" %%M in ('powershell -NoProfile -Command "if ((Get-Content -Raw '!VU_TMP!.info') -match 'macaddress\W+([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})') { $matches[1].ToUpper() }"') do set "HOST_MAC=%%M"
@@ -764,18 +806,8 @@ if "!HOST_MAC!"=="" (
     exit /b 1
 )
 echo [STEP] Checking that the USB board is the unit at %ARG_HOST% ^(MAC !HOST_MAC!^)
-"%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% read_mac > "!VU_TMP!.out" 2>&1
-if errorlevel 1 (
-    type "!VU_TMP!.out"
-    del "!VU_TMP!.out" >nul 2>&1
-    echo [ERROR] esptool could not read the MAC of the USB board. Nothing was written.
-    exit /b 1
-)
-for /f "tokens=2" %%N in ('findstr /c:"Found " "!VU_TMP!.out"') do set "NPORTS=%%N"
-for /f "tokens=3" %%P in ('findstr /b /c:"Serial port " "!VU_TMP!.out"') do set "USB_PORT=%%P"
-for /f "tokens=2" %%M in ('findstr /b /c:"MAC: " "!VU_TMP!.out"') do set "USB_MAC=%%M"
-del "!VU_TMP!.out" >nul 2>&1
-if defined USB_PORT set "USB_PORT=!USB_PORT::=!"
+call :read_usb_board
+if errorlevel 1 exit /b 1
 if "%ARG_PORT%"=="" if defined NPORTS if !NPORTS! GTR 1 (
     echo [ERROR] esptool found !NPORTS! candidate USB ports and --port was not given; it opened !USB_PORT! ^(MAC !USB_MAC!^), the unit at %ARG_HOST% has MAC !HOST_MAC!. Nothing was written.
     echo         Run again with --port ^<the port of that unit^>. Find it by unplugging the other board^(s^).
@@ -1029,6 +1061,7 @@ echo.
 echo Two modes:
 echo   FACTORY (--factory) Erase flash, write a single *-merged-full.bin.
 echo                      WiFi credentials and settings are REMOVED. Asks for ERASE.
+echo                      Names port and MAC first; with more boards connected it needs --port.
 echo   UPDATE  (--update) Write firmware (app) and/or filesystem (LittleFS)
 echo                      WITHOUT erasing. NVS WiFi credentials are PRESERVED.
 echo.

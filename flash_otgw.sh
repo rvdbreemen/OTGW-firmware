@@ -467,6 +467,39 @@ ensure_esptool() {
 
 ensure_esptool
 
+# Opens the board esptool picks (read_mac resets it). $1 = port arguments, $2 = baud. Sets usb_nports, usb_port, usb_mac and
+# usb_out; exit 1 when esptool fails.
+read_usb_board() {
+    # shellcheck disable=SC2086
+    usb_out="$("$ESPTOOL_BIN" --chip esp32s3 $1 --baud "$2" read_mac 2>&1)" || {
+        printf '%s\n' "$usb_out" >&2
+        err "esptool could not read the MAC of the USB board. Nothing was written."
+        exit 1
+    }
+    usb_nports="$(printf '%s\n' "$usb_out" | sed -n 's/.*Found \([0-9][0-9]*\) serial port.*/\1/p' | head -n 1)"
+    usb_port="$(printf '%s\n' "$usb_out" | sed -n 's/^Serial port \([^[:space:]:]*\).*/\1/p' | head -n 1)"
+    usb_mac="$(printf '%s\n' "$usb_out" | sed -n 's/^MAC:[[:space:]]*\([0-9A-Fa-f:]*\).*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+}
+
+# TASK-3708: factory mode names the board it will erase before the ERASE question, pins the write to that port, and stops when
+# esptool sees more than one candidate port and no --port was given. --yes skips the question, never this check.
+identify_erase_board() {
+    step "Reading which board is about to be erased"
+    read_usb_board "$PORT_ARGS" "$ARG_BAUD"
+    if [ -z "$ARG_PORT" ] && [ "${usb_nports:-1}" -gt 1 ]; then
+        err "esptool found $usb_nports candidate USB ports and --port was not given; it opened ${usb_port:-?} (MAC ${usb_mac:-?}). A factory reset erases a whole board. Nothing was written."
+        echo "        Run again with --port <the port of the unit to erase>, or unplug the other board(s)." >&2
+        exit 1
+    fi
+    if [ -z "$usb_mac" ] || [ -z "$usb_port" ]; then
+        printf '%s\n' "$usb_out" >&2
+        err "Could not read the port and MAC of the USB board from the esptool output. Nothing was written."
+        exit 1
+    fi
+    ok "Board to erase: $usb_port, MAC $usb_mac"
+    PORT_ARGS="--port $usb_port"
+}
+
 # TASK-3258: with --host the USB board must be the host unit. Incident 2026-12-04: two boards on USB, esptool took the
 # first, the settings came from the other unit, and the write went to the wrong board. Reads the host MAC (device/info
 # "macaddress") and the MAC of the board esptool opens (read_mac), and refuses before any write when the host MAC is unknown,
@@ -481,15 +514,8 @@ verify_usb_unit_is_host() {
         exit 1
     fi
     step "Checking that the USB board is the unit at $ARG_HOST (MAC $hostmac)"
-    # shellcheck disable=SC2086
-    out="$("$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" read_mac 2>&1)" || {
-        printf '%s\n' "$out" >&2
-        err "esptool could not read the MAC of the USB board. Nothing was written."
-        exit 1
-    }
-    nports="$(printf '%s\n' "$out" | sed -n 's/.*Found \([0-9][0-9]*\) serial port.*/\1/p' | head -n 1)"
-    port="$(printf '%s\n' "$out" | sed -n 's/^Serial port \([^[:space:]:]*\).*/\1/p' | head -n 1)"
-    usbmac="$(printf '%s\n' "$out" | sed -n 's/^MAC:[[:space:]]*\([0-9A-Fa-f:]*\).*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+    read_usb_board "$port_args" "$baud"
+    out="$usb_out"; nports="$usb_nports"; port="$usb_port"; usbmac="$usb_mac"
     if [ -z "$ARG_PORT" ] && [ "${nports:-1}" -gt 1 ]; then
         err "esptool found $nports candidate USB ports and --port was not given; it opened ${port:-?} (MAC ${usbmac:-?}), the unit at $ARG_HOST has MAC $hostmac. Nothing was written."
         echo "        Run again with --port <the port of that unit>. Find it by unplugging the other board(s)." >&2
@@ -947,6 +973,7 @@ echo "------------------------------------------------------------"
 echo
 
 # ---- Step 6b: factory mode needs the typed word ERASE (TASK-2968) ----------
+identify_erase_board
 confirm_erase
 
 # ---- Step 7: run esptool ---------------------------------------------------
