@@ -26,7 +26,7 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ### Known issues
 
-- **A gateway can stay away after an update over the web.** One of our two test gateways did not come back after the web update from 1.7.11 to 1.8.0-beta.2, and earlier after the one from 1.7.10 to 1.7.11. The cause is unknown and not fixed. Save your settings first, only update when you can reach the gateway and its power, and have a USB cable at hand.
+- **A gateway can stay away after an update over the web.** Two of our three gateways have shown this: one after the web updates from 1.7.10 to 1.7.11 and from 1.7.11 to 1.8.0-beta.2, another one after two web updates in November (to a 1.8.0-beta.1 test build and to 1.7.10). The cause is unknown and not fixed. Save your settings first, only update when you can reach the gateway and its power, and have a USB cable at hand.
 
 ## [1.7.11] - 2026-12-04
 
