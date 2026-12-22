@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.727
+**  Version  : v2.0.0-beta.728
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4625,7 +4625,13 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   // outcome depends on timing. SAT's own commands arrive through the same queue with satOwn = true (TASK-1575); disable SAT to
   // control the boiler from outside.
   if (!satOwn && satOwnsControlSetpoint() && satBlocksExternalCommand(buf, len)) {
+#if HAS_REMOTE_TELEMETRY
+    if (otdBridgeLine) remoteTelemetryMute(true);    // ADR-302 decision 8: the refusal prints the command text, as on the Classic bridge
+#endif
     satNoteExternalRefused(buf, len);
+#if HAS_REMOTE_TELEMETRY
+    if (otdBridgeLine) remoteTelemetryMute(false);
+#endif
     otDirectBridgeProcessStatus("NG");
     return false;
   }

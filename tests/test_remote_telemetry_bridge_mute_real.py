@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""TASK-3210 (ADR-302 decision 8): HOST evidence that the OT-Direct bridge echo line ("> PR=A") and the ring-full line never enter the
-remote telemetry recorder, while telnet still shows them. NOT bench evidence.
+"""TASK-3210 (ADR-302 decision 8): HOST evidence that the OT-Direct bridge echo line ("> PR=A"), the ring-full line and the line about a
+command that SAT refuses ("CmdQueue: CS=45.5 refused") never enter the remote telemetry recorder, while telnet still shows them. NOT bench
+evidence.
 
 What runs, said plainly. The firmware cannot be compiled on the host as a whole (GNU statement expressions in DEBUG_GATED, FreeRTOS, WiFi).
 So this test cuts the REAL text of the pieces that decide the question out of the firmware files and compiles them with small stubs around:
   RemoteTelemetryDevice.h  remoteTelemetryMute(), remoteTelemetryMuted(), remoteTelemetryTeeBytes(), RemoteTelemetryTee::write() (x2)
   OTDirect.ino             otDirectBridgeEvent()                                  (the echo line)
   OTGW-Core.ino            the `if (!otdCmdTextPush(...)) {...}` block of sendPICSerial()   (the ring-full line)
+  OTDirect.ino             handleOTDirectCommand() up to the setpoint commands, with the refusal while SAT is on
+  SATcontrol.ino           satNoteExternalRefused();  OTGW-firmware.h  satBlocksExternalCommand()
   RemoteTelemetryTee.h     rtel::TeeLine, the real line buffer (included, not cut)
 The stubs are the FreeRTOS task handle, the lock, the telnet sink, the log buffer and the recorder's chunk sink. NOT run here: the DEBUG macros
 and remoteTelemetryPrintf() that OTDebugTf() reaches in the firmware (the harness prints through the tee bytes path; both gates call the same
 remoteTelemetryMuted()), and the task switching of the real RTOS. The step that closes this gap is the bench: a command through port 25238 on a
 unit with PSRAM and recording on, then a decode of the download.
 Red/green: OTGW_DEVICE_H, OTGW_OTDIRECT_INO and OTGW_CORE_INO point at older copies of the files; the old tree (before 5b58c9db8) must show the echo
-and the ring-full line IN the recorder.
+and the ring-full line IN the recorder, and OTDirect.ino at 35c76280a the refused command.
 Run: python tests/test_remote_telemetry_bridge_mute_real.py
 """
 import os
@@ -32,6 +35,10 @@ CPP = HERE / "remote_telemetry_bridge_mute_real.cpp"
 DEVICE = Path(os.environ.get("OTGW_DEVICE_H", FW / "RemoteTelemetryDevice.h"))
 OTDIRECT = Path(os.environ.get("OTGW_OTDIRECT_INO", FW / "OTDirect.ino"))
 CORE = Path(os.environ.get("OTGW_CORE_INO", FW / "OTGW-Core.ino"))
+SATCONTROL = FW / "SATcontrol.ino"
+FIRMWARE_H = FW / "OTGW-firmware.h"
+HANDLER = "bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {"
+HANDLER_END = "  // =====================================================================\n  // Setpoint write commands"
 
 
 def read(p):
@@ -63,7 +70,10 @@ def pieces(device, otdirect, core):
              cut(device, "size_t RemoteTelemetryTee::write(uint8_t c) {"),
              cut(device, "size_t RemoteTelemetryTee::write(const uint8_t *buf, size_t size) {"),
              cut(otdirect, "static void otDirectBridgeEvent(char prefix, const char* msg, size_t len) {"),
-             "static void ringFullSite(const char* buf, int len) {\n" + block(core, "if (!otdCmdTextPush(buf, len, false))") + "\n}\n"]
+             "static void ringFullSite(const char* buf, int len) {\n" + block(core, "if (!otdCmdTextPush(buf, len, false))") + "\n}\n",
+             cut(read(FIRMWARE_H), "inline bool satBlocksExternalCommand(const char* buf, int len) {"),
+             cut(read(SATCONTROL), "void satNoteExternalRefused(const char* buf, int len)\n{"),
+             otdirect[otdirect.index(HANDLER):otdirect.index(HANDLER_END)] + "  return true;\n}\n"]
     return "\n".join(parts)
 
 
@@ -105,6 +115,15 @@ class BridgeEchoAndRingFullNotRecorded(unittest.TestCase):
     def test_the_ring_full_line_of_another_command_stays_recorded(self):
         self.assertEqual(self.rows["RINGFULL_NONBRIDGE_RECORDED"], "ok", self.log)
 
+    def test_a_bridge_command_refused_by_sat_is_on_telnet_and_not_in_the_recorder(self):
+        self.assertEqual(self.rows["REFUSED_BRIDGE_REFUSED"], "ok", self.log)
+        self.assertEqual(self.rows["REFUSED_BRIDGE_TELNET"], "ok", self.log)
+        self.assertEqual(self.rows["REFUSED_BRIDGE_NOT_RECORDED"], "ok", self.log)
+        self.assertEqual(self.rows["REFUSED_MUTE_RELEASED"], "ok", self.log)
+
+    def test_a_rest_or_mqtt_command_refused_by_sat_stays_recorded(self):
+        self.assertEqual(self.rows["REFUSED_NONBRIDGE_RECORDED"], "ok", self.log)
+
     def test_the_mute_belongs_to_the_muted_task_only(self):
         self.assertEqual(self.rows["MUTE_IS_PER_TASK"], "ok", self.log)
         self.assertEqual(self.rows["MUTE_HOLDS_ON_LOOP_TASK"], "ok", self.log)
@@ -134,6 +153,25 @@ class Mutants(unittest.TestCase):
         core = read(CORE)
         bad = core.replace("if (otdBridgeLine) remoteTelemetryMute(true);", "remoteTelemetryMute(true);", 1).replace("if (otdBridgeLine) remoteTelemetryMute(false);", "remoteTelemetryMute(false);", 1)
         self.assertNotEqual(self.go(core=bad)["RINGFULL_NONBRIDGE_RECORDED"], "ok")
+
+    def refusal_mutant(self, old, new):
+        ot = read(OTDIRECT)
+        i = ot.index("satBlocksExternalCommand(buf, len)", ot.index(HANDLER))
+        j = ot.index(HANDLER_END)
+        self.assertEqual(ot[i:j].count(old), 1)
+        return self.go(otdirect=ot[:i] + ot[i:j].replace(old, new) + ot[j:])
+
+    def test_refusal_without_its_mute_reaches_the_recorder(self):
+        rows = self.refusal_mutant("if (otdBridgeLine) remoteTelemetryMute(true);", "")
+        self.assertNotEqual(rows["REFUSED_BRIDGE_NOT_RECORDED"], "ok")
+
+    def test_an_unguarded_refusal_mute_would_hide_a_rest_or_mqtt_command(self):
+        rows = self.refusal_mutant("if (otdBridgeLine) remoteTelemetryMute(true);", "remoteTelemetryMute(true);")
+        self.assertNotEqual(rows["REFUSED_NONBRIDGE_RECORDED"], "ok")
+
+    def test_a_refusal_mute_that_is_never_released_is_caught(self):
+        rows = self.refusal_mutant("if (otdBridgeLine) remoteTelemetryMute(false);", "")
+        self.assertNotEqual(rows["REFUSED_MUTE_RELEASED"], "ok")
 
     def test_a_mute_that_is_never_released_is_caught(self):
         ot = read(OTDIRECT)

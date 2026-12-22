@@ -4,6 +4,9 @@
 //   RemoteTelemetryDevice.h : remoteTelemetryMute(), remoteTelemetryMuted(), remoteTelemetryTeeBytes(), RemoteTelemetryTee::write() x2
 //   OTDirect.ino            : otDirectBridgeEvent()                      (the "> PR=A" echo line, site B)
 //   OTGW-Core.ino           : the `if (!otdCmdTextPush(...)) { ... }` block of sendPICSerial(), wrapped in ringFullSite(buf, len)  (site D)
+//   OTDirect.ino            : handleOTDirectCommand() up to the setpoint commands, with the refusal while SAT is on              (site E)
+//   SATcontrol.ino          : satNoteExternalRefused()                   (the "CmdQueue: CS=45.5 refused" line)
+//   OTGW-firmware.h         : satBlocksExternalCommand()
 // Everything around those pieces is a stub (FreeRTOS handle, lock, telnet sink, the log buffer); the real rtel::TeeLine (RemoteTelemetryTee.h)
 // is the line buffer. What is NOT run: the DEBUG macros (GNU statement expressions) and remoteTelemetryPrintf(), which the OTDebugTf() site
 // reaches in the firmware; here OTDebugTf prints through the tee bytes path, whose gate is the same remoteTelemetryMuted() call.
@@ -69,6 +72,19 @@ static void hostOTDebugTf(const char *fmt, ...) {
   char t[300]; va_list ap; va_start(ap, fmt); vsnprintf(t, sizeof t, fmt, ap); va_end(ap); remoteTelemetryTee.print(t);
 }
 #define OTDebugTf(...) hostOTDebugTf(__VA_ARGS__)
+#define OTDDebugTf(...) hostOTDebugTf(__VA_ARGS__)
+#define DebugTf(...) hostOTDebugTf(__VA_ARGS__)
+
+// the refusal while SAT is on (site E)
+#define HAS_SAT 1
+static struct { struct { uint32_t iExtCmdRefused; char sExtCmdLastRefused[13]; } sat; } state;
+static bool g_satOn = false, otdWriteRefused = false;
+static std::string events, answer;                                    // EV_OTD_CMD texts; the last status answered on the bridge
+static bool satOwnsControlSetpoint() { return g_satOn; }
+static bool otdPicBareValueCmd(char, char) { return false; }
+static void otDirectBridgeProcessStatus(const char *s) { answer = s; }
+static void remoteTelemetryEvOtdCmd(const char *t, size_t n) { events.append(t, n); }
+struct OtdCmdPrefixScope { void set(char, char) {} };
 
 // ---- the REAL pieces ---------------------------------------------------------------------------------------------------------
 #include "real_pieces.inc"
@@ -100,6 +116,21 @@ int main() {
   // site D: ring full, a REST/SAT/MQTT command (not a bridge line) stays recorded
   reset(); otdBridgeLine = false; ringFullSite("CS=45.5", 7);
   report("RINGFULL_NONBRIDGE_RECORDED", has(recorded, "text ring full") && has(telnet, "text ring full"), "a non-bridge command's ring-full line must stay recorded");
+
+  // site E: SAT is on and refuses a setpoint command typed on port 25238
+  reset(); g_satOn = true; otdBridgeLine = true; answer.clear(); events.clear();
+  bool accepted = handleOTDirectCommand("CS=45.5", 7, false);
+  report("REFUSED_BRIDGE_REFUSED", !accepted && answer == "NG" && state.sat.iExtCmdRefused == 1, "SAT must refuse the command with NG");
+  report("REFUSED_BRIDGE_TELNET", has(telnet, "CS=45.5 refused"), "telnet must still show the refusal");
+  report("REFUSED_BRIDGE_NOT_RECORDED", !has(recorded, "45.5") && events.empty(), "the refused command reached the recorder");
+  Debug("after refusal\r\n");
+  report("REFUSED_MUTE_RELEASED", has(recorded, "after refusal"), "the mute stayed on after the refusal");
+
+  // site E: the same command from REST or MQTT stays recorded
+  reset(); otdBridgeLine = false; events.clear();
+  handleOTDirectCommand("CS=45.5", 7, false);
+  report("REFUSED_NONBRIDGE_RECORDED", has(recorded, "CS=45.5 refused") && events == "CS=45.5", "a refused REST or MQTT command must stay recorded");
+  g_satOn = false;
 
   // the mute is per task slot: with the loop task muted, a line from another task is still recorded
   reset(); remoteTelemetryMute(true);                   // loop task A muted

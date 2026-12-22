@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-17T01:35:02Z'
+updated_date: '2026-12-22T06:24:50Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -75,4 +75,10 @@ Robert 2026-12-10, interactive 23:06 (relayed by the coordinator): 'Waiver, Know
 Waiver AC4 (Robert, interactive 23:06): "Waiver, Known issue"
 
 Waiver AC4 (Robert, interactive 23:06): "Waiver, Known issue" for "Bench decode (otgw-bench-tester, one OT-Direct unit and one Classic unit): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'."
+
+2026-12-22 (heap lane session, lane/task-3210-refusal-mute from 35c76280a): one more unmuted line on OT-Direct. With SAT on, a CS=/CH=/MM=/C2=/H2=/TT=/TC= command typed on port 25238 is refused, and satNoteExternalRefused() (SATcontrol.ino) printed its first 12 characters without a mute, so the text reached the recorder. The Classic bridge mutes the same call (OTGW-Core.ino). Same one-line mute added in handleOTDirectCommand(), only when otdBridgeLine is set; a refused REST or MQTT command stays recorded.
+
+Evidence, host only (tests/test_remote_telemetry_bridge_mute_real.py runs the real handleOTDirectCommand() up to the setpoint commands and the real satNoteExternalRefused()): on 35c76280a red, 'the refused command reached the recorder' (the three new mutant tests are red there too, only because there is no mute to remove); with the fix 14 of 14 green. Three mutants: no mute, unguarded mute, mute never released. Logs: OTGW-field-data/_comms/task3210_refusal_mute_2026-12-22/. No build and no bench run.
+
+Not muted by this change, left for ADR-367: the 'queue coalesced' line and the three OVR 'queue full' lines. They print a decoded frame or a fixed text, never the typed text, and they also run for commands that do not come from the bridge.
 <!-- SECTION:NOTES:END -->

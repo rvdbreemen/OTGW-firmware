@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Locationtypes.h
-**  Version  : v2.0.0-beta.727
+**  Version  : v2.0.0-beta.728
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
