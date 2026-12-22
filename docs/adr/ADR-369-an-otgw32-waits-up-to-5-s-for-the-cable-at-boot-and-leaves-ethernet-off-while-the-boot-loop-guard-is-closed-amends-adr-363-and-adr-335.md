@@ -1,7 +1,7 @@
 ---
 id: "ADR-369"
 title: "An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-22"
 binding: false
 gate: null
@@ -39,11 +39,11 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-22.
+Accepted, 2026-12-22.
 
 Guideline-level per ADR-080: guarded by host tests, no `evaluate.py` gate (`binding: false`).
 
-**Decision Maker:** Robert decided both behaviours on 2026-12-22 (quoted below). Accepting this ADR is a separate question to Robert. The rules that go further than those two answers are technical choices by Agent: Claude (otgw-architect).
+**Decision Maker:** Robert decided both behaviours on 2026-12-22 (quoted below) and accepted this ADR the same day. The rules that go further than those two answers are technical choices by Agent: Claude (otgw-architect).
 
 ## Status History
 
@@ -54,11 +54,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-22
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 10:09 on 2026-12-22, in the architect session, clicked: \"Ja, accepteren (Recommended)\". The same batch: Open Question 2 \"Nee, laten zoals het is\", and the new text of TASK-3339 AC2 \"Ja, nieuwe eis (Recommended)\"."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Terms: Dynamic Host Configuration Protocol (DHCP) hands out the IP address; the physical-layer chip (PHY) of the Ethernet port reports whether a cable has link; OT is OpenTherm; the portal is the WiFi setup page of the unit. W5500 is the Ethernet chip of the OTGW32. Code was read on 2026-12-22 at origin/dev 9ff40aad4; nothing was run.
+Terms: Dynamic Host Configuration Protocol (DHCP) hands out the IP address; the physical-layer chip (PHY) of the Ethernet port reports whether a cable has link; OT (OpenTherm) is the bus to the boiler; DNS (Domain Name System) turns names into addresses; MQTT (Message Queuing Telemetry Transport) carries the values to the home automation; USB (Universal Serial Bus) is the service port; a DM (direct message) is a question to Robert on Discord; the portal is the WiFi setup page of the unit. W5500 is the Ethernet chip of the OTGW32. Code was read on 2026-12-22 at origin/dev 9ff40aad4; nothing was run.
 
 ADR-363 says that an OTGW32 tries the cable first at every boot, and ADR-335 Decision 5 adds a guard against crash loops. Neither is wired into the boot yet: `BootEarlyPath.h` holds only the pure decisions (TASK-3339). Reading the code for that wiring showed two gaps.
 
@@ -100,7 +105,7 @@ Standing at this place matters for two reasons. The portal needs port 80, and ou
 
 ## What this amends
 
-ADR-363 and ADR-335 are Accepted and are not edited. This list takes effect only when this ADR is Accepted.
+ADR-363 and ADR-335 are Accepted and are not edited. This list takes effect with the acceptance of this ADR.
 
 - **ADR-363, placement of the wired probe:** "link-only", "a few milliseconds" and "No link: `startWiFi()` as today" become the table above. The objection there, that a wait would delay the OT engine, is met because the engine runs during the wait.
 - **ADR-363, Must Not** "Change the portal path of a unit without a cable": the portal itself does not change, but on an OTGW32 with a W5500 it opens up to 5 s later.
@@ -131,7 +136,7 @@ ADR-363 and ADR-335 are Accepted and are not edited. This list takes effect only
 
 ### Exceptions
 
-- A forced portal (triple reset) does not wait for the cable; the portal opens at once. What happens when a cable is plugged in then is Open Question 2.
+- A forced portal (triple reset) does not wait for the cable; the portal opens at once. With a cable plugged in, Ethernet still starts later in that boot and the portal probably closes after a few seconds, as today (Open Question 2, decided by Robert). The manual must say that the cable has to be out while WiFi is set after a triple reset.
 
 ### Verification
 
@@ -171,12 +176,13 @@ Bench unit .76 is an OTGW32 on which no W5500 was found, so it can only show "no
 - The web page, MQTT and telnet also start later by the time of the wait. Without a network they could not be used anyway.
 - After the wait the rest of `setup()` runs without the OT engine, so there is one gap in the frames before `loop()` starts. The engine is also silent for about 0.5 s when the portal opens (`delay(500)` in the WiFiManager library, `WiFiManager.cpp:531`). *Mitigation:* measure the gap on .76; the OpenTherm specification asks for a frame at least every 1.15 s and allows a heat demand on a silence of 5 s or more (cited at `OTGW-firmware.ino:1235-1239`).
 - WiFi that is entered in the portal while the guard is closed works after the software restart that follows. Ethernet stays off then too.
+- After a triple reset the portal does not stay open while a cable with a network is plugged in (Robert, Open Question 2). *Mitigation:* the manual says to pull the cable first.
 - The 5 s and the 10 s are not measured on a real cable.
 
 ## Open Questions
 
-- [ ] 1. Does Robert accept this ADR? The two answers above settle the behaviour. The coordinator asks for the acceptance separately.
-- [ ] 2. Should the portal stay open after a triple reset when a cable is plugged in? Today it probably closes after a few seconds: the unit gets an address over the cable, switches, and `loopWifiPortal()` stops the portal (`Ethernet.ino:300-305`, `networkStuff.ino:303-310`; read, not run). Someone who wants to set WiFi must then pull the cable first. Option A: leave it and write it in the manual. Option B: do not start Ethernet in that boot; the portal stays, and the unit uses the cable again after the next restart. Advice: B, because a triple reset is a request for the portal, and ADR-363 point 6 promises that manual WiFi setup stays possible.
+- [x] 1. Does Robert accept this ADR? The two answers above settle the behaviour. The coordinator asks for the acceptance separately. - **Answered 2026-12-22 by User: Robert van den Breemen:** Yes. His words, interactive, 10:09: "Ja, accepteren (Recommended)".
+- [x] 2. Should the portal stay open after a triple reset when a cable is plugged in? Today it probably closes after a few seconds: the unit gets an address over the cable, switches, and `loopWifiPortal()` stops the portal (`Ethernet.ino:300-305`, `networkStuff.ino:303-310`; read, not run). Someone who wants to set WiFi must then pull the cable first. Option A: leave it and write it in the manual. Option B: do not start Ethernet in that boot; the portal stays, and the unit uses the cable again after the next restart. Advice: B, because a triple reset is a request for the portal, and ADR-363 point 6 promises that manual WiFi setup stays possible. - **Answered 2026-12-22 by User: Robert van den Breemen:** Option A, leave it as it is. His words, interactive, 10:09: "Nee, laten zoals het is".
 
 ## Related Decisions
 

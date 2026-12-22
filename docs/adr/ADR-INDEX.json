@@ -16006,7 +16006,7 @@
       "title": "An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)",
       "path": "ADR-369-an-otgw32-waits-up-to-5-s-for-the-cable-at-boot-and-leaves-ethernet-off-while-the-boot-loop-guard-is-closed-amends-adr-363-and-adr-335.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-22",
       "decision_summary": "At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th...",
       "topics": [
@@ -16051,7 +16051,7 @@
           "Erase the stored WiFi."
         ],
         "exceptions": [
-          "A forced portal (triple reset) does not wait for the cable; the portal opens at once. What happens when a cable is plugged in then is Open Question 2."
+          "A forced portal (triple reset) does not wait for the cable; the portal opens at once. With a cable plugged in, Ethernet still starts later in that boot and the portal probably closes after a few seconds, as today (Open Question 2, decide..."
         ],
         "verification": [
           "bootLinkRule() and bootNetworkChoice(): no link at 0 s and at 4.9 s waits, no link at 5 s goes on to WiFi, link at 2 s and at 4 s takes the cable. Red today: the rule answers \"no link\" at once (BootEarlyPath.h).",
