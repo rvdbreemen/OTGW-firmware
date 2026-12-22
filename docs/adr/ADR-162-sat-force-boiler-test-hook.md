@@ -16,7 +16,7 @@ superseded_by: null
 
 Accepted. Date: 2026-07-04 (Proposed 2026-06-29; accepted by the maintainer Robert van den Breemen 2026-07-04 after verifying the `satSetDebugForceBoilerPresent` hook and the `/api/v2/sat/force-boiler` route are implemented).
 
-**Decision Maker:** User: Robert (maintainer), who chose option A (a firmware test hook) over the alternatives after the options analysis in `docs/plan/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`.
+**Decision Maker:** User: Robert (maintainer), who chose option A (a firmware test hook) over the alternatives after the options analysis in `docs/plans/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`.
 
 ## Status History
 
@@ -40,7 +40,7 @@ The SAT (Smart Autotune Thermostat) section 4.2 boiler-availability gate (TASK-7
 
 The obvious idea, a host-side boiler emulator (TASK-802 F7), does not work on the OTGW32 (OT-Direct) hardware. The TCP bridge (port 25238) relays host bytes toward the PIC and command path; it is **not** a boiler-response injection point. The firmware's boiler-presence belief is set only from genuine OT-bus responses: `state.otBus.bBoilerState` (PIC path) and `otDirectBoilerPresent()` (OT-Direct path), read together by `satBoilerHardwarePresent()` (`SATcontrol.ino:1160`). A host emulator cannot forge those, so it cannot make the firmware believe a boiler answered.
 
-Three options were weighed in `docs/plan/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`: (A) a firmware test hook, (B) a serial-level PIC emulator requiring real hardware, (C) park the gate as hardware-validation-only. The maintainer chose A. This ADR records that choice and, more importantly, the constraints that make shipping a test hook in production firmware acceptable, so the precedent is bounded rather than open-ended.
+Three options were weighed in `docs/plans/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`: (A) a firmware test hook, (B) a serial-level PIC emulator requiring real hardware, (C) park the gate as hardware-validation-only. The maintainer chose A. This ADR records that choice and, more importantly, the constraints that make shipping a test hook in production firmware acceptable, so the precedent is bounded rather than open-ended.
 
 ## Decision
 
@@ -102,7 +102,7 @@ Keep the hook but strip it from production binaries with a build-flag guard. **R
 
 - TASK-802 (this hook; commit `a226731d`); TASK-795 (the section 4.2 availability gate this validates, AC#8/#9/#10).
 - Code: `src/OTGW-firmware/SATcontrol.ino` — `satBoilerHardwarePresent()` (`:1160`), `satSetDebugForceBoilerPresent()` (`:1176`), `satNotifyBoilerFrameSeen()` (`:1216`), `satOnBoilerDetected()` (`:1187`); `src/OTGW-firmware/restAPI.ino` `handleSAT()` force-boiler block (`:1054-1073`); `scripts/sat_boiler_emulator.py` `--rest-force-boiler` (`run_rest_force_boiler`, `:398`).
-- Options analysis: `docs/plan/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`.
+- Options analysis: `docs/plans/SAT_SIM_F7_BOILER_EMULATOR_OPTIONS.md`.
 - On-device validation: OTGW32, firmware alpha.285, 2026-06-29 — enable sim, force-boiler/1, sim auto-disabled in roughly 2 seconds, re-enable returned 409, force-boiler/0 cleanup.
 - OWASP guidance on test hooks and backdoors in shipped software (why the pattern must be constrained): https://owasp.org/www-community/vulnerabilities/
 

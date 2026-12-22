@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-14T21:44:54Z'
+updated_date: '2026-12-22T01:25:12Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -23,8 +23,8 @@ Epic. Robert, 2026-11-20 (CLI, verbatim): 'Kan je het repo van OTGW-firmware kri
 <!-- AC:BEGIN -->
 - [x] #1 Plan file docs/plans/2026-11-20-repo-cleanup-plan.md lists per item: current path/branch, target, action (keep/move/archive/delete), evidence, risk, owner
 - [ ] #2 Branches: every deleted branch was landed in dev (or otgw-1.x.x) and in a published tag, or has an archive/<name> tag at its tip; git ls-remote shows the tag before the branch delete
-- [ ] #3 Layout and 1.x moves: every moved path has its references updated (grep shows no stale path), published release-note links still resolve (kept or stub), python scripts/run_tests.py and python evaluate.py --quick show no new FAIL
-- [ ] #4 .gitignore covers every artifact class found; git ls-files shows none of them tracked
+- [x] #3 Layout and 1.x moves: every moved path has its references updated (grep shows no stale path), published release-note links still resolve (kept or stub), python scripts/run_tests.py and python evaluate.py --quick show no new FAIL
+- [x] #4 .gitignore covers every artifact class found; git ls-files shows none of them tracked
 - [ ] #5 No force-push, no history rewrite; HARD-keep branches (main, dev, otgw-1.x.x, release/2.x, research/cloud-recording, wt-09-bench, 5e telemetry lanes, and every lane the coordinator holds) untouched
 <!-- AC:END -->
 
@@ -62,4 +62,8 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 2026-12-07 05:0x otgw-architect, local-branch audit (report OTGW-field-data/_comms/task2955_local_branch_audit_2026-12-07.md): 87 local branches. A patch-landed without worktree: 1, lane/ba-3264, deleted after archive/lane-ba-3264 on the NAS backup (ls-remote 7419830a5e02aa7017c8f86915b62fc180c61ac5 = tip). B subject-matched only: 14; content check (added lines searched in the same file on origin/dev) shows missing lines on all 14 (banners and task metadata, but also real test and doc lines), so all 14 KEPT per the coordinator's 05:18 rule. C unmatched commits: 45 KEPT, list with subjects and last commit date in the report appendix as a decision for Robert. D in a worktree: 23 KEPT. E hard-keep: 5. F deleted by others during the audit: 5. No remote deletes in this step. AC2 not ticked: it covers every branch deleted under this task since 2026-11-20, and only tonight's two deletions (task1757-staged-connect, lane/ba-3264) were verified in this session.
 
 2026-12-14 continuation: mapped the active lane tips from the 2026-12-13 inventory against task IDs. Eight lane/deadcode-* patches are tracked together by TASK-3441; duplicate draft TASK-3437 was archived after preserving its request and scope. docs/rtcard-hidden has TASK-3376 in its own commit (c9bfd3d2a), but its former wt-docs-rtcard worktree is absent. lane/arch-ci-adr has 11 docs-only ADR commits (ADR-348–351) with no task ID; TASK-3438 covers the Kp implementation/ADR-351 only, and searches found no task for ADR-348/349/350. Preserve this ADR lane as a snapshot; do not delete or modify it while its owner/status is unresolved. The dead-code second reader refuted the reusable web UI launcher deletion and confirmed additional KEEP/documentation blockers; no build, push, flash, branch deletion or worktree deletion was done in this continuation.
+
+2026-12-22, evidence for AC3: 59 paths that the clean-up moved or deleted were searched on origin/dev; the references that were stale were five lines in ADR-063, ADR-117 and ADR-162 (docs/plan/ is now docs/plans/), corrected today; what is left names the old path as history (reviews, archive, .gitignore) or is part of the new path (docs/archive/1.x/example-api). The 19 paths fixed by published links (chapter 5 of the plan) all exist on origin/dev. run_tests: full run in a cloud checkout on 2026-12-22, no new FAIL against dev 73e5fc19f (21 files fail there on both); evaluate.py --quick 0 failed. AC4: git ls-files -ci --exclude-standard returns only other-projects, which the plan calls intentional.
+
+2026-12-22, AC2 and AC5 measured with the GitHub activity API since 2026-11-20: 0 force-pushes. 34 remote branch deletions: 31 have every patch on dev or otgw-1.x.x or an archive tag, 3 were throwaway CI proofs (ci/instruction-gates-red, lane/ci-hygiene-red, ci-proof/TASK-3435-20261212); their tips get an archive tag on the NAS backup afterwards, so not before the delete as AC2 asks. Not ticked: AC2, because local branch deletions since 2026-11-20 cannot be listed any more; AC5, because research/cloud-recording is on the HARD-keep list and was deleted on 2026-12-02 (tip 97ece3736, which is an ancestor of origin/dev, so nothing is lost). Both need Robert's waiver.
 <!-- SECTION:NOTES:END -->

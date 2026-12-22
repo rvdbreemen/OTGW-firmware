@@ -133,4 +133,4 @@ New board section in `boards.h` with ESP32-S3 pin map from OT-Thing NODO variant
 
 - **OT-Thing project**: https://github.com/OTGW32/OT-Thing — reference implementation for direct GPIO OpenTherm on ESP32
 - **OpenTherm Library**: ihormelnyk/OpenTherm (stock library pinned in platformio.ini); Phunkafizer fork adds HW timer support
-- **Plan document**: `docs/plan/OTGW32_INTEGRATION_PLAN.md`
+- **Plan document**: `docs/plans/OTGW32_INTEGRATION_PLAN.md`

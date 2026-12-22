@@ -241,7 +241,7 @@ Negative / risks:
 ## References
 
 - TASK-795 SAT simulation contract (implementation).
-- Plan: `docs/plan/SAT_SIMULATION_CONTRACT_PLAN.md`.
+- Plan: `docs/plans/SAT_SIMULATION_CONTRACT_PLAN.md`.
 - Implementation commits: `daf99b0f` (wrappers + migration), `4c33241b`
   (synthetic boiler model), `2445a0da` (bus-tx isolation + trace), plus this
   commit (availability gate + REST/MQTT/Web UI surfaces).
