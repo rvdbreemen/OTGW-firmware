@@ -171,5 +171,51 @@ class FrostGapUntilTheFirstBoilerReply(unittest.TestCase):
         self.assertIn("outMissing=1", r.kind("FROST")[3][1])
 
 
+# ---- TASK-3424 AC2 (ADR-344, register entry 658): a boiler fault during the hand-back outranks the frost guard -------------------------------
+# hand-back standing, no thermostat, room 5 C, so the guard is active; the fault bit comes on for 90 s and clears with the source still missing
+SC_FAULT = ["runfor 60000", "froststate", "mark fault_on", "fault 1", "runfor 90000", "froststate", "mark fault_off", "fault 0", "runfor 60000", "froststate", "mark end"]
+SC_FAULT_OUT = ["outside 12", "extroom 5", "run 100000", "noweather 1"] + SC_FAULT
+SC_FAULT_FLOW = ["outside 12", "extroom 5", "run 100000", "mute25 1", "runfor 90000"] + SC_FAULT
+OUT_OFF = ("} else if (OTcurrentSystemState.SlaveStatus & 0x01) {\n      // TASK-3386 (ADR-344", "} else if (false) {\n      // TASK-3386 (ADR-344")
+FLOW_OFF = ("} else if (OTcurrentSystemState.SlaveStatus & 0x01) {\n        // TASK-3386 (ADR-344", "} else if (false) {\n        // TASK-3386 (ADR-344")
+
+
+def check_fault_outranks_the_guard(tc, r, flag):
+    on, off, end = r.mark("fault_on"), r.mark("fault_off"), r.mark("end")
+    fr = [x for _, x in r.kind("FROST")]
+    tc.assertIn("active=1", fr[0], "setup: the guard is not active in the hand-back before the fault: %r" % fr)
+    tc.assertIn(flag + "=1", fr[0], "setup: not handed back before the fault: %r" % fr)
+    stop = [t for t, v in cs_values(r, on, off) if v == 10.0]
+    tc.assertTrue(stop, "no fault stop CS=10 while the bit was set: %r" % r.tx(on, off))
+    tc.assertLess(stop[0] - on, 35000, "the fault stop came later than one control interval")
+    tc.assertEqual([v for _, v in cs_values(r, stop[0], off) if v != 10.0], [], "another CS than 10 during the fault stop: %r" % r.tx(stop[0], off))
+    ch = [x for _, x in r.tx(stop[0], off, "CH=")]
+    tc.assertTrue(ch and set(ch) == {"CH=0"}, "the fault stop sends CH=0 only, the guard's CH=1 must not go out: %r" % ch)
+    tc.assertIn("active=0", fr[1], "the guard is still active during the fault: %r" % fr)
+    cs = [v for _, v in cs_values(r, off, end)]
+    tc.assertIn(0.0, cs, "no new hand-back after the bit cleared: %r" % r.tx(off, end))
+    tc.assertIn(30.0, cs[cs.index(0.0):], "the guard did not act again after the new hand-back: %r" % r.tx(off, end))
+    tc.assertIn("active=1", fr[2], fr)
+    tc.assertIn(flag + "=1", fr[2], fr)
+
+
+class FaultDuringTheHandBackOutranksTheGuard(unittest.TestCase):
+    def test_outside_temperature_hand_back(self):
+        check_fault_outranks_the_guard(self, L.Run(exe(), SC_FAULT_OUT, env=ENV), "outMissing")
+
+    def test_flow_hand_back(self):
+        check_fault_outranks_the_guard(self, L.Run(exe(), SC_FAULT_FLOW, env=ENV), "flowMissing")
+
+    def test_old_gates_go_red(self):
+        """RED PROOF: both gates without the branch of e3e94c1fb: the guard keeps the boiler at CS=30 through the fault."""
+        old = exe("oldgates", (OUT_OFF, FLOW_OFF))
+        for sc, flag in ((SC_FAULT_OUT, "outMissing"), (SC_FAULT_FLOW, "flowMissing")):
+            r = L.Run(old, sc, env=ENV)
+            with self.assertRaises(AssertionError) as cm:
+                check_fault_outranks_the_guard(self, r, flag)
+            self.assertIn("no fault stop CS=10", str(cm.exception))
+            self.assertIn("active=1", r.kind("FROST")[1][1], "the old code should leave the guard active during the fault")
+
+
 if __name__ == "__main__":
     unittest.main()
