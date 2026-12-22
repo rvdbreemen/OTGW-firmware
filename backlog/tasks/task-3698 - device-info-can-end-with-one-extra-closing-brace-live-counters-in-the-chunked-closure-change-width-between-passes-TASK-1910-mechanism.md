@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-22T03:36:39Z'
+updated_date: '2026-12-22T09:16:08Z'
 labels:
   - bug
   - rest
@@ -46,4 +46,6 @@ Why the test missed it: its list of forbidden calls holds heap reads and millis 
 Bench recipe: after a boot read hd_pace_sat_no, then read device/info in a tight loop while the counter goes from about 99000 to 101000, one new connection per read, keep the raw bytes of every body and mark each body that is not valid JSON. Expected on the old code: a complete object plus one closing brace. One pass of the limit can miss the short window, so repeat over several boots; a run without a bad body does not refute the cause.
 
 Decision (architect, coordinator agrees 2026-12-22): do not only cut the answer at the length of the first pass; that hides a shift in the middle of the JSON. Cost of the fix: estimate about 48 B in DeviceInfoSnap; the floor was 7024 B in beta.705 (comment in restAPI.ino), limit 7168 B, to be proven by the build. Not picked up before the tasks In Progress are finished (coordinator, 2026-12-22).
+
+Second raw case, beta.706 on .63, 2026-12-22 04:55:29 (bench-tester, OTGW-field-data/bench-63/b706_heaplane_20261222/loop3698/bad_1797911729470.bin, read by the architect): 5079 bytes, a complete object plus one closing brace, 1 of 635 reads in that boot. hd_pace_ovr_no shows 10 in this body and 9 in the read before it, so another counter than hd_pace_sat_no crossed a digit limit. This is what the cause in the description predicts. It is not yet the case of AC4: no read was made near 100000 in that boot, so AC4 stays open as written.
 <!-- SECTION:NOTES:END -->
