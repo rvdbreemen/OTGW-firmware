@@ -82,7 +82,9 @@ The uploaded file counts because it only takes effect at the next start: the mem
 | `POST /update` | writes, restarts | 409, before anything is written |
 | `POST /safeboot` | hands over, restarts | 409, before the boot partition changes |
 
-**3. The interface.** `/api/v2/device/info` gets the field `restart_needs_power_cut` (true or false). The web page, `flash_otgw` and `ota_flash.py` read it, or handle the 409, and tell the user what to do.
+**3. The interface.** `/api/v2/device/info` gets the field `restart_needs_power_cut` (true or false). The web page and `ota_flash.py` read it, or handle the 409, and tell the user what to do. `flash_otgw` gets the same in a separate change (lane/ux-3394).
+
+After an uploaded `settings.ini`, `POST /api/v2/settings` already answers 409 on every board. That stays; on this board the text says "remove the power for 10 seconds to apply it" instead of "reboot to apply it".
 
 **4. One way to restart stays for tests:** `/ReBoot?force=1`, with the same login and origin check as `/ReBoot`. It is not in the web page or the manual.
 
@@ -117,6 +119,7 @@ The uploaded file counts because it only takes effect at the next start: the mem
 
 - The board-mode fallback in `resolveHardwareMode()` still restarts. It only runs when the module cannot be a DIYLESS board.
 - A crash, a watchdog reset or a brownout cannot be refused.
+- Single files can still be uploaded through the file manager (`/upload`); that does not restart the unit. The user needs it to put `settings.ini` back.
 
 ### Verification
 
