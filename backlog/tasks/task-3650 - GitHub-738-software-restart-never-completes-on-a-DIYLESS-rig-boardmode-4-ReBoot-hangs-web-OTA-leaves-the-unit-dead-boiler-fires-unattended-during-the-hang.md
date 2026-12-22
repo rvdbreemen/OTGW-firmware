@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-22T02:04:36Z'
+updated_date: '2026-12-22T10:45:54Z'
 labels:
   - bug
   - safety
@@ -59,4 +59,6 @@ Boiler during the hang (B1/B2): our last OT frames before the reboot (B1): ID0 S
 2026-12-22 otgw-docs, AC6: the beta.706 known-issues warning is carried word for word into the next-beta draft. It names every restart path of the AC (Reboot from the web interface, end of a web update, saving some settings, nightly restart, automatic WiFi restart) and what to do. AC6 not ticked: it also says the text is decided by Robert, and no such decision is recorded in this task.
 
 Parked idea, not in the notes (coordinator, 2026-12-22): tell DIYLESS owners to unplug the OpenTherm wire during a web update. Untested on a boiler or a DIYLESS shield. Basis: OpenTherm v4.2 section 3.5 defines a heat demand for a short-circuited line (Vlow with no valid frame for at least 5 s). Can come back after the reporter's measurement of the shield line.
+
+2026-12-22 correction (otgw-architect), from the Espressif sources, not measured: the note 'Boiler during the hang' says that the CPU reset puts GPIO36 to its reset default. ESP-IDF v5.5.1 says otherwise. components/esp_system/include/esp_system.h:76: 'Peripherals (except for Wi-Fi, BT, UART0, SPI1, and legacy timers) are not reset.' components/esp_system/port/soc/esp32s3/system_internal.c, esp_system_reset_modules_on_exit() (from :34) resets no GPIO block, and esp_restart_noos() ends in a CPU reset. So GPIO36 should keep the level and direction it had before the restart, until our own code or the bootloader changes it. The level on the pin and on the OpenTherm line during the hang is still not known. Measures that lower the risk without the cause: private page diyless-restart-measures-20261222.md, a question to Robert.
 <!-- SECTION:NOTES:END -->
