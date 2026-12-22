@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TASK-3386 P1: characterisation tests T1 to T9 of the boiler-fault stop (architect's table, packet TASK-3386_questions_for_sergeant_d.md,
-section 5a). EVERY TEST HERE PINS TODAY, NOT A DECISION: each one records what the real code does on origin/dev for one open point of the
+section 5a). T9 follows register entry 657 since TASK-3426 (ADR-371). EVERY OTHER TEST HERE PINS TODAY, NOT A DECISION: each one records what the real code does on origin/dev for one open point of the
 fault stop (AC1 to AC9) so that the change which follows an answer of Sergeant D starts from a test that goes red on the old code. A test
 in this file that goes red later is not a defect by itself: it marks the place where an answer changed the behaviour on purpose, and that
 change replaces the pin. No register entry is settled by anything in this file.
@@ -101,7 +101,7 @@ TRACE_ROW_NEW = (TRACE_ROW_OLD + "  if (g_pwmTrN < 512) g_pwmTr[g_pwmTrN++] = { 
 # ---- the mutants: one text edit of the real source each, quoted in the task notes ---------------------------------------------------------
 FAULT_COND = "  if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication\n"
 DHW_HEAD = "  if (state.sat.bDhwActive) {\n    // DHW has priority"
-LOST_CALL = "    satDisable(persistPid);                // the one hand-back: CS=0, CH=1, MM=T, cache reset\n"
+LOST_CALL = "    satDisable(persistPid, true);          // the one hand-back of a loss: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-371, entry 657)\n"
 KEEPALIVE_CALL = "\n  satPicCSKeepalive();\n"
 FROST_GLUE = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
 
@@ -112,9 +112,9 @@ MUTANTS = {
     # AC4b answer B: the fault stop comes before the hot-water branch
     "t5": [(DHW_HEAD, "  if (state.sat.bDhwActive && !(OTcurrentSystemState.SlaveStatus & 0x01)) {\n    // DHW has priority")],
     # AC6 answer B: no hand-back when the link is lost while the fault bit is set (here: no hand-back at all)
-    "t6": [(LOST_CALL, "    if (!(OTcurrentSystemState.SlaveStatus & 0x01)) satDisable(persistPid);   // mutant\n")],
-    # AC9: the loss hand-back does not run (the PWM mode then stays through the loss)
-    "t9": [(LOST_CALL, "    // mutant: no hand-back\n")],
+    "t6": [(LOST_CALL, "    if (!(OTcurrentSystemState.SlaveStatus & 0x01)) satDisable(persistPid, true);   // mutant\n")],
+    # T9 (TASK-3426): the code of before ADR-371, the loss hand-back ends PWM
+    "t9": [(LOST_CALL, "    satDisable(persistPid);   // mutant\n")],
     # AC7 answer B family: no PIC keepalive
     "t7": [(KEEPALIVE_CALL, "\n  // mutant: satPicCSKeepalive() removed\n")],
     # AC7: the fault block does not send CS=10 itself (only the stale keepalive CS would reach the boiler)
@@ -299,29 +299,21 @@ def check_t8(tc, r):
     tc.assertEqual(r.tx(130000, end, "CH=1"), [], "T8 as found: no CH=1 (no frost guard send) during the fault")
 
 
-# T9 (AC9): resume mode after an OpenTherm loss. PINS TODAY, NOT A DECISION: as found on origin/dev 58763b1e3, pending Q-HANDBACK7.
-# PWM, link lost at 100 s, link back at 190 s: SAT resumes in continuous, and re-enters PWM by the normal switch rule.
-# As found: MODE 2 (PWM) at 0.01 s, MODE 0 (the hand-back) at 129.5 s, MODE 1 (continuous) at 190.01 s, 10 ms after the link returned,
-# MODE 2 again at 400.01 s (210 s after the return). The saved PWM flag stays 1 through the loss, goes to 0 at 190.02 s (the resume)
-# and back to 1 at 400.02 s.
-# The saved PWM flag goes to 0 at the RESUME (190.02 s, 10 ms after the link returned), not at the hand-back (129.5 s): during the whole loss it stays 1.
+# T9 (AC9): resume mode after an OpenTherm loss. DECIDED since: register entry 657 (Q-HANDBACK7 = A), ADR-371, TASK-3426. PWM, link lost at 100 s, link
+# back at 190 s: the mode stays PWM, the ON phase becomes OFF at the hand-back (about 130 s) and the saved flag goes off with it. Before TASK-3426 this
+# pinned MODE 2, 0, 1, 2 (PWM again 210 s after the return) and a flag that stayed 1 through the loss.
 def s_t9(exe):
     return run(exe, PRE + ["link 0", "run 190000", "mark back", "link 1", "run 500000", "mark end", "saves"])
 
 
 def check_t9(tc, r):
     back = r.mark("back")
-    m = modes(r)
-    tc.assertEqual([x for _, x in m], [2, 0, 1, 2],
-                   "T9 as found: PWM, off at the hand-back, continuous at the return, PWM again by the normal rule: %r\n" % m
-                   + r.dump(back - 60000, back + 60000, 40))
-    tc.assertTrue(25000 <= m[1][0] - 100000 <= 40000, "T9 as found: the hand-back about 30 s into the silence: %r" % m)
-    tc.assertTrue(0 <= m[2][0] - back <= 1000, "T9 as found: continuous within 1 s of the link's return (10 ms as found): %r" % m)
-    tc.assertTrue(100000 <= m[3][0] - back <= 400000, "T9 as found: PWM again 100 to 400 s after the return (210 s as found): %r" % m)
-    tc.assertEqual([t for t, x in phases(r) if t > back and x == "ON"], [m[3][0]], "T9 as found: the one PWM ON edge after the return is the re-entry: %r" % phases(r))
+    tc.assertEqual([x for _, x in modes(r)], [2], "T9: the mode stays PWM through the loss: %r\n" % modes(r) + r.dump(back - 60000, back + 60000, 40))
+    offs = [t for t, x in phases(r) if x == "OFF" and t > 100000]
+    tc.assertTrue(offs and 125000 <= offs[0] <= 140000, "T9: the ON phase becomes OFF at the hand-back, about 30 s into the silence: %r" % phases(r))
     sv = saves(r)
-    tc.assertEqual([v for v, _ in sv], [1, 0, 1], "T9 as found: PWM flag saved 1, 0 at the resume, 1 at the re-entry: %r" % sv)
-    tc.assertTrue(0 <= sv[1][1] - back <= 1000, "T9 as found: the flag goes to 0 at the resume, not at the hand-back: %r" % sv)
+    tc.assertEqual([v for v, _ in sv][:2], [1, 0], "T9: PWM flag saved 1, then 0: %r" % sv)
+    tc.assertTrue(offs[0] - 100 <= sv[1][1] <= offs[0] + 100, "T9: the flag goes off at the hand-back, not at the resume: %r" % sv)
 
 
 # ---- wiring: one real test and one mutant test per behaviour ---------------------------------------------------------------------------
@@ -333,7 +325,7 @@ SCEN = {  # key -> (scenario, check, [mutant keys], extra args)
     "t7_cs_in_fault_default_interval_30": (s_t7, check_t7, ["t7_own"], (None,)),
     "t7_cs_in_fault_interval_300": (s_t7, check_t7, ["t7", "t7_own"], (300,)),
     "t8_frost_guard_off_in_fault": (s_t8, check_t8, ["t8"], ()),
-    "t9_resume_in_continuous_after_loss": (s_t9, check_t9, ["t9"], ()),
+    "t9_pwm_paused_through_a_loss": (s_t9, check_t9, ["t9"], ()),
 }
 
 

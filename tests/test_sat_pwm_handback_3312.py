@@ -12,8 +12,9 @@ clock, a water model for the boiler), built by the helpers of tests/test_sat_pwm
 the driver commands `wxexpire` (the weather source goes stale: older than the 1 h limit, no refresh), `wxon` (it is refreshed again) and
 `expireon` / `expireoff` (run until a PWM ON / OFF phase is on, then expire).
 Also covered (ADR-338 Verification): the flame-lit sub-case, option A of entry 638 (a flame the thermostat lit that still burns at the
-resume does not move the paused cycle: CS=10 and CH=0 at the resume), and the OpenTherm-loss hand-back from PWM, which stays as it was (mode OFF,
-resume in continuous; a mutant that gives it keepPwm is caught).
+resume does not move the paused cycle: CS=10 and CH=0 at the resume).
+TASK-3426 (ADR-371 Accepted; register entry 657): the OpenTherm-loss hand-back follows the same rule since then; class OtLossFromPwm. The mutant
+there takes the keepPwm argument out again, which is the code of before.
 NOT COVERED: the flow hand-back (TASK-3036 code, other lane), the real flash file, a real boiler, the bench narration.
 Run: python tests/test_sat_pwm_handback_3312.py
 """
@@ -44,6 +45,8 @@ def driver():
         '    else if (!strcmp(cmd, "wxon")) g_wxOff = false;\n'
         '    else if (!strcmp(cmd, "untilon")) { for (int i = 0; i < 400000 && !state.sat.bPwmFlameRequested; i++) loopOnce(); }\n'
         '    else if (!strcmp(cmd, "forcecont")) satSetControlMode(SAT_MODE_CONTINUOUS);\n'
+        '    else if (!strcmp(cmd, "switchoff")) { settings.sat.bEnabled = false; satDisable(); }\n'   # what updateSetting() does for a user switch-off
+        '    else if (!strcmp(cmd, "switchon")) settings.sat.bEnabled = true;\n'
         '    else if (!strcmp(cmd, "runfor")) run((uint32_t)(g_ms - g_t0) + (uint32_t)atoi(a));\n'
         '    else if (!strcmp(cmd, "wxsrc")) { float vv; uint32_t mm; const bool ok = satResolveOutsideTemp(&vv, &mm); ev("SRC", "%d %c ot=%lu ext=%d rest=%d bm=%d", (int)ok, _sat_outsideSrc, (unsigned long)state.otBus.iToutsideBoilerMs, (int)state.sat.bExternalOutdoorValid, (int)state.sat.bRestoredOutdoorValid, (int)state.sat.bOutsideTempMissing); }\n'
         '    else if (!strcmp(cmd, "expireon"))  { for (int i = 0; i < 400000 && !state.sat.bPwmFlameRequested; i++) loopOnce(); g_wxOff = true; state.sat.weather.iLastUpdateMs = 1; }\n'
@@ -141,10 +144,15 @@ class OutsideHandBackFromPwm(unittest.TestCase):
 
 # a flame the thermostat lit during the hand-back, still burning when the outside temperature is back, before the off time since the anchor is over
 SC_FLAME = ["outside 12", "run 3700000", "expireon", "runfor 30000", "burn", "snap flame_at_resume", "mark back", "wxon", "runfor 30000"]
-# an OpenTherm link loss while PWM runs: the hand-back of satDisable() without keepPwm, then the link is back
-SC_OT_LOSS = ["outside 12", "run 3700000", "untilon", "link 0", "runfor 120000", "link 1", "runfor 120000"]
-OT_LOSS_KEEPS_PWM = ("    satDisable(persistPid);                // the one hand-back: CS=0, CH=1, MM=T, cache reset\n",
-                     "    satDisable(persistPid, true);                // the one hand-back: CS=0, CH=1, MM=T, cache reset\n")
+# an OpenTherm link loss that starts in a PWM ON phase; the link is back long before the off time since the hand-back is over
+SC_OT_LOSS = ["outside 12", "run 3700000", "untilon", "mark lost", "link 0", "runfor 60000", "mark back", "link 1", "runfor 1500000", "saves"]
+# the outside temperature goes missing first, then the link is lost as well; the link is back first, then the outside temperature
+SC_OUT_THEN_LOSS = ["outside 12", "run 3700000", "mark lost", "expireon", "runfor 20000", "link 0", "runfor 60000", "mark linkback", "link 1", "runfor 20000",
+                    "mark back", "wxon", "runfor 1500000", "saves"]
+# the link is lost and the flow temperature frames stop; the link is back first, the flow is missing for another 90 s
+SC_LOSS_THEN_FLOW = ["outside 12", "run 3700000", "untilon", "mark lost", "mute25 1", "link 0", "runfor 60000", "mark linkback", "link 1", "runfor 90000",
+                     "mark back", "mute25 0", "runfor 1500000", "saves"]
+OT_LOSS_OLD = ("satDisable(persistPid, true);          // the one hand-back of a loss", "satDisable(persistPid);          // the one hand-back of a loss")
 
 
 def check_flame_option_a(tc, r):
@@ -169,12 +177,24 @@ def check_flame_option_a(tc, r):
     tc.assertEqual([m for m in P.modes(r) if m[0] > 20], [], "the mode changed")
 
 
-def check_ot_loss_ends_pwm(tc, r):
-    """ADR-338 Must Not: the OpenTherm-loss hand-back is not changed. The mode goes OFF at the hand-back, the resume starts in continuous."""
-    hb = handback_at(r)
+def check_ot_loss_pauses_pwm(tc, r):
+    """ADR-371: the mode stays PWM through the loss, the ON phase becomes OFF at the hand-back, the next ON follows after the off time since then."""
+    back = r.mark("back")
+    hb = handback_at(r, r.mark("lost"))
     tc.assertIsNotNone(hb, "setup: no hand-back\n" + r.dump(0, 10 ** 12, 40))
-    after = [m for t, m in P.modes(r) if t >= hb - 1000]
-    tc.assertEqual(after[:2], [0, 1], "OpenTherm loss from PWM must end PWM (mode OFF) and resume in continuous: %r" % P.modes(r)[-6:])
+    tc.assertEqual([x for _, x in r.tx(hb, hb + 1000)][:3], ["CS=0", "CH=1", "MM=T"], "the hand-back commands")
+    tc.assertEqual([m for m in P.modes(r) if 20 < m[0] <= back + 1000], [], "the mode changed through the loss: %r" % P.modes(r)[-6:])
+    ph = P.phases(r)
+    offs = [t for t, x in ph if x == "OFF" and t >= hb - 100]
+    tc.assertTrue(offs and offs[0] <= hb + 100, "the ON phase did not become OFF at the hand-back (%d): %r" % (hb, ph[-6:]))
+    ons = [t for t, x in ph if x == "ON" and t > offs[0]]
+    tc.assertTrue(ons, "PWM never resumed: %r\n%s" % (ph[-6:], r.dump(back, back + 400000, 40)))
+    off_time = P.offt_at(r, ons[0])
+    tc.assertGreater(off_time, back - offs[0], "setup: the off time was over before the resume, the wait is not tested")
+    tc.assertGreaterEqual(ons[0] - offs[0], off_time - 100, "ON came before the off time since the hand-back")
+    tc.assertEqual([m for m in P.modes(r) if 20 < m[0] <= ons[0]], [], "the mode changed before the next ON phase")
+    during = [v for v, t in P.saves(r) if t <= back][-1]
+    tc.assertEqual(during, 0, "the saved flag during the loss must be off (entry 628): %r" % P.saves(r))
 
 
 class SubCasesAndUnchangedHandBacks(unittest.TestCase):
@@ -185,13 +205,50 @@ class SubCasesAndUnchangedHandBacks(unittest.TestCase):
     def test_flame_lit_during_the_hand_back_follows_option_a(self):
         check_flame_option_a(self, L.Run(self.exe, SC_FLAME, env=ENV))
 
-    def test_ot_loss_hand_back_from_pwm_is_unchanged(self):
-        check_ot_loss_ends_pwm(self, L.Run(self.exe, SC_OT_LOSS, env=ENV))
 
-    def test_mutant_ot_loss_with_keep_pwm_is_caught(self):
-        r = L.Run(exe_variant("ot_keeps_pwm", [OT_LOSS_KEEPS_PWM]), SC_OT_LOSS, env=ENV)
-        with self.assertRaises(AssertionError):
-            check_ot_loss_ends_pwm(self, r)
+class OtLossFromPwm(unittest.TestCase):
+    """TASK-3426 (ADR-371, entry 657): an OpenTherm-loss hand-back pauses PWM like the other two."""
+    @classmethod
+    def setUpClass(cls):
+        cls.exe = exe()
+
+    def test_pwm_is_paused_and_resumes_after_the_off_time(self):
+        r = L.Run(self.exe, SC_OT_LOSS, env=ENV)
+        check_ot_loss_pauses_pwm(self, r)
+        hb, back = handback_at(r, r.mark("lost")), r.mark("back")
+        self.assertEqual([x for _, x in r.tx(hb + 1000, back) if x[:3] in ("CS=", "CH=", "MM=")], [], "SAT sent while the link was lost")
+
+    def test_restart_during_the_loss_comes_back_in_continuous(self):
+        r = L.Run(self.exe, ["outside 12", "run 3700000", "untilon", "link 0", "runfor 60000", "saves"], env=ENV)
+        flag = P.saves(r)[-1][0]
+        self.assertEqual(flag, 0, "the saved flag during the loss must be off (entries 628 and 657): %r" % P.saves(r))
+        r2 = L.Run(self.exe, ["run 70000"], env={} if flag == 0 else ENV)
+        self.assertEqual(P.modes(r2)[:1], [(10, 1)], "a restart during the loss must come back in continuous")
+
+    def test_outside_missing_then_link_lost_keeps_the_pause(self):
+        check_ot_loss_pauses_pwm(self, L.Run(self.exe, SC_OUT_THEN_LOSS, env=ENV))
+
+    def test_link_back_with_the_flow_still_missing_keeps_the_pause(self):
+        r = L.Run(self.exe, SC_LOSS_THEN_FLOW, env=ENV)
+        check_ot_loss_pauses_pwm(self, r)
+        self.assertEqual(len([x for t, x in r.tx(r.mark("linkback"), r.mark("back"), "CS=") if x == "CS=0"]), 1, "one second hand-back, for the flow")
+
+    def test_continuous_before_the_loss_is_continuous_after(self):
+        r = L.Run(self.exe, ["outside 12", "run 3700000", "forcecont", "mark lost", "link 0", "runfor 60000", "link 1", "runfor 30000"], env={})
+        after = [m for t, m in P.modes(r) if t > r.mark("lost") + 1000]
+        self.assertEqual(after[:2], [0, 1], "continuous, handed back, continuous: %r" % P.modes(r))
+
+    def test_switched_off_during_the_loss_ends_pwm(self):
+        r = L.Run(self.exe, ["outside 12", "run 3700000", "untilon", "mark lost", "link 0", "runfor 40000", "switchoff", "runfor 10000", "switchon", "link 1",
+                             "runfor 40000"], env=ENV)
+        after = [m for t, m in P.modes(r) if t > r.mark("lost")]
+        self.assertEqual(after[:2], [0, 1], "a user switch-off ends PWM, the next start is continuous: %r" % P.modes(r))
+
+    def test_mutant_without_keep_pwm_is_caught(self):
+        r = L.Run(exe_variant("ot_ends_pwm", [OT_LOSS_OLD]), SC_OT_LOSS, env=ENV)
+        with self.assertRaises(AssertionError) as cm:
+            check_ot_loss_pauses_pwm(self, r)
+        print("    red because: " + str(cm.exception).splitlines()[0][:170])
 
 
 if __name__ == "__main__":

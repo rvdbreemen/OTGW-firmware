@@ -4579,7 +4579,8 @@ void satDisable(bool persistPid, bool keepPwm)
   satDiagEventsReset();                // TASK-1882: and the no-ignition / heating-failure events (defined in the satDiagEvents block)
   _sat_flameOffSeen = false;           // a pause (OpenTherm loss, trip, fallback lift) does not track the flame: a boiler burning on resume is no ignition (entries 385/387, TASK-1942)
   // TASK-3312 (entries 622 and 626, ADR-338): an outside-temperature hand-back from PWM pauses PWM like a full heating-off (ADR-323) and keeps
-  // the mode PWM; the first tick with the outside temperature back ends the pause and the normal schedule decides. Every other caller ends PWM.
+  // the mode PWM; the first tick with the outside temperature back ends the pause and the normal schedule decides. The flow hand-back (ADR-338) and the
+  // OpenTherm-loss hand-back (ADR-371, entry 657) do the same. Every other caller (switch-off, safety trip, fallback lift) ends PWM.
   const bool pausePwm = keepPwm && state.sat.eControlMode == SAT_MODE_PWM;
   if (pausePwm) satPwmPauseOnHeaterOff(true);
   else satSetControlMode(SAT_MODE_OFF);
@@ -4641,8 +4642,10 @@ void satDisable(bool persistPid, bool keepPwm)
 // which SAT was disabled or a flash ran, or the last exempt pass. A slow boot, a flash, a switch-off
 // or an exempt period therefore does not count as silence.
 // Resume: the first B frame stamped after the hand-back (a changed stamp, so a millis() wrap during
-// a long loss cannot fake one). The hand-back is satDisable(), which also resets PID, PWM and the
-// curve recommendation and persists the zeroed PID, except for a loss before the first room reading
+// a long loss cannot fake one). The hand-back is satDisable(), which also resets the PID and the
+// curve recommendation, pauses PWM when SAT was in PWM (ADR-371, entry 657: the mode stays PWM, the off
+// time counts from the hand-back, a restart during the loss comes back in continuous) and persists
+// the zeroed PID, except for a loss before the first room reading
 // (entry 115, TASK-1365 AC#4: the saved PID state stays on flash); SAT stays enabled and keeps owning MsgID 1.
 // Exempt: SAT simulation (satSimulationBlocksBusTx() keeps every SAT command off the bus, so a
 // simulation started during a loss leaves the loss state) and PIC PS=1 summary mode (the PIC
@@ -4693,7 +4696,7 @@ static bool satOtLinkStep()
     // time yet leaves the saved PID file alone (TASK-1365 AC#4): before NTP the NTP-gated satLoadPidState()
     // has not run, and zeros stamped with an unsynced time would make that restore discard the file.
     const bool persistPid = satPidRoomSeen() && isNTPtimeSet();
-    satDisable(persistPid);                // the one hand-back: CS=0, CH=1, MM=T, cache reset
+    satDisable(persistPid, true);          // the one hand-back of a loss: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-371, entry 657)
     state.sat.bOtLinkLost = true;          // after satDisable(), which clears it
     _sat_otLinkLostStamp = state.otBus.iBoilerLastSeenMs;
     satNarrate_P(PSTR("OpenTherm lost: boiler handed back"));
@@ -8934,7 +8937,7 @@ static void satControlLoopRun()
   state.sat.bActive = true;
   if (state.sat.eControlMode == SAT_MODE_OFF) {
     state.sat.eControlMode = SAT_MODE_CONTINUOUS;
-    satCycleSkipAutoSwitch();   // back from satDisable() (switch-off, trip, fallback lift, OT loss): no stale overshoot start (firmware choice, TASK-1367)
+    satCycleSkipAutoSwitch();   // back from satDisable() (switch-off, trip, fallback lift, a hand-back in continuous): no stale overshoot start (firmware choice, TASK-1367)
     _sat_tolDemand = true;      // TASK-1887: the band starts with demand on (entry 83: a real setpoint on the first tick)
     _sat_tolBandOff = false;
     _sat_tolErr = NAN;

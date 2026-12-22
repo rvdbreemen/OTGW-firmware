@@ -239,20 +239,19 @@ class SourceShape(unittest.TestCase):
         cls.src = B.rd(FW / "SATcontrol.ino")
 
     def test_only_the_hand_back_sites_pass_keep_pwm(self):
-        """Entry 626 and ADR-333 (covers both hand-backs): satDisable(..., true) is called by the flow gate and, once TASK-3312 lands, the outside-
-        temperature gate, and by nothing else. Each caller is followed within 600 characters by the setter of its own hand-back flag; the flow caller
-        sits after the flow-gate header; no gate has two callers. Green on this lane (one caller) and after the mechanism commit of TASK-3312 (two)."""
-        flow_set, out_set = "state.sat.bFlowTempMissing = true;", "state.sat.bOutsideTempMissing = true;"
+        """satDisable(..., true) is called by the three hand-backs and by nothing else: the flow gate (ADR-333), the outside-temperature gate
+        (TASK-3312) and the OpenTherm loss (ADR-371, entry 657, TASK-3426). Each caller is followed within 600 characters by the setter of its own
+        hand-back flag; the flow caller sits after the flow-gate header; no hand-back has two callers."""
+        flow_set, out_set, link_set = "state.sat.bFlowTempMissing = true;", "state.sat.bOutsideTempMissing = true;", "state.sat.bOtLinkLost = true;"
         keep = [m.start() for m in re.finditer(r"satDisable\([^)]*,\s*true\)", self.src)]
-        self.assertIn(len(keep), (1, 2), "satDisable(..., true) callers: %d" % len(keep))
+        self.assertEqual(len(keep), 3, "satDisable(..., true) callers: %d" % len(keep))
         kinds = []
         for k in keep:
             tail = self.src[k:k + 600]
-            found = sorted((tail.index(x), x) for x in (flow_set, out_set) if x in tail)
+            found = sorted((tail.index(x), x) for x in (flow_set, out_set, link_set) if x in tail)
             self.assertTrue(found, "the keepPwm call at offset %d is not followed by a hand-back flag setter: not a hand-back site" % k)
             kinds.append(found[0][1])
-        self.assertEqual(len(set(kinds)), len(kinds), "two keepPwm callers belong to the same gate: %r" % kinds)
-        self.assertIn(flow_set, kinds, "the flow gate does not keep PWM")
+        self.assertEqual(set(kinds), {flow_set, out_set, link_set}, "not one keepPwm caller per hand-back: %r" % kinds)
         gate = self.src.index("// Flow temperature gate (ADR-333")
         self.assertGreater(keep[kinds.index(flow_set)], gate, "the flow keepPwm call is not inside the flow gate")
 

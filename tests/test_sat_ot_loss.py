@@ -418,7 +418,7 @@ class SourceGuards(unittest.TestCase):
         blk = self.sat[a:self.sat.index("// --- satOtLink end")]
         self.assertIn("state.otBus.iBoilerLastSeenMs", blk)
         self.assertNotIn("time(", blk.replace("time() jumps", ""))
-        self.assertIn("satDisable(persistPid);", blk, "the hand-back is satDisable()'s own CS=0, CH=1, MM=T")
+        self.assertIn("satDisable(persistPid, true);", blk, "the hand-back is satDisable()'s own CS=0, CH=1, MM=T")
         self.assertIn("const bool persistPid = satPidRoomSeen() && isNTPtimeSet();", blk, "read before satDisable() resets the flag")
 
     def test_every_b_frame_is_stamped(self):
