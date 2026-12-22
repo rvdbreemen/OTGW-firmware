@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 10:49'
+updated_date: '2026-12-22T06:40:32Z'
 labels:
   - sat
   - self-tune
@@ -65,6 +65,8 @@ NAS FULL SUITE (bench-tester, tar f3b9e3534, 07:13-07:33): 454 files, 425 passed
 AC RE-CUT 2026-12-04 by the coordinator (11:58), original text kept verbatim. ORIGINAL AC2: 'A full 12-hour window formats to under 1024 B in v4; a v3 file is dropped on restore'. ORIGINAL AC6: 'Host test on the real tuner block pins the shift (step x shape/4 per stored hour) and the 2-new-hours spacing: red on the ADR-319 emptying code, green on the fix'. REASON: Robert chose option B (DM 1578289785905352789 'B', register entry 591, ADR-320): the window is emptied after a step, so the ADR-319 shift/2-pending-hours of AC6 is not the shipped behaviour; SAT_CT_FILE_BUF 1280 and KEEP_TOTAL_MAX 13056 replace 1024 (architect review of 20d42d778). Both ACs are removed and replaced by the two new ACs at the end of the list.
 
 AC6 RE-CUT AGAIN 2026-12-04 (coordinator 11:59, choice a). Re-cut text before this line: 'The window is emptied after a tuner step as ADR-320 option B says (AFTER_SHIFT 0), proven by a host test on the real tuner block that is red on the code from before the change and green on the fix'. New AC6 is a regression guard: the emptying after a step is unchanged from ADR-260; existing emptying tests are green on old and new code and the ADR-320 B values are pinned by test_adr320_constant_block_values. No red/green is claimed, because nothing changed there.
+
+Checked for TASK-3483 AC10: AC2 (a tuner step leaves the advice slot bytes unchanged) was true when it was ticked. TASK-3483 removed those slots, so nothing is left to protect. The guard test was replaced by the absence test tests/test_sat_curve_advice_removed.py.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-19T14:42:43Z'
+updated_date: '2026-12-22T06:42:51Z'
 labels:
   - sat
   - mqtt
@@ -121,21 +121,23 @@ Waiver AC15 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet 
 
 2026-12-19 otgw-docs, interpretation (ours, not his words): Robert chose 'Superseded door ADR-352 (Aanbevolen)' for the 15 open ACs of this task (answer relayed by the coordinator, interactive 'about 15:3x'; the time in the lines below is 15:39, the minute the relay arrived, not his own clock). A waiver form is used because the removal has not landed: the advice code is still in src until TASK-3483 lands (TASK-3483 is To Do on 2026-12-19; git grep advice_7d finds it in SATcontrol.ino). Risk that stays: the shipped advice of ADR-310 and the reset command of ADR-331 stay in the firmware until then. Follow-up: TASK-3483, which rewrites these lines as Superseded when it is In Review or Done.
 
-Waiver AC1 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "The correction is unclamped praw rounded to 0.1 (pid.py:152-157), shown by a test where clamped and unclamped differ"
-Waiver AC2 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Self-tune and control unaffected: existing tuner and PID tests pass unchanged and a test or grep shows the advisor writes no setting or control state"
-Waiver AC3 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Static DRAM and flash deltas measured from old vs new esp32-combo build and reported in bytes; RAM budget 600 B; KEEP_LIST total unchanged (static_assert)"
-Waiver AC4 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Logging round trip: SATADVS/SATADVD/SATADVE/SATADVX lines from the real format code parse in scripts/sat_log_to_csv.py and the resulting CSV fed to the oracle gives the same advice; lines use F/PSTR, no String, telnet only; measured volume reported"
-Waiver AC5 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "MQTT topics under sat/curve_tune/advice_7d/ (state, confidence, estimated, suggested, median_correction, sample_count, sample_days, daily/0..6) and the REST object present; docs/api/MQTT.md and REST docs updated; no HA discovery row added"
-Waiver AC6 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Bench on .63 by otgw-bench-tester (prerelease, SAT debug on, >= 2 h steady heating): SATADVS lines appear, sample_count grows, state insufficient_samples with a reason, and SATTICK cs/pid unchanged against the run before"
-Waiver AC7 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Oracle match, part a: on a fixture where every daily value, estimate and count is at least 0.05 from a rounding step, the +-0.2 threshold and the 60/180 limits, with no window-edge day, the real C++ advisor gives EXACTLY the same state, confidence, estimated, suggested, sample_days and sample_count as advisor_port.py and SAT-develop heating_curve.py on the same samples; red on b4467c7e8, green on the change"
-Waiver AC8 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Oracle match, part b: named boundary cases with their stated deviation: A3 binning (estimated/suggested off by at most one 0.1 step), A5 confidence even-count tie, A9 window edge (whole days vs rolling 168 h), A6 median_correction within 0.2 C"
-Waiver AC9 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Host test of the sample gate: each 5.1.0 condition (valves open, no solar gain, no hot water, driving room incl. cold floor and burn within a PWM period, sun below 0, room error 0.2, steady 1800 s range 0.4, median error 0.2, target settled 1800 s, shape 4, one sample per 60 s) rejects on its own, red/green"
-Waiver AC10 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Coefficient change, B2 (Robert, DM 1576502415773933589): samples store the absolute implied coefficient and are kept across a coefficient change; after any change (self-tune or manual) no sample is taken for 3 h (RECOMMENDATION_COEFFICIENT_SETTLE_SECONDS, heating_curve.py:22, :189); host test red/green for a self-tune step and a manual change; the deviation from 5.1.0 (heating_curve.py:160-163 keeps no samples) is named in docs and in the ADR"
-Waiver AC11 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sat/curve_tune/advice_7d/coeff and days_with_data and the REST curve_tune.advice_7d fields coeff and days_with_data no longer exist; estimated and sample_days replace them; a host test shows the old names are absent (red on beta.504 source a8a598948, green on the fix); the release notes of the shipping build have a BREAKING line naming old and new names and that the value changes from the median of daily weighted means to the median of daily weighted medians"
-Waiver AC12 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the implementer names which in the plan and ADR-310 records it) clears the RAM ring/histograms AND /sat_advice7d.json together, after which REST/MQTT show state insufficient with sample_days 0; deleting the file alone is not a reset (bench finding 2026-11-29 10:20, relayed by the coordinator: a file deleted at runtime left advice ok days 2 until reboot, because satAdviceRestore loads the file once per boot)"
-Waiver AC13 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one step, (b) a restore from a missing or empty file leaves an empty ring, so the next save cannot write back stale days and REST shows insufficient; ring and file contents agree after each step"
-Waiver AC14 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it"
-Waiver AC15 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)"
+Superseded AC1: TASK-3483 | the unclamped correction is part of the advice store, which is removed
+Superseded AC2: TASK-3483 | no advisor exists, so none writes a setting or control state
+Superseded AC3: TASK-3483 | no advisor code is built, so there is no memory delta to measure
+Superseded AC4: TASK-3483 | the SATADV log lines and their round trip are not built
+Superseded AC5: TASK-3483 | the advice_7d MQTT topics and REST object are removed
+Superseded AC6: TASK-3483 | there is no advisor to run on the bench
+Superseded AC7: TASK-3483 | there is no C++ advisor to compare with the oracle
+Superseded AC8: TASK-3483 | without an advisor there are no boundary cases to name
+Superseded AC9: TASK-3483 | the advisor sample gate is not built
+Superseded AC10: TASK-3483 | no samples are stored, so no coefficient change rule is needed
+Superseded AC11: TASK-3483 | advice_7d is removed as a whole, so no field is renamed
+Superseded AC12: TASK-3483 | there is no advice store left to reset
+Superseded AC13: TASK-3483 | there is no advice store or reset path to test
+Superseded AC14: TASK-3483 | /sat_advice7d.json is removed, so there is no file to collect
+Superseded AC15: TASK-3483 | the SATADVS, SATADVD, SATADVE and SATADVX lines do not exist
+
+Rewritten by TASK-3483: the 15 waiver lines of 19 December (Robert, interactive 15:39, his choice "Superseded door ADR-352 (Aanbevolen)") are now Superseded lines, because the removal has landed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -176,4 +178,6 @@ Waived AC #13, text of the AC verbatim: Host test, red on beta.504 source a8a598
 Waived AC #14, text of the AC verbatim: scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it
 
 Waived AC #15, text of the AC verbatim: SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)
+
+All 15 open criteria are superseded by TASK-3483, which removed the 7-day curve advice (ADR-352).
 <!-- SECTION:FINAL_SUMMARY:END -->

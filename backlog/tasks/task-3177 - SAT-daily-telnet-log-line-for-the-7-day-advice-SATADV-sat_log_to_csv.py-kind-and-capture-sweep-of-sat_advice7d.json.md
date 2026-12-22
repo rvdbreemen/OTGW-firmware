@@ -3,11 +3,11 @@ id: TASK-3177
 title: >-
   SAT: daily telnet log line for the 7-day advice (SATADV), sat_log_to_csv.py
   kind and capture sweep of /sat_advice7d.json
-status: To Do
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-29T09:28:00Z'
-updated_date: '2026-12-05T08:12:00Z'
+updated_date: '2026-12-22T06:42:32Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -37,4 +37,26 @@ Robert, #dev-sat-mqtt 1576529927514103920 (verbatim, relayed by the coordinator 
 2026-12-05 03:2x otgw-dev: the old lane (lane/task-3177-satadv, worktree wt-3177, 2 commits 9b93bb8ce daily SATADV telnet line and 11f46dd36 mark a SATADV day only when its line was printed, from 2 Dec on a banner of that day) is archived and the worktree and branch are removed. Patches: D:/Users/Robert/Documents/GitHub/RvdB/OTGW-field-data/_archive/task-3177-satadv/0001-SAT-TASK-3177-daily-SATADV-telnet-line-for-the-7-day.patch (56039 B) and 0002-SAT-TASK-3177-mark-a-SATADV-day-only-when-its-line-w.patch (42277 B); git bundle of the same commits: OTGW-field-data/_archive/lane_task-3177-satadv-20261205.bundle. State when archived: 14 host tests red/green per the commit notes; build size (AC5) and the bench boot line (AC6) NOT verified. The task goes back in the normal queue for otgw-dev (coordinator 01:45): rebase (git am --3way the patches), fresh bump, build, bench.
 
 2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
+
+Closed without being built. The first request was Robert's, #dev-sat-mqtt 1576529927514103920: 'Yes add daily log lines in next build for the advice.' His later decision, register entry 675, removes the 7-day advice itself; ADR-352 (Accepted) records it and TASK-3483 carried it out. There is nothing left to log.
+
+Check at the source: git grep -nE 'advice_7d|sat_advice7d|SATADV' over src and scripts gives no hit (exit code 1) on 35c76280a.
+
+Superseded AC1: TASK-3483 | the SATADV line has nothing to report, the advice store is removed
+
+Superseded AC2: TASK-3483 | no format string is added, because there is no log line
+
+Superseded AC3: TASK-3483 | no SATADV lines exist, so the csv tool needs no kind for them
+
+Superseded AC4: TASK-3483 | the firmware no longer writes /sat_advice7d.json, so there is no file to collect
+
+Superseded AC5: TASK-3483 | nothing is added to the firmware, so there is no size to measure
+
+Superseded AC6: TASK-3483 | no boot line exists and REST has no advice_7d to compare it with
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Not built. The 7-day curve advice that this log line would report was removed by TASK-3483 (register entry 675, ADR-352), which replaces the earlier request for the line. All 6 criteria are superseded by TASK-3483, one line per criterion in the notes. The patches of the old lane stay in the local archive. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

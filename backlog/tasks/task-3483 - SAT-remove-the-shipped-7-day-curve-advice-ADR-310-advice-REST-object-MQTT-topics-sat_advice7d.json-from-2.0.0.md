@@ -3,11 +3,11 @@ id: TASK-3483
 title: >-
   SAT: remove the shipped 7-day curve advice (ADR-310 advice, REST object, MQTT
   topics, /sat_advice7d.json) from 2.0.0
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-22T05:28:34Z'
+updated_date: '2026-12-22T06:40:05Z'
 labels:
   - sat
   - removal
@@ -33,8 +33,8 @@ Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 
 - [x] #6 docs/api/MQTT.md (lines 568-570), docs/api/openapi.yaml (4835, 5116), docs/manuals ch09 and h09, docs/MANUAL.md, docs/diagnostics/sat-event-list.md, docs/sat/sat-log-format.md and docs/sat/sat-msgid-inventory.md are updated; the release note of the shipping build has a BREAKING line naming the removed REST object and topics.
 - [x] #7 tests/test_sat_curve_advice.py is removed or inverted (a test that the topics and the REST object are absent: red on the old source, green on the new); tests/test_sat_curve_selftune.py, tests/test_fs_update_keep.py and tests/webui/sat-tune-needs-loc-order-3179.test.mjs are adapted; one file at a time for the web UI test.
 - [x] #8 Static DRAM and flash deltas measured from an old versus a new esp32-combo build and reported in bytes (the advice RAM ring was about 100 B plus code).
-- [ ] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
-- [ ] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
+- [x] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
+- [x] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
 - [ ] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
 - [x] #12 Flash script keep lists: /sat_advice7d.json is removed from MIGRATE_KEEP_FILES in flash_otgw.bat (:272) and flash_otgw.sh (:510), and tests/test_fs_update_keep.py (:92 size entry, :99 TOTAL_MAX comment and value, :165 source map) is adapted; the new TOTAL_MAX is stated in the notes
 - [x] #13 docs/api/README.md (:1191, advice_7d in the curve_tune row) and .claude/skills/dl-remote-telemetry/SKILL.md (:180, :185) no longer name the advice; the AC1 grep also covers flash_otgw.bat, flash_otgw.sh and .claude/skills
@@ -90,4 +90,10 @@ Correction 2026-12-20: the 3483 test run in WSL of tests/test_sat_tune_step_hist
 2026-12-22 criteria 1 to 6, 8 and 12 to 15 ticked. AC1: the ADR-352 word list over src, docs, tests, scripts, both flash scripts and .claude/skills on 7f052640f gives the absence test itself, audit traces in docs/sat/sat-msgid-inventory.md, and three empty stubs in tests/test_sat_tune_step_history_3508.py that let the older source compile. AC4 and AC6: the BREAKING line is in the notes of beta.694 and in CHANGELOG.md. AC8: RAM -576 B and flash -332 B, measured against beta.671, which also misses other changes, so this is not the pure effect of this task. AC14: lane commit 5ce315f0c. AC15: both maxima were lowered together (13056 to 12608); TASK-3508 raised both to 13120 later; TASK-3239 has the note on how to read it. Open: AC7 (web UI test not run), AC9 (bench on .63), AC10 (TASK-3177 is still To Do), AC11 (full test run on the final tip).
 
 2026-12-22 AC7: tests/webui/sat-tune-needs-loc-order-3179.test.mjs run in headless Chrome on 0d399ce3c (web UI files as in 7f052640f): 15 pass, 0 fail, 0 skipped. otgw-webui ran it on an export of 7f052640f with the same result. It needs no npm packages. The other tests of this criterion ran on 2026-12-19 and 2026-12-20, see above. Open now: AC9 (bench on .63), AC10 (TASK-3177 is closed in the commit that sets this task In Review) and AC11 (full test run on the final tip).
+
+2026-12-22 otgw-dev: AC9 met. Bench by otgw-bench-tester on .63, ledger OTGW-field-data/_builds/2.0.0-beta.723+35c7628.md line 43 (07:25), raw data in OTGW-field-data/bench-63/ac9/, read by me. Red side: 2.0.0-beta.674+2ecd7c8 with the advice file published sat/curve_tune/advice_7d/state and days_with_data (retain 0) and REST had advice_7d. After the app update to 723: no advice topic and no advice_7d in REST, window_hours published, REST curve_tune running true, the leftover file still there. After the web files of 723: /sat_advice7d.json 404, sat_tune.json, sat_tune_steps.json and sat_markers.json the same bytes, largest block 9716 B just before the write. No crashlog, all 160 settings equal, settings.ini at the end byte for byte the one of the start. Limits: the three tuner files were seeded for the test, and the tuner had 0 counted hours, so this shows that it reports, not that it learns.
+
+The first step to 674 ended with exit 2 of ota_flash because sattargettemp differed right after the boot. Harmless: a preset is active on .63 (own target 20.5, preset 21.0). settings.ini holds the user's own target (settingStuff.ino:410) and the preset is put back later in the boot (SATcontrol.ino:6783), so a read in between shows 20.5. It was 21.0 again at the next read, without any action.
+
+AC10: TASK-3177 is closed as superseded by this task, in the same commit. TASK-3238 and TASK-3237 AC2 are checked, each has a note.
 <!-- SECTION:NOTES:END -->

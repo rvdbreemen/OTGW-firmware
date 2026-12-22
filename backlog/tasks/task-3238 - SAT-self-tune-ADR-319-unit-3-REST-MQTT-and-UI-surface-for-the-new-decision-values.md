@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:23:06Z'
-updated_date: '2026-12-06T22:59:51Z'
+updated_date: '2026-12-22T06:40:17Z'
 labels:
   - sat
   - self-tune
@@ -38,6 +38,8 @@ ADR-319 unit 3 of 4, milestone 2.0.0. Decide and implement which of the new deci
 2026-12-06 23:4x AC1+AC2 evidence: tests/webui/sat-tune-progress.test.mjs 'every reason the firmware sends has a text' now lists few_parts, parts_disagree, pending, no_clock_legacy: RED before (AssertionError few_parts has no English text), GREEN after (17 of 17 OK, node --test); tests/webui/i18n-lang.test.mjs 6 OK; test_sat_name_consistent 3 OK; test_sat_handback_wording 4 OK; JSON of nl/de/el parses. No new REST/MQTT field (decision above). NOT verified: the rendered text on a unit/in a browser (bench), the nl/de/el wording by a native reviewer (translation skill not run), python evaluate.py --quick and the full tests folder. Local commit on lane/poc-3238, not pushed, not built.
 
 Follow-up for the native review of the nl/de/el texts: task create hung here (stale create lock after a killed call), so the follow-up task is not filed yet; coordinator asked to file it (title: Native review of the four self-tune reason texts in nl, de and el).
+
+Checked for TASK-3483 AC10: the inventory in these notes names advice_7d as an existing field. TASK-3483 removed that field from REST and MQTT. The fields this task added for the self-tune do not depend on it, so the criteria stay met.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
