@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-22T06:04:18Z'
+updated_date: '2026-12-22T07:21:24Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/u
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: dhw-flow-fallback-3489 green 10/10, red on 1c0803bc4~1 (4 pass, 6 fail). Screenshots shots/3489_{labelled-flow,real-value,dash}_{1280,375}.png (synthetic). AC1 open: the wording 'boiler flow (no DHW sensor)' is the ux designer's (2026-12-19), Robert has not approved it yet. Defect seen: the short caption in the schematic DHW box is 96 SVG units wide in a 92 unit box in en, nl, de and el (3489-caption-width.log), so it sticks out on both sides; not fixed, B2 is unchanged.
 
 2026-12-22 otgw-webui, fix on lane/b2-ui-fix (35c76280a), not in beta.723: the DHW caption cap is 88 units in the 92 unit box (was 96, wider than the box). dhw-caption-fit-3489 red 5/5 on the 35c76280a data, green 5/5 (en, nl, de, el, it). Natural widths 105 to 176 units are squeezed to 88; the Greek text is squeezed to half its width. The proposed long label measures 158 (en) to 228 (el) units and does not fit that box; it is not drawn there.
+
+2026-12-22 otgw-webui, second commit on lane/b2-ui-fix after the second read (otgw-dev): the caption cap is 80 (the rounded box is 84 wide at the text baseline and a phone draws up to 3 units more than textLength), the boiler display line is capped at 116 in a screen of 124 (it overflowed in all five languages, up to 176), and the Greek caption is the designer's shorter 'ΠΡΟΣΑΓ., ΧΩΡΙΣ ΑΙΣΘ.' (no native Greek check). dhw-caption-fit-3489 now measures at 320, 375 and 1280 px: 35/35 green, on the data of 095fe2515 see fix/3489-v3-red-on-095fe2515-data.log.
 <!-- SECTION:NOTES:END -->

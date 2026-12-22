@@ -3578,7 +3578,7 @@
     var sub = document.querySelector('[data-i18n="h_home.svg_dhw"]'); if (!sub) return;
     sub.textContent = flow ? t('home.dhw_flow_chip') : t('h_home.svg_dhw');
     sub.removeAttribute('textLength');
-    try { if (flow && sub.getComputedTextLength() > 88) { sub.setAttribute('textLength', 88); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }   // TASK-3489: the box is 92 wide
+    try { if (flow && sub.getComputedTextLength() > 80) { sub.setAttribute('textLength', 80); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }   // TASK-3489: the rounded box is 84 wide at the baseline, a phone draws up to 3 more
     if (flow) sub.setAttribute('title', t('home.dhw_flow_label')); else sub.removeAttribute('title');
   }
   function fmt(v, dp, suffix) {
@@ -3662,6 +3662,7 @@
             : model.flame ? (lead + ' ' + (model.mod === null ? '--' : Math.round(model.mod)) + '%')
             : (model.ch ? t('home.lcd_idle', { lead: lead }) : t('home.lcd_standby'));
     txt('aLcd', lcd);
+    var lcdEl = document.getElementById('aLcd'); if (lcdEl) capSvgText(lcdEl, 116);   // TASK-3489: the screen is 124 wide
     txt('aPress', fmt(model.pressure, 2, ' bar'));
     txt('aDt', 'ΔT ' + (model.flow !== null && model.ret !== null ? fmt(model.flow - model.ret, 1, '°') : '—'));
     // radiator bars tint from the flow temperature (cool track → hot), but only
