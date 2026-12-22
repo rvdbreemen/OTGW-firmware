@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-22T11:24:23Z'
+updated_date: '2026-12-22T14:53:36Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -44,4 +44,18 @@ Open questions:
 
 <!-- SECTION:NOTES:BEGIN -->
 Idea, not for B2 (otgw-dev-2, 2026-12-22): restEffectiveInflightCap() (restAPI.ino) always admits one REST request when none runs, whatever the free heap is (ADR-300). It could answer 503 when the heap is short and a file is being sent. The gain is not measured. In S731_b2 (beta.731, unit .76, lowest free heap 1160 B) the lowest loop sample showed 3204 B free, 1 REST request, 9 TCP connections and 0 files, so this rule might not have helped there. A change needs a decision on ADR-300. Source: OTGW-field-data/bench-76/gate726/S731_b2_devinfo.json.
+
+2026-12-22, otgw-architect: packet capture on the laptop, beta.723 on .76, three heavy page load boots, two silences. Result: the main question (is sending or receiving stuck?) is NOT answered. The ARP filter recorded nothing, also not in the control without load and not after normal restarts, when ARP must have worked. So the control failed, and the missing ARP frames prove nothing. The capture also misses about half of the pings that were answered.
+
+What the capture and the ping log do show: at the start of each silence one ping request was recorded, then none, while the ping program kept trying (boot 1: 36 lost, all timed out; boot 3: 49 timed out and 9 unreachable, reported by the laptop side, not by the unit). So the laptop stopped sending. Reading, not shown: it could no longer resolve the address of the unit.
+
+WiFi drops, read from all logs of 22 December on .76: ten different drops between 08:22 and 15:37, on 723 and 731, all with reason 16 (group key update timeout), and all on one raster of 300 s, within 2 s. No drop off the raster was found. In the known silences the drop ends the silence. They started 12 to 257 s earlier. Between renewals without a silence there is no drop: 22 renewals in a row passed after 09:47:32.
+
+Consequences. The renewal of the group key does not start the silence, it ends it. The length of a silence says only how long it took until the next renewal, at most about 300 s. A silence just before a renewal looks short: A1_731_b7, a normal load boot, has a telnet gap of 12 s that ends with the same drop. Such boots were not counted as silent before. The 300 s is derived from these times, not read from the access point.
+
+Laptop: very unlikely as the cause, because the drop is an exchange between access point and unit only. Espressif says of reason 16 that the station reports it when it is received from the AP (ESP-IDF 5.5.1, Wi-Fi Driver, Wi-Fi Reason Code). So at the end of the silence the unit still received a management frame, while the key exchange, which travels as data frames, failed.
+
+Buffers in our build (Arduino core, WiFiGeneric.cpp, wifiLowLevelInit): 4 static receive buffers, at most 32 dynamic receive buffers and at most 32 dynamic transmit buffers, both from the heap. Management frames have their own fixed buffers (sdkconfig ESP_WIFI_STATIC_RX_MGMT_BUFFER). So a unit can lose data frames and still receive management frames. Not shown: that this happens here. A plain lack of memory does not explain it alone, because in T731_b2 and K723_b2 the silence went on after memory had come back.
+
+Next measurement, proposal for a bench-only build: count per second in the existing ring of telnet key T the frames that lwIP receives from WiFi, the frames that the WiFi driver accepts, and the frames that it refuses. Read it after the silence. No administrator rights and no capture needed.
 <!-- SECTION:NOTES:END -->
