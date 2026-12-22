@@ -276,9 +276,8 @@ DELEGATED = {
                ("test_sat_previous_cs_clamp", "PreviousCsClamp", ["test_a_falling_request_holds_previous_cs", "test_b_rising_request_follows_min_allowed",
                 "test_c2_equal_request_takes_the_falling_branch"]),
                ("test_sat_overshoot_sustain", "TickClockAndLoopOrder", None)],
-    "LL-021": [("test_sat_cycle_classifier", "CycleClassifier", None),
-               ("test_sat_classifier_parity", "TestUpstreamIdentity", None), ("test_sat_classifier_parity", "TestParity", None),
-               ("test_sat_classifier_parity", "TestAc2Inventory", None), ("test_sat_classifier_parity", "TestRam", None)],
+    # TASK-3296 (ADR-329): the comparison with the retired thermo-nova copy is gone; it had been skipped since that folder left.
+    "LL-021": [("test_sat_cycle_classifier", "CycleClassifier", None), ("test_sat_tail_percentile", "TailPercentile", None)],
     "LL-023": [("test_sat_ground_truth_block", "SatGroundTruthBlock", None)],
     # TASK-1412.15: telemetry against independent timestamped frames. The TelemetryDecisions class of that module is not delegated
     # (its three decision checks are registered below as contract fixtures, one per decision, entries 266, 267 and 269).
@@ -310,10 +309,8 @@ def delegated_results(module, cls, names):
             # the private SAT decision register (submodule docs/sat/decisions) is absent on public CI
             if "docs/sat/decisions submodule not checked out" in why:
                 continue
-            # TASK-3020: the thermo-nova reference folder is gone on purpose (ADR-292, TASK-3013: Alex Wijn's SAT is a
-            # reference, other-projects holds SAT-develop); until the parity tests are pointed at SAT-develop, their
-            # "not checked out" skip counts as a skip here, not as a failure.
-            if "SAT-releases-thermo-nova is not checked out" in why:
+            # an optional compiler feature, not the check itself
+            if "AddressSanitizer" in why:
                 continue
             out[tname(t)] = (False, "skipped: %s" % why)
         for t, _ in res.expectedFailures:
@@ -601,8 +598,8 @@ class LowLoadContract(unittest.TestCase):
                             self.assertLessEqual(elapsed, threshold + interval + max(jitter) / 1000.0, "late exit")
         self.rec()["observed"] = results
 
-    @ll("LL-021", "contract", "real pinned thermo-nova tracker/classifier and the real SATcycles.ino classifier on identical samples (via test_sat_cycle_classifier and test_sat_classifier_parity)",
-        task="TASK-1412.14: verdict differences are catalogued, all are recorded deviations (entry 250); the gate test_sat_classifier_parity.TestParityGate fails when an unrecorded (class b) difference appears")
+    @ll("LL-021", "contract", "the real SATcycles.ino classifier and percentile code on named scenarios (via test_sat_cycle_classifier and test_sat_tail_percentile)",
+        task="TASK-1412.14: the differences from thermo-nova were recorded deviations (entry 250); that comparison is retired (ADR-329, TASK-3296), a comparison with the 5.x release is not automated")
     def test_ll021_classifier_rules_and_window_inputs(self):
         self.delegated("LL-021")
 

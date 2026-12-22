@@ -34,13 +34,9 @@ Seam contract (what the fix must keep reachable):
   - satPwmLastOnTimeMs() is the PWM on-time (stub).
   - settings.sat.bSimulation selects the simulation inputs of the kind count (DHW = bDhwActive, CH = CS above
     SAT_MIN_SETPOINT); SAT_MIN_SETPOINT is a stub copy of SATcontrol.ino's constant.
-  - The oracle's tail follows tracker.py (warm-up exclusion included), not the firmware's 180 s ring.
 
-An optional oracle (class ThermoNovaOracle) loads the real classifier.py without Home Assistant (stub
-package with COLD_SETPOINT=28.2, the real types.py and cycles/const.py, OVERSHOOT_MARGIN_CELSIUS forced
-to 2.0 on the loaded module) and checks the expected class of every case against it. The kind passed to
-the oracle is computed from the scenario's flags with tracker.py:314-324's thresholds (mirrored here,
-four comparisons); percentiles use percentile_interpolated (helpers.py:187) semantics.
+The expected classes were checked against thermo-nova's real classifier.py until that reference was retired (ADR-329, TASK-3296);
+`oracle=False` still marks the cases where our firmware differs from it on purpose.
 
 OTGW_SATCYCLES_INO / OTGW_SAT_INO / OTGW_SATTYPES_H point at other copies (e.g. `git show HEAD:...`)
 for old-vs-fix runs.
@@ -65,7 +61,6 @@ FW = REPO / "src" / "OTGW-firmware"
 CYCLES_INO = Path(os.environ.get("OTGW_SATCYCLES_INO", FW / "SATcycles.ino"))
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", FW / "SATcontrol.ino"))
 SATTYPES_H = Path(os.environ.get("OTGW_SATTYPES_H", FW / "SATtypes.h"))
-TN = REPO / "other-projects" / "SAT-releases-thermo-nova" / "custom_components" / "sat"
 
 # --- status flags ---------------------------------------------------------------------------------------
 CH = 0x0100 | 0x02 | 0x08          # master CH enable + slave CH mode + flame
@@ -447,8 +442,7 @@ CASES = {
     "W600_tail_in": Case([seg(420, 50.0), seg(60, 62.0), seg(120, 50.0)], "OVERSHOOT"),
     # TASK-1585 (entry 245, Q-PARITY-5 A): the requested setpoint is recorded per tail sample (tracker.py:273-277).
     # The PWM underheat test uses the p90 of flow - requested per sample (classifier.py:45), the cold check the tail p50
-    # of the requested setpoint (classifier.py:48-49, :81-86). Port-only (oracle=False): the parity test
-    # (test_sat_classifier_parity.py) runs the same shapes against the real tracker.py + classifier.py.
+    # of the requested setpoint (classifier.py:48-49, :81-86). Port-only (oracle=False).
     # RQ1: requested raised from 50 to 60 for the last 100 s, flow 50: tail errors 0 x80, -10 x100, p90 = 0 -> GOOD
     # (a snapshot at flame-off gave 50 - 60 = -10 -> UNDERHEAT_PWM).
     "RQ1_pwm_requested_raised_in_tail": Case([seg(200, 50.0, CH, PWM, 1, 50.0, 50.0), seg(100, 50.0, CH, PWM, 1, 50.0, 60.0)],
@@ -693,14 +687,12 @@ class CycleClassifier(unittest.TestCase):
                 self.check(name)
 
     def test_task1586_tail_percentiles_interpolate_between_the_neighbours(self):
-        # each case also agrees with the real classifier.py + helpers.percentile_interpolated through ThermoNovaOracle
         for name in ("IP1_p90_between_neighbours_overshoot", "IP2_p50_between_neighbours_good"):
             with self.subTest(name):
                 self.check(name)
 
     def test_task1584_tail_excludes_the_effective_warm_up(self):
-        # warm-up 30 / 59.75 / 60 / 60 s for burns of 120 / 239 / 240 / 600 s; each case also agrees with
-        # thermo-nova's classifier.py through ThermoNovaOracle.test_expected_classes_match_classifier_py
+        # warm-up 30 / 59.75 / 60 / 60 s for burns of 120 / 239 / 240 / 600 s
         for name in ("W120_warmup_out", "W120_from_warmup_in", "W239_warmup_out", "W239_from_warmup_in",
                      "W240_warmup_out", "W240_from_warmup_in", "W600_warmup_out", "W600_tail_in"):
             with self.subTest(name):
@@ -895,127 +887,6 @@ class CycleClassifier(unittest.TestCase):
     def test_kind_mixed(self):
         _, kind = self.run_case("kind_mixed")
         self.assertEqual(KIND_NAME.get(kind, kind), "MIXED")
-
-
-# --- thermo-nova oracle -----------------------------------------------------------------------------------
-def _load_classifier():
-    """Real cycles/classifier.py with a stub package (no Home Assistant). Returns (classifier module, types)."""
-    pkg = "_tn_sat"
-    for name in list(sys.modules):
-        if name == pkg or name.startswith(pkg + "."):
-            del sys.modules[name]
-    root = pytypes.ModuleType(pkg); root.__path__ = [str(TN)]; sys.modules[pkg] = root
-    const = pytypes.ModuleType(pkg + ".const"); const.COLD_SETPOINT = 28.2; sys.modules[pkg + ".const"] = const
-
-    def load(modname, path):
-        spec = importlib.util.spec_from_file_location(modname, path)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[modname] = mod
-        old = sys.dont_write_bytecode
-        sys.dont_write_bytecode = True     # other-projects/ is read-only: no __pycache__ in the thermo-nova copy
-        try:
-            spec.loader.exec_module(mod)
-        finally:
-            sys.dont_write_bytecode = old
-        return mod
-    tntypes = load(pkg + ".types", TN / "types.py")
-    cyc = pytypes.ModuleType(pkg + ".cycles"); cyc.__path__ = [str(TN / "cycles")]; sys.modules[pkg + ".cycles"] = cyc
-    load(pkg + ".cycles.const", TN / "cycles" / "const.py")
-    clf = load(pkg + ".cycles.classifier", TN / "cycles" / "classifier.py")
-    clf.OVERSHOOT_MARGIN_CELSIUS = 2.0     # firmware margin (entry 15); `from .const import *` copied 3.0 in
-    return clf, tntypes
-
-
-def _pct(values, q):
-    """percentile_interpolated (helpers.py:187-205)."""
-    if not values:
-        return None
-    s = sorted(values)
-    if len(s) == 1:
-        return float(s[0])
-    pos = (len(s) - 1) * q
-    lo = int(pos)
-    hi = min(lo + 1, len(s) - 1)
-    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
-
-
-def _kind(samples, tntypes):
-    """tracker.py:101-108 + 314-324 (thresholds mirrored)."""
-    n = len(samples)
-    if n == 0:
-        return tntypes.CycleKind.UNKNOWN
-    dhw = sum(1 for _, f in samples if f & 0x04) / n
-    ch = sum(1 for _, f in samples if not (f & 0x04) and (f & 0x0100)) / n
-    if dhw > 0.8 and ch < 0.2:
-        return tntypes.CycleKind.DOMESTIC_HOT_WATER
-    if ch > 0.8 and dhw < 0.2:
-        return tntypes.CycleKind.CENTRAL_HEATING
-    if dhw > 0.1 and ch > 0.1:
-        return tntypes.CycleKind.MIXED
-    return tntypes.CycleKind.UNKNOWN
-
-
-def oracle(c: Case):
-    clf, T = _load_classifier()
-    samples = [(flow, flags) for (n, flow, flags, _m, _o, *_c) in c.segs for _ in range(n)]
-    # the flame-on sample (t = 0) counts (tracker.py:71-72): it has the first segment's flow and flags and the initial setpoint
-    # (the harness applies a segment's own control setpoint only after the flame-on call)
-    if c.segs:
-        samples.insert(0, (c.segs[0][1], c.segs[0][2]))
-    # per-sample control setpoint (tracker.py:267-271, a None setpoint leaves the sample out)
-    ctrls, cur = [c.ctrl], c.ctrl
-    for sg in c.segs:
-        if len(sg) > 5:
-            cur = sg[5]
-        ctrls += [cur] * sg[0]
-    # tracker.py:113-116, :237-241: sample k (0-based, the flame-on sample is k = 0) at start + k s, the cycle ends at the last sample;
-    # the tail is every sample at or after max(start + min(60, 0.25 * duration), end - 180). The firmware's
-    # flow percentiles skip the warm-up exclusion (a recorded deviation); no case has a non-uniform flow in it.
-    dur = float(len(samples) - 1)
-    tail_start = max(min(60.0, 0.25 * dur), dur - 180.0)
-    tail = [s_ for k, s_ in enumerate(samples) if k >= tail_start]
-    tail_ctrl = [x for k, x in enumerate(ctrls) if k >= tail_start]
-    flows = [f for f, _ in tail]
-    errs = [f - sp for f, sp in zip(flows, tail_ctrl) if sp > 0]
-    P = T.Percentiles
-    ctrl_err = P(_pct(errs, .5), _pct(errs, .9)) if errs else P()
-    req_err = P(_pct([f - c.req for f in flows], .5), _pct([f - c.req for f in flows], .9))
-    tm = pytypes.SimpleNamespace(flow_control_setpoint_error=ctrl_err, flow_requested_setpoint_error=req_err,
-                                 requested_setpoint=P(c.req, c.req),
-                                 hot_water_active_fraction=(sum(1 for _, f in tail if f & 0x04) / len(tail)) if tail else 0.0)
-    last = c.segs[-1] if c.segs else (0, 0, 0, CONT, 0)
-    enabled = last[3] == PWM
-    status = T.PWMStatus.IDLE if c.idle else (T.PWMStatus.ON if last[4] else T.PWMStatus.OFF)
-    pwm = pytypes.SimpleNamespace(enabled=enabled, status=status, on_time_seconds=float(c.on_time))
-    dev = pytypes.SimpleNamespace(setpoint=c.ctrl)   # device-setpoint fallback (cls:81-83)
-    res = clf.CycleClassifier.classify(device_state=dev, duration_seconds=dur, kind=_kind(samples, T),
-                                       pwm_state=pwm, tail_metrics=tm)
-    name = {"insufficient_data": "INSUFFICIENT", "short_cycling": "SHORT"}.get(res.value.lower(), res.name)
-    if name == "UNDERHEAT" and enabled:
-        name = "UNDERHEAT_PWM"
-    return name
-
-
-class ThermoNovaOracle(unittest.TestCase):
-    """The expected class of each case equals what the real classifier.py says for the same inputs."""
-
-    @classmethod
-    def setUpClass(cls):
-        if not (TN / "cycles" / "classifier.py").exists():
-            raise unittest.SkipTest("thermo-nova reference not present")
-
-    def test_expected_classes_match_classifier_py(self):
-        for name, c in CASES.items():
-            if not c.oracle:
-                continue
-            with self.subTest(name):
-                self.assertEqual(oracle(c), c.expect)
-
-    def test_kind_mixed_matches_tracker(self):
-        _, T = _load_classifier()
-        c = CASES["kind_mixed"]
-        samples = [(flow, flags) for (n, flow, flags, _m, _o, *_c) in c.segs for _ in range(n)]
-        self.assertEqual(_kind(samples, T), T.CycleKind.MIXED)
 
 
 if __name__ == "__main__":

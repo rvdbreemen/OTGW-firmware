@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """TASK-1338: host test for SATcycles.ino _tailPercentile() with more than 127 samples.
 TASK-1586 (entry 248): the percentile is interpolated between the two neighbouring sorted values; the expected
-values come from the REAL thermo-nova helpers.percentile_interpolated (other-projects, pinned 7beaaf5, loaded through
-test_sat_classifier_parity.load_upstream()), not from a re-implementation.
+values come from the Python standard library, statistics.quantiles(method="inclusive"), the same definition: the value at
+position (n - 1) * p of the sorted samples. Until 2026-12-22 they came from the thermo-nova copy; when that folder went away
+all nine tests were skipped while the run was green (TASK-3296).
 
 The real function and the real tail ring globals are cut out of SATcycles.ino with a regex
 and compiled with a host compiler (g++, clang++ or MSVC cl via vswhere). Nothing is
@@ -20,6 +21,7 @@ Run: python tests/test_sat_tail_percentile.py
 """
 import os
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -83,9 +85,8 @@ def compile_cpp(cpp: Path, exe: Path, asan: bool):
 
 
 def reference(vals, pct):
-    """The real thermo-nova percentile_interpolated (helpers.py:185-202) on the same samples."""
-    import test_sat_classifier_parity as par
-    return par.load_upstream().helpers.percentile_interpolated(vals, pct / 100.0)
+    """The p10, p50 or p90 of the standard library, linear between the two neighbours. Not our own formula."""
+    return statistics.quantiles(vals, n=10, method="inclusive")[pct // 10 - 1]
 
 
 class TailPercentile(unittest.TestCase):
@@ -124,11 +125,6 @@ class TailPercentile(unittest.TestCase):
     def setUp(self):
         if self.exe is None:
             self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
-        import test_sat_classifier_parity as par
-        try:
-            par.load_upstream()
-        except par.UpstreamUnavailable as e:
-            self.skipTest("thermo-nova upstream not runnable: %s" % e)
 
     def test_descending_full_ring(self):          # worst case for insertion sort
         self.check([float(SIZE - i) for i in range(SIZE)])
