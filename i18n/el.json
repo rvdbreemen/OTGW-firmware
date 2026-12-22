@@ -657,7 +657,7 @@
     "setpoint_set_thermostat": "στόχος {{target}} (θερμοστάτης {{thermostat}})",
     "room_sat_tip": "Θερμοκρασία χώρου βάσει της οποίας ρυθμίζει το SAT ({{src}})· ο θερμοστάτης αναφέρει {{thermostat}}",
     "room_sat_label": "ΕΣΩΤΕΡΙΚΗ · SAT",
-    "room_thermostat_sub": "θερμοστάτης {{temp}} · SAT: {{source}}",
+    "room_thermostat_sub": "θερμοστάτης μετρά {{temp}} · {{source}}",
     "room_thermostat_none": "θερμοστάτης: καμία μέτρηση",
     "tag_compressor": "ΣΥΜΠΙΕΣΤΗΣ",
     "tag_modulation": "ΔΙΑΜΟΡΦΩΣΗ",

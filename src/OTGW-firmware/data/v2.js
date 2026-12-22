@@ -915,7 +915,7 @@
       "setpoint_set_thermostat": "set {{target}} (thermostat {{thermostat}})",
       "room_sat_tip": "Room temperature SAT controls on ({{src}}); the thermostat reports {{thermostat}}",
       "room_sat_label": "ROOM · SAT",
-      "room_thermostat_sub": "thermostat {{temp}} · via {{source}}",
+      "room_thermostat_sub": "thermostat reads {{temp}} · via {{source}}",
       "room_thermostat_none": "thermostat: no reading",
       "tag_compressor": "COMPRESSOR",
       "tag_modulation": "MODULATION",
@@ -3521,11 +3521,18 @@
   function txt(id, s) { var el = document.getElementById(id); if (el) el.textContent = s; }
   // TASK-984: append the ⛓ injected-override mark (+ tooltip) to a readout without
   // clobbering its formatted value; clears the mark/title when the datapoint is plain.
+  // TASK-3608: a schematic text line that is wider than its room (a wider fallback font, a long translation) is squeezed to maxW
+  // svg units instead of running over the edge; a line that fits is left alone
+  function capSvgText(el, maxW) {
+    el.removeAttribute('textLength');
+    try { if (el.textContent && el.getComputedTextLength() > maxW) { el.setAttribute('textLength', maxW); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
+  }
   function setMark(id, base, on) {
     var el = document.getElementById(id); if (!el) return;
     el.textContent = on ? base + ' ⛓' : base;
     if (on) el.title = t('home.injected_value_tip');
     else el.removeAttribute('title');
+    if (id === 'aRoomSet') capSvgText(el, 215);   // same cap as the room line under it (aRoomSub)
   }
   // TASK-2946: while SAT owns the temperature the room readouts show the room temperature SAT controls on (sat/status
   // room_temp: BLE, areas, an external push or MsgID 24, satGetRoomTemp()), as the setpoint beside it and the HA climate
@@ -3547,9 +3554,7 @@
     if (sub) {
       sub.textContent = !differs ? '' : model.room === null ? t('home.room_thermostat_none')
         : t('home.room_thermostat_sub', { temp: fmt(model.room, 1, '°'), source: satRoomSrcName() });
-      sub.removeAttribute('textLength');
-      var maxW = id === 'aRoom' ? 215 : 220;   // svg units: the schematic edge and the dial width
-      try { if (sub.textContent && sub.getComputedTextLength() > maxW) { sub.setAttribute('textLength', maxW); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
+      capSvgText(sub, id === 'aRoom' ? 215 : 220);   // svg units: the schematic edge and the dial width
     }
   }
   // TASK-3035: SAT room and thermostat room (MsgID 24) can differ only while SAT controls on a source other than the thermostat.

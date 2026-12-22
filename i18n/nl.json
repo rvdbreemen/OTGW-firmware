@@ -657,7 +657,7 @@
     "setpoint_set_thermostat": "ingesteld op {{target}} (thermostaat {{thermostat}})",
     "room_sat_tip": "Kamertemperatuur waarop SAT regelt ({{src}}); de thermostaat meldt {{thermostat}}",
     "room_sat_label": "KAMER · SAT",
-    "room_thermostat_sub": "thermostaat {{temp}} · via {{source}}",
+    "room_thermostat_sub": "thermostaat meet {{temp}} · via {{source}}",
     "room_thermostat_none": "thermostaat: geen meting",
     "tag_compressor": "COMPRESSOR",
     "tag_modulation": "MODULATIE",

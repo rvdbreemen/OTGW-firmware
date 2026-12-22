@@ -657,7 +657,7 @@
     "setpoint_set_thermostat": "impostato {{target}} (termostato {{thermostat}})",
     "room_sat_tip": "Temperatura ambiente su cui regola il SAT ({{src}}); il termostato riporta {{thermostat}}",
     "room_sat_label": "AMBIENTE · SAT",
-    "room_thermostat_sub": "termostato {{temp}} · tramite {{source}}",
+    "room_thermostat_sub": "termostato legge {{temp}} · tramite {{source}}",
     "room_thermostat_none": "termostato: nessuna lettura",
     "tag_compressor": "COMPRESSORE",
     "tag_modulation": "MODULAZIONE",

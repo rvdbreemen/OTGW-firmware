@@ -657,7 +657,7 @@
     "setpoint_set_thermostat": "Soll {{target}} (Thermostat {{thermostat}})",
     "room_sat_tip": "Raumtemperatur, nach der SAT regelt ({{src}}); das Thermostat meldet {{thermostat}}",
     "room_sat_label": "RAUM · SAT",
-    "room_thermostat_sub": "Thermostat {{temp}} · über {{source}}",
+    "room_thermostat_sub": "Thermostat misst {{temp}} · {{source}}",
     "room_thermostat_none": "Thermostat: kein Messwert",
     "tag_compressor": "VERDICHTER",
     "tag_modulation": "MODULATION",
