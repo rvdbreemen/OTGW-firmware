@@ -7,6 +7,7 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-07T04:59:36Z'
+updated_date: '2026-12-22T01:48:25Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -27,3 +28,9 @@ Found in TASK-3181 AC1 round 2 (docs/sat/sat-msgid-inventory.md, section Simulat
 - [ ] #3 The fix changes the simulation only; a host test shows the control path with simulation off is unchanged
 - [ ] #4 python scripts/run_tests.py on the new test files is green and python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22 architect: Q-3304a (should a pushed zone expire under simulation when the pushes stop) is decided by the coordinator as a technical choice: option A. It concerns the simulator only, so it does not go to Sergeant D. After external room-temperature and setpoint pushes stop, the simulation lets that zone expire after iZoneTimeoutS and leaves it out until fresh input arrives. A zone that never received a push keeps its synthetic profile (our reading of the question, which is about pushes that stop). At origin/dev 51b800ee5: the simulation refreshes iLastUpdateMs at SATcontrol.ino:7059, satZoneUsable() checks the timeout at :3896-3901, pushes stamp the time at :3859 and :3878.
+<!-- SECTION:NOTES:END -->
