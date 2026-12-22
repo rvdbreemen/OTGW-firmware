@@ -3,11 +3,11 @@ id: TASK-3641
 title: >-
   Ethernet at boot: DHCP lease is released 2 s after the first ACK and the DNS
   servers of the second ACK are lost (DNS 0.0.0.0 until the lease renews)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-21T16:53:49Z'
+updated_date: '2026-12-22T01:30:54Z'
 labels:
   - bug
   - ethernet
@@ -28,7 +28,7 @@ Field report, tester capture 2026-12-21, fw 2.0.0-beta.697+74f83da, a wired OTGW
 <!-- AC:BEGIN -->
 - [x] #1 The code path that sends the DHCPRELEASE about 2 s after the first ACK at boot is named with file:line, and whether TASK-3339 U3b can cause it is answered from the code
 - [x] #2 A reproduction shows the lost DNS servers on the old code (host test, or bench if only hardware shows it; say which)
-- [ ] #3 After the fix the DNS servers of the lease in use are present after boot in the same reproduction
+- [x] #3 After the fix the DNS servers of the lease in use are present after boot in the same reproduction
 - [ ] #4 Field or bench: a wired unit shows its DHCP DNS servers after 10 reboots in a row
 - [x] #5 The 5 s poll falls back to WiFi only after two consecutive link-down samples (>= 5 s of loss, per the wired design proposal); a single down sample keeps the unit on the wire and is counted as eth_link_blips in device/info
 <!-- AC:END -->
@@ -82,3 +82,22 @@ Options to keep the boot ACK's DNS (proposals only, nothing decided, each needs 
 
 Field report, tester berserker 17:47 local, his words via the coordinator: power cycle on beta.702 (last reset Power on), same picture: no DNS at boot, 'lease renew 1 of 3 asked', DNS set about 30 s after boot, NTP synced about 40 s after boot; outside_src 'none' again after boot (the TASK-3648 contract). So the picture does not depend on a software reset, as predicted in the analysis above; this fits the reading but it is still a reading, nothing was run. Follow-up for option (1): TASK-3649.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver for AC4: the fix is proven by a host test, with a few supporting tester reports, and was never seen on a wired unit of ours.
+
+What changed: the Ethernet DHCP client starts once (0ca8236e1), a lease renew when the DNS table is empty (58823ca66), three counters in device/info (501f5734c), two link-down samples before the fallback to WiFi (1a3a1a71c). All in public beta v2.0.0-beta.706.
+
+AC1 met: the release path is named with file:line in the notes; TASK-3339 U3b does not send it.
+AC2 met: host reproduction; the notes record 12 tests with failures=16 on the code before part A (2026-12-21).
+AC3 met in that host reproduction: Tests rerun 2026-12-22 on origin/dev c0e1f5017 (src and tests identical). tests/test_eth_dhcp_once_3641.py: Ran 32 OK. Limit: the test models lwIP; in the WiFi-wipe scenario the DNS server returns through one lease renew some seconds after the switch, not at once.
+AC5 met: the same run covers one down sample (stays on the wire, counted in eth_link_blips) and two (falls back).
+
+Waiver AC4 (Robert, interactive 02:11): "Ik heb geen netwerk kabel voor de bench unit otgw32. Dus rond de taken af: TASK-3629, 3630, 3641 en 3649 en laat het van een tester afhangen. Sluit de taken nu gelijk af." for "Field or bench: a wired unit shows its DHCP DNS servers after 10 reboots in a row"
+
+Source of the waiver: Robert's words, typed in the coordinator's session on 2026-12-22 (laptop clock 02:11), relayed verbatim to otgw-dev-2 by the coordinator.
+Risk that stays: never seen on a wired unit of ours; a tester report must show it. The tester reported a few boots on beta.702, all with DNS back after a renew; ten in a row are missing.
+Follow-up: TASK-3482 (field rows). TASK-3649 (not on dev yet) is meant to remove the wait for the renew.
+<!-- SECTION:FINAL_SUMMARY:END -->

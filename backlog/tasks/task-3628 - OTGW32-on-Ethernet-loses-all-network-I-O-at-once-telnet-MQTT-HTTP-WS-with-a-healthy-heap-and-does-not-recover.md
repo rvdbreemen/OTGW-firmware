@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-21T19:48:16Z'
+updated_date: '2026-12-22T01:32:26Z'
 labels:
   - bug
   - ethernet
@@ -26,7 +26,7 @@ Tester capture 2026-12-21, fw 642 (2.0.0-beta.642+cac1f86), OTGW32 on Ethernet, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A capture or remote telemetry field row on 686 or newer shows whether the hang still occurs
+- [x] #1 A capture or remote telemetry field row on 686 or newer shows whether the hang still occurs
 - [ ] #2 The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task
 - [ ] #3 Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix
 <!-- AC:END -->
@@ -107,4 +107,8 @@ Console routing per path, FACT from code: (a) after setup() reaches platformMute
 Hardware of the 20:17 capture, FACTS and sources kept apart: the file shows the OT-Direct engine (lines 'OTD: resp MsgID=...', handleMaster), i.e. an OTGW32 or another OT-Direct board, not a PIC Classic (a Classic has no OTD engine lines). Wired Ethernet is NOT in the file; it comes from the tester's own words and his DHCP server log (earlier notes in this task), and the task description says 'OTGW32 on Ethernet, OT-Direct master'. W5500 follows from ADR-363 / the board profile (Ethernet only on the OTGW32), not from the capture. Master mode with push and follow off at 20:17: the tester's words relayed by the coordinator.
 
 Cosmetic candidate (no task opened, coordinator 2026-12-21): in OT-Direct master mode the canonical status_master and dhw_enable alternate between the thermostat's T frame and our own R frame (T 0x03 vs R 0x01, about 0.8 s apart, no 500 ms pairing). No ADR found that states who owns status_master in OT-Direct master mode: ADR-096 (superseded) and ADR-103 (Accepted) define canonical = boiler-side worldview for the PIC gateway pairing rules; ADR-229 covers OT-Direct GATEWAY mode (rewrites MsgID 0 bits 1,2,4,5,6 of the relayed thermostat status), not master mode; ADR-241 covers master-mode WRITES of other IDs and only mentions MsgID 0 bits for CH/H2 and TT/TC (its lines 107); docs/adr grep for status_master finds ADR-052, 073, 088, 094, 104, 105 (publish triggering and fanout, not ownership).
+
+AC1 ticked 2026-12-22: yes, the hang still occurs on 686 or newer. Evidence: hang-2026-12-21-2017-telnet-tail.txt (telnet ends 20:17:50.122 in mid traffic, sha256 in the analysis note above). Limit: the file has no version string; beta.702 and the dead ports are the tester's words (#beta-testing 1584653333841317993).
+
+Hang 6, OT-Direct GATEWAY mode, relayed by the coordinator 2026-12-22 (tester report, #beta-testing 1584683157045907557, not checked by us): beta.702, switched to gateway mode 20:40, hung 21:48:29, so about 1 h 08 after the switch. The telnet tail hang-2026-12-21-2148-telnet-tail.txt is attached there; not downloaded and not read yet. If it holds, master mode is not a condition for the hang; the earlier lane remark that master mode is common to all hangs no longer stands.
 <!-- SECTION:NOTES:END -->

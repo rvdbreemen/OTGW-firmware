@@ -3,11 +3,11 @@ id: TASK-3629
 title: >-
   Ethernet DHCP DNS stays 0.0.0.0 when WiFi or the AP fallback starts before
   Ethernet at boot (no NTP, no weather, SAT outside_temp_missing)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:41:05Z'
-updated_date: '2026-12-21T11:08:25Z'
+updated_date: '2026-12-22T01:29:32Z'
 labels:
   - bug
   - ethernet
@@ -46,3 +46,21 @@ LIMIT (labelled): the host stub MODELS the chain from the source reading (a disc
 
 AC3 root cause, with citations (Arduino-esp32 3.3.5, IDF 5.5 9bb7aa84fe, read 2026-12-21): lwIP has one global DNS table; dhcp.c:800-815 sets it on every ACK (a renewal rewrites it, :1934-1938); esp_netif_lwip.c:1586-1597 dns_clear_servers(true) clears slots 0 and 1 globally, called from dhcpc_start (:1619) and set_ip_info (:1987); CONFIG_ESP_NETIF_SET_DNS_PER_DEFAULT_NETIF is off (sdkconfig 2140), so a default-netif switch restores nothing; STAClass::connect() and the auto-reconnect (STA.cpp:340, :161-165) call NetworkInterface::config() (NetworkInterface.cpp:515-541), which clears DNS; dnsIP(n) (:710-716) reads the global slot. That THIS chain caused the tester's 0.0.0.0 is an inference from the source, labelled unverified on hardware.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver for AC1 and AC2: the fix is proven by a host test only and was never seen on a wired unit of ours.
+
+What changed: switchToEthernet() turns the WiFi auto-reconnect off before the disconnect, and the Ethernet DNS server is remembered and written back when the shared lwIP table reads 0.0.0.0. Commit 2842f19f8, in public beta v2.0.0-beta.706 (not in beta.694).
+
+AC3 met: the cause chain is cited in the Arduino core and ESP-IDF source (notes); that this chain caused the 0.0.0.0 of the tester is labelled as an inference.
+Host evidence: Tests rerun 2026-12-22 on origin/dev c0e1f5017 (src and tests identical). tests/test_eth_dns_kept_3629.py: Ran 9 OK; the same test on the Ethernet.ino before the fix (2842f19f8~1): FAILED (failures=6), no compile errors. The host stub models lwIP from the source reading, not the chip.
+
+Waiver AC1 (Robert, interactive 02:11): "Ik heb geen netwerk kabel voor de bench unit otgw32. Dus rond de taken af: TASK-3629, 3630, 3641 en 3649 en laat het van een tester afhangen. Sluit de taken nu gelijk af." for "Bench reproduction on dev: OTGW32 with stored but unreachable WiFi, Ethernet cable in, power cycle; /api/v2/device/info eth_current_dns reads 0.0.0.0 (red)"
+Waiver AC2 (Robert, interactive 02:11): "Ik heb geen netwerk kabel voor de bench unit otgw32. Dus rond de taken af: TASK-3629, 3630, 3641 en 3649 en laat het van een tester afhangen. Sluit de taken nu gelijk af." for "With the fix (DNS re-applied after switchToEthernet, or the ADR-363 wired-first path) the same reproduction reads the DHCP DNS and NTP syncs (green)"
+
+Source of the waiver: Robert's words, typed in the coordinator's session on 2026-12-22 (laptop clock 02:11), relayed verbatim to otgw-dev-2 by the coordinator.
+Risk that stays: never seen on a wired unit of ours; a tester report must show it. Known from the field: beta.697, which already carried this fix, still came up with DNS 0.0.0.0 after the 15:34 power cycle of 2026-12-21, so this fix alone does not cover that boot; TASK-3641 (lease renew, in beta.706) and TASK-3649 (not on dev yet) are meant to cover it.
+Follow-up: TASK-3482 (field rows).
+<!-- SECTION:FINAL_SUMMARY:END -->

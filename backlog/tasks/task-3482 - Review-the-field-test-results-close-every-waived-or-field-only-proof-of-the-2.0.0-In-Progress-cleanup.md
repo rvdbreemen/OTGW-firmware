@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-18T10:51:05Z'
+updated_date: '2026-12-22T01:33:04Z'
 labels:
   - field-test
   - review
@@ -59,4 +59,6 @@ Row F-3440 extended (standing permission of 2026-12-16): signal = count of STUCK
 Row F-lostcut (open observation of TASK-3217, no AC, no decision line): signal: health remote_telemetry.lost_cut per unit per day (a counter since boot, so read the delta per boot); window: 3 daily pulls; report only. A threshold would be invented: the counter counts cut items inside records (a long event text, MQTT value or body), not lost records. Cause per site NOT established (five cut sites in RemoteTelemetryDevice.h at 6df95251a); a debug print of the site is a separate task and is not proposed now.
 
 2026-12-18 otgw-architect, on the coordinator's order. Robert, interactive 11:42 via BlueFlame: "Ja, splitsen (Recommended)". Rows F1 and F3 are now each the own field AC of their task: F1 is AC10 of TASK-1740 (split from its AC1 and AC7), F3 is AC7 of TASK-3215 (split from its AC4). The bench ACs of those tasks run at most 60 minutes. Signal, window and decision line of F1 and F3 are unchanged (notes of 2026-12-16).
+
+Field rows from the waivers of 2026-12-22 (Robert, interactive 02:11, relayed by the coordinator: no network cable for the bench OTGW32, the proof depends on a tester). Source for all three: one /api/v2/device/info per boot of a wired OTGW32 on beta.706 or newer; window: until the stable. Row TASK-3629 AC1 and AC2: stored but unreachable WiFi, cable in, power cycle; confirmed when eth_current_dns is the DHCP server and NTP synced, refuted when it stays 0.0.0.0. Row TASK-3630 AC2: a boot where the AP fallback really started (boot log line needed); confirmed when device/info does not report AP Mode. Row TASK-3641 AC4: 10 reboots in a row; confirmed when eth_current_dns is set on all 10, with eth_begins 1, and eth_dns_renews and eth_dns_lost_at_switch noted per boot. Results: none yet.
 <!-- SECTION:NOTES:END -->

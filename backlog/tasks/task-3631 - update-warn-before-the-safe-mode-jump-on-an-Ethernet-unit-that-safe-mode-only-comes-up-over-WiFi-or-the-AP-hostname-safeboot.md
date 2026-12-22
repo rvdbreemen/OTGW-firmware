@@ -3,11 +3,11 @@ id: TASK-3631
 title: >-
   /update: warn before the safe-mode jump on an Ethernet unit that safe mode
   only comes up over WiFi or the AP <hostname>-safeboot
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:44:32Z'
-updated_date: '2026-12-21T10:44:06Z'
+updated_date: '2026-12-22T01:30:25Z'
 labels:
   - bug
   - webui
@@ -44,3 +44,14 @@ Evidence (2026-12-21): node --test tests/webui/update-safeboot-ethernet-3631.tes
 
 Push 2026-12-21: the push-gate refused dccebcd2f on an ipv4 hit, 192.168.4.1 at webui/update.html:420 (the new Ethernet note). Pushed with the gate's logged exception on the coordinator's word: OTGW_PREPUSH_SKIP="192.168.4.1 is the default SoftAP address of the safeboot updater (Arduino core default), already in update.html:436-437; a public constant, no user address". Gate line: "[push-gate] skipped: ... (2 commits, 1 would be refused)", 6383ea69e..dccebcd2f HEAD -> dev. safeboot/src/main.cpp does not contain the literal; the address is the Arduino core SoftAP default.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All three ACs met. Commit dccebcd2f, in public betas v2.0.0-beta.694 and v2.0.0-beta.706.
+
+AC1 and AC2: Tests rerun 2026-12-22 on origin/dev c0e1f5017 (src and tests identical). node --test tests/webui/update-safeboot-ethernet-3631.test.mjs: 8 pass, 0 fail, 0 skipped, with the real update.html in Chrome against a fake gateway for networkmode Ethernet and WiFi. On the parent page the notes record 1 pass and 7 fail (2026-12-21).
+AC3: screenshots with synthetic data in wt-dev2-evidence/3631 (local). new-update-safeboot-ethernet-manual.png opened 2026-12-22: the note stands in the update box and above the button Restart into the firmware updater. new-update-safeboot-wifi-manual.png opened: no note, the text says at the same address.
+
+Residual: not seen on a real wired unit.
+<!-- SECTION:FINAL_SUMMARY:END -->
