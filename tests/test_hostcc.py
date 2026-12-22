@@ -152,6 +152,21 @@ class RealCompile(unittest.TestCase):
                 self.skipTest("no host C++ compiler")
             self.assertEqual(subprocess.run([str(exe)], capture_output=True, text=True).stdout.strip(), "42")
 
+    def test_address_sanitizer_program_runs_and_reports(self):
+        """Exit 0 without an error, a report with one. With MSVC the exe needs a DLL that is not on the normal PATH."""
+        with tempfile.TemporaryDirectory() as d:
+            cpp = Path(d) / "t.cpp"
+            cpp.write_text("#include <cstdlib>\nint main(int argc, char**){ volatile char* p = (volatile char*)std::malloc(4); "
+                           "p[argc > 1 ? 4 : 3] = 1; std::free((void*)p); return 0; }\n", encoding="utf-8")
+            exe = hostcc.compile_cpp(cpp, Path(d) / "t", gcc_flags=("-fsanitize=address",), cl_flags=("/fsanitize=address",))
+            if exe is None:
+                self.skipTest("no host C++ compiler")
+            ok = subprocess.run([str(exe)], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stderr[-1000:])
+            bad = subprocess.run([str(exe), "overflow"], capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("heap-buffer-overflow", bad.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

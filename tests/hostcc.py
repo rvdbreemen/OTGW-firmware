@@ -16,6 +16,7 @@ from pathlib import Path
 ENV = "OTGW_HOST_CXX"
 KNOWN = ("g++", "clang++", "cl")
 _announced = False
+ASAN_DLL = "clang_rt.asan_dynamic-x86_64.dll"
 
 
 def vcvars():
@@ -96,6 +97,10 @@ def compile_cpp(cpp, exe, gcc_flags=(), cl_flags=(), tail=3000, std="c++17", inc
     extra = "".join(" " + f for f in (*cl_flags, *(f"/D{d}" for d in defines), *(f'/I"{i}"' for i in includes)))
     files = " ".join(f'"{x}"' for x in (cpp, *sources))
     cmd = f'call "{detail}" >nul && cl /nologo /std:{std} /EHsc{extra} /Fe:"{exe}" /Fo:"{work}\\\\" {files}'
+    if "/fsanitize=address" in cl_flags:
+        # The exe needs this DLL and it is only on the PATH of the vcvars shell; without it Windows stops the exe with
+        # 0xC0000135. cmd looks it up on that PATH and copies it next to the exe.
+        cmd += f' && (for %I in ({ASAN_DLL}) do @copy /y "%~$PATH:I" "{exe.parent}" >nul)'
     r = subprocess.run(cmd, shell=True, cwd=work, capture_output=True, text=True)
     if r.returncode:
         raise AssertionError("host compile failed:\n" + r.stdout[-tail:] + r.stderr[-1000:])

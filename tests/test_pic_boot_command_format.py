@@ -50,6 +50,13 @@ static std::vector<std::string> g_queued;
 static void addCommandToQueue(const char* c, size_t n, bool) { g_queued.push_back(std::string(c, n)); }
 static bool isPICEnabled() { return true; }
 struct { struct { bool bEnable; char sCommands[129]; } picBoot; } settings;
+// MSVC and glibc before 2.38 have no strlcpy; the own name avoids a clash where the C library has it.
+#define strlcpy otgw_test_strlcpy
+static size_t strlcpy(char* d, const char* s, size_t n) {
+  size_t l = strlen(s);
+  if (n) { size_t c = l >= n ? n - 1 : l; memcpy(d, s, c); d[c] = 0; }
+  return l;
+}
 """
 
 MAIN = r"""

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-22T07:22:53Z'
+updated_date: '2026-12-22T08:20:47Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Commit 4: these nine had no MSVC path and were skipped on a Windows PC without g
 Commit 5: tests/sat_loop_build.py alone, because the whole-loop SAT files import it. The MSVC command is the same (checked with test_sat_loop_integration).
 
 Commit 6, can be reverted alone: host_cxx_build uses the hostcc pick and returns the same (ok, output). test_local_recording_redaction and test_dhw_water_meter follow it. MSVC command the same for every other file that uses it; test_dhw_water_meter was not compared. test_hostcc without the real compile: Ran 12, OK. The check that no other test file picks its own compiler is red on origin/dev (28 files) and green here.
+
+2026-12-22 09:20 sample of files, old (9ff40aad4) and new, MSVC and g++ 13.3 (WSL). Two files ran with MSVC for the first time and turned red; both causes were in the test setup, not in the firmware: test_pic_boot_command_format (3 failures: MSVC has no strlcpy, now a small one in the test prelude) and test_ps_summary_f88_overflow (2 failures: exit 0xC0000135, the address sanitizer DLL is only on the PATH of the vcvars shell; hostcc.compile_cpp now copies it next to the exe). No expected value was changed. After the fix: pic_boot 4 of 4 with both compilers (old MSVC run: 1 ran, 3 skipped), f88 2 of 2 (old MSVC: 0 ran, 2 skipped), sat_tail_percentile 9 of 9 (old MSVC: 8 ran, 1 skipped), remote_telemetry_lz 5 of 5 (old MSVC: 0 ran, 5 skipped), sat_power_energy 12 of 12 (same as old). New test in test_hostcc.py for the sanitizer: 14 of 14 OK, red without the DLL copy (3221225781).
 <!-- SECTION:NOTES:END -->
