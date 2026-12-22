@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-21T14:34:54Z'
+updated_date: '2026-12-22T03:41:56Z'
 labels:
   - network
   - otdirect
@@ -139,4 +139,6 @@ Not verified by anyone (architect and otgw-dev-2, 2026-12-21): a Classic in the 
 Bench result for beta.697 on the Classic bench unit (coordinator, 2026-12-21): canary PASS (boots, PIC found, MQTT, UI, settings diff empty). The boot ORDER could not be shown on hardware: telnet starts after WiFi, and a USB-serial capture gave 0 bytes and no reset (the bench-tester's inference, not proven: USB-CDC carries no boot log on 2.x). So the order of U3b is proven by the host test only. For U3c (coordinator request): make the order of each boot readable after WiFi is up; first reading: one field in the existing /bootdetect.log line written by appendBootDetectLog() (OTGW-firmware.ino:151), no RTC state, byte cost to be measured.
 
 U3c, named item from TASK-3641 (coordinator decision 2026-12-21): while the cable has link and the wired interface waits for its address, keep the WiFi station from connecting (no begin() from loopWifi, autoReconnect off). Basis: every station connect runs config() on the station and clears the shared DNS table (WiFi STA.cpp:340, esp_netif_lwip.c:1987, :2091, :1619), and with a stored network that no longer exists the library retries after every failed scan (STA.cpp:152-164, NO_AP_FOUND reconnectable at :78). TASK-3641 B repairs the symptom with a lease renew; this item removes the cause. Needs its own red test (host scenario wifi_retry_no_ap in tests/test_eth_dhcp_once_3641.py is a starting point).
+
+2026-12-22 otgw-dev-2: preparation for the wire-first boot. The MQTT client id and the name of the fallback access point came from WiFi.macAddress(), which writes nothing when the station was never started: the client id would be all zeros (two such units on one broker push each other off) and the AP name would hold whatever was on the stack. Both now use platformGetMacAddress() (eFuse MAC). Test tests/test_mqtt_client_id_mac_3339.py on the real lines: red on the old source (OTGW000000000000), green on the fix; test_remote_telemetry_ap_name_3413 OK on Windows. That a WiFi unit keeps its client id is read, not measured: no custom base MAC in sdkconfig and none set in src. Check on a unit: client id before and after the update is the same.
 <!-- SECTION:NOTES:END -->

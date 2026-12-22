@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.722
+**  Version  : v2.0.0-beta.723
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1687,7 +1687,7 @@ void handleMQTT()
         MQTTclient.setCleanSession(true);  // fresh session each connect (matches old PubSubClient default)
 
         uint8_t mac[6]{0};
-        WiFi.macAddress(mac);
+        platformGetMacAddress(mac);   // TASK-3339: the chip MAC; without a started station WiFi.macAddress() leaves zeros
         snprintf_P(MQTTclientId, sizeof(MQTTclientId), PSTR("%s%02X%02X%02X%02X%02X%02X"), MQTT_NAME_DEFAULT, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
         // POINTER-LIFETIME CONTRACT (espMqttClient stores pointers, never copies
         // them until connect() builds the CONNECT packet):

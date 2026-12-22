@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.722
+**  Version  : v2.0.0-beta.723
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -510,7 +510,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
 static void startAPFallback() {
   // Build SSID: OTGW-<last 3 bytes of MAC, uppercase hex>
   uint8_t mac[6];
-  WiFi.macAddress(mac);
+  platformGetMacAddress(mac);   // TASK-3339: valid without a started station, WiFi.macAddress() then leaves the buffer as it is
   char apSSID[32];
   snprintf_P(apSSID, sizeof(apSSID), PSTR("OTGW-%02X%02X%02X"), mac[3], mac[4], mac[5]);
 
