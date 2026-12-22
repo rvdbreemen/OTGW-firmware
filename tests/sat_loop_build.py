@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
+
 REPO = Path(__file__).resolve().parent.parent
 FW = REPO / "src" / "OTGW-firmware"
 PLAT = REPO / "src" / "libraries" / "Platform" / "src"
@@ -14,18 +16,13 @@ def rd(p):
     return Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def vcvars():
-    sys_path = str(HERE)
-    import sys
-    sys.path.insert(0, sys_path)
-    from test_sat_pwm_override import _vcvars
-    return _vcvars()
-
-
 def cl_compile(cpp: Path, exe: Path, extra=""):
-    bat = vcvars()
-    if not bat:
-        return gxx_compile(cpp, exe, extra)
+    choice = hostcc.choose()
+    if choice is None:
+        return None, "no MSVC and no g++/clang++"
+    if choice[0] != "cl":
+        return gxx_compile(choice[1], cpp, exe, extra)
+    bat = choice[1]
     incs = " ".join(f'/I"{p}"' for p in (HERE / "sat_loop_stubs", FW, PLAT, REPO / "src" / "libraries" / "OpenTherm"))
     cmd = (f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc /utf-8 /Zc:__cplusplus /permissive- /wd4244 /wd4267 /wd4305 /wd4018 /wd4838 /wd4101 /wd4189 /wd4996 /wd4068 '
            f'/DBOARD_NODOSHOP_ESP32_COMBO /DESP32 {incs} {extra} /Fe:"{exe}" /Fo:"{cpp.parent}\\\\" "{cpp}"')
@@ -33,13 +30,9 @@ def cl_compile(cpp: Path, exe: Path, extra=""):
     return r.returncode, r.stdout + r.stderr
 
 
-def gxx_compile(cpp: Path, exe: Path, extra=""):
+def gxx_compile(cc, cpp: Path, exe: Path, extra=""):
     """TASK-3020: the same build with g++/clang++ where there is no MSVC (the NAS suite in python:3.12-alpine + g++).
-    `extra` holds MSVC-style /D... and /I"..." options; they are translated. (None, why) when there is no compiler."""
-    import shutil
-    cc = shutil.which("g++") or shutil.which("clang++")
-    if not cc:
-        return None, "no MSVC and no g++/clang++"
+    `extra` holds MSVC-style /D... and /I"..." options; they are translated."""
     # -fpermissive: the assembled unit declares a few functions extern (from the sources) and then defines stubs
     # static; MSVC accepts that, g++ only with -fpermissive (as a warning).
     args = [cc, "-std=c++17", "-w", "-fpermissive", "-DBOARD_NODOSHOP_ESP32_COMBO", "-DESP32"]

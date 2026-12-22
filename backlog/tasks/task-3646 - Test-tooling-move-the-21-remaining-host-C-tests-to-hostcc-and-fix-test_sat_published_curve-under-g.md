@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-22T07:22:18Z'
+updated_date: '2026-12-22T07:22:36Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -52,4 +52,6 @@ Commit 2: the SAT files with their own loop. Compared without compiling (compile
 Commit 3: files that already had an MSVC path. MSVC command the same. test_otd_master_line_stale_delay was MSVC only and now also compiles with g++; test_remote_telemetry_id_not_from_mac and test_remote_telemetry_identity_secret took MSVC first and now follow the shared order.
 
 Commit 4: these nine had no MSVC path and were skipped on a Windows PC without g++. The g++ command is the same as before; the MSVC compile is new.
+
+Commit 5: tests/sat_loop_build.py alone, because the whole-loop SAT files import it. The MSVC command is the same (checked with test_sat_loop_integration).
 <!-- SECTION:NOTES:END -->
