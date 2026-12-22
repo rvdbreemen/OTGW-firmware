@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T14:54:56Z'
+updated_date: '2026-12-22T12:09:09Z'
 labels:
   - bug
   - firmware
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3635000
@@ -29,3 +30,9 @@ Basis: otgw-dev-2's reading at 74f83da2c; the lines below were opened by otgw-do
 - [ ] #4 The LED meanings in the user docs (ch07-troubleshooting and translations) match the code, and name which physical LED each one is
 - [ ] #5 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T12:45:51Z'
+updated_date: '2026-12-22T12:02:17Z'
 labels:
   - sat
   - test-tooling
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1312000
@@ -27,3 +28,9 @@ Bench finding for TASK-3328 (the fault stop: CS=10 and CH=0 every tick while sla
 - [ ] #2 A host test checks the frame: with --fault the data value low byte has bit 0 set and the parity bit is right, without it the frame equals the old output
 - [ ] #3 The task states which transport can carry the fault frame to a unit (replay file, bridge, REST, other) with evidence from the firmware code or a bench run, or states that none can
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T23:03:52Z'
+updated_date: '2026-12-22T12:03:01Z'
 labels:
   - tooling
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 ordinal: 1329000
 ---
@@ -50,3 +51,9 @@ The design note by otgw-architect (rules, parsing, scope, token, log, release fl
 - [ ] #13 Cost: a command without `git` and without `OTGW_BUMP_HOOK_DISABLE` starts no subprocess, and a test asserts it. The median wall time per call for 50 non-git and 50 git payloads is recorded in the notes. This AC has no threshold.
 - [ ] #14 `tests/test_hard_stop_guard.py` runs inside `python scripts/run_tests.py`, one file per call while commit charge is high. `docs/guides/hard-stop-guard.md` is committed with the hook. This task does not change CLAUDE.md.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

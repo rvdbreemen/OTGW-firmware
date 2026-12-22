@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T13:56:00Z'
+updated_date: '2026-12-22T12:09:01Z'
 labels:
   - bug
   - firmware
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 3633000
@@ -28,3 +29,9 @@ Finding by otgw-architect while reading for TASK-3641, existing code; lines open
 - [ ] #3 A test is red on the old code and green on the fix
 - [ ] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

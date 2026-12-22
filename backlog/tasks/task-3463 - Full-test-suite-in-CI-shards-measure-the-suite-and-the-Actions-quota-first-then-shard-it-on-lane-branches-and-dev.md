@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:20:47Z'
-updated_date: '2026-12-21T23:26:27Z'
+updated_date: '2026-12-22T12:03:50Z'
 labels:
   - ci
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1373000
@@ -35,4 +35,6 @@ The full suite (522 test files; run with -j 2 at BelowNormal priority and CPU pa
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: finding F12 (binding ADRs and drift tests not in CI) has a small task of its own, TASK-3669, that does not have to wait for the measurement here. See docs/process/agentic-setup-reference-2026-12-21.md, chapter 13.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

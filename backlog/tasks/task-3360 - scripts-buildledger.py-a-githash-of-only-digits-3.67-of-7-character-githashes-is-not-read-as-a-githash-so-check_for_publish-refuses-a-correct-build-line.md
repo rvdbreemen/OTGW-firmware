@@ -7,9 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T06:57:49Z'
+updated_date: '2026-12-22T12:02:09Z'
 labels:
   - tooling
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1308000
@@ -27,3 +28,9 @@ scripts/buildledger.py reads a githash with HEX = (?<![0-9a-zA-Z])(?=[0-9]*[a-f]
 - [ ] #2 Plain numbers in a build line (size 2169520, 94.58 %, 2169520 B) are still not read as a githash, and all tests in tests/test_buildledger.py stay green
 - [ ] #3 The same-binary rule (TASK-3358) works when the benched or the release githash has only digits: test with one of the real hashes above
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

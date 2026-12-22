@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T13:42:50Z'
-updated_date: '2026-12-07T13:44:22Z'
+updated_date: '2026-12-22T12:01:42Z'
 labels:
   - question
   - needs-maintainer-ok
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1290000
@@ -32,4 +32,6 @@ Field capture 2026-12-07 (evidence in OTGW-field-data/_comms/ (2026-12-07 field 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 14:4x (otgw-dev), CONFIRMED BY A SECOND SOURCE (coordinator 14:41, remote telemetry of the same unit, 2628 batches 09:04:47Z-13:36:54Z): rsrc=BRD (thermostat) in all ticks except 2 ticks right after a restart, no other source; SAT room 18.42 (09:05Z) to 19.49 (13:35Z), not flat; target 19.0 until 09:49Z then 19.5; outside 5.9-6.6 osrc E (R after restart); boots 145 Power on / 146 Power on 13:24:11Z / 147 and 148 Software reset 13:27:28Z and 13:28:24Z (577), crash field empty. No difference with the SATTICK of the capture (the capture's 18.31 at 08:59:50Z lies before telemetry start 09:04Z). The double Software reset looks like the safeboot pattern (a flash = 2 bootcounts): INFER.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

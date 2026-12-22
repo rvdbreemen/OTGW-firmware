@@ -8,12 +8,12 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T04:46:28Z'
-updated_date: '2026-12-12T00:39:13Z'
+updated_date: '2026-12-22T12:00:43Z'
 labels:
   - sat
   - weather
   - needs-decision
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1272000
@@ -36,4 +36,6 @@ Found on .76 by the bench-tester (loopback OT-Direct): satweatherenable true gav
 
 <!-- SECTION:NOTES:BEGIN -->
 ACs: 2026-12-12 otgw-docs, on the coordinator's order: AC1 and AC2 updated, Q-WXOFF1 is answered as register entry 651 (option C). No AC ticked, AC3 unchanged.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

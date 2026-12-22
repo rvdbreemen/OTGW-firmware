@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:22:51Z'
-updated_date: '2026-12-16T21:07:39Z'
+updated_date: '2026-12-22T12:04:01Z'
 labels:
   - process
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1375000
@@ -41,4 +41,6 @@ Robert decided on 2026-12-16, interactive, relayed by the coordinator, his words
 2026-12-16, Robert's answer on the urgent train, interactive in the coordinator session (no clock time), his words verbatim: "Ja (Recommended)", on the option as put to him: an urgent train outside the cut times 08:00, 13:00 and 18:00, called by Robert, or by the coordinator for a defect that hurts users with the evidence named in the notes file; same window 07:00 to 22:00 and the same 3 hour spacing. This settles the urgent-train part of AC 1. The text is in the beta-release-2x skill (CHECKPOINT 1) on lane/arch-process, local. Agent: Claude (otgw-architect), 2026-12-16.
 
 Robert, 2026-12-16: (1) interactive 21:40, relayed by the coordinator in his own wording, NOT verbatim: no validation run longer than 60 minutes, shorter is fine, anything longer is taken from remote telemetry field data; (2) interactive 21:55, verbatim: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry. Dus stop daarmee in AC's. Verder kort de ACs in naar 60min, en kijk wat er al gedaan is."; (3) interactive 22:06, answer to "always, or an exception for the stable candidate?": "A / altijd 60 min". On that instruction the architect edited the soak-rule AC(s) so they carry the cap (old text kept in git history). No AC ticked.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

@@ -8,13 +8,13 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T04:40:55Z'
-updated_date: '2026-12-17T01:35:12Z'
+updated_date: '2026-12-22T12:00:28Z'
 labels:
   - bug
   - heap
   - wifi
   - bench
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1271000
@@ -52,4 +52,6 @@ Robert 2026-12-10, interactive 23:04 (relayed by the coordinator): 4 simultaneou
 Waiver AC4 (Robert, interactive 23:04): "Out of scope voor no-PSRAM, Known issue"
 
 Waiver AC4 (Robert, interactive 23:04): "Out of scope voor no-PSRAM, Known issue" for "A fix or a decision, per the finding, with a red/green proof on the same reproduction; or a recorded decision that this load is out of scope for no-PSRAM units"
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

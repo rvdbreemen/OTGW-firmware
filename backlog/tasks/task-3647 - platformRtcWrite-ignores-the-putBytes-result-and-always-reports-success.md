@@ -4,11 +4,12 @@ title: platformRtcWrite ignores the putBytes result and always reports success
 status: To Do
 assignee: []
 created_date: '2026-12-21T16:35:23Z'
+updated_date: '2026-12-22T12:09:19Z'
 labels:
   - bug
   - platform
   - nvs
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3637000
@@ -25,3 +26,9 @@ Found while reading for TASK-3628 (otgw-dev-2, 2026-12-21, read at origin/dev ad
 - [ ] #1 platformRtcWrite returns false when putBytes stores fewer bytes than asked, proven by a host test that fails on the old code and passes on the fix
 - [ ] #2 The portal-reset callers keep their current behaviour on a failed write (no retry loop, boot not blocked), shown by test or by a cited code read
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

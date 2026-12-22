@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T05:06:18Z'
+updated_date: '2026-12-22T12:08:54Z'
 labels:
   - ux
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -30,3 +31,9 @@ UX review 2026-12-21 findings 5 and 6. Selectors .hdr-id small, .ble-tag, .mc-ce
 - [ ] #2 Any selector below 4.5:1 is raised in size or colour token; no wording change
 - [ ] #3 The three inline styles are replaced by classes with no visual change; ADR-091 drift gate stays green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:53:48Z'
+updated_date: '2026-12-22T12:02:47Z'
 labels:
   - process
   - docs
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1328000
@@ -27,3 +28,9 @@ Follow-up of TASK-3391 (stage 1 changed .wolf/OPENWOLF.md and .claude/rules/open
 - [ ] #2 The pinned tests (test_claude_md_core, test_agent_core_block, test_adr_governance) updated in the same commit and passing, counts quoted
 - [ ] #3 AGENT-CORE block identical in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md after the change
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T05:04:46Z'
+updated_date: '2026-12-22T12:08:36Z'
 labels:
   - ux
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -30,3 +31,9 @@ UX review 2026-12-21 finding 2. .mcellq is .55rem (8.8 px) and .5rem (8 px) at 4
 - [ ] #2 If the id is under 11 px, the CSS change brings it to at least 11 px without clipping at 320 px
 - [ ] #3 Screenshots before and after attached
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

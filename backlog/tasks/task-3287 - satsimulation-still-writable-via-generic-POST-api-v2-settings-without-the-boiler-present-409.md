@@ -7,9 +7,10 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-05T11:49:00Z'
+updated_date: '2026-12-22T12:00:03Z'
 labels:
   - should-have
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1262000
@@ -27,3 +28,9 @@ Source: otgw-architect review of 7db1bc9ab (TASK-3284), relayed by the coordinat
 - [ ] #2 A host test is red on the old code (generic POST with a boiler present: show what the client gets back and the stored value) and green on the fix
 - [ ] #3 The guarded route restAPI.ino:1758-1765 behaves exactly as before (409 with the same message), shown by a test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

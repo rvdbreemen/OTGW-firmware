@@ -7,10 +7,11 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T11:59:11Z'
+updated_date: '2026-12-22T12:08:28Z'
 labels:
   - tooling
   - needs-maintainer-ok
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 3605000
@@ -27,3 +28,9 @@ TASK-3460 added scripts/check_push_hygiene.py and tests/test_push_hygiene.py, a 
 - [ ] #1 Maintainer decision recorded in the notes: retire the duplicate (A) or allow-list the two paths (B)
 - [ ] #2 The chosen option is done and a 200-commit run shows no hit from those two files
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

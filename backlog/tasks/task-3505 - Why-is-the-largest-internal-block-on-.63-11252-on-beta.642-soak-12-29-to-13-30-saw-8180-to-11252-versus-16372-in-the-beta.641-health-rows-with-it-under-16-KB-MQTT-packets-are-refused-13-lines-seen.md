@@ -7,10 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T13:29:17Z'
-updated_date: '2026-12-17T13:31:31Z'
+updated_date: '2026-12-22T12:06:18Z'
 labels:
   - bench
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1410000
@@ -41,4 +41,6 @@ Read-only investigation first: bench-tester reads health and a heap_caps breakdo
 2026-12-17 14:3x otgw-architect, FACT from otgw-dev, relayed by the coordinator (otgw-dev ran git diff 71541dd41 0811b1800 -- src/; I did not): the non-banner changes are only in SATcontrol.ino (41 lines: one file-scope static float _sat_carryUnfloored, 4 B in .bss, one function satPreFlameCarryFloor(), three pre-flame branches call it) plus the version.h banner; no new allocation, no change in setup() or boot order, in MQTT, ring or telemetry code; build tables show IRAM text +0 and a few hundred bytes of flash. So the source diff alone does not explain 16372 (b641 rows) to under 16384 in all 62 soak rows (b642). Labelled: relayed fact, not checked by me.
 
 OPEN, not checked (listed as open on purpose): (1) what state the b641 rows were measured in: fresh boot or not, minutes after boot, telemetry on or off, whether the SAT simulation ran; (2) the b642 soak 12:29 to 13:30 ran with the SAT simulation and the floor path per tick, the b641 psramhold run did not (as far as the notes show); (3) no differential measurement exists: same unit, same state, both builds, largest internal block at fixed minutes after boot. Proposed measurement for later (the bench-tester decides time and unit state, not now): that differential, same unit and settings, both builds, largest internal block and free heap at fixed minutes after boot (for example 2, 10, 30, 60), 3 repeats each; the TASK-3499 latch phase byte only names a phase if a new minimum falls. No cause, no fix in this task.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

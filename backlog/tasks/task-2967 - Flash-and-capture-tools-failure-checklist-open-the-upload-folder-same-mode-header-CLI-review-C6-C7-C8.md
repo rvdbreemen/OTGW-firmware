@@ -7,10 +7,11 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-20T15:33:00Z'
+updated_date: '2026-12-22T11:57:32Z'
 labels:
   - tools
   - ux
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1099000
@@ -28,3 +29,9 @@ From the TASK-2963 CLI review (docs/reviews/2026-11-20_ux-cli-tools/README.md, C
 - [ ] #2 After a successful interactive capture the tool offers to open the folder with the upload zip selected (explorer /select on Windows, open -R on macOS, xdg-open on Linux); --no-prompt runs are unchanged
 - [ ] #3 The flash_otgw.sh factory header names the WiFi erase like the .bat
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

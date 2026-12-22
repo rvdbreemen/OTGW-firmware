@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T08:53:20Z'
+updated_date: '2026-12-22T12:09:46Z'
 labels:
   - ci
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3677000
@@ -28,3 +29,9 @@ Follow-up of TASK-3435, whose proof runs of 2026-12-12 showed that ./build.sh --
 - [ ] #4 The bench-tester flashes the CI artifact on a bench unit, the unit reports the githash and the ledger line holds run id and sha256
 - [ ] #5 The build tooling decision is recorded in an ADR and the build guide names local build.bat as the fallback
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

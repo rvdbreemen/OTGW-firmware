@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T07:48:59Z'
+updated_date: '2026-12-22T12:03:26Z'
 labels:
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1366000
@@ -25,3 +26,9 @@ Found 2026-12-12 while taking the TASK-3330 screenshots; not part of TASK-3330. 
 - [ ] #1 A page test on the real FSexplorer.html reads the computed color-scheme: dark when the dark theme is on and light otherwise; it fails on the current file explorer and passes on the fix
 - [ ] #2 A screenshot of the file explorer at 320 px in the dark theme (synthetic file list) shows no white scrollbar track under the file table; the light theme looks as before
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

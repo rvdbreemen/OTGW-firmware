@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T05:05:25Z'
+updated_date: '2026-12-22T12:08:46Z'
 labels:
   - ux
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -30,3 +31,9 @@ UX review 2026-12-21 finding 3. v2.html:879-881: Upload button has inline min-he
 - [ ] #2 fsFile has an accessible name in en, nl, de, el
 - [ ] #3 Host test red on current v2.html and green on the fix; i18n gates stay green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

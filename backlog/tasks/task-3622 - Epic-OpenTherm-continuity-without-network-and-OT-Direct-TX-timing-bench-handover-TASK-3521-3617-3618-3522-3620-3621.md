@@ -6,12 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T20:19:00Z'
+updated_date: '2026-12-22T12:10:17Z'
 labels:
   - epic
   - opentherm
   - network
   - performance
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-3521
   - TASK-3617
@@ -108,3 +109,9 @@ Step 6. Decide the next structural step (Robert)
 Step 7. Field
 - TASK-3521 AC8: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms, or Robert records a waiver.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

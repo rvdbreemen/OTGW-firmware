@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T09:30:13Z'
+updated_date: '2026-12-22T12:03:39Z'
 labels:
   - dashboard
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1377000
@@ -37,3 +38,9 @@ NOT verified: the exact last_seen value the tester saw (not read at the time; th
 2. Decide with the coordinator which of: last_seen from the hot pass watermark (rl:) or the newest dash_hot chunk, which is current to 75 s; a stale marker driven by the age of the last OK run (generated_at is only written on success) well below 2 h, for example 1 missed slot; retry of the failed unit in the next hot tick. No design here.
 3. Same check for the empty aggregate after delete-all/delete-day: the pages should say updating with the time of the next slot, not show a unit list of 0.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

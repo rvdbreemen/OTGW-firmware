@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T11:17:00Z'
-updated_date: '2026-12-22T03:57:26Z'
+updated_date: '2026-12-22T11:59:02Z'
 labels:
   - perf
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 ordinal: 1166000
 ---
@@ -44,4 +44,6 @@ Conclusion per board class. (a) Board WITH PSRAM: the pacer tests the wrong quan
 Consequence for the fix (proposal, not decided): do not only lower the number. Let the pacer read the same measure as the client, plus a separate floor for internal memory, because the TCP and WiFi buffers of a burst can still use internal RAM on a board with PSRAM. That floor needs its own measurement, including a boot with a largest block of 7668 B. On boards without PSRAM the limit cannot go below 16384 while the library keeps its own limit. This needs the ADR-265 amendment and Robert's yes. ADR-265 is Accepted (2026-11-26); the lines "still Proposed" in its Status section describe amendments made on 2026-11-25, before the acceptance.
 
 Warning for every bench criterion: hd_mqtt_drops does NOT count packets that the client refuses. Only canPublishMQTT() raises it, at HEAP_CRITICAL (helperStuff.ino:1341-1345); a refusal in mqttPublishRaw() only prints a line through PrintMQTTError(), and only when MQTT debug is on. In the .76 boot with 472 refusals the counter read 0. "0 MQTT drops" from this counter alone is therefore no evidence; count the "packet not queued" lines with MQTT debug on.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

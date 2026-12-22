@@ -8,9 +8,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-28T23:55:00Z'
+updated_date: '2026-12-22T11:59:13Z'
 labels:
   - bug
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1208000
@@ -27,3 +28,9 @@ TASK-3168 moves the crash-log route to a RAM cache and extends the TASK-1899 gat
 - [ ] #1 Each entry of ALLOWED_VIA_HELPER is removed (handler serves RAM or does its flash work on the loop task) or kept with a written reason; the gate stays green
 - [ ] #2 The polled static routes (reboot_log.txt, crashlog.log, coredump) have a decision: moved off async_tcp, or accepted with the evidence that no tool polls them (TASK-3169 done)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

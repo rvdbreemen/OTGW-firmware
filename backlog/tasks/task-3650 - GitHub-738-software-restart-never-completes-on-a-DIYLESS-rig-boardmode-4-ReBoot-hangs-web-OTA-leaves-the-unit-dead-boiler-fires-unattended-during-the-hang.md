@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-22T10:45:54Z'
+updated_date: '2026-12-22T12:11:29Z'
 labels:
   - bug
   - safety
@@ -65,4 +65,6 @@ Parked idea, not in the notes (coordinator, 2026-12-22): tell DIYLESS owners to 
 2026-12-22: Crash-Evans posted the 24 h report on GitHub #738 (issuecomment-7923317436, 2026-12-21T19:04Z). It is the completed run of the soak (21.5 h) described above: started 2026-12-20 16:51 UTC on beta.686+c8cd133, ended 2026-12-21 16:51 UTC on beta.698 after the reporter's own OTA update and USB recovery. New in the report, reporter's table: 24.0 h, boilerconnected 99.85 %, boiler_age_s at most 4 s; the 20.7 h clean window ran on beta.686, not on 698; the reboot criterion failed through that update. A clean rerun on beta.698 is planned. Attachment diyless-evidence-issue738.zip not opened. No question in it, no reply posted.
 
 2026-12-22 otgw-docs: AC5. Robert decided the text and the place: the measurement request (both parts) is posted on GitHub #738, https://github.com/rvdbreemen/OTGW-firmware/issues/738#issuecomment-7943882214 (2026-12-22T08:44:16Z), his words "A. Ja, op GitHub #738 (Recommended)" (interactive 09:38). The other criteria wait for the reporter.
+
+2026-12-22 otgw-docs: Robert, interactive 12:35, to the question on a protection for DIYLESS boards (boardmode 4) in 2.0.0: "A. Beveiligen, stable wacht niet (Recommended)" (relayed by the coordinator). Stable 2.0.0 no longer waits for the cause of GitHub #738; the board gets a protection, built by otgw-dev. The cause and the fix stay open in this task.
 <!-- SECTION:NOTES:END -->

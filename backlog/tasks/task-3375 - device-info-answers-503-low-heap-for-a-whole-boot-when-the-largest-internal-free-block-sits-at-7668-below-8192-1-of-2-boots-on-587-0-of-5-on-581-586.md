@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T13:33:20Z'
-updated_date: '2026-12-22T00:09:00Z'
+updated_date: '2026-12-22T12:09:54Z'
 labels:
   - bug
   - heap
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-3329
 priority: high
@@ -42,4 +42,6 @@ Numbers from the bench-tester table (14:20) and boot-2 report (14:32), unit .63,
 2026-12-22 (cloud session, Robert interactive: go for finding what splits the heap after setup(); no new task made, this one covers it). NARROWS THE SEARCH, from TASK-3652 bench on .63, beta.706, 8 boots: the largest block at the end of setup() was 23540 B on all 8 boots, good and bad, and 5 of 8 later sat at 7668 B. So the split happens after setup() returns, not during boot; the first-minute events of AC2 are the place to look (WiFi and MQTT connect, first TLS connect, web UI). It is not caused by the IRAM growth of beta.704 alone: 706 has no pad capture and still lands at 7668 B, and earlier builds did too (first record TASK-1736, beta.146).
 
 Proposed order: (1) land the read-only block map of TASK-3329 (built 2026-12-09 on beta.581, only the task file is on dev), rebased on current dev; (2) take the map at the end of setup() and at 15 s, 30 s, 1, 2 and 10 min after boot, over at least 10 boots of one image, and compare a good boot with a 7668 B boot; (3) name the used block next to the 7668 B gap, then decide the fix (AC3, Robert). Related: TASK-3299.2 asks the same attribution question for a PSRAM unit; one capture can serve both. The small IRAM saving is TASK-3686 and does not solve this.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

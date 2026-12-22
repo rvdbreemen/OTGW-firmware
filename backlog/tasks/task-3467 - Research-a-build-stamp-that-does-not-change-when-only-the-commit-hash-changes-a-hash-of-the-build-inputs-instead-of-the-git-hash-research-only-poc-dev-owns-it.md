@@ -7,10 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:24:34Z'
-updated_date: '2026-12-16T12:34:09Z'
+updated_date: '2026-12-22T12:04:11Z'
 labels:
   - process
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1377000
@@ -30,3 +30,9 @@ Robert decided on 2026-12-16, interactive, relayed by the coordinator, his words
 - [ ] #4 A measurement of the effect on today's case: for the builds of 2026-12-16 that were rebuilt after a rebase, would the input hash have been equal? Evidence: the real inputs of those builds compared, not a guess. Not known today: the answer.
 - [ ] #5 The Final Summary is the plan for Robert's OK; nothing in firmware, build scripts or the ledger changes before his OK, and the follow-up implementation task id is named, or none.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

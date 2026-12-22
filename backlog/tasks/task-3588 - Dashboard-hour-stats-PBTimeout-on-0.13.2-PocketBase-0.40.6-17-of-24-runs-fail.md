@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T12:20:00Z'
+updated_date: '2026-12-22T12:07:33Z'
 labels:
   - remote-telemetry
   - dashboard
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 3588000
@@ -42,3 +43,9 @@ Owner: dashboard-builder (OTGW-dashboard repo). Raised by the coordinator on 202
 - [ ] #2 After Robert's per-action yes and a deploy of 0.13.3: `/api/jobs` over at least 24 h shows the number of failed runs and `pb_reads.reads_30s_or_more` next to the 17 of 24 failed runs of 2026-12-19; the numbers are reported with the command and the read time
 - [ ] #3 Before any fix B: the payload column type is read from the PocketBase schema and written in this task; the decision between fix B and leaving it follows from the numbers of AC2
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

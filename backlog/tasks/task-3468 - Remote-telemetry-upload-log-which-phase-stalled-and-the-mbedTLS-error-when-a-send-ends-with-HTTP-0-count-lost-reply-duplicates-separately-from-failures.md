@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T14:04:01Z'
-updated_date: '2026-12-16T14:05:20Z'
+updated_date: '2026-12-22T12:04:24Z'
 labels:
   - firmware
   - remote-telemetry
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1378000
@@ -45,4 +45,6 @@ PocketBase read (coordinator, verified 2026-12-16): seq ...607 stored at 14:39:2
 Context (coordinator, verified 2026-12-16): TLS session tickets are compiled out (CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS not set), so every upload is a full handshake (573 per boot). The '(786 B sent)' in the log is the compressed record size, not bytes sent: the label is misleading.
 
 Not in scope (coordinator): TLS session tickets (library rule), shorter timeouts (would turn 7 s successes into retries), keep-alive. Created by the architect on the coordinator's order, plan only, no code. Agent: Claude (otgw-architect), 2026-12-16.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

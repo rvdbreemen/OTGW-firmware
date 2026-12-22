@@ -7,9 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T06:15:54Z'
+updated_date: '2026-12-22T12:01:16Z'
 labels:
   - process
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1278000
@@ -28,3 +29,9 @@ From the daily retro 2026-12-07 finding 2 (OTGW-field-data/_retro/2026-12-07.md)
 - [ ] #3 Evidence quoted in the task notes: a commit refused while a build runs in that worktree, the same commit passing after the build ended or was stopped, and a commit in another worktree passing during the build
 - [ ] #4 docs/guides/agent-build-and-bench.md gets one line: no git commit, checkout, stash or rebase in a worktree while its build runs, write task notes after BUILD END
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

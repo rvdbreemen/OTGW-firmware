@@ -7,10 +7,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T00:22:54Z'
+updated_date: '2026-12-22T12:05:15Z'
 labels:
   - webui
   - i18n
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1399000
@@ -30,3 +31,9 @@ Text only, no behaviour change; for otgw-webui. The SAT card Hot water says 'SAT
 - [ ] #4 Screenshot of the Hot water card in English and one pack with synthetic data, taken in the Chrome slot rules of the machine (CPU and commit charge read first), attached to the task evidence
 - [ ] #5 Docs: the sentence about standalone DHW control in docs/MANUAL.md:540 and docs/manuals/en/ch03-web-interface.md:57 gets the same caveat (setpoint reaches the boiler on some setups with a thermostat only when the thermostat sends the hot water setpoint; no confirmation on the card); python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

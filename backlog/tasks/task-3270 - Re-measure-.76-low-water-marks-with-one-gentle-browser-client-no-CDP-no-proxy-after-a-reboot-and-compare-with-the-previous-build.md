@@ -5,10 +5,11 @@ title: >-
   proxy) after a reboot and compare with the previous build
 status: To Do
 assignee: []
-created_date: '2026-12-04 21:53'
+created_date: '2026-12-04T21:53:00Z'
+updated_date: '2026-12-22T11:59:52Z'
 labels:
   - heap
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1249000
@@ -25,3 +26,9 @@ Source: TASK-3227 web bundle, beta.549+94d07b2 on bench unit .76 (marvin-otgw32,
 - [ ] #1 The bench-tester has the .76 low-water marks after a reboot and ONE normal browser client (no CDP, no proxy), for beta.549+94d07b2 and for the previous build, with run count and spread, in the build ledger
 - [ ] #2 The result is stated against the decision line written before the run (harness artefact, or a page-load heap problem with its own task)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T10:06:08Z'
+updated_date: '2026-12-22T12:08:19Z'
 labels:
   - ux
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -30,3 +31,9 @@ UX review 2026-12-20 finding 5. v2.html has 77 style attributes; start with the 
 - [ ] #2 Screenshots before and after at 375 px and desktop with synthetic data are identical
 - [ ] #3 The count of style attributes in v2.html drops by 3 and the ADR-091 gate stays green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

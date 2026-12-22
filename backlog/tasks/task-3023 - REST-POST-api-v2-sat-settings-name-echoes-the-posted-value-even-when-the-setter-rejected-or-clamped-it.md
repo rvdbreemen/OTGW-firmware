@@ -7,11 +7,11 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-10T19:40:55Z'
+updated_date: '2026-12-22T11:58:50Z'
 labels:
   - rest
   - sat
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1137000
@@ -42,4 +42,6 @@ Facts: handleSAT() settings branch (restAPI.ino ~1660-1790) calls updateSetting(
 2026-12-07 01:1x (otgw-dev), architect answer relayed by the coordinator 01:14: bug fix within the existing contract, NO ADR, no amendment (same keys/types/status; ADR-019 forbids breaking, ADR-035 does not fix 'value' as echo; satPost v2.js:7603 reads r.ok only). My adr_context run on 'settings POST reply' found no governing ADR either. Conditions: (1) document POST /api/v2/sat/settings/<name> in docs/api/README.md (none exists: 'value = stored value after clamping, may differ from posted') plus docs/api/openapi.yaml and CHANGELOG. (2) respBuf is 96 B (restAPI.ino ~1833): size it for the longest stored value (preset_sync_topic) or stream via JsonEmit (ADR-146); test the longest row. (3) Prefer reusing the existing settings GET read path (restAPI.ino ~2346 je.field('settings.sat.<name>')) over a second ~70-row table; only if no reusable reader exists, table + every-REST-name-has-a-row test. (4) Clamp stays 200 with the stored value, never 4xx. Still no code before 3285 and 2916 are through.
 
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. Per the coordinator's audit decision: no fix for the echoed value of POST /api/v2/sat/settings exists (AC1-AC3 open) and nobody is working on it. In Progress was wrong; the architect answer and conditions in the notes stay valid. SAT behaviour untouched.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

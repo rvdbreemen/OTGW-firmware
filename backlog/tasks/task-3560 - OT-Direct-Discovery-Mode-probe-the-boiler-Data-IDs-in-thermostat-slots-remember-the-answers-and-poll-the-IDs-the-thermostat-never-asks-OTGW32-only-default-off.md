@@ -7,12 +7,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-18T08:18:22Z'
+updated_date: '2026-12-22T12:06:48Z'
 labels:
   - needs-maintainer-ok
   - tester-request
   - github-not
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1459000
@@ -74,4 +74,6 @@ Robert, interactive 2026-12-18 09:00 (relayed by the coordinator, verbatim): "Da
 2026-12-18 (otgw-architect): first tester capture (OTGW32 master mode, beta.642, counted by the communication officer, relayed by the coordinator 09:07): the boiler answers ID 26 and ID 17 32 of 32 times with read-ack and value 0.00, also while a tap ran and the flame was on; ID 18, 25, 28 and 19 follow the water. So read-ack is not proof of data. ADR-358 now says supported means acked, not carries data, and adds the presentation question; AC12 added. This capture is master mode and says nothing yet about gateway mode. Robert, interactive 09:07 (relayed by the coordinator, verbatim): "Accepteer ADR 358." The process rule applies first: Opus second reader, then adr accept.
 
 2026-12-18 (otgw-architect): ADR-358 Accepted on dev e8b75a75d. Robert interactive 09:07 "Accepteer ADR 358." and interactive 09:15 "A: accepteren, grens vastleggen (Aanbevolen)" (relayed by the coordinator). Opus second reader found 2 blockers (1 fixed in text, 2 option A: first version works only when the thermostat reads non-mandatory IDs). AC3 ticked on that evidence; the remaining spike items are in the ADR section Spike Gates. Implementation is assigned by the coordinator later, spike first.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

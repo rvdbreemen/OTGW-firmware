@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-20T16:25:00Z'
-updated_date: '2026-12-19T13:24:19Z'
+updated_date: '2026-12-22T11:58:10Z'
 labels:
   - parked
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1108000
@@ -34,4 +34,6 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: find crashes and memory err
 
 <!-- SECTION:NOTES:BEGIN -->
 Parked by coordinator 2026-12-19, 22 days idle, dev has no capacity, resumes when heavy slots are free; TASK-3114 AC2 waits on it.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T01:27:14Z'
+updated_date: '2026-12-22T12:03:13Z'
 labels:
   - remote-telemetry
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1362000
@@ -24,3 +25,9 @@ Finding from the TASK-3423 AC6 bench preparation (otgw-bench-tester, 2026-12-12,
 <!-- AC:BEGIN -->
 - [ ] #1 Reproduction on a 2 MB PSRAM board (.63 class): the refused start is reproduced on a running unit with psram_free, the largest free block and the refusal reason quoted, and the same start right after a reboot is quoted next to it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

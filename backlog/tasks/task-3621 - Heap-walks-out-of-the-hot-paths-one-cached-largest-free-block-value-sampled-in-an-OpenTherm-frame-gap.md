@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T20:15:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-22T12:10:08Z'
 labels:
   - opentherm
   - performance
   - heap
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-3522
 priority: high
@@ -37,4 +37,6 @@ platformMaxFreeBlock() is ESP.getMaxAllocHeap() = heap_caps_get_largest_free_blo
 
 <!-- SECTION:NOTES:BEGIN -->
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

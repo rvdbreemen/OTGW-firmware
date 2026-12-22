@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T17:32:00Z'
+updated_date: '2026-12-22T11:59:32Z'
 labels:
   - firmware
   - heap
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1229000
@@ -28,3 +29,9 @@ Follow-up of TASK-3122 AC3 (inventory in its notes, 2026-12-03). REST handlers r
 - [ ] #3 If the window is empty: the task is closed with the measurement as evidence and no code change
 - [ ] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

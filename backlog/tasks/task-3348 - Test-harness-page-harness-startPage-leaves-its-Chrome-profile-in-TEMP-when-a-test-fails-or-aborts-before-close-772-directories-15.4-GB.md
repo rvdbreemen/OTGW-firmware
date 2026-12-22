@@ -7,9 +7,10 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:37:19Z'
+updated_date: '2026-12-22T12:02:02Z'
 labels:
   - webui
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1304000
@@ -29,3 +30,9 @@ Reported by the ux-designer (2026-12-10 00:32): 772 %TEMP%\otgw-cdp-* directorie
 - [ ] #4 close() no longer ignores a failed removal silently: it retries a busy directory a few times and reports a directory it could not remove
 - [ ] #5 Neighbour harness tests stay green, one file per node --test call with the chrome.exe and otgw-cdp-* counts before and after (otd-status-503-retry-3333, sim-modal-states, location-dialog-3227); the directory count after the whole run is the same as before it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

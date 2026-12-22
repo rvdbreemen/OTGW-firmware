@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:05:40Z'
-updated_date: '2026-12-10T22:34:00Z'
+updated_date: '2026-12-22T12:02:25Z'
 labels:
   - docs
   - process
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1321000
@@ -43,3 +43,9 @@ Plan 2026-12-10 (otgw-docs). Docs only; no hook, gate or script changes. Read-on
 6. Verify (evidence for AC4 and AC5): grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after; python evaluate.py --quick and python scripts/run_tests.py --changed (docs-only, so expected to select few or no tests), counts quoted. Run them only when the coordinator reports commit charge below the 82 % limit.
 7. Not verified by this task: that the must-run column catches every regression class; it is the audit's reading, to be tuned with field experience (say so in the Final Summary).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

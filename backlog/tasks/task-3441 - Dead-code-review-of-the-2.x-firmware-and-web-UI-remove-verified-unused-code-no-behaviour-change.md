@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-14T21:31:59Z'
-updated_date: '2026-12-22T02:01:42Z'
+updated_date: '2026-12-22T12:10:00Z'
 labels:
   - deadcode
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1369000
@@ -56,4 +56,6 @@ The other retention findings are corroborated: TASK-1056 explicitly keeps `OTVal
 2026-12-22: this task file existed only in a local lane and is brought to dev unchanged by the agentic setup review (TASK-3684), so that it cannot get lost and its number stays taken. The code and evidence are still on the local branch lane/deadcode and the eight lane/deadcode-* branches; the status above is the one of that lane and was not checked against dev.
 
 2026-12-22, status checked against dev and set to To Do. No commit of this task is on origin/dev; the candidates are local branches (lane/deadcode and lane/deadcode-mqtt, -webjs, -telemetry, -rest, -sat, -core, -webcss, -scripts), their worktrees were removed on 2026-12-22. Count of the removed lines that are still on dev, same file and same text: mqtt 10 of 78, webjs 10 of 78, telemetry 3 of 71, rest 18 of 86, sat 25 of 93, core 106 of 174, webcss 72 of 140, scripts 450 of 450. The rest of those lines is gone from dev or changed (version banners are in the count), so review again against dev before any of it is used. The reviewers' KEEP decisions above still hold.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->

@@ -7,8 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-07T04:54:19Z'
+updated_date: '2026-12-22T12:00:54Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1274000
@@ -27,3 +28,9 @@ Rules 24 and 29 of the rule to test map have no test of the real function. satCh
 - [ ] #3 A test compiles the MQTT publisher copy and asserts its 0.5 C threshold, bActive requirement and own 60 s debounce
 - [ ] #4 Each new test goes red on a mutant of the code it targets (mutant diff and the red run quoted in the task notes) and green on the real code
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

@@ -8,11 +8,11 @@ assignee:
   - '@otgw-bench-tester'
   - '@otgw-dev'
 created_date: '2026-11-20T16:22:00Z'
-updated_date: '2026-11-20T16:33:00Z'
+updated_date: '2026-12-22T11:57:51Z'
 labels:
   - tests
   - bench
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1107000
@@ -31,3 +31,9 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: catch a heap or memory regr
 - [ ] #3 C:/Program Files/Git/beta-release-2x (.claude/skills/beta-release-2x/SKILL.md) has a step that runs the gate and stops on FAIL, reports WARN in the release notes draft
 - [ ] #4 Red/green shown: a beta.401-equivalent build is FAIL, a good build is green, with both CSV rows quoted
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

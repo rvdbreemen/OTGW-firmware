@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T16:47:41Z'
-updated_date: '2026-12-21T16:53:57Z'
+updated_date: '2026-12-22T12:09:30Z'
 labels:
   - bug
   - sat
   - mqtt
   - api
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3638000
@@ -35,4 +35,6 @@ Field report beta.702, tester berserker in #alpha-testing (his clock, reported v
 
 <!-- SECTION:NOTES:BEGIN -->
 Question to the architect (coordinator 2026-12-21: keep the task, no code yet): a fourth value for outside_src (for example 'restored') changes the published contract of MQTT sat/outside_src and /api/v2/sat/status (docs/api/openapi.yaml:4659-4662, enum [sensor, weather, none]). Does that need an ADR, or is an enum extension with an OpenAPI and changelog entry enough? Points for the answer: Home Assistant or other consumers that test for 'none' would read 'restored' as a new state; the web UI tests only for 'weather' (data/v2.js:3477-3481); the alternative without a contract change is to keep 'none' and document it better, which leaves the ambiguity the tester hit.
+
+Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 <!-- SECTION:NOTES:END -->
