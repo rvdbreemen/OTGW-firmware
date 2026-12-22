@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-22T18:22:53Z'
+updated_date: '2026-12-22T19:10:30Z'
 labels:
   - firmware
   - wifi
@@ -80,4 +80,12 @@ For 2b, if 2a costs too much memory: count received WiFi packets at the input po
 Rules for the 2a shim: AP mode off first, then disconnect, then esp_wifi_stop(); back with esp_wifi_start() before WiFi.begin(). When esp_wifi_stop() fails: log it, keep the disconnected station, do not fall through to WIFI_OFF. Check every reader of WiFi.getMode() and WiFi.status(), because the mode still says STA on a wired unit. The second caller of switchToWiFi() in ADR-364 needs the same start.
 
 Bench code written, not compiled and not run: branch bench/3718-radio, 7b3487465, local, bench only. It keeps DNS answers unread in a socket while the radio goes off, on the old path, on 2a and on 2b, and logs the free internal heap at every step. Plan: OTGW-field-data/_comms/task-3718-wifi-off/run-plan-v1.md. The coordinator plans the build and the bench time after the release candidate.
+
+Robert on a wired OTGW32 on our bench, typed 20:05 on 2026-12-22 (relayed by the coordinator), verbatim: "1. Nee. Dat moet een tester doen".
+
+So the bench on .63 and .76 answers only whether the crash is gone. The memory decision on option 2a waits for a tester with a wired OTGW32 without PSRAM: first today's values on beta.736 (asked in #beta-testing), then today's image against the same image with 2a, 5 starts each. No 2a on dev before that evidence.
+
+Memory limits accepted by the coordinator before run 1: .76 after the radio stop 46,592 B free and largest block 22,516 B with the webhook on (a pass there does not approve 2a); wired without PSRAM, page open, 5,120 B free and largest block 7,168 B in each of 5 starts.
+
+Bench code bcf21d626 (local, bench only) was read by otgw-architect, no objection to a build. Not compiled, not run.
 <!-- SECTION:NOTES:END -->
