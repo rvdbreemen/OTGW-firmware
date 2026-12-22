@@ -56,7 +56,7 @@ const ALLOW_JS = [
 const ALLOW_HTML = [
   [/^OTGW firmware$/, 'product name (document title)'],
   // language names are shown in their own language on purpose, so a user can find theirs
-  [/^(English|Nederlands|Deutsch|Ελληνικά)$/, 'language endonym in the language menu'],
+  [/^(English|Nederlands|Deutsch|Ελληνικά|Italiano)$/, 'language endonym in the language menu (Italiano: the remote pack, ADR-360)'],
   [/^Language: English$/, 'aria-label rewritten by syncLangMenu() with t(lang.label)'],
   // text that JS overwrites with t() at load or on every render; the HTML holds the English default
   [/^System view$/, 'viewPickLabel: showDesign() sets it with t()'],
