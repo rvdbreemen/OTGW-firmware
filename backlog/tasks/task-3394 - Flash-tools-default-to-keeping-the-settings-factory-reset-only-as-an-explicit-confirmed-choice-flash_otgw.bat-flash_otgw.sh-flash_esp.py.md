@@ -65,5 +65,9 @@ tests/test_update_manual_guard.py (TASK-3241 M3) fails on any branch that change
 
 Factory erase route, host evidence at c878b3920 (fake esptool): .sh and .bat menu 4 plus ERASE give exactly one write with -e; wrong word, closed input and no terminal flash nothing; .sh also bare Enter. The lane only renumbered the choice from 2 to 4. Not proven: a real erase on a unit, real esptool, bare Enter in .bat, and no test asserts the warning text.
 
+Guard shown both ways on 2026-12-22 in a throwaway clone (shared refs untouched): with origin/dev=58058bbe6 and HEAD=a6cc8871a test_update_manual_guard fails, listing flash_otgw.bat, flash_otgw.sh and tests/test_flash_otgw_sh_update.py; after merging a6cc8871a into 58058bbe6 and pointing that clone origin/dev at the merge, it passes (Ran 2, OK).
+
+Run on a6cc8871a (on 58058bbe6): the 69 test files that read flash_otgw.*, build.py or a README; red: test_update_manual_guard (above) and tests/webui/room-label-sat-source.test.mjs, which fails the same way on bare 58058bbe6 (expects "thermostat 19.8", page says "thermostat reads 19.8"); this lane changes no src and no webui test. evaluate.py --quick: 118 checks, 110 passed, 0 failed.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->
