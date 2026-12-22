@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.736] - 2026-12-22
+
+### Added
+
+- `/api/v2/device/info`: `dram_free`, the free internal heap without the RTC FAST RAM (about 7.7 kB). Diagnostics only: the memory checks keep using `freeheap` and `maxfreeblock` (TASK-3693).
+- Prerelease builds only: `POST /api/v2/debug/psrammalloc?limit=N` (1024 to 4096, default 4096) sets the size up to which malloc prefers internal RAM, on boards with PSRAM. A restart or an OTA upload sets the default back (TASK-3692).
+- Prerelease builds only: the debug switch `wsnagle` (default 0) turns Nagle on for new `/ws` connections, and `ws_txpbuf_max` reports the longest `/ws` send queue (TASK-2999).
+
+### Changed
+
+- SAT: the daily heating curve median sorts its sample ring in place, so every unit has 5760 bytes more internal RAM. The result is the same (TASK-3687).
+
 ## [2.0.0-beta.732] - 2026-12-22
 
 ### Added
@@ -1719,7 +1731,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.732...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.736...HEAD
+[2.0.0-beta.736]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.732...v2.0.0-beta.736
 [2.0.0-beta.732]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...v2.0.0-beta.732
 [2.0.0-beta.706]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...v2.0.0-beta.706
 [2.0.0-beta.694]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...v2.0.0-beta.694
