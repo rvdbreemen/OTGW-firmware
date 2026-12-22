@@ -63,8 +63,9 @@ test('a fourth tab SAT Settings with a gear: persisted, aria-current, shows the 
   try {
     await openSat(h);
     const r = await h.evalJs(`(function(){ var b = [].slice.call(document.querySelectorAll('.satview-btn')); return JSON.stringify({ n: b.length, sv: b.map(function (x) { return x.dataset.sv; }),
-      gear: b[3] ? b[3].textContent.indexOf('⚙') >= 0 : false, native: b.every(function (x) { return x.tagName === 'BUTTON' && x.tabIndex >= 0; }) }); })()`);
+      gear: !!(b[3] && b[3].querySelector('svg.satview-ic[aria-hidden="true"]')), native: b.every(function (x) { return x.tagName === 'BUTTON' && x.tabIndex >= 0; }) }); })()`);
     const o = JSON.parse(r);
+    // TASK-3607 (821b90528): the gear emoji became an aria-hidden SVG icon
     assert.deepEqual(o.sv, ['simple', 'control', 'technical', 'settings']); assert.equal(o.gear, true, 'gear icon'); assert.equal(o.native, true, 'real buttons: keyboard Tab/Enter/Space work');
     await h.evalJs(`document.querySelector('.satview-btn[data-sv="settings"]').click()`);
     const s = JSON.parse(await h.evalJs(`JSON.stringify({ cls: document.getElementById('satBody').className, cur: [].map.call(document.querySelectorAll('.satview-btn'), function (b) { return b.getAttribute('aria-current') || ''; }),
