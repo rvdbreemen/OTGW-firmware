@@ -1,6 +1,6 @@
-# OTGW-firmware v2.0.0-beta.NEXT
+# OTGW-firmware v2.0.0-beta.732
 
-> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. <<SOAK: minutes, unit and result from the build ledger, and what was not tested on this build>> Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now.
+> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build ran for 60 minutes on one test unit (OTGW Classic with an ESP32-S3 module): no restart, no crash log, and MQTT connected in every check. About 3 % of the pings to the unit got no answer during that hour; the web API kept answering. The lowest free memory seen dropped from about 13 kB to under 5 kB in one step after ten minutes, while a web page was loaded, and then stayed there; cause not examined. A longer run has not been done. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now.
 
 ## SAT is off by default
 
@@ -20,7 +20,7 @@ SAT (the Smart Autotune Thermostat) is an optional mode that sets the boiler flo
 
 ## Which builds are in this beta
 
-Beta.NEXT is the build you flash. The previous public beta is beta.706. The builds between them were development builds and were not published. <<BUILDS: which build had which soak, from the ledger>>
+Beta.732 is the build you flash. The previous public beta is beta.706. The builds between them were development builds and were not published. Only beta.732 had the 60 minute soak. The development builds 721 and 723 were used for bench checks of single changes and had no soak.
 
 ## What is new, in plain words
 
@@ -44,7 +44,7 @@ Every change you or a tester can notice, since beta.706.
 - The SAT self-tune history now survives a filesystem update. The update to this version can still erase it once, and on a board without extra memory it can still be lost (ref: TASK-3508).
 - On a board with extra memory (PSRAM), the files that are kept across a web filesystem update are now kept when memory is short too. This works from the second update on. On a board without extra memory they can still be lost (ref: TASK-3508).
 - A wired unit keeps its DNS server, so it is less likely to lose name lookup after start-up. This needs a DHCP server that answers (ref: TASK-3649).
-- A webhook message is no longer lost when the network drops during the last attempt. A server name that cannot be found is tried three times (ref: TASK-3617).
+- A webhook message is sent again when the gateway sees the network drop during the last attempt. A very short drop can still be missed. A server name that cannot be found is tried three times (ref: TASK-3617).
 
 ### For testers (prerelease builds only)
 
@@ -63,17 +63,19 @@ Every change you or a tester can notice, since beta.706.
 
 ## Not verified yet, in plain words
 
-The bench checks named here were done on earlier builds of this range, not on the release build.
+On the release build itself, two bench units were checked. On a Classic with extra memory: an update over the web page with the firmware and filesystem images, and a second filesystem update through `/update`; both times the files came back and the settings were unchanged. On an OTGW32 without extra memory: it started, MQTT connected, there was no crash log, and the `DP=`, `RS=`, `RM=` and `CM=` commands on port 25238 answered as expected with SAT off. The other bench checks named here were done on earlier builds of this range.
 
 - Kept files and self-tune history (TASK-3508): checked on a bench unit with extra memory, with a filesystem update over the web page while memory was short; the files came back unchanged. Not checked on a bench: the update with the flash scripts, a board without extra memory, and a history written by a real tuning step.
 - Wired DNS (TASK-3649): checked on WiFi only. Not confirmed on a wired unit.
 - Push and follow thermostat setpoint (TASK-3571): the commands were checked on a bench unit without a thermostat and without a boiler. The behaviour with a real thermostat is proven in tests on the computer only.
 - Timing numbers (TASK-3522) and the memory map (TASK-3329): checked on a bench unit.
-- SAT page header and tabs (TASK-3607) and the hardware board help (TASK-3525): looked at on a bench unit.
-- Hot water box (TASK-3489), room display (TASK-3608) and SAT message order (TASK-3605): not checked on a bench unit; tests on the computer only.
-- Webhook (TASK-3617) and the refused command text (TASK-3210): tests on the computer only.
+- SAT page header (TASK-3607): looked at on the release build at phone width in Dutch and German. The tabs and the hardware board help (TASK-3525): looked at on a bench unit, on an earlier build.
+- Hot water box (TASK-3489) and room display (TASK-3608): the layout was looked at on the release build at phone width in Dutch, German, Italian and Greek; the text fits and is not cut off. When each text appears is proven in tests on the computer.
+- SAT message order (TASK-3605): tests on the computer only; the bench unit had only one message.
+- Stricter `DP=`, `RS=` and `RM=` commands (TASK-3210): checked on the release build, on an OTGW32 without extra memory.
+- Webhook (TASK-3617) and the refused command text that is no longer kept while SAT is on (TASK-3210): tests on the computer only.
 - SAT was not run on a real boiler.
-<<NOT VERIFIED: add what the bench did not check>>
+- The soak ran on one unit only. No soak on an OTGW32, on a DIYLESS shield, on a board without extra memory or on a wired connection.
 
 ## Known issues
 
