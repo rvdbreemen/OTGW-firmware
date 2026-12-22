@@ -56,10 +56,22 @@ def driver_with_burn():
     old = "    else return 2;"
     assert d.count(old) == 1
     d = d.replace(old, '    else if (!strcmp(cmd, "burn")) { bo.flame = true; bo.ch = true; bo.cs = 60.0f; bo.flameChangeMs = g_ms; statusFrame(); }\n' + old)
+    # TASK-3151.2: LittleFS is not mounted here, so the saved PWM flag (/sat_pwm_state.json) cannot be written. The environment variable
+    # SAT_PWMFLAG=1 stands in for "PWM was enabled before the restart": it sets the flag cache that satLoadPwmEnabled() reads, before initSAT().
+    assert d.count("  initSAT();\n") == 1
+    return d.replace("  initSAT();\n", '  if (getenv("SAT_PWMFLAG")) _sat_pwmSavedFlag = 1;   // see the restore scenario\n  initSAT();\n')
+
+
+def driver_with_tuner():
+    """driver_with_burn() plus the self-tune commands. Only for build() below: `clock` needs the declarations of with_tuner_environment().
+    Other test files build their own program from driver_with_burn(), so nothing that needs that environment may go in there."""
+    d = driver_with_burn()
+    old = "    else return 2;"
+    assert d.count(old) == 1
     # TASK-3483 AC14: `target` sets the room target, `sun` hands an external sun elevation to the REAL satHandleSunElevation() (valid for 1 h),
     # `coeff` the curve coefficient, `clock` starts the wall clock of with_tuner_environment() at a Unix time; `tune` reports what the self-tune
     # holds: the newest hour of the window, the last decision, and why hours did not count (excl = reason number:hours).
-    d = d.replace(old, """    else if (!strcmp(cmd, "target")) settings.sat.fTargetTemp = (float)v;
+    return d.replace(old, """    else if (!strcmp(cmd, "target")) settings.sat.fTargetTemp = (float)v;
     else if (!strcmp(cmd, "coeff")) settings.sat.fHeatingCurveCoeff = (float)v;
     else if (!strcmp(cmd, "clock")) { g_wallBase = (time_t)atoll(a); g_wallBaseMs = g_ms; }
     else if (!strcmp(cmd, "sun")) satHandleSunElevation(a);
@@ -70,10 +82,6 @@ def driver_with_burn():
          (int)_sat_tune.lastDecision, _sat_tune.lastReason, ex);
     }
 """ + old)
-    # TASK-3151.2: LittleFS is not mounted here, so the saved PWM flag (/sat_pwm_state.json) cannot be written. The environment variable
-    # SAT_PWMFLAG=1 stands in for "PWM was enabled before the restart": it sets the flag cache that satLoadPwmEnabled() reads, before initSAT().
-    assert d.count("  initSAT();\n") == 1
-    return d.replace("  initSAT();\n", '  if (getenv("SAT_PWMFLAG")) _sat_pwmSavedFlag = 1;   // see the restore scenario\n  initSAT();\n')
 
 
 def with_tuner_environment(cpp):
@@ -100,7 +108,7 @@ def build(name="base", overrides=None):
         return _CACHE[name]
     d = Path(_TMP.name) / name
     d.mkdir()
-    (d / "t.cpp").write_text(with_tuner_environment(B.assemble(driver=driver_with_burn(), overrides=overrides)), encoding="utf-8")
+    (d / "t.cpp").write_text(with_tuner_environment(B.assemble(driver=driver_with_tuner(), overrides=overrides)), encoding="utf-8")
     rc, out = B.cl_compile(d / "t.cpp", d / "t.exe")
     if rc is None:
         raise unittest.SkipTest("no host C++ compiler (MSVC) found")
@@ -372,6 +380,13 @@ def check_s8(tc, r):
     tc.assertAlmostEqual(float(c["pidOut"]), float(c["curve"]), places=2, msg="curve-only output is not the heating curve: %r" % c)
     w, _ = r.snap("room")
     tc.assertEqual(w["curveOnly"], "0", "a room temperature arrived, but pid_curve_only stays set: %r" % w)
+
+
+class SharedDriver(unittest.TestCase):
+    def test_the_shared_driver_needs_no_tuner_environment(self):
+        """Twelve other files compile driver_with_burn() without with_tuner_environment(); on 2026-12-22 they all stopped compiling."""
+        self.assertNotIn("g_wallBase", driver_with_burn())
+        self.assertIn("g_wallBase", driver_with_tuner())
 
 
 # ---- scenario 9: the control loop feeds the curve shape to the self-tune (TASK-3483 AC14, ADR-319/320) -------------------------------
