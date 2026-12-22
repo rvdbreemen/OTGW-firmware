@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T14:09:23Z'
-updated_date: '2026-12-22T11:52:53Z'
+updated_date: '2026-12-22T19:46:24Z'
 labels:
   - firmware
   - update
@@ -59,4 +59,6 @@ Hypotheses. (1) Old layout: not supported, the layout is right and an update ove
 Reading for a possible improvement (the updater keeps trying WiFi while its own network is open); no decision, no code. Size: the updater of beta.726 is 931648 B in a 983040 B partition, 51392 B left. Needed, only in safeboot/src/main.cpp: AP plus station mode, a non-blocking retry in loop(), and the right address in /info (it now reports the AP address whenever the AP is on, :133). Reach: the updater sits in the factory partition and the update over WiFi writes only app0 and the web files, so units in the field get a new updater only over USB.
 
 Risk with a wrong WiFi login: one radio serves both networks, so a try can disturb somebody who is uploading through the updater's own network. Limits: no try while a client is connected or an upload runs, one short try per interval, auto-reconnect off (the library retries handshake timeouts by itself, STA.cpp:58-82 and :156), no try without stored credentials. With these limits a wrong login behaves as today: the own network stays open. Alternative without radio risk: restart into the old firmware after some minutes on the own network, only when that firmware is valid and no client is connected; the main firmware then handles WiFi with its own retry and portal.
+
+Ruled out: a fixed IP address. tjfs answered "dhcp" (message 1585019382617079939, 2026-12-22 20:40, relayed by the coordinator). That the updater ignores a fixed address is a separate fault, read in the code; it does not explain this report by itself. The cause of this report is still unknown.
 <!-- SECTION:NOTES:END -->
