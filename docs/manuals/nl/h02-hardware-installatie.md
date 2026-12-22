@@ -374,6 +374,8 @@ Als alternatief kunt u een firmwarebinary handmatig uploaden:
 
 Als u geen toegang meer heeft tot de webinterface en de Wi-Fi-instellingen wilt wissen (bijv. omdat u naar een ander netwerk gaat), kunt u dit doen zonder USB-kabel:
 
+Trek bij een OTGW32 de netwerkkabel los voordat u met de driedubbele reset de WiFi-instelpagina opent; met de kabel erin kan de pagina na enkele seconden sluiten.
+
 1. Zet de OTGW aan.
 2. Wacht tot de status-LED begint te knipperen (normaal opstartproces, 5-10 seconden).
 3. Zet de OTGW uit.

@@ -2257,7 +2257,7 @@ In AP fallback mode the device keeps attempting to reconnect to the configured W
 | Method | How |
 |---|---|
 | Web UI | Settings page, click "Reset WiFi" button |
-| Triple-reset detection | Reset the gateway 3 times in a row, each reset within 10 seconds of the board coming back up: press the reset button or pull the plug (both count, and they may be mixed). Software, USB and watchdog resets do not count. See `docs/guides/WIFI_RECOVERY_TRIPLE_RESET.md` |
+| Triple-reset detection | Reset the gateway 3 times in a row, each reset within 10 seconds of the board coming back up: press the reset button or pull the plug (both count, and they may be mixed). Software, USB and watchdog resets do not count. See `docs/guides/WIFI_RECOVERY_TRIPLE_RESET.md`. On an OTGW32, unplug the network cable before you use the triple reset to open the WiFi setup page; with the cable in, the page may close after a few seconds. |
 | Telnet debug console | Send the `resetwifi` command on port 23 |
 
 ---
@@ -2821,6 +2821,8 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 
 **Method 2: Triple-reset (forces the WiFi config portal)**
 Reset the gateway 3 times in a row, each reset within 10 seconds of the board coming back up (wait for it to boot between resets). A reset is a press of the reset button or pulling the plug (or the USB cable that powers it) and putting it back; both count and may be mixed, because the ESP32-S3 reports them with the same reset reason (ADR-238). On the 3rd reset the device clears the stored WiFi credentials and boots into the WiFiManager config portal. Software restarts, crashes, watchdog resets and a reset over USB never count. Be aware: a power supply that drops out three times in quick succession does the same. See section 6.1.4 and `docs/guides/WIFI_RECOVERY_TRIPLE_RESET.md`.
+
+On an OTGW32, unplug the network cable before you use the triple reset to open the WiFi setup page; with the cable in, the page may close after a few seconds.
 
 **Method 3: Telnet debug console**
 Connect on port 23 and type `resetwifi` to clear WiFi credentials only.

@@ -64,7 +64,7 @@ In AP-fallbackmodus probeert de firmware elke 5 minuten opnieuw verbinding te ma
 | Methode | Hoe |
 |---|---|
 | Web UI | Settings-pagina, klik op de knop "Reset WiFi" |
-| Driedubbele reset | Reset de gateway 3 keer achter elkaar, elke reset binnen 10 seconden nadat het bord weer is opgestart: druk op de resetknop of trek de stekker eruit (beide tellen, ook door elkaar). Een software-, USB- of watchdogreset telt niet. Zie `docs/guides/WIFI_RECOVERY_TRIPLE_RESET.md` |
+| Driedubbele reset | Reset de gateway 3 keer achter elkaar, elke reset binnen 10 seconden nadat het bord weer is opgestart: druk op de resetknop of trek de stekker eruit (beide tellen, ook door elkaar). Een software-, USB- of watchdogreset telt niet. Zie `docs/guides/WIFI_RECOVERY_TRIPLE_RESET.md`. Trek bij een OTGW32 de netwerkkabel los voordat u met de driedubbele reset de WiFi-instelpagina opent; met de kabel erin kan de pagina na enkele seconden sluiten. |
 | Telnet-debugconsole | Stuur het commando `resetwifi` op poort 23 |
 
 ---

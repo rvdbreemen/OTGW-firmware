@@ -576,7 +576,7 @@ Dit wist alle instellingen en herstart het apparaat met standaardwaarden.
 Wilt u alleen de WiFi-verbinding herstellen maar overige instellingen bewaren:
 
 1. Klik op **Reset WiFi** in de Settings-pagina, of
-2. Gebruik de driedubbele reset: reset de gateway 3 keer achter elkaar, elke reset binnen 10 seconden nadat het bord weer is opgestart. Een reset is een druk op de resetknop of de stekker eruit trekken en terugsteken; beide tellen, ook door elkaar (zie paragraaf 6.1.4). Bij de derde reset worden de opgeslagen WiFi-gegevens gewist en opent het configuratieportaal zodat u nieuwe gegevens kunt invoeren. Let op: een voeding die drie keer kort na elkaar uitvalt, doet hetzelfde.
+2. Gebruik de driedubbele reset: reset de gateway 3 keer achter elkaar, elke reset binnen 10 seconden nadat het bord weer is opgestart. Een reset is een druk op de resetknop of de stekker eruit trekken en terugsteken; beide tellen, ook door elkaar (zie paragraaf 6.1.4). Bij de derde reset worden de opgeslagen WiFi-gegevens gewist en opent het configuratieportaal zodat u nieuwe gegevens kunt invoeren. Let op: een voeding die drie keer kort na elkaar uitvalt, doet hetzelfde. Trek bij een OTGW32 de netwerkkabel los voordat u met de driedubbele reset de WiFi-instelpagina opent; met de kabel erin kan de pagina na enkele seconden sluiten.
 
 #### Methode 3: Firmware en filesysteem opnieuw flashen (volledige reset)
 
