@@ -3578,7 +3578,7 @@
     var sub = document.querySelector('[data-i18n="h_home.svg_dhw"]'); if (!sub) return;
     sub.textContent = flow ? t('home.dhw_flow_chip') : t('h_home.svg_dhw');
     sub.removeAttribute('textLength');
-    try { if (flow && sub.getComputedTextLength() > 96) { sub.setAttribute('textLength', 96); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
+    try { if (flow && sub.getComputedTextLength() > 88) { sub.setAttribute('textLength', 88); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }   // TASK-3489: the box is 92 wide
     if (flow) sub.setAttribute('title', t('home.dhw_flow_label')); else sub.removeAttribute('title');
   }
   function fmt(v, dp, suffix) {

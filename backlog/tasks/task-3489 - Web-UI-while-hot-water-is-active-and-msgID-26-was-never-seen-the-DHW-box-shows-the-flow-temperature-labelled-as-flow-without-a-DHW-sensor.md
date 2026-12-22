@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-22T05:27:58Z'
+updated_date: '2026-12-22T06:04:18Z'
 labels:
   - ux
 milestone: 2.0.0
@@ -54,4 +54,6 @@ Open: neighbour page tests (ot-support-cell-ids-3488, room-tile-sat-target, no-s
 Designer review 2026-12-19 (otgw-ux-designer, spec file OTGW-field-data/_comms/ux/ux_specs_3492_3533_3489_2026-12-19.md): label becomes 'boiler flow (no DHW sensor)', LCD line 'Boiler flow {{temp}} degrees', value cell caption 'DHW: boiler flow (no DHW sensor)' (no nested brackets), mobile strip chip label 'Boiler flow' with title and aria-label 'Boiler flow 70 degrees, no DHW sensor', tile state line wraps to a second line, no new chip colour (no existing derived chip style found). Open: measured widths of the schematic chip caption and nl/de/el/it strings at 375 px, to be sent to the designer from the Chrome run.
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: dhw-flow-fallback-3489 green 10/10, red on 1c0803bc4~1 (4 pass, 6 fail). Screenshots shots/3489_{labelled-flow,real-value,dash}_{1280,375}.png (synthetic). AC1 open: the wording 'boiler flow (no DHW sensor)' is the ux designer's (2026-12-19), Robert has not approved it yet. Defect seen: the short caption in the schematic DHW box is 96 SVG units wide in a 92 unit box in en, nl, de and el (3489-caption-width.log), so it sticks out on both sides; not fixed, B2 is unchanged.
+
+2026-12-22 otgw-webui, fix on lane/b2-ui-fix (35c76280a), not in beta.723: the DHW caption cap is 88 units in the 92 unit box (was 96, wider than the box). dhw-caption-fit-3489 red 5/5 on the 35c76280a data, green 5/5 (en, nl, de, el, it). Natural widths 105 to 176 units are squeezed to 88; the Greek text is squeezed to half its width. The proposed long label measures 158 (en) to 228 (el) units and does not fit that box; it is not drawn there.
 <!-- SECTION:NOTES:END -->
