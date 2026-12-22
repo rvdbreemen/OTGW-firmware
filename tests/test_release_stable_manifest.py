@@ -9,11 +9,14 @@ in for the Pages branch; nothing talks to GitHub and nothing is pushed. Checks:
      channels.json names another release.
   4. Only a stable tag is accepted: a prerelease or beta tag, a tag without a 'v', and a missing git hash are refused.
   5. The script never calls git or a network function.
+  6. TASK-3566: the language packs that are not on LittleFS are published with the release, as committed at its githash.
 """
 import contextlib
 import importlib.util
 import io
+import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -143,6 +146,23 @@ class StableOnly(Base):
     def test_missing_pages_dir_is_refused(self):
         rc, out = self.run_script(pages=self.t / "nope")
         self.assertEqual(rc, 2, out)
+
+
+class LanguagePacks(Base):
+    def show(self, path):
+        return subprocess.run(["git", "show", "HEAD:" + path], cwd=str(ROOT), capture_output=True, check=True).stdout
+
+    def test_remote_packs_of_the_release_commit_are_published(self):
+        remote = json.loads(self.show("i18n/packs.json"))["remote"]
+        self.assertTrue(remote, "no remote pack at HEAD: this test would prove nothing")
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, check=True,
+                              text=True).stdout.strip()[:9]
+        rc, out = self.run_script(githash=head)
+        self.assertEqual(rc, 0, out)
+        for lang in remote:
+            published = self.pages / "releases" / "v2.0.0" / "i18n" / (lang + ".json")
+            self.assertTrue(published.is_file(), "%s was not published: %s" % (lang, out))
+            self.assertEqual(published.read_bytes(), self.show("i18n/%s.json" % lang).replace(b"\r\n", b"\n"))
 
 
 class NoNetworkNoGit(unittest.TestCase):

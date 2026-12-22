@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T05:57:31Z'
-updated_date: '2026-12-20T14:10:01Z'
+updated_date: '2026-12-22T02:09:05Z'
 labels:
   - process
 milestone: 2.0.0
@@ -42,3 +42,10 @@ AC3 work 2026-12-20 (otgw-dev). poc-dev's local rs.py is gone (scratchpad lost, 
 
 AC3 ticked 2026-12-20 after push 61cb02fb7 (origin/dev read back, cherry 0): red on both mutants of the old git add -u logic, green on scripts/restack.py, tests/test_restack.py Ran 6 OK. NOT verified: the real private submodule docs/sat/decisions (a nested scratch repo stands in) and the original rs.py (gone, only reconstructed from its documented git add -u line). AC4 left open on purpose: the hook text and its test landed together earlier (AC1/AC2) and restack.py landed with its test in 61cb02fb7, but python scripts/run_tests.py was only run for tests/test_restack.py (PASS 1/1), not the full suite; the full run needs a test slot.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The guard sits in .githooks/commit-msg (Pass 0), not in pre-commit as AC1 words it, because only commit-msg sees the subject. It refuses a staged change of the docs/sat/decisions gitlink unless the subject starts with docs(sat): or contains 'register pointer' (AC1, AC2; tests/test_commit_msg_register_pointer.py, 4 OK, the refused case fails on the old hook). The restage tool is now scripts/restack.py (AC3; red on both mutants of the old git add -u logic, tests/test_restack.py 6 OK, landed in 61cb02fb7).
+Not verified: a real pointer commit through the private submodule (a scratch repo stands in), the lost original rs.py, and the full run_tests.py (AC4, waits for the closing sweep). Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
