@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-11T13:47:35Z'
+updated_date: '2026-12-22T06:05:59Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -27,7 +27,7 @@ ADR-321. update.html fetches the manifest and images from Pages, checks size and
 - [ ] #1 Upgrading directly from GitHub works end to end on the bench (Robert 23:31): click, verify, install, version check
 - [x] #2 Manual binary upload stays exactly as it is (Robert 23:31): a regression test drives the manual zip and loose-bin paths and ota_flash.py's requests against the same endpoints and fields, red on a changed contract, green on the build
 - [x] #3 Web UI tests on the real update.html: wrong SHA-256 and wrong size stop before any request to the gateway; an older version is never offered; a needs-USB release shows no install button
-- [ ] #4 Browser smoke test (Chrome and Firefox) of the Pages fetch from a gateway page
+- [x] #4 Browser smoke test (Chrome and Firefox) of the Pages fetch from a gateway page
 - [x] #5 Manual-path tests M1-M4 from docs/design/oneclick-update-research-and-tests.md (otgw-ux-designer, 5f3542106) are written first and are green on the old code (they pin 'manual upload unchanged', Robert 23:31)
 - [ ] #6 New-path tests N1-N12 from the same document, red before the change and green after
 - [x] #7 C1: real-browser CORS smoke test of fetch() from a gateway page (http LAN IP, not localhost) against the real Pages manifest
@@ -72,4 +72,6 @@ Still open: AC1 (end to end on the bench, waits for the first release pair, TASK
 Waiver AC6 (Robert, interactive 14:30): "B: N12 laten vervallen" for "New-path tests N1-N12 from the same document, red before the change and green after"
 
 2026-12-11 otgw-docs, context of the waiver line above, on the coordinator's order. Robert answered question 19 of 23 (TASK-3241 AC6, test N12) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'B: N12 laten vervallen' (label as relayed by the coordinator). AC6 is met for N1 to N11 (evidence in the notes above) and waived for N12: the manifest sha256 from Pages checked against the API digest of GitHub, the page refusing on a difference (docs/design/oneclick-update-research-and-tests.md:131 per the question put to him). Why (as put to him): ADR-321 decision 2 has one checksum source, the manifest sha256, and update.html checks it; app.bin and fs.bin are no loose release assets, so the GitHub API holds no digest for them (beta_publish.py:199-203, TASK-3116 AC3). Risk that stays: an attack that touches only gh-pages, the manifest and the images together, is not seen by the page; ADR-321 already names this risk. check_pages_release.py compares the images with the zip and SHA256SUMS at every beta publication (as put to him). Follow-up: none. AC6 stays unticked; the waiver line covers it at Done.
+
+AC4 bench 2026-12-22 (otgw-bench-tester), .76 2.0.0-beta.721+7f05264: Playwright Firefox 153, empty profile, /update#github: channels.json 200 with Access-Control-Allow-Origin *, 'There is no newer release', no non-GET to the unit, settings diff empty. The offer and the manifest request (200, ACAO *) were shown with an ALTERED device/info answer (2.0.0-beta.694): 'Release 2.0.0-beta.706 (beta) is available'. Install not pressed. Chrome was done earlier (note above). Evidence: OTGW-field-data/bench-76/inreview/.
 <!-- SECTION:NOTES:END -->

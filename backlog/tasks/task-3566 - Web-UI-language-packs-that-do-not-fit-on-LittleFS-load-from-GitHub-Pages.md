@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:03:03Z'
-updated_date: '2026-12-22T05:28:32Z'
+updated_date: '2026-12-22T06:06:10Z'
 labels:
   - i18n
   - webui
@@ -29,7 +29,7 @@ LittleFS on dev has 4 KiB headroom (540 KiB + 96 KiB reserve of 640 KiB); a new 
 - [x] #3 Release flow (beta_publish.py, stable flow) publishes releases/<tag>/i18n/<lang>.json for remote packs and check_pages_release verifies them
 - [x] #4 v2.js loads a remote pack from releases/<tag>/i18n/ of the running version, falls back to the channels.json beta tag, then English; host tests red on old code, green on new
 - [x] #5 Consent rule per Robert's answer implemented and tested
-- [ ] #6 Bench: a unit with a published beta shows Italian after the menu choice; offline it stays English without errors
+- [x] #6 Bench: a unit with a published beta shows Italian after the menu choice; offline it stays English without errors
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -58,6 +58,8 @@ otgw-webui 2026-12-19, backlog cleanup: web UI side evidence this session: node 
 2026-12-22 otgw-docs, AC3 evidence. Stable step: release_stable_manifest.py already passes read_remote_packs to publish; new test LanguagePacks in tests/test_release_stable_manifest.py publishes HEAD into a temporary Pages directory and compares i18n/it.json byte for byte: 14 tests OK, red on a mutant with i18n_packs=None (1 failure, it was not published). Gate: tests/test_check_pages_release.py 13 OK (missing and other pack fail), tests/test_release_manifest.py 38 OK. Beta path: the published it.json of v2.0.0-beta.706 on Pages (HTTP 200) has the same sha256 as i18n/it.json at b190fb298. Not verified: a real stable release (none made); beta_publish.py has no unit test of its own for the packs.
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: i18n-remote-packs-3566 green 13/13; red with v2.js of f2b27e7da~1 (1 pass, 12 fail). Limit of that red run: the old file has no remote loader at all, so the failures show absence, not wrong behaviour.
+
+AC6 bench 2026-12-22 (otgw-bench-tester), .63 flashed with the PUBLIC 2.0.0-beta.706 release assets (sha256 checked): Italian after the menu choice (706 it.json 200); with github.io blocked in the test browser the UI stays English, no JS page error, console shows only device REST 503s that also occur online; settings diff empty. Evidence: OTGW-field-data/bench-63/rel706/.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
