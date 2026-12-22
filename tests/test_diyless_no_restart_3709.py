@@ -94,7 +94,8 @@ enum { MODULE_KIND_NONE, MODULE_KIND_FLASH_PSRAM };
 struct { struct { bool bDiyless = false, bClassicPro = false, bDiylessUploaded = false; } hw; struct { int eMode = NET_WIFI; } net;
          struct { bool bESPactive = false, bFsImageWriting = false; } flash; struct { uint32_t iSeconds = 90000; } uptime; } state;
 struct { int iBoardMode = 0; bool bNightlyRestart = true; int iRestartHour = 4;
-         struct { bool bEnable = true; const char *sTimezone = "UTC"; } ntp; } settings;
+         struct { bool bEnable = true; const char *sTimezone = "UTC"; } ntp;
+         struct { char sStaticIp[16] = "", sSubnet[16] = "", sGateway[16] = "", sDns1[16] = "", sDns2[16] = ""; } wifi; } settings;
 static bool g_pic = false; static int g_module = MODULE_KIND_NONE;
 static bool isPICEnabled() { return g_pic; }
 static int platformModuleKind() { return g_module; }
@@ -115,7 +116,9 @@ struct WiFiManager {
 };
 static WiFiManager *s_wifiPortal = nullptr;
 static bool wifiBootConnectPending = false;
+struct IPAddress { std::string s = "-"; bool fromString(const char *p) { int n = 0; for (const char *c = p; *c; c++) n += *c == '.'; s = p; return n == 3; } };
 struct { void setAutoReconnect(bool b) { ev(b ? "WIFI autoreconnect" : "WIFI autoreconnect off"); }
+         void config(IPAddress i, IPAddress g, IPAddress n, IPAddress d1, IPAddress d2) { ev("WIFI static " + i.s + " " + g.s + " " + n.s + " " + d1.s + " " + d2.s); }
          void persistent(bool b) { ev(b ? "WIFI persistent" : "WIFI persistent off"); } } WiFi;
 
 // ---- web ----
@@ -234,6 +237,8 @@ int main(int argc, char **argv) {
   AsyncWebServer web; Srv s; s.setup(&web, "/update", "", "");
   if (what == "nightly") runNightlyRestartCheck();
   else if (what == "portal") {
+    auto put = [&](const char *k, char *d) { if (r.q.count(k)) snprintf(d, 16, "%s", r.q[k].v.c_str()); };
+    put("ip", settings.wifi.sStaticIp); put("sn", settings.wifi.sSubnet); put("gw", settings.wifi.sGateway); put("dns", settings.wifi.sDns1);
     s_wifiPortal = new WiFiManager; loopWifiPortal();
     printf("PENDING %d PORTAL %s\n", wifiBootConnectPending ? 1 : 0, s_wifiPortal ? "kept" : "gone");
   }
@@ -261,7 +266,9 @@ def program(mutate=None):
                                                "FSexplorer.ino", "OTGW-firmware.ino"))
     m = re.search(r"// \[restart-power-cut:begin\].*?// \[restart-power-cut:end\]\n", h, re.S)
     parts = [cut_block(h, "inline bool isDiylessModulePossible()"), m.group(0) if m else RULE_FALLBACK,
-             cut_block(ino, "static void runNightlyRestartCheck()"), cut_block(net, "static void loopWifiPortal()"),
+             cut_block(ino, "static void runNightlyRestartCheck()"),
+             cut_block(net, "void applyWifiStaticIp()\n{") if "applyWifiStaticIp()" in net else "",
+             cut_block(net, "static void loopWifiPortal()"),
              cut_block(fs, "static void noteUploadedBoardMode()") if "noteUploadedBoardMode()" in fs else "static void noteUploadedBoardMode() {}\n",
              "static void uploadFinal(AsyncWebServerRequest *request, size_t index, size_t len) {\n"
              + cut_block(fs[fs.index("void handleFileUpload("):], "    if (request->_tempFile) {\n      const bool settingsUpload") + "}\n",
@@ -314,6 +321,16 @@ class Diyless(Base):
     def test_portal_end_goes_on_without_a_restart(self):
         self.assertEqual(self.run_("portal", "diyless"),
                          ["PORTAL closed", "PORTAL deleted", "WIFI autoreconnect", "WIFI persistent", "PENDING 1 PORTAL gone"])
+
+    def test_portal_end_applies_the_static_ip_again(self):
+        """The portal switched the station off; Arduino's NetworkInterface::destroyNetif() then forgets the static IP."""
+        ip = ("ip=192.0.2.10", "sn=255.255.255.0", "gw=192.0.2.1", "dns=192.0.2.53")
+        self.assertEqual(self.run_("portal", "diyless", *ip),
+                         ["PORTAL closed", "PORTAL deleted", "WIFI static 192.0.2.10 192.0.2.1 255.255.255.0 192.0.2.53 -",
+                          "WIFI autoreconnect", "WIFI persistent", "PENDING 1 PORTAL gone"])
+        self.assertNotIn("WIFI static", " ".join(self.run_("portal", "diyless", "ip=192.0.2.10", "sn=bad", "gw=192.0.2.1")))
+        without = self.build("m_static", ("      applyWifiStaticIp();", "      "))   # the call removed: the address is lost
+        self.assertNotIn("WIFI static", " ".join(self.run_("portal", "diyless", *ip, exe=without)))
 
     def test_reboot_is_refused_and_force_restarts(self):
         for q in ((), ("force=0",)):
@@ -392,7 +409,7 @@ class Diyless(Base):
         cases = {
             "nightly": ("if (restartNeedsPowerCut()) {   // TASK-3709\n    DebugTln", "if (false) {\n    DebugTln", ("nightly",), "RESTART"),
             "portal": ("if (restartNeedsPowerCut()) {\n      // TASK-3709: no software", "if (false) {\n      // ", ("portal",), "RESTART"),
-            "stop": ("delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      WiFi", "s_wifiPortal->stopConfigPortal();\n      delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      WiFi", ("portal",), "CRASH"),
+            "stop": ("delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      applyWifi", "s_wifiPortal->stopConfigPortal();\n      delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      applyWifi", ("portal",), "CRASH"),
             "reboot": ("if (restartNeedsPowerCut() && !(force", "if (false && !(force", ("reboot",), "RESTART"),
             "reset": ("if (restartNeedsPowerCut()) {\n    // TASK-3709: clear only", "if (false) {\n    //", ("resetwifi",), "RESTART"),
             "safeboot": ("if (restartNeedsPowerCut()) {   // TASK-3709: before the boot", "if (false) {   //", ("safeboot",), "RESTART"),

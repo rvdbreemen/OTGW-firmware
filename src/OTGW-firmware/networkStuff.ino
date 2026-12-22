@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.741
+**  Version  : v2.0.0-beta.742
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -297,6 +297,26 @@ static bool wifiBootConnectPending = false;
 static WiFiManager* s_wifiPortal = nullptr;
 
 
+// TASK-725 (port of TASK-548): apply the static IP of the settings.
+// Empty sStaticIp = DHCP (default) → leave OS DHCP mode unchanged.
+void applyWifiStaticIp()
+{
+  if (settings.wifi.sStaticIp[0] != '\0') {
+    IPAddress ip, gw, sn, dns1, dns2;
+    if (ip.fromString(settings.wifi.sStaticIp) &&
+        sn.fromString(settings.wifi.sSubnet)   &&
+        gw.fromString(settings.wifi.sGateway)) {
+      if (settings.wifi.sDns1[0] != '\0') dns1.fromString(settings.wifi.sDns1);
+      if (settings.wifi.sDns2[0] != '\0') dns2.fromString(settings.wifi.sDns2);
+      WiFi.config(ip, gw, sn, dns1, dns2);
+      DebugTf(PSTR("WiFi static IP: %s / %s gw %s\r\n"),
+              settings.wifi.sStaticIp, settings.wifi.sSubnet, settings.wifi.sGateway);
+    } else {
+      DebugTln(F("WiFi static IP: parse error — falling back to DHCP"));
+    }
+  }
+}
+
 static void loopWifiPortal() {
   if (s_wifiPortal == nullptr) return;
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
@@ -317,6 +337,7 @@ static void loopWifiPortal() {
       // connection over as after a boot and starts the services; handleWebserverListener() binds port 80 within 5 s.
       delete s_wifiPortal;
       s_wifiPortal = nullptr;
+      applyWifiStaticIp();   // the portal switched the station off, which drops the static IP: it joined with DHCP
       WiFi.setAutoReconnect(true);   // startWiFi() returned before these two when it started the portal
       WiFi.persistent(true);
       wifiBootConnectPending = true;
@@ -350,22 +371,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
   // before the WiFiManager portal can call WiFi.begin(ssid, ...) itself.
   platformWifiPreferStrongestAp();
 
-  // TASK-725 (port of TASK-548): apply static IP before any connect attempt.
-  // Empty sStaticIp = DHCP (default) → leave OS DHCP mode unchanged.
-  if (settings.wifi.sStaticIp[0] != '\0') {
-    IPAddress ip, gw, sn, dns1, dns2;
-    if (ip.fromString(settings.wifi.sStaticIp) &&
-        sn.fromString(settings.wifi.sSubnet)   &&
-        gw.fromString(settings.wifi.sGateway)) {
-      if (settings.wifi.sDns1[0] != '\0') dns1.fromString(settings.wifi.sDns1);
-      if (settings.wifi.sDns2[0] != '\0') dns2.fromString(settings.wifi.sDns2);
-      WiFi.config(ip, gw, sn, dns1, dns2);
-      DebugTf(PSTR("WiFi static IP: %s / %s gw %s\r\n"),
-              settings.wifi.sStaticIp, settings.wifi.sSubnet, settings.wifi.sGateway);
-    } else {
-      DebugTln(F("WiFi static IP: parse error — falling back to DHCP"));
-    }
-  }
+  applyWifiStaticIp();   // before any connect attempt
 
   WiFiManager* manageWiFi = new WiFiManager();   // TASK-3618: a running portal outlives startWiFi()
   uint32_t lTime = millis();

@@ -96,7 +96,7 @@ static bool     g_begun = false;
 static uint32_t g_apUpAt = 0;              // ms; 0 = never
 static int      g_auto = -1, g_pers = -1, g_sleepOff = 0, g_ap = 0, g_portal = 0, g_reset = 0;
 struct FakeIp { std::string toString() const { return "0.0.0.0"; } };
-struct IPAddress { bool fromString(const char *) { return true; } };
+struct IPAddress { std::string s = "-"; bool fromString(const char *p) { s = p; return *p != 0; } };
 struct FakeWiFi {
   void mode(int) {}
   int status() { return (g_begun && g_apUpAt != 0 && g_ms >= g_apUpAt) ? WL_CONNECTED : WL_DISCONNECTED; }
@@ -106,7 +106,9 @@ struct FakeWiFi {
   std::string SSID() { return "lab"; }
   void setAutoReconnect(bool b) { g_auto = b; }
   void persistent(bool b) { g_pers = b; }
-  void config(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) {}
+  void config(IPAddress i, IPAddress g, IPAddress n, IPAddress a, IPAddress b) {   // begun=1: too late, the connect already started
+    printf("STATIC|%s %s %s %s %s|begun=%d\n", i.s.c_str(), g.s.c_str(), n.s.c_str(), a.s.c_str(), b.s.c_str(), g_begun ? 1 : 0);
+  }
 };
 static FakeWiFi WiFi;
 static void wifiLinkEventsBegin() {}
@@ -192,6 +194,10 @@ int main(int argc, char **argv) {
     captureWifiSkipPortal();
   }
   uint32_t t0 = g_ms;
+  if (const char *ip = getenv("OTGW_TEST_STATIC_IP")) {
+    t_strlcpy(settings.wifi.sStaticIp, ip, 16); t_strlcpy(settings.wifi.sSubnet, "255.255.255.0", 16);
+    t_strlcpy(settings.wifi.sGateway, "192.0.2.1", 16); t_strlcpy(settings.wifi.sDns1, "192.0.2.53", 16);
+  }
   startWiFi("otgw", 240, force);
   done("DONE", t0);
   if (!strcmp(mode, "again")) {      // a second startWiFi() in the same boot (telnet debug menu)
@@ -216,7 +222,9 @@ def cut_startwifi(src):
     b = src.find("} // startWiFi()")
     if a < 0 or b < 0:
         raise AssertionError("startWiFi() not found in networkStuff.ino")
-    return src[a:b + len("} // startWiFi()")]
+    body = src[a:b + len("} // startWiFi()")]
+    s = src.find("void applyWifiStaticIp()\n{")   # TASK-3709: moved out of startWiFi()
+    return body if s < 0 else src[s:src.index("\n}\n", s) + 3] + body
 
 
 def parse(out):
@@ -272,6 +280,14 @@ class SkipPortalBoot(unittest.TestCase):
         return parse(out), out
 
     SKIP_LOG = "skipping the config portal"
+
+    def test_static_ip_is_set_once_before_the_connect_and_dhcp_sets_none(self):   # TASK-3709: moved to applyWifiStaticIp()
+        for saved in ("1", "0"):   # saved network, and the setup portal
+            for ip, want in (("192.0.2.10", ["STATIC|192.0.2.10 192.0.2.1 255.255.255.0 192.0.2.53 -|begun=0"]), ("", [])):
+                with self.subTest(saved=saved, ip=ip):
+                    out = subprocess.run([str(self.exe["rel"]), "boot", "0", "0", "0", saved, "0", "0", "0", "0"], check=True,
+                                         capture_output=True, text=True, env={**os.environ, "OTGW_TEST_STATIC_IP": ip}).stdout
+                    self.assertEqual([l for l in out.splitlines() if l.startswith("STATIC")], want)
 
     def assert_background_connect(self, r):
         # TASK-3618: a saved network never opens the portal or the AP fallback at boot and setup() does not wait:

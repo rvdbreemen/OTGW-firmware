@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T13:50:36Z'
+updated_date: '2026-12-22T15:01:05Z'
 labels:
   - bug
   - safety
@@ -78,4 +78,18 @@ Correction of the evidence note above: 49 more test files, not 47.
 Correction of the evidence (2026-12-22): tests/test_update_manual_guard.py was green before the commit but is red on 32e49e03f, 1 of 2 (test_branch_does_not_edit_them). It compares HEAD with origin/dev, so it could not see the uncommitted change. It names scripts/ota_flash.py and tests/test_ota_flash.py. The guard belongs to TASK-3241 (Robert 2026-12-03: the manual binary upload stays) and is empty again once a change is on dev. The change only adds a refusal for a DIYLESS board; every other board uploads as before. Not changed and not waived here: put to the coordinator.
 
 Manual chapter 2 (en, nl) now also says how the board choice DIYLESS takes effect, and docs/MANUAL.md is regenerated with scripts/build_manual.py; test_manual_generated 4 of 4 and test_manual_sat_commands 6 of 6 green. AC9: otgw-docs puts the new known issue text and the update line in the notes of the next beta that carries this change; that part is open until then.
+
+Fix after 32e49e03f (2026-12-22, question of otgw-architect): a fixed WiFi address was lost at the end of the setup portal on a DIYLESS board, found by reading the source, not measured. WiFiManager switches the station off for its portal, Arduino's NetworkInterface::destroyNetif() then clears the static-IP bit and the next STAClass::connect() starts DHCP. The restart that set the address again is gone on this board; every other board still restarts there. The address block of startWiFi() is now applyWifiStaticIp() and loopWifiPortal() calls it after it deleted the portal. It is callable from Ethernet.ino for TASK-3713; switchToWiFi() is not touched here.
+
+Red and green: test_portal_end_applies_the_static_ip_again fails on 32e49e03f because the address is missing after the portal, and passes on the fix; the same test builds a version without the call, and that one loses the address. test_diyless_no_restart_3709 26 of 26 on the fix.
+
+Other boards: startWiFi() is used by every board. New test_static_ip_is_set_once_before_the_connect_and_dhcp_sets_none in tests/test_wifi_skip_portal.py runs the real startWiFi(): the address is set once, before the connect starts, and a DHCP board gets none. 39 of 39 on 32e49e03f and on the fix, so the moved block does the same. It goes red when startWiFi() does not make the call and when the call comes after WiFi.begin().
+
+Older test adapted: the mutant 'stop' in test_diyless_no_restart_3709.py looked for the text after 's_wifiPortal = nullptr', which the new call moved. Only that search text changed. The mutant still puts the old defect in (a second stopConfigPortal() after process()) and the test still demands the CRASH line, so it is not weaker. test_wifi_skip_portal.py also cuts the moved function out of the source next to startWiFi().
+
+Guard test (accepted by the coordinator, option A): test_update_manual_guard.py is red on this lane, 1 of 2, because the branch changes scripts/ota_flash.py and tests/test_ota_flash.py. In a throwaway clone where origin/dev points at the lane, as after landing, it is green, 2 of 2. The manual upload to a normal board stays: test_a_matching_image_goes_through, test_app_is_flashed_before_the_filesystem and test_normal_response_still_checks_the_hash in tests/test_ota_flash.py.
+
+Bench agreement for .63 (plan and patch in OTGW-field-data/_comms/task-3707-diyless/bench3709/, approved by otgw-architect by reading, not compiled): a separate bench-only image, never on a lane, never released. Part A, the radio off and on with and without the call (also TASK-3713), when the coordinator gives the time. Part B, the portal end with and without the call, clears the stored WiFi of the unit and waits for Robert's own yes. Without part B the end of the portal stays unproven on a unit: the page back on port 80 and the services running without a restart. The refusals (409 of /ReBoot, /safeboot, /update) are proven by host tests only, also after the bench run. A real DIYLESS board is not tested.
+
+AC8 evidence, page test with synthetic data and a simulated board, not a real DIYLESS board (otgw-webui, 5575a53de): diyless-power-cut-3709 22 of 22 green and 22 of 22 red on the web files of 32e49e03f; screenshots before and after and the dialog texts in five languages in OTGW-field-data/_comms/task-3707-diyless/shots/, looked at by otgw-dev and the coordinator. AC8 is ticked when the page code is on this branch and its tests ran on the combined tree.
 <!-- SECTION:NOTES:END -->
