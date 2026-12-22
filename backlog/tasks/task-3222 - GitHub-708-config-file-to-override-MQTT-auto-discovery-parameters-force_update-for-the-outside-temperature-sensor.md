@@ -3,11 +3,11 @@ id: TASK-3222
 title: >-
   GitHub #708: config file to override MQTT auto discovery parameters
   (force_update for the outside temperature sensor)
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-20T11:17:12Z'
+updated_date: '2026-12-22T09:30:32Z'
 labels:
   - github
 milestone: 1.8.0
@@ -58,6 +58,10 @@ Code landed b48603e57 on origin/otgw-1.x.x, only bench/field AC open, moved per 
 Waiver AC4 (Robert, interactive 09:37): "Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Bench test = Host test." for "Bench (1.x unit, bench-tester): after turning the setting on, the retained config homeassistant/sensor/.../Toutside/config contains force_update:true and HA records an unchanged outside temperature every interval"
 
 2026-12-20 otgw-docs, close list row approved by the coordinator (relaying Robert, 2026-12-17 09:37 rule, applied on the coordinator order of 2026-12-20 (close list rows approved on the condition that red-on-old or the named test passing is confirmed per task)). Code is in v1.8.0-beta.1. AC1 to AC3 and AC5 ticked earlier; AC3 is the host test tests/test_ha_force_update.py on otgw-1.x.x, red on v1.7.11 and green on the fix, with the 1.x build exit 0 and evaluate.py --quick 0 failed (notes). Residual risk: no 1.x unit confirmed that HA records an unchanged outside temperature after the setting is on. Follow-up: none.
+
+Back to In Review (2026-12-22, Robert's go in session 7f05495e: 'Ja'). Reason: the rule of 2026-12-22 for Done without a bench result needs a red/green test, a named public beta and a field signal that was read back. The test and the beta (v1.8.0-beta.1, 93a1c561) are there, the field signal is not.
+
+Review 2026-12-22 (code reading and host tests, no hardware): the code answers GH #708. Host tests in WSL: 9 of 9 pass on 742f5b19a. Open: a reply of the reporter on GH #708.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-19T13:32:58Z'
+updated_date: '2026-12-22T09:32:17Z'
 labels:
   - github
   - 1.x
@@ -54,4 +54,6 @@ Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no
 AC3: issue 715 has the fix explanation with PR #729 (comment 7852826323) and the beta link (comment 7863754610). AC4: implemented in f1a47cd8 (merged via #729); evidence tests/test_pr_polling_stream_guard.py, 4 tests OK on the fix and failing on v1.7.11 (this session, before the merge). AC1 (pyotgw reproduction) and AC2 (verified with pyotgw on a running build) stay open for the bench.
 
 2026-12-19: Robert decided (relayed by the coordinator) that TASK-3444 stays open and goes to In Review: the remaining AC is a bench AC, no waiver. Code on otgw-1.x.x: fd18b4929 and f1a47cd88; shipped in v1.8.0-beta.1.
+
+Review 2026-12-22: GH #715 reopened, only partly solved in v1.8.0-beta.1. Reproduced on the real SimpleTelnet library in a host test: a line that arrives in pieces while the send buffer is nearly full still gives glued lines (MM:R00390000). A line that arrives in one piece is dropped whole, as intended. A fix is being written in the library, not compiled or tested yet; it needs its own push to the SimpleTelnet repo, with Robert's yes.
 <!-- SECTION:NOTES:END -->
