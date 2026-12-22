@@ -1,6 +1,16 @@
+---
+paths:
+  - "docs/releases/**"
+  - "docs/guides/discord-mcp-server.md"
+  - "scripts/discord-post-build.sh"
+  - ".claude/skills/*release*/**"
+  - ".claude/commands/*discord*"
+  - ".claude/commands/check_otgw_issues.md"
+---
+
 # Discord and alpha-tag publishing
 
-This rule file is loaded in every session (no `paths:` frontmatter). It was split out of CLAUDE.md by TASK-1631.
+This rule file loads when a session opens a matching file; the coordinator and the comms session read it at the start (CLAUDE.md, last section). It was split out of CLAUDE.md by TASK-1631.
 
 Public-facing rules (English, answer first, real `<@ID>` mention, OTGW32 may be named in docs and on GitHub, no Discord announcement of the hardware launch until Robert says so (Robert 2026-11-27), Sergeant D's decisions recorded first) are in the AGENT-CORE block of CLAUDE.md. SAT questions to Sergeant D follow `.claude/rules/sat-ground-truth.md`.
 

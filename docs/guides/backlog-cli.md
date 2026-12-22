@@ -381,8 +381,9 @@ What the gate does not do:
 - It does not require a Final Summary. A task whose ACs are all ticked can go to Done without one (known gap).
 - It does not look at whether a ticked AC has evidence.
 
-Mode: WARN since 2026-12-09. The gate prints the list and the commit goes through. It refuses the commit once `ENFORCE` in the script
-is set to `True`, which needs the coordinator's OK. There is no bypass variable. Tests: `python tests/test_done_gate.py` (runs the real
+Mode: WARN since 2026-12-09, and it stays that way: Robert chose "B. Blijven waarschuwen" (interactive 09:40, 2026-12-22, TASK-3416). The
+gate prints the list and the commit goes through, so whoever closes the task reads the warning and acts on it. Setting `ENFORCE` in the
+script to `True` needs a new decision by Robert. There is no bypass variable. Tests: `python tests/test_done_gate.py` (runs the real
 hook and script in a scratch repository).
 
 ---

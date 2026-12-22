@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-11T13:48:08Z'
-updated_date: '2026-12-22T08:47:53Z'
+updated_date: '2026-12-23T06:08:22Z'
 labels:
   - process
   - tooling
@@ -51,13 +51,13 @@ Waiver AC3 (Robert, interactive 09:41): "Sluiten, eis 2 en 3 vervallen (Recommen
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Closed without the switch: Robert chose to keep the Done-gate as a warning (question 19, interactive 09:41: "B. Blijven waarschuwen") and to close this task ("Sluiten, eis 2 en 3 vervallen (Recommended)"). ENFORCE stays False in scripts/check_done_gate.py:37, so there is no code change and no ENFORCE commit.
+Closed without the switch: Robert chose to keep the Done-gate as a warning (question 19, interactive 09:41: "B. Blijven waarschuwen") and to close this task ("Sluiten, eis 2 en 3 vervallen (Recommended)"). ENFORCE stays False in scripts/check_done_gate.py:37. Only the texts that promised a switch are changed: scripts/check_done_gate.py, .githooks/pre-commit, docs/guides/backlog-cli.md and the docstring of tests/test_done_gate.py.
 
 AC1: met. The four tasks have a waiver line in the right form (note of 2026-12-17).
 
-AC2: lapses. Full text: "On 2026-12-16 the WARN output of the hook since the new waiver form is read and shows no form errors (a waiver that is quoted in the text but not standing as a line); with form errors the switch waits and a new date goes to Robert through the coordinator". The output was read. It showed one form error in the window from 2026-12-11 (TASK-3173, commit 6f811d769). In the last scan, from 2026-12-19 15:33 UTC to c0e1f5017, 74 tasks went to Done, 8 with an open AC, and none without a waiver line.
+AC2: lapses. Full text: "On 2026-12-16 the WARN output of the hook since the new waiver form is read and shows no form errors (a waiver that is quoted in the text but not standing as a line); with form errors the switch waits and a new date goes to Robert through the coordinator". The output was read. Corrected on 2026-12-23: this said one form error. Over the whole window (f40827473..9ff40aad4, the second note of 2026-12-22) there were 16 closings that enforce would have refused: TASK-3434, ten in 0d14fe627, four in 2a9a89e9b and TASK-3173 (6f811d769). The last was on 2026-12-16. After 2e55bda83 (the scan of 2026-12-19) 83 tasks went to Done, 11 with an open AC, and none would have been refused.
 
-AC3: lapses. Full text: "ENFORCE = True is set in scripts/check_done_gate.py in one commit with a coordinator slot, the tests of the gate are green (including the run with OTGW_DONE_GATE=enforce), and the commit message and this task quote his answer". The gate tests were not run for this closing, because nothing changed.
+AC3: lapses. Full text: "ENFORCE = True is set in scripts/check_done_gate.py in one commit with a coordinator slot, the tests of the gate are green (including the run with OTGW_DONE_GATE=enforce), and the commit message and this task quote his answer". The gate tests were run for the changed texts; the result is in the Final Summary of TASK-3464.
 
 Risk that stays: the gate prints a warning and lets the commit pass, so a task can still reach Done with an open criterion without anybody noticing. Instead, the coordinator reads the warnings at every closing.
 

@@ -20,7 +20,7 @@ Split out of CLAUDE.md by TASK-1631. CLAUDE.md keeps the hard rules in short for
 7. **Rules.** The AGENT-CORE firmware rules (no ArduinoJson, no `String` in hot paths, no raw `#ifdef ESP32`, PIC commands only through `addCommandToQueue()`, flash strings in `PSTR`/`F()`), no em dashes in docs, no register text in public files.
 8. **What was not verified.** The reader writes what was only read and not run, and the final line is the verdict: ready to build, or the Must findings to fix first.
 
-The alpha-tag publishing protocol lives in `.claude/rules/discord.md` (always loaded).
+The alpha-tag publishing protocol lives in `.claude/rules/discord.md` (loads with the release and Discord files; read it before you publish a tag).
 
 **ALWAYS use the `.bat`/`.sh` wrappers: they are the only sanctioned CI/agent entrypoints.** On Windows use `build.bat`; on macOS/Linux use `./build.sh`. The wrapper bootstraps a correct Python venv **and downloads the full PlatformIO toolchain** if missing, so it works on any host. **NEVER invoke `python build.py` or `python flash_esp.py` directly** (maintainer directive, 2026-07-05): the host default Python is often 3.14, which the espressif32 platform rejects (needs 3.10–3.13), and `build.py` masks that failure with a lying exit 0, leaving a stale `littlefs.bin` while claiming success. `build.bat`/`build.sh` are the entrypoints; `flash_otgw.bat` (not `flash_esp.py`) is the flash entrypoint. The `python build.py ...` forms below document what the wrapper runs underneath: invoke them directly only if the wrapper itself is genuinely unavailable, and then verify the output SUCCESS line + `firmware.bin`/`littlefs.bin` freshness by hand.
 
