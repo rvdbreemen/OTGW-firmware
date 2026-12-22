@@ -89,12 +89,15 @@ the ring keeps its bridge flag (`:4349`, `:4375-4378`), and `remoteTelemetryEvBr
 ### What is still recorded on OT-Direct
 
 `handleOTDirectCommand()` ends its mute at `OTDirect.ino:4504`. The lines that it and its helpers print after that are
-recorded for a bridge command too. ADR-312 and ADR-326 do not name them. None of them prints the typed line as a whole.
+recorded for a bridge command too. ADR-312 and ADR-326 do not name them. The table holds what stays recorded on purpose.
+Two places that print typed text are not in it: they are bugs, see "Two bugs that are repaired first".
 
 | Line in `OTDirect.ino` | What it shows | Does the recorded answer (ADR-326) show the same? |
 |---|---|---|
 | `:3526` "OTD: CS -> MsgID 1 frame ..." | command letters and value, for CS, C2, CC, CL, SW, SH, MM, OT, VS, and in master mode BS, TT, TC | yes: the answer holds letters and value |
 | `:3958-4005` "OTD: mode -> ...", `:5051`, `:5066` "full gateway reset" | the result of an accepted `GW=` | yes: the answer is `GW: ` and the typed character |
+| `:871` "queue coalesced MsgID ..." | the frame, so the value, of a command that replaces a waiting one | yes: the answer holds letters and value |
+| `:3750`, `:3757`, `:3807` "OVR-set / OVR-flags / OVR-clear ... dropped" | fixed text: a TT or TC in master mode met a full queue; no value | partly: the answer holds letters and value, not the drop |
 | `:3518` "... command dropped (queue full)" | command letters, no value | in master mode BS, TT and TC still get their answer; the others get no answer from the handler |
 | `:5005`, `:5311`, `:5507`, `:3595` "queue full, dropped frame ..." | the frame of a dropped RR, PM, RS, MH, MW or M2, with its number | no: a dropped command gets no answer from the handler |
 | `:3609`, `:5576` the same text | the frame of a dropped hot-water push (`HW=P`) or TP | yes: both still get their answer |
@@ -103,8 +106,30 @@ recorded for a bridge command too. ADR-312 and ADR-326 do not name them. None of
 | `:5629` "OTD: unknown cmd XY= (rejected)" | the first two characters, nothing after them | yes: the answer is `XY: NG` |
 
 So what is recorded beyond the answers is small: commands that were refused or dropped, as letters and numbers. A longer
-free text is not printed by these lines. Not searched: lines that other files print as a consequence of a command, for
-example when a setting is saved.
+free text is not printed by these lines.
+
+One line comes from another file: an accepted `GW=` saves the mode, and a changed mode is recorded as a setting change
+(`OTDirect.ino:4022`, `settingStuff.ino:1706`). It shows a number, and the answer shows the same command. SW, SH and SB
+save without such an event (`:4412`). Not searched further: other lines that other files print as a consequence of a command.
+
+### Two bugs that are repaired first
+
+Both are on OT-Direct, break ADR-302 decision 8, and are repaired under TASK-3210. This ADR does not accept them.
+
+1. The refusal line of SAT. While SAT is on, a refused heating command goes to `satNoteExternalRefused()`
+   (`OTDirect.ino:4522`), after the mute has ended. It prints up to 12 typed characters. The Classic mutes the same call.
+2. Three answers repeat the typed value unchanged: RM= (`:5445`), RS= (`:5508`) and DP= (`:5625`), at most 43 characters
+   (`:3537`). The answer is recorded twice, as `EV_RESPONSE` (`OTGW-Core.ino:6828`) and as a debug line (`:6834`). The
+   recorder is in public betas since v2.0.0-beta.522. On the Classic the PIC checks the argument and prints the parsed
+   result (`other-projects/otgw-6.8/gateway.asm:4311` for DP=, `:4984` for RS=; it has no RM=).
+
+### Two sentences in the record that were wrong
+
+- ADR-312, second residual, point 5: "The answers carry values (setpoints, ids, hex), not typed text". It added "not proven
+  for every body". For RM=, RS= and DP= on OT-Direct it was wrong.
+- The question behind ADR-326 (DM 1578643849155448973, 2026-12-05) gave as reason for option A: "het antwoord is
+  device-output, geen invoer van een gebruiker". Robert answered "a" on that basis. For the same three commands that reason
+  was wrong. The question did name the risk of a command that returns a sensitive value.
 
 The whitelist of TASK-3280 will not remove these lines. Its design (TASK-3280.2, W-A) replaces a text argument from RAM;
 it keeps the fixed text, a label from flash, and numbers. These lines consist of exactly those parts.
@@ -132,7 +157,9 @@ OT-Direct unit is no longer a condition for the first stable 2.x release.
    has no end date, because the whitelist does not remove these lines.
 2. Points 1, 3 and 4 of ADR-312's second residual are muted in code and not run on a unit on OT-Direct. The first stable
    2.x release may ship in that state, with one line in its known issues. The run moves to TASK-3393 (milestone 2.1.0).
-3. Point 2 (Classic) is closed by a run on a unit. Point 5 stays as ADR-326 says.
+3. Point 2 (Classic) is closed by a run on a unit. Point 5 stays as ADR-326 says, with one correction: an answer carries
+   the command letters and the checked value. The sentence "not typed text" of ADR-312 point 5 holds only from the build
+   with the TASK-3210 repair of RM=, RS= and DP=.
 4. ADR-312 condition 3, the whitelist for the debug text before the first stable 2.x release, does not change. TASK-3280
    is To Do on 2026-12-22.
 
@@ -150,7 +177,8 @@ OT-Direct unit is no longer a condition for the first stable 2.x release.
 
 - Say in a release note, the field list or a support answer that nothing of a bridge command is recorded on OT-Direct, or
   that the OT-Direct part was proven on a unit before the run of TASK-3393.
-- Print the text of a bridge command as a whole in a new line that is not muted.
+- Print the text of a bridge command in a new line that is not muted.
+- Answer a command with the typed value unchanged: the answer is built from the checked value.
 - Read this ADR as a waiver of the whitelist (ADR-312 condition 3).
 
 ### Exceptions
@@ -168,6 +196,7 @@ What the host tests cover. They were read for this ADR, not re-run.
 | bridge flag in the ring | `tests/test_otd_ring_bridge_flag_3135.py` compiles the real ring | the command handler is a stand-in |
 | Classic | `tests/test_bridge_line_never_queued_3194.py` | the Classic half only, a check of the source text |
 | the lines in the second table | none | they are recorded on purpose under this ADR |
+| the two bugs | none yet; they come with the TASK-3210 repair | before it, no test covered the OT-Direct refusal call or an answer with typed text |
 
 The first test was red on the code before the fix, per the TASK-3210 note of 2026-12-05. That note names the commit
 5b58c9db8; the same change is on dev as 98d53bea0.
@@ -217,16 +246,21 @@ Rejected: it removes field data from this board for a small residual that the co
   the run; (C) keep ADR-312 as it is, so the release waits for the run. Recommendation: A, because the lines hold letters
   and numbers of gateway commands, the recorded answer shows most of them already, and the consent text names them.
 
+- [ ] 2. otgw-architect: write the commit of the TASK-3210 repair here, and describe both places as they are after it. This
+  text is not put to Robert before that.
+
 ## Related Decisions
 
 - **ADR-302** (remote telemetry in the normal build): this ADR amends decision 8 for the lines of the second table.
-- **ADR-312** (blacklist-scrub residual): this ADR amends its second residual, points 1 to 4, and the term of its follow-up
-  task. Condition 3 (the whitelist) is unchanged.
-- **ADR-326** (the answer to a bridge command): unchanged, it covers point 5.
+- **ADR-312** (blacklist-scrub residual): this ADR amends its second residual, points 1 to 4 and one sentence of point 5,
+  and the term of its follow-up task. Condition 3 (the whitelist) is unchanged.
+- **ADR-326** (the answer to a bridge command): its decision is unchanged and covers point 5; the reason given for it is
+  corrected here for three commands.
 
 ## References
 
 - TASK-3210 (the waivers, AC4 and AC5), TASK-3393 and TASK-3279 (two tasks for the run on an OT-Direct unit), TASK-3280 and
   TASK-3280.2 (the whitelist and its design).
-- `docs/telemetry/field-list.md:103`, whose last sentence still calls the two OT-Direct lines a residual.
+- `docs/telemetry/field-list.md:103`: its sentence on what the answers show is corrected with this revision; its last
+  sentence still calls the two OT-Direct lines a residual.
 - Second reader of the first draft: the heap session, 2026-12-22. It found most lines of the second table.
