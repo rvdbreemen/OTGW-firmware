@@ -343,3 +343,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-362 | Accepted | - | Which packs are where. |
 | ADR-363 | Accepted | - | On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO... |
 | ADR-364 | Proposed | - | Proposal (Proposed, not accepted; the coordinator chose the direction on 2026-12-21, his words, not Robert's; Robert... |
+| ADR-367 | Proposed | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |

@@ -6,7 +6,7 @@ title: >-
 status: In Review
 assignee: []
 created_date: '2026-11-27T21:27:00Z'
-updated_date: '2026-12-21T13:02:43Z'
+updated_date: '2026-12-22T05:59:42Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -23,7 +23,7 @@ Sergeant D, 2026-11-27 (entry 505): MM=T only when SAT is in continuous mode; in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The plan quotes thermo-nova heating_control.py (file:line at 7beaaf5) and every earlier MM entry (21, 44, 113, 237, 239, 242, 243, 246, 269) and states which are superseded by entry 505
+- [x] #1 The plan quotes thermo-nova heating_control.py (file:line at 7beaaf5) and every earlier MM entry (21, 44, 113, 237, 239, 242, 243, 246, 269) and states which are superseded by entry 505
 - [x] #2 Release scope (2.0.0 or 2.1.0) decided by Sergeant D
 - [x] #3 In PWM mode (ON and OFF phase) SAT never sends MM=T: host test red on the old code, green on the fix
 - [x] #4 In continuous mode MM behaviour is unchanged except as entry 505 says; the hand-back MM=T at SAT disable (entry 47) is unchanged
@@ -60,6 +60,10 @@ Bench Robert-written satsimulation window (DMs 1576192645108207669 and 157619269
 2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC5 (bench shows no MM on a PWM zero) is covered by a host test only; needs a bench verdict from the satsim logs or Robert's quoted waiver; AC1 (plan names every earlier MM entry) also to be checked (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 
 Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed. The code (f1839f8dc, first in beta.496) is public, but AC1 is unfinished plan work, not a bench check: the plan must quote thermo-nova heating_control.py at 7beaaf5 and every earlier MM entry (21, 44, 113, 237, 239, 242, 243, 246, 269) and say which entry 505 supersedes; the notes show the citations only partly confirmed by a second reader. SAT work, so it is not decided here. Blocking AC: #1 (AC5 bench would close by the rule after that).
+
+2026-12-22 (otgw-architect), the line that was missing for AC1; register opened today. Entries 242 and 243 (with their refinements 436 and 440, and the Immergas part of 246) are superseded: entry 505 ends MM=T inside PWM, entry 514 ends it in continuous mode, so MM=T goes out only at the hand-back (entry 47). Entry 269 has nothing left to report outside the hand-back (entry 514). Entries 21, 44, 113, 237 and 239 stay as they are (entry 505), and hot water keeps the maximum (entries 220 and 508). Open since entry 505: heat pump, hybrid and Geminox in PWM; the rules of entries 21 and 113 apply there. The thermo-nova lines at 7beaaf5 were confirmed by a second reader on 2026-11-27 (notes above); not opened again today.
+
+AC1 ticked 2026-12-22 (coordinator agreed). The three parts: the thermo-nova lines are in the PLAN note of 2026-11-27, with the commit 7beaaf5 in the second reader note above it; entries 21, 44, 113, 237, 239, 246 and 269 are in the same PLAN note; entries 242 and 243 and what entry 505 supersedes are in the otgw-architect note of 2026-12-22.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

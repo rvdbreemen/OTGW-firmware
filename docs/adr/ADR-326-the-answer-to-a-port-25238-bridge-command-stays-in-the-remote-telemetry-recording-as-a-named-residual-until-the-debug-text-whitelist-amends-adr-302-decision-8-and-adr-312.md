@@ -10,9 +10,10 @@ verified_in: []
 supersedes: []
 superseded_by: null
 related:
+  - "ADR-217"
   - "ADR-302"
   - "ADR-312"
-  - "ADR-217"
+  - "ADR-367"
 topics:
   - "remote telemetry"
   - "privacy"

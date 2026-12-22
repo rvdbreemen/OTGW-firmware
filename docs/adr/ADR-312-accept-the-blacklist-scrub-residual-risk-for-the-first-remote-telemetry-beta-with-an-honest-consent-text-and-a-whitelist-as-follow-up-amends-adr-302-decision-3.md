@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-326"
+  - "ADR-367"
 topics:
   - "remote telemetry"
   - "privacy"

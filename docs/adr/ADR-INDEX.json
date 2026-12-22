@@ -15939,6 +15939,66 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-367",
+      "title": "What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)",
+      "path": "ADR-367-what-remote-telemetry-still-records-of-a-port-25238-command-on-ot-direct-is-accepted-and-the-run-on-a-unit-moves-after-the-first-stable-2-x-amends-adr-302-decision-8-and-adr-312.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-22",
+      "decision_summary": "What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode...",
+      "topics": [
+        "port 25238 bridge",
+        "privacy",
+        "remote telemetry",
+        "residual risk"
+      ],
+      "aliases": [
+        "ADR-312 second residual",
+        "bridge bench decode",
+        "TASK-3210"
+      ],
+      "components": [
+        "OT-Direct bridge command echo in the recording",
+        "OT-Direct command result lines in the recording",
+        "OT-Direct ring-full line in the recording"
+      ],
+      "symbols": [
+        "enqueueWriteCommand",
+        "otdBridgeLine",
+        "otDirectBridgeEvent",
+        "remoteTelemetryMute"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Name the OT-Direct state in the known issues of the first stable 2.x release: tested on the computer, not on a unit.",
+          "Keep the mutes at OTDirect.ino:1443, :1535, :4500 and OTGW-Core.ino:4640, the skipped event at OTDirect.ino:4491, the bridge flag in the ring (:4349, :4375), and remoteTelemetryEvBridge() without a write.",
+          "Name the second table in docs/telemetry/field-list.md in the commit that records the acceptance.",
+          "Keep the consent sentence about commands typed into the network serial port while these lines are recorded."
+        ],
+        "must_not": [
+          "Say in a release note, the field list or a support answer that nothing of a bridge command is recorded on OT-Direct, or that the OT-Direct part was proven on a unit before the run of TASK-3393.",
+          "Print the text of a bridge command as a whole in a new line that is not muted.",
+          "Read this ADR as a waiver of the whitelist (ADR-312 condition 3)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24355,6 +24415,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -24781,6 +24847,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-312",
+      "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-313",
       "target": "ADR-030",
       "type": "related",
@@ -25191,6 +25263,12 @@
     {
       "source": "ADR-326",
       "target": "ADR-312",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-326",
+      "target": "ADR-367",
       "type": "related",
       "resolved": true
     },
@@ -26283,6 +26361,24 @@
     {
       "source": "ADR-364",
       "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-367",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-367",
+      "target": "ADR-312",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-367",
+      "target": "ADR-326",
       "type": "related",
       "resolved": true
     }
