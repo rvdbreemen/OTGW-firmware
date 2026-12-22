@@ -1,11 +1,11 @@
 ---
 id: TASK-3565
 title: 'Web UI in Italian: it.json language pack, flag and language menu entry'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-22T16:45:22Z'
+updated_date: '2026-12-22T16:46:29Z'
 labels:
   - i18n
   - webui
@@ -62,3 +62,9 @@ Source of the AC3 words: Robert's clicked label in the coordinator session on 20
 
 2026-12-22 otgw-webui, AC1 evidence on i18n of aed94ad3e: parity script over i18n/it.json and de.json: 2065 keys each, 0 missing, 0 extra, 0 {{...}} placeholder mismatches, 0 HTML tag mismatches.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Italian language pack in the web UI. AC1: it.json and de.json have 2065 keys each, 0 missing or extra, 0 placeholder and 0 HTML tag mismatches (i18n of aed94ad3e). AC2: lang-menu 7/7 and i18n-lang 6/6 on tree b9c510176. AC3 waived by Robert, interactive 09:33, 'A. Volgorde vervalt (Recommended)': only the order is dropped, the Italian column itself counts and is there (i18n/glossary.md lines 40, 91 and 118, column Italiano (it)); risk: a term in the pack can differ from the glossary; follow-up none. AC4 waived by Robert, DM 1583842154885685258, 'Klaar niet wachten.'; superseded by TASK-3566. AC5: screenshots of the Italian UI against a fake device. Not verified: review by a native Italian speaker, no look on a real unit.
+<!-- SECTION:FINAL_SUMMARY:END -->
