@@ -18,7 +18,9 @@ Not checked: that the firmware compiles, or that WS frames arrive on a device.
 OTGW_SAT_INO / OTGW_SETTING_INO point at older copies to see it red
 (`git show HEAD:src/OTGW-firmware/SATcontrol.ino` is the unfixed version).
 """
-import os, re, shutil, subprocess, sys, tempfile, unittest
+import os, re, subprocess, sys, tempfile, unittest
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src", "OTGW-firmware")
@@ -122,32 +124,8 @@ int main() {
 '''
 
 
-def _vcvars():
-    vswhere = os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
-                          "Microsoft Visual Studio", "Installer", "vswhere.exe")
-    if not os.path.exists(vswhere):
-        return None
-    out = subprocess.run([vswhere, "-latest", "-products", "*", "-requires",
-                          "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"], capture_output=True, text=True).stdout.strip()
-    bat = os.path.join(out, "VC", "Auxiliary", "Build", "vcvars64.bat") if out else None
-    return bat if bat and os.path.exists(bat) else None
-
-
 def compile_cpp(cpp, exe, d):
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            r = subprocess.run([cc, "-std=c++17", "-O1", "-pthread", "-I", d, "-o", exe, cpp],
-                               capture_output=True, text=True)
-            assert r.returncode == 0, r.stderr
-            return True
-    bat = _vcvars()
-    if bat:
-        r = subprocess.run('call "%s" >nul && cl /nologo /std:c++17 /EHsc /O1 /I"%s" /Fe:"%s" /Fo:"%s\\\\" "%s"'
-                           % (bat, d, exe, d, cpp), shell=True, cwd=d, capture_output=True, text=True)
-        assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
-        return True
-    return False
+    return hostcc.compile_cpp(cpp, exe, gcc_flags=("-O1", "-pthread"), cl_flags=("/O1",), includes=(d,), workdir=d)
 
 
 class Host(unittest.TestCase):

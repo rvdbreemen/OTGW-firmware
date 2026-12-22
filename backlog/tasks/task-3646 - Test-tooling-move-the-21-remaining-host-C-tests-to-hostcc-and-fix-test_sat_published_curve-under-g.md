@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-22T07:21:21Z'
+updated_date: '2026-12-22T07:21:39Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -46,4 +46,6 @@ Order: point 2 first (one line, proves the method), then point 1 in batches, eac
 
 <!-- SECTION:NOTES:BEGIN -->
 Scope decision (coordinator, 2026-12-22): five more test files with their own compiler pick (test_diyless_review_fixes, test_pic_boot_command_format, test_ps_summary_f88_overflow, test_settings_float_roundtrip, test_sat_autotune_removed) and host_cxx_build in test/host/test_ot_reserved_range.py are part of this task; host_cxx_build is one separate last commit that can be left out or reverted alone. Without them TASK-3645 AC2 is not true. The count is reported per file as total (ran + skipped) next to ran, failed and skipped per compiler; the total stays the same, ran may go up. A test that turns red with MSVC for the first time is reported, its expected value is not changed.
+
+Commit 2: the SAT files with their own loop. Compared without compiling (compiler and program faked): the MSVC and the g++ command are the same as on origin/dev 9ff40aad4 for each file. test_sat_autotune_removed compiles nothing on current source, before and after.
 <!-- SECTION:NOTES:END -->

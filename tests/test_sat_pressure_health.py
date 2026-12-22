@@ -31,11 +31,12 @@ Run: python tests/test_sat_pressure_health.py
 import collections
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"))
@@ -93,35 +94,11 @@ def extract_block() -> str:
     return src[start:start + m.end()]
 
 
-def _vcvars():
-    vswhere = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / \
-        "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vswhere.exists():
-        return None
-    out = subprocess.run([str(vswhere), "-latest", "-products", "*", "-requires",
-                          "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"],
-                         capture_output=True, text=True).stdout.strip()
-    bat = Path(out) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat" if out else None
-    return bat if bat and bat.exists() else None
-
-
 def build(workdir: Path):
     cpp = workdir / "t.cpp"
     cpp.write_text(STUBS + extract_block() + MAIN, encoding="utf-8")
     exe = workdir / "t.exe"
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /utf-8 /std:c++17 /EHsc /Fe:"{exe}" /Fo:"{workdir}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=workdir, capture_output=True, text=True)
-        if r.returncode != 0:
-            raise AssertionError("host compile failed:\n" + r.stdout + r.stderr)
-        return exe
-    return None
+    return hostcc.compile_cpp(cpp, exe, cl_flags=("/utf-8",))
 
 
 class ThermoNovaPressureHealth:

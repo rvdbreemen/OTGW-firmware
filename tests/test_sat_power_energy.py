@@ -14,11 +14,12 @@ Run: python tests/test_sat_power_energy.py
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 # OTGW_SAT_INO points at another copy, e.g. `git show HEAD:src/OTGW-firmware/SATcontrol.ino` for old-vs-fix.
@@ -69,33 +70,11 @@ def extract_function() -> str:
     return m.group(0)
 
 
-def _vcvars():
-    vswhere = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / \
-        "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vswhere.exists():
-        return None
-    out = subprocess.run([str(vswhere), "-latest", "-products", "*", "-requires",
-                          "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"],
-                         capture_output=True, text=True).stdout.strip()
-    bat = Path(out) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat" if out else None
-    return bat if bat and bat.exists() else None
-
-
 def build(workdir: Path):
     cpp = workdir / "t.cpp"
     cpp.write_text(STUBS + extract_function() + MAIN, encoding="utf-8")
     exe = workdir / "t.exe"
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-Wall", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc /Fe:"{exe}" /Fo:"{workdir}\\\\" "{cpp}"'
-        subprocess.run(cmd, shell=True, check=True, cwd=workdir, capture_output=True)
-        return exe
-    return None
+    return hostcc.compile_cpp(cpp, exe, gcc_flags=("-Wall",))
 
 
 class SatPowerEnergy(unittest.TestCase):
