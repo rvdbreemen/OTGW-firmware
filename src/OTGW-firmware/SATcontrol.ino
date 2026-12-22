@@ -4807,6 +4807,9 @@ static bool satRestartStep()
     SATDebugTf(PSTR("SATBOOT phase=boiler ms=%lu\r\n"), (unsigned long)nowMs);
   }
   if (!satOutsideTempFresh()) {
+    // TASK-3424 (ADR-344, entries 606, 623, 629, 639, 656 and 658): this gate returns before the flow gate below, so a boiler fault ends a standing flow
+    // hand-back here too. With that flag left set the frost guard would send CS=30 against the fault stop. The flow gate hands back again after the fault.
+    if (OTcurrentSystemState.SlaveStatus & 0x01) state.sat.bFlowTempMissing = false;
     if (!state.sat.bOutsideTempMissing) {
       // TASK-3328 (entries 606, 623, 625, 629): a boiler fault wins over this hand-back. While the fault bit is set the pass goes on to the
       // fault stop in satControlLoopRun() (CS=10, CH=0); bOutsideTempMissing stays false, so when the fault is gone and the outside
@@ -9040,16 +9043,17 @@ static void satControlLoopRun()
 
   // Task #38 / TASK-3328, ADR-347 / TASK-3386 (entries 606, 623, 641 to 645; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status
   // bit 0, and only that bit, entry 645) stops the boiler. Some boilers keep trying to ignite while the fault is present, which wears the gas
-  // valve, so SAT sends CS=10, the configured maximum MM and CH=0 every tick while the bit is set; when the bit is 0 the normal path below runs,
-  // with no debounce (entry 644). The fault is a fourth full heating-off (ADR-347 amends ADR-323): PWM is paused, not ended (entry 642), through
-  // the helper of the other three paths; the pause ends in satPwmResumeAfterHeaterOff() at the first pass that reaches the schedule. The
-  // hot-water branch above keeps priority (entry 643).
+  // valve, so SAT sends CS=10, the configured maximum MM and CH=0 while the bit is set: every tick calls the senders, which send a changed value
+  // at once and repeat an unchanged CS after about 30 s, MM and CH after about 60 s. When the bit is 0 the normal path below runs, with no
+  // debounce (entry 644). The fault is a fourth full heating-off (ADR-347 amends ADR-323): PWM is paused, not ended (entry 642), through the
+  // helper of the other three paths; the pause ends in satPwmResumeAfterHeaterOff() at the first pass that reaches the schedule. The hot-water
+  // branch above keeps priority (entry 643).
   if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication
     SATDebugTln(F("SAT: boiler fault flag detected, stopping the boiler (CH=0, CS=10)"));
     satCurveTuneNoteNotControlling();   // TASK-1525
     satPwmPauseOnHeaterOff();   // ADR-347, TASK-3386 (entries 641, 642)
     if (hasOTCommandInterface()) {
-      satSendCS(10.0f);   // TASK-1370: sent every tick
+      satSendCS(10.0f);   // TASK-1370, TASK-1924: called every tick, an unchanged CS goes out again after about 30 s
       satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops
       satSendCH(0);
       _sat_quietHandedBack = false;   // TASK-3402: SAT sent something of its own, the boot hand-back no longer stands on the bus; the next hand-back (outside temperature, flow) must go out

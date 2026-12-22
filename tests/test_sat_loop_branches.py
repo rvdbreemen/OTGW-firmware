@@ -89,7 +89,7 @@ def mut(name, old, new):
 MUTANTS = {
     "fault_skip_removed": ("if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication",
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
-    "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
+    "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370, TASK-1924: called every tick, an unchanged CS goes out again after about 30 s\n      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
                               "      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n"),
     "fault_stop_mm_removed": ("      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
                               "      satSendCH(0);\n"),

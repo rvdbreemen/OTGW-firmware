@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT solar gain: the boiler now counts as doing little when its flame is off, or when it burns at a reported modulation of 20 % or less. Before, only a modulation below 20 % counted, so a high last value blocked solar gain while the flame was off, and a boiler that never reports its modulation always counted. Solar gain is off by default (TASK-3455).
 - SAT after a lost OpenTherm connection: when SAT was in PWM (on/off) mode it now goes on in PWM once the boiler answers again. Before, it went back to continuous mode. During the loss `sat/mode` stays `pwm`; the boiler gets the same hand-back as before and no other command (TASK-3426).
 
+### Fixed
+
+- SAT: a boiler fault now also stops the frost guard when both the flow temperature and the outside temperature are missing. Before, with no thermostat connected and a room at 6 °C or lower, the frost guard could keep asking for 30 °C while the fault stop asked for 10 °C and heating off (TASK-3424).
+
 ## [2.0.0-beta.736] - 2026-12-22
 
 ### Added
