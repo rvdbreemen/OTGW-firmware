@@ -16142,6 +16142,77 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-371",
+      "title": "SAT continues a paused PWM after an OpenTherm loss as after the other two hand-backs (amends ADR-338)",
+      "path": "ADR-371-sat-continues-a-paused-pwm-after-an-opentherm-loss-as-after-the-other-two-hand-backs-amends-adr-338.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-22",
+      "decision_summary": "After an OpenTherm-loss hand-back SAT continues in PWM when it was in PWM before, with PWM paused during the loss, by...",
+      "topics": [
+        "control-mode",
+        "hand-back",
+        "opentherm-loss",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "entry 657",
+        "entry 661",
+        "PWM resume after OpenTherm loss",
+        "Q-HANDBACK7"
+      ],
+      "components": [
+        "SAT OpenTherm-loss resume"
+      ],
+      "symbols": [
+        "satDisable",
+        "satOtLinkStep",
+        "satPwmPauseOnHeaterOff"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Pause PWM at an OpenTherm-loss hand-back that starts in PWM, through the keepPwm argument of satDisable().",
+          "Keep the hand-back as it is: CS=0, CH=1, MM=T once, then nothing from SAT until a boiler reply.",
+          "Resume through the existing schedule only.",
+          "Save the PWM flag as off while paused.",
+          "Keep a loss that starts in continuous ending in continuous.",
+          "End PWM when the user switches SAT off, or the takeover after an MQTT loss is lifted, during the loss. Both call satDisable() without the argument (settingStuff.ino:1328, SATcontrol.ino:8456)."
+        ],
+        "must_not": [
+          "Add a second pause state, a saved phase, a timer or a time limit on the pause.",
+          "Restore the mode through satSetControlMode() or satRestoreControlMode() in the resume branch: both start PWM fresh.",
+          "Change the order of the loss hand-back against a boiler fault: the loss hand-back goes out whatever the fault bit says, and the fault stop comes back after the boiler answers (entry 647, ADR-344)."
+        ],
+        "exceptions": [
+          "An end-of-cycle verdict can still end the pause, as in ADR-338. A burn that was running at the loss is closed at the first pass after the resume (:8813), and an UNDERHEATPWM verdict then switches to continuous (SATcycles.ino:1041-1052)...."
+        ],
+        "verification": [
+          "PWM in ON, link lost: one hand-back, mode still PWM with the phase OFF and the anchor at the hand-back; link back before the off time has passed: no ON until it has.",
+          "The flag saved during the loss is off, and a restart during the loss comes back in continuous. This is red today when SAT was in PWM.",
+          "Outside temperature missing first, then the link lost, then both back: SAT resumes in the paused PWM.",
+          "Link back while the flow temperature is still missing: a second hand-back, and SAT resumes in the paused PWM when the flow is back. Green before and after:",
+          "Continuous before the loss: continuous after.",
+          "SAT switched off during the loss, then on again: continuous.",
+          "A fault bit set at the loss: the hand-back goes out, and the fault stop returns after the link is back. Tests that pin the old behaviour and must be turned around in the same commit:",
+          "tests/testsatpwmhandback3312.py: checkotlossendspwm() and its mutant, which today catches exactly this change.",
+          "tests/testsatfaultcharacterisation3386.py: scenario T9. It says of itself that it pins the behaviour of the day and not a decision. Bench by otgw-bench-tester, as TASK-3426 asks: the narration shows the pause at the loss and the resume i..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24738,6 +24809,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-249",
       "type": "related",
@@ -25356,6 +25433,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-323",
+      "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-324",
       "target": "ADR-293",
       "type": "related",
@@ -25776,6 +25859,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-338",
+      "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-340",
       "target": "ADR-090",
       "type": "related",
@@ -25898,6 +25987,12 @@
     {
       "source": "ADR-344",
       "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-371",
       "type": "related",
       "resolved": true
     },
@@ -26612,6 +26707,36 @@
     {
       "source": "ADR-370",
       "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-371",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-371",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-371",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-371",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-371",
+      "target": "ADR-344",
       "type": "related",
       "resolved": true
     }

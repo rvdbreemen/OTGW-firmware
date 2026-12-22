@@ -14,6 +14,7 @@ related:
   - "ADR-307"
   - "ADR-338"
   - "ADR-347"
+  - "ADR-371"
 topics:
   - "sat"
   - "pwm"
