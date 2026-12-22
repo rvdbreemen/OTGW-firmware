@@ -59,5 +59,11 @@ Rebased onto origin/dev a9a32daff as 70d6b30ed (1 conflict, flash_otgw.sh MIGRAT
 
 Evidence 2026-12-22, lane rebased on origin/dev 9ff40aad4 (no conflicts), tested at c878b3920, one file at a time: python scripts/run_tests.py -j 1 test_flash -> 17 files passed, 0 failed, 2 skipped tests (esptool sha256), 521.7s; run_tests.py -j 1 test_migrate -> 2 files passed, 0 failed, 29.9s; python evaluate.py --quick -> 117 checks, 109 passed, 0 failed, 0 warnings, 8 info. Open: AC4 (real unit, bench-tester). Local only, not pushed.
 
+2026-12-22: tests/test_usb_zip_readme_menu_2968.py was red from 210311bfa on: it still expected "Choose 2 (factory reset)" while build.py says 4 since this task. The README text was right, the test was not updated; it was missed because only test_flash* and test_migrate* were run. Fixed in its own commit; 2/2 green.
+
+tests/test_update_manual_guard.py (TASK-3241 M3) fails on any branch that changes flash_otgw.sh or flash_otgw.bat: it diffs merge-base(HEAD, origin/dev)..HEAD for the pinned manual-upload files and wants an empty list. This task changes both on purpose. Once origin/dev contains the commits the diff is empty and it passes; that pass says nothing about behaviour, which the flash tests cover.
+
+Factory erase route, host evidence at c878b3920 (fake esptool): .sh and .bat menu 4 plus ERASE give exactly one write with -e; wrong word, closed input and no terminal flash nothing; .sh also bare Enter. The lane only renumbered the choice from 2 to 4. Not proven: a real erase on a unit, real esptool, bare Enter in .bat, and no test asserts the warning text.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->
