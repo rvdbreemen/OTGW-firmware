@@ -2860,7 +2860,7 @@ paths:
         |--------|------------|-------------|
         | `sr` | `SR=MsgID:HHHH` | Set stored response  - gateway answers thermostat with fixed data for this MsgID |
         | `cr` | `CR=MsgID` | Clear stored response |
-        | `rm` | `RM=MsgID:HHHH` | Set response modifier  - modify boiler→thermostat response data for this MsgID |
+        | `rm` | `RM=MsgID:HHHH` | Set response modifier  - replace the data word of the boiler's answer to this MsgID (value 1 to 4 hex digits) |
         | `cm` | `CM=MsgID` | Clear response modifier |
         | `ui` | `UI=MsgID` | Mark MsgID as unknown  - gateway responds UNKNOWN_DATAID to thermostat |
         | `ki` | `KI=MsgID` | Mark MsgID as known again  - restore normal forwarding |

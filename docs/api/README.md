@@ -1523,7 +1523,7 @@ Add, clear, or manage override entries. All actions require `action` and `msgid`
 |--------|------------|-------------|
 | `sr` | `SR=MsgID:HHHH` | Set stored response (gateway answers thermostat with fixed data for this MsgID) |
 | `cr` | `CR=MsgID` | Clear stored response |
-| `rm` | `RM=MsgID:HHHH` | Set response modifier (modify boiler response data sent to thermostat) |
+| `rm` | `RM=MsgID:HHHH` | Set response modifier (replace the data word of the boiler's answer sent to the thermostat; value 1 to 4 hex digits) |
 | `cm` | `CM=MsgID` | Clear response modifier |
 | `ui` | `UI=MsgID` | Mark MsgID as unknown (gateway replies UNKNOWN_DATAID) |
 | `ki` | `KI=MsgID` | Mark MsgID as known again (restore normal forwarding) |

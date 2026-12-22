@@ -257,7 +257,7 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
 - `CR=MsgID` - Clear response override
 - `UI=MsgID` - Mark as unknown (respond UNKNOWN_DATA_ID to thermostat)
 - `KI=MsgID` - Mark as known again (restore normal forwarding)
-- `RM=MsgID:HHHH` - Set response modifier (modify boiler→thermostat response data bytes)
+- `RM=MsgID:HHHH` - Set response modifier (replaces the data word of the boiler's answer to the thermostat; 1-3 decimal digits, 1-4 hex digits, else BV)
 - `CM=MsgID` - Clear response modifier
 
 **Unknown or invalid commands** are answered `NG` through `otDirectBridgeProcessStatus()`. A bare `XX=` of a command whose PIC parser refuses an empty value answers `SE`; `OT=`, `MM=` and `CL=` clear (`otdPicBareValueCmd`, TASK-1957).

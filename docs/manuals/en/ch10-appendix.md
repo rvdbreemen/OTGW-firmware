@@ -448,7 +448,7 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 |---------|-------------|
 | `SR=ID:HHHH` | Set stored response for message ID (4-hex data word) |
 | `CR=ID` | Clear stored response override |
-| `RM=ID:HHHH` | Set response modifier mask |
+| `RM=ID:HHHH` | Replace the data word of the boiler's answer to this ID (0-127) for the thermostat; 1 to 4 hex digits, anything else answers `BV` |
 | `CM=ID` | Clear response modifier |
 | `AA=ID` | Re-enable a disabled schedule entry (MsgID 1-127) |
 | `DA=ID` | Disable a schedule entry |

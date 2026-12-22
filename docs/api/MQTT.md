@@ -979,7 +979,7 @@ On standard PIC firmware, only `0` (monitor) and `1` (gateway) are recognized.
 | `priomsg` | `"12"` | `PM=12` | Send MsgID on next cycle with priority (force immediate poll) |
 | `setresponse` | `"12:0000"` | `SR=12:0000` | Set stored response override: gateway answers thermostat for MsgID with given 4-hex-digit data word |
 | `clearrespons` | `"12"` | `CR=12` | Clear stored response override for MsgID |
-| `setresponsemod` | `"12:0000"` | `RM=12:0000` | Set response modifier: modify boiler→thermostat response data for MsgID (4-hex-digit mask applied) |
+| `setresponsemod` | `"12:0000"` | `RM=12:0000` | Set response modifier: the data word of the boiler's answer to this MsgID is replaced by this value before the thermostat gets it. ID 0-127 (1 to 3 digits), value 1 to 4 hex digits; anything else answers `BV` |
 | `clearresponsemod` | `"12"` | `CM=12` | Clear response modifier for MsgID |
 | `resetcounter` | `"HBS"` | `RS=HBS` | Reset a boiler energy/runtime counter (see table below) |
 | `ignoretransitations` | `"0"` / `"1"` | `IT=0` / `IT=1` | Ignore transitions in OT signal (0=off, 1=on) |

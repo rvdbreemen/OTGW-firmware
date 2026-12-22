@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-22T06:39:47Z'
+updated_date: '2026-12-22T06:53:14Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -89,4 +89,6 @@ Evidence, host only: tests/test_otd_answer_no_typed_text.py runs the three real 
 Own senders checked with git grep -nE '(^|[^A-Za-z0-9_])(DP|RS|RM)=' and 'debugptr|resetcounter|setresponsemod|s_otgw_(DP|RS|RM)' over src, scripts, tests, test and docs. The only code that builds one is restAPI.ino:758 (RM=, value checked there as 1 to 4 hex digits, id 0 to 127). MQTTstuff.ino:543 and :548 pass the payload of resetcounter and debugptr on. No hit in v2.js, Home Assistant discovery, SAT or a script. Docs: MQTT.md gave DP=0, now 00; both manuals gave RS=H, which neither the PIC nor OT-Direct ever accepted, now HBS; CHANGELOG updated.
 
 RM= tightened after a remark of the coordinator: digits only, no sign, 0x or space. RM= does not exist on the PIC; its hex parser (GetHexDigit, gateway.asm 6.6 :5038) refuses all three. Five cases red on the first version (RM=1:-3C0 stored FC40), then 5 of 5 tests green. The check no longer uses siscanf, so the difference between the host and the ESP32 scanf does not matter here. The answer went to three recorded places: the OT log line, EV_RESPONSE and the MQTT publish event_report (found by otgw-architect); the fix repairs the value itself and covers all three.
+
+Docs, after a check by otgw-docs: MQTT.md, openapi.yaml, the API README, the English manual and c4-code-otdirect.md now give the limits of RM=. They called it a mask; applyResponseModifiers() replaces the whole data word. The Dutch manual has no RM= line; that is older and not changed here.
 <!-- SECTION:NOTES:END -->
