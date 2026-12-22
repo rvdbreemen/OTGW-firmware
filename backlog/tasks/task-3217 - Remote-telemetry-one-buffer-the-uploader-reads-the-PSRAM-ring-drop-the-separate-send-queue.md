@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-22T09:35:10Z'
+updated_date: '2026-12-22T09:41:50Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -212,4 +212,15 @@ Waiver AC8 (Robert, interactive 09:43): "A. Computertest is genoeg (Recommended)
 - AC7 ticked: /api/v2/health remote_telemetry gives ring_bytes, ring_entries, ring_unsent, ring_refused, evicted and dropped (restAPI.ino:4193-4204); docs/api/README.md:139-143 and docs/api/openapi.yaml:192-199 describe them. queue_slots and queue_slots_planned are gone from the API (ADR-315 decision 12) and from docs/api.
 - AC2 open: the tests exist (tests/test_rec_ring.py, tests/test_rec_ring_upload_cursor.py, 12 cases with mutants) but have not run again today.
 - AC6 open: the size of this change is reported (+560 B, beta.522 to beta.525). At beta.525 the app was 2,280,336 of 2,424,832 B, 94.0 percent. The part "stays under the 95 percent WARN" does not hold today: beta.726 is at 96.0 percent, through all changes together.
+
+2026-12-22 otgw-dev: AC4 has bench evidence, so the line "Waiver AC4 (Robert, interactive 09:37)" above is withdrawn; checked and agreed by the coordinator. Source: ledger _builds/2.0.0-beta.638+6df9525.md, lines of 2026-12-16 22:27 to 23:26, unit .63.
+- Dashboard pause of 1800 s (22:29 to 22:59). The ring drained from 175 unsent records to 0 at 23:11.
+- Collection point: 276 rows after the resume, 276 distinct, 0 duplicates. The sent counter of the unit rose by 276.
+- Local download during the drain: the file of 3986 B decodes to 5 records with 0 gaps.
+- Drain rate 20 to 21 a minute, below the ceiling of 30.
+- First and last poll (outage/poll.jsonl, 172 polls): free PSRAM at the last connect 264888 and 263784 B, free heap at the last connect 25656 and 25444 B, largest block 13300 B both times, boot 9, no crashlog.
+- The four telemetry files (RecRing.h, RemoteTelemetryDevice.h, RemoteTelemetryPolicy.h, RemoteTelemetryCodec.h) are identical in the tested commit 6df95251a and in 780793433.
+Limits: these files changed again after 780793433 for other tasks (336 lines up to ab2e692ef), and the second download of 16041 B was not decoded.
+
+lost_cut, which rose from 2 to 9 in that run, is explained and is not a lost record. It counts texts that are longer than the 256 B limit of one telemetry event (REMOTE_TELEMETRY_EV_TEXT_MAX, RemoteTelemetryDevice.h:613); the text is cut and the event is still stored (:675). The cause here is the MQTT message sat/climate_attributes. The telnet log has it 7 times in the polled time (22:28:03, 22:35:08, 22:46:09, 22:53:39, 23:04:39, 23:15:33, 23:22:45), and lost_cut rose 7 times, each within one 20 s poll after such a message. The code builds it from 16 fields (SATcontrol.ino, up to :6235); the telnet line stops after 210 characters, in the seventh field. The MQTT message itself is not cut; only its copy in the telemetry misses the end. lost_lock and lost_full stayed 0.
 <!-- SECTION:NOTES:END -->
