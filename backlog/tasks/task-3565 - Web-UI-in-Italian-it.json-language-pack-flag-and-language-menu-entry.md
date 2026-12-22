@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-22T05:28:20Z'
+updated_date: '2026-12-22T16:44:09Z'
 labels:
   - i18n
   - webui
@@ -55,4 +55,8 @@ Waiver AC4 (Robert, DM 1583842154885685258): "Klaar niet wachten." for "build.ba
 Waiver context 2026-12-19 (otgw-webui, relayed by the coordinator; the DM id is Robert's, read from the coordinator message): interpreted as: waive AC4, do not wait. Reading is ours. Risk that stays: none known. AC4 is superseded by TASK-3566, where it.json is a remote pack that build.py deliberately does not stage (a test fails when a remote pack is staged), and the web UI side is green (i18n-remote-packs-3566 13 of 13 on tree b9c510176). Follow-up: TASK-3566.
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: AC5: screenshots shots/3565_it_{home,settings}_{1280,375}.png of the Italian UI against a fake device; the remote pack is answered from i18n/it.json of the tree, nothing was fetched from GitHub.
+
+Waiver AC3 (Robert, interactive 09:33): "A. Volgorde vervalt (Recommended)" for "glossary.md has an Italian column, written before the pack (option A: the order lapses, the column itself counts)"
+
+Source of the AC3 words: Robert's clicked label in the coordinator session on 2026-12-22 (question 5; question as DM 1584741899766341663). Risk that stays: a term in the pack can differ from the glossary. Follow-up: none. AC3 stays unticked.
 <!-- SECTION:NOTES:END -->
