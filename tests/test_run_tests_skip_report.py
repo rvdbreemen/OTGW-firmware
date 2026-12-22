@@ -5,6 +5,7 @@ The runner is copied into a throwaway tree next to fixture tests, so nothing of 
 Run: python tests/test_run_tests_skip_report.py
 RED against the old runner: OTGW_RUN_TESTS_SCRIPT=<copy of the runner before TASK-3538> python tests/test_run_tests_skip_report.py
 """
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -90,6 +91,22 @@ class SkipReport(unittest.TestCase):
         self.assertIn("!!   tests/test_fx_cxx.py  (1)", r.stdout)
         self.assertNotIn("!!   tests/test_fx_other.py", r.stdout)
         self.assertIn("test-runner.md", r.stdout)
+
+    def test_every_file_is_named_however_many_there_are(self):
+        """AC1 asks for every test file. Until 2026-12-22 the list stopped at 60 with '(+N more files)'."""
+        spec = importlib.util.spec_from_file_location("run_tests_under_test", RUNNER)
+        mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        try:
+            spec.loader.exec_module(mod)
+        finally:
+            sys.path.pop(0)
+        names = [f"tests/test_fx_{i:03d}.py" for i in range(75)]
+        lines, rc = mod.skip_report({n: ["no host C++ compiler"] for n in names}, False, str)
+        self.assertEqual(rc, 0)
+        self.assertIn("75 tests in 75 files", "\n".join(lines))
+        self.assertEqual([ln.split()[1] for ln in lines if ln.startswith("!!   tests/")], names)
+        self.assertNotIn("more files", "\n".join(lines))
 
     def test_it_is_never_silent_when_nothing_was_skipped(self):
         r = run(self.tree({"test_fx_pass.py": FIX_PASS}))

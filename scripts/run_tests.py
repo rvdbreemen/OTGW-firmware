@@ -33,7 +33,6 @@ HOST = ROOT / "test" / "host"   # compiled with MSVC through vswhere: Windows on
 # skipped tests and name those skipped for lack of a host C++ compiler.
 SKIPLOG_DIR = ROOT / "scripts" / "skiplog"
 COMPILER_SKIP_RE = re.compile(r"compiler|g\+\+|clang|\bcl\b|msvc", re.I)
-SKIP_LIST_MAX = 60
 
 # Files that must not run inside the parallel pool; they run serially after it.
 # Fill in with a reason when a file proves to collide in parallel (see the doc).
@@ -163,10 +162,8 @@ def skip_report(skips, require_cxx, rel):
     lines.append(f"!! HOST C++ TESTS SKIPPED: {n_cxx} tests in {len(cxx)} files had no host C++ compiler.")
     lines.append("!! A green run here does NOT prove them. Run them with g++/clang++ or in WSL "
                  "(docs/guides/test-runner.md, section 'No host C++ compiler').")
-    for t, v in sorted(cxx.items(), key=lambda kv: rel(kv[0]))[:SKIP_LIST_MAX]:
+    for t, v in sorted(cxx.items(), key=lambda kv: rel(kv[0])):
         lines.append(f"!!   {rel(t)}  ({len(v)})")
-    if len(cxx) > SKIP_LIST_MAX:
-        lines.append(f"!!   (+{len(cxx) - SKIP_LIST_MAX} more files)")
     if require_cxx:
         lines.append(f"FAIL: --require-cxx given and {n_cxx} tests were skipped for lack of a compiler")
         return lines, 1
