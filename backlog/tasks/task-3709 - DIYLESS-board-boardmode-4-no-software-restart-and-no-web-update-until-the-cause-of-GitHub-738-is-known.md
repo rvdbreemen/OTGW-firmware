@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T17:48:36Z'
+updated_date: '2026-12-22T21:43:21Z'
 labels:
   - bug
   - safety
@@ -94,4 +94,8 @@ Bench agreement for .63 (plan and patch in OTGW-field-data/_comms/task-3707-diyl
 AC8 evidence, page test with synthetic data and a simulated board, not a real DIYLESS board (otgw-webui, 5575a53de): diyless-power-cut-3709 22 of 22 green and 22 of 22 red on the web files of 32e49e03f; screenshots before and after and the dialog texts in five languages in OTGW-field-data/_comms/task-3707-diyless/shots/, looked at by otgw-dev and the coordinator. AC8 is ticked when the page code is on this branch and its tests ran on the combined tree.
 
 Rebased for the 2.0.0 candidate on 370c3dc57 (beta.738), branch lane/task-3709-rc, 2026-12-22: firmware beta.741, fixed address after the portal beta.742, web page beta.743 (5575a53de by otgw-webui, was beta.734). Both sides kept in v2.js and in the four language files where TASK-3690 added a line at the same place. The page reads device/info at the click for Reboot, Update and Reset Wireless; labels, hints, badges, the board dialog and the mismatch banner follow restart_needs_power_cut.
+
+flash_otgw part for the public beta (2026-12-22): a small port of 5323f5523 (lane/ux-3394), --migrate only, because ADR-370 point 3 wants the web page, ota_flash.py and flash_otgw in one release. flash_otgw.sh and flash_otgw.bat read the answer of /ReBoot: on 409 they stop waiting, say that the settings apply after a power cut, and the closing text of --migrate no longer says that WiFi updates work. The rest of 5323f5523 (the same text for --update, which keeps the settings there) follows with TASK-3394 and is still on lane/ux-3394.
+
+Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With the new tests on the old scripts (2960171a8) 3 fail: the .sh restore, the .bat restore and the .bat closing text. With the port all 16 pass. The fourth new test checks that a normal board keeps the old .bat text, green before and after. All against a fake unit and a fake esptool: not tried on a real DIYLESS board.
 <!-- SECTION:NOTES:END -->

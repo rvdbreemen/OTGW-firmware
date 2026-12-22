@@ -306,6 +306,7 @@ if errorlevel 1 (
     goto :otgw_fail1
 )
 
+set "POWER_CUT="
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     call :migrate_restore
     if errorlevel 1 goto :otgw_fail1
@@ -787,7 +788,14 @@ for %%F in (%MIGRATE_KEEP_FILES%) do (
         if errorlevel 1 echo [WARN] Upload of %%F failed ^(the unit starts with its default for that file^).
     )
 )
-curl.exe -s --max-time 10 !CURL_AUTH! -o nul "http://%ARG_HOST%/ReBoot"
+set "RB_CODE="
+for /f %%C in ('curl.exe -s --max-time 10 !CURL_AUTH! -o nul -w "%%{http_code}" "http://%ARG_HOST%/ReBoot"') do set "RB_CODE=%%C"
+REM TASK-3709: a DIYLESS board does not restart by software; the settings apply after a power cut.
+if "!RB_CODE!"=="409" (
+    set "POWER_CUT=1"
+    echo [OK] settings.ini is on the unit. This board applies it after a power cut, not after a restart.
+    exit /b 0
+)
 REM Wait until the unit is really down (up to 30 s), then until it is up and settled again.
 for /l %%W in (1,1,30) do (
     curl.exe -s -f --max-time 2 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" || goto :restore_down
@@ -879,8 +887,14 @@ if "%ARG_NOBACKUP%"=="1" (
 exit /b 0
 
 :done_migrate
-echo  Migration done. The unit runs the new layout; from now on firmware
-echo  updates work over WiFi through the /update page.
+if "!POWER_CUT!"=="1" (
+    echo  Migration done and the settings are restored. This board applies them after a power cut:
+    echo  unplug the USB cable, remove the power for 10 seconds and switch it on again.
+    echo  Update this board over USB, not over WiFi.
+) else (
+    echo  Migration done. The unit runs the new layout; from now on firmware
+    echo  updates work over WiFi through the /update page.
+)
 if "%ARG_NOBACKUP%"=="0" echo  Saved settings: !BACKUP_DIR!
 exit /b 0
 

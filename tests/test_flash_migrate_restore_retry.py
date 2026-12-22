@@ -79,6 +79,9 @@ def make_handler(unit):
                     unit.settings = DEFAULTS
                     unit.bootcount += 1
                     return self.send(200)
+                if self.path == "/ReBoot" and unit.scenario == "power_cut":   # TASK-3709: a DIYLESS board refuses
+                    unit.reboot_refused = True
+                    return self.send(409, b"This board cannot restart from the web page.")
                 if self.path == "/ReBoot":
                     unit.bootcount += 1
                     unit.down_next = 1
@@ -154,6 +157,8 @@ class MigrateRestore(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(unit.settings, SAVED, "the unit did not end on the saved settings:\n" + out)
         self.assertIn("Settings restored and verified", out)
+        self.assertIn("Firmware updates now work over WiFi", out)   # TASK-3709: a board that may restart keeps this text
+        self.assertNotIn("power cut", out)
         return out
 
     def test_baseline_a_settled_unit_is_restored(self):
@@ -184,6 +189,15 @@ class MigrateRestore(unittest.TestCase):
         self.assertIn("curl -F", out)
         self.assertIn("/upload?path=/", out)
         self.assertIn("/ReBoot", out)
+
+    def test_a_board_that_needs_a_power_cut_is_told_so(self):   # TASK-3709
+        rc, out, unit = self.run_scenario("power_cut")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(unit.settings, SAVED, out)
+        self.assertIn("after a power cut", out)
+        self.assertNotIn("Settings restored and verified", out)   # nothing restarted, so nothing is claimed as verified
+        self.assertNotIn("now work over WiFi", out)
+        self.assertNotIn("did not hold", out)
 
 
 BAT = REPO / "flash_otgw.bat"
@@ -246,6 +260,46 @@ class BatMigrateRestore(unittest.TestCase):
         self.assertIn("NOT restored", out)
         self.assertIn("curl.exe -F", out)
         self.assertIn("/ReBoot", out)
+
+    def test_a_board_that_needs_a_power_cut_is_told_so(self):   # TASK-3709
+        rc, out, unit = self.run_scenario("power_cut")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(unit.settings, SAVED, out)
+        self.assertIn("after a power cut", out)
+        # flash_otgw.bat prints "restored and verified" at its read-back before the reboot, on every board: the power cut must be said after it
+        self.assertGreater(out.rfind("after a power cut"), out.rfind("Settings restored and verified"), out)
+        self.assertNotIn("did not hold", out)
+
+
+@unittest.skipUnless(os.name == "nt", "needs cmd")
+class BatMigrateClosingText(unittest.TestCase):
+    """TASK-3709: the real :done_migrate block of flash_otgw.bat, with and without the power cut."""
+
+    def closing(self, power_cut):
+        text = Path(os.environ.get("OTGW_FLASH_BAT", BAT)).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+        region = text[text.index("\n:done_migrate\n") + 1:text.index("\n:add_bin\n") + 1]
+        with tempfile.TemporaryDirectory(prefix="donebat-") as tmp:
+            harness = ('@echo off\nsetlocal enabledelayedexpansion\nset "ARG_NOBACKUP=0"\nset "BACKUP_DIR=x"\n'
+                       'set "POWER_CUT=%s"\ncall :done_migrate\nexit /b !ERRORLEVEL!\n\n' % power_cut) + region
+            path = Path(tmp) / "harness.bat"
+            path.write_text(harness.replace("\n", "\r\n"), encoding="utf-8", newline="")
+            r = subprocess.run(["cmd", "/c", str(path)], capture_output=True, text=True, cwd=tmp, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Migration done", r.stdout)
+        self.assertIn("Saved settings: x", r.stdout)
+        return r.stdout
+
+    def test_a_board_that_restarts_is_told_that_wifi_updates_work(self):
+        out = self.closing("")
+        self.assertIn("work over WiFi through the /update page", out)
+        self.assertNotIn("power cut", out)
+
+    def test_a_board_that_needs_a_power_cut_is_not_told_so(self):
+        out = self.closing("1")
+        self.assertIn("remove the power for 10 seconds", out)
+        self.assertIn("not over WiFi", out)
+        self.assertNotIn("/update page", out)
+
 
 if __name__ == "__main__":
     unittest.main()

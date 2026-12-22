@@ -612,7 +612,13 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
             kdir="$(dirname "$kf")/"
             upload_with_retry "$backup/keep$kf" "$kdir" "$(basename "$kf")" || warn "Upload of $kf failed (the unit starts with its default for that file)."
         done
-        curl -s --max-time 10 ${auth[@]+"${auth[@]}"} -o /dev/null "http://$ARG_HOST/ReBoot" || true
+        local rb
+        rb="$(curl -s --max-time 10 ${auth[@]+"${auth[@]}"} -o /dev/null -w '%{http_code}' "http://$ARG_HOST/ReBoot" || true)"
+        if [ "$rb" = "409" ]; then   # TASK-3709: a DIYLESS board does not restart by software
+            POWER_CUT=1
+            ok "settings.ini is on the unit. This board applies it after a power cut, not after a restart."
+            return 0
+        fi
         local w=0
         while [ "$w" -lt "$RESTORE_DOWN_WAIT" ]; do      # wait until the unit is really down, then up again
             curl -sf --max-time 2 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" || break
@@ -627,6 +633,7 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
     wait_for_host
     step "Restoring settings.ini"
     RESTORE_LAST_ERROR=""
+    POWER_CUT=0
     rc=0; restore_cycle || rc=$?
     if [ "$rc" != 0 ]; then
         warn "The restore did not hold ($([ "$rc" = 2 ] && echo "upload failed: $RESTORE_LAST_ERROR" || echo "settings differ after the reboot")); trying once more"
@@ -640,8 +647,14 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
     fi
     echo
     echo "============================================================"
-    echo " Migration done. Firmware updates now work over WiFi through"
-    echo " the /update page. Saved settings: $backup"
+    if [ "$POWER_CUT" = "1" ]; then   # TASK-3709
+        echo " Migration done and the settings are restored. Saved settings: $backup"
+        echo " This board applies them after a power cut: unplug the USB cable, remove the power for 10 seconds"
+        echo " and switch it on again. Update this board over USB, not over WiFi."
+    else
+        echo " Migration done. Firmware updates now work over WiFi through"
+        echo " the /update page. Saved settings: $backup"
+    fi
     echo "============================================================"
     exit 0
 }
