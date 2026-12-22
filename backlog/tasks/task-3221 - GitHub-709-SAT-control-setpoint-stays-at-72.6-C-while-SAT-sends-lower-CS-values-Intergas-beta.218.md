@@ -7,11 +7,10 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:35:00Z'
-updated_date: '2026-12-19T09:18:11Z'
+updated_date: '2026-12-22T05:50:00Z'
 labels:
   - github
   - bug
-  - waiting-reporter
 milestone: 2.0.0
 dependencies: []
 priority: high
@@ -34,4 +33,12 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/709 by JacobLotz. Field data 
 Robert, interactive 09:16 UTC 2026-12-19: "1. A" — decode the reporter's 2026-12-08 recording (otgw-recording.otgwmix, beta.574), check against Sergeant D's recorded decisions and the equipment matrix, write the analysis here and put a draft reply to Robert; no SAT change. Status note: the label waiting-reporter is stale, the reporter answered on 2026-12-08 (recording, telemetry id, 'The same behavior still seems to exist').
 
 2026-12-19 09:2x (cloud session): blocked here. The attachments (otgw-recording.otgwmix, settings.json, info.json) return 403 through this session's proxy (repo-bound GitHub access), and the remote telemetry dashboard (OTGW_DASH_URL) is a private host not reachable from the cloud. Next: run analyze-capture / dl-remote-telemetry yfhd7szw53 for 2026-12-08 14:00-17:30 UTC from a session on Robert's laptop.
+
+2026-12-22 (otgw-architect) analysis on Robert's order of 2026-12-19 ('1. A'). Correction of the notes above: the task no longer waits for the reporter. JacobLotz answered on 2026-12-08 (recording, telemetry id) and on 2026-12-20 (thermostat: Intergas Comfort Touch; boiler: Intergas Kombi Kompakt HReco 36, named 2026-12-03). Data: the remote telemetry frames of the reporter's session and of six other windows (beta.574), and the graph CSV of the issue (beta.218). The numbers stay local: OTGW-field-data/_comms/gh709_analysis_2026-12-22.md.
+
+Result: SAT's control setpoint does not reach the boiler for long periods. FACT: a PIC gateway only replaces the value in a MsgID 1 write that the thermostat sends (PIC 6.8, other-projects/otgw-6.8/gateway.asm MessageID1), and this thermostat stops sending it for minutes to hours while it still asks for heat. When it does send it, the boiler gets SAT's value. FACT: every stop has the same signature: a last MsgID 1 of exactly 80.00, the CH bit off, then heat requests with the CH bit only. READING, not confirmed: the thermostat switches itself from modulating to on/off control. NOT FOUND: what makes it switch and return.
+
+The boiler keeps the LAST value it received (strong: every burn checked without MsgID 1 peaks near that value, and not near SAT's value of that moment or the thermostat's 80). It goes wrong in both directions: too hot after a high last value, almost no heat after a last value of 10 (SAT's off value). It fits the 72.6 of the issue: chSet in the reporter's CSV climbs from 56.6 to 72.6 in about six minutes and then stays there. There is no frame recording of that evening, so for 2 December it is a fit, not a proof. This replaces two statements of 2026-12-19 (issue comment and TASK-3602): that the thermostat sends MsgID 1 only during its own heat demand, and that the boiler follows its own target.
+
+Equipment matrix, read 2026-12-22 (https://otgw.tclcode.com/matrix.cgi): the Intergas Comfort Touch is listed and sends MsgID 1 as a write in the uploaded logs; the matrix does not show that it can stop. The boiler is listed as Intergas Kombi Kompakt HReco. SAT register: entries 5, 26, 230, 288, 289, 429, 334, 335 and 408 (relied on in the note of 2026-12-03, not re-read today) are about what SAT asks, not about delivery; no conflict claimed and no SAT change proposed. The remedy is TASK-3602; the warning is TASK-3601, public since 2.0.0-beta.694. Not explained: the reporter's remark that the boiler is kept warm. Next: the draft reply for the issue is in the local file, section 5, and needs Robert's yes; then a session on beta.706.
 <!-- SECTION:NOTES:END -->
