@@ -32,6 +32,7 @@ must fail on it and pass on the real source.
 
 Run: python tests/test_sat_loop_integration.py
 """
+import math
 import os
 import re
 import subprocess
@@ -55,10 +56,42 @@ def driver_with_burn():
     old = "    else return 2;"
     assert d.count(old) == 1
     d = d.replace(old, '    else if (!strcmp(cmd, "burn")) { bo.flame = true; bo.ch = true; bo.cs = 60.0f; bo.flameChangeMs = g_ms; statusFrame(); }\n' + old)
+    # TASK-3483 AC14: `target` sets the room target, `sun` hands an external sun elevation to the REAL satHandleSunElevation() (valid for 1 h),
+    # `coeff` the curve coefficient, `clock` starts the wall clock of with_tuner_environment() at a Unix time; `tune` reports what the self-tune
+    # holds: the newest hour of the window, the last decision, and why hours did not count (excl = reason number:hours).
+    d = d.replace(old, """    else if (!strcmp(cmd, "target")) settings.sat.fTargetTemp = (float)v;
+    else if (!strcmp(cmd, "coeff")) settings.sat.fHeatingCurveCoeff = (float)v;
+    else if (!strcmp(cmd, "clock")) { g_wallBase = (time_t)atoll(a); g_wallBaseMs = g_ms; }
+    else if (!strcmp(cmd, "sun")) satHandleSunElevation(a);
+    else if (!strcmp(cmd, "tune")) {
+      const int w = _sat_tune.winDays; char ex[160] = "-"; int k = 0;
+      for (int i = 0; i < SATT_COUNT; i++) if (_sat_tune.exclHours[i]) k += snprintf(ex + k, sizeof ex - k, "%d:%u,", i, (unsigned)_sat_tune.exclHours[i]);
+      ev("TUNE", "running=%d hours=%d clean=%d shape=%.3f dec=%d reason=%s excl=%s", (int)_sat_tuneRunning, w, w ? (int)_sat_tune.winClean[w - 1] : 0, w ? _sat_tune.winShape[w - 1] : -1.0f,
+         (int)_sat_tune.lastDecision, _sat_tune.lastReason, ex);
+    }
+""" + old)
     # TASK-3151.2: LittleFS is not mounted here, so the saved PWM flag (/sat_pwm_state.json) cannot be written. The environment variable
     # SAT_PWMFLAG=1 stands in for "PWM was enabled before the restart": it sets the flag cache that satLoadPwmEnabled() reads, before initSAT().
     assert d.count("  initSAT();\n") == 1
     return d.replace("  initSAT();\n", '  if (getenv("SAT_PWMFLAG")) _sat_pwmSavedFlag = 1;   // see the restore scenario\n  initSAT();\n')
+
+
+def with_tuner_environment(cpp):
+    """TASK-3483 AC14: two edits of the assembled program's ENVIRONMENT; no SAT source line changes.
+    1. time() as the SAT sources call it: after the `clock` command it is that Unix time plus the elapsed stub milliseconds, before it the host
+       clock as always. The real satTuneLocalHourOfStart() still derives the part of the day from it.
+    2. the updateSetting() stub also records the name and value it receives (EV SETTING). It still changes nothing."""
+    old = "static void updateSetting(const char*, const char*) {}"
+    assert cpp.count(old) == 1
+    cpp = cpp.replace(old, 'static void ev(const char* kind, const char* fmt, ...);\n'
+                           'static void updateSetting(const char* k, const char* v) { ev("SETTING", "%s %s", k, v); }')
+    old = "\n// ===== SATcontrol.ino =====\n"
+    assert cpp.count(old) == 1
+    return cpp.replace(old, """
+static time_t g_wallBase = 0; static uint32_t g_wallBaseMs = 0;
+static time_t harnessTime(time_t* t) { return g_wallBase ? g_wallBase + (time_t)((g_ms - g_wallBaseMs) / 1000u) : ::time(t); }
+#define time(t) harnessTime(t)
+""" + old)
 
 
 def build(name="base", overrides=None):
@@ -67,7 +100,7 @@ def build(name="base", overrides=None):
         return _CACHE[name]
     d = Path(_TMP.name) / name
     d.mkdir()
-    (d / "t.cpp").write_text(B.assemble(driver=driver_with_burn(), overrides=overrides), encoding="utf-8")
+    (d / "t.cpp").write_text(with_tuner_environment(B.assemble(driver=driver_with_burn(), overrides=overrides)), encoding="utf-8")
     rc, out = B.cl_compile(d / "t.cpp", d / "t.exe")
     if rc is None:
         raise unittest.SkipTest("no host C++ compiler (MSVC) found")
@@ -341,6 +374,75 @@ def check_s8(tc, r):
     tc.assertEqual(w["curveOnly"], "0", "a room temperature arrived, but pid_curve_only stays set: %r" % w)
 
 
+# ---- scenario 9: the control loop feeds the curve shape to the self-tune (TASK-3483 AC14, ADR-319/320) -------------------------------
+# Tuner hour 1 holds the 60 s boot silence and does not count (not_sat); hour 2 is the counted one. The sun value is refreshed every 30 minutes
+# because an external one is valid for 1 h. The target is 21, not the reference 20, so the target term of the shape is not zero.
+S9_TARGET, S9_OUTSIDE = 21.0, 8.0
+S9 = (["target %g" % S9_TARGET, "room 20.5", "outside %g" % S9_OUTSIDE] +
+      [x for k in range(1, 5) for x in ("sun -5", "run %d" % (1800000 * k))] + ["sun -5", "run 7260000", "tune"])
+
+
+def s9_counted_hour(tc, r):
+    """The control: the tuner ran and one hour counted. True with and without the shape feed. Returns the fields of the TUNE line."""
+    ev = r.kind("TUNE")
+    tc.assertEqual(len(ev), 1, "no TUNE line")
+    f = dict(p.split("=") for p in ev[0][1].split())
+    tc.assertEqual((f["running"], f["hours"], f["clean"]), ("1", "1", "1"), "not exactly one counted tuner hour: %r" % f)
+    return f
+
+
+def check_s9(tc, r):
+    f = s9_counted_hour(tc, r)
+    diff = S9_OUTSIDE - 20.0
+    want = 4.0 * (S9_TARGET - 20.0) + 0.03 * diff * diff - 0.4 * diff   # the unscaled heating curve (thermo-nova heating_curve.py:70-72)
+    tc.assertAlmostEqual(float(f["shape"]), want, delta=0.01, msg="the shape the tuner stored with the counted hour is not the curve shape: %r" % f)
+
+
+# ---- scenario 10: one real decision with the sized step (TASK-3483 AC14) ---------------------------------------------------------------
+# 13 tuner hours: hour 1 (boot silence) does not count, hours 2-13 are the 12 counted hours the decision needs (SAT_CT_MIN_HOURS). The wall
+# clock starts at 17:00 UTC (TZ=UTC0 for the program), so their midpoints lie in the evening and the night (SAT_CT_MIN_PARTS 2).
+# Coefficient 1.0, outside -20 and a room error of 0.115 C put the sized step (0.16) well between SAT_CT_STEP_MIN and SAT_CT_STEP_CAP. A milder
+# day would hit the cap. The error stays just outside the 0.1 C deadband, so the integral stays 0 and every hour has the same offset.
+S10_TARGET, S10_ROOM, S10_OUTSIDE, S10_COEFF = 21.0, 20.885, -20.0, 1.0
+S10_ENV = {"TZ": "UTC0"}
+STEP_MIN, STEP_CAP, DAMP = 0.05, 0.20, 0.8        # SATcurveTune.h:76-78
+S10 = (["clock 1800032400",                       # 2027-01-15 17:00:00 UTC
+        "target %g" % S10_TARGET, "room %g" % S10_ROOM, "outside %g" % S10_OUTSIDE, "coeff %g" % S10_COEFF] +
+       [x for k in range(1, 27) for x in ("sun -5", "run %d" % (1800000 * k))] + ["sun -5", "run 46860000", "tune"])
+
+
+def s10_sized_coeff():
+    """The new coefficient from the source formulas (line numbers at c0e1f5017), from the scenario inputs only, nothing read from the run."""
+    diff = S10_OUTSIDE - 20.0
+    shape = 4.0 * (S10_TARGET - 20.0) + 0.03 * diff * diff - 0.4 * diff              # satCurveShape(), SATcontrol.ino:1002-1008
+    curve = round(27.2 + S10_COEFF / 4.0 * shape, 1)                                  # satCalcHeatingCurve(), SATcontrol.ino:1010-1031, radiators
+    kp = round(2.0 * curve / 3.0, 6)                                                  # SATpid.ino:267, SAT_PID_KP_FACTOR 2 (SATtypes.h:500)
+    praw = round(curve + round(kp * round(S10_TARGET - S10_ROOM, 3), 3), 1)           # satPidOutput(), SATpid.ino:466; I = D = 0
+    offset = praw - curve                                                             # ti.signal, SATcontrol.ino:9384; the same every hour, so E
+    step = min(max(DAMP * abs(offset) / (shape * 0.25), STEP_MIN), STEP_CAP)          # satTuneDecideClock(), SATcontrol.ino:7412-7415
+    return math.floor((S10_COEFF + step) * 100.0 + 0.5) / 100.0                       # SATcontrol.ino:7416
+
+
+def s10_decision(tc, r):
+    """The control, true with and without the shape feed: exactly one raise, on the clock path, handed to updateSetting() when hour 13 closed.
+    Returns the coefficient the tuner wrote."""
+    ev = r.kind("TUNE")
+    tc.assertEqual(len(ev), 1, "no TUNE line")
+    f = dict(p.split("=") for p in ev[0][1].split())
+    tc.assertEqual((f["running"], f["dec"], f["reason"]), ("1", "1", "phases_agree"), "no raise on the clock path: %r" % f)
+    sets = [(t, x.split()[1]) for t, x in r.kind("SETTING") if x.split()[0] == "SATcoefficient"]
+    tc.assertEqual(len(sets), 1, "not exactly one coefficient write: %r %r" % (sets, f))
+    tc.assertTrue(13 * 3600000 <= sets[0][0] <= 13 * 3600000 + 60000, "the write is not at the close of tuner hour 13: %r" % sets)
+    return float(sets[0][1])
+
+
+def check_s10(tc, r):
+    got, want = s10_decision(tc, r), s10_sized_coeff()
+    tc.assertGreater(want - S10_COEFF, STEP_MIN + 0.05, "scenario: the sized step is too close to the minimum step")
+    tc.assertLess(want - S10_COEFF, STEP_CAP - 0.02, "scenario: the sized step is too close to the cap")
+    tc.assertAlmostEqual(got, want, delta=0.001, msg="the tuner step %+.2f is not the sized step %+.2f" % (got - S10_COEFF, want - S10_COEFF))
+
+
 class SatLoopIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -387,6 +489,23 @@ class SatLoopIntegration(unittest.TestCase):
 
     def test_s5_ot_link_lost_one_handback(self):
         check_s5(self, Run(self.exe, S5))
+
+    def test_s9_curve_shape_reaches_the_self_tune(self):
+        """TASK-3483 AC14: satControlLoopRun() itself fills ti.shape, and the real tuner stores it with the counted hour (winShape), the value
+        satTuneDecideClock() divides by 4 to size the step. Mutant m9 is the same run without the glue line.
+        The smaller case: it points at the feed itself when s10 (the step that follows from it) is red. Limits: see s10."""
+        check_s9(self, Run(self.exe, S9))
+
+    def test_s10_tuner_step_is_the_sized_step(self):
+        """TASK-3483 AC14: 13 simulated hours through the real satControlLoopRun(), its ti.shape glue and the real tuner end in one decision, and
+        the coefficient handed to updateSetting() is the sized step (0.8 x E / (shape / 4), here +0.16), not SAT_CT_STEP_MIN (0.05). Mutant
+        m10 deletes the glue line: the same decision is taken, with the step +0.05.
+        Harness only: time() follows the stub clock and updateSetting() is a recorder (with_tuner_environment()).
+        NOT proven here: that the settings path stores and applies the new coefficient (the recorder changes nothing); that the target is the
+        effective one (no PV boost runs, so it equals the set target); a changing room or outside temperature; the step cap; a real boiler."""
+        r = Run(self.exe, S10, env=S10_ENV)
+        check_s10(self, r)
+        print("\nREAL s10: %r | %r | expected %.2f" % (r.kind("SETTING"), r.kind("TUNE"), s10_sized_coeff()))
 
 
 class RestoreSavedPwmFlag(unittest.TestCase):
@@ -442,6 +561,9 @@ class RestoreSavedPwmFlag(unittest.TestCase):
         print("\nMUTANT r5 RED: " + " ".join(str(cm.exception).split())[:200])
 
 
+M9_LINE = "    ti.shape = satCurveShape(effectiveTarget, outsideTemp);"
+
+
 class Mutants(unittest.TestCase):
     """Each mutant is the real source with one edit; the scenario assertion that passes on the real source must fail on it."""
 
@@ -481,6 +603,22 @@ class Mutants(unittest.TestCase):
     def test_m5_handback_every_pass(self):
         self.red("m5", mutant("SATcontrol.ino", "    state.sat.bOtLinkLost = true;          // after satDisable(), which clears it", "    state.sat.bOtLinkLost = false;         // MUTANT"),
                  S5, check_s5)
+
+    def test_m9_shape_not_fed_to_the_self_tune(self):
+        # TASK-3483 AC14: the glue line deleted. The hour must still count on the mutant (checked outside red(), so an hour that did not
+        # count cannot pass for a caught mutant); only the stored shape may differ.
+        ov = mutant("SATcontrol.ino", M9_LINE, "    ")
+        f = s9_counted_hour(self, Run(build("m9", ov), S9))
+        self.assertEqual(float(f["shape"]), 0.0, "without the feed the tuner stores no shape: %r" % f)
+        self.red("m9", ov, S9, check_s9)
+
+    def test_m10_without_the_shape_the_step_is_the_minimum(self):
+        # TASK-3483 AC14: the same deleted line as m9. The mutant must still decide (s10_decision outside assertRaises) and step by the minimum.
+        r = Run(build("m9", mutant("SATcontrol.ino", M9_LINE, "    ")), S10, env=S10_ENV)
+        self.assertAlmostEqual(s10_decision(self, r) - S10_COEFF, STEP_MIN, delta=0.001, msg="the step without a shape is not SAT_CT_STEP_MIN")
+        with self.assertRaises(AssertionError) as cm:
+            check_s10(self, r)
+        print("\nMUTANT m10 RED: %s | %r | %r" % (" ".join(str(cm.exception).split()), r.kind("SETTING"), r.kind("TUNE")))
 
 
 if __name__ == "__main__":

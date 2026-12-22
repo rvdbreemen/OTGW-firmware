@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-20T12:40:35Z'
+updated_date: '2026-12-22T05:07:39Z'
 labels:
   - sat
   - removal
@@ -84,4 +84,6 @@ Tests 2026-12-20 on 7412f7a44 (same content as pushed 075d261c8, range-diff iden
 Pushed to origin/dev as 075d261c8 on 2026-12-20 13:19 (push-gate ok, git cherry empty). Zip posted in #alpha-testing. Open: AC9 bench (Monday, via coordinator and bench-tester), AC10, web UI test sat-tune-needs-loc-order-3179 (needs npm dependencies). Task stays In Progress until the beta is out, then In Review.
 
 Correction 2026-12-20: the 3483 test run in WSL of tests/test_sat_tune_step_history_3508.py said OK (skipped=2). Those two skips are the NoBehaviourChange class (no pre-3508 revision found: git in WSL cannot read the worktree), so it hid that the class no longer compiled after this task removed the advice types from SATcurveTune.h on a machine with a compiler and the git history (native MSVC: setUpClass error). The test was fixed test-only in TASK-3612; the 7 failures that remain after that are older (blank log lines only, TASK-3613). TASK-3483 itself changes no SAT behaviour.
+
+2026-12-22 AC14, the shape line over the real loop: new test in tests/test_sat_loop_integration.py, run through the real SATcontrol loop and tuner. Whole file on 7f052640f: 30 tests OK. Two mutants of the real source fail: without the shape line the curve step is +0.05 instead of +0.16 (1.05 instead of 1.16).
 <!-- SECTION:NOTES:END -->
