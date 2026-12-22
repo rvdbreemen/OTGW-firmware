@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-22T09:25:40Z'
+updated_date: '2026-12-22T18:17:52Z'
 labels:
   - bug
   - rest
@@ -66,4 +66,6 @@ Advice: priority stays medium, the planned fix (freeze all live values once) sol
 Easier bench recipe than sat_no 100000: on .63 the small counters pass 9 to 10 or 99 to 100 within about two minutes after a boot (12 width changes in boot2.jsonl, 00:26 to 01:12 past 04:59 to 05:01). loop.py slept 5 s per read between sat_no 10200 and 85000, where most of them happen. Read without a pause during the first 130 s after each boot, and compare the key list with a good read, not only the JSON validity.
 
 Telnet key z, now traced: it cannot shorten these values. handleDebug.ino:627 calls resetHeapWatermark() (helperStuff.ino:781), which clears state.heapdiag only; device/info reads that from the frozen snapshot. The pacer counters and hd_parse_refused have no reset in the code.
+
+Two more live values, found by otgw-architect on 2026-12-22 while reading release candidate 03c9cb576: sendDeviceInfoV2() (restAPI.ino) reads restart_needs_power_cut (restartNeedsPowerCut()) and settings_reboot_pending live inside the chunked closure. The closure runs again for every window and must give the same bytes each time (determinism contract, jsonChunked.h). When one of them flips during an answer, 'true' and 'false' differ in length and the JSON can break. Not seen in a run, and no reason to hold rc.1. Fix: read both once into the device/info snapshot, like the other values of this task. restart_needs_power_cut is not on dev yet; it arrives with TASK-3709.
 <!-- SECTION:NOTES:END -->
