@@ -85,11 +85,11 @@ int main(int argc, char** argv) {
       else if (c == 'z') otTimingReset(s);
     }
     printf("edges=%lu frames=%lu max=%lu gap=%lu relay=%lu stalls=%lu p50=%lu p99=%lu bins=",
-           (unsigned long)s.edges, (unsigned long)s.frames, (unsigned long)s.maxLateUs, (unsigned long)s.maxGapUs,
+           (unsigned long)otTimingEdges(s), (unsigned long)s.frames, (unsigned long)s.maxLateUs, (unsigned long)s.maxGapUs,
            (unsigned long)s.maxRelayUs, (unsigned long)s.stalls,
            (unsigned long)otTimingPercentileUs(s, 50), (unsigned long)otTimingPercentileUs(s, 99));
     for (unsigned b = 0; b < OT_TIMING_BINS; b++) printf("%s%lu", b ? "," : "", (unsigned long)s.bins[b]);
-    printf(" size=%u\n", (unsigned)sizeof(OTTimingStats));
+    printf(" first=%lu size=%u\n", (unsigned long)s.firstFrameUs, (unsigned)sizeof(OTTimingStats));
   }
   return 0;
 }

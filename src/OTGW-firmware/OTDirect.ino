@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.708
+**  Version  : v2.0.0-beta.709
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -81,10 +81,11 @@ static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PI
 // (no library change; the three names exist in library 51aa68e and e150abf). otdTimingHook() puts txIsr in front of
 // the library's own callback: it records how late the interrupt was entered, then calls the library callback unchanged.
 // Limits: it measures interrupt ENTRY, not the line (output stage and rise time are not in it), on the unit's own clock,
-// so it is a relative tool; a build that sends frames with RMT has no interrupt per edge and shows no histogram here.
+// so it is a relative tool. A line that sends with RMT has no interrupt per edge: its histogram stays empty, and its frames,
+// gaps, stalls and relay latency are counted by the loop task (otdTimingNoteRmtFrame below).
 #if defined(_VERSION_PRERELEASE)
 #include "OTTimingStats.h"
-static OTTimingStats otdTiming = {};              // written in the TX interrupt, read by the loop task
+static OTTimingStats otdTiming = {};              // written in the TX interrupt (timer line) or by the loop task (RMT line)
 static volatile bool otdTimingRelayPending = false;
 static volatile uint32_t otdTimingRelayFromUs = 0;
 static volatile uint32_t otdTimingHookErr = 9;    // 0 = hooked; 1 = no TX timer; 2 = the driver refused the callback; 9 = never hooked
@@ -126,6 +127,36 @@ static void otdTimingHook() {
 #else
 static inline void otdTimingHook() {}
 #endif
+// TASK-3522 RMT frame count begin
+#if defined(_VERSION_PRERELEASE)
+// The interrupt above never runs for a frame that RMT plays, so the task that sends the frame counts it. sentUs is taken just
+// before the send; the start bit follows after the lead-in (RMT_LEAD_IN_US, OpenTherm.cpp:27, not exported). Limits: a task
+// that is held up between the stamp and the send makes the frame look that much earlier, so a gap is good to well under a
+// millisecond only while the task runs on; it is not a measurement of the line. No lock: every field is one 32 bit word.
+static void otdTimingNoteRmtFrame(uint32_t sentUs) {
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+  if (!otMaster.rmtTxActive()) return;            // a timer line is counted in its interrupt
+  const uint32_t startUs = sentUs + 200U;
+  otTimingRecordFrame(otdTiming, startUs);
+  if (otdTimingRelayPending) { otdTimingRelayPending = false; otTimingRecordRelay(otdTiming, otTimingElapsedUs(startUs, otdTimingRelayFromUs)); }
+#else
+  (void)sentUs;
+#endif
+}
+#endif
+// One blocking request of the boot handshake. A frame that did not start is not counted.
+static unsigned long otdBootSend(unsigned long request) {
+#if defined(_VERSION_PRERELEASE) && defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+  const uint32_t sentUs = (uint32_t)esp_timer_get_time();
+  const uint32_t doneBefore = otMaster.rmtTxFramesDone();
+  const unsigned long response = otMaster.sendRequest(request);
+  if (otMaster.rmtTxFramesDone() != doneBefore) otdTimingNoteRmtFrame(sentUs);
+  return response;
+#else
+  return otMaster.sendRequest(request);
+#endif
+}
+// TASK-3522 RMT frame count end
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
 // getSmartPowerState() (OpenTherm.cpp:540-544) returns LOW or HIGH and never MEDIUM, so it cannot give the
 // PIC's three levels; the levels are protected members, read here without changing the library.
@@ -289,7 +320,9 @@ static void otdTimingClear() {
   otdTimingSinceMs = millis();
 }
 // max_relay_us runs from the stop bit of the thermostat frame to the first edge of the frame to the boiler, so it
-// includes the time the frame waited for a busy bus. edges counts interrupt entries: 69 per frame. Reading or clearing
+// includes the time the frame waited for a busy bus. edges counts interrupt entries: 69 per frame, 0 on a
+// line that sends with RMT; frames, max_gap_us, stalls and max_relay_us count on both. first_frame_ms is the time from the start
+// of the application to the first master frame (ROM and bootloader time not in it; 0 = no frame yet), POST does not clear it. Reading or clearing
 // masks the TX interrupt for the length of the copy: an edge that falls in it is that much late and is measured as
 // such, so do not poll inside a measuring window.
 // GET /api/v2/debug/ottiming: the OT timing statistics. POST clears them (start of a bench run). Prerelease builds only;
@@ -320,7 +353,7 @@ void handleDebugOtTiming(HTTPMethod method)
     je.field(F("hook"), (uint32_t)otdTimingHookErr);
     je.field(F("window_ms"), (uint32_t)(millis() - otdTimingSinceMs));
     je.field(F("bin_us"), (uint32_t)OT_TIMING_BIN_US);
-    je.field(F("edges"), s.edges);
+    je.field(F("edges"), otTimingEdges(s));
     je.field(F("max_late_us"), s.maxLateUs);
     je.field(F("p50_late_us"), otTimingPercentileUs(s, 50));
     je.field(F("p99_late_us"), otTimingPercentileUs(s, 99));
@@ -328,6 +361,7 @@ void handleDebugOtTiming(HTTPMethod method)
     je.field(F("max_gap_us"), s.maxGapUs);
     je.field(F("max_relay_us"), s.maxRelayUs);
     je.field(F("stalls"), s.stalls);
+    je.field(F("first_frame_ms"), (uint32_t)((s.firstFrameUs + 999U) / 1000U));
     je.beginArray(F("late_bins"));
     for (uint32_t b = 0; b < OT_TIMING_BINS; b++) je.value(s.bins[b]);
     je.endArray();
@@ -405,9 +439,9 @@ void otdTimingTelnetLine()
 {
   OTTimingStats s;
   otdTimingCopy(&s);
-  Debugf(PSTR("ot_timing: frames=%lu max_gap_us=%lu stalls=%lu max_late_us=%lu max_relay_us=%lu hook=%lu (interrupt entry, own clock, relative)\r\n"),
+  Debugf(PSTR("ot_timing: frames=%lu max_gap_us=%lu stalls=%lu max_late_us=%lu max_relay_us=%lu first_frame_ms=%lu hook=%lu (own clock, relative)\r\n"),
          (unsigned long)s.frames, (unsigned long)s.maxGapUs, (unsigned long)s.stalls, (unsigned long)s.maxLateUs,
-         (unsigned long)s.maxRelayUs, (unsigned long)otdTimingHookErr);
+         (unsigned long)s.maxRelayUs, (unsigned long)((s.firstFrameUs + 999U) / 1000U), (unsigned long)otdTimingHookErr);
 #if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
   for (uint8_t line = 0; line < 2; line++) {
     OpenTherm& ot = (line == 0) ? (OpenTherm&)otMaster : (OpenTherm&)otSlave;
@@ -1749,7 +1783,7 @@ static void otdBootHandshake() {
   // 7. Send initial status request to boiler to check connectivity
   // Blocking calls are acceptable during setup() — not yet in cooperative loop
   unsigned long request = buildStatusRequest();
-  unsigned long response = otMaster.sendRequest(request);
+  unsigned long response = otdBootSend(request);
   if (otMaster.isValidResponse(response)) {
     state.otBus.bOnline = true;
     OTDDebugTln(F("OT-direct: Boiler responded — OT bus online"));
@@ -1775,7 +1809,7 @@ static void otdBootHandshake() {
       OpenThermMessageID::MConfigMMemberIDcode,
       0x0100  // HB=0x01 (Smart Power supported), LB=0x00 (MemberID)
     );
-    response = otMaster.sendRequest(handshake);
+    response = otdBootSend(handshake);
     bridgeFrameToParser('R', handshake);
     if (otMaster.isValidResponse(response)) bridgeFrameToParser('B', response);
 
@@ -1785,7 +1819,7 @@ static void otdBootHandshake() {
       OpenThermMessageID::SConfigSMemberIDcode,
       0
     );
-    response = otMaster.sendRequest(handshake);
+    response = otdBootSend(handshake);
     bridgeFrameToParser('R', handshake);
     if (otMaster.isValidResponse(response)) {
       bridgeFrameToParser('B', response);
@@ -1804,7 +1838,7 @@ static void otdBootHandshake() {
       OpenThermMessageID::OpenThermVersionMaster,
       0x0233  // 2.2 in f8.8 (2 + 51/256 ≈ 2.20)
     );
-    response = otMaster.sendRequest(handshake);
+    response = otdBootSend(handshake);
     bridgeFrameToParser('R', handshake);
     if (otMaster.isValidResponse(response)) bridgeFrameToParser('B', response);
 
@@ -1814,7 +1848,7 @@ static void otdBootHandshake() {
       OpenThermMessageID::MasterVersion,
       0x0001  // HB=type 0, LB=version 1
     );
-    response = otMaster.sendRequest(handshake);
+    response = otdBootSend(handshake);
     bridgeFrameToParser('R', handshake);
     if (otMaster.isValidResponse(response)) bridgeFrameToParser('B', response);
 
@@ -2488,10 +2522,12 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
   } else {
     otdTimingRelayPending = false;
   }
+  const uint32_t otdSentUs = (uint32_t)esp_timer_get_time();
 #endif
   otMasterRequestActive = otMaster.sendRequestAsync(request);
 #if defined(_VERSION_PRERELEASE)
   if (!otMasterRequestActive) otdTimingRelayPending = false;   // nothing was sent: the stamp must not reach a later frame
+  else otdTimingNoteRmtFrame(otdSentUs);
 #endif
   if (otMasterRequestActive) {
     bridgeSentRequest(request, origin);

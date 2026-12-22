@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-21T17:15:07Z'
+updated_date: '2026-12-22T01:59:27Z'
 labels:
   - enhancement
   - opentherm
@@ -139,6 +139,12 @@ Build of 055793ca7: Build completed successfully!, firmware esp32-combo SUCCESS 
 Bench (otgw-bench-tester, .76, PASS 18:12, files OTGW-field-data/bench-76/b704): OTA 17:52-17:54 exit 0, settings diff empty, boot 24 -> 26, crashlog empty, no reset; 10 minute run: tx.master.rmt true, frames_done 348 -> 895, alloc_fail, transmit_fail, stall_aborts, late_pad_switch, recover_fail all 0 at start and end; pad capture 535 frames, 17655 periods all 4000 ticks. bad_frames was 1 of 347 before the run and 0 at the end, but the run POST resets the pad window, so the 0 does not prove the 1 away; its cause is not shown (boot or arm artefact is an inference). Not shown: boiler answers, load, the slave path (frames_done 0), a 60 minute run on this build.
 
 Waiver for this build only (ledger line 18:13): the rule that nothing reaches testers without a logic analyser capture of the transmitter is waived by Robert, interactive 17:35: 'Ik wil dat je dit zo snel mogelijk nu naar een beta brengt, en dan Schelte vraagt om het te testen voor ons. Geef geen cijfers, maar wel een technische uitleg wat er verandert is in de RMT voor iemand die los is op het protocol van OTGW en assembler van de PIC programmeert. Hou het wel vriendelijk en begrijpelijk.' Risk that stays: absolute bit time on the wire and reception not measured; the 1 bad pad frame at run start not explained. Follow-up: Schelte's measurement. The note for Schelte (shared page, private until Robert shares it) was checked claim by claim against the code by three reviewer agents; four claims were corrected or narrowed before Robert saw it.
+
+2026-12-22 02:5x RMT counters. Cause: edges, frames, gap, stalls and relay latency were written only in the GPTimer callback, which never runs for a frame that RMT plays, so beta.705/706 reported 0 on the OTGW32. Change: the task that sends the frame counts it (otdTimingNoteRmtFrame(), called from sendMasterRequestAsync() and from otdBootSend() for the boot handshake); new field first_frame_ms, kept over a POST reset; edges is now the sum of the bins, so the struct does not grow. The edge histogram stays empty on RMT: there is no interrupt per edge. LIMIT: on RMT the frame start is the task's stamp before the send plus the 200 us lead-in, not a measurement of the line.
+
+Evidence, host only: tests/test_ot_timing_rmt_frames_3522.py on the change Ran 12 OK (with 2 mutants); on the OTDirect.ino and OTTimingStats.h of 105d05b7a 6 of 9 cases fail (frames, gap, stall, relay, first frame, boot frames), the other 3 are controls that must be 0 in both. Not yet compiled for the target, not on a bench unit.
+
+PROPOSAL for the AC text, nothing ticked or changed: AC1 and AC4 ask for the lateness histogram (p50, p99, maximum). On a line that sends with RMT that histogram is empty by design; there the hardware capture of AC7 (mid-bit period) plus frames, gap, stalls and relay latency would be the evidence, and the lateness histogram would apply to a GPTimer build only. This drops a requirement for RMT builds, so Robert decides.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

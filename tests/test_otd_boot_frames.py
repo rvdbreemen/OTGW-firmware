@@ -135,7 +135,8 @@ class BootFrames(unittest.TestCase):
         if not init:
             cls.err = "initOTDirect() not found"
             return
-        hs = func("static void otdBootHandshake() {")   # absent on the code before TASK-1835
+        hs = func("static unsigned long otdBootSend(unsigned long request) {")   # TASK-3522; absent on older code
+        hs += "\n" + func("static void otdBootHandshake() {")   # absent on the code before TASK-1835
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
         cpp.write_text(PRE + hs + "\n" + init + MAIN, encoding="utf-8")

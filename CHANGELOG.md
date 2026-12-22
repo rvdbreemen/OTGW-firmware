@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Builds in this beta: beta.706 (previous public beta: beta.694; builds beta.695 to beta.705 were not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.706.md`. Soak shortened to 15 minutes by the maintainer's decision.
 
+- Prerelease builds only: on a board that sends OpenTherm frames with RMT, `ottiming` now counts frames, the longest gap, stalls and the relay latency (they stayed 0 before), and it reports `first_frame_ms`, the time from the start of the firmware to the first master frame. The lateness histogram stays empty there: RMT has no interrupt per edge. (TASK-3522)
 ### Added
 
 - OTGW32: OpenTherm transmit frames are played by the RMT peripheral instead of per-edge timer interrupts. Built in with `-DOPENTHERM_TX_RMT` and used only on a board with the RMT capability (the OTGW32); every other board, and a channel that cannot be allocated, stays on the timer transmitter, which remains the fallback (TASK-3522). Bench: one unit without a boiler, sending only, no frame rejected. Not shown: the absolute bit time on the wire, reception, a boiler answering a frame sent this way, load.

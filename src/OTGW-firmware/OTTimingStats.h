@@ -36,7 +36,7 @@
 struct OTTimingStats {
   uint32_t bins[OT_TIMING_BINS];   // lateness of the TX interrupt entry, 10 us per bin
   uint32_t maxLateUs;
-  uint32_t edges;                  // interrupt entries recorded: 69 per frame (68 half bits and the closing entry)
+  uint32_t firstFrameUs;           // start of the first master frame since boot (32 bit us clock, 0 = none yet); a reset keeps it
   uint32_t frames;                 // master frames started
   uint32_t maxGapUs;               // longest time between two master frame starts
   uint32_t maxRelayUs;             // longest thermostat stop bit to boiler start bit
@@ -48,7 +48,7 @@ struct OTTimingStats {
 OT_TIMING_INLINE void otTimingReset(OTTimingStats& s)
 {
   for (uint32_t b = 0; b < OT_TIMING_BINS; b++) s.bins[b] = 0;
-  s.maxLateUs = 0; s.edges = 0; s.frames = 0; s.maxGapUs = 0; s.maxRelayUs = 0; s.stalls = 0;
+  s.maxLateUs = 0; s.frames = 0; s.maxGapUs = 0; s.maxRelayUs = 0; s.stalls = 0;
   s.lastFrameUs = 0; s.haveFrame = false;
 }
 
@@ -82,11 +82,10 @@ OT_TIMING_INLINE uint32_t otTimingElapsedUs(uint32_t nowUs, uint32_t thenUs)
 OT_TIMING_INLINE void otTimingRecordEdge(OTTimingStats& s, uint32_t lateUs)
 {
   s.bins[otTimingBinIndex(lateUs)]++;
-  s.edges++;
   if (lateUs > s.maxLateUs) s.maxLateUs = lateUs;
 }
 
-// Start of a master frame at nowUs. The first frame after a reset has no gap.
+// Start of a master frame at nowUs. The first frame after a reset has no gap; the first frame since boot is remembered.
 OT_TIMING_INLINE void otTimingRecordFrame(OTTimingStats& s, uint32_t nowUs)
 {
   if (s.haveFrame) {
@@ -94,6 +93,7 @@ OT_TIMING_INLINE void otTimingRecordFrame(OTTimingStats& s, uint32_t nowUs)
     if (gap > s.maxGapUs) s.maxGapUs = gap;
     if (gap > OT_TIMING_STALL_GAP_US) s.stalls++;
   }
+  if (s.firstFrameUs == 0) s.firstFrameUs = nowUs ? nowUs : 1U;
   s.lastFrameUs = nowUs;
   s.haveFrame = true;
   s.frames++;
@@ -102,6 +102,15 @@ OT_TIMING_INLINE void otTimingRecordFrame(OTTimingStats& s, uint32_t nowUs)
 OT_TIMING_INLINE void otTimingRecordRelay(OTTimingStats& s, uint32_t relayUs)
 {
   if (relayUs > s.maxRelayUs) s.maxRelayUs = relayUs;
+}
+
+// Interrupt entries recorded: 69 per frame (68 half bits and the closing entry); 0 on a line that sends with RMT. The sum of
+// the bins, so it takes no field of its own. Not for use in the interrupt.
+static inline uint32_t otTimingEdges(const OTTimingStats& s)
+{
+  uint32_t n = 0;
+  for (uint32_t b = 0; b < OT_TIMING_BINS; b++) n += s.bins[b];
+  return n;
 }
 
 // Percentile of the lateness from the bins: the upper edge of the bin in which pct percent of the entries is
