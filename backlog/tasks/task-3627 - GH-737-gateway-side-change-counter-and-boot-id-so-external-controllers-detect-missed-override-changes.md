@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
+updated_date: '2026-12-22T07:48:18Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -28,3 +29,9 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 - [ ] #2 Reply to the issue drafted for the maintainer, based on what 2.x already exposes (retained topics, REST, device info boot data), checked in code with file and line
 - [ ] #3 If accepted: a plan with ADR check, REST and MQTT contract change, host tests red then green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-22: MrBambix offers a small pull request (issuecomment-7941247091 and the comment of 07:23:59Z): a separate control change counter, a boot identifier and a read-only REST status endpoint with regression tests; no change to SAT or OpenTherm control. Checked on origin/dev 9ff40aad4: GET /api/v2/otgw/overrides exists (restAPI.ino:1020, ADR-118), device info has bootcount (restAPI.ino:3872), otOverrideSeq (OTGW-Core.ino:6026) counts noted commands only; no change counter is exposed. The question whether the pull request is welcome is with Robert (DM 1584836104345882656), advice: yes, design in the issue first, not for 2.0.0. No reply posted.
+<!-- SECTION:NOTES:END -->
