@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.708
+**  Version  : v2.0.0-beta.709
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -80,6 +80,7 @@ static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
 static RestGateKnobs g_restKnobs;
+static volatile uint16_t g_wsTxPbufMax = 0;   // TASK-2999: longest /ws send queue in pbufs since the last "wsnagle" (webSocketStuff.ino)
 static RestGateRow   g_restRows[REST_ROWS];
 static uint32_t      g_restRefused[RGR_COUNT];   // why a request was refused, per reason (index = RestGateReason)
 static uint32_t      g_restGateSeq = 0;
@@ -2344,6 +2345,8 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("restcap"), (uint32_t)state.debug.iRestCap);
     je.field(F("txcap"), (uint32_t)g_restKnobs.txcap);
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);
+    je.field(F("wsnagle"), (uint32_t)g_restKnobs.wsnagle);
+    je.field(F("ws_txpbuf_max"), (uint32_t)g_wsTxPbufMax);
     je.field(F("gate_floor"), g_restRefused[RGR_FLOOR]);
     je.field(F("gate_block"), g_restRefused[RGR_BLOCK]);
     je.field(F("gate_free"), g_restRefused[RGR_FREE]);
@@ -2584,8 +2587,8 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     // TASK-3104 parts A and B: restrule, restlog, restrmax, txcap (restGateDiag.h), RAM only
     if (!restCapSet) {
       const int k = restKnobSet(g_restKnobs, name, value);
-      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10)")); return; }
-      if (k > 0) { restCapSet = true; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
+      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, wsnagle 0|1)")); return; }
+      if (k > 0) { restCapSet = true; if (restKnobEq(name, "wsnagle")) g_wsTxPbufMax = 0; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
     }
 #endif
     if (!restCapSet) {
@@ -2613,6 +2616,7 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.field(F("restlog"),  (uint32_t)g_restKnobs.log);        // TASK-3104: the one-line-per-second telnet sampler
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);       // TASK-3104: Rmax the requirement rule assumes
     je.field(F("txcap"),    (uint32_t)g_restKnobs.txcap);      // TASK-3104: the ADR-188 send cap
+    je.field(F("wsnagle"),  (uint32_t)g_restKnobs.wsnagle);    // TASK-2999: Nagle on /ws, for connections opened after the change
 #endif
     je.endObject();
   }

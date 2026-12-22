@@ -156,6 +156,7 @@ struct RestGateKnobs {
   uint16_t log   = 0;                  // restlog: 1 = one telnet line per second
   uint16_t rmax  = REST_RMAX_DEFAULT;  // restrmax
   uint16_t txcap = REST_TXCAP_DEFAULT; // txcap
+  uint16_t wsnagle = 0;                // wsnagle: 1 = Nagle on for /ws connections opened from now on (TASK-2999 A/B arm)
 };
 
 static inline bool restKnobEq(const char* a, const char* b)
@@ -190,6 +191,7 @@ static inline int restKnobSet(RestGateKnobs& k, const char* name, const char* va
   if (restKnobEq(name, "restlog"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.log = n; return 1; }
   if (restKnobEq(name, "restrmax")) { if (restKnobParse(value, REST_RMAX_MIN, REST_RMAX_MAX, &n) < 0) return -1; k.rmax = n; return 1; }
   if (restKnobEq(name, "txcap"))    { if (restKnobParse(value, REST_TXCAP_MIN, REST_TXCAP_MAX, &n) < 0) return -1; k.txcap = n; return 1; }
+  if (restKnobEq(name, "wsnagle"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.wsnagle = n; return 1; }
   return 0;
 }
 

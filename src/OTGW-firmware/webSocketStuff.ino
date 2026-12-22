@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.708
+**  Version  : v2.0.0-beta.709
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -110,6 +110,9 @@ static void wsTrackConnect(AsyncWebSocketClient* client, uint32_t now) {
   if (tcp != nullptr) {
     tcp->setRxTimeout(WS_RX_TIMEOUT_S);                         // case B: nothing sent, so no ack timeout runs
     platformTcpCapSendBuffer(tcp->pcb(), WEB_TCP_SEND_CAP);     // ADR-216
+#if defined(_VERSION_PRERELEASE)
+    if (g_restKnobs.wsnagle == 1) platformTcpEnableNagle(tcp->pcb());   // TASK-2999: off by default, the A/B run decides
+#endif
     tcp->onTimeout([](void*, AsyncClient* c, uint32_t) {        // ADR-189: replaces the library's graceful close
       state.heapdiag.iWsAckAbortCount++;
       c->abort();
@@ -535,7 +538,12 @@ static const uint32_t WS_ALLOC_LOG_INTERVAL_MS = 10000;
 static AsyncWebSocket::SendStatus wsTextAllNoThrow(const char* msg) {
   if (!isUplinkUp()) return AsyncWebSocket::DISCARDED;   // TASK-3617: nothing to send to while the link is down
   try {
-    return otLogWs.textAll(msg);
+    const AsyncWebSocket::SendStatus st = otLogWs.textAll(msg);
+#if defined(_VERSION_PRERELEASE)
+    const uint16_t queued = platformTcpMaxQueuedPbufs(wsAbortMatch);   // TASK-2999: sampled right after the send
+    if (queued > g_wsTxPbufMax) g_wsTxPbufMax = queued;
+#endif
+    return st;
   } catch (const std::bad_alloc&) {
     static uint32_t lastLogMs = 0;
     static uint32_t sinceLog = 0;

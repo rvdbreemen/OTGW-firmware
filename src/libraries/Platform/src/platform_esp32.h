@@ -525,6 +525,15 @@ inline void platformTcpCapSendBuffer(struct tcp_pcb* pcb, uint16_t cap) {
   UNLOCK_TCPIP_CORE();
 }
 
+// TASK-2999: Nagle on for one connection. AsyncClient::setNoDelay() changes the pcb flags without the core lock, while the
+// tcpip task changes the same word.
+inline void platformTcpEnableNagle(struct tcp_pcb* pcb) {
+  if (pcb == nullptr) return;
+  LOCK_TCPIP_CORE();
+  tcp_nagle_enable(pcb);
+  UNLOCK_TCPIP_CORE();
+}
+
 // TASK-1673: who holds TCP memory at a heap dip. Under the core lock: active pcbs, pcbs on
 // localPort with unsent or unacked data, the bytes queued in their unsent and unacked segments and
 // the TIME_WAIT pcbs. Called only when the loop task sees a new free-heap minimum.
@@ -578,6 +587,19 @@ inline uint8_t platformTcpAbortWhere(PlatformTcpMatchFn match) {
   for (uint8_t i = 0; i < n; i++) tcp_abort(hit[i]);
   UNLOCK_TCPIP_CORE();
   return n;
+}
+
+// TASK-2999: the longest send queue, in pbufs, of the connections match() selects. A small segment holds a full-MSS pbuf until
+// it is acknowledged, so this count and not the byte count shows what a stream of small frames costs.
+inline uint16_t platformTcpMaxQueuedPbufs(PlatformTcpMatchFn match) {
+  uint16_t most = 0;
+  LOCK_TCPIP_CORE();
+  for (struct tcp_pcb *pcb = tcp_active_pcbs; pcb != nullptr; pcb = pcb->next) {
+    if (!IP_IS_V4(&pcb->remote_ip) || pcb->snd_queuelen <= most) continue;
+    if (match(pcb->local_port, ip4_addr_get_u32(ip_2_ip4(&pcb->remote_ip)), pcb->remote_port)) most = pcb->snd_queuelen;
+  }
+  UNLOCK_TCPIP_CORE();
+  return most;
 }
 
 inline uint16_t platformTcpActivePcbCount() {
