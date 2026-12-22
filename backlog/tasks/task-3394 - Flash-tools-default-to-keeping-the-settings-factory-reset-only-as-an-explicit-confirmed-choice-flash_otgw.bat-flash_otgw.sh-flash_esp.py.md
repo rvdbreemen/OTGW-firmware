@@ -57,5 +57,7 @@ Evidence 2026-12-19, lane commit on origin/dev 485876df9 base, run_tests.py test
 
 Rebased onto origin/dev a9a32daff as 70d6b30ed (1 conflict, flash_otgw.sh MIGRATE_KEEP_FILES, resolved to the upstream list without /sat_advice7d.json per TASK-3483). Evidence 2026-12-21, native python, sequential: python scripts/run_tests.py test_flash -> exit 0, 17 files passed, 0 failed, 2 skipped tests, 392.9s; python scripts/run_tests.py test_migrate -> exit 0, 2 files passed, 0 failed, 15.7s. Not run: evaluate --quick, full run_tests, bench AC4 (bench-tester). Local only, not pushed.
 
+Evidence 2026-12-22, lane rebased on origin/dev 9ff40aad4 (no conflicts), tested at c878b3920, one file at a time: python scripts/run_tests.py -j 1 test_flash -> 17 files passed, 0 failed, 2 skipped tests (esptool sha256), 521.7s; run_tests.py -j 1 test_migrate -> 2 files passed, 0 failed, 29.9s; python evaluate.py --quick -> 117 checks, 109 passed, 0 failed, 0 warnings, 8 info. Open: AC4 (real unit, bench-tester). Local only, not pushed.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->
