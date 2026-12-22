@@ -204,7 +204,7 @@ Two bitmaps of 8 x uint32_t (256 bits, one per OT message ID): `MQTTautoConfigMa
 ### Global State Variables
 
 - `static espMqttClient MQTTclient(UseInternalTask::NO)`: the client; callbacks run on the loop task, which keeps the single-threaded re-entrancy assumptions valid
-- `static IPAddress MQTTbrokerIP`, `static char MQTTbrokerIPchar[20]`
+- `static uint32_t MQTTbrokerIP` (IPv4 as one word, 0 = none)
 - `enum states_of_MQTT stateMQTT`, `int8_t reconnectAttempts`, `char lastMQTTtimestamp[15]`
 - `static char MQTTclientId[MQTT_ID_MAX_LEN]`, `MQTTPubNamespace[MQTT_NAMESPACE_MAX_LEN]`, `MQTTSubNamespace[...]`, `NodeId[MQTT_ID_MAX_LEN]`
 - `static bool mqttAutoConfigInProgress` guarded by the RAII `MQTTAutoConfigSessionLock` (ADR-090)

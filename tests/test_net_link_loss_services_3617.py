@@ -13,7 +13,7 @@ Behaviour, on the REAL code cut out of the firmware and compiled on the host wit
 Source guards (no host build of espMqttClient/AsyncWebSocket): the MQTT and WebSocket send funnels and the webhook task
 refuse on !isUplinkUp(). The bench run of TASK-3617 is the proof that the outbox and the heap do not grow.
 
-Old-vs-fix: OTGW_MAIN_INO / OTGW_WEBHOOK_INO / OTGW_MQTT_INO / OTGW_WS_INO point at other copies; the parent commit's
+Old-vs-fix: OTGW_MAIN_INO / OTGW_WEBHOOK_INO / OTGW_MQTT_INO / OTGW_WS_INO / OTGW_NET_INO point at other copies; the parent commit's
 files fail every test here.
 Run: python tests/test_net_link_loss_services_3617.py
 """
@@ -40,6 +40,7 @@ MAIN = src("OTGW_MAIN_INO", "OTGW-firmware.ino")
 WEBHOOK = src("OTGW_WEBHOOK_INO", "webhook.ino")
 MQTT = src("OTGW_MQTT_INO", "MQTTstuff.ino")
 WS = src("OTGW_WS_INO", "webSocketStuff.ino")
+NET = src("OTGW_NET_INO", "networkStuff.ino")
 
 
 def braced(text, start_pat):
@@ -209,19 +210,19 @@ static bool g_dropAfterOk = false;    // the link drops right after that 200
 static bool isUplinkUp() { return g_net; }
 static void platformTaskDelay(uint32_t) { if (++g_delays == g_dropInDelay) g_net = false; }
 
-struct IPAddress { uint8_t b[4] = {192, 168, 1, 10}; uint8_t operator[](int i) const { return b[i]; } };
+struct IPAddress { uint8_t b[4] = {0, 0, 0, 0}; IPAddress(uint32_t = 0) {} uint8_t operator[](int i) const { return b[i]; } };
 // Every attempt resolves its URL first. g_dnsFails: a host name whose lookup fails because the link just dropped.
 static bool g_dnsFails = false;
 static bool g_dnsDead = false;        // no lookup ever answers, with the link up
 static bool g_public = false;         // the host resolves to an address outside the local network
-static const char* netUrlHostSpan(const char* url, size_t& len) { len = strlen(url) - 7; return url + 7; }
-static bool netResolveUrlHost(const char*, IPAddress& ip, uint16_t& port) {
-  port = 80; g_attempts++;
+static bool platformResolveHost(const char*, IPAddress& ip) {
+  g_attempts++;
   if (g_dnsDead) return false;
-  if (g_public) ip.b[0] = 8;
   if (g_dnsFails && g_attempts == g_dropInAttempt) { g_net = false; return false; }
+  ip.b[0] = g_public ? 8 : 192; ip.b[1] = 168; ip.b[2] = 1; ip.b[3] = 10;
   return true;
 }
+@@NET@@
 struct WiFiClient {};
 // The link is up when the attempt starts and may drop while it connects.
 static bool netConnectIp(WiFiClient&, const IPAddress&, uint16_t, uint32_t, uint32_t) {
@@ -253,7 +254,7 @@ static bool platformQueueReceive(void*, void* p, uint32_t) {
   *(WebhookJob*)p = g_queue.front(); g_queue.pop_front(); return true;
 }
 
-struct { struct { bool bEnabled; char sURLon[32]; char sURLoff[32]; } webhook; } settings =
+struct { struct { bool bEnabled; char sURLon[100]; char sURLoff[100]; } webhook; } settings =
   {{true, "http://192.168.1.10/on", "http://192.168.1.10/off"}};
 static bool g_bit = false;
 static bool evalTriggerBit() { return g_bit; }
@@ -276,6 +277,8 @@ int main(int argc, char** argv) {
   if (argc < 2) return 2;
   const char* which = argv[1];
   g_trace = argc > 2;
+  if (!strcmp(which, "bad_port"))  strcpy(settings.webhook.sURLon, "http://192.168.1.10:99999/on");
+  if (!strcmp(which, "long_host")) { strcpy(settings.webhook.sURLon, "http://"); memset(settings.webhook.sURLon + 7, 'a', 64); strcpy(settings.webhook.sURLon + 71, "/on"); }
   g_bit = false; evalWebhook();                 // prime: OFF
   g_bit = true;  evalWebhook();                 // edge: ON queued and latched
   CHECK(g_queued == 1 && webhookInFlight, "precondition: the ON edge is queued");
@@ -292,6 +295,8 @@ int main(int argc, char** argv) {
   else if (!strcmp(which, "dns_loss3"))        { g_dnsFails = true; g_dropInAttempt = 3; attempts = 3; delays = 60; }
   else if (!strcmp(which, "dns_dead"))         { g_dnsDead = true; attempts = 3; delays = 60; queued = 1; }
   else if (!strcmp(which, "policy"))           { g_public = true; attempts = 1; delays = 0; queued = 1; }
+  // A malformed URL never reaches a lookup: dropped at once, no backoff (the same task runs the weather fetch).
+  else if (!strcmp(which, "bad_port") || !strcmp(which, "long_host")) { attempts = 0; delays = 0; queued = 1; }
   else return 2;
   runTask();
   CHECK(g_attempts == attempts, "number of attempts in the first cycle");
@@ -319,11 +324,14 @@ class WebhookTaskLinkLoss(unittest.TestCase):
                  r"^static void webhookTaskBody\(void \*arg\)\s*\{", r"^void evalWebhook\(\)\s*\{")
         parts = [braced(WEBHOOK, h) for h in heads]
         assert all(parts), "webhook.ino: a function under test was not found"
+        net = "\n".join([re.search(r"^static const size_t NET_HOST_MAX[^\n]*", NET, re.M).group(0),
+                         braced(NET, r"^static const char\* netUrlHostSpan\([^)]*\)\s*\{"),
+                         braced(NET, r"^bool netResolveUrlHost\([^)]*\)\s*\{")])
         types = src("OTGW_WEBHOOKTYPES_H", "Webhooktypes.h").replace("#pragma once", "").replace("#include <Arduino.h>", "")
         cls.tmp = tempfile.TemporaryDirectory()
         d = Path(os.environ.get("OTGW_KEEP_DIR", cls.tmp.name))
         cpp = d / "wt.cpp"
-        cpp.write_text(TASK_PROG.replace("@@TYPES@@", types).replace("@@CODE@@", "\n\n".join(parts)), encoding="utf-8")
+        cpp.write_text(TASK_PROG.replace("@@TYPES@@", types).replace("@@NET@@", net).replace("@@CODE@@", "\n\n".join(parts)), encoding="utf-8")
         cls.exe = compile_cpp(cpp, d / ("wt.exe" if os.name == "nt" else "wt"))
         if cls.exe is None:
             raise unittest.SkipTest("no host C++ compiler")
@@ -363,6 +371,11 @@ class WebhookTaskLinkLoss(unittest.TestCase):
 
     def test_a_policy_block_is_not_retried(self):
         self.run_case("policy")
+
+    def test_a_malformed_url_is_dropped_at_once(self):
+        for case in ("bad_port", "long_host"):
+            with self.subTest(case):
+                self.run_case(case)
 
 
 AP_PROG = r"""

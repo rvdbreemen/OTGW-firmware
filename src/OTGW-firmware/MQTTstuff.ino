@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.713
+**  Version  : v2.0.0-beta.714
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -54,8 +54,13 @@ static bool orphanCleanupStep();             // TASK-3582
 
 // Declare some variables within global scope
 
-static IPAddress  MQTTbrokerIP;
-static char       MQTTbrokerIPchar[20];
+static uint32_t   MQTTbrokerIP = 0;   // IPv4 as IPAddress stores it, 0 = none; a plain word: an IPAddress static takes 28 B
+// The broker address as text, for the log lines only.
+static const char *mqttBrokerIPText(char (&buf)[16]) {
+  const IPAddress ip(MQTTbrokerIP);
+  snprintf_P(buf, sizeof(buf), PSTR("%d.%d.%d.%d"), ip[0], ip[1], ip[2], ip[3]);
+  return buf;
+}
 // The broker name MQTTbrokerIP was resolved for (TASK-1451): a held address is only reused for that name.
 static char       MQTTbrokerResolvedFor[sizeof(settings.mqtt.sBroker)];
 constexpr size_t  MQTT_ID_MAX_LEN = 96;
@@ -1659,25 +1664,25 @@ void handleMQTT()
       // clears the lwIP DNS cache without the core lock). The shim zeroes its target on failure, so
       // it resolves into a local: a failed lookup must not destroy the last good address (TASK-1451).
       IPAddress lookedUp;
+      char ipText[16];
       platformResolveHost(CSTR(settings.mqtt.sBroker), lookedUp);
       const MqttBrokerLookup lookup = decideMqttBrokerLookup(isValidIP(lookedUp), isValidIP(MQTTbrokerIP),
                                                              MQTTbrokerResolvedFor, CSTR(settings.mqtt.sBroker));
       if (lookup.bUseResult)
       {
-        MQTTbrokerIP = lookedUp;
+        MQTTbrokerIP = (uint32_t)lookedUp;
         strlcpy(MQTTbrokerResolvedFor, CSTR(settings.mqtt.sBroker), sizeof(MQTTbrokerResolvedFor));
-        snprintf_P(MQTTbrokerIPchar, sizeof(MQTTbrokerIPchar), PSTR("%d.%d.%d.%d"), MQTTbrokerIP[0], MQTTbrokerIP[1], MQTTbrokerIP[2], MQTTbrokerIP[3]);
       }
       else if (lookup.bUsable)
       {
-        MQTTDebugTf(PSTR("MQTT: lookup of [%s] failed, using the last known address %s\r\n"), CSTR(settings.mqtt.sBroker), MQTTbrokerIPchar);
+        MQTTDebugTf(PSTR("MQTT: lookup of [%s] failed, using the last known address %s\r\n"), CSTR(settings.mqtt.sBroker), mqttBrokerIPText(ipText));
       }
       if (lookup.bUsable)
       {
-        MQTTDebugTf(PSTR("[%s] => setServer(%s, %d)\r\n"), CSTR(settings.mqtt.sBroker), MQTTbrokerIPchar, settings.mqtt.iBrokerPort);
+        MQTTDebugTf(PSTR("[%s] => setServer(%s, %d)\r\n"), CSTR(settings.mqtt.sBroker), mqttBrokerIPText(ipText), settings.mqtt.iBrokerPort);
         MQTTclient.disconnect();
         // setServer(IPAddress, port) stores the IP by value — no lifetime concern.
-        MQTTclient.setServer(MQTTbrokerIP, settings.mqtt.iBrokerPort);
+        MQTTclient.setServer(IPAddress(MQTTbrokerIP), settings.mqtt.iBrokerPort);
         MQTTclient.setKeepAlive(60);       // 60s (default 15) to reduce reconnections; maps over from PubSubClient.
         MQTTclient.setCleanSession(true);  // fresh session each connect (matches old PubSubClient default)
 
@@ -1715,9 +1720,8 @@ void handleMQTT()
         // disconnect(false) only acts on an established session, so a pending CONNECT is aborted with disconnect(true).
         if (MQTTclient.connected()) MQTTclient.disconnect();               // graceful close of an open session
         else if (!MQTTclient.disconnected()) MQTTclient.disconnect(true);  // abort a CONNECT still in flight
-        MQTTbrokerIP = IPAddress();           // keeps the publish guards (isValidIP) closed
+        MQTTbrokerIP = 0;                     // keeps the publish guards (isValidIP) closed
         MQTTbrokerResolvedFor[0] = '\0';
-        snprintf_P(MQTTbrokerIPchar, sizeof(MQTTbrokerIPchar), PSTR("0.0.0.0"));
         MQTTDebugTf(PSTR("ERROR: [%s] => is not a valid URL\r\n"), CSTR(settings.mqtt.sBroker));
         stateMQTT = MQTT_STATE_ERROR;
         //DebugTln(F("Next State: MQTT_STATE_ERROR"));
@@ -1728,7 +1732,10 @@ void handleMQTT()
 
     case MQTT_STATE_TRY_TO_CONNECT:
       MQTTDebugTln(F("MQTT State: MQTT try to connect"));
-      MQTTDebugTf(PSTR("MQTT server is [%s], IP[%s]\r\n"), settings.mqtt.sBroker, MQTTbrokerIPchar);
+      {
+        char ipText[16];
+        MQTTDebugTf(PSTR("MQTT server is [%s], IP[%s]\r\n"), settings.mqtt.sBroker, mqttBrokerIPText(ipText));
+      }
       DebugTf(PSTR("[HEAP] pre-connect: free=%u max_block=%u\r\n"), platformFreeHeap(), platformMaxFreeBlock());
 
       MQTTDebugT(F("Attempting MQTT connection .. "));

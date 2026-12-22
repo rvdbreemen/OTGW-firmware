@@ -102,6 +102,9 @@ static void ethDnsRenewIfEmpty() {}
 @@SWITCH_ETH@@
 @@SWITCH_WIFI@@
 @@LOOP@@
+#ifndef HAVE_GOTIP
+static void ethOnGotIp(arduino_event_t *) {}
+#endif
 static const uint32_t DNS1 = 0x023C0A0A, DNS2 = 0x033C0A0A;   // synthetic
 static void reset() {
   state.net.eMode = NET_WIFI; state.hw.bEthernetPresent = true; state.mqtt.bConnected = false;
@@ -120,6 +123,11 @@ int main() {
   // 3. a renewal that brings another DNS server replaces the remembered one.
   g_dns = DNS2; loopEthernet(); g_dns = 0; loopEthernet();
   printf("renew_restored=%d ", g_dns == DNS2);
+  // 3b. TASK-3649: the server of the got-IP event is older than the one a renewal brought (a renewal with the same
+  //     address posts no event). After a wipe the newer one comes back, not the old copy.
+  g_dns = DNS1; arduino_event_t ev = {ARDUINO_EVENT_ETH_GOT_IP}; ethOnGotIp(&ev); loopEthernet();
+  g_dns = DNS2; loopEthernet(); g_dns = 0; loopEthernet();
+  printf("newer_than_gotip=%d ", g_dns == DNS2);
   // 4. a DNS that is set is never written.
   reset(); switchToEthernet(); g_reconnectPending = false; g_sets = 0; loopEthernet(); loopEthernet();
   printf("steady_sets=%d ", g_sets);
@@ -150,7 +158,7 @@ def counters(eth_text):
 
 def build(eth_text, workdir, name):
     parts = {
-        "@@COUNTERS@@": counters(eth_text),
+        "@@COUNTERS@@": ("#define HAVE_GOTIP\n" if "ethOnGotIp" in eth_text else "") + counters(eth_text),
         "@@HELPERS@@": "\n".join(filter(None, (
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M) and
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M).group(0),
@@ -196,6 +204,9 @@ class EthernetDnsKept(unittest.TestCase):
 
     def test_renewed_dns_replaces_the_remembered_one(self):
         self.assertEqual(self.f["renew_restored"], "1", self.out)
+
+    def test_a_renewed_server_beats_the_copy_of_the_got_ip_event(self):
+        self.assertEqual(self.f["newer_than_gotip"], "1", self.out)
 
     def test_set_dns_is_never_written(self):
         self.assertEqual(self.f["steady_sets"], "0", self.out)

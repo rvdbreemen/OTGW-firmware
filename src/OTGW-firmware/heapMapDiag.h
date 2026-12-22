@@ -12,8 +12,9 @@
 **  (host test tests/test_heap_map_diag.py). Pure helpers only: the collector the heap_caps_walk callback feeds, and the line
 **  formatters. The firmware side is heapMapTick() / heapMapRequestDump() in helperStuff.ino and the telnet key 'M' in handleDebug.ino.
 **
-**  heap_caps_walk() holds the heap lock for the whole walk, so the collector never allocates and never prints; it only writes into
-**  one HeapMap (about 0.9 KB). The lines are printed after the walk has returned.
+**  heap_caps_walk() walks each heap region inside a critical section, so the collector never allocates and never prints; it only writes
+**  into one HeapMap (about 0.9 KB). Interrupts wait that long: the key can cost an OpenTherm frame, so not during a timing measurement.
+**  The lines are printed after the walk has returned.
 **  TASK-3329 port (2026-12-21): the HeapMap is not static. heapMapDump() asks for it on the key press (PSRAM when present, internal
 **  otherwise), walks, prints and frees it, so a release image and an idle prerelease pay 0 B of RAM (scripts/check_static_ram.py).
 **  An internal buffer shows up in its own walk as a used block: the first line names its address and where it came from. When the

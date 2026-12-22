@@ -41,6 +41,8 @@ struct IPAddress {
   uint32_t v = 0;
   IPAddress() = default;
   IPAddress(uint8_t a, uint8_t b, uint8_t c, uint8_t d) : v(a | (b << 8) | (c << 16) | ((uint32_t)d << 24)) {}
+  IPAddress(uint32_t a) : v(a) {}
+  operator uint32_t() const { return v; }
   uint8_t operator[](int i) const { return (v >> (8 * i)) & 0xFF; }
 };
 static bool isValidIP(const IPAddress &ip) { return ip.v != 0 && ip.v != 0xFFFFFFFFu; }
@@ -102,8 +104,7 @@ static int timerMQTTwaitforconnect;
 // ---- code under test ----------------------------------------------------
 #include "mqttBrokerAddress.h"
 
-static IPAddress MQTTbrokerIP;
-static char MQTTbrokerIPchar[20];
+#include "mqtt_state.inc"   // the address static and its log text, cut from MQTTstuff.ino
 static char MQTTbrokerResolvedFor[sizeof(settings.mqtt.sBroker)];
 
 static void runInit() {
@@ -130,7 +131,6 @@ static void reset(const char *name) {
   gDns.clear();
   MQTTbrokerIP = IPAddress();
   MQTTbrokerResolvedFor[0] = 0;
-  MQTTbrokerIPchar[0] = 0;
   MQTTclient = FakeClient();
   strlcpy(settings.mqtt.sBroker, name, sizeof(settings.mqtt.sBroker));
 }
@@ -156,12 +156,12 @@ int main() {
   // H1
   reset("a.local"); gDns = {{"a.local", IP_A}};
   runInit();
-  report("H1", stateMQTT == MQTT_STATE_TRY_TO_CONNECT && MQTTbrokerIP.v == IP_A.v && MQTTclient.server.v == IP_A.v
-               && strcmp(MQTTbrokerIPchar, "192.168.1.10") == 0);
+  report("H1", stateMQTT == MQTT_STATE_TRY_TO_CONNECT && (uint32_t)MQTTbrokerIP == IP_A.v && MQTTclient.server.v == IP_A.v
+               && logHas("setServer(192.168.1.10, 1883)"));
   // H2: DNS goes away, same name
   gDns.clear();
   runInit();
-  report("H2", stateMQTT == MQTT_STATE_TRY_TO_CONNECT && MQTTbrokerIP.v == IP_A.v && MQTTclient.server.v == IP_A.v
+  report("H2", stateMQTT == MQTT_STATE_TRY_TO_CONNECT && (uint32_t)MQTTbrokerIP == IP_A.v && MQTTclient.server.v == IP_A.v
                && logHas("lookup of [a.local] failed, using the last known address 192.168.1.10"));
   // H3: rename, lookup fails
   strlcpy(settings.mqtt.sBroker, "b.local", sizeof(settings.mqtt.sBroker));
@@ -179,10 +179,10 @@ int main() {
   strlcpy(settings.mqtt.sBroker, "b.local", sizeof(settings.mqtt.sBroker));
   gDns = {{"b.local", IP_B}};
   runInit();
-  bool ok5 = stateMQTT == MQTT_STATE_TRY_TO_CONNECT && MQTTbrokerIP.v == IP_B.v;
+  bool ok5 = stateMQTT == MQTT_STATE_TRY_TO_CONNECT && (uint32_t)MQTTbrokerIP == IP_B.v;
   gDns.clear();
   runInit();
-  report("H5", ok5 && stateMQTT == MQTT_STATE_TRY_TO_CONNECT && MQTTbrokerIP.v == IP_B.v
+  report("H5", ok5 && stateMQTT == MQTT_STATE_TRY_TO_CONNECT && (uint32_t)MQTTbrokerIP == IP_B.v
                && strcmp(MQTTbrokerResolvedFor, "b.local") == 0);
   // H6
   reset("a.local"); gDns = {{"a.local", IP_A}};

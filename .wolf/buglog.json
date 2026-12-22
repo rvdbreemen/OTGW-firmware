@@ -4584,5 +4584,22 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-21T16:10:00+01:00"
+  },
+  {
+    "id": "bug-8696",
+    "timestamp": "2026-12-22T03:45:00",
+    "error_message": "After a DHCP renewal with the same address and a new DNS server, a clear of the lwIP DNS table brought the old DNS server back; beta.709 was also 32 B over the static RAM gate",
+    "file": "src/OTGW-firmware/Ethernet.ino",
+    "root_cause": "Two copies of the DNS server: the got-IP copy was used whenever the table was empty, also when the loop had a newer one. A renewal with the same address posts no got-IP event. An IPAddress static costs 28 B.",
+    "fix": "One uint32_t with the newest server seen, written by the got-IP event and by the loop; renew counters in one byte",
+    "tags": [
+      "ethernet",
+      "dns",
+      "bss",
+      "TASK-3649"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T03:45:00"
   }
 ]

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T05:06:44Z'
-updated_date: '2026-12-21T18:50:07Z'
+updated_date: '2026-12-22T02:42:50Z'
 labels:
   - sat
   - heap
@@ -57,4 +57,6 @@ Not claimed: the map names no owner; it does not show who allocated the neighbou
 2026-12-21 19:5x otgw-dev, picked up on the coordinator's order after TASK-3651. The code exists: commit 71106188f on lane/task-3329-heapmap (2026-12-15, never benched, never on dev): heapMapDiag.h (143 lines, pure collector fed by heap_caps_walk, no allocation inside the lock, regions with start/end, the 16 largest free blocks with used neighbours, self effect before/after), handleDebug.ino key M (4 lines), helperStuff.ino print (30 lines), OTGW-firmware.h include, tests/test_heap_map_diag.py (red 4 failures 2 errors before the header, green 10/10 after; a dropped next-neighbour mutant fails 3). The lane branch also carries unrelated local merges, so it is NOT merged: only those five files are ported. git apply of the 3 edited files fails only on the version banner lines (line 1); the header and the test are new files.
 
 New fact for reading the map (2026-12-21): maxblock 7668 is a constant across builds and boards (.63 704 and 705, .76 beta.521, ADR-165 table, 557, 698), and 705 has 1572 B less static RAM than 704 yet hit 7668 on 1 of 4 boots: it does not move with the statics. INFERENCE: it is the whole RTC FAST heap region (CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP 1; RTC FAST 8 KB at 0x600FE000, .rtc_reserved 40 B). Outcome E is added to the pre-registered reading: the 7668 block sits in the region whose start is 0x600FE000 and is that region's only free block = the RTC region is untouched and every DRAM free block is smaller; then the question is which used blocks split the DRAM free space on a low boot versus a good boot (9716 and 12788 on 705).
+
+2026-12-22 otgw-dev-2: the telnet answer of key M and the comment in heapMapDiag.h now say that the heap walk runs inside a critical section per region, so it can cost an OpenTherm frame: not during a timing measurement. The host test accepts addresses longer than 8 hex digits (64-bit host). Comment and text only.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-22T02:23:31Z'
+updated_date: '2026-12-22T02:50:20Z'
 labels:
   - bug
   - network
@@ -66,4 +66,6 @@ Evidence 2026-12-22 (host, WSL g++, real code): tests/test_net_link_loss_service
 AC6 as behaviour: the new case ApFallbackIsSilent compiles the real isUplinkUp(), netLinkEdgeTick(), evalWebhook(), mqttPublishRaw(), mqttIsConnected(), hasWebSocketClients(), wsTextAllNoThrow() and the real gates of handleMQTT() and sendMQTTData() (both cut right after the gate). AP fallback on and no station link: no connect step, no publish, no WebSocket send, no webhook in 5 passes; with a station link or Ethernet everything is sent. Mutant: isUplinkUp() that counts the AP is red.
 
 AC3 stays open: a send that is already running when the link drops ends at its own timeout, only no new attempt starts. The wording is with Robert. AC5 (bench) is open. Not run here: the bench, a build of this commit.
+
+2026-12-22 otgw-dev-2: correction in beta.714 after the architect's second read. An invalid port or a host name of 64 characters or more was counted as a failed lookup, so a wrong URL was tried three times with 60 s of backoff while the same task also runs the weather fetch. netResolveUrlHost() now leaves the port at 0 for a malformed URL and sets it before the lookup; only a well-formed URL whose lookup fails gets the retry. Test test_a_malformed_url_is_dropped_at_once (bad_port, long_host) uses the real netResolveUrlHost() and netUrlHostSpan(): red on the 711 source (backoff_s=60), green on the fix; 24 tests OK, test_net_connecturl_dns_line 5 OK, test_no_hostbyname 12 OK, test_weather_worker_handoff 16 OK.
 <!-- SECTION:NOTES:END -->

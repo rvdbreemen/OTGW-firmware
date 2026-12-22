@@ -236,7 +236,7 @@ class AllocateOnRequest(unittest.TestCase):
         d = lines(self.out)
         self.assertIn("ret 1 allocs 1 frees 1 walks 1", d["ok"][0])
         self.assertNotIn("WRONGFREE", self.out)
-        self.assertRegex(d["ok"][1], r"map buffer \d+ B at 0x[0-9a-f]{8} in internal")
+        self.assertRegex(d["ok"][1], r"map buffer \d+ B at 0x[0-9a-f]{8,} in internal")
 
     def test_failed_allocation_is_reported_and_not_walked(self):
         d = lines(self.out)

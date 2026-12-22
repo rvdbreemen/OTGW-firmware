@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.713
+**  Version  : v2.0.0-beta.714
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -31,7 +31,8 @@ static bool webhookInitialized = false;
 //    netResolveUrlHost) and the caller connects to exactly that IP, so the
 //    address that passed this check is the one that gets the request.
 //=======================================================================
-// lookupFailed: the URL names a host but no address came back. That is a network fault, not a policy block (TASK-3617).
+// lookupFailed: the URL is well formed but its host gave no address. That is a network fault, not a policy block (TASK-3617);
+// a malformed URL (host too long, bad port) stays a block, so it is not tried again.
 static bool isLocalUrl(const char* url, IPAddress& ip, uint16_t& port, bool& lookupFailed) {
   lookupFailed = false;
   // Scheme must be http://
@@ -41,8 +42,7 @@ static bool isLocalUrl(const char* url, IPAddress& ip, uint16_t& port, bool& loo
   }
 
   if (!netResolveUrlHost(url, ip, port)) {
-    size_t hostLen = 0;
-    lookupFailed = netUrlHostSpan(url, hostLen) != nullptr && hostLen > 0;
+    lookupFailed = port != 0;
     DebugTln(F("Webhook: URL rejected (invalid host or port, or DNS lookup failed)"));
     return false;
   }

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.713
+**  Version  : v2.0.0-beta.714
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1601,25 +1601,26 @@ static const char* netUrlHostSpan(const char* url, size_t& len)
 }
 
 // Host and port of an "http://host[:port]/..." URL, host resolved with platformResolveHost().
-// Port 80 when the URL has none. False on a malformed URL or a failed lookup (ip is 0.0.0.0).
+// Port 80 when the URL has none. False on a malformed URL (port is 0) or a failed lookup (port is set, ip is 0.0.0.0).
 bool netResolveUrlHost(const char* url, IPAddress& ip, uint16_t& port)
 {
   ip = IPAddress(static_cast<uint32_t>(0));
-  port = 80;
+  port = 0;
   size_t len = 0;
   const char* host = netUrlHostSpan(url, len);
   if (host == nullptr || len == 0 || len >= NET_HOST_MAX) return false;
   char hostBuf[NET_HOST_MAX];
   memcpy(hostBuf, host, len);
   hostBuf[len] = '\0';
+  uint32_t p = 80;
   if (host[len] == ':') {
     const char* s = host + len + 1;
-    uint32_t p = 0;
+    p = 0;
     size_t digits = 0;
     while (*s >= '0' && *s <= '9' && digits < 6) { p = p * 10 + (uint32_t)(*s - '0'); s++; digits++; }
     if (digits == 0 || p == 0 || p > 65535) return false;
-    port = (uint16_t)p;
   }
+  port = (uint16_t)p;
   return platformResolveHost(hostBuf, ip);
 }
 

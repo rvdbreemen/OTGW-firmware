@@ -617,7 +617,7 @@ void handleDebugChar(char c){
                 break;
             case 'M':   // TASK-3329: internal heap block map (the loop task walks the heap and prints it at its next tick)
                 heapMapRequestDump();
-                DebugTln(F("heapmap: dump requested (prints within a second)"));
+                DebugTln(F("heapmap: dump requested (prints within a second; can cost an OpenTherm frame, not during a timing measurement)"));
                 break;
             case 'B':   // TASK-2921 bench hook: REST in-flight cap 1, busy path closes without a response
                 DebugTf(PSTR("REST starved-heap simulation: %s (B toggles, off at boot)\r\n"),

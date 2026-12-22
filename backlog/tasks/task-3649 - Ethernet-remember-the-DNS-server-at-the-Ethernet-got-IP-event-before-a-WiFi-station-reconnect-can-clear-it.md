@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:51:35Z'
-updated_date: '2026-12-21T17:47:32Z'
+updated_date: '2026-12-22T02:48:30Z'
 labels:
   - bug
   - ethernet
@@ -51,4 +51,10 @@ Coordinator point (b), what the DHCP server sees: our code sends at most one ren
 Coordinator point (c), the limit: the 60 s holds only when the DHCP server answers a renew within the fast phase (host test: answers to the first N renews lost, N = 0..11, DNS back within 60 s, and within 5 s x N + 1 s). With no answer at all the unit stays on the wire without DNS; device/info then shows eth_current_dns 0.0.0.0, eth_dns_renews growing to 15 per switch and eth_dns_restore_ms 0. The same limit is in the CHANGELOG line. No guarantee is claimed.
 
 Bench check to ask for (wired OTGW32 only; the wired path is NOT shown until then): boot with stored but unreachable WiFi credentials and the cable in. Pass = device/info eth_dns_from_gotip >= 1 AND eth_dns_renews = 0 AND eth_current_dns not 0.0.0.0. A DNS server alone is not enough: the immediate renew would also bring it, which would mean the got-IP event did not fire on hardware.
+
+2026-12-22 otgw-dev-2: correction before the first push (second read by the architect). ethDnsRemember() fell back to the copy of the got-IP event whenever the DNS table was empty, also when the loop had already seen a newer server. A renewal with the same address posts no got-IP event, so the copy could be old and a later clear of the table brought the old server back. Now one word, ethDnsKnown, holds the newest server seen; the event task and the loop both write it. Test tests/test_eth_dns_kept_3629.py test_a_renewed_server_beats_the_copy_of_the_got_ip_event: red with Ethernet.ino of 480d07bcc (newer_than_gotip 0, 1 of 10 fails), green on the fix (10 OK); test_eth_dhcp_once_3641 37 OK, test_eth_switch_clears_ap_fallback_3630 3 OK (WSL g++).
+
+Static RAM: beta.709 was 32 B over the gate (247143 against 247111: 24 B .bss, 8 B .iram0.text). Read from the symbol table of the 709 ELF: ethDnsKnown as IPAddress took 28 B and ethDnsAtGotIp 4 B; one uint32_t takes 4 B. The renew counters (3 variables, 3 B) are one byte of bit-fields. Expected 30 B less .bss before alignment; the number of the build decides, not measured yet. The schedule and the device/info counters are unchanged.
+
+More static RAM won back in the same commit, asked by the coordinator because 2 B of margin is too thin: MQTTbrokerIP was an IPAddress static of 28 B and is one uint32_t now; MQTTbrokerIPchar (20 B, used by log lines only) is gone, the text is made on the stack when a line is logged. Sizes read from the 709 ELF. No behaviour change: test/host/test_mqtt_broker_address.py builds the real MQTT_STATE_INIT block and the real address static: all 13 cases pass; test_mqtt_connect_staging 10 OK, test_mqtt_echo_mute_real 10 OK, test_mqtt_override_reboot_clear 5 OK. New static data read from the diffs: 712 and 713 none, web UI lane none, TASK-3571 1 B, TASK-3508 about 4 B. Expected for the whole B2 image: about 45 B under the baseline before alignment; calculated, the build decides.
 <!-- SECTION:NOTES:END -->
