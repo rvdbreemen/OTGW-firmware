@@ -90,8 +90,9 @@ class NoFloatScanf(unittest.TestCase):
                         bad.append(f"{p.relative_to(ROOT)}:{line_of(t, m.start())} {lit!r}")
         self.assertEqual(bad, [], "siscanf has no floating point: " + ", ".join(bad))
         if ROOT == REPO:
-            # 18: TASK-1908 (021b506e8) replaced the SC= siscanf("%d:%d/%d") with a parser that follows the PIC SetClock.
-            self.assertGreaterEqual(calls, 18, "expected the converted call sites")
+            # 17: TASK-1908 (021b506e8) replaced the SC= siscanf("%d:%d/%d") with a parser that follows the PIC SetClock, and
+            # TASK-3210 (ca669f1eb) the RM= siscanf("%u:%x") with a checked parser.
+            self.assertGreaterEqual(calls, 17, "expected the converted call sites")
 
     def test_float_pattern_self_check(self):
         for fmt in ("%f", "%lf", "%5f", "%e", "%g", "%*f"):
