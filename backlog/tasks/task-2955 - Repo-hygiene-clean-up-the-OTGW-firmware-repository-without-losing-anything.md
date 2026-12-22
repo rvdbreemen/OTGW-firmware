@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-22T01:25:12Z'
+updated_date: '2026-12-22T02:11:38Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -66,4 +66,6 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 2026-12-22, evidence for AC3: 59 paths that the clean-up moved or deleted were searched on origin/dev; the references that were stale were five lines in ADR-063, ADR-117 and ADR-162 (docs/plan/ is now docs/plans/), corrected today; what is left names the old path as history (reviews, archive, .gitignore) or is part of the new path (docs/archive/1.x/example-api). The 19 paths fixed by published links (chapter 5 of the plan) all exist on origin/dev. run_tests: full run in a cloud checkout on 2026-12-22, no new FAIL against dev 73e5fc19f (21 files fail there on both); evaluate.py --quick 0 failed. AC4: git ls-files -ci --exclude-standard returns only other-projects, which the plan calls intentional.
 
 2026-12-22, AC2 and AC5 measured with the GitHub activity API since 2026-11-20: 0 force-pushes. 34 remote branch deletions: 31 have every patch on dev or otgw-1.x.x or an archive tag, 3 were throwaway CI proofs (ci/instruction-gates-red, lane/ci-hygiene-red, ci-proof/TASK-3435-20261212); their tips get an archive tag on the NAS backup afterwards, so not before the delete as AC2 asks. Not ticked: AC2, because local branch deletions since 2026-11-20 cannot be listed any more; AC5, because research/cloud-recording is on the HARD-keep list and was deleted on 2026-12-02 (tip 97ece3736, which is an ancestor of origin/dev, so nothing is lost). Both need Robert's waiver.
+
+2026-12-22, CORRECTION of the AC2 part of the note above: "cannot be listed any more" was wrong. A list of 94 local branch heads of 2026-12-10 was still in a temp folder and is now OTGW-field-data/_comms/refs-backup-20261210-2035.txt. 68 of those names are no longer a local branch. Checked by this session: all 94 tips still exist as commits, and git rev-list finds 0 commits behind them that no ref reaches. For 56 tips that is only so because the coordinator gave them a local tag archive/<name> tonight (list: archive_tags_2955_2026-12-22.txt; 56 of 56 tags point at the listed commit); without the archive tags 225 commits would be unreachable. What stays open for AC2: these tags were made after the delete, not before; they are only on the workstation, not on the NAS backup; and branches deleted between 2026-11-20 and 2026-12-10 that are not on that list cannot be shown. AC5, checked again: research/cloud-recording was deleted on GitHub on 2026-12-02 although it is on the HARD-keep list; its tip 97ece3736 is an ancestor of origin/dev and is in the public tag v2.0.0-beta.522.
 <!-- SECTION:NOTES:END -->
