@@ -58,6 +58,37 @@ int main() {   // stdin: per case "count v0 v1 ..."
 """
 
 
+# The first part of the real satHCRAddSample(), up to the day boundary, from every start state a reset on the other task can leave.
+ADD_STUBS = """
+static struct { struct { bool bActive; float fError; } sat; } state;
+#define PSTR(x) x
+#define SATTraceTf(...) do {} while (0)
+"""
+ADD_MAIN = r"""
+int main() {   // per line: head and count before, then head, count and the slot that got the sample
+  const int cases[][2] = {{0, 0}, {5, 5}, {7, 0}, {0, 7}, {1439, 0}, {1439, 1439}, {3, 1440}, {1439, 1440}};
+  state.sat.bActive = true; state.sat.fError = -9.0f;
+  for (auto& c : cases) {
+    for (int i = 0; i < HCR_INTRADAY_SIZE; i++) _hcr_samples[i] = 0;
+    _hcr_sHead = c[0]; _hcr_sCount = c[1];
+    satHCRAddSample();
+    int at = -1; for (int i = 0; i < HCR_INTRADAY_SIZE; i++) if (_hcr_samples[i] == 9.0f) at = i;
+    printf("%d %d %d\n", (int)_hcr_sHead, (int)_hcr_sCount, at);
+  }
+  return 0;
+}
+"""
+ADD_EXPECTED = [(1, 1, 0), (6, 6, 5), (1, 1, 0), (8, 8, 7), (1, 1, 0), (0, 1440, 1439), (4, 1440, 3), (0, 1440, 1439)]
+REPAIR = "if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sHead = _hcr_sCount;"
+
+
+def add_sample(src):
+    m = re.search(r"^void satHCRAddSample\(\)\s*\{.*?(?=^  // Check for day boundary)", src, re.S | re.M)
+    if not m:
+        raise AssertionError("satHCRAddSample() or its day boundary comment not found")
+    return m.group(0) + "}\n"
+
+
 def extract(src):
     names = r"^static (?:float|uint16_t|SAT_RING_IDX_T)\s+(?:_hcr_samples|_hcr_sHead|_hcr_sCount)\b[^;\n]*;"
     globs = re.findall(names, src, re.M)
@@ -76,7 +107,7 @@ def cases():
     return out
 
 
-def run(code):
+def run_raw(code, text=""):
     with tempfile.TemporaryDirectory() as d:
         cpp, exe = Path(d) / "t.cpp", Path(d) / "t.exe"
         cpp.write_text(code, encoding="utf-8")
@@ -85,9 +116,18 @@ def run(code):
             if shutil.which("g++") or shutil.which("clang++") or _vcvars():
                 raise AssertionError("the harness does not compile")
             raise unittest.SkipTest("no host compiler")
-        text = "\n".join(" ".join([str(len(c))] + ["%.2f" % v for v in c]) for c in cases())
         r = subprocess.run([str(exe)], input=text, capture_output=True, text=True, timeout=60)
-        return [float(x) for x in r.stdout.split()]
+        return r.stdout
+
+
+def run(code):
+    text = "\n".join(" ".join([str(len(c))] + ["%.2f" % v for v in c]) for c in cases())
+    return [float(x) for x in run_raw(code, text).split()]
+
+
+def run_add(globs, fn):
+    out = run_raw(head() + ADD_STUBS + globs + fn + ADD_MAIN)
+    return [tuple(int(x) for x in line.split()) for line in out.splitlines()]
 
 
 def expected():
@@ -111,6 +151,14 @@ class HcrMedian(unittest.TestCase):
         mutant = self.fn.replace("i < n; i++) {\n    float key", "i + 1 < n; i++) {\n    float key")
         self.assertNotEqual(mutant, self.fn)
         self.assertNotEqual(run(head() + self.globs + mutant + MAIN), expected())
+
+    def test_a_sample_after_a_reset_on_the_other_task(self):
+        self.assertEqual(run_add(self.globs, add_sample(self.src)), ADD_EXPECTED)
+
+    def test_mutant_without_the_repair_goes_red(self):
+        fn = add_sample(self.src)
+        self.assertIn(REPAIR, fn)
+        self.assertNotEqual(run_add(self.globs, fn.replace(REPAIR, "")), ADD_EXPECTED)
 
     def test_no_scratch_array(self):
         self.assertNotRegex(self.fn, r"\bstatic\b[^\n]*\[", "the median must not keep its own copy of the ring")

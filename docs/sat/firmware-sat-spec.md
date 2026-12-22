@@ -3427,7 +3427,7 @@ The "No" entries mean that no save code for them was found; the persistence entr
 4. **Exact solar sampling cadence at a 30 s tick.** The "more than 30 s" test (SATcontrol.ino:4235) against a 30 s timer (SATcontrol.ino:476) makes the cadence depend on loop timing, which the code does not fix.
 5. **NaN index publish.** No longer applies: the index topics were removed in TASK-3180.
 6. **`satHCRAddSample` comment says "~every 15 min"** (SATcycles.ino:1199), but it is called every control tick (SATcontrol.ino:4799). The comment at SATcycles.ino:175-176 says "ESP32: 1440 samples at 1-min intervals", which also does not match the default 30 s tick.
-7. **Median comment vs code.** "lower-middle for even n" (SATcycles.ino:1092) vs `sorted[n / 2]` (SATcycles.ino:1093).
+7. **Median comment vs code.** Resolved: the comment names the element the code takes, `sorted[n / 2]` (corrected 2026-12-22, TASK-3687).
 8. **Two setpoint sync checks with different tolerances** (0.5 °C at SATcontrol.ino:3088 and 1.0 °C at SATcontrol.ino:3600). No comment explains why both exist.
 9. **Modulation sync compares the configured maximum** (SATcontrol.ino:3098-3099), not the MM value sent (SATcontrol.ino:4981). Whether this is intended is not stated.
 10. **Meaning of boiler status mask 0x02.** The code names it `boilerActive` / `boilerCHActive` (SATcontrol.ino:3110, restAPI.ino:1023) but does not say which OpenTherm status bit it is in a comment there.
