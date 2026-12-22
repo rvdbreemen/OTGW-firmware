@@ -1614,6 +1614,28 @@ class DayPartTune(unittest.TestCase):
         self.assertTrue(any(l.startswith("SATTUNER restored=0") for l in o.log))
         self.assertGreaterEqual(o.fr, 1, "a v3 file is dropped and removed")
 
+    def test_e_v3_dropped_then_v4_written_then_restored_to_the_same_state(self):
+        """TASK-3239 AC1 on the host, one file all the way: v3 on flash, boot, the next counted hour writes v4, reboot, and the restored window goes on
+        exactly like one that never rebooted (same file text, same decision). Only the three flash calls are stubbed."""
+        v3 = '{"v":3,"coeff":2.00,"n":1,"c0":1,"s0":1.500,"w0":2,"x0":3.000,"f0":2,"y0":3.000}'
+        first = [t for h in (23, 0, 1, 6, 7) for t in part_hour(h, 0.5)]
+        second = [t for h in (8, 12) for t in part_hour(h, 0.5)]
+        f = Path(self.tmp.name) / "dp_chain.json"
+        f.write_text(v3)
+        o = self.run_tokens(part_hour(23, 0.5), file=f)
+        self.assertTrue(any(l.startswith("SATTUNER restored=0") for l in o.log), o.log[:3])
+        self.assertTrue(f.exists(), "no window file after the next counted hour")
+        self.assertRegex(f.read_text(), r'^\{"v":4,"coeff":2\.00,"n":1,')     # the next decision (one counted hour) wrote v4, without the v3 hour
+        f.write_text(v3)
+        self.run_tokens(first, file=f)
+        o = self.run_tokens(second, file=f)                                   # the reboot is the second run: a new process, only the file survives
+        self.assertTrue(any(l.startswith("SATTUNER restored=5") for l in o.log), o.log[:3])
+        g = Path(self.tmp.name) / "dp_noreboot.json"
+        n = self.run_tokens(first + second, file=g)
+        self.assertRegex(g.read_text(), r'"n":7,')
+        self.assertEqual(f.read_text(), g.read_text(), "the window after a reboot differs from the window without one")
+        self.assertEqual((o.coeff, o.days[-1]["reason"]), (n.coeff, n.days[-1]["reason"]))
+
     def test_e_full_window_file_stays_under_1024_bytes(self):
         f = Path(self.tmp.name) / "dp_big.json"
         toks = []
