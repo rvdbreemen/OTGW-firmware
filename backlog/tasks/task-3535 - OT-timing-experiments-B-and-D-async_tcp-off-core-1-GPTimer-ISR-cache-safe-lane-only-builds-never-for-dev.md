@@ -3,11 +3,10 @@ id: TASK-3535
 title: >-
   OT timing experiments B and D: async_tcp off core 1, GPTimer ISR cache safe
   (lane-only builds, never for dev)
-status: In Progress
-assignee:
-  - '@claude'
+status: To Do
+assignee: []
 created_date: '2026-12-18T01:30:56Z'
-updated_date: '2026-12-22T01:35:27Z'
+updated_date: '2026-12-22T02:01:19Z'
 labels:
   - ot-timing
   - experiment
@@ -48,4 +47,6 @@ Comparison and watch list: baseline = 3522 histogram, hook on, same unit (.76), 
 (5) Placeholder for the numbers once the 3521/3522 baseline build exists: the hook-cost estimate of the AC4 statement is corrected as follows: the library already calls micros() on every TX edge (OpenTherm.cpp:225), so the hook adds a SECOND micros() per edge plus one call and one array increment; 0.1 to 0.5 % of the 500 us period is still a guess, not measured.
 
 2026-12-22: this task file existed only in a local lane and is brought to dev unchanged by the agentic setup review (TASK-3684), so that it cannot get lost and its number stays taken. The code and evidence are still on the local branch lane/task-3521; the status above is the one of that lane and was not checked against dev.
+
+2026-12-22, status checked and set to To Do. No result of experiment B or D was found in these notes, in OTGW-field-data/_comms or _builds, or on dev, so no criterion can be ticked. Is it still needed? Experiment B is open: platformio.ini:71 on dev still pins async_tcp to core 1. Experiment D has lost part of its reason: ADR-355 is on dev and boards with BOARD_CAP_OT_TX_RMT send with RMT, without a timer interrupt per edge; the GPTimer path is still in the library (1f283faa, OpenTherm.cpp:73-114) for the other board profiles. Whether that is worth the experiment is a choice for the coordinator with epic TASK-3622, not decided here.
 <!-- SECTION:NOTES:END -->

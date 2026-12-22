@@ -3,11 +3,10 @@ id: TASK-3441
 title: >-
   Dead-code review of the 2.x firmware and web UI: remove verified unused code,
   no behaviour change
-status: In Progress
-assignee:
-  - '@myself'
+status: To Do
+assignee: []
 created_date: '2026-12-14T21:31:59Z'
-updated_date: '2026-12-22T01:33:04Z'
+updated_date: '2026-12-22T02:01:42Z'
 labels:
   - deadcode
 milestone: 2.0.0
@@ -55,4 +54,6 @@ The other retention findings are corroborated: TASK-1056 explicitly keeps `OTVal
 2026-12-15 reviewer correction: DeadCodeLaneReview withdrew its MQTT P1 after branch-specific inspection confirmed the `haIconStr()` cases were deleted with the enum members and there are no remaining references in `lane/deadcode-mqtt`. The MQTT lane is not blocked by that compile-error claim; its stale C4 entries for removed HA flags and `MqttJsonWriter::writeRamN` still need reconciliation before claiming a complete dead-code sweep.
 
 2026-12-22: this task file existed only in a local lane and is brought to dev unchanged by the agentic setup review (TASK-3684), so that it cannot get lost and its number stays taken. The code and evidence are still on the local branch lane/deadcode and the eight lane/deadcode-* branches; the status above is the one of that lane and was not checked against dev.
+
+2026-12-22, status checked against dev and set to To Do. No commit of this task is on origin/dev; the candidates are local branches (lane/deadcode and lane/deadcode-mqtt, -webjs, -telemetry, -rest, -sat, -core, -webcss, -scripts), their worktrees were removed on 2026-12-22. Count of the removed lines that are still on dev, same file and same text: mqtt 10 of 78, webjs 10 of 78, telemetry 3 of 71, rest 18 of 86, sat 25 of 93, core 106 of 174, webcss 72 of 140, scripts 450 of 450. The rest of those lines is gone from dev or changed (version banners are in the count), so review again against dev before any of it is used. The reviewers' KEEP decisions above still hold.
 <!-- SECTION:NOTES:END -->

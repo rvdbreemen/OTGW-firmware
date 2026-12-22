@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:21:30Z'
-updated_date: '2026-12-22T01:47:28Z'
+updated_date: '2026-12-22T01:54:17Z'
 labels:
   - process
 milestone: 2.0.0
@@ -24,7 +24,7 @@ Facts from the pipeline analysis of 2026-12-16 ('What does not' items 6 and 7): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Memory index: the auto-memory MEMORY.md of this project is under 10 KB. Evidence: byte counts before and after (21,976 B today), and nothing deleted: moved entries go to an INDEX_ARCHIVE file that stays greppable, as the index already does.
+- [x] #1 Memory index: the auto-memory MEMORY.md of this project is under 10 KB. Evidence: byte counts before and after (21,976 B today), and nothing deleted: moved entries go to an INDEX_ARCHIVE file that stays greppable, as the index already does.
 - [ ] #2 Rules per role: the always-loaded rules (31,893 B of rules plus CLAUDE.md 13,994 B and OpenWolf 6,550 B today) are cut by loading role-specific rules by path or by role, with the bytes loaded per role before and after (coordinator, developer, bench-tester, architect). Evidence: the counts per role. Any text that moves is moved, not rewritten; an edit of CLAUDE.md or a rule needs Robert's yes.
 - [x] #3 Cleanup list (a list only, no deletion in this AC): the 56 worktrees and 16 remote branches, each with owner, last commit, whether git cherry shows it landed, and the proposed action. Deleting follows the existing lane rules: only the owner's own, leftovers go to RvdB/OTGW-worktree-leftovers, nothing blind. Evidence: the list file path.
 - [x] #4 Standing orders are written as rules for the bench-tester and the developers, inside the hard stops above. A candidate example from the coordinator, NOT yet a rule: a green CI artifact labelled candidate is flashed and reported by the bench-tester without a coordinator relay. This AC lists every order that is written, and next to each Robert's own words and the date; an order without his quoted words is not written as a rule and goes back to him as one DM question.
@@ -46,4 +46,6 @@ Facts from the pipeline analysis of 2026-12-16 ('What does not' items 6 and 7): 
 2026-12-22, AC5, counted from the session transcripts on the workstation (SendMessage calls, each call once) against the non-merge commits on origin/dev. Before the orders, 2026-12-10 to 12-12: 3818 messages, 433 commits, 8.8 per commit, of which 2.8 to the coordinator. After, 2026-12-17 to 12-19: 1589 messages, 313 commits, 5.1 per commit, of which 1.4 to the coordinator. Three days each, because one day varies too much. Caveat: this shows a drop, not its cause; the team changed in the same period. Messages from the coordinator to the peers are not counted apart.
 
 2026-12-22, correction to the AC3 note: the log in cleanup_2026-12-22.md names 48 removed trees when read at 02:47, not 49; git worktree list shows 27 then. AC2, proposal ready and waiting for Robert's yes: OTGW-field-data/_comms/task3464_ac2_rules_per_role_2026-12-22.patch gives sat-ground-truth.md and discord.md a paths: list, so they load with the files they are about, and lets the coordinator and the comms session read both at the start. Always loaded per session now 52279 B (CLAUDE.md 15466, three rules 16059, OPENWOLF 6662, MEMORY 14092). With the patch: 37748 B for a developer, bench-tester or architect without a SAT or Discord file open (14531 B less), about 46.8 kB with a SAT file open, and no saving for the coordinator and the comms session. No rule text is dropped. Not applied.
+
+2026-12-22, AC1: the coordinator brought MEMORY.md from 14092 to 9352 bytes (21976 when the task was written); 24 index lines moved to INDEX_ARCHIVE_20261222.md (5193 bytes) in the same folder. His script compared the old lines with both files: 0 lost. Read again by this session at 02:55: the byte counts and a check that the linked topic files exist.
 <!-- SECTION:NOTES:END -->

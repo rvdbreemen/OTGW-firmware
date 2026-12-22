@@ -1,15 +1,14 @@
 ---
 id: TASK-3447
 title: Conditional local recording fallback around remote telemetry
-status: In Progress
-assignee:
-  - '@myself'
+status: To Do
+assignee: []
 created_date: '2026-12-14T22:24:53Z'
-updated_date: '2026-12-22T01:33:50Z'
+updated_date: '2026-12-22T02:00:47Z'
 labels:
   - telemetry
   - diagnostics
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-2984
 ordinal: 1374000
@@ -82,4 +81,6 @@ Implementation resumed under the approved TASK-3447 contract: no-PSRAM local fal
 2026-12-17 otgw-dev, HOLDER NOTE (coordinator order). The code of this task is NOT on origin/dev. Two commits hold it: 80a2971b3 (TASK-3447: preserve conditional local recording fallback, 81 files incl. ADR-348 Proposed, api/openapi.yaml, c4 docs, remote-telemetry guide) and e1332ff1f (TASK-3447: record build and bench status). Robert parked the conditional local recording fallback to 2.1.0 on 16 Dec. Do not delete the last holder: both commits are reachable from the main tree local dev branch and from lane/task-3036-r, lane/sat-tests, lane/sat-minstart-2, lane/poc-2905, lane/fuzz-2976, lane/deadcode, docs/rtcard-hidden and bak/task-3036-r-pre-3449-20261215, and the worktree wt-3447-b is detached on 80a2971b3. Before removing any of these, check with: git branch --contains 80a2971b3 and git merge-base --is-ancestor 80a2971b3 origin/dev (must stay false until the work lands). A named holder branch holder/task-3447 (worktree wt-3447-b) was created on 2026-12-17 for exactly this. Also untracked in wt-3447-b and NOT committed anywhere: tests/test_diag_recording_nopsram_preflight.py, do not remove that worktree before this file is judged. lane/sat-verdict, which also carried the two commits, was deleted on 2026-12-17 after the supersession check for TASK-3311; the commits are still held by the branches above.
 
 2026-12-22: this task file existed only in a local lane and is brought to dev unchanged by the agentic setup review (TASK-3684), so that it cannot get lost and its number stays taken. The code and evidence are still on the local branch holder/task-3447; the status above is the one of that lane and was not checked against dev.
+
+2026-12-22, status checked against dev and set to To Do, milestone 2.1.0. No commit of this task is on origin/dev. Decision of 2026-12-16 in OTGW-field-data/_comms/plan_inprogress_cleanup_2026-12-16.md: keep it parked, it returns in one design pass with the lite capture, which Robert wants, when that is picked up for 2.1.0. The ticked criteria were proven on the lane build of 2026-12-15, not on dev: prove them again after the rebase. Holder: holder/task-3447 (tip 3d7d1ba72), which also holds tests/test_diag_recording_nopsram_preflight.py; that file is no longer only in a worktree. The worktree wt-3447-b was removed on 2026-12-22, the branch stays.
 <!-- SECTION:NOTES:END -->
