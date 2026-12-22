@@ -87,6 +87,22 @@ def cut(src, start, end_marker):
     return src[a:b]
 
 
+OVR_STUBS = r"""
+// TASK-3571: handleMasterModeSlaveFrame() now answers MsgID 9 / 100 from the override state and feeds the release rule.
+enum OTRemoteOverrideMode { OT_OVERRIDE_NONE = 0, OT_OVERRIDE_TEMPORARY = 1, OT_OVERRIDE_CONSTANT = 2 };
+struct OTRemoteOverrideState { OTRemoteOverrideMode mode; uint16_t f88Value; bool bMsgId9Answered; };
+static OTRemoteOverrideState otRemoteOverride = { OT_OVERRIDE_NONE, 0, false };
+static bool otRemoteOverrideClearPending = false;
+static uint8_t otOverrideHB = 0;
+static void onThermostatMsgID16(uint8_t, uint16_t) {}
+"""
+
+
+def OVR_REAL(src):
+    a = src.index("// --- otdRemoteOverrideReply begin")
+    return src[a:src.index("// --- otdRemoteOverrideReply end")] + "\n"
+
+
 def build_source():
     src = OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
     const = re.search(r"static constexpr uint32_t OT_CSC2_EXPIRY_MS = [^\n]*\n", src).group(0)
@@ -95,7 +111,7 @@ def build_source():
     handler = cut(src, "static void handleMasterModeSlaveFrame(unsigned long frame) {", "\n// ----") + "\n"
     expiry = cut(src, "    if (otCSLastCommandMs != 0 && !satOwnsControlSetpoint() &&",
                  "    // TASK-733, TASK-1840: the SC= time becomes invalid")
-    return STUBS + const + resp + handler + MAIN.replace("EXPIRY", expiry)
+    return STUBS + OVR_STUBS + OVR_REAL(src) + const + resp + handler + MAIN.replace("EXPIRY", expiry)
 
 
 class MasterTSetExpiry(unittest.TestCase):

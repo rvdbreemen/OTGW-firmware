@@ -39,6 +39,7 @@ PRELUDE = r"""
 #define FPSTR(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 #define snprintf_P snprintf
 typedef const char* PGM_P;
+static bool otRemoteOvrWritten = false;   // TASK-3571: a master TT=/TC= is written to the boiler (the listed predicate reads it)
 class __FlashStringHelper;
 struct String { const char* c_str() const { return ""; } };
 struct Print {
@@ -83,6 +84,7 @@ int main(int argc, char** argv) {
   otRemoteOverride.mismatchCount = (uint8_t)atoi(argv[5]);
   int slots = atoi(argv[6]);
   if (argc > 7) otCurrentMode = (OTDirectMode)atoi(argv[7]);
+  if (argc > 8) otRemoteOvrWritten = atoi(argv[8]) != 0;   // TASK-3571: 1 = the master TT=/TC= is written to the boiler
   for (int i = 0; i < slots; i++) { otOverrides[i].active = true; otOverrides[i].msgId = 1 + i; otOverrides[i].overrideValue = 0x1234; }
   printf("COUNT=%u\n", (unsigned)otdActiveOverrideCount());
   sendOTDirectOverridesJSON();
@@ -144,9 +146,9 @@ class Compiled(unittest.TestCase):
         if self.err:
             self.fail(self.err)
 
-    def run_h(self, mode=0, f88=0, answered=0, accepted=0, mismatches=0, slots=0, otd_mode=1):
+    def run_h(self, mode=0, f88=0, answered=0, accepted=0, mismatches=0, slots=0, otd_mode=1, written=0):
         out = subprocess.run([str(self.exe), str(mode), "%X" % f88, str(answered), str(accepted),
-                              str(mismatches), str(slots), str(otd_mode)], capture_output=True, text=True, check=True).stdout
+                              str(mismatches), str(slots), str(otd_mode), str(written)], capture_output=True, text=True, check=True).stdout
         first, _, rest = out.partition("\n")
         return int(first.split("=")[1]), json.loads(rest)
 
@@ -176,9 +178,16 @@ class Compiled(unittest.TestCase):
     def test_master_mode_lists_tt_only_as_the_write_slot(self):
         # Master mode (OTD_MODE_MASTER = 3): TT= still writes MsgID 16, so its write slot shows it;
         # the remote entry is not listed and not counted twice.
-        count, doc = self.run_h(mode=1, f88=0x1580, slots=1, otd_mode=3)
+        count, doc = self.run_h(mode=1, f88=0x1580, slots=1, otd_mode=3, written=1)
         self.assertIsNone(doc["overrides"]["remote"])
         self.assertEqual(count, 1, "master mode: only the write slot counts")
+
+    def test_master_mode_served_override_is_listed_as_remote_answer_state(self):
+        # TASK-3571: a master-mode TT= set while a thermostat is served is answer state only (nothing written), so it is
+        # listed like in gateway mode, and counted once.
+        count, doc = self.run_h(mode=1, f88=0x1580, slots=0, otd_mode=3, written=0)
+        self.assertEqual(doc["overrides"]["remote"]["mode"], "temporary")
+        self.assertEqual(count, 1)
 
     def test_existing_fields_and_order_kept(self):
         _, doc = self.run_h(mode=1, f88=0x1580)

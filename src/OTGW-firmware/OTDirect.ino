@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.720
+**  Version  : v2.0.0-beta.721
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -974,6 +974,19 @@ static OTRemoteOverrideState otRemoteOverride = {
   false,             // bAccepted
   false              // bMsgId9Answered
 };
+
+// TASK-3571 (Robert, interactive 2026-12-18 12:29: "2.0.0: opties werken in master"; ADR-360): in master mode a TT=/TC=
+// override is answer state only while a thermostat is served, and is written to the boiler (MsgID 16 + 100, TASK-500) only
+// while none is. otRemoteOvrWritten says that the boiler writes of the current override are in place (set by
+// otdWriteRemoteOverride, cleared by otdReleaseRemoteWrites), so a clear or an edge only undoes what was done.
+// Served = state.otd.bThermostatConnected (a thermostat frame within 3 s, checkThermostatTimeout(), loop task). When it is lost
+// clearRemoteOverride() forgets the override (TASK-1804 A3, PIC parity), so nothing is written to the boiler after a loss.
+// --- otdThermostatServed begin
+// otThermostatSeen too: resetTransientState() clears it (GW=R, a mode switch) but not bThermostatConnected, whose only clear
+// is in checkThermostatTimeout(), which returns early while nothing was seen: the flag alone could stay true for good.
+static bool otdThermostatServed() { return state.otd.bThermostatConnected && otThermostatSeen; }
+// --- otdThermostatServed end
+static bool otRemoteOvrWritten = false;
 
 // MsgID 9 / 100 are never an alternative slot in gateway mode: the thermostat always gets READ_ACK
 // (0 or the override) from replyToThermostat() via otdRemoteOverrideReply, as on the PIC
@@ -2022,11 +2035,12 @@ void initOTDirect() {
 // otdActiveOverrideCount — write-override slots in use, plus 1 while a TT=/TC=
 // remote override is active (TASK-1749: in gateway mode ADR-223 keeps TT=/TC= out
 // of the otOverrides write table, so the count adds it for overrides_active and
-// the web UI badge). In master mode TT=/TC= still write MsgID 16, so the write slot
-// already shows it and the remote entry is not listed or counted twice.
+// the web UI badge). In master mode TT=/TC= write MsgID 16 only while no thermostat is served (TASK-3571): then the
+// write slot already shows it and the remote entry is not listed or counted twice; a served one is answer state only and
+// is listed here like in gateway mode.
 // ---------------------------------------------------------------------------
 static bool otdRemoteOverrideListed() {
-  return otRemoteOverride.mode != OT_OVERRIDE_NONE && otCurrentMode != OTD_MODE_MASTER;
+  return otRemoteOverride.mode != OT_OVERRIDE_NONE && !otRemoteOvrWritten;   // TASK-3571: written overrides show as the write slot
 }
 static uint8_t otdActiveOverrideCount() {
   uint8_t overrides = 0;
@@ -3323,7 +3337,7 @@ void otdMqttSetRoomSetpoint(float tempC) {
   if (tempC < -40.0f || tempC > 127.0f) return;  // sanity range — drop, don't clamp
   const uint16_t f88 = floatToF88(tempC);
   // TASK-1751: in master mode a running TT=/TC= keeps the MsgID 16 slot; the room value is stored and written at TT=0.
-  if (otCurrentMode == OTD_MODE_MASTER && otRemoteOverride.mode != OT_OVERRIDE_NONE) {
+  if (otCurrentMode == OTD_MODE_MASTER && otRemoteOverride.mode != OT_OVERRIDE_NONE && otRemoteOvrWritten) {
     otdRoom16CacheSet = true;  otdRoom16CacheF88 = f88;
     otdRoom16OvrSet   = true;  otdRoom16OvrF88   = f88;
     return;
@@ -3358,6 +3372,7 @@ void loopOTDirect() {
   }
   // TASK-1761: commands from other tasks, in order, between frames.
   if (!otMasterRequestActive) otdCmdTextDrain();
+  otdRemoteWriteStep();   // TASK-3571: a thermostat appears while a master-mode TT=/TC= is written to the boiler (a lost one clears it, A3)
 
   // Process OpenTherm library state machines (drives ISR-based TX/RX)
   otMaster.process();
@@ -3771,31 +3786,86 @@ static void clearWriteOverride(uint8_t msgId) {
 // The thermostat's READ of MsgID 9 is answered with the setpoint and its READ of
 // MsgID 100 with the flags (otdRemoteOverrideReply). Nothing is written to the
 // boiler: the thermostat's own WRITE 16 passes unchanged.
-// Master mode (no thermostat): TT=/TC= writes TrSet (MsgID 16) and the flags
+// Master mode, no thermostat served: TT=/TC= writes TrSet (MsgID 16) and the flags
 // (MsgID 100) to the boiler through the write queue.
+// Master mode, thermostat served: answer state only, as in gateway mode (TASK-3571, ADR-360).
 //
 // setRemoteOverride / clearRemoteOverride deliberately do NOT touch the
 // TASK-442 CS/C2 expiry timestamps (otCSLastCommandMs / otC2LastCommandMs).
 // TT/TC and CS/C2 are independent state machines.
 // ---------------------------------------------------------------------------
+// TASK-3571: the boiler side of a master-mode TT=/TC= (TASK-500): MsgID 16 (TrSet) and MsgID 100 (flags) through the queue.
+// false when MsgID 16 did not fit: nothing is marked written and the caller keeps its state or retries on the next pass.
+static bool otdWriteRemoteOverride(OTRemoteOverrideMode mode, uint16_t f88) {
+  // TASK-500 (1A-M1): "queue is the channel, no side-channels". Enqueue the primary frame (MsgID 16, TrSet) FIRST.
+  if (!enqueueWriteCommand(16, f88, mode == OT_OVERRIDE_TEMPORARY ? "TT" : "TC")) {
+    OTDDebugTln(F("OTD: OVR-set MsgID 16 dropped (queue full); state unchanged"));
+    return false;
+  }
+  // MsgID 100: low byte = priority bits. If MsgID 16 made it through but MsgID 100 did not, the state is still committed.
+  uint16_t flags = otdOverrideFlagsData(mode == OT_OVERRIDE_TEMPORARY, otOverrideHB != 0);   // TASK-1750
+  if (!enqueueWriteCommand(100, flags, "OVR-flags")) {
+    OTDDebugTln(F("OTD: OVR-flags MsgID 100 dropped (queue full); MsgID 16 in flight"));
+  }
+  otRemoteOvrWritten = true;
+  return true;
+}
+
+// TASK-3571: undo the boiler writes of a master-mode TT=/TC= (the answer state is not touched).
+// TASK-1751: TT=0 clears only what TT= set. A BS= or MQTT room_setpoint value on MsgID 16 goes back into the slot and
+// is written at once (one WRITE 16, then the 15 s schedule), as TT= itself was: otherwise the boiler keeps the TT value
+// (bench 09 .61 beta.341: no WRITE 16 for 360 s after TT=0). With no room value the writes stop; OpenTherm has no
+// clear for MsgID 16, so the boiler keeps the last value it got.
+static void otdReleaseRemoteWrites() {
+  otRemoteOvrWritten = false;
+  clearWriteOverride(16);
+  if (otdRoom16CacheSet) {
+    if (!enqueueWriteCommand(16, otdRoom16CacheF88, "TT=0 room")) updateWriteCache(16, otdRoom16CacheF88);   // queue full: the schedule sends it
+  }
+  if (otdRoom16OvrSet) setOverride(16, otdRoom16OvrF88);
+  clearWriteOverride(100);
+  // Push a clearing MsgID 100 = 0 frame so the thermostat's UI flips back to
+  // its own program. This is a one-shot WRITE_DATA, not a sticky override.
+  unsigned long clearFrame = OpenTherm::buildRequest(
+    OpenThermMessageType::WRITE_DATA,
+    static_cast<OpenThermMessageID>(100),
+    0
+  );
+  if (!otCmdEnqueue(clearFrame)) {
+    OTDDebugTln(F("OTD: OVR-clear dropped (queue full)"));
+  }
+}
+
+// TASK-3571: a thermostat appears while a master-mode override is written to the boiler (set while none was served). Drop the
+// boiler writes (queued ones too: clearWriteOverride; room value back, one WRITE 100=0), keep the override as answer state and
+// restart the accept counters so the release rule counts again after the next MsgID 9 answer. Called every pass of
+// loopOTDirect() (loop task, the one writer of the override state, ADR-242). No command-queue flush: that stays for a mode
+// change and GW=R (ADR-223). The other direction needs nothing: a lost thermostat clears the override (A3).
+// --- otdRemoteWriteStep begin
+static void otdRemoteWriteStep() {
+  if (otCurrentMode != OTD_MODE_MASTER || otRemoteOverride.mode == OT_OVERRIDE_NONE) return;
+  if (otdThermostatServed() && otRemoteOvrWritten) {
+    otdReleaseRemoteWrites();
+    otRemoteOverride.mismatchCount       = 0;
+    otRemoteOverride.bAccepted           = false;
+    otRemoteOverride.bMsgId9Answered     = false;
+    otRemoteOverride.bHaveLastThermostat = false;
+  }
+}
+// --- otdRemoteWriteStep end
+
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius) {
   // TASK-497 (4A-M1): cast through the canonical floatToF88 helper which
   // includes the -40..127 clamp formerly inlined here (TASK-495).
   uint16_t f88 = floatToF88(celsius);
 
   if (otCurrentMode == OTD_MODE_MASTER) {
-    // TASK-500 (1A-M1): "queue is the channel, no side-channels". Enqueue the
-    // primary frame (MsgID 16, TrSet) FIRST. If the queue is full, leave
-    // otRemoteOverride.* and state.otd.* untouched.
-    if (!enqueueWriteCommand(16, f88, mode == OT_OVERRIDE_TEMPORARY ? "TT" : "TC")) {
-      OTDDebugTln(F("OTD: OVR-set MsgID 16 dropped (queue full); state unchanged"));
-      return;
-    }
-    // MsgID 100: low byte = priority bits. If MsgID 16 made it through but
-    // MsgID 100 did not, the state is still committed.
-    uint16_t flags = otdOverrideFlagsData(mode == OT_OVERRIDE_TEMPORARY, otOverrideHB != 0);   // TASK-1750
-    if (!enqueueWriteCommand(100, flags, "OVR-flags")) {
-      OTDDebugTln(F("OTD: OVR-flags MsgID 100 dropped (queue full); MsgID 16 in flight"));
+    // TASK-3571: a served thermostat gets the override as answer state only (MsgID 9 / 100 reads); the boiler gets the
+    // MsgID 16 / 100 writes only while no thermostat is served (TASK-500). A new set first undoes writes of an older one.
+    if (otdThermostatServed()) {
+      if (otRemoteOvrWritten) otdReleaseRemoteWrites();
+    } else if (!otdWriteRemoteOverride(mode, f88)) {
+      return;   // queue full: otRemoteOverride.* and state.otd.* stay untouched
     }
   }
 
@@ -3826,27 +3896,8 @@ static void clearRemoteOverride() {
 
   // Gateway mode: answer state only. A BS= or MQTT room_setpoint override on MsgID 16 stays.
   if (otCurrentMode != OTD_MODE_MASTER) return;
-
-  // TASK-1751: TT=0 clears only what TT= set. A BS= or MQTT room_setpoint value on MsgID 16 goes back into the slot and
-  // is written at once (one WRITE 16, then the 15 s schedule), as TT= itself was: otherwise the boiler keeps the TT value
-  // (bench 09 .61 beta.341: no WRITE 16 for 360 s after TT=0). With no room value the writes stop; OpenTherm has no
-  // clear for MsgID 16, so the boiler keeps the last value it got.
-  clearWriteOverride(16);
-  if (otdRoom16CacheSet) {
-    if (!enqueueWriteCommand(16, otdRoom16CacheF88, "TT=0 room")) updateWriteCache(16, otdRoom16CacheF88);   // queue full: the schedule sends it
-  }
-  if (otdRoom16OvrSet) setOverride(16, otdRoom16OvrF88);
-  clearWriteOverride(100);
-  // Push a clearing MsgID 100 = 0 frame so the thermostat's UI flips back to
-  // its own program. This is a one-shot WRITE_DATA, not a sticky override.
-  unsigned long clearFrame = OpenTherm::buildRequest(
-    OpenThermMessageType::WRITE_DATA,
-    static_cast<OpenThermMessageID>(100),
-    0
-  );
-  if (!otCmdEnqueue(clearFrame)) {
-    OTDDebugTln(F("OTD: OVR-clear dropped (queue full)"));
-  }
+  // TASK-3571: a master-mode override that was only answer state (a thermostat was served) wrote nothing to undo.
+  if (otRemoteOvrWritten) otdReleaseRemoteWrites();
 }
 
 // Hook into the thermostat-side MsgID 16 inbound path (called from
@@ -3952,6 +4003,7 @@ static void resetTransientState() {
   // behaviour where a hardware reset wipes setpoint1/2 + OverrideReq.
   otRemoteOverride.mode                = OT_OVERRIDE_NONE;
   otRemoteOverrideClearPending         = false;
+  otRemoteOvrWritten                   = false;   // TASK-3571
   otRemoteOverride.f88Value            = 0;
   otRemoteOverride.mismatchCount       = 0;
   otRemoteOverride.bAccepted           = false;
@@ -4165,6 +4217,18 @@ static void handleMasterModeSlaveFrame(unsigned long frame) {
     } else {
       response = buildOTResponse(6, msgId, 0);  // 6 = DATA_INVALID (not polled yet)
     }
+    // TASK-3571 (Robert, interactive 2026-12-18 12:29: "2.0.0: opties werken in master"): a served thermostat learns about a
+    // TT=/TC= override as it does in gateway mode (replyToThermostat): MsgID 9 / 100 answer the override, a boiler
+    // Data-Invalid / Unknown-DataID on them becomes READ_ACK 0, the first MsgID 9 read after a clear answers 0 once.
+    // This is how SAT's pushed setpoint shows on the thermostat in master mode.
+    response = otdRemoteOverrideReply(response, otRemoteOverride.mode != OT_OVERRIDE_NONE,
+                                      otRemoteOverride.f88Value,
+                                      otdOverrideFlagsData(otRemoteOverride.mode == OT_OVERRIDE_TEMPORARY, otOverrideHB != 0),
+                                      otRemoteOverrideClearPending);
+    // ADR-223: the release rule counts thermostat MsgID 16 frames only after this answer.
+    if (otRemoteOverride.mode != OT_OVERRIDE_NONE && msgId == 9 && ((response >> 28) & 0x07) == 4) {
+      otRemoteOverride.bMsgId9Answered = true;
+    }
   }
   else if (msgType == 1) {
     // WRITE_DATA — accept and echo back as WRITE_ACK
@@ -4193,6 +4257,7 @@ static void handleMasterModeSlaveFrame(unsigned long frame) {
     // Apply thermostat's room setpoint
     if (msgId == 16) {
       updateWriteCache(16, dataVal);
+      onThermostatMsgID16(msgType, dataVal);   // TASK-3571: the PIC release rule (accept / release the TT=/TC= override), as in gateway mode
     }
     // Apply thermostat's room temperature
     if (msgId == 24) {
@@ -4652,7 +4717,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     // itself (periodic MsgID 16, as the MQTT room_setpoint). A running TT=/TC= keeps the slot until TT=0; the BS value
     // waits and is written then. Gateway mode keeps the PIC's frame rewrite only (gateway.asm 6.6 :3019-3024).
     const bool master = (otCurrentMode == OTD_MODE_MASTER);
-    const bool ttActive = (otRemoteOverride.mode != OT_OVERRIDE_NONE);
+    const bool ttActive = (otRemoteOverride.mode != OT_OVERRIDE_NONE) && otRemoteOvrWritten;   // TASK-3571: a served override holds no slot
     if (f88 == 0) {
       otFakeRoomSetpoint = 0.0f;
       otdRoom16CacheSet = false;   // TASK-1751

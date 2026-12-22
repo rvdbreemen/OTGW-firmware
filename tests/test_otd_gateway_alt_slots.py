@@ -210,6 +210,7 @@ static bool satIsEnabled() { return g_satEnabled; }
 static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 28 && g_ret28Unsupported; }
 // TASK-1761: the sliced head of loopOTDirect() drains the off-loop command ring; nothing is queued here.
 static void otdCmdTextDrain() {}
+static void otdRemoteWriteStep() {}   // TASK-3571: the served/not-served edge of a master TT=/TC=; tests/test_otd_master_override_write_3571.py
 static void otdMasterStatus() {}   // TASK-1980: mirrors the in-flight flag to state.otd, not under test here
 static void otdPadLoop() {}       // TASK-3522 measuring tool, prerelease only; not under test here
 static void otdRmtTxWatch() {}    // logs a run-time change of transmitter (ADR-355); not under test here
