@@ -67,7 +67,7 @@ flash_otgw.bat
 
 The script downloads esptool on first run and auto-detects your serial port. It then shows a summary and asks `Continue? [y/N]`. Without an answer it cancels after 30 seconds. After you confirm, it erases the entire flash and writes both binaries. Pass `--yes` to skip the question. No extra software is needed.
 
-The script picks the first port that belongs to a known USB-serial adapter (CP210x, CH340 or FTDI). If none matches, it uses the first serial port it finds. If the Windows script finds no port at all, it asks you to type one. Pass `--port` to pick a specific one:
+The script picks the first port that belongs to a known USB-serial adapter (CP210x, CH340 or FTDI). If none matches, the Windows script lists the serial ports and asks you to type one; the script for Linux and macOS uses the first serial port it finds. Pass `--port` to pick a specific one:
 ```bash
 ./flash_otgw.sh --port /dev/ttyUSB1
 ```

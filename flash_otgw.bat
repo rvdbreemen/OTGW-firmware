@@ -2,6 +2,11 @@
 setlocal enabledelayedexpansion
 title OTGW Flash Tool
 
+REM Started from PowerShell 7, this script inherits its module path. Windows
+REM PowerShell 5.1 then cannot load Get-FileHash, Get-PnpDevice and others.
+REM Without the variable it uses its own default path.
+set "PSModulePath="
+
 REM ============================================================================
 REM  flash_otgw.bat - Zero-install flash tool for OTGW-firmware (Windows)
 REM ----------------------------------------------------------------------------
@@ -63,6 +68,13 @@ set "ARG_LIST_PORTS=0"
 if not "%~1"=="" call :parse_args %*
 if errorlevel 1 exit /b %ERRORLEVEL%
 if "%ARG_HELP%"=="1" goto show_help
+if defined ARG_PORT (
+    call :check_port ARG_PORT
+    if errorlevel 1 (
+        echo [ERROR] --port needs a COM port, for example --port COM3.
+        exit /b %EXIT_BAD_ARGS%
+    )
+)
 
 REM --list-ports short-circuits before any download
 if "%ARG_LIST_PORTS%"=="1" (
@@ -98,14 +110,15 @@ if exist "%ESPTOOL_EXE%" (
     set "OTGW_DL_OUT="
     if errorlevel 1 (
         echo [ERROR] Could not download esptool. Check internet connection.
-        exit /b %EXIT_GENERIC%
+        goto fail_generic
     )
 
     echo [INFO] Verifying esptool SHA256...
     set "OTGW_DL_FILE=!ZIP_FILE!"
     set "OTGW_DL_EXPECTED=%ESPTOOL_SHA256_WIN64%"
     powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-        "$h = (Get-FileHash -Algorithm SHA256 -Path $env:OTGW_DL_FILE).Hash.ToLower();" ^
+        "try { $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:OTGW_DL_FILE -ErrorAction Stop).Hash.ToLower() }" ^
+        "catch { Write-Host '[ERROR] Could not calculate the SHA256 of the esptool download:' $_.Exception.Message; exit 3 };" ^
         "$e = $env:OTGW_DL_EXPECTED.ToLower();" ^
         "if ($h -ne $e) { Write-Host \"[ERROR] SHA256 mismatch:\"; Write-Host \"  expected: $e\"; Write-Host \"  actual:   $h\"; exit 3 }"
     set "_sha_err=!ERRORLEVEL!"
@@ -113,7 +126,7 @@ if exist "%ESPTOOL_EXE%" (
     set "OTGW_DL_EXPECTED="
     if !_sha_err! NEQ 0 (
         del "!ZIP_FILE!" >nul 2>&1
-        exit /b %EXIT_SHA_MISMATCH%
+        goto fail_sha
     )
     echo [OK] esptool SHA256 verified
 
@@ -127,7 +140,7 @@ if exist "%ESPTOOL_EXE%" (
     set "OTGW_DL_DEST="
     if errorlevel 1 (
         echo [ERROR] Could not extract esptool zip.
-        exit /b %EXIT_GENERIC%
+        goto fail_generic
     )
 
     set "FOUND_EXE="
@@ -136,7 +149,7 @@ if exist "%ESPTOOL_EXE%" (
     )
     if not defined FOUND_EXE (
         echo [ERROR] Extracted archive did not contain esptool.exe
-        exit /b %EXIT_GENERIC%
+        goto fail_generic
     )
     copy /Y "!FOUND_EXE!" "%ESPTOOL_EXE%" >nul
     del "!ZIP_FILE!" >nul 2>&1
@@ -159,17 +172,17 @@ if errorlevel 1 (
     echo [ERROR] Auto-download failed. Download the release binaries manually
     echo         from https://github.com/%GITHUB_REPO%/releases and place them
     echo         in the same directory as this script.
-    exit /b %EXIT_GENERIC%
+    goto fail_generic
 )
 call :find_highest_version "OTGW-firmware-*.ino.bin" FW_FILE
 call :find_highest_version "OTGW-firmware*.littlefs.bin" FS_FILE
 if not defined FW_FILE (
     echo [ERROR] Firmware binary not found after download.
-    exit /b %EXIT_GENERIC%
+    goto fail_generic
 )
 if not defined FS_FILE (
     echo [ERROR] Filesystem binary not found after download.
-    exit /b %EXIT_GENERIC%
+    goto fail_generic
 )
 set "VERIFIED_FROM_RELEASE=1"
 
@@ -191,14 +204,14 @@ if "%VERIFIED_FROM_RELEASE%"=="1" (
         set "OTGW_DL_OUT="
         if errorlevel 1 (
             echo [ERROR] Could not fetch SHA256SUMS. This release may not publish one yet.
-            exit /b %EXIT_SHA_MISMATCH%
+            goto fail_sha
         )
     )
     echo [INFO] Verifying release binaries against SHA256SUMS...
     call :verify_against_sums "%FW_FILE%" "!SUMS_FILE!"
-    if errorlevel 1 exit /b %EXIT_SHA_MISMATCH%
+    if errorlevel 1 goto fail_sha
     call :verify_against_sums "%FS_FILE%" "!SUMS_FILE!"
-    if errorlevel 1 exit /b %EXIT_SHA_MISMATCH%
+    if errorlevel 1 goto fail_sha
 ) else (
     echo [INFO] Using local binaries - SHA256 verification skipped.
 )
@@ -219,18 +232,25 @@ if not "%ARG_PORT%"=="" (
 )
 
 call :detect_port ARG_PORT
-if not defined ARG_PORT (
-    echo [WARN] No serial ports detected.
-    echo        Connect your OTGW via USB, or install CP210x / CH340 USB-serial drivers.
-    echo        Run with --list-ports to see what was detected.
-    echo.
-    set /p "ARG_PORT=Enter COM port manually (e.g. COM3), or press Enter to cancel: "
-    if not defined ARG_PORT exit /b %EXIT_GENERIC%
-    if "!ARG_PORT!"=="" exit /b %EXIT_GENERIC%
-    echo [OK] Port:       !ARG_PORT! (manual^)
-) else (
-    echo [OK] Port:       %ARG_PORT% (auto-detected^)
+call :check_port ARG_PORT
+if not errorlevel 1 (
+    echo [OK] Port:       !ARG_PORT! (auto-detected^)
+    goto after_port_detection
 )
+REM Never guess: the flash erases whatever board is on the port.
+set "ARG_PORT="
+echo [WARN] No known USB-serial adapter (CP210x, CH340, FTDI^) found.
+echo        Connect your OTGW via USB, or install the driver of the adapter.
+echo        Serial ports on this computer:
+call :list_serial_ports
+echo.
+set /p "ARG_PORT=Enter COM port of the OTGW (e.g. COM3), or press Enter to cancel: "
+call :check_port ARG_PORT
+if errorlevel 1 (
+    echo [ERROR] No valid COM port given. Nothing was flashed.
+    goto fail_generic
+)
+echo [OK] Port:       !ARG_PORT! (manual^)
 :after_port_detection
 
 REM ---- Step 5: summary ------------------------------------------------------
@@ -243,8 +263,9 @@ echo    Version:    %FW_VER%
 echo    Port:       %ARG_PORT%
 echo    Baud:       %ARG_BAUD%
 echo.
-echo    Erases flash, then writes firmware at 0x0
-echo    and filesystem at 0x200000.
+echo    WARNING: this erases the whole flash, including your
+echo    settings and the WiFi login. Save your settings first.
+echo    Then it writes the firmware and the filesystem.
 echo ------------------------------------------------------------
 echo.
 
@@ -281,6 +302,14 @@ echo  Connect to WiFi AP "OTGW-^<MAC-address^>" and browse to
 echo  http://192.168.4.1 to configure WiFi settings.
 echo ============================================================
 exit /b %EXIT_OK%
+
+
+REM "cmd /c flash_otgw.bat" returns 0 for an exit /b inside a nested block, so
+REM the steps above jump here to stop with the right exit code.
+:fail_generic
+exit /b %EXIT_GENERIC%
+:fail_sha
+exit /b %EXIT_SHA_MISMATCH%
 
 
 REM ===========================================================================
@@ -337,7 +366,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$line = (Get-Content -LiteralPath $sums) | Where-Object { ($_ -split '\s+', 2)[1].TrimStart('*') -eq $fn } | Select-Object -First 1;" ^
     "if (-not $line) { Write-Host \"[ERROR] No SHA256 entry for $fn in SHA256SUMS\"; exit 1 }" ^
     "$expected = (($line -split '\s+', 2)[0]).ToLower();" ^
-    "$actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLower();" ^
+    "try { $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $file -ErrorAction Stop).Hash.ToLower() }" ^
+    "catch { Write-Host \"[ERROR] Could not calculate the SHA256 of ${fn}:\" $_.Exception.Message; exit 1 };" ^
     "if ($expected -ne $actual) { Write-Host \"[ERROR] SHA256 mismatch for $fn\"; Write-Host \"  expected: $expected\"; Write-Host \"  actual:   $actual\"; exit 1 }" ^
     "Write-Host \"[OK] SHA256 verified: $fn\""
 set "_v_err=%ERRORLEVEL%"
@@ -360,8 +390,8 @@ exit /b 0
 
 
 :detect_port
-REM %1 = output var name. Picks first port whose VID:PID is in USB_VID_PID_LIST,
-REM falls back to the first SERIALCOMM entry.
+REM %1 = output var name. Picks first port whose VID:PID is in USB_VID_PID_LIST.
+REM Any other port is left to the user: it can be another board.
 set "OTGW_DP_LIST=%USB_VID_PID_LIST%"
 for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$allow = ($env:OTGW_DP_LIST -split ';') | ForEach-Object { $_.ToLower() };" ^
@@ -373,17 +403,25 @@ for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass
     "    if ($port) { [pscustomobject]@{ Port = $port; VidPid = $vidpid } }" ^
     "  };" ^
     "$matched = $ports | Where-Object { $_.VidPid -and ($allow -contains $_.VidPid) } | Sort-Object Port | Select-Object -First 1;" ^
-    "if ($matched) { $matched.Port; exit 0 }" ^
-    "$reg = 'HKLM:\HARDWARE\DEVICEMAP\SERIALCOMM';" ^
-    "if (Test-Path $reg) {" ^
-    "  $first = Get-ItemProperty $reg | Get-Member -MemberType NoteProperty |" ^
-    "    Where-Object { $_.Name -notlike 'PS*' } |" ^
-    "    ForEach-Object { (Get-ItemProperty $reg).($_.Name) } | Sort-Object | Select-Object -First 1;" ^
-    "  if ($first) { $first }" ^
-    "}"`) do (
+    "if ($matched) { $matched.Port }"`) do (
     set "%~1=%%P"
 )
 set "OTGW_DP_LIST="
+exit /b 0
+
+
+:check_port
+REM %1 = name of a variable. Exit 0 when it holds COM plus digits, else 1.
+REM Spaces around the value are removed.
+set "_cp="
+for /f "tokens=1* delims=	 " %%A in ("!%~1!") do if "%%B"=="" set "_cp=%%A"
+if not defined _cp exit /b 1
+if /I not "!_cp:~0,3!"=="COM" exit /b 1
+if "!_cp:~3!"=="" exit /b 1
+set "_cp_ok=0"
+for /f "tokens=1* delims=0123456789" %%A in ("x!_cp:~3!x") do if "%%A%%B"=="xx" set "_cp_ok=1"
+if "!_cp_ok!"=="0" exit /b 1
+set "%~1=!_cp!"
 exit /b 0
 
 

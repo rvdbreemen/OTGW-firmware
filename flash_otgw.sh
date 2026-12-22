@@ -633,8 +633,9 @@ echo "   Version:    $FW_VER"
 echo "   Port:       $ARG_PORT"
 echo "   Baud:       $ARG_BAUD"
 echo ""
-echo "   Erases flash, then writes firmware at 0x0"
-echo "   and filesystem at 0x200000."
+echo "   WARNING: this erases the whole flash, including your"
+echo "   settings and the WiFi login. Save your settings first."
+echo "   Then it writes the firmware and the filesystem."
 echo "------------------------------------------------------------"
 echo
 
