@@ -14,6 +14,7 @@ related:
   - "ADR-201"
   - "ADR-357"
   - "ADR-363"
+  - "ADR-369"
 topics:
   - "ethernet"
   - "boot-order"

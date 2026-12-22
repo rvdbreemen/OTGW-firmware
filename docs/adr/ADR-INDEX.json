@@ -15980,13 +15980,85 @@
         ],
         "must_not": [
           "Say in a release note, the field list or a support answer that nothing of a bridge command is recorded on OT-Direct, or that the OT-Direct part was proven on a unit before the run of TASK-3393.",
-          "Print the text of a bridge command as a whole in a new line that is not muted.",
+          "Print the text of a bridge command in a new line that is not muted.",
+          "Answer a command with typed text that was not checked as a whole. One character is allowed.",
           "Read this ADR as a waiver of the whitelist (ADR-312 condition 3)."
         ],
         "exceptions": [
           "None."
         ],
         "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-369",
+      "title": "An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)",
+      "path": "ADR-369-an-otgw32-waits-up-to-5-s-for-the-cable-at-boot-and-leaves-ethernet-off-while-the-boot-loop-guard-is-closed-amends-adr-363-and-adr-335.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-22",
+      "decision_summary": "At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th...",
+      "topics": [
+        "boot-loop-guard",
+        "boot-order",
+        "ethernet",
+        "otgw32"
+      ],
+      "aliases": [
+        "Ethernet off after repeated crashes",
+        "Wait 5 s for the cable at boot"
+      ],
+      "components": [
+        "Boot network choice: link wait before WiFi",
+        "Boot-loop guard: Ethernet stays off while closed"
+      ],
+      "symbols": [
+        "bootGuardAllows",
+        "bootLinkRule",
+        "bootNetworkChoice",
+        "initEthernet",
+        "runOTDirectEngine"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start the W5500 only after resolveHardwareMode() returned and only when isConfirmedOtgw32() is true.",
+          "Use one named constant for the link wait (5000 ms), next to BOOTETHDHCPWAITMS.",
+          "Wait before startWiFi(), and before the web server, MQTT, mDNS and the WebSocket start. Start those services once.",
+          "On every pass of the wait: run the OT engine, feed the watchdog, and read the link and the address. No single call in the wait may block.",
+          "Before the engine runs that early: list what loopOTDirect() uses that setup() starts only later (telnet, MQTT, WebSocket, settings), and prove for each that calling it too early does no harm.",
+          "Start Ethernet without a blocking wait, also with a static address. The library call for a static address waits up to 3 s for the link by itself (Ethernet.cpp:86-89).",
+          "Set the flag of the guard before OT-Direct and the W5500 start (ADR-335), and also on a forced-portal boot that starts the W5500.",
+          "Print the \"Ethernet is off\" line at boot and again in the telnet connect banner, because nobody is connected to telnet during the boot."
+        ],
+        "must_not": [
+          "Wait without running the OT engine.",
+          "Open the portal after our own web server has taken port 80.",
+          "Delay WiFi on a Classic, on a DIYLESS board or on an OTGW32 without a W5500 chip.",
+          "Start the W5500 while the guard is closed, by any route.",
+          "Clear the guard on a software restart, an update over the network or a USB reset.",
+          "Erase the stored WiFi."
+        ],
+        "exceptions": [
+          "A forced portal (triple reset) does not wait for the cable; the portal opens at once. What happens when a cable is plugged in then is Open Question 2."
+        ],
+        "verification": [
+          "bootLinkRule() and bootNetworkChoice(): no link at 0 s and at 4.9 s waits, no link at 5 s goes on to WiFi, link at 2 s and at 4 s takes the cable. Red today: the rule answers \"no link\" at once (BootEarlyPath.h).",
+          "The boot wiring: the OT engine runs on every pass of the wait, the portal opens before our web server starts, and each service starts once. Mutants: a wait without the engine, a portal after the web server, a second service start.",
+          "A closed guard: the W5500 is not started before the WiFi path, at the end of setup() or after a cable is plugged in; the log line is there; a power-on brings Ethernet back.",
+          "A Classic, a DIYLESS board and an OTGW32 without a W5500: no wait. Bench unit .76 is an OTGW32 on which no W5500 was found, so it can only show \"no wait, WiFi as before\". The cable part needs a tester with a cable: the time from boot to..."
+        ]
       },
       "scope": {
         "path_globs": []
@@ -25537,6 +25609,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-335",
+      "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-336",
       "target": "ADR-051",
       "type": "related",
@@ -26323,6 +26401,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -26379,6 +26463,36 @@
     {
       "source": "ADR-367",
       "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-238",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-364",
       "type": "related",
       "resolved": true
     }
