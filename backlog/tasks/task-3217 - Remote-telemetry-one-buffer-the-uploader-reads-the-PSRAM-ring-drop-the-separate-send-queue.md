@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-22T08:54:35Z'
+updated_date: '2026-12-22T09:35:10Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -27,13 +27,13 @@ Robert (DM 1578017820548145245, 2026-12-03): after the merge in dev of the poc r
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Design decision recorded as a Proposed ADR via adr-kit (otgw-architect): one ring, two cursors, ring runs on a PSRAM board whenever telemetry is on or local recording is on
+- [x] #1 Design decision recorded as a Proposed ADR via adr-kit (otgw-architect): one ring, two cursors, ring runs on a PSRAM board whenever telemetry is on or local recording is on
 - [ ] #2 RecRing host tests red on the current code and green on the fix: overwrite versus the record on the wire, upload and download cursor independent, wrap, partial record, record evicted before it was sent counted as lost
-- [ ] #3 The slot table, slotFree/slotOldest/slotForNew and sendingSeq are gone; one copy-out buffer holds the record on the wire; python evaluate.py --quick shows no new FAIL
+- [x] #3 The slot table, slotFree/slotOldest/slotForNew and sendingSeq are gone; one copy-out buffer holds the record on the wire; python evaluate.py --quick shows no new FAIL
 - [ ] #4 Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC.
 - [x] #5 Bench .76 (no PSRAM, if it has none): telemetry stays off, 8 KB local ring unchanged, heap unchanged
 - [ ] #6 Flash size before/after reported (build size report); the app stays under the 95 percent WARN
-- [ ] #7 Docs and /api/v2/health remote_telemetry fields updated or kept compatible, decision recorded
+- [x] #7 Docs and /api/v2/health remote_telemetry fields updated or kept compatible, decision recorded
 - [ ] #8 AC4b (Robert, relayed by the coordinator 2026-12-16): a second bench run on .63 with an artificially small ring (test image, never released, never pushed) proves eviction on a real unit: records evicted before they were sent are counted (evicted, ring_unsent, lost accounting in health), the uploaded seq stays contiguous after the gap, and the unit keeps running (heap and PSRAM before and after, no restart)
 <!-- AC:END -->
 
@@ -205,4 +205,11 @@ Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de 
 Waiver AC8 (Robert, interactive 09:43): "A. Computertest is genoeg (Recommended)" for "the full ring buffer during a long server outage is shown on a real unit (lapses, the host test with the real firmware code is enough)"
 
 2026-12-22 otgw-dev: AC8 lapses by Robert's answer; the proof is tests/test_rtel_ring_eviction_chain_3217.py (3 tests OK, 9 mutants red). Risk that stays: nobody has seen a unit keep running with a full ring (restart, heap, PSRAM), nor the uploader and the capture on two cores at once. Follow-up: none.
+
+2026-12-22 otgw-dev: desk check of the open ACs, read at 484b011a8 (beta.729 line).
+- AC1 ticked: ADR-315 was recorded as Proposed on 2026-12-03 by otgw-architect and accepted by Robert on 2026-12-11 (its Status History).
+- AC3 ticked: git grep for slotFree, slotOldest, slotForNew and sendingSeq in src finds 13 lines in the parent of 780793433 and none in 780793433 or in 484b011a8. The upload copies the record from the ring into one buffer, sendBuf (RemoteTelemetryDevice.h:257, filled at :2163, sent at :1276). The type rtel::Slot still exists for the hand-off staging area of ADR-315 decision 2; it is not the old table. evaluate.py --quick: 110 passed, 0 warnings, 0 failed (10:27, on 484b011a8 plus the patch of TASK-3703).
+- AC7 ticked: /api/v2/health remote_telemetry gives ring_bytes, ring_entries, ring_unsent, ring_refused, evicted and dropped (restAPI.ino:4193-4204); docs/api/README.md:139-143 and docs/api/openapi.yaml:192-199 describe them. queue_slots and queue_slots_planned are gone from the API (ADR-315 decision 12) and from docs/api.
+- AC2 open: the tests exist (tests/test_rec_ring.py, tests/test_rec_ring_upload_cursor.py, 12 cases with mutants) but have not run again today.
+- AC6 open: the size of this change is reported (+560 B, beta.522 to beta.525). At beta.525 the app was 2,280,336 of 2,424,832 B, 94.0 percent. The part "stays under the 95 percent WARN" does not hold today: beta.726 is at 96.0 percent, through all changes together.
 <!-- SECTION:NOTES:END -->

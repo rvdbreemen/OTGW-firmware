@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-22T09:10:33Z'
+updated_date: '2026-12-22T09:34:55Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -46,4 +46,20 @@ Not covered: the network outage of .76 after a page load (1 to 4 minutes without
 2026-12-22 otgw-dev: patch v4, OTGW-field-data/_comms/task-3200-gate/gate-free-heap-v4-on-484b011a8.patch, for lane/b2-rebuild 484b011a8 (beta.729). No version bump in it.
 
 Red and green, tests/test_mqtt_publish_room_3703.py (13 cases, real mqttPublishRaw() and Packet.cpp): 13 OK on MSVC and on g++ 13.3 on the patched 484b011a8. On 35c76280a without the patch 8 of the 13 tests fail, on both compilers. On the version without the "online" exception and the counter 3 tests fail (MSVC). evaluate.py --quick: 110 passed, 0 failed. No build and no bench yet, so the fixed RAM is not measured; the patch adds no variable.
+
+The clearest number for the cause: heap map (telnet key M) on .76, beta.723, after boot K723_b2 (OTGW-field-data/bench-76/gate726/K723_b2_keym_late.raw):
+
+09:49:58.590384 (  36600| 15348) heapMapEmit ( 746): heapmap: map buffer 708 B at 0x3fcf02ec in internal (internal: it is a used block in this walk)
+09:49:58.593710 (  36600| 15348) heapMapEmit ( 746): heapmap: regions 4 (+0 not shown) blocks 510 free 37080 largest 17016
+09:49:58.596094 (  36600| 15348) heapMapEmit ( 746): heapmap free #0 0x3fcf3d84 17016 B region 2, used before: 0x3fcf3d58 40 B, used after: none
+09:49:58.596488 (  36600| 15348) heapMapEmit ( 746): heapmap free #2 0x3fcf1d90 7516 B region 2, used before: 0x3fcf1b6c 544 B, used after: 0x3fcf3af0 192 B
+
+Outside the dump the block of 17016 B is reported as 16372 B, because the allocator rounds down to its size class. That is 12 B below the library limit of 16384, so every packet was refused with 33 to 40 kB free. A few used blocks of 40 to 192 B between those two free blocks split the region. Their owner is unknown.
+
+Can v4 refuse a message that beta.706 or 723 accepted? Not found, for a board without PSRAM. The library accepted only with a reported block of 17396 B or more (the next size class above 16372). Total free heap also counts the RTC memory, 7764 B, which was free in every map read so far. So free heap was then at least 25160 B, and v4 accepts every message with topic plus payload up to 1352 B. The largest discovery config is 1105 B plus its topic.
+Check on the logs of 2026-12-22 (bench-76/gate726, all telnet files): 4326 lines with a block of 16384 B or more, lowest free heap in them 28260 B, none below 25000 B.
+Limit of this argument: it fails when something uses the RTC memory.
+
+The comparison with beta.706 above rests on one assumption: the RTC memory region (7764 B) is completely free, so it is part of the total free heap that v4 tests. If something starts to use that region, total free heap can be up to 7764 B lower at the same largest block. It would then be 25160 - 7764 = 17396 B in the worst case, below the v4 floor of 23808 B, and v4 would refuse a message that beta.706 accepted.
+How to recognise that: hd_mqtt_drops rises while the reported largest block is 17396 B or more, and the telnet key M no longer shows the RTC region as one free block of 7764 B.
 <!-- SECTION:NOTES:END -->
