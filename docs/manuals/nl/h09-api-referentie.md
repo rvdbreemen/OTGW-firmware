@@ -1067,7 +1067,7 @@ Publiceer een platte-tekstpayload naar deze topics. Deze tabel is een snelle ref
 | `unknownid` / `knownid` | `"34"` | `UI=…` / `KI=…` | MsgID als onbekend / bekend markeren |
 | `priomsg` | `"5"` | `PM=5` | Prioriteitsbericht instellen |
 | `setresponse` / `clearrespons` | `"34:0000"` / `"34"` | `SR=…` / `CR=…` | Stored response zetten / wissen |
-| `resetcounter` | `"H"` | `RS=H` | PIC-teller resetten (`H`, `T`, `B`, `M`, `S`) |
+| `resetcounter` | `"HBS"` | `RS=HBS` | Een ketelteller resetten (`HBS`, `HBH`, `HPS`, `HPH`, `WBS`, `WBH`, `WPS`, `WPH`); elke andere waarde wordt geweigerd |
 | `gpioa` / `gpiob` | `"0".."7"` | `GA=…` / `GB=…` | GPIO A/B functie instellen |
 | `leda`..`ledf` | letter | `LA=…`..`LF=…` | LED A..F functie (B/C/E/F/H/M/O/P/R/T/W/X) |
 | `resetgateway` | (genegeerd) | hardware-reset | PIC hardware-resetten (payload genegeerd) |

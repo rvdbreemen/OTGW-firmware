@@ -275,7 +275,7 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
 - `VR=x` - Voltage reference (no-op, store locally)
 - `TS=O/R` - Temperature sensor function (no-op, store locally)
 - `FT=x` - Force thermostat detection (no-op, store locally)
-- `DP=x` - Debug pointer (no-op, acknowledge)
+- `DP=xx` / `DP=xxx` - Debug pointer, 2 or 3 hex digits, else SE (no-op, answers the 3-digit address)
 
 #### `static void enqueueWriteCommand(uint8_t msgId, uint16_t dataValue, const char* label)`
 - **Purpose**: Helper to build frame, enqueue, update cache, and activate override

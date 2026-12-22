@@ -5,8 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- OT-Direct: `DP=` (MQTT `debugptr`) now takes 2 or 3 hex digits like the PIC, so use `DP=00` instead of `DP=0`; the answer is always 3 digits (`DP: 000`). `RS=` (MQTT `resetcounter`) with a wrong counter code answers `SE` instead of `BV`, and text behind a valid code is refused. `RM=` takes an ID of 1 to 3 digits and a value of 1 to 4 hex digits; anything else (more digits, a sign, `0x`, a space, text behind it) is refused with `BV`. Before, `RM=1:3C00F` stored `C00F` and `RM=1:-3C0` stored `FC40` without a warning. Valid `RS=` and `RM=` commands answer as before (TASK-3210).
+
 ### Fixed
 
+- Remote telemetry on an OT-Direct board (OTGW32): a setpoint command that you type on port 25238 while SAT is on is refused, and the text of that refused command is no longer recorded. The answers to `DP=`, `RS=` and `RM=` no longer repeat free text either (TASK-3210).
 - Webhook: when the network drops during the third and last attempt, or while the name of the webhook server is looked up, the current state is now sent once the network is back; before, it was lost. A name that cannot be looked up is tried three times, like a server that does not answer (TASK-3617).
 - SAT self-tune: the history of the last 16 curve steps (`/sat_tune_steps.json`) now survives a filesystem update, over the web page and with the flash scripts; before, every filesystem update erased it (TASK-3508).
 - Filesystem update over the web page: on a board with PSRAM the kept files (self-tune window and steps, Dallas sensor names, SAT markers, PWM flag, reboot counter and log) are now copied to PSRAM first; before, they were lost when the internal memory was fragmented. The firmware that is running makes the copy, so this helps from the first filesystem update after the new firmware has started. A board without PSRAM is unchanged: these files are still lost when its largest free block is smaller than 8192 bytes plus the file (TASK-3508). Host tests only.

@@ -1274,7 +1274,7 @@ Publish a plain text payload to these topics. This table is a quick reference fo
 | `priomsg` | `"5"` | `PM=5` | Set priority message |
 | `setresponse` | `"34:0000"` | `SR=34:0000` | Set stored response |
 | `clearrespons` | `"34"` | `CR=34` | Clear stored response |
-| `resetcounter` | `"H"` | `RS=H` | Reset PIC counter (`H`, `T`, `B`, `M`, `S`) |
+| `resetcounter` | `"HBS"` | `RS=HBS` | Reset a boiler counter (`HBS`, `HBH`, `HPS`, `HPH`, `WBS`, `WBH`, `WPS`, `WPH`); any other value is refused |
 | `gpioa` / `gpiob` | `"0".."7"` | `GA=…` / `GB=…` | Set GPIO A / B function |
 | `leda`..`ledf` | letter | `LA=…`..`LF=…` | Set LED A..F function (B/C/E/F/H/M/O/P/R/T/W/X) |
 | `resetgateway` | (ignored) | hardware reset | Hardware-reset the PIC (payload ignored) |

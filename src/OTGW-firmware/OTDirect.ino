@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.728
+**  Version  : v2.0.0-beta.729
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -5548,9 +5548,16 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
 
   // RM=MsgID:HHHH — Set response modifier (modify boiler→thermostat response data)
   else if (cmd0 == 'R' && cmd1 == 'M') {
-    unsigned int msgId = 0;
-    unsigned int dataVal = 0;
-    if (siscanf(value, "%u:%x", &msgId, &dataVal) != 2 || msgId > 127) {
+    // The answer repeats the argument and is recorded (ADR-302): 1-3 decimal digits, ':' and 1-4 hex digits, nothing else.
+    // No sign, 0x or space, which scanf takes and the PIC's own hex parser (GetHexDigit) refuses: -3C0 was stored as FC40.
+    size_t idLen = 0, hexLen = 0;
+    while (isdigit((unsigned char)value[idLen])) idLen++;
+    const char* hex = (value[idLen] == ':') ? value + idLen + 1 : "";
+    while (isxdigit((unsigned char)hex[hexLen])) hexLen++;
+    const bool rmOk = idLen >= 1 && idLen <= 3 && hexLen >= 1 && hexLen <= 4 && hex[hexLen] == '\0';
+    const unsigned long msgId = rmOk ? strtoul(value, nullptr, 10) : 0;
+    const unsigned long dataVal = rmOk ? strtoul(hex, nullptr, 16) : 0;
+    if (!rmOk || msgId > 127) {
       otDirectBridgeProcessStatus("BV"); return false;
     }
     setResponseModifier((uint8_t)msgId, (uint16_t)dataVal);
@@ -5598,9 +5605,9 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   }
   // RS=HBS/HBH/HPS/HPH/WBS/WBH/WPS/WPH — Reset boiler counter via WRITE_DATA
   else if (cmd0 == 'R' && cmd1 == 'S') {
-    // Map 3-char counter code to MsgID
+    // Map 3-char counter code to MsgID. As the PIC (ResetCounter, gateway.asm 6.6:4942): exactly 3 characters, else SE.
     uint8_t targetMsgId = 0;
-    if (strlen(value) >= 3) {
+    if (strlen(value) == 3) {
       char c0 = value[0], c1 = value[1], c2 = value[2];
       if (c0 == 'H' && c1 == 'B' && c2 == 'S') targetMsgId = 116;
       else if (c0 == 'H' && c1 == 'P' && c2 == 'S') targetMsgId = 117;
@@ -5611,7 +5618,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       else if (c0 == 'W' && c1 == 'P' && c2 == 'H') targetMsgId = 122;
       else if (c0 == 'W' && c1 == 'B' && c2 == 'H') targetMsgId = 123;
     }
-    if (targetMsgId == 0) { otDirectBridgeProcessStatus("BV"); return false; }
+    if (targetMsgId == 0) { otDirectBridgeProcessStatus("SE"); return false; }
     // Send WRITE_DATA with value 0 to reset the counter
     unsigned long frame = OpenTherm::buildRequest(
       OpenThermMessageType::WRITE_DATA,
@@ -5732,9 +5739,15 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     rspBuf[0] = otForceThermostat; rspBuf[1] = '\0';
     synthesizeResponse(buf, rspBuf);
   }
-  // DP=x — Debug pointer (no-op, just acknowledge)
+  // DP=xx or DP=xxx: debug pointer (no-op, just acknowledge). As the PIC (SetDebugPtr, gateway.asm 6.6:4269): 2 or 3 hex
+  // digits, else SE; the answer is the parsed address in 3 digits, never the typed text (it is recorded, ADR-302).
   else if (cmd0 == 'D' && cmd1 == 'P') {
-    synthesizeResponse(buf, value);
+    const size_t dpLen = strlen(value);
+    bool dpOk = (dpLen == 2 || dpLen == 3);
+    for (size_t i = 0; dpOk && i < dpLen; i++) dpOk = isxdigit((unsigned char)value[i]);
+    if (!dpOk) { otDirectBridgeProcessStatus("SE"); return false; }
+    snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%03X"), (unsigned)strtoul(value, nullptr, 16));
+    synthesizeResponse(buf, rspBuf);
   }
   // Unknown command
   else {

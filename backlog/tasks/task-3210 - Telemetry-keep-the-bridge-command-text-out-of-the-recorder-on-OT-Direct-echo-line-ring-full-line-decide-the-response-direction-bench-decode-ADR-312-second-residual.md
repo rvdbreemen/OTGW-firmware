@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-22T06:24:50Z'
+updated_date: '2026-12-22T06:39:47Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -81,4 +81,12 @@ Waiver AC4 (Robert, interactive 23:06): "Waiver, Known issue" for "Bench decode 
 Evidence, host only (tests/test_remote_telemetry_bridge_mute_real.py runs the real handleOTDirectCommand() up to the setpoint commands and the real satNoteExternalRefused()): on 35c76280a red, 'the refused command reached the recorder' (the three new mutant tests are red there too, only because there is no mute to remove); with the fix 14 of 14 green. Three mutants: no mute, unguarded mute, mute never released. Logs: OTGW-field-data/_comms/task3210_refusal_mute_2026-12-22/. No build and no bench run.
 
 Not muted by this change, left for ADR-367: the 'queue coalesced' line and the three OVR 'queue full' lines. They print a decoded frame or a fixed text, never the typed text, and they also run for commands that do not come from the bridge.
+
+Second part, 2026-12-22: on OT-Direct the answers to RM=, RS= and DP= repeated the typed argument, up to 43 characters, and were recorded. DP= and RS= now follow the PIC (gateway.asm 6.6 SetDebugPtr :4269 and ResetCounter :4942): DP= takes 2 or 3 hex digits and answers 3 upper-case digits, RS= takes exactly one of the 8 counter codes, anything else is SE. RM= does not exist on the PIC: a valid RM= answers as before; text behind the number, more than 4 hex digits or more than 3 id digits is BV.
+
+Evidence, host only: tests/test_otd_answer_no_typed_text.py runs the three real branches. On 792f12815 red (DP=hello, RS=HBShello and RM=1:0hello are answered with the text; RM=1:3C00F stored C00F), with the fix 5 of 5 green. evaluate.py --quick: 110 passed, 0 failed. No build and no bench run.
+
+Own senders checked with git grep -nE '(^|[^A-Za-z0-9_])(DP|RS|RM)=' and 'debugptr|resetcounter|setresponsemod|s_otgw_(DP|RS|RM)' over src, scripts, tests, test and docs. The only code that builds one is restAPI.ino:758 (RM=, value checked there as 1 to 4 hex digits, id 0 to 127). MQTTstuff.ino:543 and :548 pass the payload of resetcounter and debugptr on. No hit in v2.js, Home Assistant discovery, SAT or a script. Docs: MQTT.md gave DP=0, now 00; both manuals gave RS=H, which neither the PIC nor OT-Direct ever accepted, now HBS; CHANGELOG updated.
+
+RM= tightened after a remark of the coordinator: digits only, no sign, 0x or space. RM= does not exist on the PIC; its hex parser (GetHexDigit, gateway.asm 6.6 :5038) refuses all three. Five cases red on the first version (RM=1:-3C0 stored FC40), then 5 of 5 tests green. The check no longer uses siscanf, so the difference between the host and the ESP32 scanf does not matter here. The answer went to three recorded places: the OT log line, EV_RESPONSE and the MQTT publish event_report (found by otgw-architect); the fix repairs the value itself and covers all three.
 <!-- SECTION:NOTES:END -->

@@ -986,12 +986,12 @@ On standard PIC firmware, only `0` (monitor) and `1` (gateway) are recognized.
 | `overridehb` | `"0"` / `"1"` | `OH=0` / `OH=1` | Copy the MsgID 100 override flags into the high byte (0=off, 1=on, default 1 like the PIC; TASK-1961) |
 | `forcethermostat` | `"I"` | `FT=I` | Force thermostat detection mode (mirrors PIC FT= command) |
 | `voltageref` | `"3"` | `VR=3` | Voltage reference setting (stored locally, returned by PR=V) |
-| `debugptr` | `"0"` | `DP=0` | Debug pointer (no-op; acknowledged but has no effect on OTGW32) |
+| `debugptr` | `"00"` | `DP=00` | Debug pointer: 2 or 3 hex digits, any other value answers `SE` as on the PIC (no-op; acknowledged as 3 digits, `DP: 000`, but has no effect on OTGW32) |
 | `thermostatslaveparam` | `"11:0"` | `TP=11:0` | Read TSP/FHB thermostat slave parameter. Format: `MsgID:Index` (read) or `MsgID:Index=Value` (write). Valid MsgIDs: 11/13 (HC), 89/91 (DHW), 106/108 (solar). FHB entries (13, 91, 108) are read-only. |
 
 **Reset counter codes (`resetcounter` topic / `RS=` command)**
 
-OTGW32 maps counter names to OT MsgIDs via WRITE_DATA with value 0:
+OTGW32 maps counter names to OT MsgIDs via WRITE_DATA with value 0. Any other payload answers `SE`, as on the PIC:
 
 | Payload | OT MsgID | Counter |
 |---------|----------|---------|
