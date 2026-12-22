@@ -3,11 +3,11 @@ id: TASK-3618
 title: >-
   OT engine runs from boot regardless of WiFi: no blocking WiFi wait in setup()
   and a non-blocking WiFi config portal (route 1)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-22T01:37:13Z'
 labels:
   - bug
   - wifi
@@ -46,4 +46,6 @@ AC6 evidence (host, this session): tests/test_wifi_boot_nonblocking_3618.py 7/7 
 Open for the bench-tester (AC1-AC5): RED/GREEN timing to the first master frame with the AP off, the non-blocking portal live (WiFiManager process(), DNS, port 80 while our AsyncWebServer waits in handleWebserverListener), no restart after 240 s, a portal save that restarts and joins, the OLED config screen, and mDNS/NTP coming back after an offline setup(). Not host-testable: WiFiManager's real non-blocking portal.
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694 (97dccbaa1). Open: AC1 and AC2 (bench timing on an OTGW32 with the saved AP off; needs a measurement method outside /ottiming), AC3 (credential wipe on the bench unit, waits for Robert's yes), AC4 and AC5 (normal boot with webhook check, wifinoportal and supervisor-restart boot on a current beta).
 <!-- SECTION:NOTES:END -->

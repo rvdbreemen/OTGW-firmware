@@ -5,11 +5,11 @@ title: >-
   reaches LittleFS through orphanCleanupDoneMarker on the async_tcp task
   (TASK-3582 code); note tests/test_sat_tune_step_history_3508.py red native
   Windows
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T12:19:33Z'
-updated_date: '2026-12-20T12:55:02Z'
+updated_date: '2026-12-22T01:32:57Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -26,10 +26,10 @@ Found by the TASK-3483 full run_tests on 2ecd7c83c and 075d261c8: tests/test_res
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red first: the gate test fails on current origin/dev with the handleDiscovery -> orphanCleanupDoneMarker line, command and output kept in the notes
-- [ ] #2 Fix: no REST handler reaches LittleFS through a helper on the async_tcp task (read moved to the loop task or served from RAM), behaviour of the one-time orphan HA discovery cleanup unchanged
-- [ ] #3 Green after the fix: tests/test_rest_no_littlefs_on_async_tcp.py passes, plus the TASK-3582 tests still pass, one esp32-combo build
-- [ ] #4 tests/test_sat_tune_step_history_3508.py native Windows red: cause found (compiler missing vs real failure) and noted; fixed or split into its own task
+- [x] #1 Red first: the gate test fails on current origin/dev with the handleDiscovery -> orphanCleanupDoneMarker line, command and output kept in the notes
+- [x] #2 Fix: no REST handler reaches LittleFS through a helper on the async_tcp task (read moved to the loop task or served from RAM), behaviour of the one-time orphan HA discovery cleanup unchanged
+- [x] #3 Green after the fix: tests/test_rest_no_littlefs_on_async_tcp.py passes, plus the TASK-3582 tests still pass, one esp32-combo build
+- [x] #4 tests/test_sat_tune_step_history_3508.py native Windows red: cause found (compiler missing vs real failure) and noted; fixed or split into its own task
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,3 +49,10 @@ Evidence (host): tests/test_rest_no_littlefs_on_async_tcp.py on origin/dev 2ef65
 
 Rebase 2026-12-20 13:5x onto origin/dev d3c6596a3 (beta.676 of TASK-3213): re-applied the real diff (MQTTstuff.ino, restAPI.ino, OTGW-firmware.h, new test, 3508 test) with 3-way apply, took origin banner on the three banner conflicts, re-bumped to beta.681. A first build on the older base abacaa6d4 (BUILD-EXIT 0, RAM 145644 B, Flash 2314839 B) is void for the push; the posted zip is built from the pushed HEAD.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: on origin/dev 2ef654f58 tests/test_rest_no_littlefs_on_async_tcp.py ran 7 with 1 failure (handleDiscovery -> orphanCleanupDoneMarker), recorded in the notes. AC2: REST reads the RAM-only orphanCleanupDoneCached() (restAPI.ino:2035) and the loop task reads the marker first (MQTTstuff.ino:4665). AC3: the gate test ran 7 OK and tests/test_orphan_cleanup_done_cached_3612.py ran 3 OK on c0e1f5017 on 2026-12-22; the TASK-3582 tests ran 9 OK per the notes; the build ledger of 2.0.0-beta.681+93ec4d6 has the esp32-combo build with BUILD-EXIT 0. AC4: cause recorded in the notes; the compile break is fixed in 93ec4d6fe, the blank line failures became TASK-3613.
+Not verified: the discovery status response on a real unit; the unchanged one-time cleanup rests on host tests.
+<!-- SECTION:FINAL_SUMMARY:END -->

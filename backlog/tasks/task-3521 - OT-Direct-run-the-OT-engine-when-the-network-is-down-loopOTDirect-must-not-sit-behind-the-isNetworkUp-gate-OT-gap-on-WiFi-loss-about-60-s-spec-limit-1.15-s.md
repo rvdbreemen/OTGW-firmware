@@ -4,11 +4,11 @@ title: >-
   OT-Direct: run the OT engine when the network is down, loopOTDirect() must not
   sit behind the isNetworkUp() gate (OT gap on WiFi loss about 60 s, spec limit
   1.15 s)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-20T20:20:00Z'
+updated_date: '2026-12-22T01:36:19Z'
 labels:
   - bug
   - opentherm
@@ -29,10 +29,10 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 - [ ] #1 RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note
 - [ ] #2 GREEN on the fix: the same 120 s run shows a longest gap between master frames of 1150 ms or less; falsified, and the task stays open, if any gap above 1150 ms appears in the run
 - [ ] #3 Same run with the setting wifinoportal on: the longest gap is 1150 ms or less (the old build stays silent until WiFi returns)
-- [ ] #4 Every call reachable from loopOTDirect() that needs the network (WebSocket JSON, MQTT publish, frame queue to consumers, REST state refresh) is listed with file:line and the result 'drops or queues without a network'; no new crash or heap growth path
+- [x] #4 Every call reachable from loopOTDirect() that needs the network (WebSocket JSON, MQTT publish, frame queue to consumers, REST state refresh) is listed with file:line and the result 'drops or queues without a network'; no new crash or heap growth path
 - [ ] #5 10 minutes with the network off: free heap and largest block show no downward trend and the loop gap watermark stays under 1000 ms (numbers in the build ledger)
-- [ ] #6 Unchanged behaviour: the engine still does not run while ESP or PIC flashing is active, handleOTDirectBridgeStream() stays inside the network gate, the PIC path (combo build with a PIC) is not touched
-- [ ] #7 A host guard test fails when loopOTDirect() is only reachable from inside an isNetworkUp() block of doBackgroundTasks() (a source guard, not proof of behaviour: the proof is the bench run above)
+- [x] #6 Unchanged behaviour: the engine still does not run while ESP or PIC flashing is active, handleOTDirectBridgeStream() stays inside the network gate, the PIC path (combo build with a PIC) is not touched
+- [x] #7 A host guard test fails when loopOTDirect() is only reachable from inside an isNetworkUp() block of doBackgroundTasks() (a source guard, not proof of behaviour: the proof is the bench run above)
 - [ ] #8 Field row: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms; or Robert records a waiver in his own words
 <!-- AC:END -->
 
@@ -63,4 +63,6 @@ Not covered by reading: heap trend with a stale WebSocket client during a long o
 2026-12-20: the AC4 sinks are now also gated on the link by TASK-3617 (Robert: no MQTT outbox or WebSocket queue filling while the network is down). Host test renamed to tests/test_otd_engine_network_down.py (family otd; test_gate.py flagged the old name as belonging to no area) and stubs netLinkEdgeTick().
 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
+
+2026-12-22 otgw-docs: AC4 ticked on the inventory of 2026-12-20 in these notes; its line numbers are old, the sinks were not traced again, and the heap trend with a stale WebSocket client stays with AC5. AC6 ticked on the code read on origin/dev c0e1f5017: the engine runs only outside the ESP and PIC flash branches, or behind !isFlashing() when the network is down, and handleOTDirectBridgeStream() is inside isNetworkUp(). AC7 ticked: tests/test_otd_engine_network_down.py ran 6 OK on 2026-12-22; its red on the old code is in commit 2269806c4. To In Review. Open: AC1, AC2, AC3, AC5 (bench runs on an OTGW32 with the network off; the /ottiming gap counter stays 0 on the RMT transmit path, so another gap measurement is needed) and AC8 (field WiFi-loss event or a waiver by Robert).
 <!-- SECTION:NOTES:END -->

@@ -3,11 +3,11 @@ id: TASK-3509
 title: >-
   SAT self-tune: converge-and-follow learning schedule and relative step floor
   (Sergeant D question, data first)
-status: In Progress
+status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-19T14:50:13Z'
+updated_date: '2026-12-22T01:38:27Z'
 labels:
   - sat
   - parked
@@ -26,8 +26,8 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: a geometric update Kint*=ratio^(1/(w+
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Question drafted from TASK-3508 evidence, naming the relevant register entries and whether each agrees; options A keep ADR-320 as is, B shrinking step / relative floor, C converge then slow follow; each with consequence and file:line; queued in open-questions.md
-- [ ] #2 Answer (or SD-AUTO decision after 24 h) recorded in the register before implementation
+- [x] #1 Question drafted from TASK-3508 evidence, naming the relevant register entries and whether each agrees; options A keep ADR-320 as is, B shrinking step / relative floor, C converge then slow follow; each with consequence and file:line; queued in open-questions.md
+- [x] #2 Answer (or SD-AUTO decision after 24 h) recorded in the register before implementation
 - [ ] #3 If B or C: implemented with a superseding or amending ADR, host test showing the old schedule wanders and the new one settles on the TASK-1883 plant model, and a bench soak line in the build ledger
 <!-- AC:END -->
 
@@ -58,4 +58,6 @@ DECISION 2026-12-17 (Robert, interactive in BlueFlame's CLI, relayed by BlueFlam
 
 Waiver AC1 (Robert, interactive 15:47): "Ik accepteer dit ga door" for "Question drafted from TASK-3508 evidence, naming the relevant register entries and whether each agrees; options A keep ADR-320 as is, B shrinking step / relative floor, C converge then slow follow; each with consequence and file:line; queued in open-questions.md"
 Waiver AC2 (Robert, interactive 15:47): "Ik accepteer dit ga door" for "Answer (or SD-AUTO decision after 24 h) recorded in the register before implementation"
+
+2026-12-22 otgw-docs: back to To Do, milestone 2.1.0, parked. AC1 and AC2 ticked only as Robert's recorded waiver in these notes allows (option A for 2.0.0, register entry 689). AC3 stays open: options B and C wait for field evidence.
 <!-- SECTION:NOTES:END -->

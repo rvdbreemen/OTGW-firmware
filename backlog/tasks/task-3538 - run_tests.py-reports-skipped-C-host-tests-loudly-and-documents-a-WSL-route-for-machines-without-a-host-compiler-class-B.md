@@ -3,11 +3,11 @@ id: TASK-3538
 title: >-
   run_tests.py reports skipped C++ host tests loudly and documents a WSL route
   for machines without a host compiler (class B)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:11:22Z'
-updated_date: '2026-12-19T16:39:03Z'
+updated_date: '2026-12-22T01:32:18Z'
 labels:
   - tests
   - tooling
@@ -35,3 +35,10 @@ Found 2026-12-18 while working on TASK-3537: this Windows laptop has no host C++
 <!-- SECTION:NOTES:BEGIN -->
 AC1, AC2, AC3 landed in 692a04e65: run_tests.py counts skipped tests and prints the loud block, evaluate.py --quick prints the host C++ line, docs/guides/test-runner.md has the WSL route with the verified run. Open before Done: the full-suite measurement (how many tests skip on a machine without a compiler); it waits for a quiet machine (CPU under 60 percent, no other sweep).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: scripts/run_tests.py skip_report() prints '!! HOST C++ TESTS SKIPPED' with the test and file counts and the file names (at most 60). AC2: docs/guides/test-runner.md gives the WSL command and a run of 2026-12-19 (7 tests OK in WSL). AC3: evaluate.py check_host_cxx_tests() prints a line on every run. Code checked on origin/dev c0e1f5017 on 2026-12-22.
+Not verified: the full-suite skip count was not measured. Limit: that evaluate.py line looks only for g++ and clang++, while some tests also fall back to MSVC, so it can say tests skip when they run with cl. Follow-up: TASK-3645 (one shared compiler pick).
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3620
 title: >-
   OpenTherm library: TX edge written IRAM-resident (no flash code per half bit)
   and GPTimer interrupt priority 3
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-21T17:14:34Z'
+updated_date: '2026-12-22T01:37:47Z'
 labels:
   - opentherm
   - performance
@@ -55,4 +55,6 @@ Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build t
 2026-12-20 23:04 UTC: rvdbreemen/opentherm_library master fast-forwarded 996d8fc..e150abf (git push e150abf:refs/heads/master, ls-remote confirms refs/heads/master = e150abfa5dcd71c4cf25a81017bc482105783379). No merge commit, no rewrite. The firmware gitlink on dev then pointed to a commit on library master. Robert's go, verbatim, in the cloud session in reply to the question naming the action and its target (merge claude/tx-isr-iram-priority e150abf into master of rvdbreemen/opentherm_library): 'Yes' (interactive, 23:04). The branch claude/tx-isr-iram-priority stays for now; it is fully contained in master. (Carried over from draft PR #736.)
 
 2026-12-21 18:13: from TASK-3522 (beta.704, commit e698b8482) the gitlink points to 1f283fa on branch rmt-tx-adr355, not on master; library master stays e150abf. Fast-forwarding master to 1f283fa is a separate hard stop for Robert, not done.
+
+2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694 and beta.706. Open: AC2 (a readable proof whether interrupt priority 3 was granted or the fallback taken, or a waiver), AC3 (bench run with valid boiler responses) and AC4 (the before leg was dropped; the question to run it or waive it is with Robert).
 <!-- SECTION:NOTES:END -->

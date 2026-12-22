@@ -3,11 +3,11 @@ id: TASK-3525
 title: >-
   DIYLESS U4: Hardware board setting in the v2 UI with five options, banner for
   a LOLIN without a PIC, settings help and manual
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:46Z'
-updated_date: '2026-12-19T13:40:15Z'
+updated_date: '2026-12-22T01:36:45Z'
 labels:
   - combo
   - hardware
@@ -41,4 +41,6 @@ Evidence this session: tests/webui/board-setting-3525.test.mjs 3/3 pass on the c
 2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
 
 otgw-webui 2026-12-19, backlog cleanup: the single AC is split: settingsHelpGz regenerated is done in TASK-3587 (commit 34792ba6b, local lane, tests/test_progmem_assets_deflated.py 4 of 4 pass); screenshot of the setting and the banner needs a Chrome slot and a bench unit view, not taken yet (webui, after slot free); the manual update belongs to otgw-docs.
+
+2026-12-22 otgw-docs: to In Review. Code, generated help and EN/NL manual are on dev (68632df2a) and in public beta.694. Open: AC1, only the bench screenshot of Settings > System > Hardware board. The banner needs a LOLIN S3 Mini without a PIC, otherwise Robert waives that half.
 <!-- SECTION:NOTES:END -->
