@@ -28,7 +28,7 @@ function fn(name) {
 }
 
 function helpWith(pack, english) {
-  const body = 'var SET_META = {}, SETTINGS_HELP = ENGLISH;\nfunction satPwmHelp() { return "pwm"; }\n' + fn('helpFor') + '\nreturn helpFor;';
+  const body = 'var powerCut = null, SET_META = {}, SETTINGS_HELP = ENGLISH;\nfunction satPwmHelp() { return "pwm"; }\n' + fn('helpFor') + '\nreturn helpFor;';
   const setT = (key, fb) => (key in pack ? pack[key] : fb);
   return new Function('ENGLISH', 'setT', body)(english, setT);
 }

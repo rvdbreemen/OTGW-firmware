@@ -392,10 +392,15 @@
       "fs_upload_failed_status": "Upload failed: {{status}}",
       "fs_upload_failed": "Upload failed",
       "sys_reboot_confirm": "Reboot the OTGW device now? The Web UI will be unavailable for a few seconds.",
+      "sys_reboot_powercut": "This board cannot restart from the web page. Remove the power for 10 seconds, then switch it on again. Do not use the reset button. Unplug a USB cable too.",
+      "sys_update_usb": "This board cannot be updated over Wi-Fi. Update it over USB with flash_otgw.\n\nSave a copy of the settings first. Choose Update, not Factory reset. Updating the web files clears the settings and the board choice.\n\nAfter the update, unplug the USB cable and remove the power for 10 seconds. Then choose the DIYLESS board again, save, wait 10 seconds and remove the power for 10 seconds again.",
+      "sys_board_unknown": "The gateway has not answered yet. Try again in a moment.",
       "sys_rebooting": "Device is rebooting…",
       "sys_reboot_failed": "Reboot failed: {{status}}",
       "sys_wifi_confirm": "Reset Wireless settings?\n\nThis CLEARS the stored Wi-Fi network and reboots the device into AP-mode setup. You will have to reconnect it to your network afterwards.",
+      "sys_wifi_confirm_powercut": "Reset Wireless settings?\n\nThis CLEARS the stored Wi-Fi network. This board cannot restart from the web page. After you confirm, wait 10 seconds, remove the power for 10 seconds, then switch it on again. It then starts in AP-mode setup, and you have to reconnect it to your network.",
       "sys_wifi_cleared": "Wi-Fi cleared: rebooting into AP-mode setup…",
+      "sys_wifi_cleared_powercut": "Wi-Fi cleared: remove the power for 10 seconds, then switch it on again.",
       "sys_reset_failed": "Reset failed: {{status}}"
     },
     "conn": {
@@ -446,6 +451,7 @@
       "hostname_fallback": "device",
       "upd_new": "New version available: {{ver}}",
       "upd_install": "Install",
+      "upd_usb": "Update over USB with flash_otgw",
       "upd_dismiss": "Hide until a newer version",
       "upd_ask_title": "Check for new versions?",
       "upd_ask_body": "The web UI can show a notice when a newer firmware is on GitHub. For that, your browser asks api.github.com at most every 6 hours; the gateway itself sends nothing. You can change this later in Settings.",
@@ -474,7 +480,8 @@
       "fs_mismatch": "The web files do not match the firmware (firmware {{fw}}, web files {{fs}}).",
       "fs_unknown": "unknown",
       "fs_flash_link": "Repair them on the update page",
-      "worker_start_failed": "Weather and webhook could not start. The gateway keeps trying by itself. If you still see this message when you reload the page a few minutes later, a restart usually helps."
+      "worker_start_failed": "Weather and webhook could not start. The gateway keeps trying by itself. If you still see this message when you reload the page a few minutes later, a restart usually helps.",
+      "fs_flash_usb": "Repair them over USB with flash_otgw. Save a copy of the settings first. Choose Update, not Factory reset. Updating the web files clears the settings and the board choice."
     },
     "graph": {
       "series_flow": "boiler",
@@ -885,8 +892,11 @@
       "act_resetwifi": "Reset Wireless",
       "act_home": "Home",
       "act_update_desc": "OTA sketch / filesystem upload",
+      "act_update_desc_usb": "over USB with flash_otgw, not over Wi-Fi",
       "act_reboot_desc": "restart the device",
+      "act_reboot_desc_powercut": "remove the power for 10 seconds",
       "act_resetwifi_desc": "clear Wi-Fi & reboot into AP-mode setup",
+      "act_resetwifi_desc_powercut": "clear Wi-Fi, then remove the power for 10 seconds",
       "act_home_desc": "back to the dashboard",
       "diag_title": "PIC diagnose",
       "diag_sub": "interactive test menu on the PIC serial line",
@@ -1214,6 +1224,7 @@
         },
         "network": {
           "desc": "Wi-Fi / Ethernet addressing. Changes apply after a reboot.",
+          "desc_powercut": "Wi-Fi / Ethernet addressing. To apply changes: save, wait 10 seconds, remove the power for 10 seconds, then switch it on again.",
           "title": "Network"
         },
         "ntp": {
@@ -1257,6 +1268,7 @@
         }
       },
       "confirm_boardmode": "The hardware board takes effect after a reboot. Choosing the wrong board leaves the gateway non-functional until you set it back (or to Auto-detect). Continue?",
+      "confirm_boardmode_powercut": "The hardware board takes effect after a power cut. Choosing the wrong board leaves the gateway non-functional until you set it back (or to Auto-detect). Save, wait 10 seconds, remove the power for 10 seconds, then switch it on again. Continue?",
       "board_banner_lolin_nopic": "This gateway runs on a LOLIN S3 Mini and no PIC answers. That is either an OTGW Classic whose PIC does not respond, or DIYLESS OpenTherm shields. Auto-detect cannot tell them apart: choose the hardware board above.",
       "confirm_no_buffer": "Not recommended without a buffer tank: the room may overheat.",
       "enum_current": "{{value}} (current)",
@@ -1304,6 +1316,10 @@
       "pin_not_set": "not set",
       "help_unavailable": "Help not available.",
       "help": {
+        "boardmode_powercut": "The board this gateway runs on. Auto-detect finds an OTGW Classic by its PIC. Without a PIC a LOLIN S3 Mini starts no OpenTherm interface. DIYLESS shields: LOLIN S3 Mini only. On this board the choice applies after you remove the power for 10 seconds.",
+        "nightlyrestart_powercut": "There is no nightly restart on this board.",
+        "nightlyrestarthour_powercut": "No effect on this board: there is no nightly restart here.",
+        "ntpenable_powercut": "Sync the clock from NTP. Needed for sending time to the gateway.",
         "satboilerratedkw": "kW gas input. Enables the gas estimate and caps it (0 = off)",
         "satmanufacturer": "Auto detects from the boiler; choose Immergas explicitly to enable its TP=11:12 modulation command",
         "satsource": "Heat source: auto (gas boiler), gas boiler, heat pump or hybrid. Sets cycle timing; heat pumps never get modulation 0. On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours."
@@ -1317,6 +1333,8 @@
         "e_g_atc_empty_all": "e.g. ATC_ (empty = all)",
         "fraction_0_5_1_0": "fraction 0.5–1.0",
         "boardmode": "Which board this gateway runs on; applied after a reboot",
+        "boardmode_powercut": "Which board this gateway runs on; save, wait 10 seconds, then remove the power for 10 seconds",
+        "nightlyrestart_powercut": "No effect on this board.",
         "hours": "Hours",
         "kw_0_boiler_capacity": "kW (0 = boiler capacity)",
         "leave_empty_for_dhcp": "Leave empty for DHCP",
@@ -1534,8 +1552,11 @@
       "pwm_help_hp": "Length of one PWM cycle in minutes. The field follows the Appliance type. Heat pump: 30 minutes (default), 40 or 60 minutes. The experimental on/off heat pump type uses a fixed 3 hour cycle and has no choice here.",
       "pwm_help_hybrid": "Length of one PWM cycle in minutes. The field follows the Appliance type. Hybrid: 30 minutes (default) or 40 minutes.",
       "reboot_aria": "Changes in this category take effect after a reboot",
+      "reboot_aria_powercut": "Changes in this category take effect after a power cut",
       "reboot_badge": "REBOOT",
+      "reboot_badge_powercut": "POWER OFF",
       "reboot_title": "Changes in this category take effect after a reboot.",
+      "reboot_title_powercut": "Changes in this category take effect after a power cut. Save, wait 10 seconds, remove the power for 10 seconds, then switch it on again.",
       "sat_moved": "The SAT settings are on the SAT page, under SAT Settings, sorted in topics.",
       "sat_off_not_saved": "SAT is off: not saved: {{names}}",
       "sat_off_note": "SAT is off: the SAT settings are locked. Switch SAT on (top right) to change them.",
@@ -2330,7 +2351,7 @@
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
      locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
-     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar,
+     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner,
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
   }
@@ -2554,6 +2575,89 @@
     else if (k === 'system') fetchSystemStatus();
   }
 
+  // ---------- boards that need a power cut (TASK-3709) ----------
+  // device/info restart_needs_power_cut: the board may not come back from a software restart, and the boiler can then fire.
+  // powerCut drives labels, hints and links (null = not known: today's text). A button click reads device/info again.
+  var powerCut = null, powerCutInfo = null, powerCutReading = false;
+  // Only a known other module rules the DIYLESS shields out.
+  function diylessModule(kind) { return !kind || kind === 'unknown' || kind === 'flash-psram'; }
+  // The stored board choice: '' = the firmware has no such setting, null = settings not loaded.
+  function storedBoardmode(s) {
+    if (!s || !Object.keys(s).length) return null;
+    return s.boardmode ? String(s.boardmode.value) : '';
+  }
+  // {on, sent}; null = cannot tell yet. sent: the firmware itself said true, so it knows ResetWireless?powercut=1.
+  // Without the field (older firmware) a stored DIYLESS board (boardmode 4) on a module that allows it counts as true too.
+  function powerCutVerdict(d, boardmode) {
+    if (!d) return null;
+    if (typeof d.restart_needs_power_cut === 'boolean') return { on: d.restart_needs_power_cut, sent: d.restart_needs_power_cut };
+    if (!diylessModule(d.module_kind)) return { on: false, sent: false };
+    if (boardmode === null) return null;
+    return { on: boardmode === '4', sent: false };
+  }
+  // Called when device/info or the settings land; re-renders only when the answer changes what is shown.
+  function updatePowerCut(d) {
+    if (d) powerCutInfo = d;
+    var v = powerCutVerdict(powerCutInfo, storedBoardmode(setData));
+    var on = v ? v.on : null, was = powerCut === true;
+    powerCut = on;
+    if (was !== (on === true)) renderPowerCut();
+  }
+  function renderPowerCut() {
+    [['act_update_desc', 'act_update_desc_usb'], ['act_reboot_desc', 'act_reboot_desc_powercut'],
+     ['act_resetwifi_desc', 'act_resetwifi_desc_powercut']].forEach(function (p) {
+      var el = document.querySelector('#adv-system [data-i18n="h_set.' + p[0] + '"], #adv-system [data-i18n="h_set.' + p[1] + '"]');
+      if (!el) return;
+      var key = 'h_set.' + (powerCut ? p[1] : p[0]);
+      el.setAttribute('data-i18n', key); el.textContent = t(key);
+    });
+    var chip = document.getElementById('hdrUpd');
+    if (chip) updShowNotice(chip.getAttribute('data-tag'));
+    renderFsBanner();
+    if (document.getElementById('setRail') && setData && Object.keys(setData).length) renderSettings();
+  }
+  // null on no answer, an error status, bad JSON or 10 s of silence.
+  function fetchJsonNow(url) {
+    return new Promise(function (resolve) {
+      var timer = setTimeout(function () { resolve(null); }, 10000);
+      function done(j) { clearTimeout(timer); resolve(j); }
+      fetchWithRetry(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(done, function () { done(null); });
+    });
+  }
+  // A click reads device/info again, never the 8 s cache or an older answer. Without the field, a module that allows
+  // DIYLESS is judged by a fresh v2/settings, never by what this tab loaded. No answer: say so and call nothing.
+  function askPowerCut(cb) {
+    if (powerCutReading) return;
+    powerCutReading = true;
+    fetchJsonNow(APIGW + 'v2/device/info').then(function (j) {
+      var d = (j && j.device) || null;
+      if (!d) return null;
+      devInfoCache = d; devInfoTs = Date.now();
+      try { updatePowerCut(d); } catch (e) { }
+      var v = powerCutVerdict(d, null);
+      if (v) return v;
+      return fetchJsonNow(APIGW + 'v2/settings').then(function (s) { return powerCutVerdict(d, storedBoardmode(s && (s.settings || s))); });
+    }).then(function (v) {
+      powerCutReading = false;
+      if (!v) { window.alert(t('adv.sys_board_unknown')); return; }
+      cb(v);
+    });
+  }
+  // A 409 from the firmware carries a plain English reason: show that text.
+  function showRefusal(r, fallback) {
+    r.text().then(function (x) { window.alert(x.trim() || fallback); }, function () { window.alert(fallback); });
+  }
+  // The Install chip and the mismatch link lead to /update: the same read as the Update button.
+  function onUpdateLink(ev) {
+    ev.preventDefault();
+    var href = ev.currentTarget.getAttribute('href');
+    askPowerCut(function (v) {
+      if (v.on) window.alert(t('adv.sys_update_usb'));
+      else window.location.href = href;
+    });
+  }
+
   // ---------- clock (TASK-1229) ----------
   // Shows the DEVICE clock, so a wrong NTP server or timezone is visible. device/time
   // gives devtime.dateTime "YYYY-MM-DD HH:MM:SS" in the device timezone
@@ -2590,14 +2694,25 @@
   }
   // Firmware/filesystem mismatch banner (classic checkFSMismatch, index.js:3674 at 3aa1ef927).
   // filesystem/hash-check -> {filesystem_check:{match,fw_hash,fs_hash}} (restAPI.ino sendFilesystemHashCheck).
+  var fsMismatchInfo = null;
+  function renderFsBanner() {
+    var fc = fsMismatchInfo, b = document.getElementById('fsMismatch');
+    if (!fc || !b) return;
+    b.textContent = '⚠ ' + t('core.fs_mismatch', { fw: fc.fw_hash, fs: fc.fs_hash || t('core.fs_unknown') }) + ' ';
+    if (powerCut) b.appendChild(document.createTextNode(t('core.fs_flash_usb')));
+    else {
+      var a = document.createElement('a'); a.href = BASE + 'update#github'; a.textContent = t('core.fs_flash_link');
+      a.addEventListener('click', onUpdateLink);
+      b.appendChild(a);
+    }
+    b.hidden = false;
+  }
   function checkFsMismatch() {
     fetch(APIGW + 'v2/filesystem/hash-check').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
-        var fc = j && j.filesystem_check, b = document.getElementById('fsMismatch');
-        if (!fc || !b || fc.match !== false) return;
-        b.textContent = '⚠ ' + t('core.fs_mismatch', { fw: fc.fw_hash, fs: fc.fs_hash || t('core.fs_unknown') }) + ' ';
-        var a = document.createElement('a'); a.href = BASE + 'update#github'; a.textContent = t('core.fs_flash_link');
-        b.appendChild(a); b.hidden = false;
+        var fc = j && j.filesystem_check;
+        if (!fc || fc.match !== false) return;
+        fsMismatchInfo = fc; renderFsBanner();
       }).catch(function () { });
   }
 
@@ -4909,7 +5024,7 @@
   function catTitle(c) { return setT('settings.cat.' + c.id + '.title', c.title); }
   // TASK-2960 (spec T5 2): the rail uses a shorter title for three long categories; the category header keeps the full one
   function catShort(c) { return setT('settings.cat.' + c.id + '.short', catTitle(c)); }
-  function catDesc(c) { return setT('settings.cat.' + c.id + '.desc', c.desc); }
+  function catDesc(c) { return (powerCut && c.id === 'network') ? t('settings.cat.network.desc_powercut') : setT('settings.cat.' + c.id + '.desc', c.desc); }
   // Pure unit hints stay as they are; a longer hint is keyed by its text, or by the setting when long.
   var HINT_UNIT_RE = /^(°C|°|%|W|kW|bar|ms|m³\/h|°C\/min|bar\/hr|0–23)$/;
   function hintKey(k, h) { return 'settings.hint.' + (h.length <= 30 ? gSlug(h) : k); }
@@ -5238,6 +5353,7 @@
     // chosen; for every other appliance type a short line, the full text in the (i).
     if (k === 'satsource' && !satHpLongCycle()) return setT('settings.hint.satsource_short', 'The (i) explains each type.');
     if (k === 'satroomsource') return satRoomSourceOff() ? t('settings.room_source_off') : '';   // TASK-3011
+    if (powerCut && (k === 'boardmode' || k === 'nightlyrestart')) return t('settings.hint.' + k + '_powercut');   // TASK-3709
     var h = SET_META[k] && SET_META[k].hint;
     return (h && !HINT_UNIT_RE.test(h)) ? setT(hintKey(k, h), h) : h;
   }
@@ -5248,6 +5364,7 @@
   function helpFor(k) {
     var m = SET_META[k];
     if (k === 'sathpcycle' || k === 'satcyclesperhour') return satPwmHelp();   // TASK-1550
+    if (powerCut && /^(boardmode|nightlyrestart|nightlyrestarthour|ntpenable)$/.test(k)) return t('settings.help.' + k + '_powercut');   // TASK-3709
     if (m && m.help) return setT('settings.help.' + k, m.help);   // TASK-2959 F10: translated like the hints
     // TASK-2927 (ADR-219): the language pack's 'settings.help.<key>' wins, the English text of settingsHelp.h is the per-key fallback.
     var en = (SETTINGS_HELP && typeof SETTINGS_HELP[k] === 'string') ? SETTINGS_HELP[k] : '';
@@ -5384,9 +5501,10 @@
   function catById(id) { for (var i = 0; i < SET_CATS.length; i++) if (SET_CATS[i].id === id) return SET_CATS[i]; return null; }
   // TASK-1398: the REBOOT badge is a label, not a control. The title and aria-label say what it means.
   function rebootBadge() {
-    var b = document.createElement('span'); b.className = 'badge-reboot'; b.textContent = t('settings.reboot_badge');
-    b.title = t('settings.reboot_title');
-    b.setAttribute('aria-label', t('settings.reboot_aria'));
+    var pc = powerCut ? '_powercut' : '';   // TASK-3709
+    var b = document.createElement('span'); b.className = 'badge-reboot'; b.textContent = t('settings.reboot_badge' + pc);
+    b.title = t('settings.reboot_title' + pc);
+    b.setAttribute('aria-label', t('settings.reboot_aria' + pc));
     return b;
   }
 
@@ -5424,6 +5542,7 @@
         setDirty[k] = keepDirty[k];
       });
       clearWorkerFailIfOff();   // TASK-3690
+      updatePowerCut();   // TASK-3709: older firmware is judged by the stored boardmode
       renderSettings();
       updateSaveBar();
       fetchBle();
@@ -5529,7 +5648,8 @@
       var rlb = document.createElement('span'); rlb.className = 'ri-lbl'; rlb.textContent = catShort(c); rlb.title = catTitle(c); ri.appendChild(rlb);
       if (c.reboot) {   // TASK-2960: a dot in the rail; the full REBOOT badge stays in the category header and on the rows
         var rrb = document.createElement('span'); rrb.className = 'ri-reboot'; rrb.setAttribute('role', 'img');
-        rrb.title = t('settings.reboot_title'); rrb.setAttribute('aria-label', t('settings.reboot_aria')); ri.appendChild(rrb);
+        var pc = powerCut ? '_powercut' : '';
+        rrb.title = t('settings.reboot_title' + pc); rrb.setAttribute('aria-label', t('settings.reboot_aria' + pc)); ri.appendChild(rrb);
       }
       var cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = n; ri.appendChild(cnt);
       ri.addEventListener('click', function () { setActiveCat = c.id; renderSettings(); });
@@ -5850,8 +5970,9 @@
       var prevSel = input.value;
       input.addEventListener('change', function () {
         // TASK-1230: board mode is the one select whose wrong value bricks the gateway.
+        // TASK-3709: the value being chosen counts too, the flag is still false before DIYLESS is stored
         if (k === 'boardmode' && input.value !== '' + setData[k].value &&
-            !confirm(t('settings.confirm_boardmode'))) {
+            !confirm(t(powerCut || (input.value === '4' && diylessModule(boardModuleKind)) ? 'settings.confirm_boardmode_powercut' : 'settings.confirm_boardmode'))) {
           input.value = prevSel; return;
         }
         // TASK-1542, entry 204 (Robert): the experimental on/off heat-pump type on radiators needs a confirmed second warning.
@@ -6057,9 +6178,16 @@
           // (auth/CSRF) or 4xx/5xx must NOT report success or clear the dirty mark.
           if (!r.ok) throw new Error('save ' + k + ' -> HTTP ' + r.status);
           if (setData[k]) setData[k].value = setDirty[k];
+          if (k === 'boardmode') dropDeviceInfo();   // TASK-3709: the flag follows the stored board
         });
       });
     });
+    if (keys.indexOf('boardmode') >= 0) {
+      // No answer: ask a few more times, or the labels and links keep the text of the old board.
+      var tries = 3;
+      var reread = function () { withDeviceInfo(function (d) { if (!d && tries-- > 0) setTimeout(reread, 3000); }); };
+      chain.then(reread, reread);
+    }
     chain.then(function () {
       setDirty = {};
       // TASK-1732: only when something was posted. A save that held only a key handed to the SAT
@@ -7043,26 +7171,29 @@
   // cache for a few seconds so opening PIC → Debug → System in quick succession
   // does not hammer it. Never polled — only fetched on Advanced sub-tab open.
   var devInfoCache = null, devInfoTs = 0, devInfoInflight = null;
+  var devInfoGen = 0;
+  function dropDeviceInfo() { devInfoGen++; devInfoCache = null; devInfoTs = 0; devInfoInflight = null; powerCutInfo = null; }
   function withDeviceInfo(cb) {
     var now = Date.now();
     if (devInfoCache && (now - devInfoTs) < 8000) { cb(devInfoCache); return; }
     if (devInfoInflight) { devInfoInflight.push(cb); return; }
-    devInfoInflight = [cb];
+    var waiting = devInfoInflight = [cb], gen = devInfoGen;
     fetchWithRetry(APIGW + 'v2/device/info').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var d = (j && j.device) || null;
-      if (d) {
+      if (d && gen === devInfoGen) {
         devInfoCache = d; devInfoTs = Date.now();
         applyWorkerFail(d);   // TASK-3690: fresh answers only, never the stale cache
         simActive = (d.otgwsimulation === true || d.otgwsimulation === 'true');
         if (!hdrFilled) { try { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } catch (e) { } }   // TASK-3335
+        try { updatePowerCut(d); } catch (e) { }   // TASK-3709
       }
-      var cbs = devInfoInflight; devInfoInflight = null;
+      var cbs = waiting; if (devInfoInflight === waiting) devInfoInflight = null;
       // A failed/empty answer passes the stale cache if we have one, else null
       // ("unknown"): callers must never derive a negative capability verdict
       // (e.g. "No PIC") from null — only from an explicit successful snapshot.
       cbs.forEach(function (fn) { try { fn(d || devInfoCache); } catch (e) { } });
     }).catch(function () {
-      var cbs = devInfoInflight || []; devInfoInflight = null;
+      var cbs = waiting; if (devInfoInflight === waiting) devInfoInflight = null;
       cbs.forEach(function (fn) { try { fn(devInfoCache); } catch (e) { } });
     });
   }
@@ -7742,21 +7873,44 @@
     if (act === 'home') { showPage('home'); return; }
     if (act === 'onboarding') { startOnboarding(); return; }   // TASK-997: re-run the first-time setup wizard on demand
     if (act === 'sat-onboarding') { _satOnbShown = false; startSatOnboarding('rerun'); return; }   // TASK-1012: re-run the SAT setup wizard on demand
-    if (act === 'update') { window.location.href = BASE + 'update'; return; }   // OTA sketch / filesystem upload page
+    // TASK-3709: these three read device/info at the click; a board that needs a power cut is never restarted from here.
+    if (act === 'update') {
+      askPowerCut(function (v) {
+        if (v.on) window.alert(t('adv.sys_update_usb'));
+        else window.location.href = BASE + 'update';   // OTA sketch / filesystem upload page
+      });
+      return;
+    }
     if (act === 'reboot') {
-      if (!window.confirm(t('adv.sys_reboot_confirm'))) return;
-      bleToast(t('adv.sys_rebooting'));
-      fetch(BASE + 'ReBoot', { credentials: 'same-origin' })
-        .then(function (r) { if (!r.ok) bleToast(t('adv.sys_reboot_failed', { status: r.status }), true); })
-        .catch(function () { });   // socket drops as the device restarts — expected
+      askPowerCut(function (v) {
+        if (v.on) { window.alert(t('adv.sys_reboot_powercut')); return; }
+        if (!window.confirm(t('adv.sys_reboot_confirm'))) return;
+        bleToast(t('adv.sys_rebooting'));
+        fetch(BASE + 'ReBoot', { credentials: 'same-origin' })
+          .then(function (r) {
+            if (r.ok) return;
+            var failed = t('adv.sys_reboot_failed', { status: r.status });
+            if (r.status === 409) showRefusal(r, failed); else bleToast(failed, true);
+          })
+          .catch(function () { });   // socket drops as the device restarts: expected
+      });
       return;
     }
     if (act === 'resetwifi') {
-      if (!window.confirm(t('adv.sys_wifi_confirm'))) return;
-      bleToast(t('adv.sys_wifi_cleared'));
-      fetch(BASE + 'ResetWireless', { credentials: 'same-origin' })
-        .then(function (r) { if (!r.ok) bleToast(t('adv.sys_reset_failed', { status: r.status }), true); })
-        .catch(function () { });   // socket drops as the device restarts — expected
+      askPowerCut(function (v) {
+        // Older firmware judged by boardmode 4 would restart after clearing Wi-Fi: send nothing.
+        if (v.on && !v.sent) { window.alert(t('adv.sys_reboot_powercut')); return; }
+        if (!window.confirm(t(v.on ? 'adv.sys_wifi_confirm_powercut' : 'adv.sys_wifi_confirm'))) return;
+        function cleared() { if (v.on) bleToast(t('adv.sys_wifi_cleared_powercut'), false, 15000); }
+        if (!v.on) bleToast(t('adv.sys_wifi_cleared'));
+        fetch(BASE + 'ResetWireless' + (v.on ? '?powercut=1' : ''), { credentials: 'same-origin' })
+          .then(function (r) {
+            if (r.ok) { cleared(); return; }
+            var failed = t('adv.sys_reset_failed', { status: r.status });
+            if (r.status === 409) showRefusal(r, failed); else bleToast(failed, true);
+          })
+          .catch(cleared);   // socket drops as the Wi-Fi goes away: expected
+      });
     }
   }
 
@@ -10402,7 +10556,7 @@
     // After the identity group (.hdr-net), not inside it: v2.css hides .hdr-net at <= 480 px (TASK-2918).
     var grp = updHdrGroup();
     if (!grp) return;
-    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd';
+    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag);
     var a = document.createElement('a');
     a.href = UPD_PAGE + encodeURIComponent(tag); a.target = '_blank'; a.rel = 'noopener noreferrer';
     a.textContent = t('conn.upd_new', { ver: tag });   // the tag passed the vX.Y.Z[-beta.N] filter; text only, never HTML
@@ -10415,7 +10569,10 @@
     });
     // TASK-3242: Install opens the update page, which fetches, checks and installs the release (ADR-321). The page does
     // the work; this link only goes there, so the chip makes no extra request and the link needs no tag.
-    var inst = document.createElement('a'); inst.href = BASE + 'update#github'; inst.textContent = t('conn.upd_install'); inst.id = 'hdrUpdInstall';
+    // TASK-3709: on a board that needs a power cut it is plain text with the USB route.
+    var inst = document.createElement(powerCut ? 'span' : 'a'); inst.id = 'hdrUpdInstall';
+    inst.textContent = t(powerCut ? 'conn.upd_usb' : 'conn.upd_install');
+    if (!powerCut) { inst.href = BASE + 'update#github'; inst.addEventListener('click', function (ev) { onUpdateLink(ev); }); }
     inst.setAttribute('style', 'margin-left:8px;font-weight:700');
     box.appendChild(a); box.appendChild(inst); box.appendChild(x);
     grp.parentNode.insertBefore(box, grp.nextSibling);

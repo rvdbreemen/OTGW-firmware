@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { i18nEn } from './lib/i18n-en.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -17,6 +18,8 @@ const hdr = fs.readFileSync(path.join(ROOT, 'src', 'OTGW-firmware', 'settingsHel
 const a = hdr.indexOf('R"json(') + 7;
 const EN = JSON.parse(hdr.slice(a, hdr.indexOf(')json"', a)));
 const OLD = new Set(['satboilerratedkw', 'satmanufacturer', 'satsource']);   // translated before TASK-2927 (SET_META help texts, longer than the popover limit)
+// TASK-3709: the *_powercut help variants have their English in I18N_EN (v2.js), not in settingsHelp.h.
+const UI_EN = i18nEn(fs.readFileSync(path.join(ROOT, 'src', 'OTGW-firmware', 'data', 'v2.js'), 'utf8')).EN.settings.help;
 const pack = (l) => JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
 
 for (const l of ['nl', 'de', 'el', 'it']) {
@@ -24,7 +27,8 @@ for (const l of ['nl', 'de', 'el', 'it']) {
     const help = pack(l).settings.help;
     const missing = Object.keys(EN).filter((k) => typeof help[k] !== 'string' || !help[k].trim());
     assert.deepEqual(missing, [], `${l}: help keys without a translation`);
-    assert.deepEqual(Object.keys(help).filter((k) => !(k in EN)), [], `${l}: help keys English does not have`);
+    assert.deepEqual(Object.keys(help).filter((k) => !(k in EN) && !(k in UI_EN)), [], `${l}: help keys English does not have`);
+    assert.deepEqual(Object.keys(UI_EN).filter((k) => !help[k]), [], `${l}: power-cut help variants without a translation`);
     for (const k of Object.keys(EN)) {
       const t = help[k];
       if (!OLD.has(k)) assert.ok(t.length <= 300, `${l}.${k}: ${t.length} characters`);

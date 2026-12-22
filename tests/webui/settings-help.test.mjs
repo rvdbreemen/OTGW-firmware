@@ -296,6 +296,7 @@ function load(fetchImpl) {
     'function curVal(k) { return setData[k].value; }',
     'function fieldDirty() { return false; }',
     'function markDirty() {}',
+    'var powerCut = null;',   // TASK-3709
     'function ipPrefill() {}',
     'function ipv4Err() { return ""; }',
     'function satLockedKey() { return false; }',   // TASK-1737: settingRow locks SAT rows while SAT is off

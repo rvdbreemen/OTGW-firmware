@@ -113,6 +113,7 @@ function page({ settings, fw = '2.0.0-beta.382+e562f82', storage = {}, net }) {
   const setData = {};
   Object.entries(settings).forEach(([k, v]) => { setData[k] = { value: v, type: 'b' }; });
   const body = updConstants(SRC) + '\n' +
+    'var powerCut = null;\n' +   // TASK-3709: updShowNotice reads it
     ['updParse', 'updCmp', 'updPickNewer', 'updFlag', 'updHdrGroup', 'updShowNotice', 'updPost', 'updAsk', 'maybeUpdateCheck']
       // updHdrGroup arrived with TASK-2918; an older v2.js (OTGW_V2_JS) runs without it, so its red run fails on behaviour.
       .filter((n) => n !== 'updHdrGroup' || SRC.indexOf('function updHdrGroup(') >= 0)

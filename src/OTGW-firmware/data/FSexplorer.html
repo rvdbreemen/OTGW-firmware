@@ -1,7 +1,7 @@
 <!--
 ***************************************************************************  
 **  Program  : FSexplorer.html
-**  Version  : v2.0.0-beta.742
+**  Version  : v2.0.0-beta.743
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -33,6 +33,74 @@
       </script>
       <link rel="stylesheet" type="text/css" href="fsexplorer.css">
       <title>FSexplorer ESP</title>
+      <script>
+         // TASK-3709: a board that needs a power cut (device/info restart_needs_power_cut) is never restarted or updated
+         // from here. Each of the three buttons reads device/info again at the click. English only, like the whole page.
+         // The listener sits on document and is added here, so a click before DOMContentLoaded is caught too.
+         (() => {
+             const TEXT = {
+                 ReBoot: 'This board cannot restart from the web page. Remove the power for 10 seconds, then switch it on again. Do not use the reset button. Unplug a USB cable too.',
+                 update: 'This board cannot be updated over Wi-Fi. Update it over USB with flash_otgw.\n\nSave a copy of the settings first. Choose Update, not Factory reset. Updating the web files clears the settings and the board choice.\n\nAfter the update, unplug the USB cable and remove the power for 10 seconds. Then choose the DIYLESS board again, save, wait 10 seconds and remove the power for 10 seconds again.',
+                 wifi: 'Reset Wireless settings?\n\nThis CLEARS the stored Wi-Fi network. This board cannot restart from the web page. After you confirm, wait 10 seconds, remove the power for 10 seconds, then switch it on again. It then starts in AP-mode setup, and you have to reconnect it to your network.',
+                 unknown: 'The gateway has not answered yet. Try again in a moment.'
+             };
+             let reading = false;
+
+             // null on no answer, an error status, bad JSON or 10 s of silence.
+             function readJson(url) {
+                 return new Promise(resolve => {
+                     const timer = setTimeout(() => resolve(null), 10000);
+                     const done = j => { clearTimeout(timer); resolve(j); };
+                     fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(done, () => done(null));
+                 });
+             }
+
+             // {on, sent} as in v2.js powerCutVerdict(); null = cannot tell.
+             async function powerCut() {
+                 const info = await readJson('api/v2/device/info');
+                 const d = info && info.device;
+                 if (!d) return null;
+                 if (typeof d.restart_needs_power_cut === 'boolean') return { on: d.restart_needs_power_cut, sent: d.restart_needs_power_cut };
+                 // Older firmware: a stored DIYLESS board (boardmode 4) counts as true, unless the module rules it out.
+                 const kind = d.module_kind;
+                 if (kind && kind !== 'unknown' && kind !== 'flash-psram') return { on: false, sent: false };
+                 const j = await readJson('api/v2/settings');
+                 const settings = j && (j.settings || j);
+                 if (!settings || !Object.keys(settings).length) return null;
+                 return { on: !!settings.boardmode && String(settings.boardmode.value) === '4', sent: false };
+             }
+
+             // Keyed by the form's action attribute; every other form passes through.
+             const GUARDED = {
+                 update: (v, form) => { if (v.on) alert(TEXT.update); else form.submit(); },
+                 ReBoot: (v, form) => { if (v.on) alert(TEXT.ReBoot); else form.submit(); },
+                 ResetWireless: (v, form) => {
+                     if (v.on && !v.sent) { alert(TEXT.ReBoot); return; }   // older firmware would restart after clearing Wi-Fi
+                     if (v.on) {
+                         if (!confirm(TEXT.wifi)) return;
+                         const flag = document.createElement('input');   // a GET form drops a query string in its action
+                         flag.type = 'hidden'; flag.name = 'powercut'; flag.value = '1';
+                         form.appendChild(flag);
+                     }
+                     form.submit();
+                 }
+             };
+
+             // form.submit() does not fire 'submit' again; a 409 from the firmware shows its own plain English text.
+             document.addEventListener('submit', e => {
+                 const form = e.target, action = form.getAttribute('action');
+                 if (!Object.prototype.hasOwnProperty.call(GUARDED, action)) return;
+                 e.preventDefault();
+                 if (reading) return;
+                 reading = true;
+                 powerCut().then(v => {
+                     reading = false;
+                     if (!v) { alert(TEXT.unknown); return; }
+                     GUARDED[action](v, form);
+                 });
+             }, true);
+         })();
+      </script>
       <script>
          let currentPath = '/';
 

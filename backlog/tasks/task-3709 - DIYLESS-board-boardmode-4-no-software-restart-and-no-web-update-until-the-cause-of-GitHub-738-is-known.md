@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T15:01:05Z'
+updated_date: '2026-12-22T17:48:36Z'
 labels:
   - bug
   - safety
@@ -92,4 +92,6 @@ Guard test (accepted by the coordinator, option A): test_update_manual_guard.py 
 Bench agreement for .63 (plan and patch in OTGW-field-data/_comms/task-3707-diyless/bench3709/, approved by otgw-architect by reading, not compiled): a separate bench-only image, never on a lane, never released. Part A, the radio off and on with and without the call (also TASK-3713), when the coordinator gives the time. Part B, the portal end with and without the call, clears the stored WiFi of the unit and waits for Robert's own yes. Without part B the end of the portal stays unproven on a unit: the page back on port 80 and the services running without a restart. The refusals (409 of /ReBoot, /safeboot, /update) are proven by host tests only, also after the bench run. A real DIYLESS board is not tested.
 
 AC8 evidence, page test with synthetic data and a simulated board, not a real DIYLESS board (otgw-webui, 5575a53de): diyless-power-cut-3709 22 of 22 green and 22 of 22 red on the web files of 32e49e03f; screenshots before and after and the dialog texts in five languages in OTGW-field-data/_comms/task-3707-diyless/shots/, looked at by otgw-dev and the coordinator. AC8 is ticked when the page code is on this branch and its tests ran on the combined tree.
+
+Rebased for the 2.0.0 candidate on 370c3dc57 (beta.738), branch lane/task-3709-rc, 2026-12-22: firmware beta.741, fixed address after the portal beta.742, web page beta.743 (5575a53de by otgw-webui, was beta.734). Both sides kept in v2.js and in the four language files where TASK-3690 added a line at the same place. The page reads device/info at the click for Reboot, Update and Reset Wireless; labels, hints, badges, the board dialog and the mismatch banner follow restart_needs_power_cut.
 <!-- SECTION:NOTES:END -->
