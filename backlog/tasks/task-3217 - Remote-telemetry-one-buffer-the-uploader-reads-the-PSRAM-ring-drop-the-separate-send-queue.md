@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-17T09:51:58Z'
+updated_date: '2026-12-22T05:59:07Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -197,4 +197,6 @@ Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code land
 2026-12-17 (otgw-architect): the drain ceiling at most 30 uploads a minute has its contract in the code: src/OTGW-firmware/RemoteTelemetryDevice.h:2029 REMOTE_TELEMETRY_UPLOAD_GAP_MS = 2000 (comment 30 uploads a minute at most, Robert 2026-11-19), gate :2049; and in ADR-302 (one upload per 2 s, line 83-84). Ledger beta.638+6df9525 lines 38-42 measured 20.2 a minute, inside that ceiling. Remote stop and resume is held by TASK-3213 AC3 (bench: pause on the server stops sending, resume restarts it), already waived by Robert's 09:36 and 09:37 answers.
 
 Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC."
+
+2026-12-22 otgw-dev: AC8, the part a host can prove (nothing ticked). New tests/test_rtel_ring_eviction_chain_3217.py runs the real chain with a 16 KB ring: remoteTelemetryCloseLocked, RingStore, DrainStage, OutcomeKeeps, UploadDone and HealthRead cut from RemoteTelemetryDevice.h, plus RecRing.h, the codec and the policy; the uploaded records are decoded with otrec.py. Case A, 10 records online, 60 during an outage, then the server is back: 110 closed, 69 sent, evicted 41, one gap in the uploaded seq (10 to 50), every uploaded record intact. Case B, a failed first send: the held copy is sent first and not counted, evicted 40, gap 11 to 50. Nine mutants, all red, among them the eviction switched off and the count left out. Run: 3 tests OK, rc 0 (OTGW-field-data/_comms/task-3217-evict/host-test-20261222.log). Seen in the run: an evicted record takes the loss it names with it, so the SEC_LOST counts that arrive add up to 21, not 41. The gap in seq and health evicted give the full number. Not proven: that a real unit keeps running (restart, heap, PSRAM) and the uploader and the capture on two cores at once.
 <!-- SECTION:NOTES:END -->
