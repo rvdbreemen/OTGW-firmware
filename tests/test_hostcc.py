@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hostcc  # noqa: E402
@@ -59,6 +60,30 @@ class Pick(unittest.TestCase):
             text = (tests / (name + ".py")).read_text(encoding="utf-8")
             self.assertIn("return hostcc.compile_cpp(cpp, exe", text, name)
             self.assertNotIn("shutil.which(cc)", text, name)
+
+
+class Command(unittest.TestCase):
+    """The command line compile_cpp() builds, without a compiler."""
+    def command(self, choice, **kw):
+        ran = []
+        ok = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(hostcc, "choose", lambda: choice), \
+                mock.patch.object(hostcc.subprocess, "run", lambda cmd, **k: ran.append((cmd, k)) or ok):
+            exe = hostcc.compile_cpp("w/t.cpp", "w/t", std="c++20", includes=("inc",), defines=("A=1",), sources=("w/b.cpp",), **kw)
+        return ran[0][0], ran[0][1], exe
+
+    def test_gpp_gets_std_flags_defines_includes_and_all_sources(self):
+        cmd, _, exe = self.command(("g++", "/bin/g++"), gcc_flags=("-O1",), cl_flags=("/O1",))
+        self.assertEqual(cmd, ["g++", "-std=c++20", "-O1", "-DA=1", "-Iinc", "-o", str(Path("w/t")), str(Path("w/t.cpp")), "w/b.cpp"])
+        self.assertEqual(exe, Path("w/t"))
+
+    def test_msvc_gets_its_own_flags_the_work_folder_and_an_exe_suffix(self):
+        cmd, kw, exe = self.command(("cl", "vc.bat"), gcc_flags=("-O1",), cl_flags=("/O1",), workdir="obj")
+        self.assertIn('/std:c++20 /EHsc /O1 /DA=1 /I"inc" ', cmd)
+        self.assertNotIn("-O1", cmd)
+        self.assertTrue(cmd.endswith('"%s" "w/b.cpp"' % Path("w/t.cpp")), cmd)
+        self.assertIn('/Fo:"obj', cmd)
+        self.assertEqual((kw["cwd"], exe), (Path("obj"), Path("w/t.exe")))
 
 
 class RealCompile(unittest.TestCase):

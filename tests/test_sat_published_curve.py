@@ -40,6 +40,7 @@ STUBS = r"""
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+using std::isfinite;   // TASK-3646: g++ does not take the bare name from <cmath>, MSVC does
 #define F(x) x
 #define PSTR(x) x
 #define SATTraceTf(...) ((void)0)

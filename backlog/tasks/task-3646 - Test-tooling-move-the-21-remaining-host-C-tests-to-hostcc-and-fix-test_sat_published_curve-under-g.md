@@ -3,9 +3,11 @@ id: TASK-3646
 title: >-
   Test tooling: move the 21 remaining host C++ tests to hostcc and fix
   test_sat_published_curve under g++
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-21T16:13:38Z'
+updated_date: '2026-12-22T07:21:21Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -33,3 +35,15 @@ Order: point 2 first (one line, proves the method), then point 1 in batches, eac
 - [ ] #3 The seven tests that import _vcvars from test_sat_pwm_override use hostcc instead
 - [ ] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. test_sat_published_curve under g++ (prelude only). 2. tests/hostcc.py gets optional std, includes, defines, extra sources and workdir, and a public pick that also prints the [hostcc] line; existing callers unchanged. 3. Convert per batch, each file keeps its own flags: a) SAT files, b) files that already have an MSVC path, c) files that had g++ only and now also compile with MSVC, d) tests/sat_loop_build.py alone, because about 14 SAT files import it. 4. A check in tests/test_hostcc.py that no other test file picks its own compiler: red on origin/dev, green at the end. Proof: per file the compiler command before and after (compared without compiling), then Ran, failed and skipped per compiler, origin/dev against this lane, on MSVC and on g++ in WSL. Tests only, no src. Found while counting: five more files with their own pick outside the search pattern of this task, and host_cxx_build in test/host/test_ot_reserved_range.py, a second shared pick; proposed to the coordinator as part of this task.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Scope decision (coordinator, 2026-12-22): five more test files with their own compiler pick (test_diyless_review_fixes, test_pic_boot_command_format, test_ps_summary_f88_overflow, test_settings_float_roundtrip, test_sat_autotune_removed) and host_cxx_build in test/host/test_ot_reserved_range.py are part of this task; host_cxx_build is one separate last commit that can be left out or reverted alone. Without them TASK-3645 AC2 is not true. The count is reported per file as total (ran + skipped) next to ran, failed and skipped per compiler; the total stays the same, ran may go up. A test that turns red with MSVC for the first time is reported, its expected value is not changed.
+<!-- SECTION:NOTES:END -->
