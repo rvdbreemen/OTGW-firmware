@@ -23,8 +23,9 @@ test('no page footer; the copyright line sits in the Settings About card', () =>
   // TASK-2948: Makers card, Robert first with his role (the 'independent open-source project by' sentence became the role line)
   assert.match(about[0], /<b data-i18n-skip>Robert van den Breemen<\/b><span class="shint" data-i18n="h_set.about_maker_role">/);
   assert.match(about[0], /© 2021-2026 Robert van den Breemen/);
-  const order = ['Robert van den Breemen', 'Schelte Bron', 'George Ntellas', 'Alex (Alexwijn)', 'Nodo Shop']
-    .map((n) => about[0].indexOf(n));
+  // the names in bold, not the first mention: since TASK-3461 the text of Tim Steele (directly under Schelte Bron) names Nodo Shop too
+  const order = ['Robert van den Breemen', 'Schelte Bron', 'Tim Steele', 'George Ntellas', 'Alex (Alexwijn)', 'Nodo Shop']
+    .map((n) => about[0].indexOf('<b data-i18n-skip>' + n));
   assert.ok(order.every((i) => i >= 0), 'every credit present');
   assert.deepEqual([...order].sort((x, y) => x - y), order, 'Robert first, then the credits in the site order');
   assert.match(about[0], /href="https:\/\/otgw\.tclcode\.com\/"/);
