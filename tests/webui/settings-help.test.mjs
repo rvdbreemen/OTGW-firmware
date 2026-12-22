@@ -28,6 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { i18nEn } from './lib/i18n-en.mjs';
+import { startPage, CHROME } from './lib/page-harness.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(HERE, '..', '..', 'src', 'OTGW-firmware', 'data');
@@ -69,6 +70,10 @@ const setMetaStart = SRC.indexOf('var SET_META = {');
 if (setMetaStart < 0) throw new Error('SET_META not found in ' + V2JS);
 const SET_META_SRC = SRC.slice(setMetaStart, closingBrace(SRC.indexOf('{', setMetaStart)) + 1) + ';';
 const metaKeys = Object.keys(new Function(SET_META_SRC + '\nreturn SET_META;')());
+// TASK-3484: keys that no form draws need no help text. The page test below proves that they are not drawn.
+const hidStart = SRC.indexOf('var SAT_NOT_IN_FORMS = {');
+if (hidStart < 0) throw new Error('SAT_NOT_IN_FORMS not found in ' + V2JS);
+const notInForms = Object.keys(new Function(SRC.slice(hidStart, closingBrace(SRC.indexOf('{', hidStart)) + 1) + ';\nreturn SAT_NOT_IN_FORMS;')());
 
 // ---------------------------------------------------------------- content tests
 // The JSON text is the body of the raw string R"json(...)json" in settingsHelp.h. CR bytes from a
@@ -112,11 +117,40 @@ test('the sensor, S0 and output pin help say GPIO number, not the hole', () => {
 
 test('every SET_META key has a help text of 20..300 characters', () => {
   const { obj } = readHelp();
-  const missing = metaKeys.filter((k) => !(k in obj));
+  const missing = metaKeys.filter((k) => !(k in obj) && !notInForms.includes(k));
   assert.deepEqual(missing, [], 'settings without help: ' + missing.join(', '));
-  const badLen = metaKeys.filter((k) => obj[k].length < 20 || obj[k].length > 300).map((k) => k + ' (' + obj[k].length + ')');
+  const badLen = metaKeys.filter((k) => k in obj).filter((k) => obj[k].length < 20 || obj[k].length > 300).map((k) => k + ' (' + obj[k].length + ')');
   assert.deepEqual(badLen, [], 'help text outside 20..300 characters: ' + badLen.join(', '));
   console.log('SET_META keys: ' + metaKeys.length + ', all with help');
+});
+
+test('no key in SAT_NOT_IN_FORMS is drawn as a settings row', { skip: !CHROME && 'no Chrome', timeout: 150000 }, async () => {
+  const S = (value, type) => ({ value, type });
+  const settings = { hostname: S('otgw', 's'), ui_onboarded: S(true, 'b'), sat_onboarded: S(true, 'b'), satenabled: S(true, 'b'),
+    satsystem: S(1, 'i'), satsource: S(1, 'i'), satweatherenable: S(true, 'b'), satweatherinterval: S(900, 'i') };
+  notInForms.forEach((k) => { if (!(k in settings)) settings[k] = S(1, 'i'); });
+  const status = { enabled: true, active: true, boiler_status: 'idle', target_temp: 20, room_temp: 19.5 };
+  const api = (m, p) => ((p.endsWith('/v2/settings') && m === 'GET') ? { settings } : p.endsWith('/v2/sat/status') ? status : undefined);
+  const h = await startPage({ api, width: 1280, height: 900, beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}" });
+  try {
+    // every section of a rail, one click each; returns the keys of the rows that were drawn
+    const walk = async (page, rail, host) => {
+      await h.evalJs(`document.querySelector('.seg[data-page="${page}"]').click()`);
+      assert.ok(await h.until(`!!document.querySelector('${rail} .rail-item') && !!document.querySelector('${host} .srow')`, 30000), page + ' rows rendered');
+      return JSON.parse(await h.evalJs(`(async function(){
+        var seen = [], n = document.querySelectorAll('${rail} .rail-item').length;
+        for (var i = 0; i < n; i++) {
+          document.querySelectorAll('${rail} .rail-item')[i].click();
+          await new Promise(function (r) { setTimeout(r, 250); });
+          [].forEach.call(document.querySelectorAll('${host} .srow[data-key]'), function (e) { seen.push(e.getAttribute('data-key')); });
+        }
+        return JSON.stringify(seen); })()`));
+    };
+    const drawn = [...await walk('settings', '#setRail', '#setCols'), ...await walk('sat', '#satSetRail', '#satSetL4')];
+    assert.ok(drawn.includes('hostname'), 'control: the Settings page draws rows');
+    assert.ok(drawn.includes('satweatherinterval'), 'control: the SAT Settings tab draws rows');
+    assert.deepEqual(notInForms.filter((k) => drawn.includes(k)), [], 'drawn although listed as not in any form');
+  } finally { await h.close(); }
 });
 
 test('settings-help.json has no key that SET_META does not know, and no em or en dash', () => {

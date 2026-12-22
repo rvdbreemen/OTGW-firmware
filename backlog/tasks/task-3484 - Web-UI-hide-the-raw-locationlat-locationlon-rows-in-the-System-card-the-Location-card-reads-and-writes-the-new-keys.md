@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:25:10Z'
-updated_date: '2026-12-21T13:08:26Z'
+updated_date: '2026-12-22T14:25:26Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -47,6 +47,8 @@ Screenshots with synthetic coordinates 52.09 / 5.12: shots-2026-12-17/3484-setti
 otgw-webui 2026-12-19, backlog cleanup: AC2 is implemented (v2.js location keys at the TASK-3484 comment blocks near lines 5186 and 9484-9549: reads and writes locationlat/locationlon, satweather* only as fallback) and covered by tests/webui/location-keys-3484.test.mjs K1 and K2 (Chrome). I did not run that file in this session (no Chrome slot, hold), so AC2 is not ticked. I tick it after the slot run and the neighbour page tests. AC5 bench rides the next LittleFS candidate.
 
 Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed under Robert's rule of 17 Dec. Code 11d6f54be is in v2.0.0-beta.694, but AC2 has no red/green run: tests/webui/location-keys-3484.test.mjs K1/K2 was never run (otgw-webui 2026-12-19: no Chrome slot). Robert's hard stop: no red/green test, no close. Blocking AC: #2. Next: run that file once (red on the old v2.js, green on dev), then AC2 and the bench AC5 close by the rule.
+
+2026-12-22 otgw-webui: tests/webui/settings-help was red since 11d6f54be (locationlat, locationlon without help text; no user sees it, the rows are not drawn). Test-only fix on lane/task-3484-test: keys in SAT_NOT_IN_FORMS need no help, and a new page case asserts that none of them is drawn as a settings row. 30/30 green on 58058bbe6; with locationlat removed from SAT_NOT_IN_FORMS the page case is red (drawn: locationlat) and the static check is red (without help: locationlat).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
