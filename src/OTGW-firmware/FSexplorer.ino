@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.753
+**  Version  : v2.0.0-beta.754
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -875,6 +875,7 @@ void resetWirelessButton(AsyncWebServerRequest *request)
     }
     webSendP(200, PSTR("text/plain"), PSTR("Wi-Fi cleared: remove the power for 10 seconds, then switch it on again."));
     DebugTln(F("Reset Wireless settings, no restart on this board"));
+    MDNS.end();   // TASK-3723: this board runs on with WiFi fully off, see wifiRadioOff(). It has no cable to start mDNS for
     resetWiFiSettings();
     return;
   }

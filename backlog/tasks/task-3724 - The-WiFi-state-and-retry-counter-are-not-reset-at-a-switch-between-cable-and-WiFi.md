@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:19:45Z'
-updated_date: '2026-12-23T07:46:48Z'
+updated_date: '2026-12-23T08:09:22Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -48,4 +48,6 @@ GREEN on the fix, all 5: the access point opens 60 s after every switch to WiFi,
 From the pull of the cable the access point takes 65 to 70 s: 5 to 10 s to see that the cable is gone (two checks), then two attempts of 30 s.
 ALSO RUN on the changed code: test_eth_dhcp_once_3641 37 OK, test_eth_dns_kept_3629 10 OK, test_eth_switch_clears_ap_fallback_3630 3 OK.
 OPEN: AC4, a field signal of a tester on a cable. The bench has no unit with a cable.
+
+2026-12-23, found in the read of otgw-dev-2, NOT changed for the release candidate: (1) loopEthernet() clears the pending MQTT mode also when the publish was refused for low memory, so the topic can keep the old network until the next switch. (2) A unit that was switched off, moved from cable to WiFi and started again keeps the retained "ethernet" on the broker, because the topic is sent only after a switch. Both are older behaviour.
 <!-- SECTION:NOTES:END -->

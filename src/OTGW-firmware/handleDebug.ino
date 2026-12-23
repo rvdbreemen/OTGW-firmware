@@ -558,7 +558,8 @@ void handleDebugChar(char c){
                 }
                 break;
             case 'r':
-                if (WiFi.status() != WL_CONNECTED)
+                if (state.net.eMode == NET_ETHERNET) DebugTln(F("On the cable, WiFi stays off"));   // TASK-3725
+                else if (WiFi.status() != WL_CONNECTED)
                 {
                     DebugTln(F("Reconnecting to wifi"));
                     startWiFi(CSTR(settings.sHostname), 240);

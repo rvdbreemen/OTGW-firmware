@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.753
+**  Version  : v2.0.0-beta.754
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -303,11 +303,25 @@ void wifiStartFreshAttempt() {
   wifiBootConnectPending = true;
 }
 
+// TASK-3725: closes the setup portal and leaves the radio alone. Deleting the object closes its web server and its DNS
+// server; handleWebserverListener() then binds our web server to port 80 within 5 s. Not stopConfigPortal(): that
+// switches the access point on again, waits 1 s and leaves WiFi on. After Exit it would also use the web server that the
+// portal has freed already (TASK-3711).
+static void closeWifiPortal() {
+  delete s_wifiPortal;
+  s_wifiPortal = nullptr;
+  WiFi.scanDelete();   // the scan results of the portal page belong to the core
+}
+
 // Switches WiFi fully off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
 // TASK-3723: WIFI_OFF destroys the station and access point objects, but mDNS keeps its pointers to them (mdns 1.9.1,
 // s_esp_netifs) and uses them again when the access point opens or WiFi gets an address: the unit can crash. So mDNS
 // ends first, while the objects still exist (its own clean-up uses them too), and before the disconnect event.
 void wifiRadioOff() {
+  if (s_wifiPortal != nullptr) {
+    closeWifiPortal();
+    DebugTln(F("WiFi: config portal closed, WiFi goes off"));
+  }
   MDNS.end();
   WiFi.disconnect();
   WiFi.mode(WIFI_OFF);
@@ -336,17 +350,6 @@ void applyWifiStaticIp()
 
 static void loopWifiPortal() {
   if (s_wifiPortal == nullptr) return;
-#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
-  if (state.net.eMode == NET_ETHERNET) {
-    // A wired link came up (switchToEthernet() already powered the radio down). End the portal so its web server
-    // frees port 80; handleWebserverListener() binds ours within 5 s.
-    s_wifiPortal->stopConfigPortal();
-    delete s_wifiPortal;
-    s_wifiPortal = nullptr;
-    DebugTln(F("WiFi: wired link up, config portal stopped"));
-    return;
-  }
-#endif
   if (s_wifiPortal->process()) {
     if (restartNeedsPowerCut()) {
       // TASK-3709: no software restart on this board. process() has closed the portal, its web server and its AP before
@@ -365,6 +368,12 @@ static void loopWifiPortal() {
     // new network and our web server takes port 80 back (the portal's server holds it until then).
     DebugTln(F("WiFi: configured through the config portal, restarting to join the network"));
     doRestart("WiFi: configured through the config portal");
+  } else if (!s_wifiPortal->getConfigPortalActive()) {
+    // TASK-3711: "Exit" on the portal page. process() has closed the portal and its access point, so nothing is left to
+    // reach the unit with. Do what a boot does: open the portal again, or connect when a network was saved meanwhile.
+    closeWifiPortal();
+    DebugTln(F("WiFi: config portal closed with Exit, starting WiFi as at boot"));
+    startWiFi(CSTR(settings.sHostname), 240);
   }
 }
 

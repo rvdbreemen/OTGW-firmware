@@ -1,9 +1,11 @@
 ---
 id: TASK-3725
 title: The WiFi radio stays on after the setup portal closes on a unit on the cable
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T07:20:30Z'
+updated_date: '2026-12-23T08:08:54Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -19,7 +21,26 @@ switchToEthernet() switches WiFi off first; the next loopWifi() pass calls stopC
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real switchToEthernet() and loopWifiPortal() with a portal stub that behaves as the library: red on the old code (WiFi is not off at the end), green on the fix (off, and no wait)
+- [x] #1 Host test on the real switchToEthernet() and loopWifiPortal() with a portal stub that behaves as the library: red on the old code (WiFi is not off at the end), green on the fix (off, and no wait)
 - [ ] #2 Bench without a cable (bench-only image): after the switch the WiFi mode is off and the length of the longest loop pass is measured
 - [ ] #3 A tester sees no WiFi network of the gateway while the unit runs on the cable
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Part B of _comms switch-plan-v2, in one commit with TASK-3711 because both change the end of the setup portal.
+1. New closeWifiPortal() in networkStuff.ino: delete the portal object (that closes its web server and DNS server) and free the scan results. It does not touch the radio and does not wait.
+2. wifiRadioOff() closes an open portal first, then ends mDNS, then switches WiFi off. switchToEthernet() calls it already. The branch in loopWifiPortal() that called stopConfigPortal() after the switch goes: it switched the access point on again, waited 1 s and left WiFi on.
+3. Telnet key r does nothing on the cable: it could open WiFi or the portal next to the cable.
+Affected callers (scripts/graph.py affected): loopWifiPortal() is called only by loopWifi(), wifiRadioOff() only by switchToEthernet(), the telnet key by handleDebugChar().
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23, otgw-dev, host test on the real switchToEthernet(), loopWifiPortal(), startWiFi() and loopWifi() with a portal model written from WiFiManager 2.0.17 (WiFiManager.cpp:697-1012), tests/test_net_switch_model.py, class SetupPortalAndTheCable.
+AC1: RED on beta.753 (fadc0de8b): 60 s after the cable came in while the portal was open the radio is on, and the loop waited. GREEN on the fix: radio off, portal gone, no wait, also after a second outage.
+FOUND, NOT CHANGED: GET /api/v2/network/scan (restAPI.ino, scanNetworks) switches the station on, also on the cable, and nothing switches it off again. The WiFi page of the web interface uses it. Needs its own task.
+NOT TESTED: a real cable. AC2 needs a bench image, AC3 a tester.
+<!-- SECTION:NOTES:END -->

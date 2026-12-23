@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-23T07:40:37Z'
+updated_date: '2026-12-23T08:09:12Z'
 labels:
   - bug
   - network
@@ -56,4 +56,7 @@ LIMITS: this is a model result, not a proven cause of the crash of 2.0.0-beta.73
 SEPARATE DEFECT found in the same runs, repaired under TASK-3724: the access point never opens in a second outage.
 CORRECTION of an earlier reading of mine: the start of the setup portal does not switch WiFi fully off (WiFiManager.cpp:720-726 goes through AP+STA, because WM_DISCONWORKAROUND is always defined). Found by otgw-dev-2 in a refuting read, checked in the source. So the portal needs no change here.
 FOUND, NOT CHANGED: resetWiFiSettings() (web page "reset wireless") also switches WiFi fully off, in the async_tcp task. The unit restarts right after it. Only a DIYLESS board runs on (TASK-3709) until the user removes the power, and there an access point that opens after about 65 s can meet the same destroyed object. MDNS.end() in that task could run at the same time as startMDNS() in the loop task, so it needs a hand-over to the loop task: its own small task.
+
+2026-12-23, in beta.754: the web page button "Reset wireless" on a DIYLESS board also switches WiFi fully off and that board runs on (TASK-3709). resetWirelessButton() now ends mDNS first. tests/test_diyless_no_restart_3709.py, test_reset_wireless: RED with the old FSexplorer.ino (no "MDNS end" before the clear), GREEN on the fix, 26 tests OK. This runs in the web task; what stays open is a change of the host name in the loop task at the same moment, which starts mDNS again. All other boards restart right after the reset and are unchanged.
+CORRECTION: this replaces the "found, not changed" note above on resetWiFiSettings().
 <!-- SECTION:NOTES:END -->

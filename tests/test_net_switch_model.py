@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Cable and WiFi take over from each other (TASK-3723, TASK-3724): the real firmware functions on a model of the libraries.
+"""Cable and WiFi take over from each other (TASK-3723, 3724, 3725, 3711): the real functions on a model.
 
 REAL code, cut out of the sources in the order of the build (Ethernet.ino before networkStuff.ino): switchToEthernet(),
 switchToWiFi(), loopEthernet(), startWiFi(), loopWifiPortal(), the AP fallback, loopWifi() with its state machine,
-wifiRadioOff() and startMDNS().
+closeWifiPortal(), wifiRadioOff() and startMDNS().
 MODEL, written from the library sources: arduino-esp32 3.3.5 WiFi.mode() and softAP() (WiFiGeneric.cpp, AP.cpp),
 WiFiManager 2.0.17 (WiFiManager.cpp:697-1012), espressif/mdns 1.9.1 interface slots (mdns.c:179-190, 4362-4390,
 5666-5815). A host run cannot crash the way the unit does. The model reports DEAD when mDNS uses a network object that
@@ -136,6 +136,7 @@ struct ModelWiFi : FakeWiFi {
   void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
   void setAutoReconnect(bool) {}
   void persistent(bool) {}
+  void scanDelete() {}
   void config(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) {}
   FakeIp gatewayIP() { return FakeIp(); }
   std::string SSID() { return "lab"; }
@@ -203,8 +204,9 @@ static void tick() {
   if (g_ethLink && !g_ethIp && g_ms >= g_upAt + 2000) { g_ethIp = true; mdns.enable(M_ETH, "cable address"); if (g_packets) mdns.packet(); }
   if (g_packets && g_ms >= g_packetAt) { mdns.packet(); g_packetAt = g_ms + 7000; }
   if (!uplink()) { g_brokerAt = g_ms + 2000; state.mqtt.bConnected = false; } else if (g_ms >= g_brokerAt) state.mqtt.bConnected = true;
-  const int was = state.net.eMode;
+  const int was = state.net.eMode; const uint32_t t0 = g_ms;
   loopWifi(); loopEthernet();
+  if (g_ms != t0) printf("WAIT|%.1f|%u\n", sec(), (unsigned)(g_ms - t0));
   if (state.net.eMode != was) printf("NET|%.1f|%s\n", sec(), state.net.eMode == NET_ETHERNET ? "cable" : "wifi");
   g_ms += 100;
 }
@@ -253,7 +255,7 @@ def program():
     eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
-    for head in ("void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
+    for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
         net += func(NET, head, optional=True)
     for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
                  "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
@@ -372,6 +374,52 @@ class WifiStartsFreshAfterTheCable(NetSwitch):
             elif r[0] == "SHOW":
                 seen[r[1]] = last
         self.assertEqual(seen, {"a": "ethernet", "b": "wifi", "c": "ethernet"}, self.out)
+
+
+class SetupPortalAndTheCable(NetSwitch):
+    """TASK-3725: on the cable WiFi is off, also when the setup portal was open. TASK-3711: Exit leaves a way in."""
+
+    def test_wifi_is_off_after_the_cable_ends_the_portal(self):
+        rows = self.go("stored=0 boot=1 run=3 cable=1 run=60 show=end")
+        end = self.shown(rows, "end")
+        self.assertEqual((end["net"], end["radio"], end["portal"]), ("cable", "0", "0"), self.out)
+        self.assertEqual([r for r in rows if r[0] == "WAIT"], [], "the loop waited: " + self.out)
+
+    def test_wifi_is_off_in_every_later_outage_too(self):
+        rows = self.go("stored=0 boot=1 cable=1 run=60 cable=0 run=90 cable=1 run=60 show=a cable=0 run=20 cable=1 run=60 show=b")
+        for tag in "ab":
+            end = self.shown(rows, tag)
+            self.assertEqual((end["net"], end["radio"], end["dead"]), ("cable", "0", "0"), self.out)
+
+    def test_exit_opens_the_portal_again(self):
+        for noportal in (0, 1):
+            rows = self.go("noportal=%d stored=0 boot=1 run=20 exit=1 run=5 show=one exit=1 run=5 show=two" % noportal)
+            for tag in ("one", "two"):
+                end = self.shown(rows, tag)
+                self.assertEqual((end["portal_open"], end["ap"]), ("1", "1"), self.out)
+
+    def test_exit_after_a_network_was_saved_that_does_not_answer(self):
+        end = self.shown(self.go("stored=0 router=0 boot=1 run=20 stored=1 exit=1 run=70 show=end"), "end")
+        self.assertEqual((end["portal"], end["ap"]), ("0", "1"), self.out)   # as a boot: two attempts, then the access point
+
+    def test_cable_after_exit(self):
+        rows = self.go("stored=0 boot=1 run=20 exit=1 run=5 cable=1 run=60 show=end cable=0 run=90 show=out")
+        self.assertEqual([r for r in rows if r[0] == "CRASH"], [], self.out)
+        end = self.shown(rows, "end")
+        self.assertEqual((end["net"], end["radio"], end["portal"]), ("cable", "0", "0"), self.out)
+        self.assertEqual(self.shown(rows, "out")["ap"], "1", self.out)
+
+    def test_same_as_before_a_saved_network_ends_the_portal(self):
+        rows = self.go("stored=0 router=1 boot=1 run=20 save=1 run=20 show=end")
+        self.assertEqual([r[2] for r in rows if r[0] == "RESTART"], ["WiFi: configured through the config portal"], self.out)
+
+    def test_same_as_before_a_board_without_restart_goes_on(self):
+        end = self.shown(self.go("powercut=1 stored=0 router=1 boot=1 run=20 save=1 run=20 show=end"), "end")
+        self.assertEqual((end["portal"], end["sta"], end["ap"]), ("0", "1", "0"), self.out)
+
+    def test_same_as_before_the_cable_ends_the_portal(self):
+        end = self.shown(self.go("stored=0 boot=1 run=3 cable=1 run=60 show=end"), "end")
+        self.assertEqual((end["net"], end["portal"], end["mdns"]), ("cable", "0", "1"), self.out)
 
 
 if __name__ == "__main__":

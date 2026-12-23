@@ -95,7 +95,7 @@ struct { struct { bool bDiyless = false, bClassicPro = false, bDiylessUploaded =
          struct { bool bESPactive = false, bFsImageWriting = false; } flash; struct { uint32_t iSeconds = 90000; } uptime; } state;
 struct { int iBoardMode = 0; bool bNightlyRestart = true; int iRestartHour = 4;
          struct { bool bEnable = true; const char *sTimezone = "UTC"; } ntp;
-         struct { char sStaticIp[16] = "", sSubnet[16] = "", sGateway[16] = "", sDns1[16] = "", sDns2[16] = ""; } wifi; } settings;
+         struct { char sStaticIp[16] = "", sSubnet[16] = "", sGateway[16] = "", sDns1[16] = "", sDns2[16] = ""; } wifi; const char *sHostname = "otgw"; } settings;
 static bool g_pic = false; static int g_module = MODULE_KIND_NONE;
 static bool isPICEnabled() { return g_pic; }
 static int platformModuleKind() { return g_module; }
@@ -111,11 +111,14 @@ struct ZonedDateTime { static ZonedDateTime forUnixSeconds64(int64_t, TimeZone) 
 struct WiFiManager {
   bool closed = false;
   bool process() { ev("PORTAL closed"); closed = true; return true; }
+  bool getConfigPortalActive() { return !closed; }
   bool stopConfigPortal() { ev(closed ? "CRASH stopConfigPortal() after process()" : "PORTAL stop"); return true; }
   ~WiFiManager() { ev("PORTAL deleted"); }
 };
 static WiFiManager *s_wifiPortal = nullptr;
 static bool wifiBootConnectPending = false;
+static void closeWifiPortal() { ev("PORTAL close"); delete s_wifiPortal; s_wifiPortal = nullptr; }   // the Exit branch: test_net_switch_model.py
+static void startWiFi(const char *, int) { ev("WIFI start"); }
 struct IPAddress { std::string s = "-"; bool fromString(const char *p) { int n = 0; for (const char *c = p; *c; c++) n += *c == '.'; s = p; return n == 3; } };
 struct { void setAutoReconnect(bool b) { ev(b ? "WIFI autoreconnect" : "WIFI autoreconnect off"); }
          void config(IPAddress i, IPAddress g, IPAddress n, IPAddress d1, IPAddress d2) { ev("WIFI static " + i.s + " " + g.s + " " + n.s + " " + d1.s + " " + d2.s); }
@@ -139,6 +142,7 @@ static void webSendP(int c, const char *, const char *b) { ev("HTTP " + std::to_
 static void webSend(int c, const char *, const char *b) { ev("HTTP " + std::to_string(c) + " " + b); }
 static void webSendGzipPage(const char *, const uint8_t *, size_t, const char *p = "success") { ev(std::string("HTTP 200 PAGE ") + p); }
 static void resetWiFiSettings() { ev("WIFI cleared"); }
+static struct { void end() { ev("MDNS end"); } } MDNS;   // TASK-3723
 static void doRedirect(const char *, int, const char *, const char *why) { ev("HTTP 200 countdown"); if (why) requestDeferredReboot(why); }
 static bool safebootHandover() { ev("BOOT PARTITION set"); return true; }
 
@@ -346,7 +350,8 @@ class Diyless(Base):
         self.assertRegex(out[0], r"^HTTP 409 Nothing changed\. ")
         out = self.run_("resetwifi", "diyless", "powercut=1")
         self.assertRegex(out[0], r"^HTTP 200 Wi-Fi cleared: remove the power")
-        self.assertEqual(out[1:], ["WIFI cleared"])
+        # TASK-3723: WiFi goes fully off and the board runs on, so mDNS must end first
+        self.assertEqual(out[1:], ["MDNS end", "WIFI cleared"])
 
     def test_safeboot_is_refused_before_the_boot_partition(self):
         out = self.run_("safeboot", "diyless")

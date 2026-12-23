@@ -10,6 +10,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 on a cable: the gateway could crash a while after the cable was pulled. The name service (mDNS) kept using WiFi parts that were removed when WiFi was switched off, and used them again when the access point opened or WiFi connected. The name service now stops before WiFi goes off and starts again after it (TASK-3723). Tested with the real code on a computer, not yet with a real cable
 - OTGW32 on a cable without a working WiFi network: the access point of the gateway now opens about a minute after every loss of the cable. Before, it opened the first time only, and after some short losses it opened too early (TASK-3724)
 - MQTT: `otgw-firmware/network/mode` now also becomes `wifi` after a switch from the cable to WiFi. Before, that message was sent over the cable that was just pulled and never arrived (TASK-3724)
+- OTGW32: when the network cable was put in while the WiFi setup page was open, the WiFi radio stayed on and the gateway kept showing its own open WiFi network. WiFi now goes off, and the gateway no longer stands still for a second (TASK-3725)
+- WiFi setup page: "Exit" closed the page and the WiFi network of the gateway, so it could not be reached until the power was removed. The setup page now opens again. A network cable that is put in after "Exit" no longer closes the page a second time, which could crash the gateway (TASK-3711)
 
 ## [2.0.0-beta.750] - 2026-12-23
 

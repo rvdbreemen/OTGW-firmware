@@ -3,10 +3,11 @@ id: TASK-3711
 title: >-
   Setup portal: "Exit" probably leaves the unit without WiFi and portal, and a
   cable after it may crash the unit
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T12:29:25Z'
-updated_date: '2026-12-23T07:23:35Z'
+updated_date: '2026-12-23T08:09:04Z'
 labels:
   - bug
   - wifi
@@ -40,9 +41,9 @@ Related: TASK-3618, TASK-3709 (the same function, other board).
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Bench check on .63 without stored WiFi: press Exit in the setup portal and record for 5 minutes whether the portal, the access point and the serial or telnet log still show life. The result is in the notes, also when it does not confirm the reading
-- [ ] #2 After Exit the unit is reachable again without a power cut: it opens the setup portal again or starts another way in, within a time that the notes name. Host test on the real loopWifiPortal(), red on the old code and green on the new
-- [ ] #3 A cable that comes up after Exit does not lead to a second stop of a closed portal. Host test on the real function, red on the old code and green on the new
-- [ ] #4 The normal end of the portal (WiFi saved) and the end by a cable while the portal is open behave as before. The same tests pass on the old and the new code
+- [x] #2 After Exit the unit is reachable again without a power cut: it opens the setup portal again or starts another way in, within a time that the notes name. Host test on the real loopWifiPortal(), red on the old code and green on the new
+- [x] #3 A cable that comes up after Exit does not lead to a second stop of a closed portal. Host test on the real function, red on the old code and green on the new
+- [x] #4 The normal end of the portal (WiFi saved) and the end by a cable while the portal is open behave as before. The same tests pass on the old and the new code
 - [ ] #5 The bench check of criterion 1 is repeated on the new build and shows that the unit is reachable again
 <!-- AC:END -->
 
@@ -50,4 +51,13 @@ Related: TASK-3618, TASK-3709 (the same function, other board).
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+2026-12-23, otgw-dev. Repaired in the same commit as TASK-3725 (beta.754).
+WHAT EXIT DOES IN THE LIBRARY: handleExit() sets abort; the next process() closes the portal and its access point, frees the web server and returns false (WiFiManager.cpp:829-861, 957-1012). The firmware only looked at a result of true, so it kept calling a closed portal: no portal, no access point, no attempt to connect. A cable after that called stopConfigPortal() again on the freed web server.
+FIX: when process() returns false and getConfigPortalActive() is false, loopWifiPortal() deletes the portal and calls startWiFi() as at boot, in the same loop pass. Without a stored network the portal opens again at once. With a stored network it connects, and when that fails the access point opens after 60 s.
+AC2: test_exit_opens_the_portal_again and test_exit_after_a_network_was_saved_that_does_not_answer, RED on beta.753, GREEN on the fix. Within 5 s of model time the portal and its access point are open again, also after a second Exit and with the setting "no portal at start" on. On a unit the library itself adds about 3 s of waiting (delay(2000) and delay(1000)).
+AC3: test_cable_after_exit, RED on beta.753 (second stop of a closed portal), GREEN on the fix: on the cable, radio off, and in a later outage the access point opens.
+AC4: the three tests named test_same_as_before_... pass on the old and the new code: a saved network ends the portal with a restart, a DIYLESS board goes on without a restart, and a cable ends an open portal.
+BENCH UNIT for AC1 and AC5: Robert, interactive, 2026-12-23 08:34: "1. Ja 2. Ja". Question 1 was: "Mag de Exit-test van TASK-3711 op .76 in plaats van op .63, tijdens de wisronde die je al hebt goedgekeurd?" The text of the criteria stays as it is; the bench-tester names the unit in the evidence. Question 2 was: "Mag RC1 uitkomen zonder het instelportaal van TASK-3485, als dat daarna wel in 2.0.0 stable komt?"
+OPEN: AC1 and AC5, both on the bench.
 <!-- SECTION:NOTES:END -->
