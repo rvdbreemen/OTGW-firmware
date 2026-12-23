@@ -7,7 +7,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-11T13:48:08Z'
-updated_date: '2026-12-23T06:08:22Z'
+updated_date: '2026-12-23T20:07:32Z'
+field_updated_at:
+  content: '2026-12-23T20:07:32.222Z'
 labels:
   - process
   - tooling
@@ -51,7 +53,7 @@ Waiver AC3 (Robert, interactive 09:41): "Sluiten, eis 2 en 3 vervallen (Recommen
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Closed without the switch: Robert chose to keep the Done-gate as a warning (question 19, interactive 09:41: "B. Blijven waarschuwen") and to close this task ("Sluiten, eis 2 en 3 vervallen (Recommended)"). ENFORCE stays False in scripts/check_done_gate.py:37. Only the texts that promised a switch are changed: scripts/check_done_gate.py, .githooks/pre-commit, docs/guides/backlog-cli.md and the docstring of tests/test_done_gate.py.
+Closed without the switch: Robert chose to keep the Done-gate as a warning (question 19, interactive 09:41: "B. Blijven waarschuwen") and to close this task ("Sluiten, eis 2 en 3 vervallen (Recommended)"). ENFORCE stays False in scripts/check_done_gate.py. Only the texts that promised a switch are changed: scripts/check_done_gate.py, .githooks/pre-commit, docs/guides/backlog-cli.md and the docstring of tests/test_done_gate.py.
 
 AC1: met. The four tasks have a waiver line in the right form (note of 2026-12-17).
 

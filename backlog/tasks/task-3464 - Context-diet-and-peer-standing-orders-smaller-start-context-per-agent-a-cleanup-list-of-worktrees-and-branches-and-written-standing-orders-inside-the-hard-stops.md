@@ -4,17 +4,25 @@ title: >-
   Context diet and peer standing orders: smaller start context per agent, a
   cleanup list of worktrees and branches, and written standing orders inside the
   hard stops
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:21:30Z'
-updated_date: '2026-12-22T09:31:13Z'
+updated_date: '2026-12-23T20:07:34Z'
+field_updated_at:
+  status: '2026-12-23T20:07:34.229Z'
+  content: '2026-12-23T20:07:34.229Z'
 labels:
   - process
 milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1374000
+workflow_history:
+  - at: '2026-12-23T20:07:34Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -30,7 +38,7 @@ Facts from the pipeline analysis of 2026-12-16 ('What does not' items 6 and 7): 
 - [x] #3 Cleanup list (a list only, no deletion in this AC): the 56 worktrees and 16 remote branches, each with owner, last commit, whether git cherry shows it landed, and the proposed action. Deleting follows the existing lane rules: only the owner's own, leftovers go to RvdB/OTGW-worktree-leftovers, nothing blind. Evidence: the list file path.
 - [x] #4 Standing orders are written as rules for the bench-tester and the developers, inside the hard stops above. A candidate example from the coordinator, NOT yet a rule: a green CI artifact labelled candidate is flashed and reported by the bench-tester without a coordinator relay. This AC lists every order that is written, and next to each Robert's own words and the date; an order without his quoted words is not written as a rule and goes back to him as one DM question.
 - [x] #5 The message count between the coordinator and the peers is measured for one day before and one day after (messages per landed commit), so the effect on the router role is a number and not an estimate. Not known today: the count.
-- [ ] #6 The Final Summary states what was NOT verified and names the follow-up task id or none.
+- [x] #6 The Final Summary states what was NOT verified and names the follow-up task id or none.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -52,3 +60,37 @@ Facts from the pipeline analysis of 2026-12-16 ('What does not' items 6 and 7): 
 
 2026-12-22, AC2: Robert allowed the change of CLAUDE.md and the two rule files, "A. Laden op onderwerp (Recommended)" (interactive 09:41, question 22), confirmed with "ja" in the wt-docs-agentic session (interactive 10:13). Applied: sat-ground-truth.md and discord.md have a paths: list, CLAUDE.md says who reads them at the start; no rule is dropped or reworded, only the line in each file that said when it loads. Bytes always loaded (CLAUDE.md, OPENWOLF.md, openwolf.md, MEMORY.md of 10069 B, plus the two files where they load), before and after: coordinator 48256 and 49042 (reads both at the start); developer, bench-tester and architect 48256 and 33725, or 42826 with a SAT file open. The change saves 14531 B; the earlier figures were higher because MEMORY.md was larger. Checked in two real headless sessions in this worktree (Haiku, asked whether a named sentence is in its context): without a SAT file neither rule text was there; after reading SATtypes.h the SAT rules were there and the Discord rules were not. Not measured: the Discord file loading on its own paths.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A session of a developer, the bench-tester or the architect starts with 14531 bytes less context; the cleanup list, the standing orders and the message count are recorded.
+
+AC1: met. MEMORY.md went from 21976 to 9352 bytes on 2026-12-22, 0 lines lost; the moved lines are in INDEX_ARCHIVE_20261222.md. The file keeps changing: 10029 bytes when this was closed.
+
+AC2: met. sat-ground-truth.md and discord.md load with the files they are about; no rule is dropped or reworded. Always loaded, before and after: developer, bench-tester and architect 48256 and 33725 bytes (42826 with a SAT file open); coordinator 48256 and 49042, because it reads both at the start. Robert allowed the edit of CLAUDE.md and the two rule files: "A. Laden op onderwerp (Recommended)" (interactive 09:41), confirmed with "ja" (interactive 10:13). Two real headless sessions showed that the SAT rules are absent without a SAT file and present after SATtypes.h is read.
+
+AC3: met. The list is OTGW-field-data/_comms/cleanup_2026-12-22.md: 77 worktrees at the start, 48 removed trees in its log, no branch deleted.
+
+AC4: met. Two standing orders are written in docs/guides/agent-build-and-bench.md, each with Robert's words and date (2026-12-16): candidate artifacts of lane/** and the direct bench request.
+
+AC5: met, over three days on each side instead of one, because one day varies too much. 8.8 messages per landed commit before (2026-12-10 to 12-12) and 5.1 after (2026-12-17 to 12-19).
+
+AC6: met by this list. NOT verified:
+- the Discord rules loading on their own paths; only that they stay out when a SAT file is read;
+- the cause of the drop in messages, since the team changed in the same period;
+- a real start of a coordinator or comms session that reads both files; it is an instruction in CLAUDE.md, nothing enforces it.
+Known leftover: the overview plate (tools/agentic-plates/plate_overview.py and its rendered images) still draws the SAT and Discord rules as always loaded.
+
+In scripts/check_done_gate.py and .githooks/pre-commit only comments, the docstring and one warning text changed; ENFORCE is still False (TASK-3416).
+
+Tests, all run on 2026-12-23 through the shared test queue, exit code 0. The hashes are local commits of before the last rebases. dev moved during the runs, so a part was run again only when a file it reads had changed:
+- on 309f554c6: test_adr_governance (21), test_done_gate_waiver_form (11, also with OTGW_DONE_GATE=enforce), test_claude_md_core (5), test_done_gate_3497 (13), test_done_gate (15), evaluate.py --quick (0 failed);
+- on c7e88347b: test_rebump_range (13), test_graph_tool (7);
+- on c972cf2b3: test_backlog_task_id_check (7), test_sat_ground_truth_block (7, 2 skipped), test_agent_core_block (6), test_sat_reference_snapshot_3040 (11, 1 skipped), test_rule_change (3);
+- on d248ca2fa: test_prepush_bump_check (15), test_push_hygiene (26). git diff --stat over the scripts, hooks and test files they read is empty since then.
+The first run had four red parts. Three were a fault in my own runner, which did not pass PYTHONUTF8=1 to the git hooks as scripts/run_tests.py does; they went green with only that change. The fourth was six ADR references in ADR-368, repaired on dev in ad7ec5227.
+On 2026-12-22 test_done_gate_3497 and one test of test_done_gate hung for 17 to 23 minutes. That did not come back; the cause is unknown.
+
+Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
