@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-22T18:17:52Z'
+updated_date: '2026-12-23T06:04:48Z'
 labels:
   - bug
   - rest
@@ -68,4 +68,6 @@ Easier bench recipe than sat_no 100000: on .63 the small counters pass 9 to 10 o
 Telnet key z, now traced: it cannot shorten these values. handleDebug.ino:627 calls resetHeapWatermark() (helperStuff.ino:781), which clears state.heapdiag only; device/info reads that from the frozen snapshot. The pacer counters and hd_parse_refused have no reset in the code.
 
 Two more live values, found by otgw-architect on 2026-12-22 while reading release candidate 03c9cb576: sendDeviceInfoV2() (restAPI.ino) reads restart_needs_power_cut (restartNeedsPowerCut()) and settings_reboot_pending live inside the chunked closure. The closure runs again for every window and must give the same bytes each time (determinism contract, jsonChunked.h). When one of them flips during an answer, 'true' and 'false' differ in length and the JSON can break. Not seen in a run, and no reason to hold rc.1. Fix: read both once into the device/info snapshot, like the other values of this task. restart_needs_power_cut is not on dev yet; it arrives with TASK-3709.
+
+Update 2026-12-23 (otgw-architect, read at da671c3f1): restart_needs_power_cut is on dev now (restAPI.ino:4067), next to settings_reboot_pending (restAPI.ino:4064). Both belong to the live values named above; the fix has to cover both.
 <!-- SECTION:NOTES:END -->
