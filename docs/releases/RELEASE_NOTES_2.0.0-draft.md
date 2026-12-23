@@ -78,8 +78,8 @@ Remote telemetry sends a diagnostic recording from your gateway to a server of t
 - **Where it goes:** a server of the firmware maker (a NAS at the maker's home), over an encrypted connection that passes through Cloudflare's network, which can technically see it in transit.
 - **How long:** deleted from the server after 30 days.
 - **Your gateway** is recognised by an ID that cannot be traced back to its MAC address, not by your name.
-- **Boards without PSRAM:** the setting is greyed out and nothing is ever sent.
-- **To have your data deleted:** quote your telemetry ID in a GitHub issue or on the Discord support channel; we delete everything under that ID within 7 days. Switching telemetry off stops sending at once but does not delete data that was already sent; all data is deleted after 30 days anyway. Traffic on the OTmonitor port (25238) is not recorded.
+- **Boards without PSRAM:** there is no Remote telemetry card and no header chip, and nothing is ever sent.
+- **To have your data deleted:** quote your telemetry ID in a GitHub issue or on the Discord support channel; we delete everything under that ID within 7 days. Switching telemetry off stops sending at once but does not delete data that was already sent; all data is deleted after 30 days anyway. Commands sent over the OTmonitor port (25238) are kept out of the recording, but not completely: the answer to such a command can be part of it.
 
 ---
 
@@ -421,7 +421,7 @@ These are design limits of 2.0.0, not bugs.
 <!-- Decided as known issues for 2.0.0 (2026-12-10); waived rows of the release gate are added after the release candidate. -->
 - **A board without extra memory (no PSRAM) with four web interface pages open at once is out of scope for 2.0.0** (TASK-3299). Such a board can then answer REST requests with HTTP 503 and show WiFi trouble. Keep to one or two pages on a board without PSRAM; the page counts that `rest_max_inflight` in `/api/v2/health` reports as admitted.
 - **OTGW32: the web interface does not show a working Ethernet link on the settings page** (TASK-3338). The AP Mode flag stays set after the switch to Ethernet, no link or address is shown, and the header tooltip reads the Wi-Fi addressing mode.
-- **Location as a general setting and a location step in the setup wizard are planned, not in this release** (TASK-3341, TASK-3342).
+- **The first-time setup wizard asks for a location only while none is set.** A location step that is always shown, and asking for a location before remote telemetry is switched on, are planned and not in this release (TASK-3342).
 - **Remote telemetry upload does not use TLS session tickets in the shipped build** (TASK-3324), and the consent text does not yet say that a maintenance copy can hold records for up to 37 days (TASK-3294). Both move to 2.1.0.
 - **OT-Direct: the bench decode of recorded remote telemetry has not been checked on an OT-Direct unit** (TASK-3210). The OT-Direct half needs hardware and follows in TASK-3393 (2.1.0).
 <!-- Carry-over from the beta.474 notes (2026-11-27, otgw-docs): re-check each item at the release commit. -->
