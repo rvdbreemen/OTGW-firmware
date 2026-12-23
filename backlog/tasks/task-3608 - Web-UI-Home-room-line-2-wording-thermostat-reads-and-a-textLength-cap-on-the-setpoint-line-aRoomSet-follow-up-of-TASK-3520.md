@@ -3,11 +3,11 @@ id: TASK-3608
 title: >-
   Web UI: Home room line 2 wording (thermostat reads) and a textLength cap on
   the setpoint line aRoomSet (follow-up of TASK-3520)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:07:46Z'
-updated_date: '2026-12-23T07:04:47Z'
+updated_date: '2026-12-23T07:25:57Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -39,6 +39,8 @@ UX review OTGW-field-data/_comms/ux/ux_review_3520_home_room_lines_2026-12-20.md
 2026-12-23: stays In Review on the coordinator's order. The code and its own test hold, but tests/webui/room-label-sat-source.test.mjs on dev still expects the old wording and is red; the test-only repair is 1488e5eb2 on lane/test-fixes-751, not pushed. Close after that push.
 
 2026-12-23 (otgw-heap): tests/webui/room-label-sat-source.test.mjs still expected the old line 2 ('thermostat 19.8° · via MQTT/REST sensor') after 88a4748df, so it failed: red 3 of 3 runs on 156685171, green (6 of 6 tests) with the expected text 'thermostat reads 19.8° · via MQTT/REST sensor', the wording of AC1. Same strict comparison, only the expected text changed. No change to the web page.
+
+2026-12-23 otgw-docs: the test repair is on dev (a2858c700). Rerun on 265f7aabe's base c0fa2d078: tests/webui/room-label-sat-source.test.mjs 6 of 6 pass, exit 0. All three criteria were already met, so the task is Done.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
