@@ -90,7 +90,7 @@ These lines say how existing text is meant. They change no behaviour that was de
 
 - Ask the number of connected devices, not whether the portal is open.
 - Start the 60 s again each time a connected device is seen.
-- Close our own web server before the portal opens while the gateway runs, and write in the log whether that worked.
+- Close our own web server before the portal opens while the gateway runs, and log whether our web server has closed. The web server of the portal does not report whether it got port 80.
 - Say in the manual that a gateway with a broken cable connection can restart up to three times while its portal is open and nobody uses it.
 
 ### Must Not
@@ -102,6 +102,7 @@ These lines say how existing text is meant. They change no behaviour that was de
 ### Exceptions
 
 - A phone that joins the portal by itself and stays connected holds the restart back for as long as it stays. The gateway cannot see whether somebody is typing.
+- The gateway looks for connected devices every 5 s, and not during a reset of the network chip. A device that joins and leaves between two looks is not seen.
 
 ### Verification
 
