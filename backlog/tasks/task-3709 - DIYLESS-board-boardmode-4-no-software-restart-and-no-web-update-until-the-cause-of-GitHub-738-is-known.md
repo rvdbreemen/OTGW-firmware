@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-23T07:54:07Z'
+updated_date: '2026-12-23T08:02:59Z'
 labels:
   - bug
   - safety
@@ -41,7 +41,7 @@ Scope: measures A and B plus the warning of OTGW-field-data/_comms/diyless-resta
 - [x] #7 A test lists every caller of the restart functions and goes red when a new one appears
 - [x] #8 The web pages tell a DIYLESS user to remove the power for 10 seconds and to update over USB, in English and in every translation; screenshots with a simulated board
 - [x] #9 The manual, the API documentation and the known issues describe the behaviour on this board, and the warning about a crash or watchdog reset stays
-- [ ] #10 evaluate.py --quick shows no new FAIL; the build is green; the bench units .63 and .76 restart and update as before (ledger line). The behaviour on a real DIYLESS board is named as not verified by us
+- [x] #10 evaluate.py --quick shows no new FAIL; the build is green; the bench units .63 and .76 restart and update as before (ledger line). The behaviour on a real DIYLESS board is named as not verified by us
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -102,4 +102,6 @@ Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With 
 2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 
 2026-12-23 otgw-docs, RC1 close-out on the coordinator's order. AC8: tests/webui/diyless-power-cut-3709.test.mjs rerun today, 22 of 22; screenshots in OTGW-field-data/_comms/task-3707-diyless/shots/. AC9: manual chapter 2, docs/api/README.md and openapi.yaml describe the behaviour, and the release notes keep the crash, watchdog and reset button warning. AC10 left open for the bench-tester: evaluate.py --quick 0 failed and build green on 16e6e0871, OTA on .63 and .76 with settings unchanged (ledger 750, 23:43); no explicit restart line for .63 found. Not verified by us: a real DIYLESS board.
+
+2026-12-23 bench-tester: AC10 ticked on 2.0.0-beta.750+16e6e08 (contains ef096df23, d33a9123b, 5427e2201). Ledger 750: evaluate.py --quick 110 passed 0 failed on 16e6e0871 and build rc 0; OTA on .63 and .76 (22-12 23:43); /ReBoot on .76 (02:09) and 4x on .63 (23-12 09:02 line), crash log empty, settings equal. Not verified: a real DIYLESS board.
 <!-- SECTION:NOTES:END -->

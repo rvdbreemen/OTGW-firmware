@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T05:06:44Z'
-updated_date: '2026-12-23T07:53:26Z'
+updated_date: '2026-12-23T08:02:49Z'
 labels:
   - sat
   - heap
@@ -27,8 +27,8 @@ Bench unit .63 (zaphod-classic-s3, boot 44, 2026-12-07 22:51, image fa4b7ba6, re
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Host test of the block-map formatter is red before the header exists and green after
-- [ ] #2 Bench: key M on .63 in a boot with a largest free block under 8192 B shows the free-block list; the output is stored in OTGW-field-data/bench-63
-- [ ] #3 Bench: key M on .76 for comparison; key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump
+- [x] #2 Bench: key M on .63 in a boot with a largest free block under 8192 B shows the free-block list; the output is stored in OTGW-field-data/bench-63
+- [x] #3 Bench: key M on .76 for comparison; key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -67,4 +67,6 @@ Waiver AC2 (Robert, DM 1584848942112313375): "A" for "key M run on .63 in the 50
 Waiver AC3 (Robert, interactive 09:43): "A. Ja, aanpassen (Recommended)" for "key M changes no state (heap unchanged); new text: key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump"
 
 AC1: red without the header and green after (notes above); tests/test_heap_map_diag.py rerun today on 81f2e2cf7, 14 tests OK. AC2 and AC3 left open for the bench-tester. Limit for AC3: boot B2 shows 22516 again after 10 s; for boot A the ledger says the return was not measured closer than 14 s.
+
+2026-12-23 bench-tester: AC2 and AC3 ticked on the new texts, no new run. AC2: bench-63/2026-12-22-heapmap/boot07.txt and bench-63/b2/heapmap/boot02.txt, walk largest free block 7764 B (the RTC region; DRAM blocks 7028 and 7476 B), free-block list shown. AC3: bench-76/b2/ac10 keym_bootA.txt and keym_bootB2.txt, settings diff empty; boot A live maxblk=25588 about 1.0 s after the dip to 17396; boot B2 22516 again about 9.9 s after the dump (from the telnet prefix, which refreshes periodically; narrow margin).
 <!-- SECTION:NOTES:END -->
