@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.750+16e6e08.elf",
-  "note": "beta.750 16e6e0871, same figure as beta.745; +24 B over beta.736 accepted by Robert 2026-12-22 (TASK-3690, TASK-3709)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.767+6b74042.elf",
+  "note": "beta.767 6b7404298; +528 B over beta.750 accepted by Robert 2026-12-23 11:22, DM 1585241139647094817 (TASK-3628, TASK-3718, TASK-3696)",
   "sections": {
-    ".iram0.text": 100839,
-    ".dram0.data": 32532,
-    ".dram0.bss": 107944
+    ".iram0.text": 101151,
+    ".dram0.data": 32548,
+    ".dram0.bss": 108144
   },
-  "total": 241315
+  "total": 241843
 }
