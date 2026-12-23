@@ -152,7 +152,26 @@
       "change": "Search or type another place",
       "manual": "Search or type instead",
       "later": "Ask me later",
+      "cancel": "Cancel",
       "optout": "Do not use a location",
+      "optout_tel_note": "Remote telemetry needs a location. Without one it stays off.",
+      "optout_blocked": "Not available while remote telemetry is on, because it needs a location. Turn remote telemetry off first.",
+      "step_known_title": "Is this your location?",
+      "step_known_body": "This gateway uses {{lat}}, {{lon}} for the outdoor temperature and the position of the sun.",
+      "step_keep": "Keep this location",
+      "step_change": "Change location",
+      "treq_title": "Remote telemetry needs a location",
+      "treq_body": "Remote telemetry includes your location, rounded to about 11 km. Set it first, then decide about remote telemetry.",
+      "treq_off": "Remote telemetry stays off until a location is set.",
+      "treq_notnow": "Not now",
+      "treq_next": "Next: your choice about remote telemetry.",
+      "tel_on_title": "Add a location for remote telemetry",
+      "tel_on_body": "Remote telemetry is on and keeps running. It includes a location, rounded to about 11 km, and this gateway has none yet.",
+      "tel_on_later": "If you choose Not now, this question comes back at your next visit.",
+      "tel_on_exit": "If you would rather not share a location, turn remote telemetry off under Settings > System > Remote telemetry.",
+      "optout_failed": "Could not confirm that the location was removed. Check the location and try again.",
+      "save_unconfirmed": "Could not confirm what the gateway saved. Check the location and try again.",
+      "searching": "Searching for places…",
       "tel_title": "Remote telemetry",
       "tel": "Off unless you turned it on. If it is on, it gets only a rough location, rounded to 0.1 degree (about 11 km).",
       "sent_title": "What is sent, and to whom",
@@ -184,14 +203,15 @@
       "save_failed": "<b>Could not save the location on the gateway.</b> Your earlier location is unchanged.",
       "retry": "Try again",
       "confirm_title": "Do not use a location?",
-      "confirm_body": "Without a location the control has no outdoor temperature from the weather lookup and cannot know where the sun is. Solar gain stays off, and the heating-curve self-tune counts no hours. You can set a location later in Settings, under SAT, Weather.",
+      "confirm_body": "Without a location the control has no outdoor temperature from the weather lookup and cannot know where the sun is. Solar gain stays off, and the heating-curve self-tune counts no hours. Remote telemetry cannot be turned on. A location you saved earlier is removed. You can set a location again under Settings > System > Location.",
+      "confirm_body_nopsram": "Without a location the control has no outdoor temperature from the weather lookup and cannot know where the sun is. Solar gain stays off, and the heating-curve self-tune counts no hours. A location you saved earlier is removed. You can set a location again under Settings > System > Location.",
       "go_back": "Go back",
       "row_label": "Location",
       "row_not_set": "Not set",
       "row_not_used": "Not used",
       "row_change": "Change",
       "row_set": "Set location",
-      "row_hint_set": "Remote telemetry, when on, gets this rounded to 0.1 degree.",
+      "row_hint_set": "Remote telemetry, when on, gets this rounded to 0.1 degree (about 11 km).",
       "row_hint_unset": "Heating-curve self-tune and sun position need it.",
       "row_hint_off": "You chose not to use a location.",
       "sat_nohours": "<b>No hours counted.</b> The self-tune needs your location to know where the sun is.",
@@ -206,6 +226,9 @@
       "yes": "Yes, set up SAT"
     },
     "rtel": {
+      "loc_hint": "Yes asks for your location first.",
+      "switch_loc_hint": "Needs a location. Turning it on asks for one first.",
+      "loc_needed": "Remote telemetry is still off: it needs a location.",
       "title": "Help improve the firmware? (optional)",
       "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",
       "dlg_why_lead": "Why it matters:",
@@ -1088,7 +1111,7 @@
       "onb_unknown": "Unknown",
       "onb_sources_title": "Source health check",
       "onb_sources_desc": "SAT reads these from your existing setup. This is a read-only check, configure inputs on their own pages.",
-      "onb_warn_outside": "No outside temperature. SAT will run without weather compensation until you set a location under <b>SAT ▸ Weather</b>. Not required to continue.",
+      "onb_warn_outside": "No outside temperature. SAT will run without weather compensation until you set a location under <b>Settings > System > Location</b>. Not required to continue.",
       "onb_finish_err": "Could not save the settings, SAT was not enabled. Check the device is reachable and try again.",
       "onb_enabling": "Enabling…",
       "onb_enable": "Enable SAT",
@@ -5774,7 +5797,7 @@
   function satLockedKey(k) { return k !== 'satenabled' && catFor(k) === 'sat' && !satIsOn(); }
   // The SAT page's own controls that change a SAT setting. satDhwSlider and satSim are enabled by
   // their own render rule, so unlocking leaves them to it.
-  var SAT_LOCK_IDS = ['satUp', 'satDown', 'satDhwEnabled', 'satDhwEnable', 'satMaxSlider', 'satModSlider', 'satChangeLoc'];
+  var SAT_LOCK_IDS = ['satUp', 'satDown', 'satDhwEnabled', 'satDhwEnable', 'satMaxSlider', 'satModSlider'];
   var SAT_LOCK_RENDERED = ['satDhwSlider', 'satSim'];
   var satLockShown = null;
   function applySatLock() {
@@ -9585,6 +9608,18 @@
   function locOptedOut() { return !!(setData.ui_locationoptout && ('' + setData.ui_locationoptout.value) === 'true'); }
   function locFmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
 
+  // TASK-3342 (ADR-336 Decision 5): remote telemetry needs a location. The health answer says whether the board can do it;
+  // before it arrives the settings flag decides behaviour, and no telemetry TEXT is shown (rtelCardShown()).
+  function telPsram() { return rtel ? rtel.psram !== false : telFlag(setData, 'remotetelemetrypsram'); }
+  function telOnNow() { return telPsram() && ((rtel && typeof rtel.optin === 'number') ? rtel.optin === 1 : telFlag(setData, 'remotetelemetry')); }
+  function telAccepted(on) { if (rtel) rtel.optin = on ? 1 : 0; }   // telOnNow() reads this until the next health poll
+  function telNeedsLoc() { return locIsUnset() || locOptedOut(); }
+  // onOk runs at once when there is a location, else after it is saved in the location dialog; "Not now" runs onNotNow.
+  function locGate(onOk, onNotNow) {
+    if (!telNeedsLoc()) { onOk(); return; }
+    locOpenDialog({ tel: 'gate', onSaved: onOk, onNotNow: onNotNow });
+  }
+
   // One request to one of the two named services: no cookies, no Referer, no cache, 6 s limit. Rejects with { why }.
   function locFetch(url) {
     return new Promise(function (resolve, reject) {
@@ -9639,22 +9674,29 @@
   // posts both coordinates one after the other (REST backpressure, never a burst), then reads back.
   // When a later POST fails the opt-out is set again (best effort), so a half save never leaves the user un-opted-out without a
   // place: a refused flag POST (HTTP error) changed nothing, a lost answer may have changed it. When the second coordinate fails
-  // the first is put back, so a failure never leaves a half-changed location. The caller always gets the original error.
+  // the first is put back, so a refused write never leaves a half-changed location. The caller always gets the original error; it is
+  // marked unconfirmed when what the gateway holds now is not certain (a lost answer, a read back that differs or fails).
   function locSave(lat, lon) {
     var kLat = locKey('lat'), kLon = locKey('lon');   // TASK-3484: write under the name the gateway sent
-    var oldLat = setData[kLat] ? setData[kLat].value : 0, oldLon = setData[kLon] ? setData[kLon].value : 0, wasOut = locOptedOut(), cleared = false;
-    function fail(e) { return locReadBack().then(function () { throw e || { net: true }; }, function () { throw e || { net: true }; }); }
-    function undo(e) { return (cleared ? locPost('ui_locationoptout', true) : Promise.resolve()).then(function () { throw e; }, function () { throw e; }); }
+    var oldLat = setData[kLat] ? setData[kLat].value : 0, oldLon = setData[kLon] ? setData[kLon].value : 0, wasOut = locOptedOut(), cleared = false, posted = false;
+    function unsure(e) { return Object.defineProperty(e || { net: true }, 'unconfirmed', { value: true, configurable: true }); }
+    function fail(e) { e = posted ? unsure(e) : (e || { net: true }); return locReadBack().then(function () { throw e; }, function () { throw e; }); }
+    function undo(e) {
+      var lost = !e || e.http === undefined;   // no answer to a write: the gateway may have stored it
+      return (cleared ? locPost('ui_locationoptout', true) : Promise.resolve()).then(function () { throw lost ? unsure(e) : e; }, function () { throw unsure(e); });
+    }
     var first = wasOut
       ? locPost('ui_locationoptout', false).then(function () { cleared = true; }, function (e) { if (!e || e.http === undefined) cleared = true; throw e; })
       : Promise.resolve();
     return first.then(function () { return locPost(kLat, lat); }).then(function () {
-      return locPost(kLon, lon).catch(function (e) { return locPost(kLat, oldLat).then(function () { throw e; }, function () { throw e; }); });
+      return locPost(kLon, lon).catch(function (e) {
+        return locPost(kLat, oldLat).then(function () { throw e; }, function () { throw unsure(e); });
+      });
     }).catch(undo)
-      .then(function () { return locReadBack(); })
+      .then(function () { posted = true; return locReadBack(); })
       .then(function (src) {
         var a = locNum(src[kLat] && src[kLat].value), b = locNum(src[kLon] && src[kLon].value);
-        if (isNaN(a) || isNaN(b) || Math.abs(a - lat) > 0.005 || Math.abs(b - lon) > 0.005) throw { readback: true };
+        if (isNaN(a) || isNaN(b) || Math.abs(a - lat) > 0.005 || Math.abs(b - lon) > 0.005) throw unsure({ readback: true });
         return { lat: a, lon: b };
       }, fail);
   }
@@ -9680,8 +9722,13 @@
               latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '', gps: '' };
     var set = setData[locKey('lat')] && setData[locKey('lon')];
     if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
-    else if (!set) S.v = 'form';   // no location keys known: no lookup (only a known 0,0 starts one)
-    function live(msg) { var el = host.querySelector('[data-loc-live]'); if (el) el.textContent = msg; }
+    else if (!set || locOptedOut()) S.v = 'form';   // no keys known, or opted out (ADR-318): no lookup without a click
+    // the live region stays in the page while the view is rebuilt (TASK-3342: searching and saving are announced)
+    host.textContent = '';
+    var liveEl = document.createElement('p'); liveEl.className = 'loc-sr'; liveEl.setAttribute('role', 'status'); liveEl.setAttribute('data-loc-live', '');
+    var viewEl = document.createElement('div');
+    host.appendChild(liveEl); host.appendChild(viewEl);
+    function live(msg) { liveEl.textContent = msg; }
     function lookup() {
       S.v = 'looking'; S.geo = null; locRender();
       locGeo().then(function (g) {
@@ -9757,12 +9804,15 @@
       }).join('') + '</div>';
     }
     function quiet() {
-      return '<div class="loc-quiet">' + (o.onLater ? '<button type="button" class="loc-link" data-loc="later">' + locEsc(t('loc.later')) + '</button>' : '') +
-        '<button type="button" class="loc-link" data-loc="optout">' + locEsc(t('loc.optout')) + '</button></div>';
+      function btn(a, key) { return '<button type="button" class="loc-link" data-loc="' + a + '">' + locEsc(t(key)) + '</button>'; }
+      if (o.tel) return (o.tel === 'gate' ? '<p class="loc-help">' + locEsc(t('loc.treq_off')) + '</p>' : '') + '<div class="loc-quiet">' + btn('later', 'loc.treq_notnow') + '</div>';
+      var later = o.onLater ? btn('later', locIsSet() ? 'loc.cancel' : 'loc.later') : '';
+      if (telOnNow()) return '<div class="loc-quiet">' + later + '</div>' + (rtelCardShown() ? '<p class="loc-help" data-loc-blocked>' + locEsc(t('loc.optout_blocked')) + '</p>' : '');
+      return '<div class="loc-quiet">' + later + btn('optout', 'loc.optout') + '</div>' + (rtelCardShown() ? '<p class="loc-help">' + locEsc(t('loc.optout_tel_note')) + '</p>' : '');
     }
     function body() {
       if (S.v === 'looking') {
-        return '<p class="loc-looking"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.looking')) + '</p>' +
+        return '<p class="loc-looking" tabindex="-1"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.looking')) + '</p>' +
           '<div class="loc-btns"><button type="button" class="loc-sec" data-loc="manual">' + locEsc(t('loc.manual')) + '</button></div>';
       }
       if (S.v === 'found' && S.geo) {
@@ -9773,15 +9823,16 @@
         var chg = '<button type="button" class="loc-sec" data-loc="manual">' + locEsc(t('loc.change')) + '</button>';
         return card + (rough ? warnHtml('loc.rough') : '') + '<div class="loc-btns">' + (rough ? chg + use : use + chg) + '</div>' + quiet();
       }
-      if (S.v === 'saving') return '<p class="loc-looking"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.saving')) + '</p>';
+      if (S.v === 'saving') return '<p class="loc-looking" tabindex="-1"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.saving')) + '</p>';
       if (S.v === 'saved' && S.saved) {
-        return '<p class="loc-ok" role="status">' + locEsc(t('loc.saved', { lat: locFmt(S.saved.lat), lon: locFmt(S.saved.lon) })) + '</p><p class="loc-help">' + locEsc(t('loc.saved_tel', { lat: (Math.round(S.saved.lat * 10) / 10).toFixed(1), lon: (Math.round(S.saved.lon * 10) / 10).toFixed(1) })) + '</p>';
+        return '<p class="loc-ok" role="status">' + locEsc(t('loc.saved', { lat: locFmt(S.saved.lat), lon: locFmt(S.saved.lon) })) + '</p>' + (o.tel === 'gate' ? '<p class="loc-help">' + locEsc(t('loc.treq_next')) + '</p>'
+          : rtelCardShown() ? '<p class="loc-help">' + locEsc(t('loc.saved_tel', { lat: (Math.round(S.saved.lat * 10) / 10).toFixed(1), lon: (Math.round(S.saved.lon * 10) / 10).toFixed(1) })) + '</p>' : '');
       }
       if (S.v === 'savefail') {
-        return warnHtml('loc.save_failed') + '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="retry">' + locEsc(t('loc.retry')) + '</button><button type="button" class="loc-sec" data-loc="cancel-fail">' + locEsc(t('loc.go_back')) + '</button></div>';
+        return warnHtml(S.failKey) + '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="retry">' + locEsc(t('loc.retry')) + '</button><button type="button" class="loc-sec" data-loc="cancel-fail">' + locEsc(t('loc.go_back')) + '</button></div>';
       }
       if (S.v === 'confirm') {
-        return '<div class="loc-card"><h3 id="locConfirmTitle" tabindex="-1">' + locEsc(t('loc.confirm_title')) + '</h3><p>' + locEsc(t('loc.confirm_body')) + '</p>' +
+        return '<div class="loc-card"><h3 id="locConfirmTitle" tabindex="-1">' + locEsc(t('loc.confirm_title')) + '</h3><p>' + locEsc(t(rtelCardShown() ? 'loc.confirm_body' : 'loc.confirm_body_nopsram')) + '</p>' +
           '<div class="loc-btns"><button type="button" class="loc-prim" id="locBack" data-loc="back">' + locEsc(t('loc.go_back')) + '</button><button type="button" class="loc-sec" data-loc="optout-yes">' + locEsc(t('loc.optout')) + '</button></div></div>';
       }
       // form (and fail): a failed lookup says so in one sentence, then the form follows at once
@@ -9789,16 +9840,22 @@
       return h + tabs() + (S.tab === 'search' ? searchForm() : S.tab === 'gps' ? gpsForm() : coordForm()) + quiet();
     }
     function footer() {
-      return '<div class="loc-long"><h4>' + locEsc(t('loc.tel_title')) + '</h4><p>' + locEsc(t('loc.tel')) + '</p>' +
+      return '<div class="loc-long">' + (rtelCardShown() ? '<h4>' + locEsc(t('loc.tel_title')) + '</h4><p>' + locEsc(t('loc.tel')) + '</p>' : '') +
         '<h4>' + locEsc(t('loc.sent_title')) + '</h4><p>' + locEsc(t('loc.sent')) + '</p>' +
         '</div>';
     }
     function locRender() {
       if (!S.alive) return;
-      host.innerHTML = (o.embedded ? '' : '<h2 id="locTitle" tabindex="-1">' + locEsc(t('loc.title')) + '</h2>') + '<p class="loc-sr" role="status" data-loc-live></p>' +
-        (S.v === 'confirm' ? '' : whyHtml()) + body() + footer();
-      var f = S.focusId && host.querySelector('#' + S.focusId);
+      var had = viewEl.contains(document.activeElement), keepId = had ? document.activeElement.id : '';
+      var title = o.tel === 'gate' ? 'loc.treq_title' : o.tel === 'onnow' ? 'loc.tel_on_title' : 'loc.title';
+      var why = !o.tel ? whyHtml() : o.tel === 'gate' ? '<p class="loc-why">' + locEsc(t('loc.treq_body')) + '</p>'
+        : ['loc.tel_on_body', 'loc.tel_on_later', 'loc.tel_on_exit'].map(function (k) { return '<p class="loc-why">' + locEsc(t(k)) + '</p>'; }).join('');
+      viewEl.innerHTML = (o.embedded ? '' : '<h2 id="locTitle" tabindex="-1">' + locEsc(t(title)) + '</h2>') +
+        (S.v === 'confirm' ? '' : why) + body() + footer();
+      var f = (S.focusId || keepId) && viewEl.querySelector('#' + (S.focusId || keepId));
       S.focusId = '';
+      // a rebuild drops the focused control: give the focus to the new state, never to the page behind the dialog
+      if (!f && had) f = viewEl.querySelector('.loc-looking') || viewEl.querySelector('.loc-warn button') || viewEl.querySelector('#locTitle') || viewEl.querySelector('button, input, select');
       if (f && f.focus) f.focus();
     }
     function readInputs() {
@@ -9806,12 +9863,17 @@
       if (a) S.latS = a.value; if (b) S.lonS = b.value; if (q) S.q = q.value; if (c) S.cc = c.value;
     }
     function save(lat, lon) {
-      S.v = 'saving'; S.lastTry = { lat: lat, lon: lon }; locRender();
+      S.v = 'saving'; S.lastTry = { lat: lat, lon: lon }; locRender(); live(t('loc.saving'));
       locSave(lat, lon).then(function (r) {
         if (!S.alive) return;
         S.saved = r; S.v = 'saved'; locRender();
+        live(t('loc.saved', { lat: locFmt(r.lat), lon: locFmt(r.lon) }));
         if (o.onSaved) o.onSaved(r.lat, r.lon);
-      }, function () { if (!S.alive) return; S.v = 'savefail'; S.focusId = ''; locRender(); });
+      }, function (e) { if (!S.alive) return; S.v = 'savefail'; S.failOpt = false; S.failKey = e && e.unconfirmed ? 'loc.save_unconfirmed' : 'loc.save_failed'; S.focusId = ''; locRender(); });
+    }
+    function optOut() {
+      locOptOut().then(function () { if (!S.alive) return; if (o.onOptOut) o.onOptOut(); },
+        function () { if (!S.alive) return; S.v = 'savefail'; S.failOpt = true; S.failKey = 'loc.optout_failed'; locRender(); });
     }
     function useCoords() {
       readInputs();
@@ -9825,7 +9887,7 @@
       var q = locQueryText(S.q);
       if (!q) { S.focusId = 'locQ'; locRender(); return; }
       S.searched = (q !== ('' + S.q).replace(/^\s+|\s+$/g, '')) ? q : '';
-      S.busy = true; S.results = null; S.picked = -1;
+      S.busy = true; S.results = null; S.picked = -1; live(t('loc.searching'));
       locSearch(q, S.cc).then(function (rs) { if (!S.alive) return; S.busy = false; S.results = rs; S.focusId = rs.length ? '' : 'locQ'; locRender(); live(rs.length ? t('loc.results_n', { n: rs.length }) : t('loc.none', { q: S.q })); },
         function () { if (!S.alive) return; S.busy = false; S.results = null; S.v = 'fail'; S.tab = 'type'; locRender(); });
     }
@@ -9841,6 +9903,7 @@
       else if (a === 'use-coords') useCoords();
       else if (a === 'pick') { S.picked = +el.getAttribute('data-i'); locRender(); var r = host.querySelector('[data-i="' + S.picked + '"]'); if (r && r.focus) r.focus(); }
       else if (a === 'use-pick') { var p = S.results && S.results[S.picked]; if (p) save(p.lat, p.lon); }
+      else if (a === 'retry' && S.failOpt) optOut();
       else if (a === 'retry' && S.lastTry) save(S.lastTry.lat, S.lastTry.lon);
       else if (a === 'cancel-fail') {   // the stored values were re-read: show them, not what was typed
         if (locIsSet()) { S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
@@ -9848,13 +9911,19 @@
       }
       else if (a === 'optout') { S.back = S.v; S.v = 'confirm'; S.focusId = 'locBack'; locRender(); }
       else if (a === 'back') { S.v = S.back; S.focusId = ''; locRender(); }
-      else if (a === 'optout-yes') {
-        locOptOut().then(function () { if (!S.alive) return; if (o.onOptOut) o.onOptOut(); }, function () { if (!S.alive) return; S.v = 'savefail'; locRender(); });
-      }
+      else if (a === 'optout-yes') optOut();
       else if (a === 'later') { if (o.onLater) o.onLater(); }
     }
     function onSubmit(ev) { ev.preventDefault(); if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-loc-form') === 'search') runSearch(); }
     function onKey(ev) {
+      var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+      if (step && S.results && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-loc') === 'pick') {
+        ev.preventDefault();
+        var n = S.results.length;
+        S.picked = (+ev.target.getAttribute('data-i') + step + n) % n; locRender();
+        var r = viewEl.querySelector('[data-i="' + S.picked + '"]'); if (r) r.focus();
+        return;
+      }
       if (ev.key !== 'Enter' || !ev.target || (ev.target.id !== 'locLat' && ev.target.id !== 'locLon')) return;
       ev.preventDefault(); useCoords();
     }
@@ -9865,7 +9934,7 @@
     }
     host.addEventListener('click', onClick); host.addEventListener('submit', onSubmit); host.addEventListener('keydown', onKey); host.addEventListener('input', onInput);
     var api = {
-      rerender: function () { if (S.alive) locRender(); },
+      rerender: function () { if (S.alive) { readInputs(); locRender(); } },
       destroy: function () { S.alive = false; var i = locMounts.indexOf(api); if (i >= 0) locMounts.splice(i, 1); host.removeEventListener('click', onClick); host.removeEventListener('submit', onSubmit); host.removeEventListener('keydown', onKey); host.removeEventListener('input', onInput); },
       // Esc in the opt-out question goes back (the safe choice); returns true when it handled the key
       escape: function () { if (S.v === 'confirm') { S.v = S.back; locRender(); return true; } return false; },
@@ -9877,8 +9946,10 @@
   }
 
   // the dialog (Settings row, page load, SAT card); one at a time
-  function locOpenDialog() {
+  function locOpenDialog(opts) {
     if (document.getElementById('locDlg')) return;
+    var o = (opts && opts.tel) ? opts : {};   // a click handler passes its event
+    var back = document.activeElement, backId = back && back.id, saved = false;
     var dlg = document.createElement('dialog'); dlg.id = 'locDlg'; dlg.className = 'loc-dlg';
     dlg.setAttribute('aria-labelledby', 'locTitle');
     var inner = document.createElement('div'); inner.className = 'loc-in'; dlg.appendChild(inner);
@@ -9889,6 +9960,8 @@
       if (m) m.destroy();
       try { if (dlg.close) dlg.close(); } catch (e) { }
       if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+      var f = (back && back.isConnected) ? back : (backId && document.getElementById(backId));
+      if (f && f.focus) f.focus();
     }
     function refresh() {
       if (typeof renderSettings === 'function' && document.getElementById('setCols')) renderSettings();
@@ -9896,22 +9969,26 @@
       if (typeof fetchSatPageWeather === 'function') setTimeout(fetchSatPageWeather, 1500);
     }
     m = locMount(inner, {
-      onSaved: function () { refresh(); setTimeout(close, 1500); },
+      tel: o.tel,
+      onSaved: function () { saved = true; refresh(); setTimeout(dismiss, 1500); },
       onOptOut: function () { refresh(); close(); },
-      onLater: function () { close(); }
+      onLater: function () { dismiss(); }
     });
-    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); if (!(m && m.escape())) close(); });   // Esc: back in the opt-out question, else close = ask again next load
+    // one way out, once: after a save the follow-up runs, also when Escape beats the timer; without one it is "Not now"
+    function dismiss() { if (closed) return; close(); var next = saved ? o.onSaved : o.onNotNow; if (next) next(); }
+    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); if (!(m && m.escape())) dismiss(); });   // Esc: back in the opt-out question, else close = ask again next load
     if (dlg.showModal) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
     var hd = inner.querySelector('#locTitle'); if (hd && hd.focus) hd.focus();
   }
   // Page load: the location is always asked while it is 0,0 and not deliberately switched off. Once per page view; never over the
   // wizard or another dialog, never when the settings are unknown, and not before the first-time wizard has run.
   function maybeLocAsk() {
-    if (locAskedThisView || !locIsUnset() || locOptedOut()) return;
+    var tel = telOnNow();   // telemetry without a location asks at the next visit, also after an opt-out (ADR-336)
+    if (locAskedThisView || !(tel ? telNeedsLoc() : (locIsUnset() && !locOptedOut()))) return;
     if (setData.ui_onboarded && ('' + setData.ui_onboarded.value) !== 'true') return;   // the wizard has its own step
     if (document.getElementById('onbBack') || document.getElementById('satOnbBack') || document.getElementById('simBackdrop') || document.getElementById('locDlg')) return;
     locAskedThisView = true;
-    locOpenDialog();
+    locOpenDialog(tel ? { tel: 'onnow' } : null);
   }
   // The Location row: value, a hint, one button. Two uses, one look (TASK-3346): the Settings > System Location card (the button opens the
   // dialog) and the pointer row on top of the SAT Weather card (the button opens that card; it is not a setting: no data-key, never dirty).
@@ -9932,7 +10009,7 @@
     var hs = document.createElement('span'); hs.className = 'shint';
     hs.textContent = pointer ? t(set ? 'sat.loc_ptr_hint_set' : out ? 'sat.loc_ptr_hint_off' : 'sat.loc_ptr_hint_unset')
       : t(set ? 'loc.row_hint_set' : out ? 'loc.row_hint_off' : 'loc.row_hint_unset');
-    lbl.appendChild(hs);
+    if (pointer || !set || rtelCardShown()) lbl.appendChild(hs);
     row.appendChild(lbl);
     var val = document.createElement('div'); val.className = 'loc-val';
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
@@ -9970,11 +10047,14 @@
       // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on.
       // Robert 2026-11-21: an active choice between two equal options; nothing chosen yet (null) when never asked.
       telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null,
-      // TASK-3227: the location step, between Appliance and Home Assistant, only while the location is 0,0 (a known answer)
-      locOn: locIsUnset() && !locOptedOut(), locDone: false, locMount: null,
+      // TASK-3227/3342: the location step, between Appliance and Home Assistant, on every run: set it, or confirm what is known
+      locOn: !!(setData[locKey('lat')] && setData[locKey('lon')]), locKnown: locIsSet() || locOptedOut(), locChange: false,
+      locDone: locIsSet() || locOptedOut(), locMount: null,
       // TASK-3282: the last question, opt-in: asked only while SAT is off and never set up; nothing is chosen for the user
       satOn: satOffered(setData), committing: false
     };
+    // The location step starts from what is stored now. Change location closes Continue until a save, so a typed place is never dropped silently.
+    function locFresh() { st.locChange = false; st.locKnown = st.locDone = locIsSet() || locOptedOut(); }
     if (st.locOn) locAskedThisView = true;   // the page-load dialog does not follow the wizard at once
     var back = document.createElement('div'); back.id = 'onbBack';
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
@@ -10000,15 +10080,17 @@
         kv.push(['mqttbroker', st.broker], ['mqttbrokerport', parseInt(st.port, 10) || 1883], ['mqttuser', st.user], ['mqtttoptopic', st.topic]);
         if (st.pass) kv.push(['mqttpasswd', st.pass]);
       }
-      if (st.telOn) kv.push(['remotetelemetry', !!st.tel]);   // TASK-2937: also marks the question answered
+      if (st.telOn && !(st.tel && telNeedsLoc())) kv.push(['remotetelemetry', !!st.tel]);   // TASK-2937: also marks the question answered; TASK-3342: never on without a place
       kv.push(['ui_onboarded', true]);   // onboarding flag last
       // One POST at a time (never a concurrent burst) so the REST backpressure
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
       // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
       var failed = false;
+      st.telFailed = false;
+      function fail(p) { failed = true; if (p[0] === 'remotetelemetry') st.telFailed = true; }
       kv.reduce(function (c, p) {
-        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) failed = true; },
-                                                                     function () { failed = true; });
+        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) fail(p); else if (p[0] === 'remotetelemetry') telAccepted(p[1]); },
+                                                                     function () { fail(p); });
       }, Promise.resolve()).then(function () { then(!failed); });
     }
     function testConn() {
@@ -10074,10 +10156,15 @@
           '<div style="display:flex;align-items:center;gap:12px;margin-top:24px"><button data-act="back-welcome" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="to-mqtt" style="margin-left:auto;' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
       } else if (st.screen === 'location') {   // TASK-3227: the shared location body is mounted into #onbLocHost after the page is built
-        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('loc.title')) + '</h1>' +
-          '<div id="onbLocHost" class="loc-in loc-wiz"></div>' +
+        var confirm = st.locKnown && !st.locChange, known = locIsSet();
+        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t(confirm && known ? 'loc.step_known_title' : 'loc.title')) + '</h1>' +
+          (confirm ? '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + esc(known
+              ? t('loc.step_known_body', { lat: locFmt(Number(setData[locKey('lat')].value)), lon: locFmt(Number(setData[locKey('lon')].value)) }) : t('loc.row_hint_off')) + '</p>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button data-act="loc-keep" style="' + GHOST + ';flex:1 1 140px">' + esc(t(known ? 'loc.step_keep' : 'sat.continue')) + '</button>' +
+            '<button data-act="loc-change" style="' + GHOST + ';flex:1 1 140px">' + esc(t('loc.step_change')) + '</button></div>'
+          : '<div id="onbLocHost" class="loc-in loc-wiz"></div>') +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="loc-next"' + (st.locDone ? '' : ' disabled') + ' style="margin-left:auto;' + PRIM + (st.locDone ? '' : ';opacity:.5;cursor:not-allowed') + '">' + satH('sat.continue') + '</button></div></div>';
+          (confirm ? '' : '<button data-act="loc-next"' + (st.locDone ? '' : ' disabled') + ' style="margin-left:auto;' + PRIM + (st.locDone ? '' : ';opacity:.5;cursor:not-allowed') + '">' + satH('sat.continue') + '</button>') + '</div></div>';
       } else if (st.screen === 'mqtt') {
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + satH('sat.setup_mqtt_title') + '</h1>' +
@@ -10106,6 +10193,7 @@
           telParas().map(function (pp) { return '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + (pp[0] ? '<strong style="color:var(--text)">' + esc(pp[0]) + '</strong> ' : '') + esc(pp[1]) + '</p>'; }).join('') +
           '<div role="radiogroup" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
           telCard('tel-no', st.tel === false, esc(t('rtel.no'))) + telCard('tel-yes', st.tel === true, esc(t('rtel.yes'))) + '</div>' +
+          (telNeedsLoc() ? '<p style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t(st.telNeedLoc ? 'rtel.loc_needed' : 'rtel.loc_hint')) + '</p>' : '') +
           (st.tel === null ? '<p id="telChooseHint" style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.choose_hint')) + '</p>' : '') +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + (st.satOn ? satH('sat.continue') : satH('sat.setup_finish')) + '</button></div></div>';
@@ -10123,7 +10211,7 @@
           '<div style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 16px;margin:0 0 20px">' +
           '<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_appliance') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.appliance === 'hp' ? satH('sat.heat_pump') : satH('sat.setup_gas_title')) + '</span></div>' +
           '<div style="display:flex;align-items:center;padding:11px 0' + (st.telOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div>' +
-          (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.tel ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') + '</div>' +
+          (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.telFailed ? 'settings.save_failed' : (st.tel && telNeedsLoc() ? telOnNow() : st.tel) ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') + '</div>' +
           (st.saveFailed ? '<p role="alert" style="font:600 12.5px/1.5 inherit;color:var(--zone-alert);margin:0 0 14px">' + esc(t('settings.save_failed')) + '</p>' : '') +
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
@@ -10138,10 +10226,11 @@
       else if (lh) st.locMount = locMount(lh, {
         embedded: true,
         onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; } },
-        onOptOut: function () { st.locDone = true; st.screen = 'mqtt'; render(); },
+        onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
         onLater: function () { st.screen = 'mqtt'; render(); }
       });
     }
+    function focusOn(sel) { var f = back.querySelector(sel); if (f && f.focus) f.focus(); }   // render() replaces the page and drops the focus
     back.addEventListener('click', function (ev) {
       var t = ev.target.closest && ev.target.closest('[data-act]'); if (!t) return;
       var a = t.getAttribute('data-act');
@@ -10151,13 +10240,21 @@
       else if (a === 'back-welcome') { st.screen = 'welcome'; render(); }
       else if (a === 'to-mqtt') { st.screen = st.locOn ? 'location' : 'mqtt'; render(); }
       else if (a === 'loc-next') { if (st.locDone) { st.screen = 'mqtt'; render(); } }
-      else if (a === 'back-appliance') { syncInputs(); st.screen = (st.screen === 'mqtt' && st.locOn) ? 'location' : 'appliance'; render(); }
+      else if (a === 'loc-keep') { st.screen = 'mqtt'; render(); focusOn('[data-act="toggle-mqtt"]'); }
+      else if (a === 'loc-change') { st.locChange = true; st.locDone = false; render(); focusOn('#locQ'); }
+      else if (a === 'back-appliance') { syncInputs(); locFresh(); st.screen = (st.screen === 'mqtt' && st.locOn) ? 'location' : 'appliance'; render(); }
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
       else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else if (st.satOn) { st.screen = 'sat'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
       else if (a === 'tel-yes' || a === 'tel-no') {           // TASK-2937: an active choice (Robert 2026-11-21)
-        st.tel = a === 'tel-yes'; render();
-        var f = back.querySelector('[data-act="' + a + '"]'); if (f && f.focus) f.focus();   // innerHTML dropped the focus
+        var choose = function (v) {
+          st.tel = v; render(); focusOn('[data-act="' + (v ? 'tel-yes' : 'tel-no') + '"]');
+        };
+        var stays = function () { st.telNeedLoc = false; choose(true); };
+        // already on (ADR-336): it keeps running without a location, so the dialog says that and Yes stands either way
+        if (a === 'tel-yes' && telOnNow() && telNeedsLoc()) locOpenDialog({ tel: 'onnow', onSaved: stays, onNotNow: stays });
+        else if (a === 'tel-yes') locGate(function () { choose(true); }, function () { st.tel = null; st.telNeedLoc = true; render(); focusOn('[data-act="tel-yes"]'); });
+        else choose(false);
       }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
       else if (a === 'finish-tel') { if (st.tel === null) return; if (st.satOn) { st.screen = 'sat'; render(); return; } commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
@@ -10712,7 +10809,10 @@
   function satOffered(sd) { return !!(sd && sd.satenabled && sd.sat_onboarded && !telFlag(sd, 'satenabled') && !telFlag(sd, 'sat_onboarded')); }
   function telOffered(sd) { return !!(sd && sd.remotetelemetry && telFlag(sd, 'remotetelemetrypsram')); }
   function telAskNeeded(sd) {
-    var onboarded = !sd || !sd.ui_onboarded || telFlag(sd, 'ui_onboarded');
+    // TASK-3342: until the location keys have arrived the location is unknown, never "has a location": no question yet,
+    // because Yes would post without one (the firmware checks only the consent version). The next health poll asks again.
+    if (!sd || !((sd.locationlat && sd.locationlon) || (sd.satweatherlat && sd.satweatherlon))) return false;
+    var onboarded = !sd.ui_onboarded || telFlag(sd, 'ui_onboarded');
     // ADR-299: the device computes when to ask and says so in /api/v2/health remote_telemetry.ask; the UI does not recompute it
     if (rtel && typeof rtel.ask === 'boolean') return rtel.ask && rtel.psram !== false && onboarded;
     return telOffered(sd) && !!sd.remotetelemetryasked && !telFlag(sd, 'remotetelemetryasked') && onboarded;
@@ -10780,6 +10880,7 @@
   function telPost(on) {
     return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', on, 'prompt')) }).then(function (r) {
       if (r && r.ok === false) throw new Error('http ' + r.status);
+      telAccepted(on);
       if (setData.remotetelemetry) setData.remotetelemetry.value = on;
       if (setData.remotetelemetryasked) setData.remotetelemetryasked.value = true;
     });
@@ -10823,12 +10924,18 @@
     function close() { show(false); if (box.parentNode) box.parentNode.removeChild(box); }
     function answer(on) { close(); telPost(on).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); }
     no.addEventListener('click', function () { answer(false); });
-    yes.addEventListener('click', function () { answer(true); });
+    yes.addEventListener('click', function () {
+      if (!telNeedsLoc()) { answer(true); return; }
+      show(false);   // "Not now" keeps the chip
+      // the location dialog says "then decide", so after the save the same question comes back and only its Yes posts
+      locGate(function () { if (!box.isConnected) return; if (lh && lh.parentNode) lh.parentNode.removeChild(lh); show(true); }, function () { bleToast(t('rtel.loc_needed'), true, 5000); q.focus(); });
+    });
     q.addEventListener('click', function () { show(!open); });
     pop.addEventListener('keydown', function (e) { if (e && e.key === 'Escape') { show(false); q.focus(); } });
     acts.appendChild(no); acts.appendChild(yes);
     var h = document.createElement('h3'); h.id = 'telAskTitle'; h.textContent = t('rtel.title');
     pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(acts);
+    if (telNeedsLoc()) { var lh = document.createElement('p'); lh.className = 'cat-desc'; lh.textContent = t('rtel.loc_hint'); pop.appendChild(lh); }
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
   }
@@ -10847,7 +10954,7 @@
   // Answers carry the consent contract: a No from the question is final (source "prompt"), a switch-off here is source "settings",
   // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
   var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
-  var rtel = null, rtelBusy = false, rtelErr = '';
+  var rtel = null, rtelBusy = false, rtelErr = '', rtelNeedLoc = false;
   // Robert, 2026-12-10 ("to avoid discussions with users"): a board without PSRAM has no Remote telemetry card at all. TASK-3214 had the card say
   // so (title + notice); now nothing is rendered, and a card that was shown goes away when health says psram false.
   function rtelCardShown() { return !!rtel && rtel.psram !== false; }
@@ -10857,8 +10964,9 @@
     return b;
   }
   function applyRtel(r) {
-    var had = !!rtel;
+    var had = !!rtel, shown = rtelCardShown();
     rtel = (r && typeof r === 'object') ? r : null;
+    if (rtelCardShown() !== shown) locMounts.forEach(function (m) { m.rerender(); });   // TASK-3342: telemetry text follows the board
     if (rtel && typeof rtel.ask === 'boolean') maybeTelAsk();
     if (!rtelBusy && (had !== !!rtel || document.getElementById('setcard-rtel'))) refreshRtelCard();
     if (document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
@@ -10872,14 +10980,20 @@
   function refreshRtelCard() {
     var old = document.getElementById('setcard-rtel');
     if (old && !rtelCardShown()) { old.parentNode.removeChild(old); return; }   // psram false (or the feature gone): remove it, nothing takes its place
-    if (old) { old.parentNode.replaceChild(rtelCard(), old); return; }
+    if (old) {
+      var had = old.contains(document.activeElement) ? document.activeElement.id : '';
+      old.parentNode.replaceChild(rtelCard(), old);
+      var f = had && document.getElementById(had);   // TASK-3342: the new card keeps the keyboard focus
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     if (rtelCardShown() && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
   }
   function rtelPost(value, source) {
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
     return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', value, source)), signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { clearTimeout(timer); if (!r.ok) throw { http: r.status }; return r; },
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw { http: r.status }; telAccepted(value); return r; },
             function () { clearTimeout(timer); throw { net: true }; });
   }
   function rtelReason(e) { return (e && e.http) ? t('rtel.reason_http', { status: e.http }) : t('rtel.reason_net'); }
@@ -10963,10 +11077,15 @@
     }
     cb.addEventListener('change', function () {
       if (rtelBusy) return;
-      if (cb.checked) { cb.checked = false; showRtelConsent(function () { rtelSwitch(true); }); return; }
+      if (cb.checked) {
+        cb.checked = false; rtelNeedLoc = false;
+        locGate(function () { showRtelConsent(function () { rtelSwitch(true); }); }, function () { rtelNeedLoc = true; refreshRtelCard(); });
+        return;
+      }
       rtelSwitch(false);
     });
     var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
+    if (!on && telNeedsLoc()) { var nl = document.createElement('p'); nl.className = 'cat-desc'; nl.id = 'rtelLocHint'; if (rtelNeedLoc) nl.setAttribute('role', 'status'); nl.textContent = t(rtelNeedLoc ? 'rtel.loc_needed' : 'rtel.switch_loc_hint'); card.appendChild(nl); }
     if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }
     // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
     var st = r.state, stKey = on ? 'rtel.state_on' : 'rtel.state_off';

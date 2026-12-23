@@ -123,13 +123,14 @@ function makeFetch(posts, failName) {
     return Promise.resolve({ ok, status: ok ? 200 : 500, json: () => Promise.resolve({}) });
   };
 }
-const TEL_FUNCS = ['telFlag', 'telOffered', 'telAskNeeded', 'telBadgeState', 'applyTelBadge', 'telInfoNodes', 'telPost', 'telAsk',
+const TEL_FUNCS = ['telFlag', 'telOffered', 'telAskNeeded', 'telBadgeState', 'applyTelBadge', 'telInfoNodes', 'telPost', 'telAsk', 'telAccepted',
   'maybeTelAsk', 'updHdrGroup', 'updPost', 'telBody', 'telParas'];
 // TASK-3137: the consent text version and the paragraph list are plain vars next to the functions
+const LOC_KNOWN = 'function telNeedsLoc() { return false; } function telOnNow() { return false; } function locGate(ok) { ok(); }\n';   // TASK-3342: these tests are about a gateway with a location
 const TEL_VARS = () => [extractLine(SRC, '  var TEL_PARAS = '), extractLine(SRC, '  var RTEL_CONSENT_VERSION = ')];
 function telSandbox(setData, failName, rtelHealth = null) {
   const doc = makeDoc(); const posts = []; const timers = []; const toasts = [];
-  const body = [extractLine(SRC, '  var TEL_BADGE = ')].concat(TEL_VARS()).concat(TEL_FUNCS.map((n) => extractFunction(SRC, n))).join('\n') +
+  const body = LOC_KNOWN + [extractLine(SRC, '  var TEL_BADGE = ')].concat(TEL_VARS()).concat(TEL_FUNCS.map((n) => extractFunction(SRC, n))).join('\n') +
     '\nreturn { ' + TEL_FUNCS.map((n) => n + ': ' + n).join(', ') + ' };';
   const api = new Function('document', 'fetch', 'APIGW', 'setData', 't', 'setTimeout', 'bleToast', 'rtel', body)(
     doc, makeFetch(posts, failName), '/api/', setData, t, (fn, ms) => { timers.push({ fn, ms }); },
@@ -137,8 +138,11 @@ function telSandbox(setData, failName, rtelHealth = null) {
   return { api, doc, posts, timers, toasts };
 }
 const B = (v) => ({ value: v, type: 'b' });
-function settings({ on = false, asked = false, psram = true, onboarded = true } = {}) {
-  return { remotetelemetry: B(on), remotetelemetryasked: B(asked), remotetelemetrypsram: B(psram), ui_onboarded: B(onboarded) };
+function settings({ on = false, asked = false, psram = true, onboarded = true, place = true } = {}) {
+  const s = { remotetelemetry: B(on), remotetelemetryasked: B(asked), remotetelemetrypsram: B(psram), ui_onboarded: B(onboarded) };
+  // TASK-3342: no question before the location keys arrived. The wizard cases leave them out: its location step has its own test.
+  if (place) { s.locationlat = { value: 52.09, type: 'f' }; s.locationlon = { value: 5.12, type: 'f' }; }
+  return s;
 }
 
 // ---------------- badge ----------------
@@ -201,6 +205,17 @@ test('standalone question only when psram=true and asked=false on an onboarded d
   assert.equal(ask(settings({ asked: true })), false, 'already answered');
   assert.equal(ask(settings({ onboarded: false })), false, 'the wizard asks it instead');
   assert.equal(ask({ ui_onboarded: B(true) }), false, 'firmware without the feature');
+});
+
+test('TASK-3342: no question while the settings have not arrived, also when health says ask', () => {
+  for (const sd of [{}, { ui_onboarded: B(true) }]) {
+    const sb = telSandbox(sd, null, { ask: true, psram: true, optin: 2 });
+    sb.api.maybeTelAsk();
+    assert.equal(sb.doc.getElementById('telAsk'), null, 'location unknown: no chip');
+  }
+  const sb = telSandbox(settings(), null, { ask: true, psram: true, optin: 2 });
+  sb.api.maybeTelAsk();
+  assert.ok(sb.doc.getElementById('telAsk'), 'location known: the chip is there');
 });
 
 test('maybeTelAsk shows one chip, not over the update chip; No posts remotetelemetry=false; closing posts nothing', async () => {
@@ -279,9 +294,10 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
-  const fns = ['telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered()
+  const fns = ['telAccepted', 'telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered()
   // TASK-3227: this sandbox tests the telemetry step; the wizard's location step has its own test (location-dialog-3227)
-  const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n';
+  const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n' +
+    "function locIsSet() { return true; } function locOptedOut() { return false; } function locKey(a) { return 'location' + a; } function rtelCardShown() { return true; } var rtel = null;\n" + LOC_KNOWN;
   const body = extractToClose(SRC, 'satH') + '\n' + locStub + TEL_VARS().join('\n') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
   const setDirty = {};
   const api = new Function('document', 'fetch', 'APIGW', 'setData', 'setDirty', 't', 'fetchSettings', 'showPage', 'setTimeout', body)(
@@ -301,7 +317,7 @@ const btnTag = (html, act) => (new RegExp('<button data-act="' + act + '"[^>]*>'
 const styleOf = (tag) => /style="([^"]*)"/.exec(tag)[1];
 
 test('wizard: remote telemetry is the last step; No and Yes look the same, No first, nothing preselected', async () => {
-  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
+  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ place: false, onboarded: false }));
   const w = wizardSandbox(sd);
   w.act('begin'); w.act('to-mqtt');
   assert.match(w.back.innerHTML, /Step 2 of 3/);
@@ -338,7 +354,7 @@ test('wizard: remote telemetry is the last step; No and Yes look the same, No fi
 });
 
 test('wizard: choosing Yes posts remotetelemetry=true; the chosen styles mirror each other', async () => {
-  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
+  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ place: false, onboarded: false }));
   const w = wizardSandbox(sd);
   w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-no');
   const noChosen = styleOf(btnTag(w.back.innerHTML, 'tel-no'));
@@ -352,7 +368,7 @@ test('wizard: choosing Yes posts remotetelemetry=true; the chosen styles mirror 
 });
 
 test('wizard: a failed save is shown on the Done screen', async () => {
-  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
+  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ place: false, onboarded: false }));
   const w = wizardSandbox(sd, 'remotetelemetry');
   w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-yes'); w.act('finish-tel');
   await tick();
@@ -362,7 +378,7 @@ test('wizard: a failed save is shown on the Done screen', async () => {
 });
 
 test('wizard without PSRAM (or without the feature) has no telemetry step and posts no remotetelemetry', async () => {
-  for (const sd of [Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ psram: false, onboarded: false })),
+  for (const sd of [Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ place: false, psram: false, onboarded: false })),
                     { satsource: { value: 1 }, mqttenable: B(false), ui_onboarded: B(false) }]) {
     const w = wizardSandbox(sd);
     w.act('begin'); w.act('to-mqtt');

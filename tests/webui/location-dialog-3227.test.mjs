@@ -72,7 +72,7 @@ function device({ lat = 0, lon = 0, optout = false, onboarded = true, failName =
     }
     if (p.endsWith('/v2/sat/weather')) return weather || { enabled: false };
     if (p.endsWith('/v2/device/info')) return { device: { hostname: 'otgw', otdirectavailable: false, otcommandinterface: 'PIC' } };
-    if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'PIC', otgwconnected: true, wifirssi: -60 } };
+    if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'PIC', otgwconnected: true, wifirssi: -60, remote_telemetry: { ask: false, optin: 0, psram: true, id: '', state: 'off' } } };   // TASK-3342 M11
     return undefined;
   };
   return { store, api };
@@ -118,7 +118,7 @@ T('0,0: the lookup starts without a click, shows the place, saves nothing before
     assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="use-geo"]')`, 20000), 'found state with the Use this location button');
     const txt = await dlg(h, 'd.innerText');
     assert.match(txt, /Teststad/); assert.match(txt, /52\.09, 5\.12/); assert.match(txt, /accurate to about 20 km/);
-    assert.match(txt, /outdoor temperature/); assert.match(txt, /0\.1 degree/); assert.match(txt, /geojs\.io/);
+    assert.match(txt, /outdoor temperature/); assert.ok(await h.until(`/0\\.1 degree/.test(document.getElementById('locDlg').innerText)`, 10000), '0.1 degree, after the health answer'); assert.match(txt, /geojs\.io/);
     assert.match(txt, /open-meteo.com/, 'the search is on, so the text names Open-Meteo');
     assert.equal(await dlg(h, `!!d.querySelector('.loc-credit')`), false, 'no credit in the GeoJS state: no Open-Meteo or GeoNames data is shown');
     const e = await ext(h);
@@ -223,8 +223,9 @@ T('opt-out is a deliberate two-step choice stored on the gateway; Esc goes back;
     assert.match(await h.evalJs(`document.querySelector('#setcard-location .srow.loc-row').innerText`), /Not used/);
     await h.evalJs(`document.querySelector('#setcard-location .srow.loc-row .loc-rowbtn').click()`);
     assert.ok(await h.until(`!!document.querySelector('#locDlg')`, 5000));
-    assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="use-geo"]') || !!document.querySelector('#locDlg [data-loc="tab"]')`, 20000));
-    await h.evalJs(`(function(){var u=document.querySelector('#locDlg [data-loc="use-geo"]'); if(u) u.click();})()`);
+    assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="tab"][data-tab="type"]')`, 20000), 'the form, no lookup (TASK-3342)');
+    await h.evalJs(`document.querySelector('#locDlg [data-loc="tab"][data-tab="type"]').click()`);
+    await h.evalJs(`(function(){ [['locLat','52.09'],['locLon','5.12']].forEach(function (x) { var e = document.getElementById(x[0]); e.value = x[1]; e.dispatchEvent(new Event('input', { bubbles: true })); }); document.querySelector('#locDlg [data-loc="use-coords"]').click(); })()`);
     assert.ok(await h.until(`/Location saved/.test((document.getElementById('locDlg')||{}).innerText||'')`, 10000));
     assert.deepEqual(posts(h).filter((b) => b.name === 'ui_locationoptout').pop(), { name: 'ui_locationoptout', value: false }, 'the flag is cleared by the saved location');
   } finally { await h.close(); }
@@ -264,17 +265,18 @@ T('first-time wizard: a Location step after Appliance, Continue only after a sav
   } finally { await h.close(); }
 });
 
-T('first-time wizard after the opt-out (reload before the wizard ends): no location step, GeoJS is not called', async () => {
+T('first-time wizard after the opt-out (reload before the wizard ends): the location step shows, GeoJS is not called', async () => {
   const { h } = await open({ plan: { geo: { body: GEO_OK } }, dev: { onboarded: false, optout: true } });
   try {
     assert.ok(await h.until(`!!document.getElementById('onbBack')`, 20000), 'wizard open');
     await h.evalJs(`document.querySelector('#onbBack [data-act="begin"]').click()`);
     await h.evalJs(`document.querySelector('#onbBack [data-act="to-mqtt"]').click()`);
-    assert.ok(await h.until(`/Home Assistant/.test(document.getElementById('onbBack').innerText)`, 5000), 'straight to the MQTT step');
-    assert.equal(await h.evalJs(`!!document.getElementById('onbLocHost')`), false, 'no location step');
+    assert.ok(await h.until(`/You chose not to use a location/.test(document.getElementById('onbBack').innerText)`, 5000), 'the location step says so (TASK-3342 M5)');
     assert.equal(await h.evalJs(`!!document.getElementById('locDlg')`), false, 'no dialog');
     await new Promise((r) => setTimeout(r, 1500));
     assert.deepEqual(await ext(h), [], 'no call to GeoJS or Open-Meteo: the user opted out');
+    await h.evalJs(`document.querySelector('#onbBack [data-act="loc-keep"]').click()`);
+    assert.ok(await h.until(`/Home Assistant/.test(document.getElementById('onbBack').innerText)`, 5000), 'on to the MQTT step');
     assert.deepEqual(locPosts(h), []);
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }

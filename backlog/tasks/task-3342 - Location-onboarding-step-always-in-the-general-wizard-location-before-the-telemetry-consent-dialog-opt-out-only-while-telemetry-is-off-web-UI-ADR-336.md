@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-22T01:52:05Z'
+updated_date: '2026-12-22T16:22:37Z'
 labels:
   - webui
   - remote-telemetry
@@ -63,4 +63,14 @@ Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This t
 otgw-webui 2026-12-19, backlog cleanup, reconcile with TASK-3484/3346/3227: by reading the code, AC3 (posts locationlat/locationlon, old keys not shown twice) is what TASK-3484 landed (v2.js TASK-3484 blocks, test location-keys-3484 K1/K2). AC6 (Location card in Settings, outside the SAT lock) is what TASK-3346 landed (test location-card-3346, setcard-location). AC7 order location dialog before consent: tests location-save-order-3427 and location-dialog-3227 are the candidates. I have NOT run these tests in this session (no Chrome slot), so no AC is ticked; after the slot run I tick AC3, AC6, AC7 with the run output or mark the remainder as the real gap. AC1 designer copy, AC2 telemetry keeps running, AC4 screenshots and AC5 bench are still open. Proposal: split the unfinished part into a new task once the slot run shows what is left.
 
 2026-12-22 otgw-docs: manual corrected to the current build (ch05 EN and NL, docs/MANUAL.md): switching remote telemetry on does not ask for a location first, and the opt-out is offered also while telemetry is on and then erases the place. Checked in data/v2.js and settingStuff.ino on origin/dev. When AC6 and AC7 land, the same commit puts the manual text back (otgw-webui, per the coordinator).
+
+2026-12-22 otgw-webui, AC1 copy. Designed copy: OTGW-field-data/ux-satnav-2026-12-09/COPY-location-ux.md sections 3.1 to 3.6 (EN, NL, DE, EL; NL, DE and EL not reviewed by a native reader); review M1 to M11: OTGW-field-data/_comms/ux/ux_review_3342_3525_2026-12-22.md. New EN keys beyond the copy file: loc.cancel 'Cancel'; loc.optout_failed 'Could not confirm that the location was removed. Check the location and try again.'; loc.save_unconfirmed 'Could not confirm what the gateway saved. Check the location and try again.'; loc.searching 'Searching for places…'. Italian texts are otgw-webui drafts, not reviewed.
+
+2026-12-22 otgw-webui, page evidence on lane/ba-combined: node --test tests/webui/location-gate-3342.test.mjs 11 pass 0 fail; the same test on the web data of 480d07bcc 0 pass 11 fail. Screenshots at 375 px and 1280 px with synthetic coordinates: OTGW-field-data/_comms/ux/shots_3342_2026-12-22/. Manual paragraphs about the location flow restored to the text before 706e45b80. NOT verified: bench, native reading of the translations, UX designer recheck.
+
+2026-12-22 otgw-webui, lane/ba-3342c (local): R1 and R2 done; web tests of the location and telemetry area green one file at a time (a11y 12, location gate 14, dialog 20, keys 6, optout save 6, save order 13, pointer layout 8, card 7, telemetry ui 11, optin 16, card phone 6, guide link 2, id hint 4, sat locked 6, row phone 1, onboarding SAT opt-in 9, i18n 6+3, no em dash 3). Known fact, not a defect (second read otgw-architect): 'location before remote telemetry' is enforced in the web UI only; the firmware accepts remotetelemetry On without a location (POST handler in restAPI.ino checks PSRAM and the consent text version). Whether the firmware must require a location is a scope question for Robert, asked only if a real case turns up. Not done: AC1 copy quote check, AC5 bench.
+
+2026-12-22 otgw-webui: review fixes on lane/ba-3342c (Done screen shows the real state, focus returns after Not now/Keep/Change, a lost or mismatched location save is reported unconfirmed). Run so far: location-gate-3342 19/19, save-order 17/17, dialog-3227 20/20, card-3346 7/7, keys-3484 6/6, optout-save 6/6, pointer-layout 8/8; the other area files still to run.
+
+2026-12-22 otgw-webui: ux diff-read of 60860a3d0 found that consent was possible before the settings arrived (location unknown counted as set; the firmware checks only the consent version). Fix: no header question until the location keys are there. Red on 60860a3d0: location-gate-3342 19/1, remote-telemetry-optin 16/1. Green on the fix: gate 20/20, optin 17/17, ui 11/11, dialog-3227, onboarding-sat-optin-3282, no-hardcoded. The other area files ran green on 60860a3d0 and were not rerun after this change.
 <!-- SECTION:NOTES:END -->

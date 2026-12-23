@@ -726,6 +726,7 @@
     "advanced": "Geavanceerd",
     "credits": "Credits"
   },
+  "otddisc": {},
   "sat": {
     "loc_ptr_btn": "Instellingen",
     "loc_ptr_btn_aria": "Open in Instellingen",
@@ -830,7 +831,7 @@
     "onb_unknown": "Onbekend",
     "onb_sources_title": "Controle van de bronnen",
     "onb_sources_desc": "SAT haalt deze gegevens uit je bestaande installatie. Dit is alleen een controle; je stelt de bronnen in op hun eigen pagina's.",
-    "onb_warn_outside": "Geen buitentemperatuur. SAT werkt zonder weersafhankelijke regeling tot je een locatie instelt onder <b>SAT ▸ Weer</b>. Niet nodig om verder te gaan.",
+    "onb_warn_outside": "Geen buitentemperatuur. SAT werkt zonder weersafhankelijke regeling tot je een locatie instelt onder <b>Instellingen > Systeem > Locatie</b>. Niet nodig om verder te gaan.",
     "onb_finish_err": "De instellingen konden niet worden opgeslagen; SAT is niet ingeschakeld. Controleer of het apparaat bereikbaar is en probeer het opnieuw.",
     "onb_enabling": "Inschakelen…",
     "onb_enable": "SAT inschakelen",
@@ -1229,7 +1230,9 @@
       "satbleinterval": "Seconden tussen BLE-statusupdates, 10 tot 300. Standaard 30.",
       "satbleriskack": "Zonder PSRAM het risico op instabiliteit accepteren, zodat BLE kan scannen. Genegeerd met PSRAM.",
       "satblenameprefix": "Alleen sensoren tonen waarvan de naam met deze tekst begint (hoofdletterongevoelig). Leeg toont alles.",
-      "satblenamefilteringest": "Niet-passende sensoren ook uit de sensorlijst weren, niet alleen uit de weergave. Sensoren zonder naam mogen erin."
+      "satblenamefilteringest": "Niet-passende sensoren ook uit de sensorlijst weren, niet alleen uit de weergave. Sensoren zonder naam mogen erin.",
+      "locationlat": "Breedtegraad van je huis in graden, -90 tot 90. Gebruikt voor het weer en om de zonnehoogte te berekenen.",
+      "locationlon": "Lengtegraad van je huis in graden, -180 tot 180. Gebruikt voor het weer en om de zonnehoogte te berekenen."
     },
     "room_source_off": "Deze bron staat niet aan; SAT gebruikt de volgende bron in de automatische volgorde.",
     "hint": {
@@ -2102,7 +2105,10 @@
     "delete_hint": "Wil je dat je gegevens worden verwijderd? Vraag het via een GitHub-issue of in het Discord-supportkanaal en noem het ID dat op deze pagina staat. De beheerder verwijdert binnen 7 dagen alle gegevens onder dat ID. Al verstuurde gegevens worden ook na 30 dagen automatisch verwijderd.",
     "save_failed": "Opslaan mislukt ({{reason}}). Probeer het opnieuw.",
     "reason_http": "HTTP {{status}}",
-    "reason_net": "geen verbinding met de gateway"
+    "reason_net": "geen verbinding met de gateway",
+    "loc_hint": "Bij ja vragen we eerst om je locatie.",
+    "switch_loc_hint": "Heeft een locatie nodig. Aanzetten vraagt er eerst om.",
+    "loc_needed": "Remote telemetry staat nog uit: ze heeft een locatie nodig."
   },
   "loc": {
     "title": "Stel je locatie in",
@@ -2144,14 +2150,14 @@
     "save_failed": "<b>De locatie opslaan op de gateway lukte niet.</b> Je eerdere locatie is niet veranderd.",
     "retry": "Probeer opnieuw",
     "confirm_title": "Geen locatie gebruiken?",
-    "confirm_body": "Zonder locatie heeft de regeling geen buitentemperatuur uit de weeropvraag en weet ze niet waar de zon staat. Zonnewinst blijft uit en de zelfafstelling van de stooklijn telt geen uren. Je kunt later een locatie instellen bij Instellingen, SAT, Weer.",
+    "confirm_body": "Zonder locatie heeft de regeling geen buitentemperatuur uit de weeropvraag en weet ze niet waar de zon staat. Zonnewinst blijft uit en de zelfafstelling van de stooklijn telt geen uren. Telemetrie op afstand kan niet aan. Een eerder opgeslagen locatie wordt gewist. Je kunt later opnieuw een locatie instellen bij Instellingen > Systeem > Locatie.",
     "go_back": "Terug",
     "row_label": "Locatie",
     "row_not_set": "Niet ingesteld",
     "row_not_used": "Niet in gebruik",
     "row_change": "Wijzigen",
     "row_set": "Locatie instellen",
-    "row_hint_set": "Telemetrie op afstand krijgt dit, als ze aan staat, afgerond op 0,1 graad.",
+    "row_hint_set": "Telemetrie op afstand krijgt dit, als ze aan staat, afgerond op 0,1 graad (ongeveer 11 km).",
     "row_hint_unset": "De zelfafstelling van de stooklijn en de zonnestand hebben dit nodig.",
     "row_hint_off": "Je koos ervoor geen locatie te gebruiken.",
     "sat_nohours": "<b>Geen uren geteld.</b> De zelfafstelling heeft je locatie nodig om te weten waar de zon staat.",
@@ -2159,7 +2165,27 @@
     "saving": "De locatie opslaan op de gateway…",
     "tab_gps": "Mijn apparaatlocatie",
     "gps_help": "Je browser vraagt toestemming en geeft de positie van dit apparaat. Die wordt afgerond op 2 decimalen, ongeveer 1 km.",
-    "gps_btn": "Mijn apparaatlocatie gebruiken"
+    "gps_btn": "Mijn apparaatlocatie gebruiken",
+    "step_known_title": "Is dit je locatie?",
+    "step_known_body": "Deze gateway gebruikt {{lat}}, {{lon}} voor de buitentemperatuur en de stand van de zon.",
+    "step_keep": "Deze locatie behouden",
+    "step_change": "Locatie wijzigen",
+    "optout_tel_note": "Telemetrie op afstand heeft een locatie nodig. Zonder locatie blijft ze uit.",
+    "treq_title": "Telemetrie op afstand heeft een locatie nodig",
+    "treq_body": "Telemetrie op afstand bevat je locatie, afgerond op ongeveer 11 km. Stel die eerst in en beslis daarna over telemetrie op afstand.",
+    "treq_off": "Telemetrie op afstand blijft uit tot er een locatie is ingesteld.",
+    "treq_notnow": "Nu niet",
+    "treq_next": "Hierna: je keuze over telemetrie op afstand.",
+    "tel_on_title": "Voeg een locatie toe voor telemetrie op afstand",
+    "tel_on_body": "Telemetrie op afstand staat aan en blijft draaien. Ze bevat een locatie, afgerond op ongeveer 11 km, en deze gateway heeft er nog geen.",
+    "tel_on_later": "Kies je Nu niet, dan komt deze vraag bij je volgende bezoek terug.",
+    "tel_on_exit": "Wil je liever geen locatie delen, zet telemetrie op afstand dan uit onder Instellingen > Systeem > Remote telemetry.",
+    "optout_blocked": "Niet beschikbaar zolang telemetrie op afstand aan staat, want die heeft een locatie nodig. Zet telemetrie op afstand eerst uit.",
+    "confirm_body_nopsram": "Zonder locatie heeft de regeling geen buitentemperatuur uit de weeropvraag en weet ze niet waar de zon staat. Zonnewinst blijft uit en de zelfafstelling van de stooklijn telt geen uren. Een eerder opgeslagen locatie wordt gewist. Je kunt later opnieuw een locatie instellen bij Instellingen > Systeem > Locatie.",
+    "cancel": "Annuleren",
+    "optout_failed": "Niet te bevestigen dat de locatie is gewist. Controleer de locatie en probeer het opnieuw.",
+    "save_unconfirmed": "Niet te bevestigen wat de gateway heeft opgeslagen. Controleer de locatie en probeer het opnieuw.",
+    "searching": "Plaatsen zoeken…"
   },
   "credits": {
     "weather": "Weergegevens van {{link}}",

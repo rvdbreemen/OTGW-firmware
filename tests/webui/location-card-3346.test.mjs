@@ -29,6 +29,7 @@ const settingsOf = (dev) => {
 };
 const api = (dev) => (m, p) => {
   if (p.endsWith('/v2/settings') && m === 'GET') return { settings: settingsOf(dev) };
+  if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'PIC', otgwconnected: true, wifirssi: -60, remote_telemetry: { ask: false, optin: 0, psram: true, id: '', state: 'off' } } };   // TASK-3342 M11: telemetry text needs a board that reports it
   if (p.endsWith('/v2/sat/status')) return dev.status;
   if (p.endsWith('/v2/sat/weather')) return { enabled: true, latitude: dev.lat, longitude: dev.lon };
   return undefined;
@@ -107,6 +108,7 @@ test('Settings > System has a Location card: heading, the row, the dialog on pla
   try {
     await h.evalJs(`document.querySelector('.seg[data-page="settings"]').click()`);
     assert.ok(await h.until(`!!document.getElementById('setcard-location')`, 15000), 'the Location card is in System');
+    assert.ok(await h.until(`!!document.querySelector('#setcard-location .shint')`, 20000), 'the telemetry hint appears once the health answer is in (TASK-3342: no telemetry text before it)');
     const c = JSON.parse(await h.evalJs(`(function(){ var c = document.getElementById('setcard-location');
       return JSON.stringify({ tag: c.tagName, cls: c.className, h3: c.querySelector('h3').textContent, tab: c.querySelector('h3').getAttribute('tabindex'),
         val: c.querySelector('.loc-val-txt').textContent, hint: c.querySelector('.shint').textContent, btn: c.querySelector('.loc-rowbtn').textContent,

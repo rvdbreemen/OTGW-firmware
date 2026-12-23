@@ -52,7 +52,7 @@ const NEW = { lat: 52.09, lon: 5.12 };     // synthetic place the user saves
 
 // A fake gateway. rule 'new' is the TASK-3341 rule, 'legacy' accepts place writes while opted out and keeps the place on opt-out.
 // fail: { '<name>=<value>': 'http' | 'net' | 'lost' }; http answers 500 (nothing applied), net throws (nothing applied),
-// lost applies the write and then throws (the answer got lost).
+// lost applies the write and then throws (the answer got lost); ignored answers 200 and applies nothing.
 function device({ rule = 'new', optout = false, fail = {} } = {}) {
   const dev = { optout, lat: OLD.lat, lon: OLD.lon, log: [], inflight: 0, maxInflight: 0 };
   const json = () => ({ settings: { satweatherlat: { value: dev.lat }, satweatherlon: { value: dev.lon }, ui_locationoptout: { value: dev.optout } } });
@@ -76,6 +76,7 @@ function device({ rule = 'new', optout = false, fail = {} } = {}) {
       const f = fail[entry];
       if (f === 'net') throw new TypeError('network down');
       if (f === 'http') return { ok: false, status: 500 };
+      if (f === 'ignored') return { ok: true, status: 200 };
       apply(b.name, b.value);
       if (f === 'lost') throw new TypeError('answer lost');
       return { ok: true, status: 200 };
@@ -188,4 +189,32 @@ test('AC4: when the opt-out POST itself fails the call rejects and the model is 
   assert.deepEqual(dev.log, ['POST ui_locationoptout=true']);
   assert.equal(l.setData.ui_locationoptout.value, false);
   assert.equal(l.setData.satweatherlat.value, OLD.lat);
+});
+
+// TASK-3342: "your earlier location is unchanged" is only said when that is certain; else the error is marked unconfirmed.
+const unconfirmed = want => e => { assert.equal(!!e.unconfirmed, want, 'unconfirmed'); return true; };
+
+test('a lost latitude answer is unconfirmed: the gateway may hold the new latitude', async () => {
+  const dev = device({ fail: { ['satweatherlat=' + NEW.lat]: 'lost' } }), l = lib(dev);
+  await assert.rejects(l.locSave(NEW.lat, NEW.lon), unconfirmed(true));
+  assert.equal(dev.lat, NEW.lat, 'the earlier location is in fact changed');
+  const refused = device({ fail: { ['satweatherlat=' + NEW.lat]: 'http' } });   // contrast: an HTTP refusal stored nothing
+  await assert.rejects(lib(refused).locSave(NEW.lat, NEW.lon), unconfirmed(false));
+});
+
+test('a lost longitude answer is unconfirmed, also when the latitude is put back', async () => {
+  const dev = device({ fail: { ['satweatherlon=' + NEW.lon]: 'lost' } }), l = lib(dev);
+  await assert.rejects(l.locSave(NEW.lat, NEW.lon), unconfirmed(true));
+  assert.deepEqual([dev.lat, dev.lon], [OLD.lat, NEW.lon], 'half changed');
+});
+
+test('a read back that differs from what was sent is unconfirmed', async () => {
+  const dev = device({ fail: { ['satweatherlon=' + NEW.lon]: 'ignored' } }), l = lib(dev);
+  await assert.rejects(l.locSave(NEW.lat, NEW.lon), unconfirmed(true));
+});
+
+test('opted out, a lost latitude answer is unconfirmed too, also when the opt-out is set again', async () => {
+  const out = device({ optout: true, fail: { ['satweatherlat=' + NEW.lat]: 'lost' } });
+  await assert.rejects(lib(out).locSave(NEW.lat, NEW.lon), unconfirmed(true));
+  assert.deepEqual([out.optout, out.lat, out.lon], [true, 0, 0]);
 });

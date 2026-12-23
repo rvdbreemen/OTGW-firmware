@@ -148,6 +148,8 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satpresetsync":"Publish the active preset name to the sync topic so other entities can follow it.",
 "satpresetsynctopic":"MQTT topic that receives the preset name when sync is on. Up to 64 characters.",
 "satweatherenable":"Fetch outdoor weather from Open-Meteo (no key needed). Needs latitude and longitude.",
+"locationlat":"Latitude of your home in degrees, -90 to 90. Used for the weather fetch and to compute the sun elevation.",
+"locationlon":"Longitude of your home in degrees, -180 to 180. Used for the weather fetch and to compute the sun elevation.",
 "satweatherlat":"Latitude of your home in degrees, -90 to 90. Used for the weather fetch and to compute the sun elevation; not needed for the sun elevation when Home Assistant publishes sat/sun_elevation.",
 "satweatherlon":"Longitude of your home in degrees, -180 to 180. Used for the weather fetch and to compute the sun elevation; not needed for the sun elevation when Home Assistant publishes sat/sun_elevation.",
 "satweatherinterval":"Seconds between weather fetches, 900 to 3600 (Open-Meteo rate limit). Default 900.",

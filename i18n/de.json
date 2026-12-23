@@ -726,6 +726,7 @@
     "advanced": "Erweitert",
     "credits": "Credits"
   },
+  "otddisc": {},
   "sat": {
     "loc_ptr_btn": "Einstellungen",
     "loc_ptr_btn_aria": "In den Einstellungen öffnen",
@@ -830,7 +831,7 @@
     "onb_unknown": "Unbekannt",
     "onb_sources_title": "Quellenprüfung",
     "onb_sources_desc": "SAT liest diese Werte aus der bestehenden Installation. Hier wird nur geprüft; die Eingänge werden auf ihren eigenen Seiten eingerichtet.",
-    "onb_warn_outside": "Keine Außentemperatur. SAT läuft ohne Witterungsführung, bis unter <b>SAT ▸ Wetter</b> ein Standort eingetragen ist. Zum Fortfahren nicht nötig.",
+    "onb_warn_outside": "Keine Außentemperatur. SAT läuft ohne Witterungsführung, bis unter <b>Einstellungen > System > Standort</b> ein Standort eingetragen ist. Zum Fortfahren nicht nötig.",
     "onb_finish_err": "Die Einstellungen konnten nicht gespeichert werden, SAT wurde nicht aktiviert. Prüfen, ob das Gerät erreichbar ist, und erneut versuchen.",
     "onb_enabling": "Wird aktiviert…",
     "onb_enable": "SAT aktivieren",
@@ -1229,7 +1230,9 @@
       "satbleinterval": "Sekunden zwischen BLE-Statusupdates, 10 bis 300. Standard 30.",
       "satbleriskack": "Ohne PSRAM das Instabilitätsrisiko akzeptieren, damit BLE suchen kann. Mit PSRAM ignoriert.",
       "satblenameprefix": "Nur Sensoren auflisten, deren Name mit diesem Text beginnt (Groß-/Kleinschreibung egal). Leer zeigt alle.",
-      "satblenamefilteringest": "Nicht passende Sensoren auch aus der Sensorliste fernhalten, nicht nur aus der Anzeige. Unbenannte kommen durch."
+      "satblenamefilteringest": "Nicht passende Sensoren auch aus der Sensorliste fernhalten, nicht nur aus der Anzeige. Unbenannte kommen durch.",
+      "locationlat": "Breitengrad des Hauses in Grad, -90 bis 90. Genutzt für den Wetterabruf und zur Berechnung der Sonnenhöhe.",
+      "locationlon": "Längengrad des Hauses in Grad, -180 bis 180. Genutzt für den Wetterabruf und zur Berechnung der Sonnenhöhe."
     },
     "room_source_off": "Diese Quelle ist nicht aktiviert; SAT nutzt die nächste Quelle in der automatischen Reihenfolge.",
     "hint": {
@@ -2102,7 +2105,10 @@
     "delete_hint": "Wenn Ihre Daten gelöscht werden sollen, stellen Sie eine Anfrage über ein GitHub-Issue oder im Discord-Support-Kanal und nennen Sie die auf dieser Seite angezeigte ID. Der Projektbetreuer löscht innerhalb von 7 Tagen alle Daten unter dieser ID. Bereits gesendete Daten werden außerdem nach 30 Tagen automatisch gelöscht.",
     "save_failed": "Speichern fehlgeschlagen ({{reason}}). Bitte erneut versuchen.",
     "reason_http": "HTTP {{status}}",
-    "reason_net": "keine Verbindung zum Gateway"
+    "reason_net": "keine Verbindung zum Gateway",
+    "loc_hint": "Bei Ja fragen wir zuerst nach Ihrem Standort.",
+    "switch_loc_hint": "Braucht einen Standort. Beim Einschalten wird zuerst danach gefragt.",
+    "loc_needed": "Die Remote-Telemetrie ist weiterhin aus: Sie braucht einen Standort."
   },
   "loc": {
     "title": "Standort festlegen",
@@ -2144,14 +2150,14 @@
     "save_failed": "<b>Der Standort konnte im Gateway nicht gespeichert werden.</b> Dein bisheriger Standort ist unverändert.",
     "retry": "Erneut versuchen",
     "confirm_title": "Keinen Standort verwenden?",
-    "confirm_body": "Ohne Standort hat die Regelung keine Außentemperatur aus der Wetterabfrage und weiß nicht, wo die Sonne steht. Solargewinn bleibt aus, und die Selbstanpassung der Heizkurve zählt keine Stunden. Du kannst den Standort später unter Einstellungen, SAT, Wetter festlegen.",
+    "confirm_body": "Ohne Standort hat die Regelung keine Außentemperatur aus der Wetterabfrage und weiß nicht, wo die Sonne steht. Solargewinn bleibt aus, und die Selbstanpassung der Heizkurve zählt keine Stunden. Fern-Telemetrie lässt sich nicht einschalten. Ein früher gespeicherter Standort wird gelöscht. Du kannst später unter Einstellungen > System > Standort wieder einen Standort festlegen.",
     "go_back": "Zurück",
     "row_label": "Standort",
     "row_not_set": "Nicht festgelegt",
     "row_not_used": "Nicht verwendet",
     "row_change": "Ändern",
     "row_set": "Standort festlegen",
-    "row_hint_set": "Fern-Telemetrie bekommt das, wenn sie an ist, auf 0,1 Grad gerundet.",
+    "row_hint_set": "Fern-Telemetrie bekommt das, wenn sie an ist, auf 0,1 Grad gerundet (etwa 11 km).",
     "row_hint_unset": "Die Selbstanpassung der Heizkurve und der Sonnenstand brauchen ihn.",
     "row_hint_off": "Du hast dich gegen einen Standort entschieden.",
     "sat_nohours": "<b>Keine Stunden gezählt.</b> Die Selbstanpassung braucht den Standort, um den Sonnenstand zu kennen.",
@@ -2159,7 +2165,27 @@
     "saving": "Standort wird im Gateway gespeichert…",
     "tab_gps": "Gerätestandort",
     "gps_help": "Der Browser fragt um Erlaubnis und liefert die Position dieses Geräts. Sie wird auf 2 Dezimalstellen gerundet, etwa 1 km.",
-    "gps_btn": "Gerätestandort verwenden"
+    "gps_btn": "Gerätestandort verwenden",
+    "step_known_title": "Ist das dein Standort?",
+    "step_known_body": "Dieses Gateway verwendet {{lat}}, {{lon}} für die Außentemperatur und den Sonnenstand.",
+    "step_keep": "Diesen Standort behalten",
+    "step_change": "Standort ändern",
+    "optout_tel_note": "Fern-Telemetrie braucht einen Standort. Ohne bleibt sie aus.",
+    "treq_title": "Fern-Telemetrie braucht einen Standort",
+    "treq_body": "Fern-Telemetrie enthält deinen Standort, gerundet auf etwa 11 km. Lege ihn zuerst fest und entscheide danach über die Fern-Telemetrie.",
+    "treq_off": "Fern-Telemetrie bleibt aus, bis ein Standort festgelegt ist.",
+    "treq_notnow": "Jetzt nicht",
+    "treq_next": "Als Nächstes: deine Entscheidung zur Fern-Telemetrie.",
+    "tel_on_title": "Standort für die Fern-Telemetrie ergänzen",
+    "tel_on_body": "Fern-Telemetrie ist eingeschaltet und läuft weiter. Sie enthält einen Standort, gerundet auf etwa 11 km, und dieses Gateway hat noch keinen.",
+    "tel_on_later": "Wenn du Jetzt nicht wählst, kommt diese Frage bei deinem nächsten Besuch wieder.",
+    "tel_on_exit": "Wenn du lieber keinen Standort teilen möchtest, schalte die Fern-Telemetrie unter Einstellungen > System > Remote-Telemetrie aus.",
+    "optout_blocked": "Nicht verfügbar, solange die Fern-Telemetrie eingeschaltet ist, denn sie braucht einen Standort. Schalte die Fern-Telemetrie zuerst aus.",
+    "confirm_body_nopsram": "Ohne Standort hat die Regelung keine Außentemperatur aus der Wetterabfrage und weiß nicht, wo die Sonne steht. Solargewinn bleibt aus, und die Selbstanpassung der Heizkurve zählt keine Stunden. Ein früher gespeicherter Standort wird gelöscht. Du kannst später unter Einstellungen > System > Standort wieder einen Standort festlegen.",
+    "cancel": "Abbrechen",
+    "optout_failed": "Es ließ sich nicht bestätigen, dass der Standort gelöscht wurde. Prüfe den Standort und versuche es erneut.",
+    "save_unconfirmed": "Es ließ sich nicht bestätigen, was das Gateway gespeichert hat. Prüfe den Standort und versuche es erneut.",
+    "searching": "Orte werden gesucht…"
   },
   "credits": {
     "weather": "Wetterdaten von {{link}}",

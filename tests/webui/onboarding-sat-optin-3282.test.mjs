@@ -24,7 +24,9 @@ async function toSatScreen(settings, expectSat = true) {
     if (p.endsWith('/v2/settings')) return m === 'POST' ? {} : { settings: Object.assign({}, FRESH, settings || {}) };
     return undefined; } });
   assert.ok(await h.until(`!!document.getElementById('onbBack')`, 20000), 'first-run wizard open');
-  await click(h, 'data-act', 'begin'); await click(h, 'data-act', 'to-mqtt'); await click(h, 'data-act', 'finish');
+  await click(h, 'data-act', 'begin'); await click(h, 'data-act', 'to-mqtt');
+  assert.ok(await h.until(`!!document.querySelector('[data-act="loc-keep"]')`, 8000), 'the location step asks to confirm the known place (TASK-3342 AC6)');
+  await click(h, 'data-act', 'loc-keep'); await click(h, 'data-act', 'finish');
   if (expectSat) assert.ok(await h.until(`${SCREEN} === 'sat'`, 8000), 'the SAT question is shown');   // else the No/Enter/Escape cases would pass on a wizard without the question
   return h;
 }

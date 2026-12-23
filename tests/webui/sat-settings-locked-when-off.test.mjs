@@ -25,7 +25,7 @@ const status = (dev) => ({ enabled: dev.enabled, active: dev.enabled || dev.fall
   target_temp: 20, dhw_enabled: false, simulation: false, sim_available: true });
 
 const SAT_KEYS = ['satpushsetpoint', 'satfollowthermostat'];
-const PAGE_IDS = ['satUp', 'satDown', 'satMaxSlider', 'satModSlider', 'satDhwEnabled', 'satChangeLoc'];
+const PAGE_IDS = ['satUp', 'satDown', 'satMaxSlider', 'satModSlider', 'satDhwEnabled'];
 
 async function open(satOn, onboarded = true, fallback = false) {
   // A small stateful device: the Enable switch (POST sat/enable) changes what sat/status and settings report.

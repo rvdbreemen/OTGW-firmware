@@ -18,8 +18,10 @@ import { startPage, CHROME, sleep, DATA } from './lib/page-harness.mjs';
 const skip = !CHROME && 'no Chrome';
 const S = (value, maxlen = 30) => ({ value, type: 's', maxlen });
 
-function fakeDevice(rt, posts, extra = {}) {
-  const settings = Object.assign({ hostname: S('otgw'), ledblink: { value: true, type: 'b' } }, extra);
+function fakeDevice(rt, posts, extra = {}, place = true) {
+  // TASK-3342: a gateway always sends the location keys; without them the header question waits.
+  const settings = Object.assign({ hostname: S('otgw'), ledblink: { value: true, type: 'b' },
+    ...(place ? { locationlat: { value: 52.09, type: 'f' }, locationlon: { value: 5.12, type: 'f' } } : {}) }, extra);
   return (method, p, search, body) => {
     if (p.endsWith('/v2/settings')) {
       if (method === 'POST') {
@@ -269,7 +271,7 @@ test('the no-PSRAM card text is gone: rtel.no_psram is not in English or in any 
 
 test('wizard: the telemetry step shows the approved text, No and Yes equal, nothing preselected (390 px)', { skip }, async () => {
   const flags = { ui_onboarded: { value: false, type: 'b' }, remotetelemetry: { value: false, type: 'b' }, remotetelemetryasked: { value: false, type: 'b' }, remotetelemetrypsram: { value: true, type: 'b' } };
-  const h = await startPage({ api: fakeDevice({ ask: false, optin: 2, psram: true, id: '' }, [], flags), width: 390 });
+  const h = await startPage({ api: fakeDevice({ ask: false, optin: 2, psram: true, id: '' }, [], flags, false), width: 390 });   // the wizard's location step has its own test
   try {
     assert.ok(await h.until(`!!document.getElementById('onbBack')`, 60000), 'wizard opened');
     const click = (act) => h.evalJs(`(function(){ var b = document.querySelector('#onbBack [data-act="${act}"]'); if (b) b.click(); return !!b; })()`);

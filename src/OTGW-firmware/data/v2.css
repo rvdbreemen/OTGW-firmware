@@ -1037,7 +1037,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .loc-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:0 0 10px}
   .loc-near{font-size:.78rem;color:var(--muted)} .loc-place{font-weight:700;font-size:1rem} .loc-sub{font-size:.82rem;color:var(--muted)}
   .loc-warn{border:1px solid var(--status-warn-text);color:var(--status-warn-text);border-radius:10px;padding:9px 12px;margin:0 0 10px}
-  .loc-err{margin:4px 0 8px;color:var(--zone-alert);font-weight:600;font-size:.84rem}
+  .loc-err{margin:4px 0 8px;color:var(--status-error-text);font-weight:600;font-size:.84rem}
   .loc-ok{margin:6px 0;font-weight:700;color:var(--status-ok-text)}
   .loc-f{margin:0 0 10px} .loc-f label{display:block;font-weight:600;font-size:.78rem;color:var(--muted);margin-bottom:4px}
   .loc-f input,.loc-f select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:9px 12px;font:inherit}
