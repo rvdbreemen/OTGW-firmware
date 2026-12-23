@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:44:14Z'
+updated_date: '2026-12-23T18:07:05Z'
+field_updated_at:
+  content: '2026-12-23T18:07:05.941Z'
 labels:
   - sat
   - firmware
@@ -36,4 +39,12 @@ Robert, interactive, 2026-12-23. 18:35: no room temperature from any source mean
 - [ ] #6 Without a valid room temperature the web page says that there is no frost protection and why
 - [ ] #7 Bench test on an OTGW32 and on a Classic with an S3 module, on the test broker
 - [ ] #8 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
+- [ ] #9 When the guard is on and every room temperature becomes too old, it keeps heating for at most 6 hours after the last valid reading and the page warns; a new reading of 7 C or higher, or the thermostat asking for heat, ends it; a guard that is off never starts without a valid reading
+- [ ] #10 The guard repeats CH=1 together with CS=30 about every 30 s, so a CH=0 from someone else does not leave the heating off while the guard is on; red on the old code, green on the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive, 2026-12-23 19:06: "Ja, neem beide voorstellen over in adr 379 en taak 3772." Read in SATcontrol.ino at deb2301e3: satFrostGuardStep returns false on NaN (:3029), so the guard stops when the reading gets too old; SAT_FROST_REPEAT sends only CS=30.0 (:3134), CH=1 is sent once at the start (:3126). Neither was reproduced on a unit.
+<!-- SECTION:NOTES:END -->
