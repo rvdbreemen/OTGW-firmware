@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.766
+**  Version  : v2.0.0-beta.767
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3690,6 +3690,8 @@ struct DeviceInfoSnap {
   uint32_t  ethDnsRestoreMs;
   bool      ethDeadArmed;         // TASK-3628: the dead-link check of the wire is armed (its gateway answered ping)
   LinkDeadRecord ethDead;         // TASK-3628: all zero = no dead verdict on record
+  bool      ethWireHeld;          // TASK-3628: no return to the wire until the cable is replugged
+  uint8_t   ethDeadRestarts;
 #endif
 };
 
@@ -3778,6 +3780,8 @@ void sendDeviceInfoV2()
   snap->ethDnsRestoreMs = ethDnsRestoreMs;
   snap->ethDeadArmed = linkDeadCheckArmed();
   linkDeadRecordSnapshot(&snap->ethDead);
+  snap->ethWireHeld     = ethWireIsHeld();
+  snap->ethDeadRestarts = ethDeadRestartCount();
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3870,6 +3874,8 @@ void sendDeviceInfoV2()
     // TASK-3628: dead verdicts on the wire, kept over a power cycle. With check "off" no verdict is possible: the
     // unit is not on the wire, or the gateway has not answered ping yet.
     je.field(F("eth_dead_check"), snap->ethDeadArmed ? F("armed") : F("off"));
+    je.field(F("eth_wire_held"), snap->ethWireHeld);
+    je.field(F("eth_dead_restarts"), snap->ethDeadRestarts);
     {
       char dead[LINK_DEAD_TEXT_SIZE] = "none";
       const bool have = linkDeadRecordValid(snap->ethDead);

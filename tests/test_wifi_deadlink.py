@@ -134,6 +134,13 @@ static FakePortal *s_wifiPortal = nullptr;
 static int g_portalTicks = 0;
 static void loopWifiPortal() { g_portalTicks++; }
 static bool wifiBootConnectPending = false;
+// TASK-3628 recovery: startWiFi() sets the first; the rest is Ethernet.ino, which test_eth_dead_recovery_3628.py compiles in
+static bool wifiCredsStored = false;
+#ifndef REAL_ETHERNET
+static bool g_wireHeld = false;
+static bool ethWireIsHeld() { return g_wireHeld; }
+static void ethHoldWireAndUseWiFi() { g_wireHeld = true; state.net.eMode = NET_WIFI; ev("held_switch"); }
+#endif
 
 // ---- TASK-3628: the lwIP thread, the driver task, the flash slot and the witness stamps ------------
 #if __has_include("@RECORD_H@")
@@ -361,9 +368,8 @@ int main(int argc, char **argv) {
     state.net.eMode = NET_WIFI; g_traffic = false; ev("back_on_wifi_dead"); runFor(30 * 60);
   } else if (!strcmp(sc, "wired_alive")) {    // TASK-3628 U1b: wired from boot, the gateway of the wire answers
     state.net.eMode = NET_ETHERNET; g_traffic = false; runFor(10 * 60);
-  } else if (!strcmp(sc, "wired_dead")) {     // alive 5 min, then the wire passes nothing: a verdict, no recovery
+  } else if (!strcmp(sc, "wired_dead")) {     // alive 5 min, then the wire passes nothing, no stored WiFi: a verdict and a restart
     state.net.eMode = NET_ETHERNET; runFor(5 * 60); ev("wire_dead"); g_ethTraffic = false; runFor(40 * 60);
-    ev("wire_back"); g_ethTraffic = true; runFor(5 * 60); ev("wire_dead_again"); g_ethTraffic = false; runFor(20 * 60);
   } else if (!strcmp(sc, "wired_witness")) {  // the gateway stops answering ping, REST traffic flows
     state.net.eMode = NET_ETHERNET; runFor(5 * 60); g_ethTraffic = false; g_restWitness = true; runFor(40 * 60);
   } else if (!strcmp(sc, "wired_never")) {    // a gateway that never answered: the check stays unarmed
@@ -691,7 +697,7 @@ class WifiDeadLinkStateMachine(unittest.TestCase):
 
 # ---------------------------------------------------------------------------------------------- part 2: the shim
 class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
-    """TASK-3628 U1b: the same check on the wired link. Detection and a logged verdict only, no recovery step."""
+    """TASK-3628 U1b: the same check on the wired link. The recovery steps: test_eth_dead_recovery_3628.py."""
 
     def need(self):
         if not self.has_wired:
@@ -716,19 +722,21 @@ class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
         self.assertLessEqual(armed[0] - 20, 70)
         self.assertEqual(self.logs(r, "WiFi:"), [], "a WiFi line while the wire is the active link")
 
-    def test_wired_dead_link_gives_one_verdict_per_streak_and_no_recovery(self):
+    def test_wired_dead_link_restarts_when_no_wifi_is_stored(self):
+        # One verdict per dead streak, the steps with stored WiFi and the cap: test_eth_dead_recovery_3628.py
         self.need()
         r, out = self.run_sc("wired_dead")
         print(out[-1200:])
-        self.no_recovery(r)
+        self.assertEqual((r["SUM"]["forced"], r["SUM"]["ap"], r["SUM"]["unbound"], r["SUM"]["viol"]), (0, 0, 0, 0))
+        self.assertIsNotNone(r["RESTART"], "a dead wire without stored WiFi: no restart")
+        self.assertEqual(r["RESTART"][1], "Ethernet: link up but no traffic")
         self.assertEqual(r["RTC"][1], 0, "the WiFi restart count moved")
         verdicts = self.logs(r, "Eth: link up but no traffic (dead verdict)")
-        self.assertEqual(len(verdicts), 2, "one verdict per dead streak")
+        self.assertEqual(verdicts, [r["RESTART"][0]], "one verdict, and the restart follows at once")
         dead_at = 20 + 5 * MIN
         self.assertGreaterEqual(verdicts[0] - dead_at, 8 * MIN - 60, "verdict before 8 dead probes")
         self.assertLessEqual(verdicts[0] - dead_at, 9 * MIN + 30)
-        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering ping")), 2)
-        self.assertEqual(len(self.logs(r, "Eth: gateway answers again, dead-link check reset")), 1)
+        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering ping")), 1)
 
     def test_wired_witness_holds_the_verdict(self):
         self.need()

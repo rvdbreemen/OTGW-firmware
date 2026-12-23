@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.766
+**  Version  : v2.0.0-beta.767
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -372,6 +372,8 @@ uint32_t otgwStreamLastRxMs();           // TASK-3628: millis() of the last port
 bool linkDeadCheckArmed();               // TASK-3628: the dead-link check of the wire is armed
 void linkDeadRecordSnapshot(LinkDeadRecord *out);   // TASK-3628: copy of the record; reads flash on the first call only
 bool linkLwipSlow();                     // TASK-3628: the lwIP thread owes an answer, do not call into it now
+bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
+uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock
 const char *wifiReasonName(uint8_t reason);    // TASK-1446: wifi_err_reason_t name, "?" when unknown

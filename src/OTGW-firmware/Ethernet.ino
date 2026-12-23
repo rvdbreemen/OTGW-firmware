@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.766
+**  Version  : v2.0.0-beta.767
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -23,7 +23,8 @@
 static SPIClass ethSPI(FSPI);
 
 // W5500 driver + MAC address
-static W5500Driver w5500Driver(PIN_SPI_CS, PIN_SPI_INT, PIN_SPI_RST);
+// TASK-3628: no reset pin for the driver (its default -1), so it gives no pulse of its own; ethResetPulse() gives ours.
+static W5500Driver w5500Driver(PIN_SPI_CS, PIN_SPI_INT);
 static uint8_t ethMac[6] = {0};
 
 // Network management state
@@ -109,11 +110,47 @@ static bool ethLinkAndAddress() {
   return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
 }
 
+//=======================================================================
+// TASK-3628 (ADR-364 point 5.2): the wire is held after a dead verdict. Its link never dropped, so loopEthernet() would be
+// back on the dead wire within 5 s. The hold ends when the link goes down and comes up again (the cable was replugged)
+// or at a restart; there is no timed return. DHCP is not blocked: the network stack starts it at every link-up.
+// The poll samples every 5 s and would miss a quick replug, so the disconnect event is noted as well. It runs in the
+// "arduino_events" task and only sets a flag.
+//=======================================================================
+static bool          ethWireHeld    = false;
+static volatile bool ethLinkDropped = false;   // the link went down since the hold began
+static void ethOnDisconnected(arduino_event_t *ev) {
+  if (ev && ev->event_id == ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;
+}
+bool ethWireIsHeld() { return ethWireHeld; }
+
+// Called with every link sample of the poll. Returns true while nothing may switch back to the wire.
+static bool ethHoldUpdate(bool linkUp) {
+  if (!ethWireHeld) return false;
+  if (!linkUp) ethLinkDropped = true;
+  if (!linkUp || !ethLinkDropped) return true;
+  ethWireHeld = false;
+  DebugTln(F("Ethernet: cable was replugged, the wire may be used again"));
+  return false;
+}
+
+// TASK-3628 (ADR-364 point 5.4): one reset pulse per boot, right before the driver starts. The W5500 needs RSTn low for
+// at least 500 us and then 1 ms of rest; the pulse of the ESP-IDF driver is short and has no rest after it.
+static void ethResetPulse() {
+  pinMode(PIN_SPI_RST, OUTPUT);
+  digitalWrite(PIN_SPI_RST, LOW);
+  delayMicroseconds(600);
+  digitalWrite(PIN_SPI_RST, HIGH);
+  delayMicroseconds(1200);
+}
+
 static bool startEthernet(uint16_t waitMs) {
   if (!ethBegun) {
     ethBegun = true;
     ethCountUp(ethBeginCalls);
     Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
+    Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
+    ethResetPulse();
     w5500Driver.setSPI(ethSPI);
     w5500Driver.setSpiFreq(10);  // 10 MHz
     w5500Driver.setPhyAddress(0);
@@ -294,6 +331,13 @@ static void switchToWiFi() {
   ethModePubPending = true;
 }
 
+// TASK-3628 (ADR-364 point 5.2): leave a wire that was judged dead and hold it. The same switch as for a pulled cable.
+void ethHoldWireAndUseWiFi() {
+  ethLinkDropped = false;
+  ethWireHeld    = true;
+  switchToWiFi();
+}
+
 //=======================================================================
 // initEthernet() — called once from setup() after I2C init.
 // Same sequence as the OT-Thing reference (main.cpp setup()):
@@ -328,7 +372,7 @@ void initEthernet() {
 // Self-guarded: returns immediately if no W5500 hardware.
 //
 // Transition logic:
-//   WiFi active + link up + address → switchToEthernet() (publishes "ethernet")
+//   WiFi active + link up + address → switchToEthernet() (publishes "ethernet"), not while the wire is held (TASK-3628)
 //   Ethernet active + cable lost  → switchToWiFi()             (publishes "wifi" via loopWifi/RECONNECTED)
 //=======================================================================
 void loopEthernet() {
@@ -358,7 +402,8 @@ void loopEthernet() {
     }
   }
 
-  if (linkUp && state.net.eMode == NET_WIFI) {
+  const bool held = ethHoldUpdate(linkUp);   // TASK-3628
+  if (linkUp && !held && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
     // waits: the DHCP client runs since the link came up (a static address is set since boot).
     if (Ethernet.hasIP()) {

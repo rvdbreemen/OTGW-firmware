@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""TASK-3628 (ADR-364 point 5): the recovery steps after a dead verdict on the wired link.
+
+One program holds the REAL code of both sides: Ethernet.ino (startEthernet() .. loopEthernet(), the hold and the
+gateway helpers) and networkStuff.ino (the WiFi state machine with the dead-link check, and loopWifiPortal()). The two
+loops run every 100 ms as in doBackgroundTasks(). The stubs of test_wifi_deadlink.py are reused; the W5500, the
+events, the portal object and the radio are modelled here. doRestart() ends the process and prints the RTC words. The
+next boot is a new process that gets them as arguments, with the kind of reset.
+
+The steps: record and armed gateway first; stored WiFi = hold the wire and switch; no stored WiFi, or two failed
+attempts after that switch = restart, at most 3 without an hour of a live wire. Each rule has a mutant.
+
+Old-vs-fix: OTGW_FW_DIR points at another src/OTGW-firmware. Code without the recovery steps compiles and goes red.
+
+Not covered: the real radio, chip, events and reset pulse; WiFi.mode() that never returns because the lwIP thread hangs
+(then the 30 s watchdog resets the unit: here only what the boot after such a reset does); startWiFi() itself, which
+is modelled in boot() (its stored-WiFi flag is tested in test_wifi_skip_portal.py). No cabled unit on our bench.
+
+Run: python tests/test_eth_dead_recovery_3628.py
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_wifi_deadlink as dl  # noqa: E402
+from test_eth_switch_clears_ap_fallback_3630 import braced  # noqa: E402
+
+ETH = Path(os.environ.get("OTGW_ETH_INO", dl.FW_DIR / "Ethernet.ino")).read_text(encoding="utf-8").replace("\r\n", "\n")
+NET = dl.NET_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+MIN = 60
+BOOT = 20                    # setup() ends here on the model clock
+GW, OTHER_GW = 0x0105A8C0, 0x0205A8C0
+ETH_MAGIC = 0x4F544544
+REASON = "Ethernet: link up but no traffic"
+
+
+def swap(text, old, new):
+    if text.count(old) != 1:
+        raise AssertionError("anchor found %d times: %s" % (text.count(old), old[:80]))
+    return text.replace(old, new)
+
+
+def stubs():
+    s = dl.STATE_STUBS.replace("@TIMERS@", dl.TIMERS)
+    s = swap(s, "struct NetState { NetMode eMode = NET_WIFI; bool bAPFallback = false; };",
+             "struct NetState { NetMode eMode = NET_WIFI; bool bAPFallback = false; bool bEthernetLink = false; char sAPSSID[32] = \"\"; };\n"
+             "struct HwState { bool bEthernetPresent = false; };\n"
+             "struct EthSettings { bool bStaticIP = false; const char *sIPaddress = \"\", *sGateway = \"\", *sSubnet = \"\", *sDNS = \"\"; };")
+    s = swap(s, "struct State { NetState net;", "struct State { HwState hw; NetState net;")
+    s = swap(s, "struct Settings { MqttSettings mqtt;", "struct Settings { EthSettings eth; MqttSettings mqtt;")
+    s = swap(s, "struct FakeWiFi {\n", """enum { WIFI_OFF = 0, WIFI_STA = 1, WIFI_AP = 2 };
+static bool g_radio = true;
+static void onSwitchToWifi();
+// TASK-3718: esp_wifi_stop() and esp_wifi_start(). The mode stays "station", so mode(WIFI_STA) starts nothing.
+static bool platformWifiRadioStop() { g_radio = false; g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; return true; }
+static bool platformWifiRadioStart() { g_radio = true; return true; }
+struct FakeWiFi {
+  int getMode() { return WIFI_STA; }
+  void mode(int m) { if (m == WIFI_STA) onSwitchToWifi(); }
+  void setAutoReconnect(bool) {}
+  void scanDelete() {}
+  void persistent(bool) {}
+""")
+    s = swap(s, "  void begin() { g_begins++; ", "  void begin() { g_begins++; if (!g_radio) return; ")
+    s = swap(s, "struct FakePortal { int unused; };",
+             "struct FakePortal { bool process() { return false; } bool getConfigPortalActive() { return true; }\n"
+             "  ~FakePortal() { ev(\"portal_stopped\"); } };")
+    s = swap(s, "static void loopWifiPortal() { g_portalTicks++; }\n", "static void loopWifiPortal();\n")
+    s = swap(s, "static uint32_t linkProbeWiredGateway() { return g_ethGateway; }\n", "uint32_t linkProbeWiredGateway();\n")
+    s = swap(s, "static esp_netif_t *linkProbeWiredNetif() { return (esp_netif_t *)&g_ethGateway; }\n",
+             "esp_netif_t *linkProbeWiredNetif();\n")
+    return "#define REAL_ETHERNET 1\n" + s
+
+
+ETH_STUBS = r"""
+// ---- the wired side: link, address, events, reset pin -------------------------------------------
+static void delay(uint32_t n) { g_ms += n; }
+enum { LinkOFF = 0, LinkON = 1 };
+enum { EthernetNoHardware = 0, EthernetHardwareFound = 1 };
+struct IPAddress {
+  uint32_t v;
+  IPAddress(uint32_t x = 0) : v(x) {}
+  IPAddress(int, int, int, int) : v(0) {}
+  operator uint32_t() const { return v; }
+  bool operator==(const IPAddress &o) const { return v == o.v; }
+  bool fromString(const char *) { v = 1; return true; }
+  std::string toString() const { return "addr"; }
+};
+static bool g_link = true, g_ethHasIp = false, g_ethBegun = false;
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
+struct arduino_event_t { arduino_event_id_t event_id; };
+typedef void (*EventCb)(arduino_event_t *);
+static EventCb g_cb[3] = {nullptr, nullptr, nullptr};
+struct NetworkStub { int onEvent(EventCb cb, arduino_event_id_t id) { g_cb[id] = cb; return 1; } } Network;
+static void fire(arduino_event_id_t id) { arduino_event_t e = {id}; if (g_cb[id]) g_cb[id](&e); }
+// A static address stays without a cable; a lease needs a wire that passes traffic.
+static void linkChange(bool up, bool withEvent) {
+  g_link = up;
+  if (!up) { if (withEvent) fire(ARDUINO_EVENT_ETH_DISCONNECTED); if (!settings.eth.bStaticIP) g_ethHasIp = false; }
+  else if (g_ethBegun && !settings.eth.bStaticIP) g_ethHasIp = g_ethTraffic;
+}
+#define PIN_SPI_SCK 1
+#define PIN_SPI_MISO 2
+#define PIN_SPI_MOSI 3
+#define PIN_SPI_RST 14
+enum { OUTPUT = 3, LOW = 0, HIGH = 1 };
+static void pinMode(int p, int m) { printf("PIN|mode %d %d\n", p, m); }
+static void digitalWrite(int p, int v) { printf("PIN|write %d %d\n", p, v); }
+static void delayMicroseconds(uint32_t us) { printf("PIN|us %u\n", (unsigned)us); }
+struct SPIStub { void begin(int, int, int) {} } ethSPI;
+struct DriverStub { void setSPI(SPIStub &) {} void setSpiFreq(int) {} void setPhyAddress(int) {} } w5500Driver;
+struct EthStub {
+  void init(DriverStub &) { printf("PIN|init\n"); }
+  void begin(uint8_t *, unsigned long) { printf("PIN|begin\n"); g_ethBegun = true; g_ethHasIp = g_link && g_ethTraffic; }
+  void begin(uint8_t *, IPAddress, IPAddress, IPAddress, IPAddress) { printf("PIN|begin\n"); g_ethBegun = true; g_ethHasIp = true; }
+  bool hasIP() { return g_ethHasIp; }
+  int linkStatus() { return g_link ? LinkON : LinkOFF; }
+  int hardwareStatus() { return EthernetHardwareFound; }
+  IPAddress localIP() { return IPAddress(1); }
+  IPAddress gatewayIP() { return IPAddress(g_ethHasIp ? g_ethGateway : 0); }
+  esp_netif_t *netif() { return (esp_netif_t *)&g_ethGateway; }
+  IPAddress dnsServerIP() { return IPAddress(7); }
+  void setDnsServerIP(IPAddress) {}
+  int maintain() { return 0; }
+} Ethernet;
+static bool platformDhcpRenew(esp_netif_t *) { return false; }
+static void startMDNS(const char *) {}
+static struct { void end() {} } MDNS;
+static void applyWifiStaticIp() {}               // tested in test_eth_to_wifi_static_ip_3713.py
+static void startWiFi(const char *, int) {}      // only after "Exit" on the portal page, which no scenario does
+static void sendMQTTData(const char *topic, const char *value, bool) { printf("PUB|%u|%s|%s\n", (unsigned)(g_ms / 1000), topic, value); }
+static uint8_t ethMac[6] = {0};
+static void deriveEthMAC() {}
+static bool ethInitialized = false;
+static bool ethModePubPending = false;
+bool linkLwipSlow();
+"""
+
+MAIN = r"""
+static bool g_booted = false;
+static unsigned nvsStep() { return g_nvsLen ? (unsigned)((LinkDeadRecord *)g_nvs)->latest.nextStep : 99; }
+#ifdef ETH_DEAD_MAGIC
+static unsigned long ethCount() { return g_rtcEthDead.count; }
+static unsigned long ethGw() { return g_rtcEthDead.gateway; }
+static int heldNow() { return ethWireIsHeld() ? 1 : 0; }
+#else
+static unsigned long ethCount() { return 0; }
+static unsigned long ethGw() { return 0; }
+static int heldNow() { return 0; }
+#endif
+static void onSwitchToWifi() {
+  if (g_booted) printf("SWITCH|%u|writes=%d|step=%u|gw=%lu\n", (unsigned)(g_ms / 1000), g_nvsWrites, nvsStep(), ethGw());
+}
+static void dumpRtc(const char *) {
+  LinkDeadRecord r; linkDeadRecordSnapshot(&r);
+  printf("RTC|%lu|%lu\n", (unsigned long)g_rtcWifiDeadRestarts.magic, (unsigned long)g_rtcWifiDeadRestarts.count);
+  printf("STATE|wired=%d|held=%d|count=%lu|gw=%lu|skip=%lu|verdicts=%u|step=%u|online=%d|portal=%d\n",
+         state.net.eMode == NET_ETHERNET ? 1 : 0, heldNow(), ethCount(), ethGw(),
+         (unsigned long)(g_rtcWifiSkipPortal.magic == WIFI_SKIP_PORTAL_MAGIC ? g_rtcWifiSkipPortal.marked : 0),
+         (unsigned)linkDeadVerdicts, nvsStep(), state.mqtt.bConnected ? 1 : 0, s_wifiPortal != nullptr ? 1 : 0);
+}
+// A lookup of the broker name holds the loop for 7 s per DNS server when nobody answers (platformResolveHost()), and
+// handleMQTT() repeats it about 72 s later: 42 s of waiting and attempts of 3, 6, 9 and 12 s. 0 = the broker is an address.
+static uint32_t g_lookupMs = 0, g_nextLookupMs = 0;
+static void runFor(uint32_t seconds) {
+  const uint32_t end = g_ms + seconds * 1000UL;
+  while (g_ms < end) {
+    // the broker is reached whenever the active link passes traffic
+    state.mqtt.bConnected = state.net.eMode == NET_ETHERNET ? (g_link && g_ethHasIp && g_ethTraffic)
+                                                            : (WiFi.status() == WL_CONNECTED && g_traffic);
+    loopWifi();
+    loopEthernet();
+    if (g_lookupMs && !g_ethTraffic && state.net.eMode == NET_ETHERNET && g_ms >= g_nextLookupMs) {
+      g_ms += g_lookupMs;
+      g_nextLookupMs = g_ms + 72000UL;
+    }
+    g_ms += 100;
+  }
+}
+// setup(): the RTC words, then startWiFi(), then initEthernet()
+static void boot(bool stored) {
+  captureWifiDeadRestarts();
+  captureWifiSkipPortal();
+  g_wifiStatus = WL_DISCONNECTED;
+  if (stored) { wifiCredsStored = true; WiFi.begin(); wifiBootConnectPending = true; }
+  else s_wifiPortal = new FakePortal;
+  initEthernet();
+  g_booted = true;
+}
+static void hang() { ev("wire_dead"); g_ethTraffic = false; }
+
+// argv: scenario stored wifiReachable static soft wifiCount ethCount ethGateway noportal lowheap
+int main(int argc, char **argv) {
+  if (argc < 11) return 2;
+  const char *sc = argv[1];
+  const bool stored = atoi(argv[2]) != 0;
+  g_dhcpWorks = atoi(argv[3]) != 0;
+  settings.eth.bStaticIP = atoi(argv[4]) != 0;
+  g_softReset = atoi(argv[5]) != 0;
+  g_rtcWifiDeadRestarts.magic = 0x4F544452; g_rtcWifiDeadRestarts.count = (uint32_t)strtoul(argv[6], nullptr, 10);
+#ifdef ETH_DEAD_MAGIC
+  g_rtcEthDead.magic = ETH_DEAD_MAGIC;
+  g_rtcEthDead.count = (uint32_t)strtoul(argv[7], nullptr, 10);
+  g_rtcEthDead.gateway = (uint32_t)strtoul(argv[8], nullptr, 10);
+#endif
+  settings.wifi.bNoPortal = atoi(argv[9]) != 0;
+  if (atoi(argv[10])) g_freeHeap = 6000;
+  g_ms = 20000;
+
+  if (!strcmp(sc, "hang")) {                    // alive 5 min, then the wire passes nothing for 45 min
+    boot(stored); runFor(5 * 60); hang(); runFor(45 * 60);
+  } else if (!strcmp(sc, "hang_at")) {          // the hang starts at any second of the probe interval, with or without lookups
+    boot(stored); runFor(5 * 60 + atoi(argv[11])); hang();
+    g_lookupMs = 1000UL * atoi(argv[12]); g_nextLookupMs = g_ms + 162000UL;   // twice the keepalive, then 42 s
+    runFor(45 * 60);
+  } else if (!strcmp(sc, "hang_twice")) {       // the network comes back by itself and goes again
+    boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
+    g_ethTraffic = true; runFor(5 * 60); hang(); runFor(15 * 60);
+  } else if (!strcmp(sc, "dead_boot")) {        // the wire is dead from the start of this boot
+    g_ethTraffic = false; boot(stored); runFor(60 * 60);
+  } else if (!strcmp(sc, "starved_boot")) {     // the same with a starved heap: no probe can be sent, each one counts as dead
+    g_ethTraffic = false; g_heap = HEAP_LOW; g_maxBlock = 2048; boot(stored); runFor(60 * 60);
+  } else if (!strcmp(sc, "wifi70")) {           // the cable is pulled, then 70 min of live WiFi
+    boot(stored); runFor(5 * 60); linkChange(false, true); runFor(70 * 60);
+  } else if (!strcmp(sc, "alive50") || !strcmp(sc, "alive65")) {
+    boot(stored); runFor(atoi(sc + 5) * 60);
+  } else if (!strcmp(sc, "replug_event")) {     // too quick for the 5 s poll: only the event tells
+    boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
+    ev("replug"); g_ethTraffic = true; linkChange(false, true); linkChange(true, true); runFor(10 * 60);
+  } else if (!strcmp(sc, "replug_poll")) {      // the poll sees the link down, the event does not come
+    boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
+    linkChange(false, false); runFor(12); ev("replug"); g_ethTraffic = true; linkChange(true, false); runFor(10 * 60);
+  } else if (!strcmp(sc, "replug_dead")) {      // replugged, and the wire still passes nothing
+    boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
+    ev("replug"); linkChange(false, true); linkChange(true, true); runFor(15 * 60);
+  } else if (!strcmp(sc, "cable_out")) {        // no hang: the cable is pulled
+    boot(stored); runFor(5 * 60); ev("cable_out"); linkChange(false, true); runFor(10 * 60);
+  } else if (!strcmp(sc, "wifi_lost_later")) {  // the switch worked; the WiFi network disappears 15 min later
+    boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
+    ev("wifi_gone"); g_wifiStatus = WL_DISCONNECTED; g_dhcpWorks = false; runFor(10 * 60);
+  } else if (!strcmp(sc, "late_cable")) {       // booted without a cable: portal or access point first, then the wire, then the hang
+    g_link = false; boot(stored); runFor(4 * 60);
+    ev("cable_in"); linkChange(true, true); runFor(5 * 60); hang(); runFor(30 * 60);
+  } else return 3;
+  dumpRtc("RTC");
+  printf("SUM|forced=%d|restarts=0|begun=%d|ap=%d|viol=%d|wired=%d|unbound=%d|binds=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired, g_unbound, g_binds);
+  return 0;
+}
+"""
+
+
+def program(eth, net):
+    a, b = eth.find("static bool ethBegun"), eth.find("String getEthernetIPString() {")
+    c, d = eth.find("uint32_t linkProbeWiredGateway() {"), eth.find("// TASK-3628: the part of the dead-link record")
+    portal = braced(net, r"^static void loopWifiPortal\(\) \{")
+    # the real helpers of the switch between the wire and WiFi (TASK-3723, TASK-3724, TASK-3725)
+    helpers = [braced(net, p) for p in (r"^void wifiStartFreshAttempt\(\) \{", r"^static void closeWifiPortal\(\) \{",
+                                        r"^void wifiRadioOff\(\) \{", r"^bool wifiRadioOn\(\) \{")]
+    if min(a, b, c, d) < 0 or portal is None or None in helpers:
+        raise AssertionError("the wired code, loopWifiPortal() or a switch helper was not found")
+    return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
+            + swap(dl.cut_state_machine(net), dl.RADIO_ON, "") + MAIN)
+
+
+def build(eth, net, workdir, name):
+    cpp = Path(workdir) / (name + ".cpp")
+    cpp.write_text(program(eth, net), encoding="utf-8")
+    exe = dl.compile_cpp(cpp, Path(workdir) / (name + ".exe"))
+    if exe is None:
+        raise unittest.SkipTest("no host C++ compiler")
+    return exe
+
+
+def run(exe, sc, stored=0, up=0, static=0, soft=0, wifi_count=0, count=0, gw=0, noportal=0, lowheap=0, offset=0, lookup=0):
+    args = [sc, stored, up, static, soft, wifi_count, count, gw, noportal, lowheap, offset, lookup]
+    out = subprocess.run([str(exe), *map(str, args)], capture_output=True, text=True, check=True).stdout
+    r = dl.parse(out)
+    r["SWITCH"], r["PUB"], r["PIN"], r["OUT"] = [], [], [], out
+    for line in out.splitlines():
+        p = line.split("|")
+        if p[0] == "SWITCH":
+            r["SWITCH"].append(dict({"t": int(p[1])}, **{k: int(v) for k, v in (x.split("=") for x in p[2:])}))
+        elif p[0] == "PUB":
+            r["PUB"].append((int(p[1]), p[3]))
+        elif p[0] == "PIN":
+            r["PIN"].append(p[1])
+        elif p[0] == "STATE":
+            r["STATE"] = {k: int(v) for k, v in (x.split("=") for x in p[1:])}
+    return r
+
+
+def at(r, name):
+    return [t for t, e in r["EV"] if e == name]
+
+
+class Base(unittest.TestCase):
+    exe = None
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.exe = build(ETH, NET, cls.tmp.name, "r")
+
+    def go(self, sc, **kw):
+        r = run(self.exe, sc, **kw)
+        self.assertEqual((r["SUM"]["viol"], r["SUM"]["unbound"], r["SUM"]["forced"]), (0, 0, 0), r["OUT"][-1500:])
+        return r
+
+    def state(self, r, **want):
+        self.assertEqual({k: r["STATE"][k] for k in want}, want, r["OUT"][-1500:])
+
+    def restarted(self, r):
+        self.assertIsNotNone(r["RESTART"], "no restart\n" + r["OUT"][-1500:])
+        self.assertEqual(r["RESTART"][1], REASON)
+        return r["RESTART"][0]
+
+
+class StepWithStoredWifi(Base):
+    def test_switches_to_wifi_and_stays_there(self):
+        r = self.go("hang", stored=1, up=1)
+        self.assertIsNone(r["RESTART"])
+        self.assertEqual(len(r["SWITCH"]), 1, "one switch, and no way back to the dead wire")
+        waited = r["SWITCH"][0]["t"] - at(r, "wire_dead")[0]
+        self.assertGreaterEqual(waited, 7 * MIN)
+        self.assertLessEqual(waited, 9 * MIN + 30)
+        self.state(r, wired=0, held=1, online=1, count=0, verdicts=1, step=1)
+        self.assertEqual(r["SUM"]["ap"], 0)
+
+    def test_record_and_armed_gateway_are_stored_before_the_switch(self):
+        s = self.go("hang", stored=1, up=1)["SWITCH"][0]
+        self.assertGreaterEqual(s["writes"], 1, "the record was not in flash at the switch")
+        self.assertEqual((s["step"], s["gw"]), (1, GW))
+
+    def test_the_mode_topic_says_wifi_once_the_broker_is_back(self):
+        r = self.go("hang", stored=1, up=1)
+        after = [v for t, v in r["PUB"] if t > at(r, "wire_dead")[0]]
+        self.assertEqual(after, ["wifi"])
+
+    def test_two_failed_attempts_restart_instead_of_the_access_point(self):
+        for name, kw in (("normal", {}), ("no portal", dict(noportal=1)), ("starved heap", dict(lowheap=1))):
+            with self.subTest(name):
+                r = self.go("hang", stored=1, up=0, **kw)
+                t = self.restarted(r) - r["SWITCH"][0]["t"]
+                self.assertGreaterEqual(t, 55)
+                self.assertLessEqual(t, 75)
+                self.state(r, count=1, gw=GW, skip=1, step=1)
+                self.assertEqual((r["SUM"]["ap"], r["RTC"][1]), (0, 0))
+
+    def test_a_stale_access_point_state_does_not_hide_the_attempt(self):
+        r = self.go("late_cable", stored=1, up=0)
+        self.assertEqual(r["SUM"]["ap"], 1, "control: the boot without a cable opened the access point")
+        self.assertLessEqual(self.restarted(r) - r["SWITCH"][-1]["t"], 75)
+
+    def test_at_the_cap_the_switch_still_comes_and_wifi_goes_on_as_today(self):
+        r = self.go("hang", stored=1, up=1, soft=1, count=3)
+        self.state(r, wired=0, held=1, online=1, count=3, step=1)
+        for noportal, ap in ((0, 1), (1, 0)):
+            r = self.go("hang", stored=1, up=0, soft=1, count=3, noportal=noportal)
+            self.assertIsNone(r["RESTART"])
+            self.assertEqual(r["SUM"]["ap"], ap)
+
+    def test_wifi_that_fails_later_is_not_ours(self):
+        r = self.go("wifi_lost_later", stored=1, up=1)
+        self.assertIsNone(r["RESTART"])
+        self.assertEqual(r["SUM"]["ap"], 1, "the access point after two failed attempts, as today")
+
+    def test_a_pulled_cable_behaves_as_today(self):
+        r = self.go("cable_out", stored=1, up=0)
+        self.assertIsNone(r["RESTART"])
+        self.assertEqual(r["SUM"]["ap"], 1)
+        self.state(r, wired=0, held=0, count=0, verdicts=0)
+
+
+class TimeToTheVerdict(Base):
+    """From the last answer of the wire to the first step, for a unit without stored WiFi."""
+
+    def times(self, lookup):
+        out = []
+        for offset in range(0, 60, 3):
+            r = self.go("hang_at", offset=offset, lookup=lookup)
+            out.append(self.restarted(r) - at(r, "wire_dead")[0])
+        print("lookup %2d s: verdict after %d to %d s" % (lookup, min(out), max(out)))
+        return out
+
+    def test_between_seven_and_a_bit_over_eight_minutes(self):
+        t = self.times(0)
+        self.assertGreaterEqual(min(t), 420)
+        self.assertLessEqual(max(t), 490)
+
+    def test_lookups_of_the_broker_name_delay_it_only_a_little(self):
+        for lookup in (7, 14, 21):   # one, two and three DNS servers that do not answer
+            with self.subTest(lookup):
+                self.assertLessEqual(max(self.times(lookup)), 15 * MIN)
+
+
+class EndOfTheHold(Base):
+    def back(self, sc):
+        r = self.go(sc, stored=1, up=1)
+        self.state(r, wired=1, held=0, online=1, gw=0, verdicts=1)
+        t = [t for t, v in r["PUB"] if v == "ethernet" and t > at(r, "replug")[0]]
+        self.assertEqual(len(t), 1)
+        self.assertLessEqual(t[0] - at(r, "replug")[0], 15)
+
+    def test_quick_replug_that_the_poll_never_sees(self):
+        self.back("replug_event")
+
+    def test_replug_that_only_the_poll_sees(self):
+        self.back("replug_poll")
+
+    def test_fixed_address_back_on_a_wire_that_is_still_dead_is_judged_again(self):
+        r = self.go("replug_dead", stored=1, up=1, static=1)
+        self.assertEqual(len(r["SWITCH"]), 2, r["OUT"][-1500:])
+        self.assertLessEqual(r["SWITCH"][1]["t"] - at(r, "replug")[0], 9 * MIN + 30)
+        self.state(r, wired=0, held=1, verdicts=2)
+
+    def test_dhcp_without_an_answer_stays_on_wifi_after_a_replug(self):
+        r = self.go("replug_dead", stored=1, up=1)
+        self.assertEqual(len(r["SWITCH"]), 1)
+        self.state(r, wired=0, online=1)
+
+
+class StepWithoutStoredWifi(Base):
+    def test_restarts_at_the_verdict(self):
+        r = self.go("hang")
+        waited = self.restarted(r) - at(r, "wire_dead")[0]
+        self.assertGreaterEqual(waited, 7 * MIN)
+        self.assertLessEqual(waited, 9 * MIN + 30)
+        self.assertEqual(r["SWITCH"], [])
+        self.state(r, count=1, gw=GW, skip=0, verdicts=1, step=2)
+        self.assertEqual(r["RTC"][1], 0, "the WiFi restart count moved")
+
+    def test_a_portal_that_ran_before_the_cable_came_does_not_block_it(self):
+        r = self.go("late_cable")
+        self.assertEqual(len(at(r, "portal_stopped")), 1)
+        self.restarted(r)
+
+    def test_at_the_cap_nothing_and_one_verdict_per_streak(self):
+        r = self.go("hang", soft=1, count=3)
+        self.assertIsNone(r["RESTART"])
+        self.state(r, wired=1, held=0, count=3, verdicts=1, step=0)
+        r = self.go("hang_twice", soft=1, count=3)
+        self.state(r, wired=1, online=0, verdicts=2, step=0)
+
+    def test_a_dead_wire_with_a_fixed_address_restarts_three_times_and_stops(self):
+        rtc, seen = dict(count=0, gw=0, soft=0), []
+        sc = "hang"
+        for _ in range(5):
+            r = self.go(sc, static=1, **rtc)
+            seen.append(r["RESTART"] is not None)
+            rtc = dict(count=r["STATE"]["count"], gw=r["STATE"]["gw"], soft=1)
+            sc = "dead_boot"
+            if not seen[-1]:
+                break
+        self.assertEqual((seen, rtc["count"]), ([True, True, True, False], 3))
+
+
+class WhatSurvivesAReset(Base):
+    def test_fixed_address_and_a_dead_wire_after_a_software_restart(self):
+        r = self.go("dead_boot", static=1, soft=1, count=1, gw=GW)
+        t = self.restarted(r)
+        self.assertLessEqual(t - BOOT, 9 * MIN + 30)
+        self.state(r, count=2, gw=GW)
+
+    def test_no_verdict_and_no_restart_after_any_other_reset(self):
+        # The case of a watchdog reset out of a hanging lwIP thread (otgw-architect, 2026-12-22)
+        r = self.go("dead_boot", static=1, soft=0, count=1, gw=GW)
+        self.assertIsNone(r["RESTART"])
+        self.state(r, wired=1, count=0, gw=0, verdicts=0)
+
+    def test_another_gateway_is_not_judged(self):
+        r = self.go("dead_boot", static=1, soft=1, count=1, gw=OTHER_GW)
+        self.assertIsNone(r["RESTART"])
+        self.state(r, gw=0, verdicts=0, count=1)
+
+    def test_dhcp_without_an_address_gives_no_second_restart(self):
+        r = self.go("dead_boot", soft=1, count=1, gw=GW)
+        self.assertIsNone(r["RESTART"])
+        self.state(r, wired=0, verdicts=0, portal=1, count=1)
+
+    def test_a_live_wire_drops_the_gateway_and_after_an_hour_the_count(self):
+        r = self.go("alive50", static=1, soft=1, count=2, gw=GW)
+        self.state(r, wired=1, gw=0, count=2)
+        r = self.go("alive65", static=1, soft=1, count=2, gw=GW, wifi_count=2)
+        self.state(r, gw=0, count=0)
+        self.assertEqual(r["RTC"][1], 2, "a live wire says nothing about WiFi restarts")
+
+    def test_an_hour_of_live_wifi_leaves_the_wire_count(self):
+        r = self.go("wifi70", stored=1, up=1, soft=1, count=2)
+        self.state(r, wired=0, online=1, count=2)
+
+    def test_the_armed_state_also_counts_on_a_starved_heap(self):
+        r = self.go("starved_boot", static=1, soft=1, count=1, gw=GW)
+        self.assertLessEqual(self.restarted(r) - BOOT, 9 * MIN + 30)
+        self.state(r, count=2)
+
+
+class ResetPulse(Base):
+    def test_one_pulse_of_ours_before_the_driver_starts(self):
+        pins = self.go("alive50")["PIN"]
+        self.assertEqual(pins[:3], ["mode 14 3", "write 14 0", pins[2]], "no reset pulse")
+        self.assertGreaterEqual(int(pins[2].split()[1]), 500, "RSTn low, us")
+        self.assertEqual(pins[3], "write 14 1")
+        self.assertGreaterEqual(int(pins[4].split()[1]), 1000, "rest after the pulse, us")
+        self.assertEqual(pins[5:], ["init", "begin"])
+
+    def test_the_driver_has_no_reset_pin(self):
+        self.assertRegex(ETH, r"static W5500Driver w5500Driver\(PIN_SPI_CS, PIN_SPI_INT\);")
+
+    def test_no_stop_or_second_begin_at_runtime(self):
+        code = re.sub(r"//[^\n]*", "", ETH)
+        self.assertNotIn("Ethernet.end(", code)
+        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 2, "static and DHCP, both in the first-run part")
+
+
+class Mutants(Base):   # self.exe is the real code
+    def mutant(self, src, old, new, sc, judge, **kw):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        good = judge(run(self.exe, sc, **kw))
+        self.assertTrue(good, "the judge does not hold on the real code")
+        eth, net = (swap(ETH, old, new), NET) if src == "eth" else (ETH, swap(NET, old, new))
+        self.assertFalse(judge(run(build(eth, net, tmp.name, "m"), sc, **kw)), "the mutant was not seen")
+
+    def test_no_hold(self):
+        self.mutant("eth", "if (linkUp && !held && state", "if (linkUp && state", "hang",
+                    lambda r: len(r["SWITCH"]) == 1 and not r["STATE"]["wired"], stored=1, up=1, static=1)
+
+    def test_disconnect_event_ignored(self):
+        self.mutant("eth", "== ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;", "== ARDUINO_EVENT_ETH_DISCONNECTED) {}",
+                    "replug_event", lambda r: r["STATE"]["wired"] == 1, stored=1, up=1)
+
+    def test_down_sample_ignored(self):
+        self.mutant("eth", "  if (!linkUp) ethLinkDropped = true;\n", "", "replug_poll",
+                    lambda r: r["STATE"]["wired"] == 1, stored=1, up=1)
+
+    def test_attempt_not_marked(self):
+        self.mutant("net", "  ethHeldAttempt = true;\n", "", "hang", lambda r: r["RESTART"] and not r["SUM"]["ap"], stored=1)
+
+    def test_mark_not_cleared_at_the_connection(self):
+        self.mutant("net", "      ethHeldAttempt = false;   // TASK-3628: from here", "      // TASK-3628: from here",
+                    "wifi_lost_later", lambda r: r["RESTART"] is None, stored=1, up=1)
+
+    def test_attempt_not_handed_to_the_state_machine(self):
+        self.mutant("eth", "  wifiStartFreshAttempt();     // TASK-3724\n", "",
+                    "late_cable", lambda r: r["RESTART"] and r["RESTART"][0] - r["SWITCH"][-1]["t"] <= 75, stored=1)
+
+    def test_state_accepted_after_any_reset(self):
+        self.mutant("net", "if (platformResetWasSoftware() && g_rtcEthDead.magic", "if (g_rtcEthDead.magic", "dead_boot",
+                    lambda r: r["RESTART"] is None, static=1, soft=0, count=1, gw=GW)
+
+    def test_armed_state_not_restored(self):
+        self.mutant("net", "  if (linkProbeWired) ethDeadRestoreArmed(gateway, now);", "  //", "dead_boot",
+                    lambda r: r["RESTART"] is not None, static=1, soft=1, count=1, gw=GW)
+
+    def test_gateway_not_stored(self):
+        self.mutant("net", "    g_rtcEthDead.gateway = wifiArmedGateway;\n", "", "replug_dead",
+                    lambda r: len(r["SWITCH"]) == 2, stored=1, up=1, static=1)
+
+    def test_another_gateway_accepted(self):
+        self.mutant("net", "  if (g_rtcEthDead.gateway != gateway) {", "  if (false) {", "dead_boot",
+                    lambda r: r["RESTART"] is None, static=1, soft=1, count=1, gw=OTHER_GW)
+
+    def test_no_cap_without_stored_wifi(self):
+        self.mutant("net", "  return (restarts < WIFI_DEAD_RESTART_CAP) ? LINK_DEAD_STEP_RESTART", "  return (restarts < 99) ? LINK_DEAD_STEP_RESTART",
+                    "hang", lambda r: r["RESTART"] is None, soft=1, count=3)
+
+    def test_no_cap_after_a_failed_attempt(self):
+        self.mutant("net", "  return ethWireIsHeld() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;", "  return ethWireIsHeld();",
+                    "hang", lambda r: r["RESTART"] is None, stored=1, soft=1, count=3)
+
+    def test_count_cleared_too_early(self):
+        self.mutant("net", "      if (g_rtcEthDead.count > 0 && (uint32_t)(now - wifiLinkAliveSinceMs) >= WIFI_DEAD_RESTART_CLEAR_MIN * 60000UL) {",
+                    "      if (g_rtcEthDead.count > 0) {", "alive50", lambda r: r["STATE"]["count"] == 2, static=1, soft=1, count=2)
+
+    def test_wire_count_cleared_by_live_wifi(self):
+        self.mutant("net", "    if (linkProbeWired) {\n      g_rtcEthDead.gateway = 0;", "    if (true) {\n      g_rtcEthDead.gateway = 0;",
+                    "wifi70", lambda r: r["STATE"]["count"] == 2, stored=1, up=1, soft=1, count=2)
+
+    def test_restored_after_the_heap_check(self):
+        a = NET.index("  if (linkProbeWired) ethDeadRestoreArmed(gateway, now);")
+        b = NET.index("  if (getHeapHealth() != HEAP_HEALTHY) {", a)
+        c = NET.index("\n  }\n", b) + 5
+        self.mutant("net", NET[a:c], NET[b:c] + NET[a:b], "starved_boot",
+                    lambda r: r["RESTART"] is not None, static=1, soft=1, count=1, gw=GW)
+
+    def test_step_before_the_record(self):
+        rec = "    linkDeadRecordVerdict(deadProbes, step);\n"
+        last = "    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
+        self.assertEqual(NET.count(rec), 1)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        exe = build(ETH, swap(NET.replace(rec, ""), last, last + rec), tmp.name, "m")
+        self.assertEqual(run(exe, "hang", stored=1, up=1)["SWITCH"][0]["writes"], 0)
+
+    def test_skip_mark_not_set(self):
+        self.mutant("net", "  wifiMarkSkipPortal();   // TASK-1455; does nothing while the wire", "  // does nothing while the wire",
+                    "hang", lambda r: r["STATE"]["skip"] == 1, stored=1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

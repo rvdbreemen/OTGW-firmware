@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-23T08:24:49Z'
+updated_date: '2026-12-23T09:25:22Z'
 labels:
   - bug
   - ethernet
@@ -155,4 +155,14 @@ Text for a tester, only once a public beta carries this record: 'If the gateway 
 Red on the dev sources, 2026-12-23 09:17: test_eth_probe_bound_3628 11 of 12 fail (on this lane 12 of 12 OK).
 
 Evidence for d26502dbe, completed 2026-12-23 09:24. Red on the dev sources (c0fa2d078): eth_probe_bound_3628 11 of 12, eth_dns_kept_3629 1 of 11 (no DNS call while lwIP owes an answer), wifi_deadlink 8 of 63 (all eight wired cases: 'the dead-link check does not run on the wired link'); the WiFi cases stay green there. Not run on dev: test_link_dead_record_3628, because the code it tests does not exist there. Four other files that name the changed functions, on this lane: diyless_no_restart_3709 26, otd_engine_network_down 6, wifi_boot_nonblocking_3618 7, wifi_link_record 15, all OK.
+
+CORRECTION 2026-12-23 09:45 of the two tester texts above (coordinator): 15 minutes, not 10. Measured with test_eth_dead_recovery_3628.py (class TimeToTheVerdict, real state machine, simulated clock, hang started at different seconds of the probe interval): the verdict comes 426 to 483 s after the silence starts when the broker is set by address, 426 to 489 s with a name lookup of 7 s per attempt, 448 to 543 s with 14 s, 435 to 588 s with 21 s. The slowest case leaves 12 s of a 10 minute wait, and a real unit can be slower than a simulation. Condition: the router answered a ping earlier in that boot and no other traffic arrives.
+
+Text for a tester, replaces the earlier one: 'If the gateway stops answering on the network cable: leave it switched on for at least 15 minutes. Then take the power off and on again. As soon as it answers, before you do anything else, open http://<address of your gateway>/api/v2/device/info in a browser, save that page and send it to us. The gateway keeps a short note about the outage there.' With part 2 (beta.767) the unit may come back by itself, over WiFi or after a restart: then send the same page right away.
+
+Part 2, class A read by otgw-architect 2026-12-23 09:50 on 51f4d9db1 plus part 2: no blocker, reading only; to be confirmed on the final hash. With the wire held and both interfaces up in the same subnet lwIP takes WiFi, because its interface is added last (read in esp_netif_lwip.c, not measured). Bench or field must show MQTT really running over WiFi while the wire is held.
+
+For after RC1, not built now (smallest repair for RC1): (1) when the lwIP thread itself is stuck at the verdict, the WiFi step cannot help, because WiFi uses the same thread; then choose the restart also with stored WiFi. Without that the likely end is the 30 s watchdog reset, which clears the restart count and the stored gateway (kept after a software restart only), so a wire with a fixed address that is still dead is not judged again. Which call would block is not proven. (2) The first verdict after a restart overwrites the record of the previous boot; decide whether to keep the first entry.
+
+2026-12-23: the first build of the set (beta.766 at 38cb5fc65, with part 1) failed to compile: 'was declared extern and later static'. Cause: PlatformIO writes a prototype for every function it recognises in the .ino files, also inside an #if that is off, so the static stand-ins for a build without a wired port in networkStuff.ino clashed with the real functions in Ethernet.ino. The host tests cut functions out and cannot see this. Repair by otgw-dev in part 1 (3 names), and the same for ethHoldWireAndUseWiFi() in part 2. New check in tests/test_ino_prototype_hoisting.py, reported red by otgw-dev on 38cb5fc65 with those 3 names.
 <!-- SECTION:NOTES:END -->

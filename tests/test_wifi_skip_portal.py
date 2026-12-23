@@ -152,6 +152,7 @@ struct WiFiManager {
 };
 // TASK-3618 state (defined next to loopWifi() in networkStuff.ino, outside the cut)
 static bool wifiBootConnectPending = false;
+static bool wifiCredsStored = false;   // TASK-3628
 static WiFiManager* s_wifiPortal = nullptr;
 static void configModeCallback(WiFiManager *) {}
 """
@@ -164,9 +165,9 @@ static void wifiMarkSkipPortal() {}
 #endif
 
 static void done(const char *tag, uint32_t t0) {
-  printf("%s|%u|portal=%d|ap=%d|auto=%d|pers=%d|sleep=%d|reset=%d|conn=%d|pending=%d|portalobj=%d\n", tag,
+  printf("%s|%u|portal=%d|ap=%d|auto=%d|pers=%d|sleep=%d|reset=%d|conn=%d|pending=%d|portalobj=%d|creds=%d\n", tag,
          (unsigned)((g_ms - t0) / 1000), g_portal, g_ap, g_auto, g_pers, g_sleepOff, g_reset,
-         WiFi.status() == WL_CONNECTED ? 1 : 0, wifiBootConnectPending ? 1 : 0, s_wifiPortal != nullptr ? 1 : 0);
+         WiFi.status() == WL_CONNECTED ? 1 : 0, wifiBootConnectPending ? 1 : 0, s_wifiPortal != nullptr ? 1 : 0, wifiCredsStored ? 1 : 0);
 }
 
 // argv: mode magic marked soft saved force apUpSec eth
@@ -411,6 +412,12 @@ class SkipPortalBoot(unittest.TestCase):
         r, _ = self.boot(mode="mark", eth=0)
         self.assertEqual(r["RTC"], (SKIP_MAGIC, 1))
 
+    def test_stored_wifi_is_known_after_startwifi(self):
+        # TASK-3628: the dead-link check of the wire reads it while the radio is off
+        for kw, want in ((dict(saved=1), 1), (dict(saved=0), 0), (dict(saved=1, force=1), 0)):
+            with self.subTest(**kw):
+                self.assertEqual(self.boot(**kw)[0]["DONE"]["creds"], want)
+
     def test_no_mark_while_ethernet_active(self):
         r, _ = self.boot(mode="mark", eth=1)
         self.assertEqual(r["RTC"], (0, 0))
@@ -531,23 +538,26 @@ class SkipPortalSourceGates(unittest.TestCase):
             self.assertNotIn(bad, code, "flash/NVS access in the skip-portal block: %s" % bad)
 
     def test_mark_sits_right_before_both_supervisor_restarts(self):
-        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures"):
+        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures",
+                       "Ethernet: link up but no traffic"):   # TASK-3628: the third, also after a failed WiFi attempt
             i = self.net.find('doRestart("%s");' % reason)
             self.assertGreater(i, 0, reason)
             prev = [l.strip() for l in self.net[:i].split("\n")[:-1] if l.strip()][-1]
             self.assertTrue(prev.startswith("wifiMarkSkipPortal();"), "%s: previous line is %r" % (reason, prev))
         calls = re.findall(r"^\s*wifiMarkSkipPortal\(\);", strip_comments(self.net), re.M)
-        self.assertEqual(len(calls), 2, "the mark is written somewhere else too")
+        self.assertEqual(len(calls), 3, "the mark is written somewhere else too")
         # TASK-3618: the third is loopWifiPortal()'s restart after a saved portal configuration: no supervisor
         # restart, so no mark (tests/test_wifi_boot_nonblocking_3618.py checks it carries none)
         restarts = re.findall(r'\bdoRestart\(("[^"]*")?', strip_comments(self.net))
         self.assertEqual(sorted(restarts), sorted(['"WiFi: connected but no traffic"', '"WiFi: too many reconnect failures"',
-                                                   '"WiFi: configured through the config portal"']),
+                                                   '"WiFi: configured through the config portal"',
+                                                   '"Ethernet: link up but no traffic"']),
                          "a new doRestart() in networkStuff.ino: decide whether it is a supervisor restart")
 
     def test_restart_path_adds_no_flash_write(self):
         code = strip_comments(self.net)
-        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures"):
+        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures",
+                       "Ethernet: link up but no traffic"):
             i = code.find('doRestart("%s");' % reason)
             window = code[max(0, i - 300):i]
             for bad in ("platformRtcWrite", "Preferences", "nvs_", "writeSettings"):

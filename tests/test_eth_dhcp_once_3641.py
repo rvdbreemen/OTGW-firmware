@@ -53,6 +53,11 @@ STUBS = r"""
 #define PIN_SPI_SCK 1
 #define PIN_SPI_MISO 2
 #define PIN_SPI_MOSI 3
+#define PIN_SPI_RST 4
+enum { OUTPUT = 1, LOW = 0, HIGH = 1 };   // TASK-3628: the reset pulse, tested in test_eth_dead_recovery_3628.py
+static void pinMode(int, int) {}
+static void digitalWrite(int, int) {}
+static void delayMicroseconds(uint32_t) {}
 static uint32_t g_ms = 0;
 static uint32_t millis() { return g_ms; }
 static void modelRun();
@@ -113,12 +118,15 @@ static int      g_renewLose = 0;          // TASK-3649: the answers to the first
 static uint32_t g_dnsBackAt = 0;          // model time the table got a server again after the switch (the truth)
 // TASK-3649: the Arduino got-IP event. arduino-esp32 3.3.5 posts it when the address is bound and runs every callback
 // in one task, in order (NetworkEvents.cpp:108-140). The model calls the callback at the bind, synchronously.
-enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1 };
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
 struct arduino_event_t { arduino_event_id_t event_id; };
 static void (*g_gotIpCb)(arduino_event_t *) = nullptr;
 static int g_gotIpEvents = 0;
 struct NetworkStub {
-  int onEvent(void (*cb)(arduino_event_t *), arduino_event_id_t) { g_gotIpCb = cb; return 1; }
+  int onEvent(void (*cb)(arduino_event_t *), arduino_event_id_t id) {   // TASK-3628 registers a second one, for the disconnect
+    if (id == ARDUINO_EVENT_ETH_GOT_IP) g_gotIpCb = cb;
+    return 1;
+  }
 } Network;
 static void dhcpStart() { g_dhcp = D_WAIT_ACK; g_ackAt = g_ms + g_ackDelay; g_dhcpStarts++; }
 static void modelRun() {

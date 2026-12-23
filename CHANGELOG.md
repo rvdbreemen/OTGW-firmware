@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Wired Ethernet: the check for a link that is up but passes no traffic now also runs on the wire. It only reports: one telnet line and a record that survives a power cycle, readable in `/api/v2/device/info` as `eth_dead_first`, `eth_dead_latest` and `eth_dead_check`. `eth_dead_chip` shows the state of the network chip at the first verdict of a boot, or why it was not read. The unit does not try to repair the link yet. The verdict takes about 8 minutes, so leave a hung unit alone for 10 minutes before a power cycle. Host tests only; no cabled unit on our bench (TASK-3628).
+- Wired Ethernet: the check for a link that is up but passes no traffic now also runs on the wire. It writes one telnet line and a record that survives a power cycle, readable in `/api/v2/device/info` as `eth_dead_first`, `eth_dead_latest` and `eth_dead_check`. `eth_dead_chip` shows the state of the network chip at the first verdict of a boot, or why it was not read. After the verdict the unit switches to the stored WiFi and stays there until the cable is replugged or the unit restarts (`eth_wire_held`). Without stored WiFi, or when that WiFi cannot be reached, it restarts, at most three times without an hour of a live wire in between (`eth_dead_restarts`). The network chip now gets a full reset pulse at every boot. The verdict takes 7 to 10 minutes in our simulation, so leave a hung unit alone for 15 minutes before a power cycle. Host tests only; no cabled unit on our bench (TASK-3628).
 
 ### Fixed
 

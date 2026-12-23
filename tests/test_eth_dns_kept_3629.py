@@ -104,6 +104,7 @@ static bool startEthernet(uint16_t) { return false; }
 // TASK-3641 renew helpers: tested in test_eth_dhcp_once_3641.py; here they only have to exist.
 static void ethDnsRenewReset() {}
 static void ethDnsRenewIfEmpty() {}
+static bool ethHoldUpdate(bool) { return false; }   // TASK-3628: no held wire here (test_eth_dead_recovery_3628.py)
 @@COUNTERS@@
 @@HELPERS@@
 @@SWITCH_ETH@@

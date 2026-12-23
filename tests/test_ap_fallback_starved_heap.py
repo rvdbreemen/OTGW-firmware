@@ -67,6 +67,9 @@ static uint32_t platformFreeHeap() { return g_free; }
 static uint32_t platformMaxFreeBlock() { return g_blk; }
 static int g_apStarts = 0;
 static void startAPFallback() { g_apStarts++; }
+// TASK-3628: only for an attempt that started from a held wire (test_eth_dead_recovery_3628.py)
+static bool ethHeldAttemptGivesUp(int) { return false; }
+static void ethDeadRestart() {}
 enum WifiState_t { WIFI_IDLE, WIFI_DISCONNECTED, WIFI_CONNECTING, WIFI_RECONNECTED, WIFI_FAILED, WIFI_AP_FALLBACK, WIFI_AP_RETRY };
 static WifiState_t wifiState = WIFI_CONNECTING;
 static int wifiRetryCount = 0;

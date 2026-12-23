@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.766
+**  Version  : v2.0.0-beta.767
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -300,6 +300,8 @@ static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forceP
 // TASK-3618: boot hand-over to loopWifi(). startWiFi() starts the association with the saved network and returns at
 // once; loopWifi() picks it up in WIFI_CONNECTING with a fresh 30 s attempt timer.
 static bool wifiBootConnectPending = false;
+// TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
+static bool wifiCredsStored = false;
 // TASK-3618: the non-blocking WiFiManager config portal (no saved credentials). Created in startWiFi(), serviced
 // and ended by loopWifiPortal(); nullptr while no portal runs.
 static WiFiManager* s_wifiPortal = nullptr;
@@ -515,6 +517,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     DebugTln(F("No saved WiFi, starting config portal."));
   }
 
+  wifiCredsStored = wifiSaved;   // TASK-3628: after the triple reset cleared them, before the portal returns below
   // TASK-1455 (ADR-211): the supervisor-restart mark and wifinoportal skip the portal for a saved network. Since
   // TASK-3618 a saved network never opens the portal at boot, so the decision only clears the mark and logs.
   const bool portalSkipped = wifiSkipPortalDecide(wifiConnected, wifiSaved, forcePortal);
@@ -780,12 +783,14 @@ static bool     wifiCappedReconnectDone = false;
 // gateway of the Ethernet interface; wifiDeadReconnectDone then means "dead verdict reported in this streak".
 static bool     linkProbeWired          = false;
 #if !(defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE)   // no wired interface in this build (Ethernet.ino has the real ones)
-// Three of these are not static: PlatformIO writes a prototype for every function it recognises, also inside an #if that is
+// Not static, except the one with the '*': PlatformIO writes a prototype for every function it recognises, also inside an #if that is
 // off, and "static" here clashes with the real function in Ethernet.ino (tests/test_ino_prototype_hoisting.py).
 uint32_t linkProbeWiredGateway() { return 0; }
 static esp_netif_t *linkProbeWiredNetif() { return nullptr; }
 void linkDeadFillWired(LinkDeadEntry &) {}
 void linkDeadReadChip(LinkDeadChip &) {}
+void ethHoldWireAndUseWiFi() {}
+bool ethWireIsHeld() { return false; }
 #endif
 
 // [link-dead-record:start]
@@ -889,7 +894,7 @@ static void linkDeadRecordChip()
   DebugTf(PSTR("Eth: chip %s (%s)\r\n"), text, ok ? "stored" : "NOT stored, the flash write failed");
 }
 
-static void linkDeadRecordVerdict(uint8_t deadProbes)
+static void linkDeadRecordVerdict(uint8_t deadProbes, uint8_t nextStep)
 {
   const uint32_t now = millis();
   LinkDeadEntry e = {};
@@ -906,7 +911,7 @@ static void linkDeadRecordVerdict(uint8_t deadProbes)
   e.lwipStillS   = linkDeadAgeS(linkHb.answered, now, linkHb.answerMs);
   e.driverStillS = linkDeadAgeS(linkDriverSeen, now, linkDriverMovedMs);
   e.deadProbes   = deadProbes;
-  e.nextStep     = LINK_DEAD_STEP_NONE;
+  e.nextStep     = nextStep;
   if (linkProbeWired) e.flags |= LINK_DEAD_F_WIRED;
   if (linkHb.refused) e.flags |= LINK_DEAD_F_POST_FAIL;
   linkDeadFillWired(e);
@@ -938,6 +943,32 @@ static void writeWifiDeadRestarts(uint32_t count)
   g_rtcWifiDeadRestarts.count = count;
 }
 
+// [eth-dead-state:start]
+// TASK-3628 (ADR-364 point 5): what the dead-link check of the wire keeps over a software restart. RTC memory is the only
+// copy. count: restarts by this check since the wire was last alive for an hour, apart from the WiFi count because a
+// live wire says nothing about WiFi. gateway: the gateway of a wire that was judged dead, 0 = none. It re-arms the
+// check on the wire after a restart or a replug: a fixed address goes back to a wire that is still dead, where no gateway
+// will ever answer to arm it. No address leaves this struct for a log or the record.
+#define ETH_DEAD_MAGIC  0x4F544544UL   // "OTED"
+struct EthDeadRtc {
+  uint32_t magic;
+  uint32_t count;
+  uint32_t gateway;
+};
+static RTC_NOINIT_ATTR EthDeadRtc g_rtcEthDead;
+static bool ethHeldAttempt = false;   // the WiFi attempt that runs now started from a wire that was judged dead
+
+uint8_t ethDeadRestartCount() { return (uint8_t)g_rtcEthDead.count; }
+
+static void captureEthDeadState()
+{
+  if (platformResetWasSoftware() && g_rtcEthDead.magic == ETH_DEAD_MAGIC && g_rtcEthDead.count <= WIFI_DEAD_RESTART_CAP) return;
+  g_rtcEthDead.magic   = ETH_DEAD_MAGIC;
+  g_rtcEthDead.count   = 0;
+  g_rtcEthDead.gateway = 0;
+}
+// [eth-dead-state:end]
+
 // Called once near the top of setup(), before anything can restart. A software restart
 // keeps the count; any other reset reason starts from zero (RTC_NOINIT is garbage after
 // power-on, so the magic word is mandatory).
@@ -950,6 +981,7 @@ void captureWifiDeadRestarts()
     wifiDeadRestarts = 0;
     writeWifiDeadRestarts(0);
   }
+  captureEthDeadState();   // TASK-3628: the same rule for the wire
 }
 
 // Proof that the LAN still carries traffic while the gateway is silent.
@@ -1049,6 +1081,55 @@ static void wifiDeadLinkReconnect()
   platformWifiForceReconnect();   // loopWifi() sees the drop and reconnects
 }
 
+// [eth-dead-recovery:start]
+// TASK-3628 (ADR-364 point 5): the recovery steps after a dead verdict on the wire. First the stored WiFi, also when the
+// restart cap is reached; without stored WiFi a restart, at most WIFI_DEAD_RESTART_CAP times without an hour of a
+// live wire in between. The driver is never stopped or started again at runtime (ADR-364 point 8).
+static uint8_t ethDeadNextStep(bool wifiStored, uint32_t restarts)
+{
+  if (wifiStored) return LINK_DEAD_STEP_WIFI;
+  return (restarts < WIFI_DEAD_RESTART_CAP) ? LINK_DEAD_STEP_RESTART : LINK_DEAD_STEP_NONE;
+}
+
+static void ethDeadRestart()
+{
+  g_rtcEthDead.count++;
+  wifiMarkSkipPortal();   // TASK-1455; does nothing while the wire is the active link, so only after a failed WiFi attempt
+  doRestart("Ethernet: link up but no traffic");
+}
+
+// The one place that leaves a dead wire. switchToWiFi() hands loopWifi() a fresh attempt (wifiStartFreshAttempt(), TASK-3724).
+// LIMIT: calls in that switch wait for the lwIP thread. When that thread is what hangs, the 30 s loop watchdog resets the unit.
+static void ethDeadUseWiFi()
+{
+  DebugTln(F("Eth: switching to the stored WiFi, the wire is held until the cable is replugged"));
+  ethHoldWireAndUseWiFi();
+  ethHeldAttempt = true;
+}
+
+// Two failed attempts, about 60 s after the switch: restart instead of the AP fallback, the endless retries of
+// wifinoportal or the 10 attempts of a starved heap. At the cap loopWifi() goes on as it does without a held wire.
+static bool ethHeldAttemptGivesUp(int retryCount)
+{
+  if (!ethHeldAttempt || retryCount < 2) return false;
+  ethHeldAttempt = false;
+  return ethWireIsHeld() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;
+}
+
+// Back on a wire that was judged dead earlier: the check is armed at once when the gateway is the same.
+static void ethDeadRestoreArmed(uint32_t gateway, uint32_t now)
+{
+  if (g_rtcEthDead.gateway == 0 || wifiArmedGateway != 0) return;
+  if (g_rtcEthDead.gateway != gateway) {
+    g_rtcEthDead.gateway = 0;
+    return;
+  }
+  wifiArmedGateway     = gateway;
+  wifiLinkAliveSinceMs = now;
+  DebugTln(F("Eth: the wire was judged dead before, dead-link check armed without waiting for an answer"));
+}
+// [eth-dead-recovery:end]
+
 static void handleWifiProbeVerdict(bool gatewayAnswered)
 {
   const uint32_t now = millis();
@@ -1071,6 +1152,13 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     wifiDeadReconnectDone = false;
     wifiWitnessLogged     = false;
     wifiStarvedLogged     = false;
+    if (linkProbeWired) {
+      g_rtcEthDead.gateway = 0;   // TASK-3628: the wire works again
+      if (g_rtcEthDead.count > 0 && (uint32_t)(now - wifiLinkAliveSinceMs) >= WIFI_DEAD_RESTART_CLEAR_MIN * 60000UL) {
+        g_rtcEthDead.count = 0;
+        DebugTln(F("Eth: wire alive for an hour, dead-link restart count cleared"));
+      }
+    }
     if (!linkProbeWired && wifiDeadRestarts > 0   // the count is of WiFi restarts: a live wire says nothing about them
         && (uint32_t)(now - wifiLinkAliveSinceMs) >= WIFI_DEAD_RESTART_CLEAR_MIN * 60000UL) {
       DebugTln(F("WiFi: link alive for an hour, dead-link restart count cleared"));
@@ -1109,14 +1197,18 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   }
   wifiWitnessLogged = false;
   // [eth-dead-verdict:start]
-  // TASK-3628 U1b: on the wired link a dead verdict is reported and nothing else. The recovery steps of ADR-364
-  // are not built yet: no reconnect, no fallback to WiFi, no restart, and the restart count is not touched.
+  // TASK-3628 (ADR-364): a dead verdict on the wire, once per dead streak. The record and the armed gateway are stored
+  // before the step, because a step may not come back.
   if (linkProbeWired) {
-    if (!wifiDeadReconnectDone) {   // once per dead streak, until the gateway answers again
-      wifiDeadReconnectDone = true;
-      linkDeadRecordVerdict(deadProbes);   // the record comes before anything else that follows a verdict
-      DebugTln(F("Eth: link up but no traffic (dead verdict), no recovery step in this build"));
-    }
+    if (wifiDeadReconnectDone) return;   // reported; quiet until the gateway answers again
+    wifiDeadReconnectDone = true;
+    const uint8_t step = ethDeadNextStep(wifiCredsStored, g_rtcEthDead.count);
+    linkDeadRecordVerdict(deadProbes, step);
+    g_rtcEthDead.gateway = wifiArmedGateway;
+    DebugTf(PSTR("Eth: link up but no traffic (dead verdict), step %u, %u restart(s) counted (cap %u)\r\n"),
+            (unsigned)step, (unsigned)g_rtcEthDead.count, (unsigned)WIFI_DEAD_RESTART_CAP);
+    if (step == LINK_DEAD_STEP_WIFI) ethDeadUseWiFi();
+    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();
     return;
   }
   // [eth-dead-verdict:end]
@@ -1231,6 +1323,7 @@ static void wifiLinkProbeTick()
     wifiDeadReconnectDone = false;
     wifiWitnessLogged     = false;
   }
+  if (linkProbeWired) ethDeadRestoreArmed(gateway, now);   // TASK-3628: before the heap check, which needs an armed check
   if (getHeapHealth() != HEAP_HEALTHY) {   // TASK-2026: counted as dead when the heap is also starved
     if (!wifiProbeStarvedDead(PSTR("heap not healthy"))) wifiProbeSkipped(PSTR("heap not healthy"));
     return;
@@ -1307,7 +1400,7 @@ void loopWifi() {
   // switchToEthernet() tears down the softAP, and this early return keeps the
   // AP-retry states dormant while Ethernet is active.
   // TASK-3628 U1b: the dead-link check follows the active transport. A switch drops its state, so each side starts
-  // unarmed; while wired it probes the gateway of the Ethernet interface and only reports (no recovery step).
+  // unarmed (a wire that was judged dead before is armed again, ethDeadRestoreArmed()).
   if (linkProbeFollowTransport(state.net.eMode == NET_ETHERNET)) {
     linkStampTick();   // before the probe: it decides whether lwIP may be called
     linkDriverStampTick();
@@ -1364,6 +1457,7 @@ void loopWifi() {
       } else if (DUE(timerWifiRetry)) {
         wifiRetryCount++;
         DebugTf(PSTR("WiFi: connect attempt %d failed\r\n"), wifiRetryCount);
+        if (ethHeldAttemptGivesUp(wifiRetryCount)) ethDeadRestart();   // TASK-3628: does not return
         wifiState = (WifiState_t)wifiNextStateAfterFailedAttempt(wifiRetryCount, settings.wifi.bNoPortal);
         if (wifiState == WIFI_AP_FALLBACK) {
           DebugTln(F("WiFi: retries exhausted, entering AP fallback mode"));
@@ -1374,6 +1468,7 @@ void loopWifi() {
       break;
 
     case WIFI_RECONNECTED:
+      ethHeldAttempt = false;   // TASK-3628: from here on the WiFi check judges this link by its own rules
       // Re-apply the configured hostname so the next DHCP exchange uses it.
       // No SDK DHCP calls here: the SDK already handled DHCP as part of the
       // association triggered by WiFi.begin() in WIFI_DISCONNECTED. See

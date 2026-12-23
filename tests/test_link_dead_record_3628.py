@@ -70,6 +70,9 @@ int main(int argc, char **argv) {
   const char *sc = argv[1];
   g_ms = 20000;
   captureWifiDeadRestarts();
+#ifdef ETH_DEAD_MAGIC
+  g_rtcEthDead.count = WIFI_DEAD_RESTART_CAP;   // no stored WiFi and the cap reached: a verdict without a recovery step
+#endif
   state.net.eMode = NET_ETHERNET;
   state.uptime.iRebootCount = 41;
 #if LINK_DEAD_RECORD_VERSION >= 2

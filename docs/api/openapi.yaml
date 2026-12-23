@@ -854,7 +854,14 @@ paths:
           not set), `link`, `ip`, `wired`, `probes`, `lwip`, `drv`, `mqtt`, `rest`,
           `stream` (seconds since the network thread, the Ethernet driver and each
           witness last showed life, -1 = never), `post_fail`, `heap`, `block`,
-          `begins`, `renews`, `dns_lost`, `blips`, `step`. No addresses or names.
+          `begins`, `renews`, `dns_lost`, `blips`, `step` (what followed the verdict:
+          0 = nothing, no stored WiFi and three restarts used up; 1 = switch to the
+          stored WiFi; 2 = restart). A restart because that WiFi could not be reached
+          leaves `step` at 1; the reboot reason shows it. No addresses or names.
+          `eth_wire_held` (boolean): the unit left a dead wire for WiFi and does not
+          go back to it until the cable is replugged or the unit restarts.
+          `eth_dead_restarts` (number): restarts by this check that count toward its
+          limit of 3; back to 0 after an hour of a live wire and at a power cycle.
           `eth_dead_chip` is the state of the W5500 at `eth_dead_first`, or `none`
           (no verdict, or a record of a firmware that did not read the chip):
           `state` (1 = the read started and never came back, 2 = read, 3 = not

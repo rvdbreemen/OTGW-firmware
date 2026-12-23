@@ -26,7 +26,10 @@
 #define LINK_DEAD_F_WIRED     0x04           // Ethernet was the active transport
 #define LINK_DEAD_F_POST_FAIL 0x08           // the last lwIP heartbeat was refused (queue full or no memory)
 
-#define LINK_DEAD_STEP_NONE   0              // no recovery step follows (the only value in this build)
+// The recovery step that follows the verdict (ADR-364 point 5). Builds without recovery steps always wrote 0.
+#define LINK_DEAD_STEP_NONE    0             // none: no stored WiFi and the restart cap is reached
+#define LINK_DEAD_STEP_WIFI    1             // hold the wire and switch to the stored WiFi
+#define LINK_DEAD_STEP_RESTART 2             // no stored WiFi: restart
 
 struct LinkDeadEntry {
   uint32_t uptimeS;        // since boot, at the verdict

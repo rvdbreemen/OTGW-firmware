@@ -147,11 +147,13 @@ class Shim(unittest.TestCase):
 
 RECOVERY = re.compile(r"\b(doRestart|wifiDeadLinkReconnect|platformWifiForceReconnect|writeWifiDeadRestarts|"
                       r"wifiMarkSkipPortal|switchToWiFi|startAPFallback|ESP\.restart)\b")
+WIRE_STEP = re.compile(r"\b(ethDeadUseWiFi|ethDeadRestart)\(")   # ADR-364 point 5; behaviour: test_eth_dead_recovery_3628.py
 LOW_LEVEL = re.compile(r"\b(raw_bind_netif|esp_netif_get_netif_impl)\b")
 
 
 def verdict_findings(src):
-    """The wired dead verdict reports and returns before any recovery step of the WiFi path."""
+    """The wired dead verdict stores its record and the armed gateway, then takes a step of its own (ADR-364), and
+    returns before any recovery step of the WiFi path."""
     code = strip_comments(src)
     a = code.find("static void handleWifiProbeVerdict(")
     b = code.find("static bool wifiProbeStarvedDead(")
@@ -167,7 +169,14 @@ def verdict_findings(src):
         return ["no wired branch in handleWifiProbeVerdict()"]
     out = []
     if RECOVERY.search(m.group(1)):
-        out.append("the wired branch calls a recovery step")
+        out.append("the wired branch calls a recovery step of the WiFi path")
+    steps = [s.start() for s in WIRE_STEP.finditer(m.group(1))]
+    if len(steps) != 2:
+        out.append("the wired branch does not take the two steps of ADR-364")
+    for first in ("linkDeadRecordVerdict(", "g_rtcEthDead.gateway ="):
+        i = m.group(1).find(first)
+        if i < 0 or (steps and i > steps[0]):
+            out.append("a recovery step runs before " + first)
     if not m.group(1).rstrip().endswith("return;"):
         out.append("the wired branch falls through to the WiFi recovery")
     first = RECOVERY.search(body)
@@ -179,19 +188,24 @@ def verdict_findings(src):
 class WiredProbeGate(unittest.TestCase):
     src = NET_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-    def test_the_wired_verdict_runs_no_recovery_step(self):
+    def test_the_wired_verdict_stores_first_and_runs_no_step_of_the_wifi_path(self):
         self.assertEqual(verdict_findings(self.src), [])
 
     def test_mutant_wired_branch_falls_through_goes_red(self):
-        old = """      DebugTln(F("Eth: link up but no traffic (dead verdict), no recovery step in this build"));
-    }
+        old = """    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();
     return;
 """
         self.assertEqual(self.src.count(old), 1)
-        self.assertNotEqual(verdict_findings(self.src.replace(old, old[:-12])), [])
+        self.assertNotEqual(verdict_findings(self.src.replace(old, old.replace("    return;\n", ""))), [])
+
+    def test_mutant_step_before_the_record_goes_red(self):
+        old = "    linkDeadRecordVerdict(deadProbes, step);\n"
+        self.assertEqual(self.src.count(old), 1)
+        last = "    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
+        self.assertNotEqual(verdict_findings(self.src.replace(old, "").replace(last, last + old)), [])
 
     def test_mutant_wired_branch_restarts_goes_red(self):
-        old = "      linkDeadRecordVerdict(deadProbes);"
+        old = "    linkDeadRecordVerdict(deadProbes, step);"
         self.assertEqual(self.src.count(old), 1)
         self.assertNotEqual(verdict_findings(self.src.replace(old, old + "\n      doRestart(\"x\");")), [])
 
