@@ -4,10 +4,10 @@ title: >-
   Process: OpenWolf stage 1, split live Do-Not-Repeat out of cerebrum.md and
   drop the memory.md append, the anatomy update duty and the mandatory anatomy
   and cerebrum reads
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T22:06:19Z'
-updated_date: '2026-12-10T23:08:20Z'
+updated_date: '2026-12-23T07:55:09Z'
 labels:
   - docs
   - process
@@ -28,7 +28,7 @@ Docs and instruction files only. From the 2026-12-10 optimisation audit (plan it
 - [x] #1 The live Do-Not-Repeat entries of .wolf/cerebrum.md (section at line 103, 49.5 KB file) are moved into one small file (name set in the plan, dates kept) and cerebrum.md keeps its other sections; entry counts before and after are quoted so none is lost
 - [x] #2 .wolf/OPENWOLF.md and .claude/rules/openwolf.md no longer require the memory.md append, the anatomy update duty or the mandatory anatomy.md and cerebrum.md reads; the Do-Not-Repeat read stays and points at the new small file; evidence: git diff of both files
 - [x] #3 AGENT-CORE block unchanged; CLAUDE.md and AGENTS.md changed only for the ADR-101 and ADR-177 gate wording (not .github/copilot-instructions.md); tests/test_claude_md_core.py, tests/test_agent_core_block.py and tests/test_adr_governance.py pass, counts quoted
-- [ ] #4 Every other reader or writer of memory.md, anatomy.md and cerebrum.md is listed (repo grep over tests, scripts, .githooks and .claude, plus the installed OpenWolf hooks) and each is updated or left with a stated reason; the lines in CLAUDE.md that still say 'check cerebrum.md and anatomy.md' contradict the new OPENWOLF.md until stage 2 and are named in the task notes
+- [x] #4 Every other reader or writer of memory.md, anatomy.md and cerebrum.md is listed (repo grep over tests, scripts, .githooks and .claude, plus the installed OpenWolf hooks) and each is updated or left with a stated reason; the lines in CLAUDE.md that still say 'check cerebrum.md and anatomy.md' contradict the new OPENWOLF.md until stage 2 and are named in the task notes
 - [x] #5 The CLAUDE.md stage 2 task exists (separate, later, with its test updates in the same commit) and is linked from the notes
 <!-- AC:END -->
 
@@ -63,3 +63,11 @@ AC3 as written ('CLAUDE.md, AGENTS.md and .github/copilot-instructions.md are no
 
 2026-12-11 00:0x coordinator decisions: (i) .wolf/hooks/pre-write.js now reads .wolf/do-not-repeat.md (one line, +1/-1): payload with the word 'backlog' (a quoted word of a Do-Not-Repeat entry) gives no warning on the HEAD hook and the 'OpenWolf cerebrum warning' on the edited hook (exit 0 both; stderr read with utf-8). (ii) AC3 reworded by the coordinator's decision: AGENT-CORE block unchanged; CLAUDE.md/AGENTS.md changed only for the ADR-101/177 gate wording; evidence is the diff of f5bdafa06 (4 lines in each of the two files) and the three pinned test files passing (17, 6, 5 tests). (iii) Stage 2 stays HELD as TASK-3396 (low); no further tasks.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: 72 Do-Not-Repeat entries moved to .wolf/do-not-repeat.md, identical line by line. AC2: the mandatory reads and append duties are gone from .wolf/OPENWOLF.md and .claude/rules/openwolf.md. AC3: AGENT-CORE unchanged, the three pinned tests passed (17, 6, 5) and pass in the 2026-12-23 sweep. AC4: the readers and writers are listed in the notes, each changed or left with a reason; .wolf/hooks/pre-write.js now reads the new file; the CLAUDE.md lines are named. AC5: stage 2 is TASK-3396.
+Not verified: a red run for the changed ADR-list wording.
+Follow-up: TASK-3396.
+<!-- SECTION:FINAL_SUMMARY:END -->

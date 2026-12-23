@@ -4,11 +4,11 @@ title: >-
   Pre-commit guard: refuse a staged change of the private register pointer
   docs/sat/decisions unless the subject says it is a pointer commit; rs.py
   finish stages named paths only
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T05:57:31Z'
-updated_date: '2026-12-22T02:09:05Z'
+updated_date: '2026-12-23T07:54:59Z'
 labels:
   - process
 milestone: 2.0.0
@@ -28,7 +28,7 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 1 (evidence cited the
 - [x] #1 Guard in .githooks/pre-commit: a staged changed pointer for docs/sat/decisions with a subject like 'TASK-1234: x' is refused with a message that names the two allowed subject forms; red run shown on the old hook, same input refused on the new one
 - [x] #2 Same pointer change with the subject 'docs(sat): register pointer ...' and with a subject containing 'register pointer' passes; a commit with no pointer change passes; the three runs are shown
 - [x] #3 rs.py finish stages only the paths it is given (no add -A, no add .); a test or a dry run with a dirty gitlink in the tree shows the gitlink stays unstaged; red on the old script, green on the new
-- [ ] #4 The hook text and rs.py change are in the same commit as their test; python scripts/run_tests.py shows no new failure; what was not verified (for example a real pointer commit through the live submodule) is named in the Final Summary
+- [x] #4 The hook text and rs.py change are in the same commit as their test; python scripts/run_tests.py shows no new failure; what was not verified (for example a real pointer commit through the live submodule) is named in the Final Summary
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,6 +46,8 @@ AC3 ticked 2026-12-20 after push 61cb02fb7 (origin/dev read back, cherry 0): red
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The guard sits in .githooks/commit-msg (Pass 0), not in pre-commit as AC1 words it, because only commit-msg sees the subject. It refuses a staged change of the docs/sat/decisions gitlink unless the subject starts with docs(sat): or contains 'register pointer' (AC1, AC2; tests/test_commit_msg_register_pointer.py, 4 OK, the refused case fails on the old hook). The restage tool is now scripts/restack.py (AC3; red on both mutants of the old git add -u logic, tests/test_restack.py 6 OK, landed in 61cb02fb7).
-Not verified: a real pointer commit through the private submodule (a scratch repo stands in), the lost original rs.py, and the full run_tests.py (AC4, waits for the closing sweep). Follow-up: none.
+The guard sits in .githooks/commit-msg (Pass 0), not in pre-commit as AC1 words it, because only commit-msg sees the subject. It refuses a staged change of the docs/sat/decisions gitlink unless the subject starts with docs(sat): or contains 'register pointer' (AC1, AC2). The restage tool is scripts/restack.py (AC3).
+AC4: hook and test in one commit (0e52a9e18), restack.py and its test in 61cb02fb7; full sweep on src of 16e6e0871, 850 files: test_commit_msg_register_pointer (4) and test_restack (6) PASS, none of the 6 red files concerns this task (one, test_open_questions_status, was not rerun); both rerun 2026-12-23, OK.
+Not verified: a real pointer commit through the private submodule (a scratch repo stands in) and the lost original rs.py.
+Follow-up: none.
 <!-- SECTION:FINAL_SUMMARY:END -->

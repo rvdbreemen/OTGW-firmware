@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T05:06:44Z'
-updated_date: '2026-12-22T02:42:50Z'
+updated_date: '2026-12-23T07:53:26Z'
 labels:
   - sat
   - heap
@@ -26,9 +26,9 @@ Bench unit .63 (zaphod-classic-s3, boot 44, 2026-12-07 22:51, image fa4b7ba6, re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test of the block-map formatter is red before the header exists and green after
-- [ ] #2 Bench: key M run on .63 in the 503 state before any reset shows the free-block list; the output is stored in OTGW-field-data/bench-63
-- [ ] #3 Bench: key M on .76 for comparison, and key M changes no state (heap and settings unchanged)
+- [x] #1 Host test of the block-map formatter is red before the header exists and green after
+- [ ] #2 Bench: key M on .63 in a boot with a largest free block under 8192 B shows the free-block list; the output is stored in OTGW-field-data/bench-63
+- [ ] #3 Bench: key M on .76 for comparison; key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -59,4 +59,12 @@ Not claimed: the map names no owner; it does not show who allocated the neighbou
 New fact for reading the map (2026-12-21): maxblock 7668 is a constant across builds and boards (.63 704 and 705, .76 beta.521, ADR-165 table, 557, 698), and 705 has 1572 B less static RAM than 704 yet hit 7668 on 1 of 4 boots: it does not move with the statics. INFERENCE: it is the whole RTC FAST heap region (CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP 1; RTC FAST 8 KB at 0x600FE000, .rtc_reserved 40 B). Outcome E is added to the pre-registered reading: the 7668 block sits in the region whose start is 0x600FE000 and is that region's only free block = the RTC region is untouched and every DRAM free block is smaller; then the question is which used blocks split the DRAM free space on a low boot versus a good boot (9716 and 12788 on 705).
 
 2026-12-22 otgw-dev-2: the telnet answer of key M and the comment in heapMapDiag.h now say that the heap walk runs inside a critical section per region, so it can cost an OpenTherm frame: not during a timing measurement. The host test accepts addresses longer than 8 hex digits (64-bit host). Comment and text only.
+
+2026-12-23 otgw-docs, RC1 close-out on the coordinator's order. AC2 and AC3 now carry the texts Robert approved; the old texts are quoted in the waiver lines below.
+
+Waiver AC2 (Robert, DM 1584848942112313375): "A" for "key M run on .63 in the 503 state before any reset (option A, new text: key M op .63 in een opstart met een grootste vrij blok onder 8192 byte toont de lijst met vrije blokken; de uitvoer staat in OTGW-field-data/bench-63)"
+
+Waiver AC3 (Robert, interactive 09:43): "A. Ja, aanpassen (Recommended)" for "key M changes no state (heap unchanged); new text: key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump"
+
+AC1: red without the header and green after (notes above); tests/test_heap_map_diag.py rerun today on 81f2e2cf7, 14 tests OK. AC2 and AC3 left open for the bench-tester. Limit for AC3: boot B2 shows 22516 again after 10 s; for boot A the ledger says the return was not measured closer than 14 s.
 <!-- SECTION:NOTES:END -->

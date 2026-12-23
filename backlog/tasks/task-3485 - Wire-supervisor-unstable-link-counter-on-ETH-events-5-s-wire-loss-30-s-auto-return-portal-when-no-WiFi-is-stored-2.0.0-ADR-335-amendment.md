@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:26:37Z'
+updated_date: '2026-12-23T07:52:40Z'
 labels:
   - network
   - otdirect
@@ -30,3 +31,9 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 - [ ] #5 Regression on bench units: .76 (OTGW32 without W5500) and .63 (Classic) boot and run as before, the supervisor does nothing without a W5500 (stated by a test), ledger lines. The cable behaviour is WAIVED by Robert, interactive 2026-12-16 20:57 as relayed: "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." Validation by a cabled tester after the beta that carries it: TASK-3482 row for TASK-3339 and this task.
 - [ ] #6 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: the first release candidate does not wait for this task, 2.0.0 stable does. Robert, interactive, 2026-12-23 08:34, answered "Ja" to "Mag RC1 uitkomen zonder het instelportaal van TASK-3485, als dat daarna wel in 2.0.0 stable komt?" (relayed by the coordinator).
+<!-- SECTION:NOTES:END -->

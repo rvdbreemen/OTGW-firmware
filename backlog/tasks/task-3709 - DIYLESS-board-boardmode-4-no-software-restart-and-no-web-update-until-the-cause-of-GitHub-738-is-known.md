@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-23T06:44:50Z'
+updated_date: '2026-12-23T07:54:07Z'
 labels:
   - bug
   - safety
@@ -39,8 +39,8 @@ Scope: measures A and B plus the warning of OTGW-field-data/_comms/diyless-resta
 - [x] #5 The reporter has a hidden way to restart for tests, behind the normal login; it is not in the web page or the manual
 - [x] #6 Every other board behaves as before: the same tests on the OTGW32, the Classic S3 Mini and the S3 Mini Pro record the same calls on the old and the new code
 - [x] #7 A test lists every caller of the restart functions and goes red when a new one appears
-- [ ] #8 The web pages tell a DIYLESS user to remove the power for 10 seconds and to update over USB, in English and in every translation; screenshots with a simulated board
-- [ ] #9 The manual, the API documentation and the known issues describe the behaviour on this board, and the warning about a crash or watchdog reset stays
+- [x] #8 The web pages tell a DIYLESS user to remove the power for 10 seconds and to update over USB, in English and in every translation; screenshots with a simulated board
+- [x] #9 The manual, the API documentation and the known issues describe the behaviour on this board, and the warning about a crash or watchdog reset stays
 - [ ] #10 evaluate.py --quick shows no new FAIL; the build is green; the bench units .63 and .76 restart and update as before (ledger line). The behaviour on a real DIYLESS board is named as not verified by us
 <!-- AC:END -->
 
@@ -100,4 +100,6 @@ flash_otgw part for the public beta (2026-12-22): a small port of 5323f5523 (lan
 Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With the new tests on the old scripts (2960171a8) 3 fail: the .sh restore, the .bat restore and the .bat closing text. With the port all 16 pass. The fourth new test checks that a normal board keeps the old .bat text, green before and after. All against a fake unit and a fake esptool: not tried on a real DIYLESS board.
 
 2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
+
+2026-12-23 otgw-docs, RC1 close-out on the coordinator's order. AC8: tests/webui/diyless-power-cut-3709.test.mjs rerun today, 22 of 22; screenshots in OTGW-field-data/_comms/task-3707-diyless/shots/. AC9: manual chapter 2, docs/api/README.md and openapi.yaml describe the behaviour, and the release notes keep the crash, watchdog and reset button warning. AC10 left open for the bench-tester: evaluate.py --quick 0 failed and build green on 16e6e0871, OTA on .63 and .76 with settings unchanged (ledger 750, 23:43); no explicit restart line for .63 found. Not verified by us: a real DIYLESS board.
 <!-- SECTION:NOTES:END -->

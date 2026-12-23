@@ -1,11 +1,11 @@
 ---
 id: TASK-3610
 title: 'hourly_facts.py: the factual skeleton of the hourly update, no prose'
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T11:26:50Z'
-updated_date: '2026-12-20T11:37:02Z'
+updated_date: '2026-12-23T07:54:49Z'
 labels:
   - tooling
   - tests
@@ -34,3 +34,11 @@ Prints to stdout the facts the coordinator needs for the hourly update, with no 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-20 otgw-docs: scripts/hourly_facts.py plus tests/test_hourly_facts.py (10 cases on a fixture repository and fixture ledgers). RED against a stub that prints nothing: 10 failed. GREEN on the script: 10 passed. Real run on the repo: commits since a sha with TASK ids and area flags, prerelease beta.674, last published beta tag v2.0.0-beta.642, ledger rows of the stamp day, slots line from the limits tool. Every section prints one line when its source is missing. The script never reads the clock (a test greps for it). Not verified: the line format is mine; the coordinator may want other wording.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 to AC4: scripts/hourly_facts.py prints the facts for the hourly update, one line per source also when a source is missing. tests/test_hourly_facts.py rerun 2026-12-23: 10 tests OK.
+Not verified: the line format was not judged by the coordinator.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

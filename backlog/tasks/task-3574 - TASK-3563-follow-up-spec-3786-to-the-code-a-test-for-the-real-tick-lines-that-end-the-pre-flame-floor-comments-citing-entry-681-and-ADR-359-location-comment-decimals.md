@@ -4,11 +4,11 @@ title: >-
   TASK-3563 follow-up: spec :3786 to the code, a test for the real tick lines
   that end the pre-flame floor, comments citing entry 681 and ADR-359, location
   comment decimals
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T12:56:12Z'
-updated_date: '2026-12-22T01:59:47Z'
+updated_date: '2026-12-23T07:55:19Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -27,7 +27,7 @@ From the second Opus refute review of TASK-3563 (landed 213ab0045, 2026-12-18), 
 <!-- AC:BEGIN -->
 - [x] #1 docs/sat/firmware-sat-spec.md :3786 matches the code (call-site counts, PWM ON phase with protection off floored, five branches floored, Q-MINSP4 decided, Alex citations :605-613 and :552-554) and the test comment line refs are corrected; docs-only commit pushed
 - [x] #2 A new test fails when the tick lines SATcontrol.ino 9409-9414 are removed (red on a scratch copy, quoted) and passes on dev (green, quoted)
-- [ ] #3 The comments at SATcontrol.ino :1311, :1784, :2681 and the test docstring cite entry 681 and ADR-359; the 2 decimals comments in settingStuff.ino:447 and tests/test_location_setting_3341.py:8 say 4; src commit bumped, SAT sweep, evaluate --quick, build and canary done with counts
+- [x] #3 The comments at SATcontrol.ino :1311, :1784, :2681 and the test docstring cite entry 681 and ADR-359; the 2 decimals comments in settingStuff.ino:447 and tests/test_location_setting_3341.py:8 say 4; src commit bumped, SAT sweep, evaluate --quick, build and canary done with counts
 - [x] #4 TASK-3563 notes carry the PWM side effect (previous CS 18 sent as 28.2 before the flame, 18 on the first flame-on tick, entry 596, R2 open) and TASK-3563 AC4 is ticked with this task id
 <!-- AC:END -->
 
@@ -40,3 +40,11 @@ AC4 done 2026-12-20: TASK-3563 notes carry the PWM side effect (previous CS 18 s
 
 2026-12-22 02:5x AC3: the comment lines of 67a14b3c0 re-applied on current dev by patch (SATcontrol.ino three TASK-3563 comments, settingStuff.ino 4 decimals, two test docstrings); comment-only, no code line changed. The hold branch itself is not merged.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: spec paragraph and line references corrected (119d8b4ac). AC2: tests/test_sat_tick_unlifted_prev_cs_3574.py, red without the tick lines, green on dev (3c0e0b156). AC3: comments in SATcontrol.ino cite entries 680 and 681 and ADR-359, location comments say 4 decimals (bcf907cdd, with prerelease bump); all 169 tests/test_sat_*.py files green, 2236 tests of which 10 skipped; evaluate.py --quick 0 failed; build green; .63 and .76 updated to beta.750 and soaked 60 minutes without a restart. AC4: TASK-3563 notes carry the PWM side effect.
+Not verified: a real boiler.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

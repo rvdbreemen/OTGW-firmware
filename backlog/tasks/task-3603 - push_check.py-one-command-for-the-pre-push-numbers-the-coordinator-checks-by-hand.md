@@ -3,11 +3,11 @@ id: TASK-3603
 title: >-
   push_check.py: one command for the pre-push numbers the coordinator checks by
   hand
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T09:58:10Z'
-updated_date: '2026-12-20T11:53:18Z'
+updated_date: '2026-12-23T07:54:39Z'
 labels:
   - tooling
   - tests
@@ -38,3 +38,11 @@ One command that does what the coordinator now checks by hand before a push GO: 
 
 200-commit run (base = the 201st non-merge commit of origin/dev, 218 non-merge commits in range, 2 min 23 s on a loaded machine): REFUSE with dash 17, IPv4 9, path 1, codeindocs 62 in 8 commits. Reading each hit: all are real findings in history (task titles 3578 to 3584, the TASK-3416 note, commit 67f86848f with 64 src files in a docs commit, dashes and an address in src, an ADR and a review) EXCEPT one class that is a false positive by design: commit 0f7d16879 (TASK-3460) adds scripts/check_push_hygiene.py and tests/test_push_hygiene.py, which name the patterns as fixtures, like check_push_gate.py does; they are not in the ALLOW list of check_push_gate.py. Proposed, not done here (it relaxes a gate, so it needs the coordinator tooling slot): add those two paths to ALLOW with the reason. Not verified: the two scripts of TASK-3460 are a second hygiene check; whether it should stay beside the gate is the coordinator's call.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 to AC4: scripts/push_check.py gives one verdict line and uses the logic of scripts/check_push_gate.py. tests/test_push_check.py rerun 2026-12-23 on 81f2e2cf7: 11 tests OK; tests/test_push_hygiene.py 23 OK.
+Not done: allowing the two TASK-3460 fixture files in the gate is a separate choice of the coordinator.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

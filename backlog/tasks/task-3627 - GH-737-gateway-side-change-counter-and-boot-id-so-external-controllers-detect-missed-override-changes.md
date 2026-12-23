@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-22T08:59:51Z'
+updated_date: '2026-12-23T07:55:53Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -38,4 +38,6 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 2026-12-22 otgw-docs: question 28 = A (Robert, DM 1584849175760080969). Reply posted on GitHub #737, https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-7943224044 (2026-12-22T08:25:54Z): a small pull request is welcome, not for 2.0.0, short design in the issue first, extend the existing endpoint, OpenTherm and SAT control unchanged, red tests required. Stays To Do, milestone 2.1.0.
 
 2026-12-22 otgw-docs: AC1: the maintainer decision is accept, reshaped: a small pull request is welcome, not for 2.0.0, design in the issue first, extend the existing endpoint, no change to OpenTherm or SAT control (Robert, question 28 = A, DM 1584849175760080969; reply on #737, issuecomment-7943224044).
+
+2026-12-23: GitHub #737. MrBambix posted the design on 2026-12-22 08:34 UTC. Our answer of 2026-12-23 asks for three improvements (count before the value filter, an observation point for port 25238, a random id per boot instead of bootcount) and for the OT-Direct case: https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-7984233422 . A small pull request is welcome for after 2.0.0; we wait for the reporter.
 <!-- SECTION:NOTES:END -->
