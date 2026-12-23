@@ -30,7 +30,7 @@ Robert: "Zorg je er wel voor dat alles netjes commit, push, en weer bijgewerkt w
 
 Verify with `git worktree list`.
 
-**Backlog.md: always use the CLI, never the MCP server.** The `backlog` MCP server (`mcp__backlog__task_*` tools) inherits the launching session's working directory and indexes only that single worktree. Tasks living in a sibling worktree are invisible to `mcp__backlog__task_search`, and `mcp__backlog__task_view` returns cached/stale content for cross-tree tasks (verified 2026-05-05: MCP kept returning the pre-edit "In Progress" snapshot of TASK-514 long after a CLI edit had marked it Done on disk in the 2.0.0 tree). Mixing CLI and MCP on the same task is fragile because MCP caches and does not reflect CLI-side writes without a server restart. **Use `backlog task ...` CLI for every read, edit, create, complete, and archive in this project.**
+**Backlog.md: only the CLI, version 2.0.5.** The backlog MCP server is no longer used (Robert, 2026-12-23). A CLI call sees only the worktree it runs in. `task create` takes one lock for all worktrees of this clone: a second call says "already in progress", so wait and try again.
 
 **CLI cross-tree behaviour.** The backlog now lives in the `dev` tree's `backlog/tasks/`: all 2.0.0 (TASK-865.x and friends) and legacy task files are here. If you spin up a second worktree for `otgw-1.x.x`, remember `backlog task edit` only writes to the worktree where the task file actually lives: if an edit returns `Task not found`, `find` for `task-<id>*` across both worktrees and run the edit from the worktree that holds the file.
 

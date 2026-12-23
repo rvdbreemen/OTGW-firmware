@@ -2,7 +2,23 @@
 
 Full CLI reference for task management in this project. Read this when you need command details.
 
-> CLI version: **backlog.md v1.46.1**: updated from v1.40.0; notable additions: task comments, modified-file tracking, label management, milestone filter on task list, enhanced search filters. Robert's workstation runs v1.55.3 (checked 2026-11-04); the commands below work on both.
+> CLI version: **backlog.md 2.0.5** (TASK-3739; the backlog MCP server is no longer used, Robert 2026-12-23).
+> Install: `npm install -g backlog.md@2.0.5`. Built-in help: `backlog agent-instructions` and `backlog <command> --help`.
+
+### What is different in 2.x
+
+- Finished tasks are in `backlog/completed/`; `backlog/archive/tasks/` holds the tasks that were dropped.
+- The first command in a tree with 1.x data, a read too, migrates that tree without a question: 1285 files moved, one line
+  in `backlog/config.yml`, a new block in `AGENTS.md`. Rebase an old lane onto origin/dev BEFORE you run the CLI in it.
+- `AGENTS.md` has no Backlog block on purpose: the block of 2.x holds em dashes, which the push gate refuses. If a migration
+  puts it back, take the version of dev.
+- Done with open criteria needs `--force`; the Done gate below still asks for the waiver line.
+- Giving a task that has an assignee to somebody else needs `--take-over <revision>`. `task complete` does not exist any more.
+  A finished task is read-only until it is restored.
+- One lock for all worktrees of a clone: when a call says "already in progress", wait and try again.
+
+Way back, if 2.x has to go: `git revert` the migration commit of TASK-3739, then `npm install -g backlog.md@1.57.4`. Tested on a
+copy: no conflicts after edits made with 2.x, and 1.57.4 reads and edits the files.
 
 ---
 
@@ -270,8 +286,6 @@ What to do:
 2. If it still times out, set both keys to `false` in your own worktree only (unstaged), run the one command, and restore the file at once with `git checkout backlog/config.yml`. Check `git status --short` before you commit: `backlog/config.yml` must not be listed.
 3. With the check off, the new id is taken from the local files only. The duplicate-id guard of TASK-3042 still runs at commit; rebase onto origin/dev right before you create the task, and if the guard objects, renumber as the guard says.
 
-Installed version: the CLI on this machine is 1.40.0 (`node cli.js --version`). It has no `-m` or `--milestone` option on `task create` or `task edit`, although the tables in this guide show `-m`. Where the option is missing, write the milestone in the task notes and tell the coordinator; do not edit the task file by hand (the guard blocks that).
-
 ---
 
 ## Multi-line Input
@@ -315,7 +329,7 @@ No breaking changes to MQTT topics or REST API.
 
 ## Done gate (task files)
 
-`.githooks/pre-commit` runs `scripts/check_done_gate.py` when a `backlog/tasks/*.md` file is staged (TASK-3332). It looks at
+`.githooks/pre-commit` runs `scripts/check_done_gate.py` when a task file in `backlog/tasks`, `backlog/completed` or `backlog/archive/tasks` is staged (TASK-3332, TASK-3739). It looks at
 every staged task file that goes to **Done** in this commit (status Done now, not Done in HEAD; a new file counts as not Done, a renamed file is compared with its old path).
 A task that was already Done and only gets a note is never blocked.
 

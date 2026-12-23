@@ -33,7 +33,7 @@ This block is shared word for word by CLAUDE.md, AGENTS.md (Codex) and .github/c
 
 ## Tasks (MANDATORY)
 
-Every piece of work has a backlog task before any code is written. Use the `backlog` CLI for every read and write (`docs/guides/backlog-cli.md`); never the `mcp__backlog__*` server (stale state) and never a direct edit of `backlog/tasks/*.md`. On pickup run `backlog task edit <id> -s "In Progress" -a @claude` FIRST, before any reading or code; share the `--plan` with Robert and wait (not inside /implement-next-task); tick ACs with `--check-ac` as evidence arrives.
+Every piece of work has a backlog task before any code is written. Use the `backlog` CLI for every read and write (`docs/guides/backlog-cli.md`); version 2.0.5, no MCP server; never a direct edit of a task file. Finished tasks are in `backlog/completed/`. On pickup run `backlog task edit <id> -s "In Progress" -a @claude` FIRST, before any reading or code; share the `--plan` with Robert and wait (not inside /implement-next-task); tick ACs with `--check-ac` as evidence arrives.
 
 Enforced: `backlog-mcp-guard.py` blocks Edit/Write and shell writes (redirection, `sed -i`, `tee`, `cp`, inline scripts) on task files; `.githooks/commit-msg` rejects a `TASK-NNN` without its task file staged. **Windows:** `backlog.cmd` cuts multi-line arguments at the first newline (TASK-1635): call `node <npm-prefix>/node_modules/backlog.md/cli.js` directly or use one `--append-notes` per paragraph. SAT work under TASK-1412: read `docs/sat/sat-low-load-agent-handoff-2026-10-28.md` first.
 

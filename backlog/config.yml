@@ -12,3 +12,4 @@ bypass_git_hooks: false
 check_active_branches: false
 active_branch_days: 30
 task_prefix: "TASK"
+backlog_data_version: "v2.0.2"
