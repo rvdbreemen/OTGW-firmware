@@ -16353,6 +16353,61 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-374",
+      "title": "A user setting decides how SAT continues after a stop, in PWM or in continuous (amends ADR-323, ADR-338, ADR-347 and ADR-371)",
+      "path": "ADR-374-a-user-setting-decides-how-sat-continues-after-a-stop-in-pwm-or-in-continuous-amends-adr-323-adr-338-adr-347-and-adr-371.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "An experimental user setting decides how SAT continues after a stop that paused PWM: in PWM, which is the default and...",
+      "topics": [
+        "control-mode",
+        "experimental-setting",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "After a heating stop",
+        "entry 697"
+      ],
+      "components": [
+        "SAT PWM resume"
+      ],
+      "symbols": [
+        "satPwmPauseOnHeaterOff",
+        "satPwmResumeAfterHeaterOff"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep PWM as the default, also for a settings file without the key.",
+          "Branch in one place, where the pause ends.",
+          "Label the setting as experimental in the web UI and in the manual."
+        ],
+        "must_not": [
+          "Change what SAT sends or saves during a stop.",
+          "Use the setting for a normal mode switch, a tolerance-band pause, a hot-water draw or a gateway restart."
+        ],
+        "exceptions": [],
+        "verification": [
+          "Default: for each of the seven stops the commands and mode changes are the same as before the change.",
+          "Continuous: after each of the seven stops the first heating tick runs in continuous, and the hourly start counter is kept.",
+          "Both settings: a tolerance-band pause, a hot-water draw and a gateway restart behave the same."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24967,6 +25022,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-374",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-249",
       "type": "related",
@@ -25591,6 +25652,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-323",
+      "target": "ADR-374",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-324",
       "target": "ADR-293",
       "type": "related",
@@ -26017,6 +26084,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-338",
+      "target": "ADR-374",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-340",
       "target": "ADR-090",
       "type": "related",
@@ -26241,6 +26314,12 @@
     {
       "source": "ADR-347",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-374",
       "type": "related",
       "resolved": true
     },
@@ -26905,6 +26984,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-371",
+      "target": "ADR-374",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-372",
       "target": "ADR-211",
       "type": "related",
@@ -26969,6 +27054,36 @@
       "target": "ADR-365",
       "type": "related",
       "resolved": false
+    },
+    {
+      "source": "ADR-374",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-374",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-374",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-374",
+      "target": "ADR-347",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-374",
+      "target": "ADR-371",
+      "type": "related",
+      "resolved": true
     }
   ]
 }

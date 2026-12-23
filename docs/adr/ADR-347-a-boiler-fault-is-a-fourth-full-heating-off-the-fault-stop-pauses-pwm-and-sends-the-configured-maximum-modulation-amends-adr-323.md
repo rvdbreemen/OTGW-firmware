@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-323"
+  - "ADR-374"
 topics:
   - "sat"
   - "pwm"

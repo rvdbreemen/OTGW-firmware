@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T11:42:31Z'
-updated_date: '2026-12-23T11:44:36Z'
+updated_date: '2026-12-23T13:55:44Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -28,7 +28,7 @@ Starting points in the code: satPwmPauseOnHeaterOff() SATcontrol.ino:1954, satPw
 - [ ] #2 With the default, a host test on the real code shows the same sequence as before the change for the three full heating-off paths
 - [ ] #3 With "Start in continuous", a host test on the real code shows that after each of the three paths the first heating start runs in continuous, and that the hourly start counter is kept
 - [ ] #4 The tolerance-band stop, a hot-water draw and a gateway restart behave the same in both settings (host test)
-- [ ] #5 The plan states what the setting does for the fault stop and the three hand-backs (ADR-338, ADR-347, ADR-371), and Robert has confirmed that choice before code
+- [x] #5 The plan states what the setting does for the fault stop and the three hand-backs (ADR-338, ADR-347, ADR-371), and Robert has confirmed that choice before code
 - [ ] #6 The SAT status or log shows which setting was used at a resume, so that a recording can be split per setting
 - [ ] #7 The manual says that it is a test setting and how to compare: same boiler, a few days per setting, number of starts, burn length, room temperature
 - [ ] #8 A follow-up task to choose one behaviour and remove the setting exists before the stable release notes are written
@@ -38,4 +38,6 @@ Starting points in the code: satPwmPauseOnHeaterOff() SATcontrol.ino:1954, satPw
 
 <!-- SECTION:NOTES:BEGIN -->
 register entry before code, after AC5 is answered; the register push needs Robert's yes
+
+Scope for AC5, Robert, typed in the coordinator session, 14:38 local 2026-12-23 (register entry 697, option C, all stops): "De nieuwe instelling moet het mogelijk maken dat een gebruiker ipv PWM na een stop, zelf kan kiezen voor Continue. Dat moet dan voor alle stops gelden, daarmee bepaal je dus alleen het gedrag na een stop. Default is PWM, en de keuze van de gebruiker kan continue zijn. Dit ga je NIET voorleggen aan SergeantD. Dit moet een experimentele instelling zijn." So seven stops: cold cutoff, all valves closed, summer simmer, boiler fault stop, and the hand-backs for a missing outside temperature, a missing flow temperature and an OpenTherm loss. Nothing changes during a stop. The default must be proven unchanged for all seven. Label it experimental in the web UI and the manual. Proposed ADR-374 holds the design; it waits for Robert's acceptance.
 <!-- SECTION:NOTES:END -->

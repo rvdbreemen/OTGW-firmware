@@ -349,3 +349,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-371 | Accepted | - | After an OpenTherm-loss hand-back SAT continues in PWM when it was in PWM before, with PWM paused during the loss, by... |
 | ADR-372 | Accepted | - | While Ethernet is the active transport, the firmware resets the W5500 and sets it up again in place, without uninstal... |
 | ADR-373 | Accepted | - | The firmware links with a generated copy of the framework's sections.ld that has one small change; at boot, a board w... |
+| ADR-374 | Accepted | - | An experimental user setting decides how SAT continues after a stop that paused PWM: in PWM, which is the default and... |
