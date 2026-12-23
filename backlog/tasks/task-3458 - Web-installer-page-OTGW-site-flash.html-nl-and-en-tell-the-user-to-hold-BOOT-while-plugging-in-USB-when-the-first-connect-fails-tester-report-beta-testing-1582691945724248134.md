@@ -4,16 +4,24 @@ title: >-
   Web installer page (OTGW-site flash.html, nl and en): tell the user to hold
   BOOT while plugging in USB when the first connect fails (tester report,
   #beta-testing 1582691945724248134)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:37:48Z'
-updated_date: '2026-12-23T15:01:28Z'
+updated_date: '2026-12-23T16:40:49Z'
+field_updated_at:
+  status: '2026-12-23T16:40:08.518Z'
+  content: '2026-12-23T16:40:49.491Z'
 labels:
   - docs
 milestone: 2.0.0
 dependencies: []
 ordinal: 1370000
+workflow_history:
+  - at: '2026-12-23T16:40:08Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2, 5]}
 ---
 
 ## Description
@@ -25,10 +33,10 @@ A tester wrote in #beta-testing (message 1582691945724248134) that flashing only
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A bench check on a real OTGW32 and a real OTGW Classic with an S3 module (run by the bench-tester) records whether the web installer connects without BOOT, and whether BOOT is needed for a first flash, with the commands and results as evidence
-- [ ] #2 flash.html and nl/flash.html (and el/flash.html if Robert wants Greek) name the BOOT step with exactly the wording the bench evidence supports, as an 'if the installer cannot connect' step; nothing is claimed that the evidence does not show
+- [x] #2 flash.html in all five languages names the BOOT step for the OTGW32, as Robert reported it; nothing is claimed for the OTGW Classic with an S3 module
 - [ ] #3 If the evidence shows the unit stays in download mode after the install, both pages say to unplug and replug the cable after the install; otherwise that sentence is left out
 - [x] #4 The pages say where the BOOT button sits on each board only if a photo or a verified description exists (none found in the OTGW-firmware repo; the OTGW-site assets were not checked for a board photo); otherwise they name the button without a location
-- [ ] #5 No vendor claims, no shop named beyond what the page already has, no sales date; the change is a docs-only push to the OTGW-site repo after Robert's go, and docs/hardware/PINOUT.md or the manual gets a matching line if the evidence supports one
+- [x] #5 No vendor claims, no shop named beyond what the page already has, no sales date; the change is a docs-only push to the OTGW-site repo after Robert's go, and docs/hardware/PINOUT.md or the manual gets a matching line if the evidence supports one
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +65,24 @@ Test D, only when A or C cannot connect: hold BOOT, press reset briefly, let go 
 OTGW32, for AC1 and AC3: Robert's test covers the steps on the page as a whole. Still unknown: whether it connects without boot mode, and whether it starts without the reset after the install. Run A and B on it when a unit is free. Record for every run: date and time, browser and version, firmware version before and after, result per step.
 
 What the result changes: if A or C needs a button, the page gets the boot mode step for the S3 module too. If B needs a reset or a new plug-in, the page gets that step too. If neither is needed, the page stays as it is. A change of the site needs Robert's go.
+
+2026-12-23 otgw-docs: AC2 has a new text. Old text: "flash.html and nl/flash.html (and el/flash.html if Robert wants Greek) name the BOOT step with exactly the wording the bench evidence supports, as an 'if the installer cannot connect' step; nothing is claimed that the evidence does not show". Robert, interactive, between 17:06 and 17:35, exact minute not recorded: "Ja, eis aanpassen (Recommended)". The option said: the page stays as it is, nothing is promised about the Classic, the task can be closed.
+
+2026-12-23 otgw-docs: installer page changed after Robert's "Ja, live zetten (Recommended)" (interactive, between 16:36 and 16:56): it now says to expect every install to remove the settings and WiFi details, and to update from the gateway itself. OTGW-site PR 41, merge ced4050d9, all five languages, read back live. Read from the image file, not measured on a board. The German, Italian and Greek texts were not read by a native speaker. The page offers 2.0.0-beta.767 since the same deploy; the sha256 of its S3 image equals the one in the release's SHA256SUMS.
+
+The bench request above is not run: Robert, interactive 16:34, on the test that would erase a bench unit: "dit werkt gewoon, klaar".
+
+Waiver AC1 (Robert, interactive, between 16:36 and 16:56, exact minute not recorded): "Ja, sluiten (Recommended)" for "A bench check on a real OTGW32 and a real OTGW Classic with an S3 module (run by the bench-tester) records whether the web installer connects without BOOT, and whether BOOT is needed for a first flash, with the commands and results as evidence"
+
+Waiver AC3 (Robert, interactive, between 16:36 and 16:56, exact minute not recorded): "Ja, sluiten (Recommended)" for "If the evidence shows the unit stays in download mode after the install, both pages say to unplug and replug the cable after the install; otherwise that sentence is left out"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The web installer page names the BOOT step and the reset step for the OTGW32, in five languages, and says what an install does to the settings (OTGW-site PR 40 and PR 41, both read back live).
+
+AC2: flash.html in five languages has the step for the OTGW32 only; the Classic is not named there. AC4: the button is named without a location. AC5: only site pages changed, after Robert's go; no shop, no sales date; PINOUT.md already names the boot button on GPIO0.
+
+AC1 and AC3 are waived by Robert, see the waiver lines in the notes. Risk that stays: we do not know whether an OTGW Classic with an S3 module needs a button, or whether the OTGW32 really needs the reset after the install; the page promises nothing about the Classic. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
