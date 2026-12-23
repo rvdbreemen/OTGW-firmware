@@ -5,7 +5,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:20:30Z'
-updated_date: '2026-12-23T10:34:51Z'
+updated_date: '2026-12-23T10:37:40Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -22,7 +22,7 @@ switchToEthernet() switches WiFi off first; the next loopWifi() pass calls stopC
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Host test on the real switchToEthernet() and loopWifiPortal() with a portal stub that behaves as the library: red on the old code (WiFi is not off at the end), green on the fix (off, and no wait)
-- [ ] #2 Bench without a cable (bench-only image): after the switch the WiFi mode is off and the length of the longest loop pass is measured
+- [ ] #2 Bench without a cable (bench-only image): after the switch the WiFi radio is stopped and the length of the longest loop pass is measured
 - [ ] #3 A tester sees no WiFi network of the gateway while the unit runs on the cable
 <!-- AC:END -->
 
@@ -45,4 +45,6 @@ FOUND, NOT CHANGED: GET /api/v2/network/scan (restAPI.ino, scanNetworks) switche
 NOT TESTED: a real cable. AC2 needs a bench image, AC3 a tester.
 
 2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC2, the radio is now stopped and the WiFi mode stays on station (TASK-3718), so the text "the WiFi mode is off" no longer fits; the coordinator asks Robert about a new text and the AC stays open until then. OPEN: AC3, a tester on a cable.
+
+2026-12-23: text of AC2 changed, only the words "the WiFi mode is off" into "the WiFi radio is stopped". Robert approved it, interactive 11:35, relayed by the coordinator: his choice "Ja, tekst aanpassen (Recommended)". Reason: since TASK-3718 the switch stops the radio and the WiFi mode stays on station. AC1 and AC3 did not change. Not ticked: the bench-tester measures it on bench build 802.
 <!-- SECTION:NOTES:END -->
