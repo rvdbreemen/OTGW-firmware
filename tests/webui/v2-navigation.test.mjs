@@ -264,6 +264,7 @@ if (hb) {
 } else check(false, 'the connection-health button never appeared, programmatic showTab not exercised');
 
 // ---- rule 6: edits in two categories, one save bar, one save posts both ----
+await settle();   // the load() above does not wait for the settings; without them there is no rail item to click
 await click('#setRail .rail-item[data-cat="ntp"]');
 await evalJs(`(function(){ var a = document.querySelector('.srow[data-key="ntpserver"] input'); a.value = 'ntp.example'; a.dispatchEvent(new Event('input')); })()`);
 await click('#setRail .rail-item[data-cat="mqtt"]');
