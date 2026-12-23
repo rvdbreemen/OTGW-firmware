@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-23T08:13:21Z'
+updated_date: '2026-12-23T09:03:08Z'
 labels:
   - firmware
   - wifi
@@ -102,4 +102,6 @@ AC2, connections that can hold received WiFi data and what the repair does with 
 Found by the second readers (otgw-architect and a review agent, 2026-12-23), repaired in the same commit: Reset WiFi on a wired unit would not erase the stored network while the page says cleared (esp_wifi_disconnect() fails on a stopped radio before the erase, STA.cpp:528); now the radio starts first and the erase runs without WIFI_OFF; a failed erase is logged. A radio start that failed was never retried; now loopWifi() retries every 5 s and asks for the connection. Model only, not on a unit: that the erase is reached on real hardware (own step in the wipe round on .76).
 
 Known limits, not changed for RC1: (1) setup portal open when the cable comes in: closing it costs one extra 1 s block and an error line, end state correct; (2) the network scan on the cable starts the radio and nothing stops it until the next switch (the old code also switched the station on); (3) telnet r on the cable starts WiFi, as before; (4) with a fixed WiFi address the page shows the stored WiFi address on the cable where it showed 0.0.0.0; (5) comments in Ethernet.ino still say WIFI_OFF in lines that belong to TASK-3724 and TASK-3725; (6) the driver memory stays in use on the cable, not measured on a wired unit without PSRAM (tester, row W of the run plan).
+
+2026-12-23 10:03, repair on the merged code (beta.765, on 51f4d9db1): three gaps of commit 5c3d40be8 found by the area tests, which I had not run before that commit. (1) The late radio start in loopWifi() called WiFi.begin() without platformWifiPreferStrongestAp(): a unit with several access points of one network could join a weak one after a cable pull. (2) Reset WiFi on the cable disconnects without wifiLinkMarkSelf(): the WiFi link record would count it as a field outage. (3) startWiFi() started the radio before wifiLinkEventsBegin(): the first link event after a start could miss the record. Test stubs for wifiRadioOn() added in test_wifi_skip_portal.py; test_telnet_setup_gate.py got state.net.eMode in its stub (it was red on 51f4d9db1 by the telnet r line of set 1). Correction: the note stamped 09:20 above was written at 09:13. Network files on this tree, runner rc per file: net_switch_model 20 OK, wifi_radio_stop_3718 8 OK, wifi_link_record 15 OK, eth_dhcp_once_3641 37 OK, eth_dns_kept_3629 11 OK, eth_switch_clears_ap_fallback_3630 3 OK, wifi_deadlink 63 OK, wifi_strongest_ap 3 OK, diyless_no_restart_3709 26 OK, wifi_skip_portal 39 OK, wifi_boot_nonblocking_3618 7 OK, telnet_setup_gate 4 OK, link_dead_record_3628 26 OK, eth_to_wifi_static_ip_3713 4 OK, net_link_loss_services_3617 28 OK. Not run yet: test_boot_early_ethernet.py (stopped on the coordinator's word, runs after the build, must be green before the push) and the rest of the union list.
 <!-- SECTION:NOTES:END -->

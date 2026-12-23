@@ -422,7 +422,8 @@ class WifiLinkRecordSourceGates(unittest.TestCase):
         self.assertRegex(dl, r"wifiLinkMarkSelf\(WIFI_SELF_DEAD_LINK\);\s*platformWifiForceReconnect\(\);")
         loop = self.body("void loopWifi() {")
         self.assertRegex(loop, r"wifiLinkMarkSelf\(WIFI_SELF_AP_RETRY\);\s*WiFi\.disconnect\(\);")
-        self.assertEqual(len(re.findall(r"\bWiFi\.disconnect\(", strip_comments(self.net))), 2,   # AP retry and wifiRadioOff()
+        self.assertRegex(self.body("void resetWiFiSettings(void)"), r"wifiLinkMarkSelf\(WIFI_SELF_ETHERNET\);\s*if \(!WiFi\.disconnect\(false, true\)\)")   # TASK-3718
+        self.assertEqual(len(re.findall(r"\bWiFi\.disconnect\(", strip_comments(self.net))), 3,   # AP retry, wifiRadioOff(), Reset WiFi on the cable
                          "a new firmware-initiated WiFi.disconnect() needs a wifiLinkMarkSelf()")
 
     def test_banner_lines_between_net_and_heap(self):

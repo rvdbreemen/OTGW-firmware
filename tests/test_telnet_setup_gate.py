@@ -50,7 +50,8 @@ static void DebugTln(const char* s) { g_out += s; g_out += "\n"; }
 static void DebugTf(const char* fmt, ...) { g_out += fmt; }
 static void OTDebugTf(const char* fmt, ...) { g_out += fmt; }
 struct DebugState { bool bToggle = false; };
-struct State { bool bSetupComplete = false; DebugState debug; struct { bool bConnected = true; } mqtt; };
+enum NetMode { NET_WIFI = 0, NET_ETHERNET = 1 };   // TASK-3725: telnet r reads the transport
+struct State { bool bSetupComplete = false; DebugState debug; struct { bool bConnected = true; } mqtt; struct { NetMode eMode = NET_WIFI; } net; };
 static State state;
 struct Settings { char sHostname[8] = "h"; bool bMyDEBUG = false; struct { bool bEnable = true; } mqtt; struct { int iPin = 5; } outputs; };
 static Settings settings;

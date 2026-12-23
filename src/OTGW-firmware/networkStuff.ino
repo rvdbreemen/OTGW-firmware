@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.764
+**  Version  : v2.0.0-beta.765
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -287,6 +287,7 @@ void resetWiFiSettings(void)
   // switching WiFi off (that would destroy the station object on a unit that keeps running).
   if (wifiRadioOn()) delay(500);
   if (state.net.eMode == NET_ETHERNET && WiFi.getMode() != WIFI_OFF) {
+    wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // not a field outage: the unit runs on the cable
     if (!WiFi.disconnect(false, true)) DebugTln(F("WiFi: the stored network was NOT erased"));
     return;
   }
@@ -414,8 +415,8 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     return;
   }
   WiFi.mode(WIFI_STA); // explicitly set mode, esp defaults to STA+AP
-  wifiRadioOn();       // TASK-3718: a radio stopped for the cable does not start on the mode call
   wifiLinkEventsBegin();   // TASK-1446: WiFi link record (reason, AP, outages)
+  wifiRadioOn();       // TASK-3718: a radio stopped for the cable does not start on the mode call
 
   // Keep DHCP-supplied NTP servers (option 42) out of SNTP: we run our own NTP
   // in startNTP(). lwIP already rejects them by default on this framework; the
@@ -1318,7 +1319,10 @@ void loopWifi() {
   // TASK-3718: a radio that did not start when the cable went (switchToWiFi()) is started here; without it neither the
   // station nor the fallback access point can come up. Costs one flag test when the radio runs.
   DECLARE_TIMER_SEC(timerRadioStart, 5, SKIP_MISSED_TICKS);
-  if (DUE(timerRadioStart) && wifiRadioOn()) WiFi.begin();   // the begin() of switchToWiFi() did nothing on the stopped radio
+  if (DUE(timerRadioStart) && wifiRadioOn()) {   // the begin() of switchToWiFi() did nothing on the stopped radio
+    platformWifiPreferStrongestAp();
+    WiFi.begin();
+  }
   DECLARE_TIMER_SEC(timerWifiRetry,  30, CATCH_UP_MISSED_TICKS);
   DECLARE_TIMER_SEC(timerAPRetry,   300, CATCH_UP_MISSED_TICKS);  // 5 min between AP→WiFi retries
   DECLARE_TIMER_SEC(timerAPConnWait, 30, CATCH_UP_MISSED_TICKS);  // 30 s to wait for reconnect from AP

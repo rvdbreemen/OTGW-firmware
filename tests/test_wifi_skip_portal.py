@@ -114,6 +114,7 @@ static FakeWiFi WiFi;
 static void wifiLinkEventsBegin() {}
 static void platformIgnoreDhcpNtp() {}
 static void platformWifiPreferStrongestAp() {}
+static bool wifiRadioOn() { return false; }   // TASK-3718: nothing is stopped in this harness
 static void platformGetMacAddress(uint8_t *m) { memset(m, 0xAB, 6); }
 static std::string platformGetHostname() { return "otgw"; }
 static void platformSetHostname(const char *) {}
