@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-22T18:20:45Z'
+updated_date: '2026-12-23T06:54:03Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -62,4 +62,8 @@ Next measurement, proposal for a bench-only build: count per second in the exist
 Lead from one boot, not a cause (otgw-architect, 2026-12-22 evening, existing logs only). T731_b2 (beta.731, unit .76, key T, one sample per second): the last answered ping was at uptime 199 s. From 203 to 213 s the active connections rose from 4 to 11 and the connections on port 80 with unconfirmed data from 1 to 6, while active plus TIME_WAIT stayed at 16 from 208 to 226 s, the lwIP limit in our build (CONFIG_LWIP_MAX_ACTIVE_TCP=16). They disappeared from 227 to 234 s, about 20 s after they came, which is the time lwIP waits for a half-open connection (TCP_SYN_RCVD_TIMEOUT, tcp_priv.h:131).
 
 Reading: at the start of this silence the unit still received, and what it sent did not arrive. That one fault would fit the lost pings, a laptop that stops sending (its address question gets no answer) and the failed group key exchange at the end. Limits: one boot; 'half-open' is derived from the 20 s, not read; the only other ring (K723_b2) misses its first 39 s. Not known: whether the frames stay in the driver, get lost in the air or stop at the access point. The counter image (fa3da7f13) must decide that. Its reading rules were corrected before the first run: an early window for receiving, a late window for sending.
+
+2026-12-23, otgw-dev-2, checked by otgw-architect: TASK-1162 (archived, October) measured a silence with the same signature on the OTGW32 under a storm of requests: nothing arrived for 165 s, allocations of 2312 B kept failing, 23.6 kB stood still in the send queues, and it ended with a WiFi drop, reason 16, after which the memory was back. ADR-188 and ADR-189 came from it and are in the firmware that still shows the silence. It is not a proven same cause: in T731_b2 there was 34.8 kB free with a largest block of 9.7 kB in the last 28 s, and the unit was still silent. That block is larger than the 7668 B RTC block, so it is normal memory.
+
+2026-12-23, coordinator: the counter image gets three more fields before it runs: largest DRAM block, failed allocations, bytes in the send queues. Beta 799 as built is not run.
 <!-- SECTION:NOTES:END -->

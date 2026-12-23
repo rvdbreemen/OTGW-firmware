@@ -3,10 +3,11 @@ id: TASK-3710
 title: >-
   Unit without PSRAM: a web page load takes nearly all free memory, and the unit
   can be silent for minutes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-22T18:21:08Z'
+updated_date: '2026-12-23T06:53:41Z'
 labels:
   - bug
   - heap
@@ -90,4 +91,10 @@ All ten WiFi drops of .76 on 22 December lie on one raster of 300 s, which fits 
 Relation to TASK-3704 (otgw-architect, 2026-12-22 evening, existing logs only). A lead from one boot, not a cause: in T731_b2 the silence starts with a fault in sending, while receiving still works. The unit also stays silent after free heap has come back (34.8 kB free in the last 28 s of T731_b2, 24 kB or more in the kept part of K723_b2). So a repair of the memory use may leave the silence; the criterion about the silence needs its own evidence.
 
 At the WiFi drop that ends the silence about 11 kB comes free within one second (T731_b2 11472 B, K723_b2 11024 B). Who held it is not known; frames that wait in the WiFi driver would fit. For the first criterion a bench-only image is planned that records per caller which live blocks exist at the lowest point; the totals per second that we have now miss that point.
+
+2026-12-23, otgw-dev-2 (lane/task-3710): claimed for the two firmware parts of AC4 (buffered answers, small answers) and AC5 (the counter). Host tests first, no build and no push yet. It does not land before the run for AC6 (before the change, unit .63). What must be built per criterion, with file:line: OTGW-field-data/_comms/task-3710-build-list_2026-12-23.md.
+
+2026-12-23, otgw-dev-2, checked by otgw-architect: TASK-1162 (archived, October) measured a silence with the same signature on the OTGW32: nothing arrived for 165 s, allocations of 2312 B kept failing, 23.6 kB stood still in the send queues, and it ended with a WiFi drop, reason 16. It is not a proven same cause: in T731_b2 there was 34.8 kB free with a largest block of 9.7 kB in the last 28 s, and the unit was still silent.
+
+What October says about ways to limit the memory (AC2): a cap of 4 sending connections gave no silence in 6 of 6 runs as a test variant, and 0, 7.2, 0, 0 and 0 s in five runs as built (ADR-188). A send buffer cap per connection was not reliable (6.2, 176.7 and 0 s). Refusing new requests below an 8192 B block was not shown to help (one run, 11 s against 7 s without it).
 <!-- SECTION:NOTES:END -->
