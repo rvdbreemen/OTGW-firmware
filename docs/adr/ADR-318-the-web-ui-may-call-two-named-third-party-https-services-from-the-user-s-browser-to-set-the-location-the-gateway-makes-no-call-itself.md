@@ -18,6 +18,7 @@ related:
   - "ADR-336"
   - "ADR-337"
   - "ADR-345"
+  - "ADR-362"
 topics:
   - "web-ui"
   - "location"
