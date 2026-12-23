@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:07:46Z'
-updated_date: '2026-12-23T06:46:07Z'
+updated_date: '2026-12-23T07:04:47Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -37,6 +37,8 @@ UX review OTGW-field-data/_comms/ux/ux_review_3520_home_room_lines_2026-12-20.md
 2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
 
 2026-12-23: stays In Review on the coordinator's order. The code and its own test hold, but tests/webui/room-label-sat-source.test.mjs on dev still expects the old wording and is red; the test-only repair is 1488e5eb2 on lane/test-fixes-751, not pushed. Close after that push.
+
+2026-12-23 (otgw-heap): tests/webui/room-label-sat-source.test.mjs still expected the old line 2 ('thermostat 19.8° · via MQTT/REST sensor') after 88a4748df, so it failed: red 3 of 3 runs on 156685171, green (6 of 6 tests) with the expected text 'thermostat reads 19.8° · via MQTT/REST sensor', the wording of AC1. Same strict comparison, only the expected text changed. No change to the web page.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

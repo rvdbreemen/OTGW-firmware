@@ -81,7 +81,7 @@ test('SAT on with an MQTT source: ROOM · SAT, visible thermostat line, qualifie
   const { home, graph, satLegend } = R.mqtt;
   assert.equal(home.value, '20.5°');
   assert.equal(home.tag, 'ROOM · SAT');
-  assert.equal(home.sub, 'thermostat 19.8° · via MQTT/REST sensor');
+  assert.equal(home.sub, 'thermostat reads 19.8° · via MQTT/REST sensor');
   assert.match(home.tip || '', /\(MQTT\/REST sensor\)/);
   assert.ok(graph.legend.includes('room (thermostat)'), JSON.stringify(graph.legend));
   assert.equal(graph.note, 'SAT uses 20.5° (MQTT/REST sensor). The graph shows the thermostat reading.');
