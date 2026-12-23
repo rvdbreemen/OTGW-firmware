@@ -4,9 +4,11 @@ title: >-
   Web installer page (OTGW-site flash.html, nl and en): tell the user to hold
   BOOT while plugging in USB when the first connect fails (tester report,
   #beta-testing 1582691945724248134)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T09:37:48Z'
+updated_date: '2026-12-23T11:35:11Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -28,3 +30,13 @@ A tester wrote in #beta-testing (message 1582691945724248134) that flashing only
 - [ ] #4 The pages say where the BOOT button sits on each board only if a photo or a verified description exists (none found in the OTGW-firmware repo; the OTGW-site assets were not checked for a board photo); otherwise they name the button without a location
 - [ ] #5 No vendor claims, no shop named beyond what the page already has, no sales date; the change is a docs-only push to the OTGW-site repo after Robert's go, and docs/hardware/PINOUT.md or the manual gets a matching line if the evidence supports one
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: Robert reported in the session that the OTGW32 needs boot mode (BOOT, then reset) before the web installer can flash, and asked for short instructions on the page. Site commit on local branch claude/otgw32-boot-mode (OTGW-site) adds a BOOT step before Connect and a reset step after the install in en, nl, de, it, el. The reset after the install rests on the Espressif esptool page Leaving Download Mode in USB-Serial/JTAG Mode, not on a bench run. check_site.py: 24 pages, 2075 references, 0 problems. Not pushed yet. Open: AC1 bench check, and the OTGW Classic with an S3 module (page says nothing about it).
+
+2026-12-23, added on Robert's request in the session: the site names http://otgw2.local for firmware 2.x next to http://otgw.local for 1.x (flash.html, index.html step 4, faq.html, five languages). Basis: default hostname OTGW2 at src/OTGW-firmware/OTGW-firmware.h:135, OTGW on otgw-1.x.x. Second local commit on claude/otgw32-boot-mode, check_site.py 0 problems, not pushed.
+
+2026-12-23: live after Robert's go in the session (12:32, 'Zet maar live'): OTGW-site PR 40, merge a3fc0c4, Pages deploy success. Read back on the live site: BOOT step on flash.html and otgw2.local on flash, index and faq, in all five languages. Still open: AC1 bench check (OTGW32 and Classic with S3 module), incl. the reset after the install.
+<!-- SECTION:NOTES:END -->
