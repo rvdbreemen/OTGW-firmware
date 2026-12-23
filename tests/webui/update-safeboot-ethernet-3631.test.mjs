@@ -40,6 +40,15 @@ test('Ethernet unit: the note names WiFi, the AP <hostname>-safeboot, 30 s and n
   assert.match(t, /not over Ethernet/);
 });
 
+test('TASK-3726: the note says what a unit without stored WiFi needs to finish, only on Ethernet', () => {
+  const t = U.safebootNetNote({ ok: true, net: 'Ethernet', host: 'x' });
+  assert.match(t, /No WiFi saved on this unit\?/);
+  assert.match(t, /laptop or phone with WiFi that has these files/);
+  assert.match(t, /open this page again and choose the same files/);
+  assert.match(t, /USB with flash_otgw/);
+  assert.doesNotMatch(U.safebootNetNote({ ok: true, net: 'WiFi', host: 'x' }), /No WiFi saved/);
+});
+
 test('Ethernet unit without a reported hostname falls back to OTGW2', () => {
   assert.match(U.safebootNetNote({ ok: true, net: 'Ethernet', host: '' }), /"OTGW2-safeboot"/);
 });
@@ -106,6 +115,15 @@ for (const net of ['Ethernet', 'WiFi']) {
       await shot(h, 'update-safeboot-' + net.toLowerCase() + '-top');
       await h.evalJs(`(function(){ var b = Array.prototype.filter.call(document.querySelectorAll('button'), function (x) { return x.textContent === 'Restart into the firmware updater'; })[0]; if (b) b.scrollIntoView({ block: 'center' }); return 1; })()`);
       await shot(h, 'update-safeboot-' + net.toLowerCase() + '-manual');
+      // TASK-3726: the stored-WiFi sentence, on the page and in the confirm dialog (confirm answers no: nothing is posted)
+      const s = JSON.parse(await h.evalJs(`(function(){ var said = ''; window.confirm = function (m) { said = m; return false; };
+        var b = Array.prototype.filter.call(document.querySelectorAll('button'), function (x) { return x.textContent === 'Restart into the firmware updater'; })[0];
+        b.click();
+        return JSON.stringify({ page: document.getElementById('manual').innerText.indexOf('No WiFi saved on this unit?') >= 0,
+          confirm: said.indexOf('No WiFi saved on this unit?') >= 0, asked: said.length > 0 }); })()`));
+      assert.equal(s.asked, true, 'confirm dialog asked');
+      assert.equal(s.page, net === 'Ethernet', 'sentence in the page warning: ' + JSON.stringify(s));
+      assert.equal(s.confirm, net === 'Ethernet', 'sentence in the confirm dialog: ' + JSON.stringify(s));
     } finally { await h.close(); }
   });
 }

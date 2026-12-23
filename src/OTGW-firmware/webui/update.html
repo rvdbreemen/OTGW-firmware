@@ -417,7 +417,9 @@ var OTGWUpd = (function () {
   function safebootNetNote(s) {
     if (!s || !s.ok || s.net !== 'Ethernet') return '';
     return 'This unit is connected by Ethernet. Safe mode (the firmware updater) works over WiFi or the AP "' + (s.host || 'OTGW2') +
-      '-safeboot" after 30 s, not over Ethernet: it comes up at another address, or as that WiFi network (join it and open http://192.168.4.1/).';
+      '-safeboot" after 30 s, not over Ethernet: it comes up at another address, or as that WiFi network (join it and open http://192.168.4.1/). ' +
+      'No WiFi saved on this unit? Then you need a laptop or phone with WiFi that has these files: send the .ino.bin through that network, ' +
+      'then open this page again and choose the same files for the web files. Without such a device, update over USB with flash_otgw.';
   }
   function canUpdater(s, host) { return !!(s && s.ok && s.sb && !s.appOta && isIPv4(host)); }
   function planFor(s, r, host) {
