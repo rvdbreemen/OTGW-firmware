@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-22T23:19:48Z'
+updated_date: '2026-12-22T23:39:50Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,7 +25,7 @@ Follow-up of TASK-3255 (SAT PWM pauses through a full heating-off and resumes af
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Bench by otgw-bench-tester on the current build (githash and ledger line quoted): summer simmer pause, the off-time wait with a duty below 1.00 and pwm_off above 0 s (the earlier run had duty 1.00 and pwm_off 0 s), and a reboot inside a pause; narration and /sat_pwm_state.json quoted for each
-- [ ] #2 Same build: the OT-link-lost-after-pause case and the flash writes counted per heating-off from the device, not only by polling the flag
+- [x] #2 Same build: the OT-link-lost-after-pause case and the flash writes counted per heating-off from the device, not only by polling the flag
 - [x] #3 Field count on real-boiler captures (not bench or simulation data), method as in the TASK-3255 notes: per pause the burn before it, keep burns of 180 s or more, the cycle verdict at the flame-off (UNDERHEAT_PWM against the others), whether 'Control mode: continuous (the last PWM cycle stayed under the setpoint, PWM ended)' follows within 1 s, and the tail cross-check; the decision line and the noise floor are written down before the count; unit-hours and number of pauses are quoted
 - [x] #4 Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line; his answer is recorded in the register before any code, and a task for a behaviour change follows only from it
 <!-- AC:END -->
@@ -62,4 +62,6 @@ Correction 2026-12-22 23:25 to the lines added today: the 12:25 words 'taak 3392
 2026-12-22, build per bench part (coordinator's ledger lines, not measured by me): shown on beta.745 (4984436b4) on .63: pause by closed valves, summer pause, reboot inside a pause (back in continuous, flag 0, entry 594). Why these hold for beta.750 (16e6e0871): git diff 4984436b4 16e6e0871 on SATcontrol.ino has no hunk inside satPwmPauseOnHeaterOff() or satPwmResumeAfterHeaterOff(). Changed around them: satSavePwmEnabled() (log line and byte count, same write), the keepPwm path of satDisable(), satOtLinkStep() (passes keepPwm, TASK-3426) and satRestartStep() (a fault clears the flow flag). What does NOT carry over from 745: the link loss after a pause, because satOtLinkStep() changed; it needs the beta.750 run on .63. Still open on the bench: the off-time wait with an off time above 0 s (on 745 the resume had duty 0.97 and off 0, so nothing was shown), the flash writes (the log line exists only since beta.750), the link loss after a pause. The coordinator ordered one short run on .63 with beta.750 for these three.
 
 Correction 00:19: the note above names .63 for the beta.745 parts (taken from a relayed line). The ledger OTGW-field-data/_builds/2.0.0-beta.745+4984436.md line 2026-12-22 23:43 says .76: valves-closed pause, summer simmer pause and the reboot inside that pause were shown on .76 with beta.745.
+
+AC2 ticked for the bench-tester on its message of 2026-12-23 00:39 (the bench-tester decides the evidence, the keystroke is mine, agreed by the coordinator); typed at 00:39. Ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md line 2026-12-23 00:39: .63, PIC path, replay, beta.750, 00:22 to 00:27: PWM paused by heating off (flag pwm=0, one 'PWM flag saved to flash' line); replay stopped: 'no boiler reply for 30 s' hand-back, flag stays 0, no flash write; replay back: 'boiler reply seen again, SAT resumes', no write; heating on: 'PWM resumes (heating on)', flag 1, one write; control_mode 2 before, during and after. With the fault pause of the 00:30 line: one pwm=0 and one pwm=1 write per heating-off, no repeats; the writes are counted from the device's own log line (new in beta.750), not by polling the flag. Evidence bench-76/sat-2026-12-22/u63b/pL.out and r3392_L_telnet.local. Limits: 1 run each, replay, no boiler. AC1 stays open: the off-time wait with a duty below 1.00 is still running on the bench.
 <!-- SECTION:NOTES:END -->

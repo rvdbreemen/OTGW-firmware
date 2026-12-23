@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-12T00:37:35Z'
-updated_date: '2026-12-22T23:19:34Z'
+updated_date: '2026-12-23T00:11:05Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -55,4 +55,14 @@ AC3, decision: no helper of its own. satOtLinkStep() takes the same road as the 
 AC6, checked per part on 5b9005d93 (read-only subagent): the spec names it: docs/sat/firmware-sat-spec.md:3665 (in PWM the mode stays PWM and PWM is paused, ADR-371, entry 657; resume from a paused PWM), commit 5faba6eeb; pointers docs/adr/README.md:856 and :896. TASK-3386 AC9 text updated today on Robert's yes (interactive, question 23:31, answer 23:54). Bench, reported by the coordinator from the ledger (not measured by me): red on beta.745 on .63 (PWM before the link loss, continuous after), green on beta.750 on .63 (control_mode 2 after the loss), same work point, PIC path, replay, one run each; the bench-tester ticks AC5.
 
 AC5 ticked for the bench-tester on its tick list of 2026-12-23 00:20 (the bench-tester decides the evidence, the keystroke is mine, agreed by the coordinator); typed at 00:19. Green: ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md line 2026-12-23 00:12 (run 3C on .63, PIC path, replay, beta.750: control_mode 2 before the loss, ot_link_lost true during, 2 after the return, 0 misses of 4) and line 2026-12-22 23:56 (run 3C on .76, OT-Direct: PWM kept after the return). Red counterpart: ledger OTGW-field-data/_builds/2.0.0-beta.745+4984436.md line 2026-12-22 23:07 (.63, beta.745: control_mode 2 before, 1 after). 1 run each, replay, no boiler.
+
+AC4 ticked 01:08. SAT tests, names and counts: test_sat_ot_loss 24 OK, test_sat_pwm_handback_3312 14 OK, test_sat_restart_quiet 21 OK and test_sat_flow_missing_handback_3036 15 OK (both on 5b9005d93; red on 16e6e0871 by the harness File stub); whole SAT set: 171 files, 167 green on 16e6e0871, verify_sat_low_load rc 0 on d10424212 (acceptance=blocked, needs field phases: not an acceptance pass), verify_sat_onboarding not run. Runner: my own sweep_runner.py, which runs each file on its own with python <file>, 4 jobs; scripts/run_tests.py itself did NOT run this set (the full run_tests sweep is the Heap session's run). SAT run on src 16e6e0871, 2026-12-22 23:09 to 23:54, 171 files, and the reruns on tests 5b9005d93 (src equal), ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md lines 2026-12-23 00:31. evaluate.py --quick on 16e6e0871: 118 checks, 110 passed, 0 failed (ledger line 2026-12-22 23:10). Build: esp32-combo 2.0.0-beta.750+16e6e08 through build.bat, rc 0; log read by me (wt-build-737/build/logs/build-20261222-230344.log): safeboot SUCCESS, 'RAM: 42.9% (used 140476 bytes)', 'Flash: 96.2% (used 2331583 bytes from 2424832)', 'Successfully created ESP32S3 image', 'esp32-combo SUCCESS 00:04:32.205'. Prerelease bump: db9d6133c to beta.748.
+
+Correction 01:09 (coordinator): AC4 is unticked again and the task is back In Progress. The AC text says 'python scripts/run_tests.py is green for the SAT tests'; my run used my own runner (the same files one by one), so the literal text does not hold. One real python scripts/run_tests.py sweep on the closing tip closes it; the coordinator arranges that run with the Heap session. The Final Summary above was written at the tick and stands for AC1 to AC3, AC5 and AC6; its AC4 sentence is not valid until that sweep is in the ledger.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+After an OpenTherm-loss hand-back SAT goes on in PWM, paused during the loss; a gateway restart during the loss comes back in continuous (entry 657, ADR-371). Commit db9d6133c (beta.748), in beta.750 = 16e6e0871. AC1, AC2: host tests on the real source, red on the old code and green on the fix, test_sat_ot_loss 24 OK. AC3: built after TASK-3312, the helper choice is in the notes. AC4 open: waits for the scripts/run_tests.py sweep (ledger 750). AC5: bench by the bench-tester: red on beta.745 (.63: control_mode 2 before the loss, 1 after; ledger 745 line 2026-12-22 23:07), green on beta.750 (.63: 2 before, 2 after, ledger 750 line 2026-12-23 00:12; .76: PWM kept, line 2026-12-22 23:56), same work point. AC6: spec :3665, README :856 and :896, TASK-3386 AC9 text updated. Bench limits: replay or simulation, no boiler, 1 run each, issued not delivered on .76. Not shown on the bench: the restart during the loss (host only).
+<!-- SECTION:FINAL_SUMMARY:END -->

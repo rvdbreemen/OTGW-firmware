@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T21:31:55Z'
-updated_date: '2026-12-22T23:16:50Z'
+updated_date: '2026-12-23T00:11:14Z'
 labels:
   - needs-sergeant-d
   - sat
@@ -143,10 +143,12 @@ AC5: first half (a fault that begins after a hand-back): entry 656 (Robert, Q-FA
 Correction to the AC5 note and the Final Summary figure, 2026-12-22 (coordinator, from ledger 2.0.0-beta.601+a8883b7): the traced stop on the bench came at +9.5 s, +9.0 s and +7.1 s, not twice at +7 s. Not benched: a restart with a valid restored state, OT-Direct, a real boiler.
 
 2026-12-22: the texts of AC1, AC2, AC5, AC8 and AC9 now state the decided behaviour with the entry number, as AC6 of TASK-3424, TASK-3425 and TASK-3426 ask. Robert, interactive, 2026-12-22 between 23:31 and 23:54 (the dialog was open in that window; no closer time read back by me), on the question how to close that part: 'Teksten bijwerken (Recommended)'. AC3, AC4, AC6 and AC7 keep their text; the CLI cannot edit a text in place, so all nine were removed and added again in the same order and ticked again on the evidence in the notes above.
+
+Correction 01:08: the Final Summary names e3e94c1fb as beta.635; its own version bump is beta.632 to beta.633 (git show e3e94c1fb -- version.h). The commit hash is right, the beta number was wrong.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-All nine criteria are closed on recorded decisions: AC1 to AC4 entries 641 to 645, AC5 entries 656 and 695, AC6 entry 647, AC7 entry 646, AC8 entry 658, AC9 entry 657. The AC texts state the decided behaviour since 2026-12-22 (Robert, interactive, question 23:31, answer 23:54: 'Teksten bijwerken (Recommended)'). Code that followed: the fault pause 1d43228f0 (beta.637, TASK-3425), the fault after a hand-back e3e94c1fb (beta.635, TASK-3424) with the both-flags fix 051fa5f40 (beta.749), and the PWM resume after an OpenTherm loss db9d6133c (beta.748, TASK-3426); all in beta.750 = 16e6e0871. Host evidence on the real source, SAT run on src 16e6e0871 (2026-12-22, 23:09 to 23:54): test_sat_fault_pause_3386 16 OK, test_sat_fault_characterisation_3386 18 OK, test_sat_fault_after_handback_3386 10 OK, test_sat_fault_frost_3424 7 OK, test_sat_ot_loss 24 OK, test_sat_pwm_handback_3312 14 OK. No AC asks for hardware proof; the bench and field proof of the fault behaviour is in TASK-3424, TASK-3425, TASK-3426 and TASK-3459. Earlier bench figures for the boot case (variant i, beta.601): the stop went out at +9.5, +9.0 and +7.1 s after boot. Not verified: variant ii of the boot case, a restart with a valid restored state (outside temperature already present when SAT starts) while the fault bit is set; it cannot be made with replay.
+All nine criteria are closed on recorded decisions: AC1 to AC4 entries 641 to 645, AC5 entries 656 and 695, AC6 entry 647, AC7 entry 646, AC8 entry 658, AC9 entry 657. The AC texts state the decided behaviour since 2026-12-22 (Robert, interactive, question 23:31, answer 23:54: 'Teksten bijwerken (Recommended)'). Code that followed: the fault pause 1d43228f0 (beta.637, TASK-3425), the fault after a hand-back e3e94c1fb (beta.633, TASK-3424) with the both-flags fix 051fa5f40 (beta.749), and the PWM resume after an OpenTherm loss db9d6133c (beta.748, TASK-3426); all in beta.750 = 16e6e0871. Host evidence on the real source, SAT run on src 16e6e0871 (2026-12-22, 23:09 to 23:54): test_sat_fault_pause_3386 16 OK, test_sat_fault_characterisation_3386 18 OK, test_sat_fault_after_handback_3386 10 OK, test_sat_fault_frost_3424 7 OK, test_sat_ot_loss 24 OK, test_sat_pwm_handback_3312 14 OK. No AC asks for hardware proof; the bench and field proof of the fault behaviour is in TASK-3424, TASK-3425, TASK-3426 and TASK-3459. Earlier bench figures for the boot case (variant i, beta.601): the stop went out at +9.5, +9.0 and +7.1 s after boot. Not verified: variant ii of the boot case, a restart with a valid restored state (outside temperature already present when SAT starts) while the fault bit is set; it cannot be made with replay.
 <!-- SECTION:FINAL_SUMMARY:END -->
