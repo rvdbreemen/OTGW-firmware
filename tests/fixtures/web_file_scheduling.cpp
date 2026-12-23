@@ -186,6 +186,13 @@ public:
   void _respond(AsyncWebServerRequest*) override;
   size_t _ack(AsyncWebServerRequest*, size_t, uint32_t) override { _state = RESPONSE_END; return 0; }
 };
+class AsyncBasicResponse : public BoundaryResponse {  // webSendSmall() compares the stored length (TASK-3710)
+protected:
+  size_t _contentLength;
+public:
+  explicit AsyncBasicResponse(int code, const char* type = "", const char* body = "")
+      : BoundaryResponse(code, type), _contentLength(strlen(body)) {}
+};
 class AsyncResponseStream : public BoundaryResponse {
 public:
   AsyncResponseStream(const char* type, size_t) : BoundaryResponse(200, type) {}

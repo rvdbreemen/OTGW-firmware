@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.780
+**  Version  : v2.0.0-beta.781
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -346,40 +346,50 @@ inline bool authenticateCompat(const char* user, const char* pass) {
 
 //=====[ WRITE side — send EXACTLY ONCE ]======================================
 
-// Trivial one-shot send (bounded body). Drains pending headers, sends once.
-inline void webSend(int code, const __FlashStringHelper* contentType, const char* body) {
+// TASK-3710: a small answer. The library keeps its own copy of the body in a String, and a String that gets no memory is empty: the
+// browser then got a 200 without content, which the web UI read as "no sensor labels" and its next save dropped the others. So the
+// stored length is compared with the body.
+class WebSmallResponse : public AsyncBasicResponse {
+public:
+  using AsyncBasicResponse::AsyncBasicResponse;
+  size_t bodyLength() const { return _contentLength; }
+};
+
+// Trivial one-shot send (bounded body). Drains pending headers, sends once. An answer that gets no memory is not sent and the connection
+// is closed: a 503 would be another small answer, and the request may already have done its work. The browser sees a failed request; the
+// web UI asks a read again and sends an action once (fetchWithRetry() in data/v2.js). Flash strings are read in place (the ESP32 maps the flash), so there is one copy, not two.
+inline void webSendSmall(int code, const char* contentType, const char* body) {
   if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code, String(contentType), body);
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
   g_responseSent = true;
+  WebSmallResponse* resp = nullptr;
+  bool complete = false;
+  try {
+    resp = new WebSmallResponse(code, contentType, body);
+    complete = resp->bodyLength() == strlen(body);
+    if (complete) webApplyHeaders(resp);
+  } catch (const std::bad_alloc&) {
+    complete = false;
+  }
+  if (complete) {
+    currentRequest->send(resp);
+    return;
+  }
+  delete resp;
+  webAbortCurrentRequest();
+}
+inline void webSend(int code, const __FlashStringHelper* contentType, const char* body) {
+  webSendSmall(code, reinterpret_cast<const char*>(contentType), body ? body : "");
 }
 inline void webSend(int code, const __FlashStringHelper* contentType, const __FlashStringHelper* body) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code, String(contentType), String(body));
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
+  webSendSmall(code, reinterpret_cast<const char*>(contentType), reinterpret_cast<const char*>(body));
 }
 // Status-only send (e.g. 204, 304, 414).
-inline void webSendStatus(int code) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code);
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
-}
+inline void webSendStatus(int code) { webSendSmall(code, "", ""); }
 // PROGMEM body send.
-inline void webSendP(int code, PGM_P contentType, PGM_P body) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp =
-      currentRequest->beginResponse(code, String(FPSTR(contentType)), String(FPSTR(body)));
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
-}
-// PROGMEM body send without a heap copy. webSendP() builds a String of the body and the
-// basic response keeps a second one, so a 47 KB page needs about 94 KB of contiguous heap.
+inline void webSendP(int code, PGM_P contentType, PGM_P body) { webSendSmall(code, contentType, body); }
+
+// PROGMEM body send without a heap copy. webSendP() keeps a copy of the body, so a 47 KB page needs
+// 47 KB of contiguous heap.
 // This overload streams the body straight from flash (AsyncProgmemResponse). For large
 // static pages such as the /update page.
 inline void webSendPStream(int code, PGM_P contentType, PGM_P body) {
