@@ -1,6 +1,6 @@
 /*********
 **  Program  : webhook.ino
-**  Version  : v2.0.0-beta.759
+**  Version  : v2.0.0-beta.763
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -298,12 +298,13 @@ static void webhookTaskBody(void *arg) {
     bool sent = false;
     bool linkLost = false;
     for (uint8_t attempt = 1; attempt <= 3 && !sent; attempt++) {
+      const uint32_t link = netLinkStamp();
       if (!isUplinkUp()) { linkLost = true; break; }   // TASK-3617
       sent = sendWebhookJob(job);
       if (sent) break;
       // TASK-3617: the link dropped during this attempt. Without this check a loss in attempt 3 counted as "giving up"
-      // and the latched state was never sent again.
-      if (!isUplinkUp()) { linkLost = true; break; }
+      // and the latched state was never sent again. TASK-3696: also when the link is back already, or on the other interface.
+      if (!isUplinkUp() || netLinkStamp() != link) { linkLost = true; break; }
       if (attempt < 3) {
         DebugTf(PSTR("Webhook: send failed, retry %u/3 in 30s\r\n"), attempt);
         // 30 s backoff (ADR-057 §5) in 1 s steps, so a link loss stops the retry within a second (TASK-3617)

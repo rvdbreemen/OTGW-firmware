@@ -71,6 +71,12 @@ template <class T> static T __atomic_load_n(const T* p, int) { return *p; }
 #endif
 """
 
+def edge_code():
+    """netLinkEdgeTick() with its drop counter (TASK-3696, absent before it)."""
+    count = re.search(r"^static uint32_t s_netLinkDrops[^\n]*\n", MAIN, re.M)
+    return (count.group(0) if count else "") + (braced(MAIN, r"^static void netLinkEdgeTick\(bool netUp\)\s*\{") or "")
+
+
 PROG = MSVC_ATOMICS + r"""
 #include <cstdio>
 #include <cstring>
@@ -78,6 +84,8 @@ PROG = MSVC_ATOMICS + r"""
 #include <cstdint>
 #define PSTR(s) (s)
 #define F(s) (s)
+enum { NET_WIFI, NET_ETHERNET };
+struct { struct { int eMode = NET_WIFI; } net; } state;
 static void DebugTf(const char*, ...) {}
 static void DebugTln(const char*) {}
 static bool g_net = true;
@@ -124,6 +132,20 @@ int main(int argc, char** argv) {
 #else
     CHECK(false, "netLinkEdgeTick() not found in OTGW-firmware.ino");
 #endif
+  } else if (!strcmp(which, "stamp")) {
+#ifdef HAVE_STAMP
+    netLinkEdgeTick(true);
+    const uint32_t a = netLinkStamp();
+    netLinkEdgeTick(true);
+    CHECK(netLinkStamp() == a, "a link that stays up gives the same stamp");
+    netLinkEdgeTick(false); netLinkEdgeTick(true);
+    const uint32_t b = netLinkStamp();
+    CHECK(b != a, "dropped and back: another stamp");
+    state.net.eMode = NET_ETHERNET;                        // switchToEthernet(), before the next pass of the loop
+    CHECK(netLinkStamp() != b && netLinkStamp() != a, "handed over to the wire: another stamp, at once");
+#else
+    CHECK(false, "netLinkStamp() not found in OTGW-firmware.ino");
+#endif
   } else if (!strcmp(which, "webhook_down")) {
     g_net = true; g_bit = false; evalWebhook();            // prime
     g_net = false; g_bit = true; evalWebhook(); evalWebhook();
@@ -159,10 +181,11 @@ class LinkLossBehaviour(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        edge = braced(MAIN, r"^static void netLinkEdgeTick\(bool netUp\)\s*\{")
+        edge = edge_code()
+        stamp = braced(MAIN, r"^uint32_t netLinkStamp\(\)\s*\{")
         hook = braced(WEBHOOK, r"^void evalWebhook\(\)\s*\{")
         assert hook, "evalWebhook() not found"
-        code = (("#define HAVE_EDGE 1\n" + edge) if edge else "") + "\n" + hook
+        code = (("#define HAVE_EDGE 1\n" + edge) if edge else "") + ("\n#define HAVE_STAMP 1\n" + stamp if stamp else "") + "\n" + hook
         cls.tmp = tempfile.TemporaryDirectory()
         d = Path(cls.tmp.name)
         cpp = d / "ll.cpp"
@@ -181,6 +204,13 @@ class LinkLossBehaviour(unittest.TestCase):
 
     def test_edge_stops_once(self):
         self.run_case("edge")
+
+    def test_stamp_changes_with_a_drop_and_with_the_interface(self):
+        self.run_case("stamp")
+
+    def test_mode_is_set_before_wifi_goes_off(self):
+        body = braced((FW / "Ethernet.ino").read_text(encoding="utf-8"), r"^static void switchToEthernet\(\)\s*\{")
+        self.assertLess(body.index("state.net.eMode = NET_ETHERNET;"), body.index("wifiRadioOff();"))   # TASK-3723: ends mDNS, then WiFi
 
     def test_webhook_quiet_while_down(self):
         self.run_case("webhook_down")
@@ -223,6 +253,10 @@ static void DebugTln(const char* s) { if (g_trace) printf("    log: %s\n", s); }
 static bool g_net = true;
 static int g_attempts = 0, g_delays = 0;
 static int g_dropInAttempt = 0;       // the link drops inside this attempt (0 = never)
+static int g_flapInAttempt = 0;       // TASK-3696: the link drops and is back inside this attempt (0 = never)
+static int g_switchInAttempt = 0;     // TASK-3696: WiFi hands over to Ethernet inside this attempt, isUplinkUp() stays true
+static uint32_t g_stamp = 0;
+static uint32_t netLinkStamp() { return g_stamp; }   // the real one: LinkStamp below
 static int g_dropInDelay = 0;         // the link drops during this second of the backoff (0 = never)
 static int g_okAttempt = 0;           // this attempt gets HTTP 200 (0 = none)
 static bool g_dropAfterOk = false;    // the link drops right after that 200
@@ -246,6 +280,7 @@ struct WiFiClient {};
 // The link is up when the attempt starts and may drop while it connects.
 static bool netConnectIp(WiFiClient&, const IPAddress&, uint16_t, uint32_t, uint32_t) {
   if (g_attempts == g_dropInAttempt) { g_net = false; return false; }
+  if (g_attempts == g_flapInAttempt || g_attempts == g_switchInAttempt) { g_stamp++; return false; }
   return true;
 }
 struct HTTPClient {
@@ -306,6 +341,9 @@ int main(int argc, char** argv) {
   bool bitAfter = true;
   if (!strcmp(which, "attempt3"))              { g_dropInAttempt = 3; attempts = 3; delays = 60; }
   else if (!strcmp(which, "attempt3_flipped")) { g_dropInAttempt = 3; attempts = 3; delays = 60; bitAfter = false; }
+  // TASK-3696: the link is up again (or on the other interface) before the attempt fails
+  else if (!strcmp(which, "flap3"))            { g_flapInAttempt = 3; attempts = 3; delays = 60; }
+  else if (!strcmp(which, "switch3"))          { g_switchInAttempt = 3; attempts = 3; delays = 60; }
   else if (!strcmp(which, "attempt1"))         { g_dropInAttempt = 1; attempts = 1; delays = 0; }
   else if (!strcmp(which, "backoff"))          { g_dropInDelay = 35;  attempts = 2; delays = 35; }
   else if (!strcmp(which, "server_down"))      { attempts = 3; delays = 60; queued = 1; }
@@ -369,6 +407,12 @@ class WebhookTaskLinkLoss(unittest.TestCase):
 
     def test_loss_during_attempt_3_sends_the_latest_state(self):
         self.run_case("attempt3_flipped")
+
+    def test_link_back_within_attempt_3_is_redelivered(self):
+        self.run_case("flap3")
+
+    def test_switch_to_the_wire_in_attempt_3_is_redelivered(self):
+        self.run_case("switch3")
 
     def test_loss_during_attempt_1_is_redelivered(self):
         self.run_case("attempt1")
@@ -480,7 +524,7 @@ class ApFallbackIsSilent(unittest.TestCase):
     def test_ap_fallback_sends_nothing(self):
         hdr = src("OTGW_FW_H", "OTGW-firmware.h")
         parts = [braced(hdr, r"^inline bool isNetworkUp\(\)\s*\{"), braced(hdr, r"^inline bool isUplinkUp\(\)\s*\{"),
-                 braced(MAIN, r"^static void netLinkEdgeTick\(bool netUp\)\s*\{"), braced(WEBHOOK, r"^void evalWebhook\(\)\s*\{"),
+                 edge_code(), braced(WEBHOOK, r"^void evalWebhook\(\)\s*\{"),
                  braced(MQTT, r"^bool mqttPublishRaw\([^)]*\)\s*\{"), braced(MQTT, r"^bool mqttIsConnected\(\)\s*\{"),
                  braced(WS, r"^bool hasWebSocketClients\(\)\s*\{"),
                  braced(WS, r"^static AsyncWebSocket::SendStatus wsTextAllNoThrow\(const char\* msg\)\s*\{")]

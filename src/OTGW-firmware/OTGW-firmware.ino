@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.759
+**  Version  : v2.0.0-beta.763
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1226,14 +1226,23 @@ static void handlePicFlashBackgroundTasks()
 // machine, evalWebhook and the webhook task); this edge also ends what was already open, so nothing keeps filling the
 // MQTT outbox or the /ws send queues on the heap during the outage. Reconnect: WIFI_RECONNECTED -> startWebSocket() and
 // startMQTT(), or the MQTT INIT state once handleMQTT() runs again.
+static uint32_t s_netLinkDrops = 0;
 static void netLinkEdgeTick(bool netUp) {
   static bool s_netWasUp = false;
   if (s_netWasUp && !netUp) {
+    s_netLinkDrops++;
     mqttStopOnLinkLoss();
     const uint8_t aborted = webSocketStopOnLinkLoss();
     DebugTf(PSTR("Network down: MQTT stopped, %u WebSocket connection(s) aborted, webhook paused\r\n"), (unsigned)aborted);
   }
   s_netWasUp = netUp;
+}
+
+// TASK-3696: differs when the uplink dropped, or moved to the other interface, since an earlier call. isUplinkUp()
+// before and after a send misses both when the link is back in time. Read by the webhook task; switchToEthernet()
+// sets eMode before it turns WiFi off, so the new mode is there before a send over WiFi can fail.
+uint32_t netLinkStamp() {
+  return (__atomic_load_n(&s_netLinkDrops, __ATOMIC_ACQUIRE) << 1) | (state.net.eMode == NET_ETHERNET ? 1U : 0U);
 }
 
 #if HAS_DIRECT_OT

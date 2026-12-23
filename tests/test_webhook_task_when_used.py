@@ -50,6 +50,7 @@ static struct { Hook webhook; Sat sat; } settings;
 static uint32_t g_ms = 1000; static int g_queues, g_tasks, g_tries, g_sent; static bool g_noMem, g_psram, g_bit, g_lastSent;
 static uint32_t millis() { return g_ms; }
 static bool isUplinkUp() { return true; }
+static uint32_t netLinkStamp() { return 0; }
 static bool platformHasPsram() { return g_psram; }
 static bool evalTriggerBit() { return g_bit; }
 static PlatformQueue webhookQueue; static PlatformTask g_webhookTask; static int obj;
