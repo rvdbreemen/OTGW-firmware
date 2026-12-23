@@ -850,6 +850,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Robert's "B" on ADR-333 OQ2: the frost guard treats SAT as owner only while SAT is enabled and not handed back (outside-temperature or flow hand-back); thresholds 6 / 7 C unchanged (entry 485). satOwnsControlSetpoint() itself does not change. TASK-3036, TASK-3021.
   **Amended by ADR-344** (Accepted 2026-12-12): while a fault stop runs SAT is not handed back, so the guard stays off, also at 6 C or lower (entry 658); the owner input is unchanged.
   **Amended by ADR-379** (Accepted 2026-12-23): "a thermostat on the bus blocks the guard" becomes "a thermostat that asks for heat blocks the guard".
+  **Amended by ADR-381** (Accepted 2026-12-23): SAT in control no longer keeps the guard off.
 - **[ADR-335: An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)](ADR-335-an-otgw32-without-stored-wifi-tries-ethernet-before-the-wifi-setup-portal-amends-adr-127.md)** 🆕 *(Proposed 2026-12-09)*  
   Robert's "A" (DM 1580352682034602107): a possible OTGW32 with no stored WiFi resolves its mode and probes Ethernet before the portal and skips the portal on link plus address; every other unit stays portal-first; a boot-loop guard in RTC_NOINIT that counts only crash resets (Robert "B", DM 1580900184504672380, 2026-12-11). Ships in 2.1.0 with its W5500 bench TASK-3411 (Robert "B: naar 2.1.0", 2026-12-11); the 2.0.0 stable stays portal-first.
 - **[ADR-336: The location becomes a general setting asked in onboarding and required for remote telemetry, with unchanged telemetry wire names (amends ADR-318 and ADR-299)](ADR-336-the-location-becomes-a-general-setting-asked-in-onboarding-and-required-for-remote-telemetry-with-unchanged-telemetry-wire-names-amends-adr-318-and-adr-299.md)** (Accepted, 2026-12-10)
@@ -879,6 +880,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-379: The frost guard also acts while a connected thermostat asks for no heat (amends ADR-294 and ADR-334)](ADR-379-the-frost-guard-also-acts-while-a-connected-thermostat-asks-for-no-heat-amends-adr-294-and-adr-334.md)** 🆕 *(Accepted 2026-12-23, amends ADR-294 and ADR-334)*  
   Guideline-level (ADR-080). At 6 C or lower the guard asks for 30 C when no request for heat reaches the boiler, also with a thermostat connected or a user CS= below 8; it reads the thermostat's own frames, lets go as soon as the thermostat asks for heat, and uses its room temperature as the last source (TASK-3772).
+  **Amended by ADR-381** (Accepted 2026-12-23): also with SAT in control, when SAT asks for no heat.
+
+- **[ADR-381: The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379)](ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md)** 🆕 *(Accepted 2026-12-23)*  
+  Guideline-level (ADR-080). At 6 C or colder SAT sends CS=30 and CH=1 when it asks for no heat itself (cold cutoff, tolerance band, summer simmer, closed valves); a boiler fault and a hot water draw go first. SAT stays the only sender.
 
 - **[ADR-344: A boiler fault ends a SAT hand-back, and the frost guard stays off during the fault stop (amends ADR-333 and ADR-334)](ADR-344-a-boiler-fault-ends-a-sat-hand-back-and-the-frost-guard-stays-off-during-the-fault-stop-amends-adr-333-and-adr-334.md)** 🆕 *(Accepted 2026-12-12, amends ADR-333 and ADR-334)*  
   Guideline-level (ADR-080), host test in TASK-3386. Robert, entries 656 (Q-FAULTORDER2 = A) and 658: while SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends and SAT sends CH=0 and CS=10; the frost guard sees SAT as the owner and stays off, also at 6 C or lower (same direction as entry 639). When the bit clears and the value is still missing, SAT hands back again. Built through the entry-629 path (the flag is cleared), never with the flag kept set (two senders on MsgID 1 and CH). Release 2.0.0. OpenTherm-loss hand-back (entry 647) and SAT off unchanged.
@@ -1053,6 +1058,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-294: Frost guard: with SAT off and no thermostat on the bus the gateway sends CS=30 with CH=1 while the measured room is at or below 6 C, until 7 C](ADR-294-frost-guard-with-sat-off-and-no-thermostat-on-the-bus-the-gateway-sends-cs-30-with-ch-1-while-the-measured-room-is-at-or-below-6-c-until-7-c.md)** 🆕 *(Accepted 2026-11-26)*
   **Amended by ADR-379** (Accepted 2026-12-23): a connected thermostat blocks the guard only while it asks for heat, its MsgID 24 counts as a room source, and a user CS= below 8 no longer blocks the guard.
+  **Amended by ADR-381** (Accepted 2026-12-23): SAT in control no longer keeps the guard off.
 - **[ADR-293: SAT regulates on one primary room temperature source with a fixed fallback order, and BLE feeds SAT only from the pinned sensor](ADR-293-sat-regulates-on-one-primary-room-temperature-source-with-a-fixed-fallback-order-and-ble-feeds-sat-only-from-the-pinned-sensor.md)** 🆕 *(Accepted)*  
   SATroomsource (default auto: pinned BLE > areas > external > thermostat) puts one source first; a stale primary falls back along the auto order, then heating curve only. BLE drives SAT only from the pinned MAC; failover only to area sensors, off by default; one-time migration keeps stored pins with a confirm notice. sat/room_source, sat/room_temp_source (TASK-3011, TASK-3015).
 
@@ -1360,8 +1366,8 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 348 |
-| Accepted | 283 |
+| Total ADRs | 349 |
+| Accepted | 284 |
 | Amended | 2 |
 | Proposed | 5 |
 | Rejected | 5 |
@@ -1720,4 +1726,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-376 | OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241) | Accepted | 2026-12-23 | Supersedes ADR-241 | ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md |
 | ADR-378 | OT-Direct as master sends about one frame per second, in fair turns with longer intervals (amends ADR-068) | Accepted | 2026-12-23 | - | ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md |
 | ADR-379 | The frost guard also acts while a connected thermostat asks for no heat (amends ADR-294 and ADR-334) | Accepted | 2026-12-23 | - | ADR-379-the-frost-guard-also-acts-while-a-connected-thermostat-asks-for-no-heat-amends-adr-294-and-adr-334.md |
+| ADR-381 | The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379) | Accepted | 2026-12-23 | - | ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md |
 <!-- adr-kit-index:end -->

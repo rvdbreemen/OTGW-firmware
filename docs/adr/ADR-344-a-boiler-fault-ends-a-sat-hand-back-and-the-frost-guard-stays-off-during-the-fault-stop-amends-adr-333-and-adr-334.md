@@ -15,6 +15,7 @@ related:
   - "ADR-338"
   - "ADR-371"
   - "ADR-379"
+  - "ADR-381"
 topics:
   - "sat"
   - "fault stop"

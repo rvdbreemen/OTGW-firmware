@@ -14,6 +14,7 @@ related:
   - "ADR-294"
   - "ADR-334"
   - "ADR-344"
+  - "ADR-381"
 topics:
   - "frost protection"
   - "thermostat connected"

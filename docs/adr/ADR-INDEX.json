@@ -16669,6 +16669,74 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-381",
+      "title": "The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379)",
+      "path": "ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "While SAT is in control, the frost guard is on and SAT asks for no heat, SAT sends CS=30 and CH=1 instead of its own...",
+      "topics": [
+        "frost protection",
+        "sat"
+      ],
+      "aliases": [
+        "frost guard with SAT on"
+      ],
+      "components": [
+        "frost guard",
+        "SAT"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostOwnerInput",
+        "satSendCH",
+        "satSendCS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep one guard state and one pure decision function for SAT on, SAT off and handed back.",
+          "Raise the value in one place that all SAT senders pass, except the fault stop.",
+          "Put Robert's decision in the register and give Sergeant D notice before the code is built.",
+          "Build it after, or together with, the work of ADR-379 (TASK-3772)."
+        ],
+        "must_not": [
+          "Send a CS= or CH= from the guard itself while SAT is in control.",
+          "Heat while the boiler reports a fault.",
+          "Start without a room temperature of at most 5 minutes old.",
+          "Count the heat of the guard in what SAT learns.",
+          "Add a setting, an MQTT (Message Queuing Telemetry Transport) topic or a Home Assistant entity."
+        ],
+        "exceptions": [
+          "SAT handed the boiler back: ADR-379 applies, not this decision.",
+          "The thermal-safe fallback (:9084) sends a fixed setpoint with CH=1. That is heat, so the guard does not change it."
+        ],
+        "verification": [
+          "tests/testsatfrostguard.py, extended, red on the present code. SAT on, target 5 C, room 5.9 C, outside 0 C: CS=30 and CH=1. At 7.0 C: CS=10 and CH=0.",
+          "Each of the four states of point 2 at 5.9 C: CS=30, CH=1. Each of them at 6.5 C without the guard on: SAT's own values.",
+          "PWM off phase with a request above the cold setpoint, room 5.9 C: SAT's own values.",
+          "Fault bit set at 5 C: CS=10, CH=0, also in the repeats. Fault gone: CS=30 at the next tick.",
+          "Hot water draw at 5 C: nothing sent. After it: CS=30.",
+          "Between two ticks no other CS or CH value goes out: record all commands for 10 minutes.",
+          "Guard on at 5.9 C, then SAT off, then SAT on: the boiler gets 30 C again within one control interval each time.",
+          "No room temperature at all: SAT's own values, state noroomtemp.",
+          "Bench, OTGW32 and Classic with S3: SAT on with target 5 C and an external room value of 5 C, then 7 C. The boiler side shows 30 C and then no request. Screenshot of the page."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24881,6 +24949,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-294",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-295",
       "target": "ADR-107",
       "type": "related",
@@ -26333,6 +26407,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-334",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-335",
       "target": "ADR-017",
       "type": "related",
@@ -26623,6 +26703,12 @@
     {
       "source": "ADR-344",
       "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-381",
       "type": "related",
       "resolved": true
     },
@@ -27679,6 +27765,48 @@
     {
       "source": "ADR-379",
       "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-379",
       "type": "related",
       "resolved": true
     }
