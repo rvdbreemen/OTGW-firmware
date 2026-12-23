@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-23T08:50:41Z'
+updated_date: '2026-12-23T09:08:15Z'
 labels:
   - bug
   - wifi
@@ -50,4 +50,6 @@ Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench or
 2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694 (97dccbaa1). Open: AC1 and AC2 (bench timing on an OTGW32 with the saved AP off; needs a measurement method outside /ottiming), AC3 (credential wipe on the bench unit, waits for Robert's yes), AC4 and AC5 (normal boot with webhook check, wifinoportal and supervisor-restart boot on a current beta).
 
 2026-12-23 bench-tester (nothing ticked): on .76, 2.0.0-beta.750+16e6e08, WiFi configured, after /ReBoot, telnet key D: first_frame_ms 11776 (boot 209, read 23 min after start), 11757 / 11712 / 11655 (boots 210-212, read about 60 s after /ReBoot); max_gap_us 5874100 / 5714105 / 5540909 in the first minute, stalls 1. AC2 and AC3 ask under 10 s for other boot cases, which were not measured. Raw files: OTGW-field-data/bench-3723/dkey_76_750*.local.log and serial_com4_reboot.local.log. Cause not examined by the bench-tester.
+
+2026-12-23 bench-tester, .76 on 2.0.0-beta.750+16e6e08 (nothing ticked): (1) boardmode 2, one restart: first_frame_ms 9356, max_gap_us 5789987, stalls 1 (boot 213); boardmode back to 0, API settings and settings.ini equal. (2) boardmode 0: first_frame_ms 11688 (boot 214); heap windows of boot 215: setup-early dur=1020, setup-net 11817, setup-services 1146, setup-late 3144 ms; no 'boot done' line within 150 s. Raw: OTGW-field-data/bench-3723/dkey_76_750_bm2.local.log, dkey_76_750_m2.local.log, boot_done_76_750_b.local.log.
 <!-- SECTION:NOTES:END -->
