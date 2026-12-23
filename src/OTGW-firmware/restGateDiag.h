@@ -152,12 +152,14 @@ static inline uint16_t restPercentile(const uint16_t* ring, uint8_t count, uint8
 // The integer knobs of parts A and B, set over REST (debug/flags), RAM only, prerelease only. Returns 0 when the name is not one of
 // them, 1 when set, -1 when the value is refused. restcap (TASK-3091) stays in debugFlags.h.
 struct RestGateKnobs {
-  uint16_t rule  = 1;                  // restrule: 1 = the requirement rule (ADR-300, default), 0 = the old 16000/24000 rule (A/B arm)
-  uint16_t log   = 0;                  // restlog: 1 = one telnet line per second
+  uint8_t  rule  = 1;                  // restrule: 1 = the requirement rule (ADR-300, default), 0 = the old 16000/24000 rule (A/B arm)
+  uint8_t  log   = 0;                  // restlog: 1 = one telnet line per second
   uint16_t rmax  = REST_RMAX_DEFAULT;  // restrmax
-  uint16_t txcap = REST_TXCAP_DEFAULT; // txcap
-  uint16_t wsnagle = 0;                // wsnagle: 1 = Nagle on for /ws connections opened from now on (TASK-2999 A/B arm)
+  uint8_t  txcap = REST_TXCAP_DEFAULT; // txcap
+  uint8_t  wsnagle = 0;                // wsnagle: 1 = Nagle on for /ws connections opened from now on (TASK-2999 A/B arm)
+  uint16_t cut     = 0;                // restcut: N = the next answer above N bytes outside /debug/ is treated as if memory ran out there, once (TASK-3710)
 };
+static_assert(sizeof(RestGateKnobs) == 8, "RestGateKnobs: static RAM, 0/1 and small values are uint8_t");
 
 static inline bool restKnobEq(const char* a, const char* b)
 {
@@ -187,11 +189,12 @@ static inline int restKnobParse(const char* v, uint16_t lo, uint16_t hi, uint16_
 static inline int restKnobSet(RestGateKnobs& k, const char* name, const char* value)
 {
   uint16_t n = 0;
-  if (restKnobEq(name, "restrule")) { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.rule = n; return 1; }
-  if (restKnobEq(name, "restlog"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.log = n; return 1; }
+  if (restKnobEq(name, "restrule")) { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.rule = (uint8_t)n; return 1; }
+  if (restKnobEq(name, "restlog"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.log = (uint8_t)n; return 1; }
   if (restKnobEq(name, "restrmax")) { if (restKnobParse(value, REST_RMAX_MIN, REST_RMAX_MAX, &n) < 0) return -1; k.rmax = n; return 1; }
-  if (restKnobEq(name, "txcap"))    { if (restKnobParse(value, REST_TXCAP_MIN, REST_TXCAP_MAX, &n) < 0) return -1; k.txcap = n; return 1; }
-  if (restKnobEq(name, "wsnagle"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.wsnagle = n; return 1; }
+  if (restKnobEq(name, "txcap"))    { if (restKnobParse(value, REST_TXCAP_MIN, REST_TXCAP_MAX, &n) < 0) return -1; k.txcap = (uint8_t)n; return 1; }
+  if (restKnobEq(name, "wsnagle"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.wsnagle = (uint8_t)n; return 1; }
+  if (restKnobEq(name, "restcut"))  { if (restKnobParse(value, 0, 20000, &n) < 0) return -1; k.cut = n; return 1; }
   return 0;
 }
 

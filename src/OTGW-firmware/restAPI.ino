@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.781
+**  Version  : v2.0.0-beta.782
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -294,6 +294,30 @@ static void sendApiBusy(const __FlashStringHelper* message) {
   webPushHeader(F("Retry-After"), F("1"));
   sendApiError(503, message);
 }
+
+// TASK-3710 (AC5): every web answer that did not fit in memory is counted here, with the heap at that moment, and logged with its route
+// (twice when the 503 or 500 that replaces it does not fit either).
+// Not gated by the REST debug flag: it is rare, and it is the only trace of a page that stayed empty. The route is the path without the query.
+void webNoteCut(size_t stored, const WebHeapNow& heap) {
+  const auto cap16 = [](uint32_t v) { return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v); };
+  if (restResponseStatus == 200) restResponseStatus = 503;   // for the REST log and telemetry: this answer did not arrive (restAnswerCut() may say 500)
+  if (state.heapdiag.iWebCutCount < 0xFFFF) state.heapdiag.iWebCutCount++;
+  state.heapdiag.iWebCutLastFree      = cap16(heap.freeHeap);
+  state.heapdiag.iWebCutLastDramBlock = cap16(heap.dramBlock);
+  DebugTf(PSTR("Web answer cut: %s %s stored=%u free=%lu block=%lu dram_block=%lu count=%u\r\n"),
+          httpMethodToStr(methodCompat()), uriCompat(), (unsigned)stored, (unsigned long)heap.freeHeap,
+          (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
+}
+
+#if defined(_VERSION_PRERELEASE)
+// Debug flag "restcut" (POST /api/v2/debug/flags {"name":"restcut","value":N}): the first answer above N bytes is cut, once, so the
+// repeat succeeds. The debug routes are left out, or the answer to that POST would use it up.
+bool webForcedCut(size_t total) {
+  if (g_restKnobs.cut == 0 || total <= g_restKnobs.cut || strstr_P(uriCompat(), PSTR("/debug/")) != nullptr) return false;
+  g_restKnobs.cut = 0;
+  return true;
+}
+#endif
 
 // TASK-3710: a buffered answer did not fit in memory and restFinalize() (webServerCompat.h) threw it away. A read gets the 503 with
 // Retry-After: it can ask again. A request that did something gets a 500 without Retry-After, because asking again would do it twice.
@@ -2609,7 +2633,7 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     // TASK-3104 parts A and B: restrule, restlog, restrmax, txcap (restGateDiag.h), RAM only
     if (!restCapSet) {
       const int k = restKnobSet(g_restKnobs, name, value);
-      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, wsnagle 0|1)")); return; }
+      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, wsnagle 0|1, restcut 0..20000)")); return; }
       if (k > 0) { restCapSet = true; if (restKnobEq(name, "wsnagle")) g_wsTxPbufMax = 0; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
     }
 #endif
@@ -2639,6 +2663,7 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);       // TASK-3104: Rmax the requirement rule assumes
     je.field(F("txcap"),    (uint32_t)g_restKnobs.txcap);      // TASK-3104: the ADR-188 send cap
     je.field(F("wsnagle"),  (uint32_t)g_restKnobs.wsnagle);    // TASK-2999: Nagle on /ws, for connections opened after the change
+    je.field(F("restcut"),  (uint32_t)g_restKnobs.cut);        // TASK-3710: the forced cut that is still waiting for an answer, 0 = none
 #endif
     je.endObject();
   }
@@ -4085,6 +4110,9 @@ void sendDeviceInfoV2()
     je.field(F("hd_rest_lowheap"),         snap->st.heapdiag.iRestLowHeapCount);
     je.field(F("hd_rest_lowheap_min_block"),  (uint32_t)(snap->st.heapdiag.iRestLowHeapCount ? snap->st.heapdiag.iRestLowHeapMinBlock : 0));
     je.field(F("hd_rest_lowheap_last_block"), (uint32_t)snap->st.heapdiag.iRestLowHeapLastBlock);
+    je.field(F("hd_web_cut"),                 (uint32_t)snap->st.heapdiag.iWebCutCount);   // TASK-3710: answers that did not fit in memory
+    je.field(F("hd_web_cut_last_free"),       (uint32_t)snap->st.heapdiag.iWebCutLastFree);
+    je.field(F("hd_web_cut_last_dram_block"), (uint32_t)snap->st.heapdiag.iWebCutLastDramBlock);
     je.field(F("hd_webfile_503"),          snap->st.heapdiag.iWebfile503Count);
     je.field(F("hd_webconn_503"),          snap->st.heapdiag.iWebConn503Count);
     je.field(F("hd_weback_abort"),         snap->st.heapdiag.iWebAckAbortCount);

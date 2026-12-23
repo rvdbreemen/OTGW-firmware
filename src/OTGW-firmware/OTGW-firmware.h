@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.781
+**  Version  : v2.0.0-beta.782
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -656,6 +656,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   // TASK-1017 load-test instrumentation (ADR-147 gate observability; reset by telnet 'z'):
   uint8_t  iRestInflightHwm        = 0; // high-watermark of concurrent REST in-flight requests (restAPI.ino restInFlight) since boot/reset
   uint8_t  iWebfileInflightHwm     = 0; // high-watermark of concurrent web-file-serve in-flight requests (restAPI.ino webFileInFlight) since boot/reset
+  uint16_t iWebCutCount            = 0; // TASK-3710: web answers that did not fit in memory and were not sent (webNoteCut). This and the two iWebCutLast* fields each fill a 2-byte gap
   uint32_t iWebfileQueued          = 0; // actual deferrals, once per response
   uint32_t iWebfileAdmitted        = 0; // deferred responses admitted to stream
   uint32_t iWebfileCancelled       = 0; // deferred responses destroyed before admission
@@ -663,6 +664,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   uint32_t iWebfileMaxWaitMs       = 0; // longest observed pending wait, rollover-safe
   uint8_t  iWebfilePending         = 0; // observed queue depth, never used for admission
   uint8_t  iWebfilePendingHwm      = 0;
+  uint16_t iWebCutLastDramBlock    = 0; // TASK-3710: largest DRAM block when the last cut answer ran out of memory (B, capped at 65535)
   uint32_t iRest503Count           = 0; // lifetime REST 503s from the concurrency gate (processAPI)
   uint16_t iRestLowHeapMinBlock    = 0xFFFF; // smallest / last largest-free-block (B, capped at 65535) seen at a low-heap refusal; 0xFFFF = none yet
   uint16_t iRestLowHeapLastBlock   = 0;
@@ -686,6 +688,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   uint16_t iDipMqttQueue           = 0;  // TASK-1679: MQTT outbox entries at the dip
   uint32_t iDipMqttTxBytes         = 0;  // TASK-1679: bytes queued in lwIP on the broker connection at the dip
   uint16_t iMqttQueueHwm           = 0;  // TASK-1679: largest MQTT outbox seen by the loop since the last reset
+  uint16_t iWebCutLastFree         = 0;  // TASK-3710: free heap at that same moment (B, capped at 65535)
   // TASK-1679: lowest heap-window minimum that fell inside a file response's library ack,
   // the free heap just before that ack, and how many acks lowered the minimum.
   uint32_t iAckLowMin              = 0xFFFFFFFF;

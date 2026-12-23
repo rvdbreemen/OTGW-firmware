@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.781
+**  Version  : v2.0.0-beta.782
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -344,6 +344,28 @@ inline bool authenticateCompat(const char* user, const char* pass) {
   return currentRequest ? currentRequest->authenticate(user, pass) : false;
 }
 
+// TASK-3710: the heap at the moment an answer ran out of memory, and the note of it.
+struct WebHeapNow {
+  uint32_t freeHeap  = 0;
+  uint32_t block     = 0;   // largest free block, any memory
+  uint32_t dramBlock = 0;   // largest free block in DRAM: the one above can be the 7668 B RTC region (platformMaxFreeDramBlock)
+};
+inline WebHeapNow webHeapNow() {
+  WebHeapNow h;
+  h.freeHeap  = platformFreeHeap();
+  h.block     = platformMaxFreeBlock();
+  h.dramBlock = platformMaxFreeDramBlock();
+  return h;
+}
+// Defined in restAPI.ino: counts a web answer that did not fit in memory and logs its route, size and heap. stored = bytes that did fit.
+void webNoteCut(size_t stored, const WebHeapNow& heap);
+// Defined in restAPI.ino: true once for the answer that debug flag "restcut" picks (total = its size so far). Always false in a stable build.
+#if defined(_VERSION_PRERELEASE)
+bool webForcedCut(size_t total);
+#else
+inline bool webForcedCut(size_t) { return false; }
+#endif
+
 //=====[ WRITE side — send EXACTLY ONCE ]======================================
 
 // TASK-3710: a small answer. The library keeps its own copy of the body in a String, and a String that gets no memory is empty: the
@@ -365,7 +387,7 @@ inline void webSendSmall(int code, const char* contentType, const char* body) {
   bool complete = false;
   try {
     resp = new WebSmallResponse(code, contentType, body);
-    complete = resp->bodyLength() == strlen(body);
+    complete = resp->bodyLength() == strlen(body) && !webForcedCut(strlen(body));
     if (complete) webApplyHeaders(resp);
   } catch (const std::bad_alloc&) {
     complete = false;
@@ -374,7 +396,9 @@ inline void webSendSmall(int code, const char* contentType, const char* body) {
     currentRequest->send(resp);
     return;
   }
+  const WebHeapNow heap = webHeapNow();
   delete resp;
+  webNoteCut(0, heap);
   webAbortCurrentRequest();
 }
 inline void webSend(int code, const __FlashStringHelper* contentType, const char* body) {
@@ -712,14 +736,19 @@ public:
   using AsyncResponseStream::write;
   size_t write(const uint8_t* data, size_t len) override {   // the library's one-byte write() comes here too
     if (_cut) return 0;
-    const size_t stored = AsyncResponseStream::write(data, len);
-    if (stored < len) _cut = true;
+    const size_t stored = webForcedCut(available() + len) ? 0 : AsyncResponseStream::write(data, len);
+    if (stored < len) {
+      _cut  = true;
+      _heap = webHeapNow();
+    }
     return stored;
   }
   bool cut() const { return _cut; }
+  const WebHeapNow& heapAtCut() const { return _heap; }
 
 private:
-  bool _cut = false;
+  bool       _cut = false;
+  WebHeapNow _heap;
 };
 
 // Defined in restAPI.ino: answers instead of a buffered answer that was cut. acted = the request did something, so it must not be repeated.
@@ -733,8 +762,10 @@ inline bool restOpenStream(const char* contentType, size_t bufferSize) {
     webApplyHeaders(g_restStream);
     return true;
   } catch (const std::bad_alloc&) {   // the exception itself needs about 150 B: with less than that left the firmware still restarts
+    const WebHeapNow heap = webHeapNow();
     delete g_restStream;
     g_restStream = nullptr;
+    webNoteCut(0, heap);
     webAbortCurrentRequest();
     return false;
   }
@@ -823,8 +854,11 @@ inline void restFinalize(bool acted = false) {
     g_restSizeClass = REST_SIZE_NONE;
     g_restSizeCap   = 0;
     if (answer->cut()) {
-      const int code = answer->code();
-      delete answer;                 // gives its buffer back first: the answer below needs memory too
+      const int        code   = answer->code();
+      const size_t     stored = answer->available();
+      const WebHeapNow heap   = answer->heapAtCut();
+      delete answer;                 // gives its buffer back first: the note and the answer below need memory too
+      webNoteCut(stored, heap);
       restAnswerCut(code, acted);
       return;
     }

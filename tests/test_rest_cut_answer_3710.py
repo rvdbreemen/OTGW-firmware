@@ -20,6 +20,9 @@ Allowed for a read: the complete answer, a 503 with Retry-After, or a closed con
 500 without Retry-After, or a closed connection, because a repeat would run it twice. Never: a 200 with other content, an exception that
 leaves the handler (it ends the firmware), or memory that is not given back.
 
+AC5: every answer that is not complete is counted once or more and logged with method, route, stored bytes, free heap and largest
+blocks; a complete one never is. The debug flag "restcut" cuts one answer on a healthy heap, so the bench can force it.
+
 What it cannot reach: the header text the library builds after the handler returned, lwIP, and the real heap (bench).
 
 OTGW_SRC_DIR=<dir> tests other firmware sources (the red run), OTGW_ESPASYNCWS_DIR=<dir> names the library source directory.
@@ -180,7 +183,7 @@ static bool allocFails(size_t size) {
   return bad;
 }
 static uint32_t platformMaxFreeBlock() { return g_mode == LIMIT ? (uint32_t)g_k : (g_mode == FROM && g_hit) ? 300u : g_healthyBlock; }
-static uint32_t platformMaxFreeDramBlock() { return platformMaxFreeBlock(); }
+static uint32_t platformMaxFreeDramBlock() { return platformMaxFreeBlock() - 100u; }   // another number, so a mix-up shows
 static uint32_t platformFreeHeap() { return platformMaxFreeBlock() + 5000u; }
 static uint32_t platformFreeDram() { return platformMaxFreeBlock() + 4000u; }
 struct Hdr { uint64_t mine; uint64_t pad; };
@@ -270,7 +273,17 @@ public:
 static AsyncWebServerRequest* currentRequest = nullptr;
 static HTTPMethod g_method = HTTP_GET;
 static HTTPMethod methodCompat() { return g_method; }
-static const char* uriCompat() { return "/api/v2/test"; }
+static const char* g_uri = "/api/v2/test";
+static const char* uriCompat() { return g_uri; }
+static const char* httpMethodToStr(HTTPMethod m) { return m == HTTP_GET ? "GET" : m == HTTP_POST ? "POST" : "OTHER"; }
+#define strstr_P strstr
+#define _VERSION_PRERELEASE beta.1
+#include "restGateDiag.h"
+static RestGateKnobs g_restKnobs;
+#include "heap_diag.inc"
+struct { HeapDiagSection heapdiag; } state;
+static std::string g_log; static int g_logLines = 0;
+template <class... A> static void logLine(const char* fmt, A... a) { Quiet q; char b[400]; snprintf(b, sizeof(b), fmt, a...); g_log += b; g_logLines++; }
 
 // ---- firmware globals and stubs -----------------------------------------------------
 static bool g_responseSent = false; static uint8_t g_restSizeClass = 0; static uint16_t g_restSizeCap = 0;
@@ -289,7 +302,7 @@ static int16_t restResponseStatus = 0;
 static int g_reboots = 0;
 static void requestDeferredReboot(const char*) { g_reboots++; }
 #define DebugTln(x) ((void)0)
-#define DebugTf(...) ((void)0)
+#define DebugTf(...) logLine(__VA_ARGS__)
 #define RESTDebugTf(...) ((void)0)
 #include "fw_slices.inc"
 void restStreamSizeReport(uint8_t, size_t, size_t) {}
@@ -316,15 +329,16 @@ static void hSmallP()   { webSendP(200, PSTR("text/plain"), g_small); }
 static void hStatus()   { sendCorsOriginHeader(); webSendStatus(204); }
 static void hBusy()     { sendApiBusy(F("low heap")); }
 
-struct Out { bool threw = false, closed = false, sent = false, retry = false; int code = 0; std::string body; size_t cl = 0, headers = 0; long live = 0; int reboots = 0; };
+struct Out { bool threw = false, closed = false, sent = false, retry = false; int code = 0; std::string body; size_t cl = 0, headers = 0; long live = 0; int reboots = 0; unsigned cuts = 0; int lines = 0; std::string log; };
 static Out run(void (*h)(), Mode m, size_t k, HTTPMethod method, bool armLate = false) {
   Out o; g_mode = m; g_k = k; g_n = 0; g_denied = 0; g_hit = false; g_live = 0; g_method = method; g_reboots = 0;
+  state.heapdiag = HeapDiagSection(); g_log.clear(); g_logLines = 0;
   g_restStream = nullptr; g_responseSent = false; g_restSizeClass = 0; g_restSizeCap = 0; g_pendingHeaders.count = 0;
   AsyncWebServerRequest* rq = new AsyncWebServerRequest(); currentRequest = rq;
   g_armOnHeader = armLate; g_armed = !armLate;
   try { h(); } catch (const std::bad_alloc&) { o.threw = true; }
   g_armed = false; g_armOnHeader = false;
-  o.closed = rq->closed; o.reboots = g_reboots;
+  o.closed = rq->closed; o.reboots = g_reboots; o.cuts = state.heapdiag.iWebCutCount; o.lines = g_logLines; o.log = g_log;
   if (rq->resp) {
     o.sent = true; o.code = rq->resp->code(); o.cl = rq->resp->contentLengthForTest(); o.body = rq->resp->bodyForTest(); o.headers = rq->resp->headers().size();
     for (const Header& hd : rq->resp->headers()) if (!strcmp(hd.name.c_str(), "Retry-After")) o.retry = true;
@@ -334,7 +348,7 @@ static Out run(void (*h)(), Mode m, size_t k, HTTPMethod method, bool armLate = 
 }
 
 // One line per case: how often each outcome came, and the first wrong one.
-struct Tally { long runs = 0, hit = 0, full = 0, e503 = 0, e500 = 0, status = 0, closed = 0, cut200 = 0, empty200 = 0, crash = 0, nothing = 0, leak = 0, other = 0, noboot = 0, denied = 0; char first[160] = ""; };
+struct Tally { long runs = 0, hit = 0, full = 0, e503 = 0, e500 = 0, status = 0, closed = 0, cut200 = 0, empty200 = 0, crash = 0, nothing = 0, leak = 0, other = 0, noboot = 0, denied = 0, uncounted = 0, wrongcount = 0; char first[160] = ""; };
 static void judge(Tally& t, const Out& ref, const Out& o, const char* mode, size_t k, bool redirect) {
   t.runs++; if (g_hit) t.hit++;
   if ((long)g_denied > t.denied) t.denied = (long)g_denied;   // the most failed requests in one answer: each is a log line on the unit
@@ -351,11 +365,14 @@ static void judge(Tally& t, const Out& ref, const Out& o, const char* mode, size
   else { t.other++; bad = "other answer"; }
   if (!o.threw && o.live != 0) { t.leak++; if (!bad) bad = "memory not given back"; }
   if (redirect && !o.threw && o.reboots != 1) { t.noboot++; if (!bad) bad = "no reboot"; }
+  const bool complete = !o.closed && o.sent && o.code == ref.code && o.body == ref.body;
+  if (!complete && (o.cuts == 0 || (int)o.cuts != o.lines || o.log.find(" /api/v2/test ") == std::string::npos)) { t.uncounted++; if (!bad) bad = "not counted or not logged"; }
+  if (complete && (o.cuts != 0 || o.lines != 0)) { t.wrongcount++; if (!bad) bad = "a complete answer is counted"; }
   if (bad && !t.first[0]) snprintf(t.first, sizeof(t.first), "%s k=%zu: %s, code %d, %zu of %zu B", mode, k, bad, o.code, o.body.size(), ref.body.size());
 }
 static void report(const char* name, const Out& ref, const Tally& t) {
-  printf("CASE %s refcode=%d refbytes=%zu refheaders=%zu runs=%ld hit=%ld full=%ld e503=%ld e500=%ld status=%ld closed=%ld cut200=%ld empty200=%ld crash=%ld nothing=%ld leak=%ld other=%ld noboot=%ld denied=%ld first=[%s]\n",
-         name, ref.code, ref.body.size(), ref.headers, t.runs, t.hit, t.full, t.e503, t.e500, t.status, t.closed, t.cut200, t.empty200, t.crash, t.nothing, t.leak, t.other, t.noboot, t.denied, t.first);
+  printf("CASE %s refcode=%d refbytes=%zu refheaders=%zu runs=%ld hit=%ld full=%ld e503=%ld e500=%ld status=%ld closed=%ld cut200=%ld empty200=%ld crash=%ld nothing=%ld leak=%ld other=%ld noboot=%ld denied=%ld uncounted=%ld wrongcount=%ld first=[%s]\n",
+         name, ref.code, ref.body.size(), ref.headers, t.runs, t.hit, t.full, t.e503, t.e500, t.status, t.closed, t.cut200, t.empty200, t.crash, t.nothing, t.leak, t.other, t.noboot, t.denied, t.uncounted, t.wrongcount, t.first);
 }
 static void sweep(const char* name, void (*h)(), HTTPMethod method, bool redirect = false) {
   const Out ref = run(h, NONE, 0, method, redirect);
@@ -390,6 +407,26 @@ int main() {
   g_fields = 300; g_forceStarved = true;
   { const Out o = run(hBuffered, LIMIT, 5000, HTTP_GET); printf("STARVEDKEY closed=%d sent=%d\n", (int)o.closed, (int)o.sent); }
   g_forceStarved = false;
+  // AC5: the numbers in the counter and in the line are those of the moment itself
+  printf("STRUCT size=%zu\n", sizeof(HeapDiagSection));
+  { const Out o = run(hBuffered, LIMIT, 5000, HTTP_GET);
+    printf("VALUES code=%d count=%u free=%u dram=%u log=%s", o.code, o.cuts, (unsigned)state.heapdiag.iWebCutLastFree, (unsigned)state.heapdiag.iWebCutLastDramBlock, o.log.c_str()); }
+  { state.heapdiag = HeapDiagSection(); state.heapdiag.iWebCutCount = 0xFFFF; webNoteCut(0, WebHeapNow{200000u, 90000u, 90000u});
+    printf("CAPPED count=%u free=%u dram=%u\n", (unsigned)state.heapdiag.iWebCutCount, (unsigned)state.heapdiag.iWebCutLastFree, (unsigned)state.heapdiag.iWebCutLastDramBlock); }
+  // the forced cut on a healthy heap
+  g_fields = 60;
+  const Out full = run(hBuffered, NONE, 0, HTTP_GET);
+  auto forced = [&](const char* what, void (*h)(), HTTPMethod m, const char* uri) {
+    g_uri = uri; const Out o = run(h, NONE, 0, m); g_uri = "/api/v2/test";
+    printf("FORCED %s code=%d retry=%d closed=%d whole=%d count=%u waiting=%u live=%ld\n", what, o.code, (int)o.retry, (int)o.closed, (int)(o.sent && o.body == full.body), o.cuts, (unsigned)g_restKnobs.cut, o.live); };
+  printf("KNOB set=%d", restKnobSet(g_restKnobs, "restcut", "1000")); printf(" toobig=%d\n", restKnobSet(g_restKnobs, "restcut", "20001"));
+  forced("debug_route", hBuffered, HTTP_GET, "/api/v2/debug/flags");
+  forced("shorter", hSmall, HTTP_GET, "/api/v2/sensors/labels");
+  forced("get", hBuffered, HTTP_GET, "/api/v2/test");
+  forced("get_again", hBuffered, HTTP_GET, "/api/v2/test");
+  restKnobSet(g_restKnobs, "restcut", "1000"); forced("post", hBuffered, HTTP_POST, "/api/v2/test");
+  restKnobSet(g_restKnobs, "restcut", "1");    forced("labels", hSmall, HTTP_GET, "/api/v2/sensors/labels");
+  forced("labels_again", hSmall, HTTP_GET, "/api/v2/sensors/labels");
   return 0;
 }
 """
@@ -411,15 +448,23 @@ def firmware_slices():
     new = "class RestBufferedResponse" in compat
     out = ["class RestBufferedResponse;\nstatic RestBufferedResponse* g_restStream = nullptr;\n" if new
            else "static AsyncResponseStream* g_restStream = nullptr;\n",
+           region(compat, "// TASK-3710: the heap at the moment an answer ran out of memory", "//=====[ WRITE side", "the heap note"),
            function(compat, "inline void webAbortCurrentRequest() {"), function(compat, "inline void webApplyHeaders("), small, buffered,
            function(rest, "static void sendApiError(int httpCode, const __FlashStringHelper* message) {"),
            "static const uint32_t REST_BUSY_MIN_MAXBLOCK = 4096;\n",
            function(rest, "static void sendApiBusy(const __FlashStringHelper* message) {"),
+           function(rest, "void webNoteCut("), function(rest, "bool webForcedCut("),
            function(rest, "void restAnswerCut(", optional=True),
            function(fs, "void doRedirect(String msg, int wait, const char* URL, const char* rebootReason)")]
     if "static const uint32_t REST_BUSY_MIN_MAXBLOCK = 4096;" not in rest:
         raise AssertionError("REST_BUSY_MIN_MAXBLOCK changed: update this test")
     return "\n".join(out)
+
+
+def heap_diag_struct():
+    text = read(SRC / "OTGW-firmware.h")
+    b = text.index("struct HeapDiagSection {")
+    return text[b:text.index("\n};", b) + 4]
 
 
 def library_slices(lib):
@@ -460,6 +505,8 @@ class CutAnswers(unittest.TestCase):
         for f in ("cbuf.cpp", "cbuf.h"):
             (d / f).write_text(read(core / f), encoding="utf-8")
         (d / "jsonEmit.h").write_text(read(SRC / "jsonEmit.h"), encoding="utf-8")
+        (d / "restGateDiag.h").write_text(read(SRC / "restGateDiag.h"), encoding="utf-8")
+        (d / "heap_diag.inc").write_text(heap_diag_struct(), encoding="utf-8")
         (d / "lib_slices.inc").write_text(library_slices(lib), encoding="utf-8")
         (d / "fw_slices.inc").write_text(firmware_slices(), encoding="utf-8")
         (d / "t.cpp").write_text(HARNESS, encoding="utf-8")
@@ -490,7 +537,7 @@ class CutAnswers(unittest.TestCase):
         for n in names:
             self.assertEqual(c[n], 0, f"{n}: {c[n]} of {c['runs']} runs, first: {c['first']}")
 
-    WRONG = ("cut200", "empty200", "crash", "nothing", "leak", "other")
+    WRONG = ("cut200", "empty200", "crash", "nothing", "leak", "other", "wrongcount")
 
     def test_read_is_complete_or_can_be_asked_again(self):
         for name in ("get_1460_to_2k", "get_4k", "get_presized", "head_2k"):
@@ -541,6 +588,32 @@ class CutAnswers(unittest.TestCase):
         self.assertEqual(self.case("small_get")["refheaders"], 2)      # Connection and the CORS header
         self.assertEqual(self.case("reboot_page")["refheaders"], 1)    # Refresh
         self.assertEqual(self.case("busy_503")["refheaders"], 3)       # Connection, Retry-After, CORS
+
+    def test_every_incomplete_answer_is_counted_and_logged(self):
+        for name in re.findall(r"^CASE (\w+) ", self.out, re.M):
+            if name == "busy_503":   # a refusal on a starved heap closes the connection by itself: that is no cut answer
+                continue
+            with self.subTest(name):
+                self.never(self.case(name), "uncounted")
+
+    def test_counter_costs_no_static_ram(self):
+        self.assertIn("STRUCT size=196\n", self.out)   # 196 B before TASK-3710 too: the three fields fill gaps that were there
+
+    def test_values_are_those_of_the_moment(self):
+        self.assertRegex(self.out, r"VALUES code=503 count=1 free=10000 dram=4900 log=Web answer cut: GET /api/v2/test stored=\d+ "
+                                   r"free=10000 block=5000 dram_block=4900 count=1")
+        self.assertIn("CAPPED count=65535 free=65535 dram=65535", self.out)
+
+    def test_forced_cut(self):
+        line = lambda what: re.search(rf"^FORCED {what} (.*)$", self.out, re.M).group(1)
+        self.assertIn("KNOB set=1 toobig=-1", self.out)
+        self.assertEqual(line("debug_route"), "code=200 retry=0 closed=0 whole=1 count=0 waiting=1000 live=0")
+        self.assertEqual(line("shorter"), "code=200 retry=0 closed=0 whole=0 count=0 waiting=1000 live=0")
+        self.assertEqual(line("get"), "code=503 retry=1 closed=0 whole=0 count=1 waiting=0 live=0")
+        self.assertEqual(line("get_again"), "code=200 retry=0 closed=0 whole=1 count=0 waiting=0 live=0")
+        self.assertEqual(line("post"), "code=500 retry=0 closed=0 whole=0 count=1 waiting=0 live=0")
+        self.assertEqual(line("labels"), "code=0 retry=0 closed=1 whole=0 count=1 waiting=0 live=0")
+        self.assertEqual(line("labels_again"), "code=200 retry=0 closed=0 whole=0 count=0 waiting=0 live=0")
 
     def test_starved_key_closes(self):
         self.assertIn("STARVEDKEY closed=1 sent=0", self.out)
