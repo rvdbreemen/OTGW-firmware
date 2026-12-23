@@ -56,6 +56,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Addition of section 4 (ARP), before the first publication. Robert, interactive 20:24 on 2026-12-23: 'Ja, toevoegen (Recommended)'. The sentence on a driver that does not start (section 1 point 7) is a clarification by Agent: Claude (otgw-architect), asked by otgw-dev"
     changed_via: adr-kit
+  - date: 2026-12-23
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Section 1 point 7: the restart depends on 'WiFi not connected now', no longer on 'no WiFi stored'. Robert, interactive 20:50 on 2026-12-23: 'Ja, ook dan herstarten (Recommended)'. The limits stay: at most 3 restarts, and not while somebody is on the access point"
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -92,9 +97,11 @@ The firmware also resets the W5500 when the wire is not in use, its link is up a
 
    | Situation | What follows |
    |---|---|
-   | WiFi stored | WiFi goes on; a new try after 15 minutes |
-   | No WiFi stored, under the restart cap of ADR-364 | the counted restart, at most 3, in the same count |
-   | No WiFi stored, cap reached | a new try after 15 minutes |
+   | WiFi connected | WiFi goes on; a new try after 15 minutes |
+   | WiFi not connected, under the restart cap of ADR-364 | the counted restart, at most 3, in the same count |
+   | WiFi not connected, cap reached | a new try after 15 minutes |
+
+   "Not connected" is the state at that moment, whether a WiFi network is stored or not. The first version of this table asked for "no WiFi stored". A unit with a stored network that is out of reach then had no cable, no WiFi and no restart. Robert decided on 2026-12-23, interactive 20:50: "Ja, ook dan herstarten (Recommended)".
 
    The restart does not run while a device is connected to the access point or the setup portal is open: somebody may be typing the WiFi password. It then waits until that has ended, and the registers are read again first.
    A driver that does not start again counts as failed, whatever the registers say. Its link always reads "down", so the new try after 15 minutes does not wait for "link up" in that case.
@@ -125,7 +132,7 @@ Robert accepted this addition on 2026-12-23, interactive 20:24: "Ja, toevoegen (
 - Forget the kept DNS server when WiFi connects again, and take the new one.
 - Keep the 60 s, the 15 minutes and the three gates in one pure function that a host test can run.
 - Count in device info: these resets with a trigger value of their own.
-- Read the registers again right before a restart.
+- Read the registers again right before a restart, and look again whether WiFi is connected.
 - Count only an ARP reply from the gateway address, addressed to the MAC (hardware address) and the IP address of this unit, and received during the probe.
 - Look at the received frame itself: for the length of a probe the input function of the wired interface looks at the frame and passes every frame on unchanged. Put the normal function back at the end of the probe, and before the interface is stopped for a reset.
 
@@ -152,7 +159,7 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 - The same with the link going down at 50 s; with an address at 50 s; with a held wire; with low memory: no reset.
 - WiFi in use, wire without DHCP: the DNS server of WiFi is back within 5 s after each reset and after a plain replug. Red on 685b23053.
 - During the reset: no MQTT restart, no WiFi call, the access point stays.
-- Registers bad after the reset, no WiFi stored: restart 1 to 3, then none. With a connected device on the access point: no restart until it has gone. With WiFi stored: no restart.
+- Registers bad after the reset, no WiFi stored: restart 1 to 3, then none. The same with a stored WiFi network that is not connected; red on a version that tests "no WiFi stored". With a connected device on the access point: no restart until it has gone. With WiFi connected: no restart, also when it connects just before the restart.
 - Registers good after the reset: never a restart, over 24 simulated hours.
 - Fixed address: cable out and in, the gateway silent: the check is armed and the silent trigger fires. Red on 685b23053. Another gateway address: unarmed.
 - Wire, free heap 6000 B, largest block 4500 B: 8 unanswered pings and no witness give a verdict; an answered ping gives none; a witness gives none. Red on 685b23053. The same on WiFi: no verdict, as today.
@@ -160,7 +167,7 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 - Wire, the chip receives ARP broadcasts of the gateway, also requests for our address, but sends nothing: still a verdict. Red on a version that reads the ARP table.
 - The input function is the normal one again after each probe, and after a reset that starts during a probe.
 - WiFi, a gateway that never answers ping: not armed, as today.
-- The driver does not start again while the registers read good, no WiFi stored: the counted restart; at the cap a new try after 15 minutes.
+- The driver does not start again while the registers read good, WiFi not connected: the counted restart; at the cap a new try after 15 minutes.
 - Not possible on our bench: any run with a cable. Field proof as in ADR-372.
 
 ## Alternatives Considered
@@ -187,7 +194,7 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 
 - **It may not help.** No reset has been shown to end a field hang (ADR-372).
 - A cable to a network without DHCP gets a chip reset every 15 minutes, for ever. Each holds the loop for tens of ms (estimate; 0.4 s at worst). The heating control goes on. A name lookup on WiFi can fail in the 5 s after it.
-- A unit without stored WiFi and with a dead chip restarts up to 3 times. Each restart interrupts OpenTherm for one boot.
+- A unit with a dead chip and without a WiFi connection restarts up to 3 times. That can also happen when WiFi is away for a short time only. Each restart interrupts OpenTherm for one boot.
 - A unit with a fixed address that is moved to another network with the same gateway address, where that gateway answers neither ping nor ARP, is judged dead after 8 minutes unless a witness shows traffic.
 - More units get a check that can act, so also a reset or a restart by mistake. The 8 failed probes, the witnesses and the cap of 3 limit that.
 - A gateway that answers ARP but forwards nothing is not seen. A reset would not help there.

@@ -16948,7 +16948,7 @@
           "Forget the kept DNS server when WiFi connects again, and take the new one.",
           "Keep the 60 s, the 15 minutes and the three gates in one pure function that a host test can run.",
           "Count in device info: these resets with a trigger value of their own.",
-          "Read the registers again right before a restart.",
+          "Read the registers again right before a restart, and look again whether WiFi is connected.",
           "Count only an ARP reply from the gateway address, addressed to the MAC (hardware address) and the IP address of this unit, and received during the probe.",
           "Look at the received frame itself: for the length of a probe the input function of the wired interface looks at the frame and passes every frame on unchanged. Put the normal function back at the end of the probe, and before the interface..."
         ],
@@ -16970,7 +16970,7 @@
           "The same with the link going down at 50 s; with an address at 50 s; with a held wire; with low memory: no reset.",
           "WiFi in use, wire without DHCP: the DNS server of WiFi is back within 5 s after each reset and after a plain replug. Red on 685b23053.",
           "During the reset: no MQTT restart, no WiFi call, the access point stays.",
-          "Registers bad after the reset, no WiFi stored: restart 1 to 3, then none. With a connected device on the access point: no restart until it has gone. With WiFi stored: no restart.",
+          "Registers bad after the reset, no WiFi stored: restart 1 to 3, then none. The same with a stored WiFi network that is not connected; red on a version that tests \"no WiFi stored\". With a connected device on the access point: no restart un...",
           "Registers good after the reset: never a restart, over 24 simulated hours.",
           "Fixed address: cable out and in, the gateway silent: the check is armed and the silent trigger fires. Red on 685b23053. Another gateway address: unarmed.",
           "Wire, free heap 6000 B, largest block 4500 B: 8 unanswered pings and no witness give a verdict; an answered ping gives none; a witness gives none. Red on 685b23053. The same on WiFi: no verdict, as today.",
@@ -16978,7 +16978,7 @@
           "Wire, the chip receives ARP broadcasts of the gateway, also requests for our address, but sends nothing: still a verdict. Red on a version that reads the ARP table.",
           "The input function is the normal one again after each probe, and after a reset that starts during a probe.",
           "WiFi, a gateway that never answers ping: not armed, as today.",
-          "The driver does not start again while the registers read good, no WiFi stored: the counted restart; at the cap a new try after 15 minutes.",
+          "The driver does not start again while the registers read good, WiFi not connected: the counted restart; at the cap a new try after 15 minutes.",
           "Not possible on our bench: any run with a cable. Field proof as in ADR-372."
         ]
       },
