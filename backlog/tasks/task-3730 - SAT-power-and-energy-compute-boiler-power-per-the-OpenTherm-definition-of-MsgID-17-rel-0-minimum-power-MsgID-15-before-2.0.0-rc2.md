@@ -7,10 +7,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T19:15:52Z'
+updated_date: '2026-12-23T19:17:23Z'
 field_updated_at:
-  content: '2026-12-23T19:15:52.786Z'
   status: '2026-12-23T19:15:52.786Z'
+  content: '2026-12-23T19:17:23.408Z'
 labels:
   - sat
   - energy
@@ -79,5 +79,5 @@ SAT power and energy now follow the OpenTherm definition of MsgID 17: 0 % is the
 
 AC1: plan with the fallbacks confirmed by Robert, 2026-12-23. AC2 and AC3: tests/test_sat_power_energy.py on the real code, 26 green, red on the old code; run again on the merged tree 58bfac009. AC4: build exit 0, evaluate.py --quick 112 passed and 0 failed, static RAM 241835 B (8 under the limit). AC5: bench on the OTGW32, same replay: 8.75 kW on 774 against 0 on 772 at MsgID 17 = 0 % (ticked by the bench-tester). AC6: CHANGELOG and the release notes of beta.774. AC7: setting satboilerminpower in REST, MQTT and the settings page.
 
-Not verified: a real boiler that reports MsgID 15 itself, hot water and the gas estimate on hardware, Home Assistant. Known limit: a boiler that reports its modulation as a percentage of its maximum reads too high; a minimum of 0.1 kW solves that. The proper row on the settings page, with help text, comes with beta.776. The two unanswered requests in the first soak are not explained; the second soak had none.
+Not verified: a real boiler that reports MsgID 15 itself, hot water and the gas estimate on hardware, Home Assistant. Known limit: a boiler that reports its modulation as a percentage of its maximum reads too high; a minimum of 0.1 kW solves that. NOT in beta.774 and outside these criteria: the page part by otgw-webui (own label, unit, help text and translations) follows in beta.776; in 774 the setting is a bare row Boilerminpower in the card Other. The two unanswered requests in the first soak are not explained; the second soak had none.
 <!-- SECTION:FINAL_SUMMARY:END -->
