@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T17:59:09Z'
+updated_date: '2026-12-23T19:00:13Z'
 field_updated_at:
-  content: '2026-12-23T17:59:09.763Z'
+  content: '2026-12-23T19:00:13.575Z'
 labels:
   - sat
   - energy
@@ -21,6 +21,8 @@ ordinal: 3697000
 workflow_history:
   - at: '2026-12-23T16:44:11Z'
     checked: {ac: [2, 3, 4, 6, 7]}
+  - at: '2026-12-23T19:00:13Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -35,7 +37,7 @@ Robert, interactive 08:56 UTC 2026-12-23: "Dat is helemaal waar, 0% modulatie be
 - [x] #2 Red/green host test on the real satUpdatePower code (extracted, not re-implemented): flame on at rel 0 % with MsgID 15 = 24 kW / 20 % gives 4.8 kW; fails on the old code
 - [x] #3 Fallback tests: MsgID 15 absent or 0, DHW active, flame off
 - [x] #4 Build verifies, python evaluate.py --quick shows no new FAIL, prerelease bumped
-- [ ] #5 Bench or field proof per the build ledger rules: sat/power at low load on a unit that reports MsgID 15
+- [x] #5 Bench or field proof per the build ledger rules: sat/power at low load on a unit that reports MsgID 15
 - [x] #6 Release note line: the energy counters change scale from this build
 - [x] #7 A user setting for the boiler minimum (kW or %), used when MsgID 15 is absent or 0; NO_REL_MOD boilers handled
 <!-- AC:END -->
@@ -62,4 +64,6 @@ Soak of beta.774 (32c9fd58b) on the OTGW Classic, run 1, 2026-12-23 17:54 to 18:
 (2) READ in the soak files: at rest the largest block of 774 returns to 18420 B every time (772: 17396 B) and the median free heap is equal (29032 and 29040 B). In samples where about 44 KB PSRAM is in use it drops to 15348 B; in 772 it stays 17396 B then. INFERRED from the timing, not measured: that load is the remote telemetry upload of every 60 s (RemoteTelemetryDevice.h:228).
 
 (3) READ in the soak files: the lowest block of 774 was already 14324 B one minute after the boot (772: 17396 B). INFERRED: a different heap layout of that one boot, not a leak. OPEN: the step to 12276 B between 18:43:53 and 18:44:23, and the two unanswered requests. The bench-tester does two more restarts of 774 with a look at the first minutes.
+
+AC5, otgw-bench-tester 2026-12-23: PASS on .76 (OTGW32), 2.0.0-beta.774+32c9fd5, .ino.bin sha256 3997551f29acbafcc1effee6241e8e4f0765e398bb6952443ed38c095a3f56f8. Same replay before and after: MsgID 15 = 35 kW / 25 %, flame on at MsgID 17 = 0 %. sat/power 0 on beta.772, 8.75 kW on beta.774. Values read from the unit's own MQTT send log on telnet. LIMIT: the frames come from a replay on the unit; no real boiler was attached, so a boiler that reports MsgID 15 itself was not tested. Evidence: ledger 2.0.0-beta.774+32c9fd5, OTGW-field-data/bench-774/pwr_772.out (before) and pwr_774.out, pwr_774b.out (after).
 <!-- SECTION:NOTES:END -->
