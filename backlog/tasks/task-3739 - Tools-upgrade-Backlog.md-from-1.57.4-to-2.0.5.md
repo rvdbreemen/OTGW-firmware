@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:02:24Z'
-updated_date: '2026-12-23T16:07:50Z'
+updated_date: '2026-12-23T16:42:06Z'
 field_updated_at:
   status: '2026-12-23T16:07:50.025Z'
   assignee: '2026-12-23T16:07:50.025Z'
-  content: '2026-12-23T16:07:50.025Z'
+  content: '2026-12-23T16:42:06.413Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -20,6 +20,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 7]}
+  - at: '2026-12-23T16:42:06Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -36,7 +38,7 @@ Start after RC1 is on dev; until then only the two install lines are pinned to 1
 - [x] #1 agentic_throughput.py, the done gate, pre-commit and backlog-mcp-guard.py also handle backlog/completed/; a test is red before and green after, among others Done with --force plus archive in one commit.
 - [x] #2 One commit holds only the migration: the v2 data change, the AGENTS.md Backlog block removed, the docs updated; push gate and push_check report 0 findings.
 - [x] #3 After that commit, the tool tests are green and evaluate --quick shows no new failure.
-- [ ] #4 The install follows Robert's choice (global or OTGW only); docs name the exact way to call the CLI, with multi-line text on Windows.
+- [x] #4 The install follows Robert's choice (global or OTGW only); docs name the exact way to call the CLI, with multi-line text on Windows.
 - [ ] #5 Every session has rebased its tree and confirmed it; the main tree is levelled.
 - [ ] #6 The MCP entries that v2 makes dead are removed by Robert, or he says to keep them.
 - [x] #7 The way back (revert the migration commit, 1.57.4) is written in docs/guides/backlog-cli.md.
@@ -54,4 +56,8 @@ A read migrates too, and a stopped run leaves a half migrated tree (seen in anot
 AC1, commit a4745edc1: the new tests are red on 9247c794e and green on the commit; the other tests of those files are green. AC2, commit da456c0dc: 1285 renames with equal content, push gate and push_check 0 findings; the hooks and scripts went in the separate commit before it. AC7: section "What is different in 2.x" in docs/guides/backlog-cli.md.
 
 AC3: evaluate --quick 111 passed, 0 failed. Green on da456c0dc: test_agent_core_block, test_adr_governance, test_backlog_task_id_check, test_commit_msg_backlog_version, test_agentic_throughput_waits. tests/test_gate.py had 1 failure of 15 on da456c0dc, not caused by the migration: tests/test_setup_network_name_3720.py (on dev since 4c9e68046, 09:18) was in no area of scripts/gate.py. Listed there now; 15 of 15 OK, run through the test queue at 16:54.
+
+Speed of a task edit on 2026-12-23: 345 s at 17:01 (two refused edits before it 263 s and 109 s), 1 to 2 s at 17:40 with about the same number of branches (299) and worktrees (84). At 17:01 a firmware build ran and trees were being migrated; the cause is not known. Not measured further (coordinator, 17:41); measure if it gets slow again.
+
+AC4: installed for the whole PC, by Robert himself (npm global, 2.0.5). docs/guides/backlog-cli.md names the install command and, for multi-line text on Windows, the direct call of cli.js instead of backlog.cmd.
 <!-- SECTION:NOTES:END -->
