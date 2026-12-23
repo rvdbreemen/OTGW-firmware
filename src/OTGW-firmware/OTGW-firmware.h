@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.756
+**  Version  : v2.0.0-beta.757
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -171,6 +171,7 @@ inline const char* CSTR(char* x) { return x ? x : ""; }
 #include "Devicetypes.h"
 #include "Hardwaretypes.h"
 #include "Networktypes.h"
+#include "LinkDeadRecord.h"      // TASK-3628: record of a dead wired link, kept over a power cycle
 #include "PICtypes.h"
 #include "OTBustypes.h"
 // MQTTtypes.h merged into MQTTstuff.h (ADR-081). Include MQTTstuff.h here so
@@ -366,6 +367,11 @@ void captureWifiDeadRestarts();          // TASK-1450: take the dead-link restar
 bool restRequestWithin(uint32_t ms);     // TASK-1450: a REST request arrived within ms (dead-link witness)
 void otgwStreamRxNote();                 // TASK-1450: a port 25238 client sent a byte
 bool otgwStreamRxWithin(uint32_t ms);    // TASK-1450: a port 25238 byte arrived within ms (dead-link witness)
+uint32_t restLastRequestMs();            // TASK-3628: millis() of the last REST request, 0 = none
+uint32_t otgwStreamLastRxMs();           // TASK-3628: millis() of the last port 25238 byte, 0 = none
+bool linkDeadCheckArmed();               // TASK-3628: the dead-link check of the wire is armed
+void linkDeadRecordSnapshot(LinkDeadRecord *out);   // TASK-3628: copy of the record; reads flash on the first call only
+bool linkLwipSlow();                     // TASK-3628: the lwIP thread owes an answer, do not call into it now
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock
 const char *wifiReasonName(uint8_t reason);    // TASK-1446: wifi_err_reason_t name, "?" when unknown

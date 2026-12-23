@@ -70,7 +70,9 @@ struct arduino_event_t { arduino_event_id_t event_id; };
 // ---- the model: ONE global DNS slot; a disconnect with auto-reconnect on leaves a reconnect pending ----
 static uint32_t g_dns = 0;
 static bool g_autoReconnect = true, g_reconnectPending = false;
-static int g_sets = 0, g_link = LinkON;
+static int g_sets = 0, g_link = LinkON, g_dnsCalls = 0;
+static bool g_lwipSlow = false;
+static bool linkLwipSlow() { return g_lwipSlow; }   // TASK-3628: the lwIP thread owes an answer
 struct WiFiStub {
   void setAutoReconnect(bool on) { g_autoReconnect = on; }
   void disconnect() { if (g_autoReconnect) g_reconnectPending = true; }
@@ -79,8 +81,8 @@ struct WiFiStub {
 } WiFi;
 static void modelRunPendingReconnect() { if (g_reconnectPending) { g_dns = 0; g_reconnectPending = false; } }
 struct EthStub {
-  IPAddress dnsServerIP() { return IPAddress(g_dns); }
-  void setDnsServerIP(const IPAddress ip) { g_dns = ip.v; g_sets++; }
+  IPAddress dnsServerIP() { g_dnsCalls++; return IPAddress(g_dns); }
+  void setDnsServerIP(const IPAddress ip) { g_dnsCalls++; g_dns = ip.v; g_sets++; }
   int linkStatus() { return g_link; }
   bool hasIP() { return false; }   // TASK-3641: loopEthernet() asks for the address
   int maintain() { return 0; }
@@ -145,7 +147,16 @@ int main() {
   g_link = LinkOFF; loopEthernet(); loopEthernet();       // cable lost (two down samples, TASK-3641): switchToWiFi()
   int backWifi = state.net.eMode == NET_WIFI, ar = g_autoReconnect ? 1 : 0;
   state.net.eMode = NET_ETHERNET; g_link = LinkON; g_dns = 0; g_sets = 0; loopEthernet();
-  printf("wifi_back=%d wifi_autoreconnect=%d forgot_sets=%d\n", backWifi, ar, g_sets);
+  printf("wifi_back=%d wifi_autoreconnect=%d forgot_sets=%d ", backWifi, ar, g_sets);
+  // 7. the lwIP thread owes an answer: no DNS call that would wait for it; when it answers again the DNS is put back.
+  reset(); switchToEthernet(); g_reconnectPending = false; loopEthernet();
+  g_dns = 0; g_dnsCalls = 0; g_lwipSlow = true; loopEthernet(); loopEthernet();
+  int slowCalls = g_dnsCalls;
+  g_lwipSlow = false; loopEthernet();
+  printf("slow_calls=%d after_slow_restored=%d ", slowCalls, g_dns == DNS1);
+  // 8. a cable pulled in that state is still noticed.
+  g_lwipSlow = true; g_link = LinkOFF; loopEthernet(); loopEthernet();
+  printf("slow_cable_back_on_wifi=%d\n", state.net.eMode == NET_WIFI);
   return 0;
 }
 """
@@ -211,6 +222,12 @@ class EthernetDnsKept(unittest.TestCase):
 
     def test_a_renewed_server_beats_the_copy_of_the_got_ip_event(self):
         self.assertEqual(self.f["newer_than_gotip"], "1", self.out)
+
+    def test_no_dns_call_while_lwip_owes_an_answer(self):
+        """TASK-3628: the DNS shims wait for the lwIP thread without a limit; the loop must not enter them then."""
+        self.assertEqual(self.f["slow_calls"], "0", self.out)
+        self.assertEqual(self.f["after_slow_restored"], "1", self.out)
+        self.assertEqual(self.f["slow_cable_back_on_wifi"], "1", self.out)
 
     def test_set_dns_is_never_written(self):
         self.assertEqual(self.f["steady_sets"], "0", self.out)

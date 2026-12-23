@@ -331,7 +331,7 @@ class Base(unittest.TestCase):
         counters = "#define ETH_COUNTERS\n" if "ethDnsLostAtSwitch" in ETH else ""
         counters += "#define ETH_BLIPS\n" if "ethLinkBlips" in ETH else ""
         counters += "#define ETH_GOTIP\n" if "ethDnsFromGotIp" in ETH else ""
-        cpp.write_text(STUBS + counters + cut(ETH) + MAIN, encoding="utf-8")
+        cpp.write_text(STUBS + "static bool linkLwipSlow() { return false; }   // TASK-3628\n" + counters + cut(ETH) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("e.exe" if os.name == "nt" else "e"))
         if cls.exe is None:
             raise unittest.SkipTest("no host C++ compiler")

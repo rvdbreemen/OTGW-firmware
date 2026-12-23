@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.756
+**  Version  : v2.0.0-beta.757
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -7022,6 +7022,8 @@ void otgwStreamRxNote()
 {
   g_otgwStreamLastRxMs = millis();
 }
+
+uint32_t otgwStreamLastRxMs() { return g_otgwStreamLastRxMs; }   // TASK-3628: 0 = no byte since boot
 
 bool otgwStreamRxWithin(uint32_t ms)
 {

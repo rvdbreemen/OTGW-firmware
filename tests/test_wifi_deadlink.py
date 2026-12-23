@@ -71,8 +71,9 @@ static void ev(const char *what) { printf("EV|%u|%s\n", (unsigned)(g_ms / 1000),
 
 enum NetMode { NET_WIFI, NET_ETHERNET };
 struct NetState { NetMode eMode = NET_WIFI; bool bAPFallback = false; };
-struct MqttState { bool bConnected = false; };
-struct State { NetState net; MqttState mqtt; };
+struct MqttState { bool bConnected = false; uint32_t iLastConnectedMs = 0; };
+struct UptimeState { uint32_t iRebootCount = 0; };
+struct State { NetState net; MqttState mqtt; UptimeState uptime; };
 struct MqttSettings { bool bEnable = true; };
 struct WifiSettings { bool bNoPortal = false; };   // TASK-1645: read by wifiSkipPortalDecide()
 struct Settings { MqttSettings mqtt; WifiSettings wifi; const char *sHostname = "otgw"; };
@@ -134,28 +135,126 @@ static int g_portalTicks = 0;
 static void loopWifiPortal() { g_portalTicks++; }
 static bool wifiBootConnectPending = false;
 
+// ---- TASK-3628: the lwIP thread, the driver task, the flash slot and the witness stamps ------------
+#if __has_include("@RECORD_H@")
+#include "@RECORD_H@"
+#include <ctime>
+typedef int portMUX_TYPE;
+#define portMUX_INITIALIZER_UNLOCKED 0
+static bool g_inCritical = false;
+#define portENTER_CRITICAL(m) (g_inCritical = true)
+#define portEXIT_CRITICAL(m)  (g_inCritical = false)
+static bool     g_lwipStuck = false, g_lwipRefuse = false, g_driverRuns = true;
+static uint32_t g_driverUs = 7;   // run time of the driver task per look (one look a second)
+static uint32_t g_ackCount = 0;
+static int      g_posts = 0, g_outstanding = 0, g_maxOutstanding = 0;
+static uint32_t platformLwipAckCount() { return g_ackCount; }
+static bool platformLwipHeartbeatPost() {
+  g_posts++;
+  if (g_lwipRefuse) return false;
+  g_outstanding++;
+  if (g_outstanding > g_maxOutstanding) g_maxOutstanding = g_outstanding;
+  if (!g_lwipStuck) { g_outstanding = 0; g_ackCount++; }
+  return true;
+}
+static bool platformTaskRunTime(const char *, uint32_t *run) {
+  static uint32_t n = 0;
+  if (g_driverRuns) n += g_driverUs;
+  *run = n; return true;
+}
+static uint8_t  g_nvs[256]; static size_t g_nvsLen = 0; static uint32_t g_nvsSlot = 0;
+static int      g_nvsReads = 0, g_nvsWrites = 0; static bool g_nvsFail = false;
+static bool platformRtcRead(uint32_t slot, uint32_t *d, size_t n) {
+  g_nvsReads++;
+  if (g_inCritical) { printf("LOG|0|FLASH INSIDE THE LOCK\n"); exit(9); }
+  if (g_nvsLen != n || slot != g_nvsSlot) return false;
+  memcpy(d, g_nvs, n); return true;
+}
+static bool platformRtcWrite(uint32_t slot, const uint32_t *d, size_t n) {
+  g_nvsWrites++;
+  if (g_inCritical) { printf("LOG|0|FLASH INSIDE THE LOCK\n"); exit(9); }
+  if (!g_nvsFail) { memcpy(g_nvs, d, n); g_nvsLen = n; g_nvsSlot = slot; }
+  return true;   // like the shim: a failed put is not reported
+}
+static uint32_t platformUptimeSeconds() { return g_ms / 1000; }
+static uint32_t g_restLast = 0;
+static uint32_t restLastRequestMs() { return g_restLast; }
+static uint32_t otgwStreamLastRxMs() { return 0; }
+static void linkDeadFillWired(LinkDeadEntry &e) {
+  e.flags |= LINK_DEAD_F_LINK | LINK_DEAD_F_ADDRESS;
+  e.ethBegins = 1; e.dnsRenews = 2; e.dnsLostAtSwitch = 3; e.linkBlips = 4;
+}
+#if LINK_DEAD_RECORD_VERSION >= 2
+// The W5500 behind the library call. Registers by (control << 8 | offset); g_chipFail makes the call report an error.
+static uint8_t  g_chip[2][64];
+static int      g_chipReads = 0, g_chipFail = -1, g_chipMoves = -1, g_chipBad = 0;
+static uint8_t  g_chipFill = 0; static bool g_chipSilent = false;
+static size_t   g_chipNvsLen = 0; static uint8_t g_chipNvs[256];   // flash as it was when the first read started
+static void linkDeadReadChip(LinkDeadChip &c) {
+  if (g_inCritical) { printf("LOG|0|SPI INSIDE THE LOCK\n"); exit(9); }
+  linkChipRead(c, [](uint32_t offset, uint32_t control, void *data, uint32_t size) {
+    if (g_chipReads++ == 0) { g_chipNvsLen = g_nvsLen; memcpy(g_chipNvs, g_nvs, sizeof(g_nvs)); }
+    if ((control != 0 && control != 8) || offset + size > 64) { g_chipBad++; return false; }
+    if (g_chipSilent) { memset(data, g_chipFill, size); return false; }
+    uint8_t *reg = &g_chip[control >> 3][offset];
+    if (g_chipMoves == (int)(control << 8 | offset)) reg[size - 1]++;
+    memcpy(data, reg, size);
+    return g_chipFail == (int)(control << 8 | offset);
+  });
+}
+#endif
+#else
+static bool g_lwipStuck = false;
+#endif
+static int g_shimCallsStuck = 0;   // probe shims called while the lwIP thread does not answer: each would block
+#define SHIM_CALL() do { if (g_lwipStuck) g_shimCallsStuck++; } while (0)
+
 // ---- fake probe shims -------------------------------------------------------------------------
 static bool     g_pcbFail = false, g_pbufFail = false;
 static bool     g_probeOpen = false;
 static uint16_t g_probeBase = 0;
 static uint8_t  g_probeMask = 0;
 static int      g_begun = 0, g_echoes = 0, g_violations = 0, g_echoesWired = 0;
+// TASK-3628 U1b: the wired interface. Its gateway differs from the WiFi one, so a probe to the wrong one is a violation.
+struct esp_netif_obj; typedef struct esp_netif_obj esp_netif_t;
+static uint32_t g_ethGateway = 0x0105A8C0;
+static bool     g_bindFail = false, g_probeBound = false, g_ethTraffic = true;
+static int      g_unbound = 0, g_binds = 0;
+static uint32_t linkProbeWiredGateway() { return g_ethGateway; }
+static esp_netif_t *linkProbeWiredNetif() { return (esp_netif_t *)&g_ethGateway; }
+static bool platformGatewayProbeBindTo(esp_netif_t *n) {
+  SHIM_CALL();
+  if (!g_probeOpen || state.net.eMode != NET_ETHERNET) { g_violations++; return false; }
+  if (g_bindFail || n == nullptr) return false;
+  g_probeBound = true; g_binds++;
+  return true;
+}
 static bool platformGatewayProbeBegin(uint32_t target, uint16_t seqBase) {
+  SHIM_CALL();
   if (g_probeOpen) { g_violations++; return false; }
-  if (target != g_gateway) g_violations++;
+  if (target != (state.net.eMode == NET_ETHERNET ? g_ethGateway : g_gateway)) g_violations++;
   if (g_pcbFail) return false;
-  g_probeOpen = true; g_probeBase = seqBase; g_probeMask = 0; g_begun++;
+  g_probeOpen = true; g_probeBound = false; g_probeBase = seqBase; g_probeMask = 0; g_begun++;
   return true;
 }
 static bool platformGatewayProbeSend(uint16_t seq) {
+  SHIM_CALL();
   if (!g_probeOpen) { g_violations++; return false; }
-  if (state.net.eMode == NET_ETHERNET) g_echoesWired++;
+  if (state.net.eMode == NET_ETHERNET) {   // an echo while wired leaves over a bound pcb or it is counted as unbound
+    g_echoesWired++;
+    if (!g_probeBound) g_unbound++;
+    if (g_pbufFail) return false;
+    g_echoes++;
+    if (g_ethTraffic) g_probeMask |= (uint8_t)(1u << (uint16_t)(seq - g_probeBase));
+    return true;
+  }
+  if (g_probeBound) g_violations++;
   if (g_pbufFail) return false;
   g_echoes++;
   if (g_traffic && g_gwIcmp) g_probeMask |= (uint8_t)(1u << (uint16_t)(seq - g_probeBase));
   return true;
 }
-static uint8_t platformGatewayProbeEnd() { uint8_t m = g_probeOpen ? g_probeMask : 0; g_probeOpen = false; return m; }
+static uint8_t platformGatewayProbeEnd() { SHIM_CALL(); uint8_t m = g_probeOpen ? g_probeMask : 0; g_probeOpen = false; g_probeBound = false; return m; }
 
 // ---- witnesses, restart, reset reason -------------------------------------------------------------
 static bool g_restWitness = false, g_streamWitness = false;
@@ -169,7 +268,7 @@ static void dumpRtc(const char *tag);
 static void doRestart(const char *reason) {
   printf("RESTART|%u|%s\n", (unsigned)(g_ms / 1000), reason);
   dumpRtc("RTC");
-  printf("SUM|forced=%d|restarts=1|begun=%d|ap=%d|viol=%d|wired=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired);
+  printf("SUM|forced=%d|restarts=1|begun=%d|ap=%d|viol=%d|wired=%d|unbound=%d|binds=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired, g_unbound, g_binds);
   for (int i = 0; i < g_forced && i < 16; i++) printf("FORCEDAT|%u\n", (unsigned)(g_forcedAt[i] / 1000));
   fflush(stdout);
   exit(0);
@@ -256,9 +355,29 @@ int main(int argc, char **argv) {
   } else if (!strcmp(sc, "ethernet")) {    // AC6: wired for 10 min (mid-probe switch), back on WiFi with a dead link
     runFor(5 * 60 + 61);                   // the probe of minute 6 is open now
     printf("OPEN_AT_SWITCH|%d\n", g_probeOpen ? 1 : 0);
-    state.net.eMode = NET_ETHERNET; runFor(10 * 60);
-    printf("OPEN_WIRED|%d\n", g_probeOpen ? 1 : 0);
+    state.net.eMode = NET_ETHERNET; runFor(1);
+    printf("OPEN_AFTER_SWITCH|%d\n", g_probeOpen ? 1 : 0);   // the WiFi probe that was open is closed at the switch
+    runFor(10 * 60 - 1);
     state.net.eMode = NET_WIFI; g_traffic = false; ev("back_on_wifi_dead"); runFor(30 * 60);
+  } else if (!strcmp(sc, "wired_alive")) {    // TASK-3628 U1b: wired from boot, the gateway of the wire answers
+    state.net.eMode = NET_ETHERNET; g_traffic = false; runFor(10 * 60);
+  } else if (!strcmp(sc, "wired_dead")) {     // alive 5 min, then the wire passes nothing: a verdict, no recovery
+    state.net.eMode = NET_ETHERNET; runFor(5 * 60); ev("wire_dead"); g_ethTraffic = false; runFor(40 * 60);
+    ev("wire_back"); g_ethTraffic = true; runFor(5 * 60); ev("wire_dead_again"); g_ethTraffic = false; runFor(20 * 60);
+  } else if (!strcmp(sc, "wired_witness")) {  // the gateway stops answering ping, REST traffic flows
+    state.net.eMode = NET_ETHERNET; runFor(5 * 60); g_ethTraffic = false; g_restWitness = true; runFor(40 * 60);
+  } else if (!strcmp(sc, "wired_never")) {    // a gateway that never answered: the check stays unarmed
+    state.net.eMode = NET_ETHERNET; g_ethTraffic = false; runFor(40 * 60);
+  } else if (!strcmp(sc, "wired_nogw")) {     // static address without a gateway: nothing to probe
+    state.net.eMode = NET_ETHERNET; g_ethGateway = 0; runFor(20 * 60);
+  } else if (!strcmp(sc, "wired_bindfail")) { // the pcb cannot be bound: no echo, no verdict
+    state.net.eMode = NET_ETHERNET; g_bindFail = true; g_ethTraffic = false; runFor(40 * 60);
+    printf("OPEN_END|%d\n", g_probeOpen ? 1 : 0);
+  } else if (!strcmp(sc, "wired_to_wifi")) {  // armed on the wire, then WiFi becomes the active link with a dead gateway
+    state.net.eMode = NET_ETHERNET; runFor(5 * 60);
+    state.net.eMode = NET_WIFI; g_traffic = false; ev("on_wifi_dead"); runFor(30 * 60);
+  } else if (!strcmp(sc, "wired_restarts_kept")) {   // a live wire for 65 min does not clear the WiFi restart count
+    state.net.eMode = NET_ETHERNET; runFor(65 * 60);
   } else if (!strcmp(sc, "flash_stall")) { // AC6: the loop stops (flashing) while a probe is open; it is discarded
     // Without the stall guard the open probe would send its last two echoes after the stall and be judged dead
     // within 5 s; with it the probe is dropped and the next one is not judged yet.
@@ -285,7 +404,7 @@ int main(int argc, char **argv) {
     return 3;
   }
   dumpRtc("RTC");
-  printf("SUM|forced=%d|restarts=0|begun=%d|ap=%d|viol=%d|wired=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired);
+  printf("SUM|forced=%d|restarts=0|begun=%d|ap=%d|viol=%d|wired=%d|unbound=%d|binds=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired, g_unbound, g_binds);
   for (int i = 0; i < g_forced && i < 16; i++) printf("FORCEDAT|%u\n", (unsigned)(g_forcedAt[i] / 1000));
   return 0;
 }
@@ -324,6 +443,7 @@ def parse(out):
 
 
 MAGIC = 0x4F544452
+STATE_STUBS = STATE_STUBS.replace("@RECORD_H@", (FW_DIR / "LinkDeadRecord.h").as_posix())
 
 
 class WifiDeadLinkStateMachine(unittest.TestCase):
@@ -332,6 +452,7 @@ class WifiDeadLinkStateMachine(unittest.TestCase):
         src = NET_INO.read_text(encoding="utf-8")
         cut = cut_state_machine(src)
         cls.has_fix = "// TASK-1450 begin" in cut
+        cls.has_wired = "linkProbeFollowTransport(" in cut   # TASK-3628 U1b
         cls.tmp = tempfile.TemporaryDirectory()
         cls.exe = {}
         for name, defs in (("pre", "#define _VERSION_PRERELEASE \"beta.1\"\n"), ("rel", "")):
@@ -540,8 +661,14 @@ class WifiDeadLinkStateMachine(unittest.TestCase):
         r, _ = self.run_sc("ethernet")
         if self.has_fix:
             self.assertEqual(r["OPEN_AT_SWITCH"], "1", "scenario does not switch mid-probe")
-        self.assertEqual(r["OPEN_WIRED"], "0", "probe pcb left open on the wired link")
-        self.assertEqual(r["SUM"]["wired"], 0, "echo sent while wired")
+        # TASK-3628 U1b: TASK-1450 AC6 stated the old rule, "the dead-link check is WiFi-only", with two assertions here:
+        #   self.assertEqual(r["OPEN_WIRED"], "0", "probe pcb left open on the wired link")
+        #   self.assertEqual(r["SUM"]["wired"], 0, "echo sent while wired")
+        # The design proposal for the wired link replaces that rule: the check now also runs while wired, against the
+        # gateway of the wire (class WiredDeadLinkCheck below). What stays: the WiFi probe is closed at the switch.
+        if self.has_wired:
+            self.assertEqual(r["OPEN_AFTER_SWITCH"], "0", "the WiFi probe stayed open across the switch to the wire")
+            self.assertEqual(r["SUM"]["unbound"], 0, "an echo left unbound while wired")
         self.assertEqual(r["SUM"]["viol"], 0)
         if self.has_fix:
             self.assertEqual(len(self.logs(r, "wired link active, dead-link check disarmed")), 1)
@@ -559,6 +686,89 @@ class WifiDeadLinkStateMachine(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------- part 2: the shim
+class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
+    """TASK-3628 U1b: the same check on the wired link. Detection and a logged verdict only, no recovery step."""
+
+    def need(self):
+        if not self.has_wired:
+            self.fail("the dead-link check does not run on the wired link")
+
+    def no_recovery(self, r):
+        self.assertEqual(r["SUM"]["forced"], 0, "a reconnect was forced from the wired check")
+        self.assertIsNone(r["RESTART"], "the wired check restarted the unit")
+        self.assertEqual(r["SUM"]["ap"], 0)
+        self.assertEqual(r["SUM"]["unbound"], 0, "an echo left unbound while wired")
+        self.assertEqual(r["SUM"]["viol"], 0)
+
+    def test_wired_probe_goes_to_the_wired_gateway_bound_and_arms(self):
+        self.need()
+        r, _ = self.run_sc("wired_alive")   # the WiFi side passes nothing: an answer can only come over the wire
+        self.no_recovery(r)
+        self.assertEqual(r["SUM"]["begun"], 9, "one probe per minute for 10 minutes, the first one interval after boot")
+        self.assertEqual(r["SUM"]["wired"], 27, "3 echoes per probe")
+        self.assertEqual(r["SUM"]["binds"], 9, "every wired probe is bound")
+        armed = self.logs(r, "Eth: gateway answers ping, dead-link check armed")
+        self.assertEqual(len(armed), 1)
+        self.assertLessEqual(armed[0] - 20, 70)
+        self.assertEqual(self.logs(r, "WiFi:"), [], "a WiFi line while the wire is the active link")
+
+    def test_wired_dead_link_gives_one_verdict_per_streak_and_no_recovery(self):
+        self.need()
+        r, out = self.run_sc("wired_dead")
+        print(out[-1200:])
+        self.no_recovery(r)
+        self.assertEqual(r["RTC"][1], 0, "the WiFi restart count moved")
+        verdicts = self.logs(r, "Eth: link up but no traffic (dead verdict)")
+        self.assertEqual(len(verdicts), 2, "one verdict per dead streak")
+        dead_at = 20 + 5 * MIN
+        self.assertGreaterEqual(verdicts[0] - dead_at, 8 * MIN - 60, "verdict before 8 dead probes")
+        self.assertLessEqual(verdicts[0] - dead_at, 9 * MIN + 30)
+        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering ping")), 2)
+        self.assertEqual(len(self.logs(r, "Eth: gateway answers again, dead-link check reset")), 1)
+
+    def test_wired_witness_holds_the_verdict(self):
+        self.need()
+        r, _ = self.run_sc("wired_witness")
+        self.no_recovery(r)
+        self.assertEqual(self.logs(r, "dead verdict"), [])
+        self.assertEqual(len(self.logs(r, "Eth: gateway silent but MQTT, REST or port 25238 traffic flows, no action")), 1)
+
+    def test_wired_gateway_that_never_answered_is_never_judged(self):
+        self.need()
+        r, _ = self.run_sc("wired_never")
+        self.no_recovery(r)
+        self.assertGreater(r["SUM"]["wired"], 0)
+        self.assertEqual(self.logs(r, "dead verdict") + self.logs(r, "stopped answering"), [])
+
+    def test_wired_without_a_gateway_sends_nothing(self):
+        self.need()
+        r, _ = self.run_sc("wired_nogw")
+        self.no_recovery(r)
+        self.assertEqual((r["SUM"]["begun"], r["SUM"]["wired"]), (0, 0))
+
+    def test_wired_probe_that_cannot_be_bound_sends_nothing(self):
+        self.need()
+        r, _ = self.run_sc("wired_bindfail")
+        self.no_recovery(r)
+        self.assertEqual((r["SUM"]["wired"], r["SUM"]["binds"], r["OPEN_END"]), (0, 0, "0"))
+        self.assertEqual(len(self.logs(r, "Eth: gateway probe skipped (no wired interface), not counted")), 1)
+        self.assertEqual(self.logs(r, "dead verdict"), [])
+
+    def test_back_on_wifi_the_wired_arming_is_dropped(self):
+        self.need()
+        r, _ = self.run_sc("wired_to_wifi")
+        self.assertEqual(len(self.logs(r, "Eth: WiFi is the active link, dead-link check disarmed")), 1)
+        self.assertEqual(r["SUM"]["forced"], 0, "WiFi acted on the arming of the wire")
+        self.assertIsNone(r["RESTART"])
+        self.assertEqual(r["SUM"]["viol"], 0)
+
+    def test_live_wire_does_not_clear_the_wifi_restart_count(self):
+        self.need()
+        r, _ = self.run_sc("wired_restarts_kept", magic=MAGIC, count=2, soft=1)
+        self.assertEqual(r["RTC"], (MAGIC, 2))
+        self.assertEqual(self.logs(r, "restart count cleared"), [])
+
+
 SHIM_STUBS = r"""
 #include <cstdio>
 #include <cstdlib>

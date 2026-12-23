@@ -40,13 +40,15 @@
 #include <hal/usb_serial_jtag_ll.h>  // platformUsbJtagPutc (TASK-1217)
 #include <esp_sntp.h>            // esp_sntp_servermode_dhcp() (platformIgnoreDhcpNtp)
 #include <lwip/priv/tcp_priv.h>  // tcp_active_pcbs (platformTcpActivePcbCount)
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>       // xTaskGetHandle, vTaskGetInfo (platformTaskRunTime, TASK-3628)
 #include <lwip/tcpip.h>          // LOCK_TCPIP_CORE/UNLOCK_TCPIP_CORE (platformTcpActivePcbCount)
 #include <lwip/netdb.h>          // lwip_getaddrinfo (platformResolveHost, TASK-1605)
 #include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450)
 #include <lwip/prot/icmp.h>      // icmp_echo_hdr, ICMP_ECHO/ICMP_ER (platformGatewayProbe*)
 #include <lwip/inet_chksum.h>    // inet_chksum (platformGatewayProbeSend)
 #include <lwip/dhcp.h>           // dhcp_renew, dhcp_supplied_address (platformDhcpRenew, TASK-3641)
-#include <esp_netif_net_stack.h> // esp_netif_get_netif_impl (platformDhcpRenew)
+#include <esp_netif_net_stack.h> // esp_netif_get_netif_impl (platformDhcpRenew, platformGatewayProbeBindTo)
 
 // ---- ADR-123 async/FreeRTOS stack (TASK-865.4) ---------------------------
 // Foundation headers for the 2.0.0 ESP32-S3 event-driven migration. Included
@@ -865,6 +867,47 @@ inline uint8_t platformGatewayProbeEnd() {
   return mask;
 }
 // TASK-1450 probe end
+
+// [eth-probe-bind:start]
+// TASK-3628 U1b: ties the open probe pcb to one interface, so its echoes leave over that interface whatever the
+// default route is, and only replies that arrive on it count (raw_bind_netif, lwip/raw.h:108). Call it right after
+// platformGatewayProbeBegin(). False when no probe is open or the handle has no lwIP interface: the caller then
+// closes the probe, an unbound probe never judges the wired link. Loop task only, like the shims above.
+inline bool platformGatewayProbeBindTo(esp_netif_t *espNetif) {
+  PlatformGatewayProbe &s = platformGatewayProbeState();
+  bool ok = false;
+  LOCK_TCPIP_CORE();
+  if (s.pcb != nullptr && espNetif != nullptr) {
+    struct netif *nif = static_cast<struct netif *>(esp_netif_get_netif_impl(espNetif));
+    if (nif != nullptr) {
+      raw_bind_netif(s.pcb, nif);
+      ok = true;
+    }
+  }
+  UNLOCK_TCPIP_CORE();
+  return ok;
+}
+// [eth-probe-bind:end]
+
+// [link-stamps:start]
+// TASK-3628: two signs of life for the record of a dead wired link. Neither waits.
+// The lwIP thread: post a callback that only counts. tcpip_try_callback() returns at once, also with a full queue
+// (then false). The caller keeps at most one outstanding (LinkDeadRecord.h).
+inline volatile uint32_t &platformLwipAckCount() { static volatile uint32_t n = 0; return n; }
+inline void platformLwipAckCallback(void *) { platformLwipAckCount() = platformLwipAckCount() + 1; }
+inline bool platformLwipHeartbeatPost() { return tcpip_try_callback(platformLwipAckCallback, nullptr) == ERR_OK; }
+
+// The run time of a task since boot in us; false when there is no such task. No stack scan (pdFALSE) and no state
+// look-up (eRunning is passed in), so it is cheap enough for once a second.
+inline bool platformTaskRunTime(const char *taskName, uint32_t *runTime) {
+  TaskHandle_t h = xTaskGetHandle(taskName);
+  if (h == nullptr || runTime == nullptr) return false;
+  TaskStatus_t st;
+  vTaskGetInfo(h, &st, pdFALSE, eRunning);
+  *runTime = (uint32_t)st.ulRunTimeCounter;
+  return true;
+}
+// [link-stamps:end]
 
 // Exception cause from the last reset. ESP32 does not expose a direct
 // numeric exccause via esp_reset_reason(); instead the reset_reason enum

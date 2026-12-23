@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Wired Ethernet: the check for a link that is up but passes no traffic now also runs on the wire. It only reports: one telnet line and a record that survives a power cycle, readable in `/api/v2/device/info` as `eth_dead_first`, `eth_dead_latest` and `eth_dead_check`. `eth_dead_chip` shows the state of the network chip at the first verdict of a boot, or why it was not read. The unit does not try to repair the link yet. The verdict takes about 8 minutes, so leave a hung unit alone for 10 minutes before a power cycle. Host tests only; no cabled unit on our bench (TASK-3628).
+
 ### Fixed
 
 - OTGW32 on a cable: the gateway could crash a while after the cable was pulled. The name service (mDNS) kept using WiFi parts that were removed when WiFi was switched off, and used them again when the access point opened or WiFi connected. The name service now stops before WiFi goes off and starts again after it (TASK-3723). Tested with the real code on a computer, not yet with a real cable

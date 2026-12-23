@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.756
+**  Version  : v2.0.0-beta.757
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3211,6 +3211,8 @@ static bool checkApiRateLimit(const char words[][API_WORD_LEN], uint8_t wc, HTTP
 // loop task: one aligned 32-bit store and load, which the Xtensa core does atomically.
 static volatile uint32_t g_lastRestRequestMs = 0;
 
+uint32_t restLastRequestMs() { return g_lastRestRequestMs; }   // TASK-3628: 0 = no request since boot
+
 bool restRequestWithin(uint32_t ms)
 {
   const uint32_t last = g_lastRestRequestMs;
@@ -3685,6 +3687,8 @@ struct DeviceInfoSnap {
   uint16_t  ethLinkBlips;
   uint16_t  ethDnsFromGotIp;      // TASK-3649
   uint32_t  ethDnsRestoreMs;
+  bool      ethDeadArmed;         // TASK-3628: the dead-link check of the wire is armed (its gateway answered ping)
+  LinkDeadRecord ethDead;         // TASK-3628: all zero = no dead verdict on record
 #endif
 };
 
@@ -3771,6 +3775,8 @@ void sendDeviceInfoV2()
   snap->ethLinkBlips = ethLinkBlips;
   snap->ethDnsFromGotIp = ethDnsFromGotIp;
   snap->ethDnsRestoreMs = ethDnsRestoreMs;
+  snap->ethDeadArmed = linkDeadCheckArmed();
+  linkDeadRecordSnapshot(&snap->ethDead);
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3860,6 +3866,20 @@ void sendDeviceInfoV2()
     je.field(F("eth_link_blips"), snap->ethLinkBlips);
     je.field(F("eth_dns_from_gotip"), snap->ethDnsFromGotIp);   // TASK-3649
     je.field(F("eth_dns_restore_ms"), snap->ethDnsRestoreMs);
+    // TASK-3628: dead verdicts on the wire, kept over a power cycle. With check "off" no verdict is possible: the
+    // unit is not on the wire, or the gateway has not answered ping yet.
+    je.field(F("eth_dead_check"), snap->ethDeadArmed ? F("armed") : F("off"));
+    {
+      char dead[LINK_DEAD_TEXT_SIZE] = "none";
+      const bool have = linkDeadRecordValid(snap->ethDead);
+      if (have) linkDeadEntryText(dead, sizeof(dead), snap->ethDead.first);
+      je.field(F("eth_dead_first"), (const char *)dead);
+      if (have) linkDeadEntryText(dead, sizeof(dead), snap->ethDead.latest);
+      je.field(F("eth_dead_latest"), (const char *)dead);
+      if (have && snap->ethDead.chip.state != LINK_CHIP_NONE) linkDeadChipText(dead, sizeof(dead), snap->ethDead.chip);
+      else strlcpy(dead, "none", sizeof(dead));
+      je.field(F("eth_dead_chip"), (const char *)dead);
+    }
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds
       je.field(F("ssid"), snap->st.net.sAPSSID);

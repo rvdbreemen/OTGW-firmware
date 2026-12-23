@@ -844,6 +844,28 @@ paths:
           bound) and `eth_dns_restore_ms` (at the last switch that needed lease
           renews: milliseconds from the switch until a DNS server was back,
           measured at the 5 s check; 0 when no renew was needed yet).
+        - Dead wired link (OTGW32 only, strings): `eth_dead_check` is `armed` once
+          the gateway of the wired network has answered ping while the wire is in
+          use, else `off`. After 8 unanswered probes in a row (one a minute) and no
+          MQTT, REST or port 25238 traffic the unit writes a record that survives a
+          power cycle: `eth_dead_first` (first dead verdict of that boot) and
+          `eth_dead_latest`. Each is `none` or one line of `key=value` pairs: `nr`
+          (verdict number in its boot), `boot`, `up` (s), `t` (Unix time, 0 = clock
+          not set), `link`, `ip`, `wired`, `probes`, `lwip`, `drv`, `mqtt`, `rest`,
+          `stream` (seconds since the network thread, the Ethernet driver and each
+          witness last showed life, -1 = never), `post_fail`, `heap`, `block`,
+          `begins`, `renews`, `dns_lost`, `blips`, `step`. No addresses or names.
+          `eth_dead_chip` is the state of the W5500 at `eth_dead_first`, or `none`
+          (no verdict, or a record of a firmware that did not read the chip):
+          `state` (1 = the read started and never came back, 2 = read, 3 = not
+          read because the driver task stood still, 4 = not read because it ran
+          without a pause), `busy` (% of the time that task ran) and the registers
+          `ver` (VERSIONR, 4 on a chip that answers), `mr`, `sr`, `cr`, `ir` and
+          `fsr` (Sn_MR, Sn_SR, Sn_CR, Sn_IR and Sn_TX_FSR of socket 0). Each has a
+          code `*_e`: 0 = two equal reads, 1 = the driver reported an error, 2 =
+          two reads differed (the last one is shown), 3 = not read. With code 1 or
+          3 the value is -1. A chip that does not answer gives no error: `ver` is
+          then 0 or 255.
 
         Consumers must ignore unknown keys.
       operationId: getDeviceInfo

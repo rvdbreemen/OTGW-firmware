@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.756
+**  Version  : v2.0.0-beta.757
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -371,7 +371,8 @@ void loopEthernet() {
   }
 
   // Keep DHCP lease alive when on Ethernet
-  if (state.net.eMode == NET_ETHERNET) {
+  // TASK-3628: the DNS reads below enter the lwIP thread and wait for it without a limit, so not while it owes an answer.
+  if (state.net.eMode == NET_ETHERNET && !linkLwipSlow()) {
     Ethernet.maintain();
     ethDnsRemember();        // TASK-3629
     ethDnsRestoreIfLost();
@@ -392,6 +393,35 @@ String getEthernetMACString() {
   snprintf_P(buf, sizeof(buf), PSTR("%02X:%02X:%02X:%02X:%02X:%02X"),
              ethMac[0], ethMac[1], ethMac[2], ethMac[3], ethMac[4], ethMac[5]);
   return String(buf);
+}
+
+// TASK-3628 U1b: what the dead-link check in networkStuff.ino needs from the wired interface.
+// The gateway in lwIP byte order (0 when there is none) and the interface handle for the probe bind.
+uint32_t linkProbeWiredGateway() {
+  return ethInitialized ? static_cast<uint32_t>(Ethernet.gatewayIP()) : 0;
+}
+
+esp_netif_t *linkProbeWiredNetif() {
+  return ethInitialized ? Ethernet.netif() : nullptr;
+}
+
+// TASK-3628: the part of the dead-link record that this file knows. Status bits and counters only: no DNS read.
+void linkDeadFillWired(LinkDeadEntry &e) {
+  if (Ethernet.linkStatus() == LinkON) e.flags |= LINK_DEAD_F_LINK;
+  if (Ethernet.hasIP()) e.flags |= LINK_DEAD_F_ADDRESS;
+  e.ethBegins       = ethBeginCalls;
+  e.dnsRenews       = ethDnsRenewsTotal;
+  e.dnsLostAtSwitch = ethDnsLostAtSwitch;
+  e.linkBlips       = ethLinkBlips;
+}
+
+// TASK-3628: the chip registers for the record. The library call takes the SPI lock that the driver takes for each
+// transfer, so it cuts through nothing, but it waits for that lock without a limit: linkChipMayRead() first. EthernetESP32
+// 1.0.2 returns ESP_OK (0) as a bool, so false means no error (utility/W5500Driver.cpp); check this at a library update.
+void linkDeadReadChip(LinkDeadChip &c) {
+  linkChipRead(c, [](uint32_t offset, uint32_t control, void *data, uint32_t size) {
+    return w5500Driver.read(offset, control, data, size);
+  });
 }
 
 #endif // HAS_ETH_CAPABLE

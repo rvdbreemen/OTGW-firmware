@@ -89,7 +89,23 @@ def offending_functions(fw):
     return bad
 
 
+# TASK-3628: PROTOTYPE_RE of platformio/builder/tools/pioino.py (PlatformIO writes a prototype for every match)
+PIO_RX = re.compile(r"^((?:template\<.*\>\s*)?([a-z_\d\&]+\*?\s+){1,2}([a-z_\d]+\s*)\([a-z_,\.\*\&\[\]\s\d]*\))\s*(\{|;)", re.M | re.I)
+
+
+def mixed_linkage(text):
+    """Names that get a static and a non-static prototype. The builder does not look at #if, so a stand-in for a build
+    without some hardware counts too: "was declared 'extern' and later 'static'" (first build of beta.766)."""
+    seen = {}
+    for m in PIO_RX.finditer(text):
+        seen.setdefault(m.group(3).strip(), set()).add(m.group(1).startswith("static"))
+    return sorted(n for n, kinds in seen.items() if len(kinds) > 1)
+
+
 class PrototypeHoisting(unittest.TestCase):
+    def test_no_function_is_static_in_one_place_and_not_in_another(self):
+        self.assertEqual(mixed_linkage(merged_sketch(FW)), [], "drop 'static' on the stand-in, or on both")
+
     def test_no_function_takes_a_late_ino_type_without_its_own_prototype(self):
         bad = offending_functions(FW)
         self.assertEqual(bad, [], "these functions need a prototype after their parameter type:\n  " + "\n  ".join(bad))
@@ -115,6 +131,11 @@ class Fixtures(unittest.TestCase):
             bad = offending_functions(Path(d))
         self.assertEqual(bool(bad), expect_bad, bad)
         return bad
+
+    def test_a_static_stand_in_for_a_real_function_is_flagged(self):
+        real, stub = "#if A\nuint32_t gw() {\n  return 1;\n}\n#endif\n", "#if !A\n%suint32_t gw() { return 0; }\n#endif\n"
+        self.assertEqual(mixed_linkage(real + stub % "static "), ["gw"])
+        self.assertEqual(mixed_linkage(real + stub % ""), [])
 
     def test_parameter_type_declared_later_is_flagged(self):
         self.check("struct Pool { int a; };\nstatic void fill(Pool& p) {\n}\n", True)

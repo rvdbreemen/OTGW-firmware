@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-23T07:23:47Z'
+updated_date: '2026-12-23T08:11:37Z'
 labels:
   - bug
   - ethernet
@@ -30,6 +30,12 @@ Tester capture 2026-12-21, fw 642 (2.0.0-beta.642+cac1f86), OTGW32 on Ethernet, 
 - [ ] #2 The hang is localised to one layer with evidence: serial (USB CDC) log during the hang, ping/ARP reply of the unit during the hang, or a device/info counter for the ETH driver or tcpip task
 - [ ] #3 Fix, if any, is proven by the same reproduction failing on the old build and passing on the fix
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Risk class A (network state machine and a restart). ADR-364 (Accepted, form A) is binding. Port of lane/boot-path to lane/task-3628-dead-wire, no firmware code beyond that lane. Part 1 (beta.757): dead-link check on the wire, record in NVS slot 97 with the W5500 state, no DNS call while lwIP owes an answer. Part 2 (beta.758, only after TASK-3723): recovery, stored WiFi first, otherwise a restart, at most 3. Callers read with graph.py: handleWifiProbeVerdict() <- wifiLinkProbeTick(), wifiProbeStarvedDead() <- loopWifi(); switchToWiFi() <- loopEthernet(), ethHoldWireAndUseWiFi() <- doBackgroundTasks(). TASK-3709 (no software restart on a DIYLESS board): no extra guard needed, because the wire is only started by initEthernet(), which runs on isConfirmedOtgw32() and that excludes the LOLIN module, while restartNeedsPowerCut() is only true on that module. Proof: each test red on dev, green with the commit; a build and the bench round on the coordinator's slot; field signal from a cabled unit.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -117,6 +123,26 @@ Hang 6, OT-Direct GATEWAY mode, relayed by the coordinator 2026-12-22 (tester re
 Design, continued. (3) Storage: the byte 'reserved' of TcpRingSample (tcpRingDiag.h at 35c76280a), so the ring stays 12 bytes per second and 240 s. Low 4 bits: failed allocations in that second, 15 = 15 or more. High 4 bits: age of the heartbeat in seconds, 14 = 14 or more, 15 = post refused (mailbox full). Telnet key T prints it as an extra field. (4) device/info, prerelease only: total failed allocations, last size, last second, heartbeat age. That is the counter AC2 names. (5) Reading during a silence: failures rise = no memory. Heartbeat age rises or post refused = tcpip task blocked. Neither = the driver or chip below lwIP, or async_tcp when only HTTP and WebSocket are silent. (6) Limit: after a hang on a wired unit telnet and device/info are dead and a power cycle clears RAM, so for that unit the values must also go into the NVS record proposed earlier in these notes; the ring alone serves .76, which comes back by itself.
 
 Design, tests before the build: host test for packing and clamping of the byte, for the no-second-post rule, and for a stable build that compiles to nothing (as tests/test_tcp_ring_diag.py does now); each with a mutant that turns red. Static RAM: estimate under 32 B, not measured; scripts/check_static_ram.py has no room above its baseline, so an increase needs a saving elsewhere or a decision first. Compared with the .76 outage of 2026-12-22 (reading only): there free heap fell to 1.1 to 3.2 kB before the outage and the unit came back after the access point dropped it; here 68 to 81 kB was free around the hangs and only a power cycle helped. So .76 is NOT used as a reproduction for AC2 (coordinator 08:47); it is the test bench for this diagnostic. AC2 stays open.
+
+2026-12-22 otgw-dev-2, dead-link record (ADR-364 points 1 to 4, no recovery step): after 8 unanswered probes on the wire and no witness the unit writes the first and the latest verdict of the boot to its own NVS slot (97, 92 bytes, at most 3 writes per boot, read back after the write). device/info shows eth_dead_check, eth_dead_first and eth_dead_latest; the flash is read at the first device/info request, not at boot. One field more than the ADR text of that day: the boot count, because a unit without a clock could not say which boot a record belongs to. No address, name or MAC is in it.
+
+Evidence 2026-12-22 (host, real code, base 5cde49c44): tests/test_link_dead_record_3628.py 16 OK; the detector without the record gives 12 failures; 13 of 13 mutants red (counted when the file had 17 tests, one more for the DNS skip that is now a separate change). test_eth_probe_bound_3628.py 12 OK, test_wifi_deadlink.py 63 OK, test_eth_dns_kept_3629.py 9 OK, test_eth_switch_clears_ap_fallback_3630.py 3 OK, test_eth_dhcp_once_3641.py 37 OK, test_device_info_floor_3652.py 7 OK. Not run: the area sweep, evaluate.py, a build, a unit. Commit moved to the B2 tip 7d6492a24 afterwards without a new test run.
+
+Limit, from reading the code, not measured: when the lwIP thread stands still for good, a later MQTT connect in the loop task (espMqttClient MqttClient.cpp:227) also waits for it. The loop task watchdog (OTGW-Core.ino:1805, 30 s, panic) should then reset the unit before 8 probes have passed, so that case would give a reset reason and no record. The reset reason is stored today: updateRebootLog() writes it to /reboot_log.txt at the next boot (OTGW-firmware.ino:676) and device/info shows it as lastreset (restAPI.ino:3891).
+
+Separate change, not in this commit: while the lwIP thread owes an answer, loopEthernet() skips the 5 s DNS check, because those calls wait for that thread without a limit. Written with its own test in test_eth_dns_kept_3629.py; no red or green result yet.
+
+Tester ask, only once a public beta carries the record: leave the hung unit alone for at least 10 minutes, then power-cycle, then send the device info. The verdict takes about 8 minutes; a quick power cycle leaves no record.
+
+Hang 6, tail of the tester capture (2026-12-21 21:48): REST device/info answered 200 in 6 ms at 21:48:27.1; an MQTT publish was handed to the client at 21:48:28.98, so the uplink flag was still up; free heap 81 to 83 kB, largest block 31732 B; the log ends at 21:48:29. No cause follows from these lines.
+
+2026-12-22 otgw-dev-2: DNS skip, its own commit. While lwIP owes an answer (linkLwipSlow()) the 5 s poll on the wire makes no DNS call, because Ethernet.dnsServerIP() waits for the lwIP thread and would hold the loop task. Test test_no_dns_call_while_lwip_owes_an_answer (test_eth_dns_kept_3629): red without the skip (5 calls, expected 0), green with it (10 OK). Also green: test_eth_dhcp_once_3641 37, test_link_dead_record_3628 16, test_eth_probe_bound_3628 12, test_link_dead_rule_3628 18 (WSL g++). Host evidence only; whether this ends the hang seen by the tester is not proven. Goes in the boot-path build after B2, version number provisional.
+
+2026-12-23 otgw-heap: the notes above of 2026-12-22 (otgw-dev-2) came over from lane/boot-path with the code. Port on c0fa2d078: 5a3972c15, 16d5222a9 and 4dbf3511f are part 1, 21d389067 and 0139d413b are part 2; 1be13e408 was already on dev as a502b19a4. A comparison of every added and removed line shows nothing lost. One real conflict, in handleWifiProbeVerdict() with TASK-3709: on WiFi a board that needs a power cut counts as cap reached, on the wire the WiFi restart count plays no part.
+
+What this is, agreed with the coordinator 2026-12-23: a safety net, not a repair of the cause. The cause of the hang is unknown and there is no reproduction and no cabled unit on the bench, so AC2 and AC3 stay open until a field signal comes in. RC1 needs the code in, not this task Done.
+
+Part 1 (beta.757), 2026-12-23 09:10, host tests on exactly this code: 10 files, 224 tests, all OK (link_dead_record_3628 26, link_dead_rule_3628 18, eth_probe_bound_3628 12, eth_dns_kept_3629 11, eth_switch_clears_ap_fallback_3630 3, device_info_floor_3652 7, eth_dhcp_once_3641 37, wifi_skip_portal 39, ap_fallback_starved_heap 8, wifi_deadlink 63). evaluate.py --quick: 119 checks, 111 passed, 0 failed, 0 warnings. Not verified: no build yet, nothing on hardware (no cabled unit on our bench), so AC2 and AC3 stay open.
 
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
 <!-- SECTION:NOTES:END -->

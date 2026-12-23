@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.756
+**  Version  : v2.0.0-beta.757
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -746,6 +746,161 @@ static bool     wifiDeadRestartsLogged  = false;
 static uint32_t wifiLinkAliveSinceMs    = 0;
 static uint32_t wifiCappedReconnectMs   = 0;
 static bool     wifiCappedReconnectDone = false;
+// TASK-3628 U1b: the transport the state above belongs to. While it is the wired link the same check runs against the
+// gateway of the Ethernet interface; wifiDeadReconnectDone then means "dead verdict reported in this streak".
+static bool     linkProbeWired          = false;
+#if !(defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE)   // no wired interface in this build (Ethernet.ino has the real ones)
+// Three of these are not static: PlatformIO writes a prototype for every function it recognises, also inside an #if that is
+// off, and "static" here clashes with the real function in Ethernet.ino (tests/test_ino_prototype_hoisting.py).
+uint32_t linkProbeWiredGateway() { return 0; }
+static esp_netif_t *linkProbeWiredNetif() { return nullptr; }
+void linkDeadFillWired(LinkDeadEntry &) {}
+void linkDeadReadChip(LinkDeadChip &) {}
+#endif
+
+// [link-dead-record:start]
+// TASK-3628: the record of a dead verdict on the wire. Written from the loop task only, at the verdict, to flash: the
+// testers end the hang with a power cycle, which clears RTC memory. Read on the first device/info request, never at boot.
+// LIMIT: an lwIP thread that stands still for good also blocks a later MQTT connect in the loop task. The
+// loop task watchdog (30 s, initWatchDog()) is then expected to reset the unit before 8 probes have passed, so that case
+// would show as a reset reason and not as a record (from reading the code, not measured).
+#define LINK_DRIVER_TASK "w5500_tsk"   // the ESP-IDF W5500 driver task; it wakes at least once a second
+static LinkHeartbeat  linkHb              = {};       // loop task only
+static bool           linkDriverSeen      = false;
+static uint32_t       linkDriverRunTime   = 0;
+static uint32_t       linkDriverMovedMs   = 0;
+static uint8_t        linkDriverBusyPct   = 0;        // share of the last interval in which the driver task ran
+static uint8_t        linkDeadVerdicts    = 0;        // dead verdicts of this boot
+static portMUX_TYPE   linkDeadMux         = portMUX_INITIALIZER_UNLOCKED;
+static LinkDeadRecord linkDeadRecord      = {};       // guarded by linkDeadMux
+static bool           linkDeadLoaded      = false;    // guarded by linkDeadMux
+
+bool linkLwipSlow() { return linkHbWaitsFor(linkHb, millis(), LINK_HB_SLOW_MS); }
+bool linkDeadCheckArmed() { return linkProbeWired && wifiArmedGateway != 0; }
+
+// Once a second while the wire is active. Neither call waits.
+static void linkStampTick()
+{
+  const uint32_t now = millis();
+  if (!linkHbTick(linkHb, now, platformLwipAckCount())) return;
+  linkHbPosted(linkHb, now, platformLwipHeartbeatPost());
+}
+
+static void linkDriverStampTick()
+{
+  static uint32_t lastMs = 0;
+  const uint32_t now = millis();
+  const uint32_t elapsed = now - lastMs;
+  if (lastMs != 0 && elapsed < 1000UL) return;
+  lastMs = now;
+  uint32_t run = 0;
+  if (!platformTaskRunTime(LINK_DRIVER_TASK, &run)) return;
+  linkDriverBusyPct = linkDriverSeen ? linkBusyPct(run - linkDriverRunTime, elapsed) : 0;
+  if (linkDriverSeen && run == linkDriverRunTime) return;
+  linkDriverSeen    = true;
+  linkDriverRunTime = run;
+  linkDriverMovedMs = now;
+}
+
+// Called by the device/info handler (async_tcp task).
+void linkDeadRecordSnapshot(LinkDeadRecord *out)
+{
+  if (!out) return;
+  portENTER_CRITICAL(&linkDeadMux);
+  const bool loaded = linkDeadLoaded;
+  *out = linkDeadRecord;
+  portEXIT_CRITICAL(&linkDeadMux);
+  if (loaded) return;
+  LinkDeadRecord stored;   // flash is read outside the lock
+  if (!platformRtcRead(LINK_DEAD_RECORD_SLOT, reinterpret_cast<uint32_t*>(&stored), sizeof(stored))
+      || !linkDeadRecordValid(stored)) {
+    // a record that a build with version 1 left behind
+    if (!platformRtcRead(LINK_DEAD_RECORD_SLOT, reinterpret_cast<uint32_t*>(&stored), LINK_DEAD_RECORD_SIZE_V1)
+        || !linkDeadRecordFromV1(stored)) {
+      memset(&stored, 0, sizeof(stored));
+    }
+  }
+  portENTER_CRITICAL(&linkDeadMux);
+  if (!linkDeadLoaded) {   // a verdict in the meantime wins
+    linkDeadRecord = stored;
+    linkDeadLoaded = true;
+  }
+  *out = linkDeadRecord;
+  portEXIT_CRITICAL(&linkDeadMux);
+}
+
+// platformRtcWrite() does not report a failed put, so read it back.
+static bool linkDeadRecordStore(const LinkDeadRecord &r)
+{
+  LinkDeadRecord check;
+  return platformRtcWrite(LINK_DEAD_RECORD_SLOT, reinterpret_cast<const uint32_t*>(&r), sizeof(r))
+      && platformRtcRead(LINK_DEAD_RECORD_SLOT, reinterpret_cast<uint32_t*>(&check), sizeof(check))
+      && memcmp(&r, &check, sizeof(r)) == 0;
+}
+
+// The chip state, once per boot and only after the record itself is safe in flash: the read waits for the SPI lock without
+// a limit. If it never comes back, the loop watchdog restarts the unit and the stored record says "started". Reports only.
+static void linkDeadRecordChip()
+{
+  LinkDeadChip c;
+  linkChipClear(c, LINK_CHIP_STARTED);
+  c.driverBusyPct = linkDriverBusyPct;
+  const uint8_t may = linkChipMayRead(linkDeadAgeS(linkDriverSeen, millis(), linkDriverMovedMs), linkDriverBusyPct);
+  if (may == LINK_CHIP_DONE) linkDeadReadChip(c);
+  else c.state = may;
+
+  portENTER_CRITICAL(&linkDeadMux);
+  linkDeadRecord.chip = c;
+  const LinkDeadRecord copy = linkDeadRecord;
+  portEXIT_CRITICAL(&linkDeadMux);
+  const bool ok = linkDeadRecordStore(copy);
+  char text[LINK_DEAD_TEXT_SIZE];
+  linkDeadChipText(text, sizeof(text), c);
+  DebugTf(PSTR("Eth: chip %s (%s)\r\n"), text, ok ? "stored" : "NOT stored, the flash write failed");
+}
+
+static void linkDeadRecordVerdict(uint8_t deadProbes)
+{
+  const uint32_t now = millis();
+  LinkDeadEntry e = {};
+  const time_t t = time(nullptr);
+  const uint32_t rest = restLastRequestMs(), stream = otgwStreamLastRxMs();
+  e.uptimeS      = platformUptimeSeconds();
+  e.epochS       = (t > 1600000000) ? (uint32_t)t : 0;   // without an NTP answer the clock counts from 1970
+  e.bootCount    = state.uptime.iRebootCount;
+  e.freeHeap     = platformFreeHeap();
+  e.maxBlock     = platformMaxFreeBlock();
+  e.mqttAgeS     = linkDeadAgeS(state.mqtt.iLastConnectedMs != 0, now, state.mqtt.iLastConnectedMs);
+  e.restAgeS     = linkDeadAgeS(rest != 0, now, rest);
+  e.streamAgeS   = linkDeadAgeS(stream != 0, now, stream);
+  e.lwipStillS   = linkDeadAgeS(linkHb.answered, now, linkHb.answerMs);
+  e.driverStillS = linkDeadAgeS(linkDriverSeen, now, linkDriverMovedMs);
+  e.deadProbes   = deadProbes;
+  e.nextStep     = LINK_DEAD_STEP_NONE;
+  if (linkProbeWired) e.flags |= LINK_DEAD_F_WIRED;
+  if (linkHb.refused) e.flags |= LINK_DEAD_F_POST_FAIL;
+  linkDeadFillWired(e);
+
+  portENTER_CRITICAL(&linkDeadMux);
+  const bool store = linkDeadRecordAdd(linkDeadRecord, e, linkDeadVerdicts);
+  linkDeadLoaded = true;
+  const LinkDeadRecord copy = linkDeadRecord;
+  portEXIT_CRITICAL(&linkDeadMux);
+
+  if (!store) {
+    DebugTf(PSTR("Eth: dead verdict %u of this boot, not stored (limit %u per boot)\r\n"),
+            (unsigned)linkDeadVerdicts, (unsigned)LINK_DEAD_RECORD_MAX_WRITES);
+    return;
+  }
+  const bool ok = linkDeadRecordStore(copy);
+  DebugTf(PSTR("Eth: dead verdict %u of this boot %s\r\n"), (unsigned)linkDeadVerdicts,
+          ok ? "stored" : "NOT stored, the flash write failed");
+  if (ok && linkDeadVerdicts == 1) linkDeadRecordChip();
+}
+// [link-dead-record:end]
+
+static bool linkProbeIsWired() { return linkProbeWired; }
+static PGM_P linkProbeTag() { return linkProbeWired ? PSTR("Eth") : PSTR("WiFi"); }
 
 static void writeWifiDeadRestarts(uint32_t count)
 {
@@ -779,7 +934,7 @@ static void wifiProbeSkipped(PGM_P why)
 {
   if (wifiProbeSkipLogged) return;
   wifiProbeSkipLogged = true;
-  DebugTf(PSTR("WiFi: gateway probe skipped (%s), not counted\r\n"), why);
+  DebugTf(PSTR("%s: gateway probe skipped (%s), not counted\r\n"), linkProbeTag(), why);
 }
 
 // Ends a running probe without a verdict (link dropped, transport switch, stalled probe).
@@ -790,19 +945,33 @@ static void wifiLinkProbeAbort()
   wifiProbeOpen = false;
 }
 
-// Back to the boot state of the check (WiFi -> Ethernet). The restart count stays.
-// Cheap when there is nothing to reset: loopWifi() calls it on every pass while wired.
+// Back to the boot state of the check (the active transport changed). The restart count stays.
+// Cheap when there is nothing to reset.
 static void wifiLinkProbeReset()
 {
   if (!wifiProbeOpen && !wifiProbeScheduled && wifiArmedGateway == 0 && wifiDeadProbes == 0
       && !wifiDeadReconnectDone) return;
   wifiLinkProbeAbort();
-  if (wifiArmedGateway != 0) DebugTln(F("WiFi: wired link active, dead-link check disarmed"));
+  if (wifiArmedGateway != 0) {
+    if (linkProbeWired) DebugTln(F("Eth: WiFi is the active link, dead-link check disarmed"));
+    else DebugTln(F("WiFi: wired link active, dead-link check disarmed"));
+  }
   wifiProbeScheduled    = false;
   wifiArmedGateway      = 0;
   wifiDeadProbes        = 0;
   wifiDeadReconnectDone = false;
   wifiWitnessLogged     = false;
+}
+
+// TASK-3628 U1b: a gateway that answered over one transport says nothing about the other, so a change of transport
+// drops the state of the check. True while the wired link is the active transport.
+static bool linkProbeFollowTransport(bool wired)
+{
+  if (wired != linkProbeWired) {
+    wifiLinkProbeReset();
+    linkProbeWired = wired;
+  }
+  return wired;
 }
 
 // [link-dead-rule:start]
@@ -857,18 +1026,22 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     if (wifiArmedGateway != wifiProbeTarget) {
       wifiArmedGateway = wifiProbeTarget;
       wifiLinkAliveSinceMs = now;
-      DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u answers ping, dead-link check armed\r\n"),
-              WIFI_IP4_ARGS(wifiArmedGateway));
+      if (linkProbeWired) {   // wired lines carry no address
+        DebugTln(F("Eth: gateway answers ping, dead-link check armed"));
+      } else {
+        DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u answers ping, dead-link check armed\r\n"),
+                WIFI_IP4_ARGS(wifiArmedGateway));
+      }
     }
     if (wifiDeadProbes > 0 || wifiDeadReconnectDone || wifiWitnessLogged) {
-      DebugTln(F("WiFi: gateway answers again, dead-link check reset"));
+      DebugTf(PSTR("%s: gateway answers again, dead-link check reset\r\n"), linkProbeTag());
       wifiLinkAliveSinceMs = now;
     }
     wifiDeadProbes        = 0;
     wifiDeadReconnectDone = false;
     wifiWitnessLogged     = false;
     wifiStarvedLogged     = false;
-    if (wifiDeadRestarts > 0
+    if (!linkProbeWired && wifiDeadRestarts > 0   // the count is of WiFi restarts: a live wire says nothing about them
         && (uint32_t)(now - wifiLinkAliveSinceMs) >= WIFI_DEAD_RESTART_CLEAR_MIN * 60000UL) {
       DebugTln(F("WiFi: link alive for an hour, dead-link restart count cleared"));
       wifiDeadRestarts        = 0;
@@ -881,25 +1054,42 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
 
   if (wifiDeadProbes < 255) wifiDeadProbes++;
   if (wifiDeadProbes == 1 && !wifiWitnessLogged) {
-    DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
-            WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+    if (!linkProbeWired) {
+      DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
+              WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+    } else if (!wifiDeadReconnectDone) {   // once per dead streak
+      DebugTf(PSTR("Eth: gateway stopped answering ping (verdict after %u probes)\r\n"), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+    }
   }
   // TASK-3709: a board that hangs after a software restart counts as "cap reached": reconnect only.
   const bool noRestart = restartNeedsPowerCut();
-  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(),
-                                        noRestart ? (uint8_t)WIFI_DEAD_RESTART_CAP : wifiDeadRestarts, wifiDeadReconnectDone,
+  const uint8_t restarts = linkProbeWired ? 0 : noRestart ? (uint8_t)WIFI_DEAD_RESTART_CAP : wifiDeadRestarts;
+  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(), restarts, wifiDeadReconnectDone,
                                         wifiCappedReconnectDone, (uint32_t)(now - wifiCappedReconnectMs));
   if (action == LINK_DEAD_COUNTING) return;
+  const uint8_t deadProbes = wifiDeadProbes;   // for the record of the wired link
   wifiDeadProbes = 0;
 
   if (action == LINK_DEAD_HOLD_WITNESS) {
     if (!wifiWitnessLogged) {   // once, until the gateway answers again
       wifiWitnessLogged = true;
-      DebugTln(F("WiFi: gateway silent but MQTT, REST or port 25238 traffic flows, no action"));
+      DebugTf(PSTR("%s: gateway silent but MQTT, REST or port 25238 traffic flows, no action\r\n"), linkProbeTag());
     }
     return;
   }
   wifiWitnessLogged = false;
+  // [eth-dead-verdict:start]
+  // TASK-3628 U1b: on the wired link a dead verdict is reported and nothing else. The recovery steps of ADR-364
+  // are not built yet: no reconnect, no fallback to WiFi, no restart, and the restart count is not touched.
+  if (linkProbeWired) {
+    if (!wifiDeadReconnectDone) {   // once per dead streak, until the gateway answers again
+      wifiDeadReconnectDone = true;
+      linkDeadRecordVerdict(deadProbes);   // the record comes before anything else that follows a verdict
+      DebugTln(F("Eth: link up but no traffic (dead verdict), no recovery step in this build"));
+    }
+    return;
+  }
+  // [eth-dead-verdict:end]
   // Cap reached: no more restarts, and at most one forced reconnect per
   // WIFI_CAPPED_RECONNECT_MIN so a false verdict cannot bounce every session.
   if (action == LINK_DEAD_CAPPED_WAIT) return;
@@ -936,8 +1126,8 @@ static bool wifiProbeStarvedDead(PGM_P why)
   if (!linkProbeUnrunnableCountsDead(wifiArmedGateway != 0, maxBlock)) return false;
   if (!wifiStarvedLogged) {
     wifiStarvedLogged = true;
-    DebugTf(PSTR("WiFi: gateway probe not possible (%s), heap starved (largest block %u B): counted as dead\r\n"),
-            why, (unsigned)maxBlock);
+    DebugTf(PSTR("%s: gateway probe not possible (%s), heap starved (largest block %u B): counted as dead\r\n"),
+            linkProbeTag(), why, (unsigned)maxBlock);
   }
   handleWifiProbeVerdict(false);
   return true;
@@ -957,6 +1147,16 @@ static void wifiLinkProbeTick()
   if (!wifiProbeScheduled) {   // first idle pass after boot, a reconnect or a transport switch
     wifiProbeScheduled = true;
     wifiProbeNextMs = now + WIFI_PROBE_INTERVAL_SEC * 1000UL;
+    return;
+  }
+
+  // TASK-3628: every probe shim takes the lwIP core lock without a time limit. While the lwIP thread owes an answer none
+  // is called (an open probe stays parked; the span check below drops it later). A probe that is due then counts as
+  // unanswered once the thread has been silent for LINK_HB_STUCK_MS.
+  if (linkProbeWired && linkLwipSlow()) {
+    if ((int32_t)(now - wifiProbeNextMs) < 0 || !linkHbWaitsFor(linkHb, now, LINK_HB_STUCK_MS)) return;
+    wifiProbeNextMs = now + WIFI_PROBE_INTERVAL_SEC * 1000UL;
+    handleWifiProbeVerdict(false);
     return;
   }
 
@@ -986,12 +1186,16 @@ static void wifiLinkProbeTick()
   if ((int32_t)(now - wifiProbeNextMs) < 0) return;
   wifiProbeNextMs = now + WIFI_PROBE_INTERVAL_SEC * 1000UL;
 
-  // Read once per probe, not per loop pass: it reads the station netif's address fields.
-  const uint32_t gateway = platformWifiGatewayV4();
+  // Read once per probe, not per loop pass: it reads the active interface's address fields.
+  const uint32_t gateway = linkProbeWired ? linkProbeWiredGateway() : platformWifiGatewayV4();
   if (gateway == 0) return;   // static IP without a gateway: nothing to probe
   if (wifiArmedGateway != 0 && gateway != wifiArmedGateway) {
-    DebugTf(PSTR("WiFi: gateway address changed to %u.%u.%u.%u, dead-link check disarmed\r\n"),
-            WIFI_IP4_ARGS(gateway));
+    if (linkProbeWired) {
+      DebugTln(F("Eth: gateway address changed, dead-link check disarmed"));
+    } else {
+      DebugTf(PSTR("WiFi: gateway address changed to %u.%u.%u.%u, dead-link check disarmed\r\n"),
+              WIFI_IP4_ARGS(gateway));
+    }
     wifiArmedGateway      = 0;
     wifiDeadProbes        = 0;
     wifiDeadReconnectDone = false;
@@ -1005,6 +1209,12 @@ static void wifiLinkProbeTick()
   wifiEchoSeqBase = (uint16_t)(wifiEchoSeqBase + WIFI_PROBE_PINGS);
   if (!platformGatewayProbeBegin(gateway, wifiEchoSeqBase)) {
     if (!wifiProbeStarvedDead(PSTR("no pcb"))) wifiProbeSkipped(PSTR("no pcb"));
+    return;
+  }
+  // TASK-3628 U1b: the wired probe leaves over the wire or not at all. An unbound pcb would follow the default route.
+  if (linkProbeIsWired() && !platformGatewayProbeBindTo(linkProbeWiredNetif())) {
+    (void)platformGatewayProbeEnd();
+    wifiProbeSkipped(PSTR("no wired interface"));
     return;
   }
   wifiProbeOpen       = true;
@@ -1066,8 +1276,14 @@ void loopWifi() {
   // A connected wired link also preempts the AP fallback: WIFI_OFF in
   // switchToEthernet() tears down the softAP, and this early return keeps the
   // AP-retry states dormant while Ethernet is active.
-  // The dead-link check is WiFi-only: reset it, so a later switch back starts unarmed.
-  if (state.net.eMode == NET_ETHERNET) { wifiLinkProbeReset(); return; }
+  // TASK-3628 U1b: the dead-link check follows the active transport. A switch drops its state, so each side starts
+  // unarmed; while wired it probes the gateway of the Ethernet interface and only reports (no recovery step).
+  if (linkProbeFollowTransport(state.net.eMode == NET_ETHERNET)) {
+    linkStampTick();   // before the probe: it decides whether lwIP may be called
+    linkDriverStampTick();
+    wifiLinkProbeTick();
+    return;
+  }
 #endif
   DECLARE_TIMER_SEC(timerWifiRetry,  30, CATCH_UP_MISSED_TICKS);
   DECLARE_TIMER_SEC(timerAPRetry,   300, CATCH_UP_MISSED_TICKS);  // 5 min between AP→WiFi retries
