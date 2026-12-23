@@ -3,11 +3,11 @@ id: TASK-3329
 title: >-
   Telnet key M: read-only internal heap block map to find what pins the largest
   free block on .63
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T05:06:44Z'
-updated_date: '2026-12-23T08:02:49Z'
+updated_date: '2026-12-23T08:03:54Z'
 labels:
   - sat
   - heap
@@ -70,3 +70,14 @@ AC1: red without the header and green after (notes above); tests/test_heap_map_d
 
 2026-12-23 bench-tester: AC2 and AC3 ticked on the new texts, no new run. AC2: bench-63/2026-12-22-heapmap/boot07.txt and bench-63/b2/heapmap/boot02.txt, walk largest free block 7764 B (the RTC region; DRAM blocks 7028 and 7476 B), free-block list shown. AC3: bench-76/b2/ac10 keym_bootA.txt and keym_bootB2.txt, settings diff empty; boot A live maxblk=25588 about 1.0 s after the dip to 17396; boot B2 22516 again about 9.9 s after the dump (from the telnet prefix, which refreshes periodically; narrow margin).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: host test of the block-map formatter, red without the header and green after; 14 tests OK on 81f2e2cf7.
+AC2 (new text): LOW boot dumps bench-63/2026-12-22-heapmap/boot07.txt and b2/heapmap/boot02.txt show the free-block list, largest free block 7764 B (ticked by the bench-tester).
+Waiver AC2 (Robert, DM 1584848942112313375): "A" for "key M run on .63 in the 503 state before any reset (option A, new text: key M op .63 in een opstart met een grootste vrij blok onder 8192 byte toont de lijst met vrije blokken; de uitvoer staat in OTGW-field-data/bench-63)"
+AC3 (new text): .76, settings diff empty; largest block back about 1.0 s after the dump in boot A and about 9.9 s in boot B2 (ticked by the bench-tester).
+Waiver AC3 (Robert, interactive 09:43): "A. Ja, aanpassen (Recommended)" for "key M changes no state (heap unchanged); new text: key M changes no settings, and the largest free block is back at its earlier level within 10 seconds after the dump"
+Risk that stays: the 503 state itself was not reproduced for the dump; boot B2 is within the 10 s by a narrow margin, read from the periodically refreshed telnet prefix. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

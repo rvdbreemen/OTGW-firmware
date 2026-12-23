@@ -3,11 +3,11 @@ id: TASK-3709
 title: >-
   DIYLESS board (boardmode 4): no software restart and no web update until the
   cause of GitHub #738 is known
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-23T08:02:59Z'
+updated_date: '2026-12-23T08:04:03Z'
 labels:
   - bug
   - safety
@@ -105,3 +105,13 @@ Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With 
 
 2026-12-23 bench-tester: AC10 ticked on 2.0.0-beta.750+16e6e08 (contains ef096df23, d33a9123b, 5427e2201). Ledger 750: evaluate.py --quick 110 passed 0 failed on 16e6e0871 and build rc 0; OTA on .63 and .76 (22-12 23:43); /ReBoot on .76 (02:09) and 4x on .63 (23-12 09:02 line), crash log empty, settings equal. Not verified: a real DIYLESS board.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 to AC7: on a DIYLESS board no software restart, restart routes and web update refused, other boards unchanged, every restart caller listed by a test (tests/test_diyless_no_restart_3709.py, red on the old code, green on the fix).
+AC8: the pages tell the user to remove the power and update over USB; diyless-power-cut-3709 22 of 22 on 2026-12-23, screenshots in OTGW-field-data/_comms/task-3707-diyless/shots/.
+AC9: manual chapter 2, API documentation and known issues describe the behaviour; the crash, watchdog and reset button warning stays.
+AC10: evaluate.py --quick 0 failed, build rc 0, OTA on .63 and .76, /ReBoot on both, settings equal (ledger 2.0.0-beta.750+16e6e08, ticked by the bench-tester).
+Not verified: a real DIYLESS board; the end of the setup portal on a unit. Follow-up: TASK-3394 carries the flash_otgw --update text.
+<!-- SECTION:FINAL_SUMMARY:END -->
