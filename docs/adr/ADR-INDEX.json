@@ -16533,6 +16533,72 @@
         ],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-378",
+      "title": "OT-Direct as master sends about one frame per second, in fair turns with longer intervals (amends ADR-068)",
+      "path": "ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share...",
+      "topics": [
+        "message-interval",
+        "ot-direct",
+        "scheduler"
+      ],
+      "aliases": [
+        "MI= default",
+        "slow sending"
+      ],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "OT_STATUS_INTERVAL_MS",
+        "otdAltScheduleIndex",
+        "otMinIntervalMs",
+        "scheduleMasterRequest"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Put the slower status on dev only after the question to Sergeant D about the later flame status, or after 24 hours without an answer.",
+          "Land fair turns before the larger default gap, or in the same build.",
+          "Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.",
+          "Reach every active entry at any accepted MI=.",
+          "Send MsgID 25 often enough for SAT's limit of 60 s, with a boiler that answers every ID as well.",
+          "Send a changed master status bit in the next free turn.",
+          "Keep the 100 ms wait after a conversation."
+        ],
+        "must_not": [
+          "Change the frames in gateway mode with a thermostat, except which value gets a free slot.",
+          "Give one entry or the command queue fixed priority over all others.",
+          "Change the three-answer rule, the table sizes, the queue size, the merging of queued commands or the peek before dequeue of ADR-068."
+        ],
+        "exceptions": [
+          "The boot handshake (:1800-1875) is not touched."
+        ],
+        "verification": [
+          "Red today, green after the precondition: at MI=800, 1000 and 1275 MsgID 25 keeps coming.",
+          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the table under Consequences, also when the boiler answers every ID.",
+          "A change of CH enable reaches the boiler in the next free turn, with a full command queue as well.",
+          "tests/testotdstatuspriority.py now demands MsgID 0 within 1150 ms; it becomes \"any frame within 1150 ms\". tests/testotdofflineretry.py stays green.",
+          "Settings: a stored 100 becomes 1000 once; 250 stays; 100 chosen after the update is still 100 after the next boot.",
+          "Bench, after the build, at most 60 minutes on an OTGW32: the longest time between two frame starts and how often it passes 1150 ms, also during file system writes, web page loads and MQTT (Message Queuing Telemetry Transport) traffic; fr..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -18123,6 +18189,12 @@
     {
       "source": "ADR-067",
       "target": "ADR-063",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-068",
+      "target": "ADR-378",
       "type": "related",
       "resolved": true
     },
@@ -23353,6 +23425,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-224",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-225",
       "target": "ADR-185",
       "type": "related",
@@ -23746,6 +23824,12 @@
       "source": "ADR-241",
       "target": "ADR-376",
       "type": "superseded-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-378",
+      "type": "related",
       "resolved": true
     },
     {
@@ -26125,6 +26209,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -26721,6 +26811,12 @@
     {
       "source": "ADR-354",
       "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-378",
       "type": "related",
       "resolved": true
     },
@@ -27423,6 +27519,42 @@
     {
       "source": "ADR-376",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-068",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     }

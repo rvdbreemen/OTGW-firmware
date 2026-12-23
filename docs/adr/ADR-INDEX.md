@@ -352,3 +352,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-373 | Accepted | - | The firmware links with a generated copy of the framework's sections.ld that has one small change; at boot, a board w... |
 | ADR-374 | Accepted | - | An experimental user setting decides how SAT continues after a stop that paused PWM: in PWM, which is the default and... |
 | ADR-376 | Accepted | - | In master mode, chosen by boot auto-detect or by the user, the first valid thermostat frame switches OT-Direct to gat... |
+| ADR-378 | Accepted | - | When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share... |

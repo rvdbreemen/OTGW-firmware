@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-358"
   - "ADR-376"
+  - "ADR-378"
 topics:
   - "otdirect"
   - "opentherm"
