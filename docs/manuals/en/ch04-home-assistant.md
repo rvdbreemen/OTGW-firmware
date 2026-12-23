@@ -394,7 +394,7 @@ When SAT is enabled, the firmware also auto-discovers diagnostic sensor entities
 
 | Topic suffix | Home Assistant entity | Description | Unit | Device class / state class |
 |---|---|---|---|---|
-| `sat/power` | `SAT Power` | Estimated boiler heat output: modulation x boiler capacity (`satboilercapacity`, or `satdhwcapacity` while hot water runs). Not retained | kW | `power` / `measurement` |
+| `sat/power` | `SAT Power` | Estimated boiler heat output: 0 with the flame off, otherwise between the lowest and the highest burner output, at the position the modulation gives (`satboilerminpower`, `satboilercapacity`, or `satdhwcapacity` as the maximum while hot water runs). 0 while SAT does not control. Not retained | kW | `power` / `measurement` |
 | `sat/energy_total` | `SAT Energy Total` | Cumulative heat output since the counter started. Retained, survives a reboot | kWh | `energy` / `total_increasing` |
 | `sat/energy_estimated_kwh` | `SAT Estimated Gas Input` | Estimated gas input: `sat/power` divided by `satboilerefficiency`, capped by `satboilerratedkw`. Retained. Published only when `satboilerratedkw` is above 0; until then the entity reads `unknown` | kWh | `energy` / `total_increasing` |
 | `sat/consumption` | `SAT CH Gas Consumption` | Gas use for central heating: `satminconsumption` + modulation/100 x (`satmaxconsumption` - `satminconsumption`) while the flame is on, the boiler is in CH mode and not making hot water; else 0. Not retained. Published only when both settings are above 0; until then the entity reads `unknown` | m³/h | `volume_flow_rate` / `measurement` |

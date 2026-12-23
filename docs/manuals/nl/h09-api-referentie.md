@@ -1143,6 +1143,7 @@ De onderstaande commando's geven de payload ongewijzigd door aan de genoemde ins
 | `sat/mod_sup_offset` | `SATmodsupoffset` |
 | `sat/boiler_capacity` | `SATboilercapacity` |
 | `sat/dhw_capacity` | `SATdhwcapacity` |
+| `sat/boiler_min_power` | `SATboilerminpower` |
 | `sat/target_temp_step` | `SATtempstep` |
 | `sat/min_pressure` | `SATminpressure` |
 | `sat/max_pressure` | `SATmaxpressure` |

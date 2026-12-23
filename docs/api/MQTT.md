@@ -482,7 +482,7 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
-| `sat/power` | `"12.5"` | no | Current boiler power (kW, modulation × capacity) |
+| `sat/power` | `"12.5"` | no | Estimated boiler power (kW): 0 with the flame off, otherwise minimum + modulation × (maximum - minimum). 0 after SAT stops controlling |
 | `sat/energy_total` | `"234.5"` | yes | Cumulative energy (kWh, retained for HA energy dashboard) |
 | `sat/energy_estimated_kwh` | `"256.1"` | yes | Estimated gas input (kWh, `sat/power` / `satboilerefficiency`, capped by `satboilerratedkw`). Published only when `satboilerratedkw` > 0 |
 | `sat/consumption` | `"1.180"` | no | CH gas consumption (m³/h, 3 decimals): `satminconsumption` + modulation/100 × (`satmaxconsumption` − `satminconsumption`) while the flame is on, the boiler reports CH mode (status bit 1, as `centralheating`) and not hot-water active (status bit 2, as `dhwmode`), else `0`. In simulation the simulated flame stands in for CH mode. Published only when both settings are > 0; with either at 0 (the default) the topic is not published (TASK-1484, split TASK-1506) |
@@ -523,6 +523,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/mod_sup_offset` | `"1.0"` | While suppressing modulation, the setpoint sits this far below the flow temperature (°C) |
 | `sat/boiler_capacity` | `"24.0"` | Boiler capacity (kW) |
 | `sat/dhw_capacity` | `"0.0"` | Capacity (kW) while the boiler reports DHW active (0 = use boiler capacity) |
+| `sat/boiler_min_power` | `"0.0"` | Lowest boiler output (kW) while it burns (0 = unknown: MsgID 15, else 20 % of the maximum) |
 | `sat/boiler_rated_kw` | `"24.0"` | Rated boiler input (kW, `satboilerratedkw`); 0 disables `sat/energy_estimated_kwh` |
 | `sat/boiler_efficiency` | `"0.90"` | Boiler efficiency used for the estimated gas input (`satboilerefficiency`) |
 | `sat/summer_threshold` | `"18.0"` | Summer simmer outdoor temperature threshold (°C) |
@@ -1171,6 +1172,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/mod_sup_offset` | `SATmodsupoffset` | Modulation suppression offset |
 | `sat/boiler_capacity` | `SATboilercapacity` | Rated boiler capacity (kW) |
 | `sat/dhw_capacity` | `SATdhwcapacity` | DHW capacity (kW), 0 = use boiler capacity |
+| `sat/boiler_min_power` | `SATboilerminpower` | Lowest boiler output (kW), 0 = unknown: MsgID 15, else 20 % of the maximum |
 | `sat/target_temp_step` | `SATtempstep` | Target temperature step (°C) |
 | `sat/min_pressure` | `SATminpressure` | Min pressure alarm threshold (bar) |
 | `sat/max_pressure` | `SATmaxpressure` | Max pressure alarm threshold (bar) |

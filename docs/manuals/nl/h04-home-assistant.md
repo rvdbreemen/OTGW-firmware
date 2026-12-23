@@ -408,7 +408,7 @@ Wanneer SAT is ingeschakeld, worden ook diagnostische sensor-entiteiten automati
 
 | Topic-suffix | Home Assistant-entiteit | Omschrijving | Eenheid | Device class / state class |
 |---|---|---|---|---|
-| `sat/power` | `SAT Power` | Geschat warmtevermogen van de ketel: modulatie x ketelcapaciteit (`satboilercapacity`, of `satdhwcapacity` zolang warm tapwater loopt). Niet retained | kW | `power` / `measurement` |
+| `sat/power` | `SAT Power` | Geschat warmtevermogen van de ketel: 0 als de vlam uit is, anders tussen het laagste en het hoogste vermogen, op de plek die de modulatie aangeeft (`satboilerminpower`, `satboilercapacity`, of `satdhwcapacity` als maximum zolang warm tapwater loopt). 0 zolang SAT niet regelt. Niet retained | kW | `power` / `measurement` |
 | `sat/energy_total` | `SAT Energy Total` | Opgetelde warmteafgifte sinds de teller startte. Retained, blijft bewaard na een herstart | kWh | `energy` / `total_increasing` |
 | `sat/energy_estimated_kwh` | `SAT Estimated Gas Input` | Geschatte gasinput: `sat/power` gedeeld door `satboilerefficiency`, begrensd door `satboilerratedkw`. Retained. Alleen gepubliceerd als `satboilerratedkw` groter is dan 0; tot die tijd staat de entiteit op `unknown` | kWh | `energy` / `total_increasing` |
 | `sat/consumption` | `SAT CH Gas Consumption` | Gasverbruik voor verwarming: `satminconsumption` + modulatie/100 x (`satmaxconsumption` - `satminconsumption`) zolang de vlam brandt, de ketel in CV-modus staat en geen warm tapwater maakt; anders 0. Niet retained. Alleen gepubliceerd als beide instellingen boven 0 staan; tot die tijd staat de entiteit op `unknown` | m³/h | `volume_flow_rate` / `measurement` |

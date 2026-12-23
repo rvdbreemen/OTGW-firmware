@@ -322,7 +322,7 @@ static uint32_t g_ms = 0; static uint32_t millis() { return g_ms; }
 struct SATShadowF { float last; bool valid; };
 struct SATShadowB { int8_t last; bool valid; };
 struct SATShadowS { char last[24]; bool valid; };
-static const float SAT_EPS_TEMP = 0.05f;
+static const float SAT_EPS_TEMP = 0.05f, SAT_EPS_POWER = 0.05f;
 static uint8_t g_satShadowEpoch = 0;   // bumped by the real satRepublishCoreState(); the stub helpers do not use it
 enum SATPreset { SAT_PRESET_NONE = 0, SAT_PRESET_COMFORT = 1 };
 static const char* satGetPresetName(SATPreset p) { return p == SAT_PRESET_COMFORT ? "comfort" : "none"; }

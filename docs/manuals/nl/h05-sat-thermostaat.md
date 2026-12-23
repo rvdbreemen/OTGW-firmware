@@ -653,8 +653,9 @@ SAT schat het ketelvermogen en houdt het cumulatieve energieverbruik bij.
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
-| `satboilercapacity` | `24.0` | 1-100 kW | Thermisch vermogen van de ketel (warmte-uitgang). `sat/power` = modulatie % x capaciteit |
+| `satboilercapacity` | `24.0` | 1-100 kW | Hoogste warmtevermogen van de ketel. 24.0 telt als niet ingevuld: dan geldt het maximum dat de ketel zelf meldt (MsgID 15), als hij dat meldt |
 | `satdhwcapacity` | `0.0` | 0-100 kW | Capaciteit die in plaats van `satboilercapacity` geldt zolang de ketel DHW actief meldt. Stel dit in als uw ketel modulatie meldt ten opzichte van een aparte DHW-limiet. 0 = ketelcapaciteit gebruiken |
+| `satboilerminpower` | `0.0` | 0-100 kW | Laagste warmtevermogen van de ketel terwijl hij brandt (technische gegevens: minimaal vermogen). `sat/power` = minimum + modulatie % x (maximum - minimum). 0 = onbekend: dan geldt het minimum dat de ketel meldt (MsgID 15), en anders 20 % van het maximum als schatting. Voor een aan/uit-ketel vult u hetzelfde in als het maximum. Meldt uw ketel de modulatie als percentage van zijn maximum, vul dan 0.1 in |
 | `satboilerratedkw` | `0.0` | 0-200 kW | Nominaal gasingangsvermogen van de ketel. Schakelt de geschatte gasinput in (> 0) en is de bovengrens ervan; het is niet de vermenigvuldiger. 0 = schatting uit |
 | `satboilerefficiency` | `0.92` | 0.5-1.0 | Ketelrendement. Geschatte gasinput (`energy_estimated_kwh`) = `sat/power` / rendement |
 | `satminconsumption` | `0.0` | 0-8 m³/h | Gasverbruik bij de laagste modulatie. Samen met `satmaxconsumption` bepaalt dit `sat/consumption` en `sat/consumption_dhw`. 0 = uit |

@@ -1224,7 +1224,7 @@ When SAT is enabled, the firmware also auto-discovers diagnostic sensor entities
 
 | Topic suffix | Home Assistant entity | Description | Unit | Device class / state class |
 |---|---|---|---|---|
-| `sat/power` | `SAT Power` | Estimated boiler heat output: modulation x boiler capacity (`satboilercapacity`, or `satdhwcapacity` while hot water runs). Not retained | kW | `power` / `measurement` |
+| `sat/power` | `SAT Power` | Estimated boiler heat output: 0 with the flame off, otherwise between the lowest and the highest burner output, at the position the modulation gives (`satboilerminpower`, `satboilercapacity`, or `satdhwcapacity` as the maximum while hot water runs). 0 while SAT does not control. Not retained | kW | `power` / `measurement` |
 | `sat/energy_total` | `SAT Energy Total` | Cumulative heat output since the counter started. Retained, survives a reboot | kWh | `energy` / `total_increasing` |
 | `sat/energy_estimated_kwh` | `SAT Estimated Gas Input` | Estimated gas input: `sat/power` divided by `satboilerefficiency`, capped by `satboilerratedkw`. Retained. Published only when `satboilerratedkw` is above 0; until then the entity reads `unknown` | kWh | `energy` / `total_increasing` |
 | `sat/consumption` | `SAT CH Gas Consumption` | Gas use for central heating: `satminconsumption` + modulation/100 x (`satmaxconsumption` - `satminconsumption`) while the flame is on, the boiler is in CH mode and not making hot water; else 0. Not retained. Published only when both settings are above 0; until then the entity reads `unknown` | m³/h | `volume_flow_rate` / `measurement` |
@@ -2057,8 +2057,9 @@ SAT estimates boiler power output and tracks cumulative energy consumption.
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satboilercapacity` | 24.0 | 1-100 kW | Boiler thermal capacity (heat output). `sat/power` = modulation % x capacity |
+| `satboilercapacity` | 24.0 | 1-100 kW | Highest heat output of the boiler. 24.0 counts as not filled in: then the maximum the boiler reports (MsgID 15) is used, when it reports one |
 | `satdhwcapacity` | 0.0 | 0-100 kW | Capacity used instead of `satboilercapacity` while the boiler reports DHW active. Set it when your boiler reports modulation relative to a separate DHW limit. 0 = use the boiler capacity |
+| `satboilerminpower` | 0.0 | 0-100 kW | Lowest heat output of the boiler while it burns (data sheet: minimum output). `sat/power` = minimum + modulation % x (maximum - minimum). 0 = unknown: the minimum the boiler reports (MsgID 15), else 20 % of the maximum as an estimate. For an on/off boiler set it equal to the maximum. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1 |
 | `satboilerratedkw` | 0.0 | 0-200 kW | Rated boiler gas input. Enables the estimated gas input (> 0) and is its upper limit; it is not the multiplier. 0 = estimate off |
 | `satboilerefficiency` | 0.92 | 0.5-1.0 | Boiler efficiency. Estimated gas input (`energy_estimated_kwh`) = `sat/power` / efficiency |
 | `satminconsumption` | 0.0 | 0-8 m³/h | Gas consumption at minimum modulation. With `satmaxconsumption`, it sets `sat/consumption` and `sat/consumption_dhw`. 0 = off |
@@ -5074,6 +5075,7 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/mod_sup_offset` | `SATmodsupoffset` |
 | `sat/boiler_capacity` | `SATboilercapacity` |
 | `sat/dhw_capacity` | `SATdhwcapacity` |
+| `sat/boiler_min_power` | `SATboilerminpower` |
 | `sat/target_temp_step` | `SATtempstep` |
 | `sat/min_pressure` | `SATminpressure` |
 | `sat/max_pressure` | `SATmaxpressure` |

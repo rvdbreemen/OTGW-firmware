@@ -618,8 +618,9 @@ SAT estimates boiler power output and tracks cumulative energy consumption.
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satboilercapacity` | 24.0 | 1-100 kW | Boiler thermal capacity (heat output). `sat/power` = modulation % x capacity |
+| `satboilercapacity` | 24.0 | 1-100 kW | Highest heat output of the boiler. 24.0 counts as not filled in: then the maximum the boiler reports (MsgID 15) is used, when it reports one |
 | `satdhwcapacity` | 0.0 | 0-100 kW | Capacity used instead of `satboilercapacity` while the boiler reports DHW active. Set it when your boiler reports modulation relative to a separate DHW limit. 0 = use the boiler capacity |
+| `satboilerminpower` | 0.0 | 0-100 kW | Lowest heat output of the boiler while it burns (data sheet: minimum output). `sat/power` = minimum + modulation % x (maximum - minimum). 0 = unknown: the minimum the boiler reports (MsgID 15), else 20 % of the maximum as an estimate. For an on/off boiler set it equal to the maximum. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1 |
 | `satboilerratedkw` | 0.0 | 0-200 kW | Rated boiler gas input. Enables the estimated gas input (> 0) and is its upper limit; it is not the multiplier. 0 = estimate off |
 | `satboilerefficiency` | 0.92 | 0.5-1.0 | Boiler efficiency. Estimated gas input (`energy_estimated_kwh`) = `sat/power` / efficiency |
 | `satminconsumption` | 0.0 | 0-8 m³/h | Gas consumption at minimum modulation. With `satmaxconsumption`, it sets `sat/consumption` and `sat/consumption_dhw`. 0 = off |

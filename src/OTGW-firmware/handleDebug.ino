@@ -103,6 +103,7 @@ static void dumpDebugInfo() {
     Debugf(PSTR("weather_enable: %s\r\n"), settings.sat.bWeatherEnable ? "true" : "false");
     Debugf(PSTR("boiler_capacity: %.1f\r\n"), settings.sat.fBoilerCapacity);
     Debugf(PSTR("dhw_capacity: %.1f\r\n"), settings.sat.fDhwCapacity);
+    Debugf(PSTR("boiler_min_power: %.1f\r\n"), settings.sat.fBoilerMinPower);
     Debugf(PSTR("simulation: %s\r\n"), settings.sat.bSimulation ? "true" : "false");
     Debugf(PSTR("solar_gain_enable: %s\r\n"), settings.sat.bSolarGainEnable ? "true" : "false");
     Debugf(PSTR("summer_simmer: %s\r\n"), settings.sat.bSummerSimmer ? "true" : "false");

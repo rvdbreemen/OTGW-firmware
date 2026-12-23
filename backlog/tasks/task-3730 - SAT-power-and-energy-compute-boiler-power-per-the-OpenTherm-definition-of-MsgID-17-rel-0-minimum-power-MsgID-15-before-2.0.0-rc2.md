@@ -3,10 +3,11 @@ id: TASK-3730
 title: >-
   SAT power and energy: compute boiler power per the OpenTherm definition of
   MsgID 17 (rel 0 % = minimum power, MsgID 15), before 2.0.0-rc2
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T10:47:47Z'
+updated_date: '2026-12-23T13:50:42Z'
 labels:
   - sat
   - energy

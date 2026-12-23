@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.774
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -143,6 +143,10 @@ struct SATZoneState {
                                    // Mirrors SAT Python PR #172 (area.py returns None
                                    // for state/error/weight when HVACMode.OFF).
 };
+
+// TASK-3730: the burner output range in kW behind sat/power and the origin of each value (satBoilerPowerRange(), SATcontrol.ino)
+enum SatPowerSrc : uint8_t { SAT_PSRC_SETTING = 0, SAT_PSRC_BOILER = 1, SAT_PSRC_ESTIMATE = 2 };
+struct SatPowerRange { float minKw; float maxKw; SatPowerSrc minSrc; SatPowerSrc maxSrc; float boilerMinKw; float boilerMaxKw; };
 
 // TASK-1882: one control tick's input to satDiagEventsStep() (SATcontrol.ino). In this header, not in the .ino:
 // the Arduino prototype of satDiagEventsStep(const SatDiagIn&) sits above every .ino definition.
@@ -341,7 +345,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
     uint16_t iFetchErrors    = 0;      // consecutive or total fetch error count
   } weather;
   // Power and energy (Task #45)
-  float    fCurrentPower          = 0.0f;   // Current power in kW (modulation * capacity)
+  float    fCurrentPower          = 0.0f;   // Current power in kW, between the boiler minimum and maximum (TASK-3730); 0 while SAT does not control (TASK-3736)
   float    fEnergyTotal           = 0.0f;   // Cumulative energy in kWh
   uint32_t iEnergyLastMs          = 0;      // Last energy integration timestamp
   // Gas consumption estimation (Task #232)
@@ -602,8 +606,9 @@ struct SATSection {
   // Latitude and longitude moved to settings.location (Locationtypes.h, TASK-3341, ADR-336)
   uint16_t iWeatherInterval   = 900;    // Poll interval in seconds (default 15 min, min 5 min)
   // Power/energy (Task #45)
-  float    fBoilerCapacity    = 24.0f;  // Boiler capacity in kW (for power calculation)
+  float    fBoilerCapacity    = 24.0f;  // Boiler capacity in kW (for power calculation). 24.0 (the default) counts as not typed: MsgID 15 then wins (TASK-3730)
   float    fDhwCapacity       = 0.0f;   // Capacity in kW while the boiler reports DHW active (0 = use fBoilerCapacity)
+  float    fBoilerMinPower    = 0.0f;   // Lowest burner output in kW (TASK-3730). 0 = unknown: MsgID 15, else an estimate
   // Gas consumption estimation (Task #232)
   float    fBoilerRatedKW     = 0.0f;   // Rated boiler input in kW: enables the gas estimate (>0) and caps it (0=disabled)
   float    fBoilerEfficiency  = 0.92f;  // Boiler efficiency (0.0-1.0, default 0.92)

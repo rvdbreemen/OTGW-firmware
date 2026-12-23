@@ -5097,7 +5097,7 @@ components:
           description: "Target temperature adjustment step (C)"
         power_kw:
           type: number
-          description: "Estimated boiler power output (kW)"
+          description: "Estimated boiler power output (kW): 0 with the flame off or while SAT does not control, otherwise power_min_kw + modulation x (power_max_kw - power_min_kw); dhw_capacity is the maximum during hot water when it is above 0"
         energy_kwh:
           type: number
           description: "Estimated cumulative energy (kWh)"
@@ -5107,6 +5107,29 @@ components:
         dhw_capacity:
           type: number
           description: "Capacity (kW) used while the boiler reports DHW active; 0 = use boiler_capacity"
+        boiler_min_power:
+          type: number
+          description: "Configured lowest boiler output (kW); 0 = unknown"
+        power_min_kw:
+          type: number
+          description: "Lowest boiler output (kW) used for power_kw"
+        power_max_kw:
+          type: number
+          description: "Highest boiler output (kW) used for power_kw"
+        power_min_source:
+          type: string
+          enum: [setting, boiler, estimate]
+          description: "Origin of power_min_kw: the setting, the boiler (MsgID 15) or an estimate (20 % of the maximum)"
+        power_max_source:
+          type: string
+          enum: [setting, boiler, estimate]
+          description: "Origin of power_max_kw: the setting, the boiler (MsgID 15) or the default of 24 kW"
+        power_min_boiler_kw:
+          type: number
+          description: "Lowest output the boiler itself reports (kW, MsgID 15); 0 = not reported"
+        power_max_boiler_kw:
+          type: number
+          description: "Highest output the boiler itself reports (kW, MsgID 15); 0 = not reported"
         boiler_rated_kw:
           type: number
           description: "Rated boiler gas input (kW). Enables the gas estimate when > 0 and caps it"
@@ -5315,6 +5338,13 @@ components:
         energy_kwh: 0.0
         boiler_capacity: 24.0
         dhw_capacity: 0.0
+        boiler_min_power: 0.0
+        power_min_kw: 4.8
+        power_max_kw: 24.0
+        power_min_source: "estimate"
+        power_max_source: "estimate"
+        power_min_boiler_kw: 0.0
+        power_max_boiler_kw: 0.0
         boiler_rated_kw: 0.0
         boiler_efficiency: 0.92
         energy_estimated_kwh: 0.0

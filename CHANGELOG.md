@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- SAT: new setting for the lowest output of the boiler in kW (`satboilerminpower`, 0 = unknown; REST `boiler_min_power`, MQTT `sat/boiler_min_power`). When it is unknown the gateway uses the minimum the boiler reports, or else 20 % of the maximum as an estimate. The SAT status shows the minimum and maximum in use and where they come from. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1 (TASK-3730)
+
+### Changed
+
+- SAT power and energy: from this build SAT counts the heat of a boiler that burns at its minimum. Before, 0 % modulation counted as 0 kW, while the boiler does burn then. The energy counters and the gas estimate rise faster, often several times. Their totals are not reset, and the days before the update stay too low. When the boiler capacity is still at the default of 24 kW, the maximum the boiler reports is used (TASK-3730)
+
+### Fixed
+
+- SAT: `sat/power` becomes 0 when SAT stops controlling. Before, it kept its last value. The time SAT stood still is no longer added to the energy counters, and neither is the heat of a simulation (TASK-3736)
+
 ## [2.0.0-beta.767] - 2026-12-23
 
 First release candidate for 2.0.0.

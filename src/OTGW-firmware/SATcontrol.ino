@@ -5108,6 +5108,46 @@ static void satEmitStatusZones(JsonEmit& je, uint8_t n, const bool* hasData, con
 }
 // end sat-status-zones record
 
+// TASK-3730: the lowest and highest burner output in kW, and where each value comes from. OpenTherm MsgID 17 is a percentage between that
+// minimum and maximum (specification v4.2, MsgID 17), and MsgID 15 gives both: HB = maximum in kW, LB = minimum in % of it.
+// Per value (Robert, 2026-12-23): a typed setting wins, then MsgID 15 when that byte is not 0, then the default maximum or an estimated
+// minimum. Only the power, energy and gas figures use this. The self-tune keeps reading the raw low byte of MsgID 15.
+// enum SatPowerSrc, struct SatPowerRange: SATtypes.h (the Arduino prototypes need them above the .ino code)
+static const float SAT_BOILER_CAPACITY_DEFAULT_KW = 24.0f;   // SATtypes.h fBoilerCapacity: this value counts as not typed
+static const float SAT_MIN_POWER_EST_FRACTION     = 0.20f;   // estimate, typical combi boiler (as SAT_SIM_MIN_MOD_PCT)
+
+static SatPowerRange satBoilerPowerRange()
+{
+  const uint8_t repMaxKw  = (uint8_t)(OTcurrentSystemState.MaxCapacityMinModLevel >> 8);
+  const uint8_t repMinPct = (uint8_t)(OTcurrentSystemState.MaxCapacityMinModLevel & 0xFF);
+  SatPowerRange r;
+  r.boilerMaxKw = (float)repMaxKw;
+  r.boilerMinKw = (repMinPct > 0 && repMinPct <= 100) ? (repMinPct / 100.0f) * (repMaxKw > 0 ? (float)repMaxKw : settings.sat.fBoilerCapacity) : 0.0f;   // % of the maximum the boiler itself reports
+
+  r.maxKw = settings.sat.fBoilerCapacity;
+  if (fabsf(settings.sat.fBoilerCapacity - SAT_BOILER_CAPACITY_DEFAULT_KW) >= 0.05f) r.maxSrc = SAT_PSRC_SETTING;
+  else if (repMaxKw > 0) { r.maxKw = (float)repMaxKw;                                 r.maxSrc = SAT_PSRC_BOILER; }
+  else                                                                                r.maxSrc = SAT_PSRC_ESTIMATE;
+
+  if (settings.sat.fBoilerMinPower > 0.0f) {
+    r.minKw = settings.sat.fBoilerMinPower;
+    r.minSrc = SAT_PSRC_SETTING;
+  } else if (r.boilerMinKw > 0.0f) {
+    r.minKw = r.boilerMinKw;
+    r.minSrc = SAT_PSRC_BOILER;
+  } else {
+    r.minKw = SAT_MIN_POWER_EST_FRACTION * r.maxKw;
+    r.minSrc = SAT_PSRC_ESTIMATE;
+  }
+  if (r.minKw > r.maxKw) r.minKw = r.maxKw;
+  return r;
+}
+
+static const char* satPowerSrcName(SatPowerSrc src)
+{
+  return (src == SAT_PSRC_SETTING) ? "setting" : (src == SAT_PSRC_BOILER) ? "boiler" : "estimate";
+}
+
 struct SatStatusSnap {
   OTGWState st;                       // frozen copy of every state.* the emit reads
   float    otToutside;                // OTcurrentSystemState.Toutside
@@ -5434,6 +5474,15 @@ void satSendStatusJSON()
     je.field(F("energy_kwh"),           snap->st.sat.fEnergyTotal);
     je.field(F("boiler_capacity"),      settings.sat.fBoilerCapacity);
     je.field(F("dhw_capacity"),         settings.sat.fDhwCapacity);
+    // TASK-3730: the setting, and the range the power figure uses with the origin of each value (setting, boiler = MsgID 15, estimate)
+    je.field(F("boiler_min_power"),     settings.sat.fBoilerMinPower);
+    { const SatPowerRange pr = satBoilerPowerRange();
+      je.field(F("power_min_kw"),         pr.minKw);
+      je.field(F("power_max_kw"),         pr.maxKw);
+      je.field(F("power_min_source"),     satPowerSrcName(pr.minSrc));
+      je.field(F("power_max_source"),     satPowerSrcName(pr.maxSrc));
+      je.field(F("power_min_boiler_kw"),  pr.boilerMinKw);   // what the boiler reports (MsgID 15), 0 = not reported; shown next to a typed value
+      je.field(F("power_max_boiler_kw"),  pr.boilerMaxKw); }
     // Gas consumption estimation (Task #232)
     je.field(F("boiler_rated_kw"),      settings.sat.fBoilerRatedKW);
     je.field(F("boiler_efficiency"),    settings.sat.fBoilerEfficiency);
@@ -5555,6 +5604,9 @@ void satSendStatusJSON()
 static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_cs_not_delivered, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
 static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
 static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
+// TASK-3736: sat/power. The control tick sends it (satPublishMQTT()), the core state sends the 0 after a stop. Not reset by
+// satRepublishCoreState(): the epoch bump there sends it again, and valid must keep saying that a value went out before.
+static SATShadowF s_powerShadow;
 
 static void satPublishCoreState()
 {
@@ -5594,6 +5646,8 @@ static void satPublishCoreState()
   // TASK-3011: the primary room source setting (the state of the MQTT command sat/room_source). In the core set so the
   // retained value is on the broker after every boot and reconnect, also while SAT is off or not yet controlling.
   publishIfChangedS(F("sat/room_source"), satPrimaryRoomSourceName(settings.sat.iRoomSource), s_core_room_source, true);
+  // TASK-3736: satPublishMQTT() does not run once SAT stopped. Only after a value went out: a unit that never ran SAT gets no topic.
+  if (!state.sat.bActive && s_powerShadow.valid) publishIfChangedF(F("sat/power"), 0.0f, s_powerShadow, SAT_EPS_POWER, 2, false);
 }
 
 // requestMQTTRepublishAll() (MQTT reconnect after a long outage, Home Assistant back online,
@@ -5720,7 +5774,7 @@ void satPublishMQTT()
   static SATShadowF s_pv_boost_max_indoor_c;
   static SATShadowF s_pressure, s_pressure_drop_rate;
   static SATShadowF s_error_mean, s_error_stddev;
-  static SATShadowF s_power, s_energy_total, s_energy_estimated_kwh;
+  static SATShadowF s_energy_total, s_energy_estimated_kwh;   // sat/power: s_powerShadow
   static SATShadowF s_thermal_coeff, s_thermal_drop_rate, s_estimated_room;
   static SATShadowF s_indoor_rise_rate, s_sun_elevation;
   static SATShadowF s_summer_hours_above;
@@ -5730,7 +5784,7 @@ void satPublishMQTT()
   static SATShadowF s_heating_curve_coeff;
   static SATShadowF s_flame_off_offset, s_flow_offset, s_mod_sup_delay, s_mod_sup_offset;
   static SATShadowF s_min_start_setpoint;   // TASK-3269
-  static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency;
+  static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_min_power, s_boiler_rated_kw, s_boiler_efficiency;
   static SATShadowF s_summer_threshold, s_target_temp_step;
   static SATShadowF s_min_pressure, s_max_pressure, s_max_pressure_drop;
   static SATShadowF s_weather_lat, s_weather_lon;   // TASK-3016
@@ -6025,7 +6079,7 @@ void satPublishMQTT()
   // ---------------------------------------------------------------------------
   // Power + energy + manufacturer + thermal model
   // ---------------------------------------------------------------------------
-  publishIfChangedF(F("sat/power"),        state.sat.fCurrentPower, s_power,        SAT_EPS_POWER,  2, false);
+  publishIfChangedF(F("sat/power"),        state.sat.fCurrentPower, s_powerShadow,   SAT_EPS_POWER,  2, false);
   publishIfChangedF(F("sat/energy_total"), state.sat.fEnergyTotal,  s_energy_total, SAT_EPS_ENERGY, 3, true);
 
   if (settings.sat.fBoilerRatedKW > 0.0f) {
@@ -6239,6 +6293,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/mod_sup_offset"),      settings.sat.fModSupOffset,      s_mod_sup_offset,      SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/boiler_capacity"),     settings.sat.fBoilerCapacity,    s_boiler_capacity,     SAT_EPS_POWER,       1, true);
   publishIfChangedF(F("sat/dhw_capacity"),        settings.sat.fDhwCapacity,       s_dhw_capacity,        SAT_EPS_POWER,       1, true);
+  publishIfChangedF(F("sat/boiler_min_power"),    settings.sat.fBoilerMinPower,    s_boiler_min_power,    SAT_EPS_POWER,       1, true);
   publishIfChangedF(F("sat/boiler_rated_kw"),     settings.sat.fBoilerRatedKW,     s_boiler_rated_kw,     SAT_EPS_POWER,       1, true);
   publishIfChangedF(F("sat/boiler_efficiency"),   settings.sat.fBoilerEfficiency,  s_boiler_efficiency,   SAT_EPS_FRACTION,    2, true);
   publishIfChangedF(F("sat/summer_threshold"),    settings.sat.fSummerThreshold,   s_summer_threshold,    SAT_EPS_TEMP_COARSE, 1, true);
@@ -6384,29 +6439,44 @@ static void satPersistEnergyIfDue()
   }
 }
 
+// TASK-3736: power and energy are computed in the control tick only. When SAT does not control (switched off, tripped, handed back) the
+// last value must not stay: the power is 0 and the time without a tick is not counted later. Loop task, every pass.
+static void satPowerIdleStep()
+{
+  if (state.sat.bActive) return;
+  state.sat.fCurrentPower    = 0.0f;
+  state.sat.iEnergyLastMs    = 0;
+  state.sat.iEstEnergyLastMs = 0;
+}
+
 static void satUpdatePowerEnergy()
 {
-  float modulation = OTcurrentSystemState.RelModLevel;
-  bool flame = satIsFlameOn();
+  const bool flame = satIsFlameOn();
 
-  // Many boilers report modulation relative to the limit that is active (CH limit
-  // vs DHW limit), so the capacity follows the boiler's own DHW status bit.
-  // fDhwCapacity 0 = use the boiler capacity.
-  float activeCapacity = settings.sat.fBoilerCapacity;
-  if (state.sat.bDhwActive && settings.sat.fDhwCapacity > 0.0f)
-    activeCapacity = settings.sat.fDhwCapacity;
-
-  // Power = modulation% * active capacity (only when flame is on)
-  if (flame && modulation > 0.0f) {
-    state.sat.fCurrentPower = (modulation / 100.0f) * activeCapacity;
-  } else {
+  if (!flame) {
     state.sat.fCurrentPower = 0.0f;
+  } else if (settings.sat.bSimulation) {
+    // The simulated modulation is a percentage of the maximum (satUpdateSimulation()), not a position between minimum and maximum
+    state.sat.fCurrentPower = (state.sat.iSimModulation / 100.0f) * settings.sat.fBoilerCapacity;
+  } else {
+    // The same burner heats the hot water: the same minimum in kW, its own maximum when that is set (fDhwCapacity, 0 = the boiler maximum)
+    const SatPowerRange r = satBoilerPowerRange();
+    const float maxKw = (state.sat.bDhwActive && settings.sat.fDhwCapacity > 0.0f) ? settings.sat.fDhwCapacity : r.maxKw;
+    const float minKw = (r.minKw < maxKw) ? r.minKw : maxKw;
+    // 0 % is the lowest burning, not off. A boiler that never reports MsgID 17 reads 0 % too and counts its minimum.
+    float rel = OTcurrentSystemState.RelModLevel;
+    if (!(rel > 0.0f)) rel = 0.0f;
+    if (rel > 100.0f)  rel = 100.0f;
+    state.sat.fCurrentPower = minKw + (rel / 100.0f) * (maxKw - minKw);
   }
 
-  // Clamp to reasonable bounds
-  if (state.sat.fCurrentPower < 0.0f) state.sat.fCurrentPower = 0.0f;
-  if (state.sat.fCurrentPower > activeCapacity * 1.1f)
-    state.sat.fCurrentPower = activeCapacity;
+  // Simulated heat is shown, never counted: the counters are saved and published retained as real energy. A stamp of 0
+  // makes the first real tick start fresh, so the simulated time is not added afterwards.
+  if (settings.sat.bSimulation) {
+    state.sat.iEnergyLastMs    = 0;
+    state.sat.iEstEnergyLastMs = 0;
+    return;
+  }
 
   // Integrate energy (kWh = kW * hours)
   uint32_t now = millis();
@@ -8640,6 +8710,7 @@ void satControlLoop()
 {
   satWsEventDrain();              // TASK-1337: SAT lines posted from any task, sent here (loop task)
   satPresetPersistIfChanged();    // TASK-1487: preset state file, written on the loop task
+  satPowerIdleStep();             // TASK-3736: before the run, so the tick that takes control again starts from zero
   _thermal_lastPassControlled = _sat_tuneGatesPassed;   // TASK-2010: the previous pass's gate result, read by this pass's thermal learning
   _sat_tuneGatesPassed = false;
   satControlLoopRun();

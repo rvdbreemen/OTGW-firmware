@@ -55,7 +55,8 @@ def core_shadow_names(sat):
     end = sat.index("static void satPublishCoreState()" + chr(10) + "{")      # the definition, not a prototype
     names = []
     for decl in re.findall(r"static SAT\w+ ([^;]+);", sat[start:end]):
-        names += [n.strip() for n in decl.split(",")]
+        # s_powerShadow (TASK-3736) is not a core shadow: the epoch bump sends it again, its valid flag must survive
+        names += [n.strip() for n in decl.split(",") if n.strip() != "s_powerShadow"]
     return names
 
 
@@ -125,6 +126,12 @@ class DisabledStateIsPublished(unittest.TestCase):
         mutated = re.sub(r"  memset\(&s_core_mode,[^\n]*\n", "", self.sat)
         self.assertNotEqual(mutated, self.sat)
         self.assertEqual(missing_resets(mutated), ["s_core_mode"])
+
+    def test_shadow_reset_check_catches_a_new_shadow_without_memset(self):
+        anchor = "static SATShadowB s_core_enabled"
+        mutated = self.sat.replace(anchor, "static SATShadowB s_new_state;\n" + anchor, 1).replace(
+            "static void satPublishCoreState()\n{", "static SATShadowB s_other_state;\nstatic void satPublishCoreState()\n{", 1)
+        self.assertEqual(missing_resets(mutated), ["s_other_state"])
 
     # --- A: sat/mode is off while disabled or tripped ---------------------------------------
     def test_mode_topic_is_off_while_disabled_or_tripped(self):

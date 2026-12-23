@@ -50,6 +50,8 @@ class T1CoreStatePublishesAvailability(unittest.TestCase):
         cls.ok = None not in (core_seg, core_fn, repub_fn)
         code = COMMON + r"""
 struct SATShadowB { int8_t last; bool valid; };
+struct SATShadowF { float last; bool valid; };
+static const float SAT_EPS_POWER = 0.05f;
 struct SATShadowS { char last[24]; bool valid; };
 static uint8_t g_satShadowEpoch = 0;
 enum SATPreset { SAT_PRESET_NONE = 0 };
@@ -73,6 +75,7 @@ static bool publishIfChangedB(const char* t, bool v, SATShadowB& s, bool retaine
   s.last = (int8_t)v; s.valid = true;
   g_out.push_back(std::string(t) + "=" + (v ? "true" : "false") + (retained ? "" : "(not-retained)")); return true;
 }
+static bool publishIfChangedF(const char*, float, SATShadowF&, float, int, bool) { return false; }   // sat/power after a stop: test_sat_power_stop_3736.py
 static bool publishIfChangedS(const char* t, const char* v, SATShadowS& s, bool) {
   if (s.valid && strcmp(s.last, v) == 0) return false;
   snprintf(s.last, sizeof s.last, "%s", v); s.valid = true; g_out.push_back(std::string(t) + "=" + v); return true;

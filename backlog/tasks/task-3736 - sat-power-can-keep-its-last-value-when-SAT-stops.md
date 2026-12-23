@@ -1,9 +1,11 @@
 ---
 id: TASK-3736
 title: sat/power can keep its last value when SAT stops
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T10:50:21Z'
+updated_date: '2026-12-23T13:50:52Z'
 labels: []
 milestone: 2.0.0
 dependencies: []

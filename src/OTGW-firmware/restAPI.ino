@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.774
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1818,6 +1818,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       updateSetting("SATboilercapacity", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_capacity")) == 0) {
       updateSetting("SATdhwcapacity", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("boiler_min_power")) == 0) {
+      updateSetting("SATboilerminpower", val); handled = true;   // TASK-3730
     } else if (strcasecmp_P(settingName, PSTR("target_temp_step")) == 0) {
       updateSetting("SATtempstep", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("min_pressure")) == 0) {
@@ -2763,6 +2765,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.weather_enable"), settings.sat.bWeatherEnable);
     je.field(F("settings.sat.boiler_capacity"), settings.sat.fBoilerCapacity);
     je.field(F("settings.sat.dhw_capacity"), settings.sat.fDhwCapacity);
+    je.field(F("settings.sat.boiler_min_power"), settings.sat.fBoilerMinPower);
     je.field(F("settings.sat.simulation"), settings.sat.bSimulation);
     je.field(F("settings.sat.solar_gain_enable"), settings.sat.bSolarGainEnable);
     je.field(F("settings.sat.summer_simmer"), settings.sat.bSummerSimmer);
@@ -4963,6 +4966,8 @@ void sendDeviceSettings()
     addNum(F("satboilercapacity"), tmpBuf, "f", 1, 100);
     dtostrf(settings.sat.fDhwCapacity, 1, 1, tmpBuf);
     addNum(F("satdhwcapacity"), tmpBuf, "f", 0, 100);
+    dtostrf(settings.sat.fBoilerMinPower, 1, 1, tmpBuf);   // TASK-3730: 0 = unknown
+    addNum(F("satboilerminpower"), tmpBuf, "f", 0, 100);
   }
   // --- SAT Preset Sync settings (Task #46) ---
   addBool(F("satpresetsync"), settings.sat.bPresetSync, "b");
@@ -5189,7 +5194,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satareaweight0", "satareaweight1", "satareaweight2", "satareaweight3",
   "satbleenable", "satbleriskack", "satblefailover", "satbleinterval", "satblemac",
   "satblenamefilteringest", "satblenameprefix",  // TASK-895 filter; TASK-1231 made them settable
-  "satboilercapacity", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
+  "satboilercapacity", "satboilerminpower", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
   "satdhwcapacity", "satdhwenable", "satdhwenabled", "satdhwsetpoint", "satenabled", "satexternaltemp",
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",

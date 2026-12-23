@@ -3640,7 +3640,7 @@ When `settings.sat.bSimulation` is on:
   - Compare: thermo-nova keeps writing during DHW and sets MM to the configured maximum (HOT_WATER modulation state); the firmware writes nothing.
   - The PWM suppression refresh also stops while DHW is active, read directly from slave status bit 2 (`SATcontrol.ino:900-901`).
 - **DHW guard of the sustained switches (TASK-1420).** `satCycleNoteDhwTick()` (`SATcycles.ino:199-202`, called at `SATcontrol.ino:5240`) refreshes the DHW end timestamp with the tick time on every DHW tick and clears the sustained starts; `satDhwGuardActive()` (`SATcycles.ino:164-167`, `SATcycles.ino:33`) blocks the continuous-to-PWM switch and resets the PWM exits during the draw and for 300 s after it. Before TASK-1420 the timestamp was refreshed inside a function the DHW tick never reached, so the guard never armed. Not checked on hardware.
-- **DHW in monitoring.** The published modulation state is `HOT_WATER` while SAT is active and DHW is active (`SATcontrol.ino:3026-3028`). Power uses `fDhwCapacity` during DHW when it is above 0 (`SATcontrol.ino:3276`).
+- **DHW in monitoring.** The published modulation state is `HOT_WATER` while SAT is active and DHW is active (`SATcontrol.ino:3026-3028`). Power (TASK-3730) is 0 with the flame off, otherwise `Pmin + MsgID 17 / 100 x (Pmax - Pmin)` (`satUpdatePowerEnergy()`); `Pmax` is `fDhwCapacity` during DHW when it is above 0. `satBoilerPowerRange()` takes per value the setting, then MsgID 15, then the default maximum or 20 % of the maximum. When SAT stops controlling the power is 0 (`satPowerIdleStep()`, TASK-3736). SAT control does not read it, and the self-tune keeps the raw low byte of MsgID 15.
 
 #### G. Limits and safety fallbacks (what the code actually does)
 
@@ -3775,6 +3775,7 @@ Variable names are as in the code.
 | `fMinPressure` / `fMaxPressure` | 0.8 / 2.5 | bar | 0-3 / 1-4 | `SATtypes.h:469-470` | `settingStuff.ino:1041-1042` | `min_pressure`, `max_pressure` |
 | `fMaxPressureDrop` (`SATmaxpressdrop`) | 0.3 | bar/h | 0.05-2 | `SATtypes.h:471` | `settingStuff.ino:1043` | `max_pressure_drop` |
 | `fBoilerCapacity` / `fDhwCapacity` | 24.0 / 0.0 | kW | 1-100 / 0-100 | `SATtypes.h:479-480` | `settingStuff.ino:1054-1055` | `boiler_capacity`, `dhw_capacity` |
+| `fBoilerMinPower` (`SATboilerminpower`) | 0.0 | kW | 0-100, 0 = unknown | `SATtypes.h` | `settingStuff.ino` | `boiler_min_power` |
 | `fValveOffset` (`SATvalveoffset`) | 0.0 | °C | -1 to 1 | `SATtypes.h:526` | `settingStuff.ino:1106` | `valve_offset` |
 | `fTargetTempStep` (`SATtempstep`) | 0.5 | °C | 0.1-1 | `SATtypes.h:468` | `settingStuff.ino:1037` | `target_temp_step` |
 | `fHeatingCurveCoeff` (`SATcoefficient`) | 1.5 | - | 0.1-5 | `SATtypes.h:442` | `settingStuff.ino:998` | `heating_curve_coeff` (MQTT since TASK-1485, REST since TASK-1496; no `heating_curve` alias on either) |
