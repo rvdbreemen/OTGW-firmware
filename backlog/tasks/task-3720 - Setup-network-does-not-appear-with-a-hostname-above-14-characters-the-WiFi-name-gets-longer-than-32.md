@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
-updated_date: '2026-12-23T10:34:03Z'
+updated_date: '2026-12-23T14:26:47Z'
 labels:
   - bug
   - wifi
@@ -34,7 +34,7 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 - [x] #1 A host test on the real name code is red on the old code with a hostname above 14 characters and green on the fix
 - [x] #2 The name is never longer than 32 characters and always ends in the whole MAC address; a hostname of 14 characters or less gives exactly the same name as before
 - [x] #3 The user documentation says that only the first 14 characters of a longer hostname are used
-- [ ] #4 Bench: with a hostname above 14 characters the setup network is visible and opens the setup page
+- [x] #4 Bench: with a hostname above 14 characters the setup network is visible and opens the setup page
 - [x] #5 The build is green, evaluate.py --quick shows no new failure and the WiFi tests pass
 <!-- AC:END -->
 
@@ -61,4 +61,6 @@ Evidence: test_no_debug_line_prints_the_shortened_hostname in tests/test_setup_n
 Note, older behaviour, NOT changed: the updater (safeboot/src/main.cpp:206-208) builds "<hostname>-safeboot" without a limit, so with a hostname above 23 characters its own network does not fit in 32 characters either. TASK-3721 handles the updater.
 
 2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. AC5 ticked: the WiFi and network tests are part of that list, among them test_setup_network_name_3720, test_wifi_boot_nonblocking_3618, test_wifi_deadlink, test_wifi_link_record, test_wifi_skip_portal, test_wifi_strongest_ap, test_wifi_radio_stop_3718 and test_net_switch_model. OPEN: AC4, on the bench in the erase round at a moment that Robert chooses.
+
+Bench 2026-12-23 (bench-tester), AC4: unit 2 (second OTGW32), 2.0.0-beta.767+6b74042, made-up hostname of 24 characters, only WiFi erased. Setup network seen 14:36:49, name 32 characters: first 14 of the hostname plus the whole MAC. Robert 14:40 on the setup page (relayed by the coordinator): 'Nee, de instelpaginga ging vanzelf open'. Unit back on the home network 14:39:30. Afterwards settings equal to before. Ledger 2.0.0-beta.767+6b74042. Seen in the same step: a panic at 14:36:21 during the WiFi erase (/ResetWireless), separate fault, TASK-3759.
 <!-- SECTION:NOTES:END -->

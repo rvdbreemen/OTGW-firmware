@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:29:25Z'
-updated_date: '2026-12-23T10:34:40Z'
+updated_date: '2026-12-23T14:28:01Z'
 labels:
   - bug
   - wifi
@@ -62,4 +62,6 @@ BENCH UNIT for AC1 and AC5: Robert, interactive, 2026-12-23 08:34: "1. Ja 2. Ja"
 OPEN: AC1 and AC5, both on the bench.
 
 2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC1 and AC5, the Exit test on a unit without stored WiFi. Robert, interactive 08:34, answered "Ja" to running it on the OTGW32 bench unit instead of .63, inside the erase round; he chooses the moment.
+
+Bench 2026-12-23 (bench-tester), on unit 2 and NOT on .63, so AC1 and AC5 stay unticked. Fresh erase. Old (2.0.0-beta.750): after Exit the setup network was gone in 15 forced scans 14:21:45-14:26:35 and on Robert's phone. New (2.0.0-beta.767, app only, no erase): after Exit (at the latest 14:28:40) the network came back and was seen in every scan up to 14:34:01. No network cable.
 <!-- SECTION:NOTES:END -->

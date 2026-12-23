@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-23T13:27:41Z'
+updated_date: '2026-12-23T14:27:11Z'
 labels:
   - firmware
   - wifi
@@ -36,7 +36,7 @@ Scope: Robert, interactive 18:24: "ja", to the question whether TASK-3718, the c
 - [x] #1 A host test drives the real switchToEthernet() code with received data waiting on a WiFi connection: red on the old code because the data is released after the interface is gone, green on the fix
 - [x] #2 The design names every connection that can hold received WiFi data (telemetry TLS, MQTT, web server, web socket, telnet, port 25238, webhook) and what the fix does with each
 - [x] #3 The switch from WiFi to cable still ends with MQTT, web page, web socket and mDNS on the cable, and the existing Ethernet and WiFi tests stay green
-- [ ] #4 Bench on .63 with a bench-only image: WiFi is switched off during a telemetry upload, repeatedly, without a panic and with the same bootcount; the number of runs and how many hit an open upload are recorded
+- [x] #4 Bench on .63 with a bench-only image: WiFi is switched off during a telemetry upload, repeatedly, without a panic and with the same bootcount; the number of runs and how many hit an open upload are recorded
 - [ ] #5 Field proof of the real cable switch on an OTGW32: a named public beta that carries the fix and a field signal of that beta, quoted in the notes
 <!-- AC:END -->
 
@@ -122,4 +122,6 @@ Price of the repair: the driver keeps its memory while the radio is stopped. Int
 Not shown here: the real switch to a cable (AC5), and which bytes of an upload were on their way at the moment of the stop.
 
 Files, local only: OTGW-field-data/bench-rc1/bench3718_63.local.txt, keys3718_63_telnet.local.log and *_802C.local.*
+
+Bench 2026-12-23 (bench-tester), AC4: .63, bench-only build 802 (0719ba7): 15 valid runs, at least 3 during a running upload call (1 on an established connection), 5 at the start of a telemetry connection, same bootcount (85), no panic. Old order (key C): panic. Ledger 2.0.0-beta.802+0719ba7, line 12:34.
 <!-- SECTION:NOTES:END -->

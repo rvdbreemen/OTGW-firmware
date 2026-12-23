@@ -5,7 +5,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:20:30Z'
-updated_date: '2026-12-23T10:37:40Z'
+updated_date: '2026-12-23T14:28:33Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -47,4 +47,6 @@ NOT TESTED: a real cable. AC2 needs a bench image, AC3 a tester.
 2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC2, the radio is now stopped and the WiFi mode stays on station (TASK-3718), so the text "the WiFi mode is off" no longer fits; the coordinator asks Robert about a new text and the AC stays open until then. OPEN: AC3, a tester on a cable.
 
 2026-12-23: text of AC2 changed, only the words "the WiFi mode is off" into "the WiFi radio is stopped". Robert approved it, interactive 11:35, relayed by the coordinator: his choice "Ja, tekst aanpassen (Recommended)". Reason: since TASK-3718 the switch stops the radio and the WiFi mode stays on station. AC1 and AC3 did not change. Not ticked: the bench-tester measures it on bench build 802.
+
+2026-12-23 (bench-tester): AC2 not measured. The keys in bench build 802 call wifiRadioOff() directly, not switchToEthernet(), and do not measure the longest loop pass.
 <!-- SECTION:NOTES:END -->

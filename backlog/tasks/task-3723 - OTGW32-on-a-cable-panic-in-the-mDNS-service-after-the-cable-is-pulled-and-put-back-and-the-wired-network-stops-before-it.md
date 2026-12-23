@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-23T13:28:22Z'
+updated_date: '2026-12-23T14:27:39Z'
 labels:
   - bug
   - network
@@ -29,8 +29,8 @@ Field report on 2.0.0-beta.736 (OTGW32, cable only, no WiFi credentials): after 
 <!-- AC:BEGIN -->
 - [ ] #1 A test build that differs from 2.0.0-beta.736 only by not starting mDNS, checked on the bench
 - [ ] #2 The tester's result with and without mDNS is read back and quoted
-- [ ] #3 The cause of the mDNS panic is shown by a test or a bench reproduction that fails on the old code
-- [ ] #4 The fix passes the same reproduction
+- [x] #3 The cause of the mDNS panic is shown by a test or a bench reproduction that fails on the old code
+- [x] #4 The fix passes the same reproduction
 - [ ] #5 The loss of all network traffic before the panic is explained, or named as not explained with the evidence
 <!-- AC:END -->
 
@@ -71,4 +71,6 @@ READ from the source of 736: Ethernet.ino:249 is the only full WiFi off in our o
 MODEL (real firmware functions on a model of the libraries, not hardware): after that start, one pull of the cable does not lead to the crash, because the object is still valid. An earlier short link loss does: down at two checks 5 s apart (Ethernet.ino:104, :365) and back before the access point opens, about 65 s. The switch back to the cable then destroys the object while no access point is open, so no stop event reaches mDNS. At the next pull the access point opens after about 35 s and mDNS uses the old object.
 
 NOT SHOWN: that the old object was destroyed at Ethernet.ino:249, and that a short link loss came before in this field case. The report names one pull. It does not exclude an earlier loss: eth_link_blips counts only a single missed check (Ethernet.ino:346-347), and telnet runs over the same cable, so it cannot show the loss. Telnet and MQTT stopped in the same second at the start of the hang, which is also what a link loss looks like. Why the network stayed dead after that is not explained (AC5).
+
+Bench 2026-12-23 (bench-tester), AC3 and AC4 on unit 2 (OTGW32 without PSRAM), telnet key W, MQTT off for both halves. Old code (build 801, 42be0ad): 3 of 3 valid runs panic with DESTROYED and frames esp_netif_is_netif_up / _udp_join_group. Fix (build 802, 0719ba7): 3 of 3 valid runs DONE, no DESTROYED, no panic (14:59-15:09). Both bench-only builds. Ledger 801 and 802.
 <!-- SECTION:NOTES:END -->
