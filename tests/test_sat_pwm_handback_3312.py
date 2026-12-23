@@ -252,8 +252,7 @@ class OtLossFromPwm(unittest.TestCase):
 
 
 def underheat_driver():
-    """driver() plus: `chbit` keeps the CH-enable bit of MsgID 0 set (the shared harness never sets it, so every cycle there is of unknown kind
-    and UNCERTAIN), `weak` makes the boiler model 1 kW with water at 33 C, `cls` prints the verdict of the last cycle."""
+    """driver() plus: `chbit` keeps the CH-enable bit of MsgID 0 set, also while CH=0 (the shared driver sets it only while CH=1, TASK-3737), `weak` makes the boiler model 1 kW with water at 33 C, `cls` prints the verdict of the last cycle."""
     d = driver()
     old = "  OTcurrentSystemState.SlaveStatus = (bo.flame"
     assert d.count(old) == 1

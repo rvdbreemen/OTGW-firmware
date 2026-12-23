@@ -1,0 +1,32 @@
+---
+id: TASK-3764
+title: Switch off WiFi channel state information, about 2.4 KB
+status: To Do
+assignee: []
+created_date: '2026-12-23T15:11:02Z'
+labels:
+  - heap
+  - network
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 3723000
+workflow_history:
+  - at: '2026-12-23T15:12:13Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Channel state information (CSI) is on in the prebuilt default and the firmware never uses it. The saving is calculated from the library configuration and must first be measured. A wrapper route needs an amendment of ADR-185. The receive and transmit buffer counts stay out of this change. Source: memory audit of build 767 (6b7404298), report OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local), findings libs-config-4. Figures come from the symbols and from reading the code; nothing was built or measured. Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The build proves that the CSI flag is off
+- [ ] #2 Bench on both boards: free internal heap directly before and after esp_wifi_init differs by about 2.4 KB between the two builds; otherwise the change is dropped
+- [ ] #3 Bench on both boards: WiFi throughput and reconnect are not worse
+- [ ] #4 The ADR text the chosen route needs is accepted by Robert before the push
+- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+<!-- AC:END -->

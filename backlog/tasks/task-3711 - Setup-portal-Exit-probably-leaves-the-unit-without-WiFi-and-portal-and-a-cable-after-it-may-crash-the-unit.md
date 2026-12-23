@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:29:25Z'
-updated_date: '2026-12-23T14:28:01Z'
+updated_date: '2026-12-23T15:35:41Z'
+field_updated_at:
+  content: '2026-12-23T15:35:41.819Z'
 labels:
   - bug
   - wifi
@@ -18,6 +20,9 @@ dependencies: []
 priority: high
 type: bug
 ordinal: 3682000
+workflow_history:
+  - at: '2026-12-23T15:35:41Z'
+    checked: {ac: [1, 5]}
 ---
 
 ## Description
@@ -40,11 +45,11 @@ Related: TASK-3618, TASK-3709 (the same function, other board).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bench check on .63 without stored WiFi: press Exit in the setup portal and record for 5 minutes whether the portal, the access point and the serial or telnet log still show life. The result is in the notes, also when it does not confirm the reading
+- [x] #1 Bench check on a bench unit without stored WiFi: press Exit in the setup portal and record for 5 minutes whether the portal, the access point and the serial or telnet log still show life. The result is in the notes, also when it does not confirm the reading
 - [x] #2 After Exit the unit is reachable again without a power cut: it opens the setup portal again or starts another way in, within a time that the notes name. Host test on the real loopWifiPortal(), red on the old code and green on the new
 - [x] #3 A cable that comes up after Exit does not lead to a second stop of a closed portal. Host test on the real function, red on the old code and green on the new
 - [x] #4 The normal end of the portal (WiFi saved) and the end by a cable while the portal is open behave as before. The same tests pass on the old and the new code
-- [ ] #5 The bench check of criterion 1 is repeated on the new build and shows that the unit is reachable again
+- [x] #5 The bench check of criterion 1 is repeated on the new build and shows that the unit is reachable again
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -64,4 +69,12 @@ OPEN: AC1 and AC5, both on the bench.
 2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC1 and AC5, the Exit test on a unit without stored WiFi. Robert, interactive 08:34, answered "Ja" to running it on the OTGW32 bench unit instead of .63, inside the erase round; he chooses the moment.
 
 Bench 2026-12-23 (bench-tester), on unit 2 and NOT on .63, so AC1 and AC5 stay unticked. Fresh erase. Old (2.0.0-beta.750): after Exit the setup network was gone in 15 forced scans 14:21:45-14:26:35 and on Robert's phone. New (2.0.0-beta.767, app only, no erase): after Exit (at the latest 14:28:40) the network came back and was seen in every scan up to 14:34:01. No network cable.
+
+Text of AC1 changed, 2026-12-23 (bench-tester). Robert, interactive, 16:34, relayed by the coordinator: "Ja, tekst aanpassen (Recommended)". Old text of AC1: "Bench check on .63 without stored WiFi: press Exit in the setup portal and record for 5 minutes whether the portal, the access point and the serial or telnet log still show life. The result is in the notes, also when it does not confirm the reading". Only "on .63" became "on a bench unit". AC5 names no unit and follows AC1, its text is unchanged.
+
+AC1, bench 2026-12-23 on unit 2 (OTGW32, no PSRAM, no network cable), fresh erase, 2.0.0-beta.750+16e6e08. Robert reported "Exit 1 done" at 14:20. Access point: last seen in the laptop scan at 14:21:25, not in 15 forced scans from 14:21:45 to 14:26:35. Portal: Robert's phone no longer showed the network, so the page could not be reached. Serial log: recorded from 14:18 to 14:26, no line after 14:18:12, so no restart and no crash, and no sign of life. This confirms the reading of the code. The scan still listed the network for about 80 s after the report of Exit; the cause was not looked into.
+
+AC5, same unit, 2.0.0-beta.767+6b74042 (app only, no erase). Robert at 14:29: "ja, ik heb op exit gedrukt, en daarna kwam ie weer terug. Dus JA." The scan saw the network in every pass from 14:28:40 to 14:34:01, more than 5 minutes; it runs about every 20 s and missed the short gap after Exit. The portal really worked after Exit: Robert entered the WiFi details in it, the unit restarted at 14:34:29 and came up on the home network. No crash in the serial log between Exit and that restart. The crash at 14:36:21 came later, while the WiFi details were being cleared: TASK-3759, not this task.
+
+Not measured: how many seconds the network is gone after Exit, and Exit with a stored network or with a cable on a real unit (host tests only, AC2 and AC3). Evidence: ledgers 2.0.0-beta.750+16e6e08 (14:28) and 2.0.0-beta.767+6b74042 (14:34); OTGW-field-data/bench-unit2/apscan_exit_old, apscan_exit_new, serial_exit_old and serial_exit_new (.local.log).
 <!-- SECTION:NOTES:END -->

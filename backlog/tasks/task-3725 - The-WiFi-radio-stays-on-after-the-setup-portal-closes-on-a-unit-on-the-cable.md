@@ -5,7 +5,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:20:30Z'
-updated_date: '2026-12-23T14:28:33Z'
+updated_date: '2026-12-23T15:30:12Z'
+field_updated_at:
+  content: '2026-12-23T15:30:12.779Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -49,4 +51,6 @@ NOT TESTED: a real cable. AC2 needs a bench image, AC3 a tester.
 2026-12-23: text of AC2 changed, only the words "the WiFi mode is off" into "the WiFi radio is stopped". Robert approved it, interactive 11:35, relayed by the coordinator: his choice "Ja, tekst aanpassen (Recommended)". Reason: since TASK-3718 the switch stops the radio and the WiFi mode stays on station. AC1 and AC3 did not change. Not ticked: the bench-tester measures it on bench build 802.
 
 2026-12-23 (bench-tester): AC2 not measured. The keys in bench build 802 call wifiRadioOff() directly, not switchToEthernet(), and do not measure the longest loop pass.
+
+2026-12-23, otgw-heap, audit finding tasks-stacks-9: the async_udp task of the setup portal DNS server stays alive when the unit goes on without a restart, 4224 B internal heap until the next restart. AsyncUDP never stops that task (the stop function is commented out in the library). First confirm on a cabled unit without stored WiFi that the task is still there after the switch. Not part of the present acceptance criteria. Source: memory audit of build 767, OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Calculated, not measured.
 <!-- SECTION:NOTES:END -->

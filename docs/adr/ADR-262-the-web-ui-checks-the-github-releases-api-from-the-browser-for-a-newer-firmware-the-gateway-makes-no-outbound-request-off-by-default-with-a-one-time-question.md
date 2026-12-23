@@ -13,6 +13,7 @@ related:
   - "ADR-318"
   - "ADR-321"
   - "ADR-341"
+  - "ADR-362"
 topics:
   - "web-ui"
   - "firmware-update"
