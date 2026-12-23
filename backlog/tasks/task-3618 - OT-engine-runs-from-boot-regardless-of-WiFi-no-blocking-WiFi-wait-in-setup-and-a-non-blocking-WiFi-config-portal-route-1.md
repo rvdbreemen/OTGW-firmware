@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-22T01:37:13Z'
+updated_date: '2026-12-23T08:50:41Z'
 labels:
   - bug
   - wifi
@@ -48,4 +48,6 @@ Open for the bench-tester (AC1-AC5): RED/GREEN timing to the first master frame 
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 
 2026-12-22 otgw-docs: to In Review. Code is on dev and in public beta.694 (97dccbaa1). Open: AC1 and AC2 (bench timing on an OTGW32 with the saved AP off; needs a measurement method outside /ottiming), AC3 (credential wipe on the bench unit, waits for Robert's yes), AC4 and AC5 (normal boot with webhook check, wifinoportal and supervisor-restart boot on a current beta).
+
+2026-12-23 bench-tester (nothing ticked): on .76, 2.0.0-beta.750+16e6e08, WiFi configured, after /ReBoot, telnet key D: first_frame_ms 11776 (boot 209, read 23 min after start), 11757 / 11712 / 11655 (boots 210-212, read about 60 s after /ReBoot); max_gap_us 5874100 / 5714105 / 5540909 in the first minute, stalls 1. AC2 and AC3 ask under 10 s for other boot cases, which were not measured. Raw files: OTGW-field-data/bench-3723/dkey_76_750*.local.log and serial_com4_reboot.local.log. Cause not examined by the bench-tester.
 <!-- SECTION:NOTES:END -->
