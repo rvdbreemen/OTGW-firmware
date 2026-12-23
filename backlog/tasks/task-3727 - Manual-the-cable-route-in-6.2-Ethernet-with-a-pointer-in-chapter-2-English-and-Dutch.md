@@ -3,11 +3,11 @@ id: TASK-3727
 title: >-
   Manual: the cable route in 6.2 Ethernet with a pointer in chapter 2, English
   and Dutch
-status: In Progress
+status: Done
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T07:50:23Z'
-updated_date: '2026-12-23T08:17:43Z'
+updated_date: '2026-12-23T13:32:39Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -36,3 +36,9 @@ ux-designer 2026-12-23: cable route added under 6.2 (en, nl) and pointer in chap
 
 ux-designer 2026-12-23: otgw-docs editorial check of aaad511b9 OK with three wording changes, all applied; AC4 counts by their message, no second read needed. Source for the power cycle sentence with nothing uploaded: safeboot/src/main.cpp:187-194 points the boot partition back at ota_0 when safeboot starts (also main.cpp:10-11); ota_0 is only written by an upload (main.cpp:162-167), so the next power on starts the old firmware.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The manual now describes running and updating an OTGW32 on a network cable without WiFi (6.2 'OTGW32 with a network cable', English and Dutch, with a pointer in chapter 2). AC1: ch06-network.md and h06-netwerk.md, checked against networkStuff.ino, OLED.ino, safeboot/src/main.cpp and webui/update.html. AC2: ch02 pointers in en and nl. AC3: docs/MANUAL.md regenerated, test_manual_generated 4 of 4. AC4: otgw-docs editorial check, three wording changes applied. On origin/dev at 30e74b290. Not verified: nothing tried on a unit.
+<!-- SECTION:FINAL_SUMMARY:END -->
