@@ -15,6 +15,7 @@ related:
   - "ADR-261"
   - "ADR-330"
   - "ADR-363"
+  - "ADR-372"
 topics:
   - "ethernet"
   - "dead-link-supervisor"

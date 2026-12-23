@@ -16213,6 +16213,79 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-372",
+      "title": "A silent or unconfigured W5500 is reset and set up again in place before WiFi or a gateway restart (amends ADR-364 and ADR-363)",
+      "path": "ADR-372-a-silent-or-unconfigured-w5500-is-reset-and-set-up-again-in-place-before-wifi-or-a-gateway-restart-amends-adr-364.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "While Ethernet is the active transport, the firmware resets the W5500 and sets it up again in place, without uninstal...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "network-recovery",
+        "otgw32",
+        "w5500"
+      ],
+      "aliases": [
+        "chip reset in place",
+        "lost chip setup",
+        "silent wire",
+        "w5500 reset"
+      ],
+      "components": [
+        "Dead-link supervisor of the active transport: Ethernet detection, record and recovery steps"
+      ],
+      "symbols": [
+        "esp_eth_start",
+        "esp_eth_stop",
+        "handleWifiProbeVerdict",
+        "linkChipMayRead",
+        "loopEthernet",
+        "wifiLinkProbeTick"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Write the record before every reset.",
+          "Call espethstart() only after a handled STOP, and post DISCONNECTED and STOP ourselves when the driver did not, with the driver handle as event data, as the driver posts them.",
+          "Run the sequence as a state machine over loop passes with the limits above.",
+          "Keep OpenTherm and SAT running.",
+          "Before loopEthernet() leaves the wire for a lost link, check the chip: bad registers start this sequence instead.",
+          "Fall back to WiFi by ADR-363 when that sequence fails, hits a limit or is gated off; only on a unit without stored WiFi, with a chip still bad after the failed reset, the counted restart comes first.",
+          "Keep in device info: chip resets, successful ones, the last trigger and a bit mask of the registers that failed, so that a tester's unit can be read remotely.",
+          "Build only after the repair of TASK-3723 is on dev with its bench proof (see Open Questions)."
+        ],
+        "must_not": [
+          "No step of this ADR opens the access point or the portal.",
+          "No restart for a lost link while the registers are good.",
+          "No end(), begin(), uninstall or install of the Ethernet driver at runtime.",
+          "No espethstart() after a failed mac->init.",
+          "No switch to WiFi and no restart because an early reset timed out with a good chip.",
+          "No stop of a started driver because Wait up timed out."
+        ],
+        "exceptions": [],
+        "verification": [
+          "Host test on the real state machine and the two detectors, each rule with a red mutant: two samples under 4 s apart, one bad sample, a moving pointer, one ping reply, a chip that reads all 0xFF and one that reads all 0x00 (with the link...",
+          "Bench, no cable: force espethstop() to fail; the plain sequence panics (red), the final code survives (green).",
+          "Bench, no cable: the longest loop pass with a chip that answers and with one held in reset; no OpenTherm frame gap above 1.15 s because of it.",
+          "Needs a cable (not on our bench): a pulse on a running unit is detected within 15 s; 20 provoked resets in a row each end with an answering gateway, MQTT connected and the .local name answering, without a restart; a healthy wire gives no...",
+          "Field: a public beta carries the change and the record or counters of a wired tester are read back and quoted."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26573,6 +26646,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -26611,6 +26690,12 @@
     {
       "source": "ADR-364",
       "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-372",
       "type": "related",
       "resolved": true
     },
@@ -26737,6 +26822,30 @@
     {
       "source": "ADR-371",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-369",
       "type": "related",
       "resolved": true
     }
