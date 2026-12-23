@@ -4636,5 +4636,263 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-23T10:25:00+01:00"
+  },
+  {
+    "id": "bug-8698",
+    "timestamp": "2026-12-22T16:25:00+01:00",
+    "error_message": "The test list for beta.736 held 5 of the 40 test files that name SATcycles.ino; the line in the build ledger said the area was tested",
+    "file": "OTGW-field-data/_builds (test list of beta.736)",
+    "root_cause": "The list was made from the edited files only, not from every test that reads a changed source file, directly or through a helper",
+    "fix": "120 more test files were listed and run before the public beta (115 Python files, 5 .mjs files, 0 failures); make the list with a search for every changed file name in tests/",
+    "tags": [
+      "tests",
+      "test-list",
+      "process"
+    ],
+    "related_bugs": [
+      "bug-8676"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T18:05:00+01:00"
+  },
+  {
+    "id": "bug-8699",
+    "timestamp": "2026-12-22T22:34:01+01:00",
+    "error_message": "SAT loop tests give the cycle verdict \"uncertain\" for every burn",
+    "file": "tests/sat_loop_driver.inc",
+    "root_cause": "The driver writes only the flame bit to Statusflags and never the CH-enable bit of MsgID 0 (0x0100), so _cycleClassify() cannot reach a real verdict",
+    "fix": "Not fixed yet, see TASK-3737. 21 test files use the driver without the bit: 10 were green with the bit set by hand on 2026-12-22, 11 still have to run",
+    "tags": [
+      "tests",
+      "sat",
+      "harness",
+      "open"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T22:34:01+01:00"
+  },
+  {
+    "id": "bug-8700",
+    "timestamp": "2026-12-22T13:46:00+01:00",
+    "error_message": "GH #715: port 25238 client still gets cut and glued lines on 1.8.0-beta.1",
+    "file": "src/libraries/SimpleTelnet/src/SimpleTelnet_impl.tpp",
+    "root_cause": "writeWholeLines() was atomic per call, but a serial line arrives in several calls",
+    "fix": "collect up to the line end or 128 bytes, one write per line, idle flush after 20 ms (289220d, ca2fa5a6e)",
+    "tags": [
+      "1.x",
+      "telnet",
+      "lwip"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T13:46:00+01:00"
+  },
+  {
+    "id": "bug-20261113",
+    "timestamp": "2026-12-22T13:46:00+01:00",
+    "error_message": "GH #711: S0 entities stay unknown while the S0 counter is off",
+    "file": "src/OTGW-firmware/MQTTstuff.ino",
+    "root_cause": "daily heal announced pseudo ID 245 without checking settings.s0.bEnabled",
+    "fix": "announce only when on, remove on switch-off and after the orphan cleanup (29327b56b)",
+    "tags": [
+      "1.x",
+      "mqtt",
+      "discovery"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T13:46:00+01:00"
+  },
+  {
+    "id": "bug-20261114",
+    "timestamp": "2026-12-22T13:46:00+01:00",
+    "error_message": "GH #713: web UI command bar refuses C2= and H2=",
+    "file": "src/OTGW-firmware/data/index.js",
+    "root_cause": "firmware rule was widened, the copy of the rule in the web UI was not",
+    "fix": "letter plus letter/digit in all three patterns, tested in Node (5f17c5a41)",
+    "tags": [
+      "1.x",
+      "webui"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T13:46:00+01:00"
+  },
+  {
+    "id": "bug-20261115",
+    "timestamp": "2026-12-22T13:46:00+01:00",
+    "error_message": "test_cut_long_line_is_closed fails: split on CR LF finds nothing",
+    "file": "tests/test_simpletelnet_whole_lines.py",
+    "root_cause": "subprocess text=True turns CR LF into LF, so a missing CR is also hidden",
+    "fix": "read bytes and decode latin-1",
+    "tags": [
+      "tests",
+      "python",
+      "crlf"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T13:46:00+01:00"
+  },
+  {
+    "id": "bug-6320261111",
+    "timestamp": "2026-12-22T23:13:00+01:00",
+    "error_message": "test_sat_lowload_contract: 3 failures after satChEnableDecide got a new argument",
+    "file": "tests/test_sat_telemetry_wire.py",
+    "root_cause": "A fifth caller of satChEnableDecide in a test driver (test_sat_telemetry_wire.py:526) was missed; grep of src only, not tests/",
+    "fix": "Updated the caller in the TASK-3502 commit; before a signature change grep tests/ and scripts/ too, the code graph does not see test drivers",
+    "tags": [
+      "sat",
+      "test-harness",
+      "signature-change"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T23:13:00+01:00"
+  },
+  {
+    "id": "bug-6320261112",
+    "timestamp": "2026-12-22T23:13:00+01:00",
+    "error_message": "Both hand-back flags set: a boiler fault left the frost guard sending CS=30.0",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "The outside gate of satRestartStep() cleared only the outside flag on a fault; bFlowTempMissing stayed set",
+    "fix": "051fa5f40: a set fault bit also clears bFlowTempMissing; tests/test_sat_fault_frost_3424.py 4 red then 7 green",
+    "tags": [
+      "sat",
+      "fault",
+      "frost-guard",
+      "hand-back"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T23:13:00+01:00"
+  },
+  {
+    "id": "bug-6320261113",
+    "timestamp": "2026-12-22T23:13:00+01:00",
+    "error_message": "Reported 168 and 169 SAT test files, real count 171",
+    "file": "scratch sweep list",
+    "root_cause": "Counted from an old list and missed a new test file",
+    "fix": "Count with ls on the commit under test before quoting a number",
+    "tags": [
+      "process",
+      "counting"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-22T23:13:00+01:00"
+  },
+  {
+    "id": "bug-6320261114",
+    "timestamp": "2026-12-23T00:17:46+01:00",
+    "error_message": "scripts/verify_sat_low_load.py rc=2: probe.cpp error C3861 'SATDebugTln' identifier not found; then C2065 SAT_PID_DEADBAND / SAT_PID_KP_FACTOR undeclared, C2660 satPidGatherInputs does not take 3 arguments",
+    "file": "scripts/verify_sat_low_load.py",
+    "root_cause": "The pid probe rebuilds SATpid.ino with its own prelude; the prelude was three changes behind (macro since TASK-1521, constants moved to SATtypes.h, 3-argument satPidGatherInputs). The script is not in the fixed test list, so nobody compiled it.",
+    "fix": "Prelude brought up to date in d10424212 (lane/sat-close): #define SATDebugTln, the two constants, a 3-argument wrapper next to the 4-argument one. After it rc=0, 4 contract probes pass.",
+    "tags": [
+      "sat",
+      "host-test",
+      "probe",
+      "prelude-drift",
+      "verify_sat_low_load"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T00:17:46+01:00"
+  },
+  {
+    "id": "bug-6320261115",
+    "timestamp": "2026-12-23T09:17:00+01:00",
+    "error_message": "area test loop ran 1 of 32 files and wrote DONE",
+    "file": "scratchpad/area3718.sh (session script)",
+    "root_cause": "a 'while read f; do <cmd>; done < list' loop: the command (rc1_test.py runner) inherited stdin and consumed the rest of the list",
+    "fix": "redirect the command's stdin: '< /dev/null' inside the loop; check the count of result lines against the list before reporting",
+    "tags": [
+      "bash",
+      "while-read",
+      "stdin",
+      "test-runner"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T09:17:00+01:00"
+  },
+  {
+    "id": "bug-6320261116",
+    "timestamp": "2026-12-23T09:17:00+01:00",
+    "error_message": "TASK-3718 first diff: Reset WiFi on a wired unit would keep the stored network while the page says cleared",
+    "file": "src/OTGW-firmware/networkStuff.ino",
+    "root_cause": "after esp_wifi_stop() Arduino still reports mode STA; WiFiManager::resetSettings ends in esp_wifi_disconnect() on a stopped radio, which fails before the erase (STA.cpp:528). Found by the second reader, not by my own test",
+    "fix": "resetWiFiSettings(): wifiRadioOn(), delay(500), WiFi.disconnect(false,true) on the cable; test case in tests/test_wifi_radio_stop_3718.py",
+    "tags": [
+      "wifi",
+      "esp_wifi_stop",
+      "arduino-esp32",
+      "TASK-3718"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T09:17:00+01:00"
+  },
+  {
+    "id": "bug-6320261117",
+    "timestamp": "2026-12-23T10:25:51",
+    "error_message": "'uint32_t linkProbeWiredGateway()' was declared 'extern' and later 'static' (also linkDeadFillWired, linkDeadReadChip): first build of beta.766 failed",
+    "file": "src/OTGW-firmware/networkStuff.ino",
+    "root_cause": "PlatformIO writes a prototype for every function its pattern matches in the .ino files and does not look at #if. A static stand-in for a build without Ethernet got a static prototype, the real function in Ethernet.ino a non-static one. Host tests cut functions out and never see those prototypes.",
+    "fix": "Stand-ins without static; tests/test_ino_prototype_hoisting.py now finds names with both kinds of prototype (red on the old code with 3 names)",
+    "tags": [
+      "build",
+      "platformio",
+      "ino",
+      "prototype",
+      "static",
+      "TASK-3628"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T10:25:51"
+  },
+  {
+    "id": "bug-8701",
+    "timestamp": "2026-12-23T10:48:00+01:00",
+    "error_message": "tests/test_reboot_listener_and_reason.py: host compile failed, t.cpp(133): error C2065: 'MDNS': undeclared identifier (setUpClass RealRebootPaths), on 6b7404298",
+    "file": "tests/test_reboot_listener_and_reason.py",
+    "root_cause": "87e6a3fd3 added MDNS.end() to resetWirelessButton() (FSexplorer.ino:878); the test cuts that function out of the source and its STUBS block has no MDNS. The test was not in the area run of that commit.",
+    "fix": "Not fixed by me (otgw-dev's lane): add an MDNS stub with end() to STUBS and check the expected order string. Reported to otgw-dev and the coordinator.",
+    "tags": [
+      "host-test",
+      "stub",
+      "mdns",
+      "union-run",
+      "TASK-3725"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T10:48:00+01:00"
+  },
+  {
+    "id": "bug-8702",
+    "timestamp": "2026-12-23T11:08:00+01:00",
+    "error_message": "tests/test_diyless_no_restart_3709.py FAILED (failures=1): Callers.test_no_new_restart_path, doRestart callers networkStuff.ino 4 != 3 (on 6b7404298, beta.767)",
+    "file": "tests/test_diyless_no_restart_3709.py",
+    "root_cause": "TASK-3628 part 2 (6b7404298) added ethDeadRestart() at networkStuff.ino:1098, a new doRestart() caller that the TASK-3709 guard list (KNOWN) did not name. Not a firmware defect: a board where restartNeedsPowerCut() is true has the LOLIN module by eFuse, and initEthernet() runs only behind isConfirmedOtgw32(), which is false for that module, so the wired restart is unreachable there.",
+    "fix": "Tests only, by the Heap session in 661b22b2d (lane/task-3628-tests): KNOWN networkStuff.ino 3 -> 4, plus class PowerCutBoardHasNoWire that runs the real functions over every eFuse code and board mode and asserts both rules never hold together. Second read by the SAT session: no blocker, four points sent (model gate narrower than firmware for bDiyless with bClassicPro, premise of the gate not checked, compile_cpp return not checked, initEthernet scan globs .ino only).",
+    "tags": [
+      "tests",
+      "TASK-3709",
+      "TASK-3628",
+      "restart",
+      "diyless",
+      "ethernet",
+      "guard-list",
+      "rc1"
+    ],
+    "related_bugs": [
+      "bug-8701"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T11:08:00+01:00"
   }
 ]

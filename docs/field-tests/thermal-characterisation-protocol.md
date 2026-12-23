@@ -14,7 +14,7 @@ te houden?" and "Ja, leuk, maar ik wil het uitgewerkt hebben, voor veld testen b
 
 | # | Question | Result that changes a decision | Decision it feeds |
 |---|---|---|---|
-| Q1 | Which power model matches the gas meter: A (firmware today) or B (OpenTherm definition)? | Model A and model B differ from the gas meter by more than 10 % in opposite directions, on at least 3 of 5 houses | TASK-3729.3: change `sat/power` and `sat/energy_total` or leave them |
+| Q1 | Which power model matches the gas meter: A (firmware today) or B (OpenTherm definition)? | Model A and model B differ from the gas meter by more than 10 % in opposite directions, on at least 3 of 5 houses | None left: Robert chose model B on 2026-12-23, and TASK-3730 changes `sat/power` and `sat/energy_total`. The field test checks that choice |
 | Q2 | Can H be estimated to within ±15 % (95 %) from 4 to 6 weeks of gateway data? | Yes on at least 4 of 5 houses | TASK-3729.4: build the estimator, or stop |
 | Q3 | Does C = H / k give plausible values (section 7, gate G5) with the cooling coefficient k the firmware already learns? | k is stable to within ±25 % from week to week | Whether k is good enough to use, or needs the offline fit |
 | Q4 | What does the energy per burn look like at low load, per boiler? | Not a decision: a description for the SAT low-load work (TASK-1412) | Information only |
@@ -211,9 +211,9 @@ that re-implements the code under test proves nothing about it: the pipeline und
 3. Comms session: a call to testers in #alpha-testing, with text the coordinator approves, including the
    gas-reading consent.
 4. TASK-3729.2: the test runs in January and February 2027, with weekly pulls; then the field report.
-5. Robert decides TASK-3729.3 (power model) and TASK-3729.4 (estimator on the gateway or in Home
-   Assistant). If SAT is ever to use H or C, for example for morning preheat (TASK-2002), that is a question
-   for Sergeant D first.
+5. Robert decides TASK-3729.4 (estimator on the gateway or in Home Assistant). The power model is no longer
+   open: Robert closed TASK-3729.3 on 2026-12-23, and TASK-3730 builds model B. If SAT is ever to use H or
+   C, for example for morning preheat (TASK-2002), that is a question for Sergeant D first.
 
 ## 10. Open points for Robert
 

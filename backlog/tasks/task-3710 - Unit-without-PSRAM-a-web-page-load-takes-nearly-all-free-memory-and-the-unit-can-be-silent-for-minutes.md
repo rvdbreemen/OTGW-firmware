@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-23T10:47:37Z'
+updated_date: '2026-12-23T14:01:26Z'
 labels:
   - bug
   - heap
@@ -118,4 +118,14 @@ Bench: OT Support opened five times on .76 with a USB log, once on 736 and once 
 Sources, local: OTGW-field-data/soak-cmp/736 and 750, bench-76/c3690, soak-745, and the two field data notes of 22 and 23 December in _comms.
 
 2026-12-23 otgw-docs: AC4 extended, Robert, interactive 11:42: "Ja, dat telt ook (Recommended)". Old text: "No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. A test shows this red on the old code and green on the new.".
+
+2026-12-23 (otgw-dev-2), size limit of /api/v2/device/info: in the beta.767 ELF the snapshot DeviceInfoSnap is 3272 B. With the send buffer (2872 B) and the margin (1024 B) that is 7168 B, exactly the limit of the static_assert in restAPI.ino (TASK-3652): 0 B left. In beta.736 it was 3152 B, 120 B left. A new field in state or in the snapshot stops the build unless it falls in an existing gap. Raising the limit needs a measurement, because some boots have a largest block of only 7668 B.
+
+The three counters of this task (iWebCutCount, iWebCutLastDramBlock, iWebCutLastFree) fall in the 2-byte gaps at offset 82, 106 and 170 of HeapDiagSection, read with gdb ptype /o from the beta.767 ELF. So the snapshot should not grow; the build has to confirm it.
+
+State of the code: three commits on lane/task-3710 (head 8b00c7738), not on dev, never compiled for the board, and the tests of the current commits have not run. By reading only: a trial merge with beta.767 has no real conflict (version lines only), and all 41 places that open a buffered answer handle the case without memory. The list of tests to run is made from the changed functions and files: 42 files before the build plus 5 extra ones, 147 more before the push.
+
+AC4 for files, by reading only. A file is not cut because of short memory: when there is no memory for the send buffer, ESPAsyncWebServer 3.11.2 waits and sends the rest later (WebResponses.cpp:445). A language file that breaks off is asked a second time, and settings-help.json is asked again at the next opening. The page itself is one file with its scripts and styles in it (v2.html.gz), so nothing in it can ask for it again: when the connection breaks halfway, the user has to reload. This case is not covered by the code (agreed with the coordinator, 2026-12-23 11:57: no code now, measure it). The bench run, with its limits written down before it starts: at least 60 pages that began to arrive, over at least 3 boots (fewer is incomplete, never a pass), first on beta.767 and then on the 3710 build, 0 pages broken halfway. The function that sends the page is the same in both, so no difference is expected; the run shows whether the page breaks at all.
+
+Not in RC1: a known issue there. The bench measurements come before the stable release.
 <!-- SECTION:NOTES:END -->
