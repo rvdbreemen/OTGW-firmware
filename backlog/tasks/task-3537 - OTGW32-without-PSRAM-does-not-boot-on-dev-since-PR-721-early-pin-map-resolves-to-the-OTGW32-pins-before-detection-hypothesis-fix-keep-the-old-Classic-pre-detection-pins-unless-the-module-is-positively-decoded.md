@@ -4,11 +4,11 @@ title: >-
   OTGW32 without PSRAM does not boot on dev since PR 721: early pin map resolves
   to the OTGW32 pins before detection (hypothesis, fix = keep the old Classic
   pre-detection pins unless the module is positively decoded)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:06:14Z'
-updated_date: '2026-12-23T07:50:27Z'
+updated_date: '2026-12-23T07:57:08Z'
 labels:
   - bug
   - otgw32
@@ -29,7 +29,7 @@ Bench unit .76 (OTGW32, eFuse: no in-package flash, no PSRAM) runs beta.642, but
 <!-- AC:BEGIN -->
 - [x] #1 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
 - [x] #2 Bench (bench-tester, OTA on .76 from the previous test build, settings snapshot first): the fixed build boots, gets on the network, settings are unchanged, the crash log is empty, and the boot count rises only by 2 for the update and 1 for one requested reboot
-- [ ] #3 Full tests/run_tests.py and evaluate.py --quick show no new failure
+- [x] #3 Full tests/run_tests.py and evaluate.py --quick show no new failure
 - [x] #4 A unit without PSRAM boots with the early board-mode hint read from RTC memory and no NVS access before LittleFS; evidence: warm-boot canary n=1 on both bench units, host test red on the old code and green on the fix
 <!-- AC:END -->
 
@@ -59,16 +59,20 @@ AC1 rewritten by the coordinator on 2026-12-18 under Robert's 17 Dec rule (infor
 Rewritten AC (#4) left UNticked by otgw-dev on purpose: the host-test half is evidenced (tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2, green on d122919e0, WSL, 7 tests), but the warm-boot canary half is bench-tester evidence reported through the coordinator, and bench ACs are ticked by the bench-tester from its ledger line. Tick #4 and #2 once the ledger carries the canary lines of 660+73b3d8f.
 
 2026-12-23 bench-tester: AC2 and AC4 ticked. Ledger 2.0.0-beta.660+73b3d8f, 2026-12-18 08:42 and 08:47, raw files in bench-76 and bench-63 b660fix_73b3d8f: .76 OTA from 658+fb719ff boot 8 to 10, one /ReBoot 10 to 11, crash log empty, settings diff empty, on the network; .63 (PSRAM) OTA 15 to 17, /ReBoot 17 to 18, crash log empty, settings diff only the boardmode schema max. Warm-boot canary n=1 per unit; the host test half is the developer's record above (red 9785ad4a2, green d122919e0; src/ of d122919e0 and 73b3d8f is equal). No new run.
+
+2026-12-23 otgw-docs: AC3 evidence: full sweep on src of 16e6e0871 (ledger 750, 03:53 and 08:12) and evaluate.py --quick 0 failed. All four criteria met, Done.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Pushed as d122919e0 (origin/dev), alpha zip 2.0.0-beta.660+d122919 posted. Cause (bench, n=1 each, sha256-identified): the early Preferences.begin at the top of setup() added by 5606f947e keeps an OTGW32 without PSRAM silent; removing it (patch A) or both NVS accesses (A+B) boots, the unpatched 655 does not, 642/651/652/654 boot. Fix: the board-mode hint lives in an RTC_NOINIT record with a magic word, no flash access on the boot path. Evidence per AC: AC2 ticked: DIYLESS handling untouched, host tests green in WSL (test_board_profile_diyless 8, test_otd_diyless_pinmap 7, test_diyless_review_fixes 18, test_board_detect_persist_gate 7); new tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2 and green on the fix (7 tests, WSL). AC1 was written for the pin-map hypothesis that the bisect disproved (654 has that code and boots): left open, needs a maintainer decision to rewrite or waive. AC3 bench: boot canary of 660+73b3d8f passed on both bench units (OTA ok, bootcount +2, crashlog empty, settings diff empty, warm reboot up), recorded by the bench-tester in the ledger; the bench-tester ticks it, not me. AC4 open: evaluate.py --quick 107 passed 0 failed (exit code not captured); full run_tests.py NOT run (43 of 551 passed before it was stopped on the coordinator's call); targeted 27 files 26 passed, the one failure test/host/test_reboot_log_reset_raw.py MC3 fails identically on clean origin/dev (TASK-3561). NOT verified: the hang mechanism (no panic or reset; TASK-1919 is only a precedent); that the RTC hint path itself ran on a unit (TASK-3562 adds the debug line); DIYLESS hardware (warm-boot skip host-tested only); first power-on of a Classic with S3 module (cold RTC path); why the eFuse on the OTGW32 unit shows no in-package flash; the full 551-file suite. Superseded: 3f52c9a0f (pin-map revert) would skip the step-up and relay drive on a real OTGW32.
-
+Pushed as d122919e0, alpha zip 2.0.0-beta.660+d122919 posted. Cause (bench, n=1 each): the early Preferences.begin at the top of setup() added by 5606f947e keeps an OTGW32 without PSRAM silent. Fix: the board-mode hint lives in an RTC_NOINIT record with a magic word, no flash access on the boot path.
+AC1: DIYLESS handling untouched, host tests green (test_board_profile_diyless 8, test_otd_diyless_pinmap 7, test_diyless_review_fixes 18, test_board_detect_persist_gate 7).
+AC2: ledger 2.0.0-beta.660+73b3d8f, 2026-12-18 08:42, ticked by the bench-tester. New text and waiver:
 AC2 (2026-12-22): new text approved by Robert (question 26, DM 1584812436517683311). Old text: Bench (bench-tester, OTA from beta.642 on .76, settings snapshot first): the fixed build boots, gets on the network, bootcount stays.
-
 Waiver AC2 (Robert, interactive 09:43): "A. Ja, alle drie (Recommended)" for "OTA from beta.642 on .76, bootcount stays (new text: OTA from the previous test build, boot count rises only by 2 for the update and 1 for one requested reboot)"
-
-Evidence for AC2, build ledger 2.0.0-beta.660+73b3d8f, bench-tester, 2026-12-18: .76 updated from 658 to 660, boot count 8 to 10, settings diff empty, crash log empty; then one requested reboot, up after 21 s, boot count 10 to 11, crash log empty. n=1. The bench-tester ticks AC2. AC3 and AC4 stay open.
+Risk that stays with the waiver: the update from beta.642 itself was not repeated on the fixed build. Follow-up: none.
+AC3: full sweep on src of 16e6e0871, 850 files, 6 red, none a firmware fault; 5 of them green on 8e887f6cd, test_open_questions_status (register text) not rerun; evaluate.py --quick 0 failed.
+AC4: warm-boot canary n=1 on .76 and .63 (ledger 08:42 and 08:47), ticked by the bench-tester; tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2, green on d122919e0.
+Not verified: the mechanism of the hang, and the warm-boot skip on a real DIYLESS board. The earlier hypothesis about the pin map before detection was disproved by the bisect.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3693
 title: >-
   Heap diagnostics: report free internal memory without RTC RAM next to the
   present value
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:14:16Z'
-updated_date: '2026-12-23T07:50:16Z'
+updated_date: '2026-12-23T07:57:22Z'
 labels:
   - firmware
   - heap
@@ -41,4 +41,13 @@ AC1: dram_free is in /api/v2/device/info (restAPI.ino) next to internal_free, an
 AC4 measured by the bench-tester on 7bc47a827171: .63 internal_free 29240 and dram_free 21480, .76 internal_free 39012 and dram_free 31252; the difference is 7760 B on both. Folders bench-63/b736_aed94ad and bench-76/b736_aed94ad. The bench-tester ticks AC4.
 
 2026-12-23 bench-tester: AC4 ticked. Raw files re-read: .63 internal_free 29240, dram_free 21480; .76 internal_free 39012, dram_free 31252; difference 7760 B on both (one reading per unit, 736+aed94ad, bench-63/b736_aed94ad/info_736.jsonl and bench-76/b736_aed94ad/check.json).
+
+2026-12-23 otgw-docs: AC4 ticked by the bench-tester (2e8d56747). All four criteria met, Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: dram_free is in /api/v2/device/info next to internal_free, the present fields keep their name. AC2: source test, no gate reads the field. AC3: docs/api/README.md and openapi.yaml (tests/test_heap_diag_dram_and_psram_limit.py, 6 OK on 82272efca). AC4: .63 29240 against 21480 B and .76 39012 against 31252 B, 7760 B on both (b736_aed94ad), ticked by the bench-tester. Landed with aed94ad3e.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
