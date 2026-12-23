@@ -69,6 +69,12 @@ class WaiverForm(unittest.TestCase):
         self.assertEqual(waived('Waiver AC1 (Sergeant D, interactive 07:21): "A" for "the option that keeps the AC text"'), set())
         self.assertEqual(waived('Waiver AC1 (Robert, interactive 7:5): "A" for "the option that keeps the AC text"'), set())
 
+    def test_a_period_is_accepted_when_the_minute_was_not_recorded(self):
+        line = 'Waiver AC1 (Robert, interactive, %s): "A" for "the option that keeps the AC text"'
+        self.assertEqual(waived(line % "between 16:36 and 16:56, exact minute not recorded"), {1})
+        for bad in ("exact minute not recorded", "between 16:36 and 16:56", "between 16:36 and later, exact minute not recorded"):
+            self.assertEqual(waived(line % bad), set(), bad)
+
     def test_a_missing_quote_is_refused(self):
         self.assertEqual(waived('Waiver AC1 (Robert, interactive 07:21): "" for "the option that keeps the AC text"'), set())
 

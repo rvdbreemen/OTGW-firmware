@@ -14,7 +14,8 @@ items are not ACs. Each open AC N needs one line in the file:
     Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waived AC text or the option he chose>"
 
 <N> is the plain integer of the AC in the task file (a split AC has its own number; a letter suffix such as AC5b does
-not match). <id> is the Discord message id (15 to 25 digits), HH:MM the time of an interactive answer. His words are
+not match). <id> is the Discord message id (15 to 25 digits), HH:MM the time of an interactive answer; when
+that minute is not known: `interactive, between HH:MM and HH:MM, exact minute not recorded`. His words are
 quoted as he wrote them, 1 or more characters (a bare "A" counts: the for-text says what that A chose); the for-text is
 10 or more characters. Quotes may be straight or curly. When he waives one half of an AC, the line names the AC, the
 half goes in the for-text, and the Final Summary says met in one half, waived in the other (TASK-3401).
@@ -41,7 +42,8 @@ STATUS_RE = re.compile(r"^status:\s*(.+?)\s*$", re.M)
 AC_BLOCK_RE = re.compile(r"<!--\s*AC:BEGIN\s*-->(.*?)<!--\s*AC:END\s*-->", re.S)
 OPEN_AC_RE = re.compile(r"^- \[ \] #(\d+)\b", re.M)
 WAIVER_RE = re.compile(
-    r'^Waiver AC(\d+) \(Robert, (?:DM \d{15,25}|interactive \d{2}:\d{2})\): '
+    r'^Waiver AC(\d+) \(Robert, (?:DM \d{15,25}|interactive \d{2}:\d{2}|'
+    r'interactive, between \d{2}:\d{2} and \d{2}:\d{2}, exact minute not recorded)\): '
     r'["\u201c][^"\u201c\u201d\n]+["\u201d] for ["\u201c][^"\u201c\u201d\n]{10,}["\u201d][ \t]*$', re.M)
 
 
