@@ -51,8 +51,8 @@ static void frame(int id, int type, float fv = 0, int hb = -1, int lb = 0) {
   @HOOK_FEED@
 }
 
-static void statusFrame() {                       // MsgID 0: flame bit and CH-active bit
-  OTcurrentSystemState.Statusflags = bo.flame ? 0x08 : 0;
+static void statusFrame() {                       // MsgID 0: master CH enable (HB bit 0, 0x0100), slave flame and CH-active bit (TASK-3737)
+  OTcurrentSystemState.Statusflags = (bo.flame ? 0x08 : 0) | (bo.ch ? 0x0100 : 0);
   OTcurrentSystemState.SlaveStatus = (bo.flame ? 0x08 : 0) | (bo.ch ? 0x02 : 0);
   frame(0, OT_READ_ACK, 0, OTcurrentSystemState.SlaveStatus, 0);
 }
