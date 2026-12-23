@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cable and WiFi take over from each other (TASK-3723): the real firmware functions on a model of the libraries.
+"""Cable and WiFi take over from each other (TASK-3723, TASK-3724): the real firmware functions on a model of the libraries.
 
 REAL code, cut out of the sources in the order of the build (Ethernet.ino before networkStuff.ino): switchToEthernet(),
 switchToWiFi(), loopEthernet(), startWiFi(), loopWifiPortal(), the AP fallback, loopWifi() with its state machine,
@@ -192,6 +192,7 @@ static struct { uint32_t dnsServerIP() { return 1; } EthernetLinkStatus linkStat
 void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
 void startMDNS(const char *hostname);
 void wifiRadioOff();
+void wifiStartFreshAttempt();
 void applyWifiStaticIp();
 """
 
@@ -252,7 +253,8 @@ def program():
     eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
-    net += func(NET, "void wifiRadioOff() {", optional=True)   # not in the old code
+    for head in ("void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
+        net += func(NET, head, optional=True)
     for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
                  "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
                  "static void stopAPFallback() {"):
@@ -322,6 +324,54 @@ class MdnsKeepsNoDestroyedObject(NetSwitch):
     def test_a_failed_start_is_tried_again_at_the_next_switch(self):
         rows = self.go("stored=1 router=1 boot=1 run=10 mdnsfails=1 cable=1 run=60 show=failed cable=0 run=30 cable=1 run=60 show=next")
         self.assertEqual(self.shown(rows, "next")["mdns"], "1", self.out)
+
+
+class WifiStartsFreshAfterTheCable(NetSwitch):
+    """TASK-3724: every switch from the cable to WiFi starts with a fresh attempt timer and retry counter."""
+
+    def ap_after(self, steps):
+        """Seconds from each switch to WiFi until the access point opens, None when it does not open in that outage."""
+        rows, out, start = self.go(steps), [], None
+        for r in rows:
+            if r[0] == "NET" and r[2] == "wifi":
+                start = float(r[1])
+                out.append(None)
+            elif r[0] == "NET":
+                start = None
+            elif r[0] == "AP" and r[2] == "on" and start is not None and out[-1] is None:
+                out[-1] = round(float(r[1]) - start)
+        return out
+
+    def test_access_point_opens_in_every_long_outage(self):
+        got = self.ap_after("stored=0 boot=1 cable=1 run=60" + " cable=0 run=90 cable=1 run=120" * 3)
+        self.assertEqual(got, [60, 60, 60], self.out)
+
+    def test_access_point_never_opens_early_after_short_outages(self):
+        got = self.ap_after("stored=0 boot=1 cable=1 run=60" + " cable=0 run=25 cable=1 run=120" * 4 + " cable=0 run=90")
+        self.assertEqual(got, [None, None, None, None, 60], self.out)
+
+    def test_same_with_a_stored_network_that_is_away(self):
+        got = self.ap_after("stored=1 router=0 boot=1 cable=1 run=60 cable=0 run=90 cable=1 run=3600 cable=0 run=90")
+        self.assertEqual(got, [60, 60], self.out)
+
+    def test_stored_network_is_joined_in_every_order(self):
+        for gap in (15, 40, 120, 700):
+            rows = self.go("stored=1 router=1 boot=1 run=20 cable=1 run=60 cable=0 run=30 show=first cable=1 run=%d router=0 cable=0 "
+                           "run=100 show=away router=1 run=400 show=second cable=1 run=30 cable=0 run=30 show=third" % gap)
+            for tag in ("first", "second", "third"):
+                end = self.shown(rows, tag)
+                self.assertEqual((end["net"], end["sta"], end["ap"]), ("wifi", "1", "0"), "%s, gap %d: %s" % (tag, gap, self.out))
+            self.assertEqual(self.shown(rows, "away")["ap"], "1", self.out)
+
+    def test_mqtt_names_the_network_that_is_in_use(self):
+        rows = self.go("stored=1 router=1 boot=1 run=20 cable=1 run=60 show=a cable=0 run=60 show=b cable=1 run=60 show=c")
+        last, seen = None, {}
+        for r in rows:
+            if r[0] == "MQTT" and r[3] == "delivered":
+                last = r[2]
+            elif r[0] == "SHOW":
+                seen[r[1]] = last
+        self.assertEqual(seen, {"a": "ethernet", "b": "wifi", "c": "ethernet"}, self.out)
 
 
 if __name__ == "__main__":

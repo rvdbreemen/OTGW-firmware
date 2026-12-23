@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.752
+**  Version  : v2.0.0-beta.753
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -295,6 +295,13 @@ static bool wifiBootConnectPending = false;
 // TASK-3618: the non-blocking WiFiManager config portal (no saved credentials). Created in startWiFi(), serviced
 // and ended by loopWifiPortal(); nullptr while no portal runs.
 static WiFiManager* s_wifiPortal = nullptr;
+
+// TASK-3724: switchToWiFi() has just started a connect attempt. loopWifi() takes it over as after a boot, with a fresh
+// attempt timer and retry counter. Without this it went on in the state it had before the cable took over: after an
+// earlier outage that is AP_FALLBACK, and then the access point never opened again.
+void wifiStartFreshAttempt() {
+  wifiBootConnectPending = true;
+}
 
 // Switches WiFi fully off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
 // TASK-3723: WIFI_OFF destroys the station and access point objects, but mDNS keeps its pointers to them (mdns 1.9.1,

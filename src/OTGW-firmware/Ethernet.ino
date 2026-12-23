@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.752
+**  Version  : v2.0.0-beta.753
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -285,9 +285,11 @@ static void switchToWiFi() {
   WiFi.setAutoReconnect(true);
   platformWifiPreferStrongestAp();
   WiFi.begin();
+  wifiStartFreshAttempt();     // TASK-3724
   // Note: MQTT/WebSocket restart happens in loopWifi()/WIFI_RECONNECTED once
-  // the WiFi association is confirmed. Publishing "wifi" here would race with
-  // a not-yet-connected WiFi — loopWifi() handles the reconnect announcement.
+  // the WiFi association is confirmed. Nothing can be published before that,
+  // so loopEthernet() publishes the mode once MQTT is back (TASK-3724).
+  ethModePubPending = true;
 }
 
 //=======================================================================
@@ -333,9 +335,9 @@ void loopEthernet() {
   DECLARE_TIMER_SEC(timerEthCheck, 5, CATCH_UP_MISSED_TICKS);
   if (!DUE(timerEthCheck)) return;
 
-  // Drain pending "ethernet" mode publish once MQTT has reconnected
+  // Drain the pending mode publish once MQTT has reconnected
   if (ethModePubPending && state.mqtt.bConnected) {
-    sendMQTTData(F("otgw-firmware/network/mode"), F("ethernet"), true);
+    sendMQTTData(F("otgw-firmware/network/mode"), state.net.eMode == NET_ETHERNET ? F("ethernet") : F("wifi"), true);
     ethModePubPending = false;
   }
 
@@ -363,8 +365,6 @@ void loopEthernet() {
     }
   } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
-    // Publish while MQTT is still connected via Ethernet (before the switch drops it).
-    sendMQTTData(F("otgw-firmware/network/mode"), F("wifi"), true);
     DebugTln(F("Ethernet: link lost, falling back to WiFi"));
     switchToWiFi();
   }

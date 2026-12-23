@@ -205,6 +205,7 @@ static W5500Driver w5500Driver(0, 0, 0);
 static uint8_t ethMac[6] = {0};
 static bool ethInitialized = false;
 static bool ethModePubPending = false;
+static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
 static void deriveEthMAC() {}
 """
 
