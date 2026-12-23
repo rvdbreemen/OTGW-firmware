@@ -3,11 +3,11 @@ id: TASK-3696
 title: >-
   Webhook and MQTT: a short link loss inside one send attempt or a direct WiFi
   to Ethernet switch is not seen
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:52:54Z'
-updated_date: '2026-12-23T08:27:39Z'
+updated_date: '2026-12-23T13:16:52Z'
 labels:
   - bug
   - network
@@ -30,7 +30,7 @@ Follow-up of TASK-3617 (second read by the architect, beta.710). Part 1, webhook
 - [x] #1 Part 2 is reproduced first: the time from the switch to the next CONNACK is measured on a unit or in a faithful simulation; when it is not reproduced, this part is closed with that evidence
 - [x] #2 Webhook: a host test on the real webhookTaskBody() is red on the current code and green on the fix for a link that drops and returns within attempt 3 and for a direct WiFi to Ethernet switch; the state is redelivered once
 - [ ] #3 MQTT, when reproduced: after a WiFi to Ethernet switch the client reconnects without waiting for the keepalive timeout; same measurement before and after
-- [ ] #4 evaluate.py --quick shows no new FAIL and scripts/check_static_ram.py passes on the build
+- [x] #4 evaluate.py --quick shows no new FAIL and scripts/check_static_ram.py passes on the build
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,4 +49,6 @@ Webhook part (beta.763), 2026-12-23: test_net_link_loss_services_3617 has three 
 MQTT part, measured 2026-12-23 09:26 with tests/test_mqtt_switch_to_wire_3696.py (real espMqttClient and real handleMQTT(), simulated socket and clock): NOT reproduced. From startMQTT() at the end of the switch to the next CONNACK: 3.0 s in all 8 cases where lwIP aborts the old connection (0 to 3 s after the switch, 0 or 20 messages waiting) and 3.0 s in both cases without any abort. Control: a full send buffer AND no abort gives 144.2 s, so the simulation can show the long wait. That case needs the abort to be missing; in the sources of our core (esp-idf 9bb7aa84fe, esp-lwip ebabd6d7) switching WiFi off clears the address and tcp_netif_ip_addr_changed() aborts every connection from it. So the 120 s of the description does not occur and this part closes without a fix (AC1). AC3 applies only when reproduced, so it does not apply. Limit: the behaviour of the socket is read from source and modelled, not measured on a unit; the 3.0 s is simulated time with a broker that answers in 20 ms.
 
 test_otd_engine_network_down on this lane: 6 OK (09:25). Architect, class A read of d6d30d272: no blocker; nit for later: the log line says 'network down' also when the link is back or moved. AC4: evaluate.py --quick 0 failed; check_static_ram.py waits for the build (this change adds 4 B).
+
+AC4, 2026-12-23: evaluate.py --quick on the lane: 120 checks, 112 passed, 0 warnings, 0 failed. scripts/check_static_ram.py on the ELF of beta.767 (sha256 aa8adefa): exit 1, +528 B, with the baseline of beta.750; exit 0, delta +0, with the baseline of beta.767, raised on Robert's words, quoted in the baseline commit together with the bench numbers. This task takes 4 B of the 528 B. AC3 does not apply: the MQTT part was not reproduced (AC1). To In Review: a field signal of a public beta with this change is still needed.
 <!-- SECTION:NOTES:END -->
