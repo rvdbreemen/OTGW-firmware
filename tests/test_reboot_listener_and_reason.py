@@ -75,12 +75,19 @@ struct String {
   String operator+(const __FlashStringHelper *f) const { return String(s + reinterpret_cast<const char*>(f)); }
   String operator+(const String &o) const { return String(s + o.s); }
 };
-// TASK-3709: this harness is a board that may restart; the refusal has its own test (test_diyless_no_restart_3709.py).
+// TASK-3709: false is a board that may restart. true is a board that needs a power cut, asked by a page that says so;
+// the refusal of an older page has its own test (test_diyless_no_restart_3709.py).
 #define POWER_CUT_RESTART_TEXT ""
-static bool restartNeedsPowerCut() { return false; }
+static bool g_powerCut = false;
+static bool restartNeedsPowerCut() { return g_powerCut; }
 static void webSendP(int, const char *, const char *) { g_log.push_back("webSendP"); }
 struct AsyncWebParameter { std::string v; const std::string &value() const { return v; } };
-struct AsyncWebServerRequest { const AsyncWebParameter *getParam(const char *, bool) const { return nullptr; } };
+static const AsyncWebParameter g_told{"1"};
+struct AsyncWebServerRequest {
+  const AsyncWebParameter *getParam(const char *n, bool) const { return g_powerCut && !strcmp(n, "powercut") ? &g_told : nullptr; }
+};
+struct MDNSResponder { void end() { g_log.push_back("mdns.end"); } };   // TASK-3723
+static MDNSResponder MDNS;
 struct AsyncResponseStream {
   void print(const __FlashStringHelper *f) { g_body += reinterpret_cast<const char*>(f); }
   void print(const char *c) { g_body += c; }
@@ -123,6 +130,8 @@ int main() {
   reBootESP(&rq);           dump("REBOOT");
   resetWirelessButton(&rq); dump("WIFI");
   prepareForReboot();       dump("TEARDOWN");
+  g_powerCut = true;
+  resetWirelessButton(&rq); dump("CLEAR");
   return 0;
 }
 """
@@ -169,6 +178,12 @@ class RealRebootPaths(unittest.TestCase):
         for tag in ("REBOOT", "WIFI"):
             self.assertIn("page=1", self.out[tag], self.out[tag])
             self.assertIn("restFinalize,requestDeferredReboot,", self.out[tag])
+
+    # TASK-3723: mDNS keeps a pointer to the WiFi interface, so it ends before the reset takes the WiFi down
+    def test_a_board_that_runs_on_ends_mdns_before_the_wifi_reset(self):
+        line = self.out["CLEAR"]
+        self.assertIn("requests=0", line, line)
+        self.assertRegex(line, r"order=webSendP,mdns\.end,resetWiFiSettings,$", line)
 
     # TASK-1746
     def test_teardown_stops_the_listener_before_anything_else(self):

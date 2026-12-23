@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-23T08:09:12Z'
+updated_date: '2026-12-23T09:54:05Z'
 labels:
   - bug
   - network
@@ -59,4 +59,8 @@ FOUND, NOT CHANGED: resetWiFiSettings() (web page "reset wireless") also switche
 
 2026-12-23, in beta.754: the web page button "Reset wireless" on a DIYLESS board also switches WiFi fully off and that board runs on (TASK-3709). resetWirelessButton() now ends mDNS first. tests/test_diyless_no_restart_3709.py, test_reset_wireless: RED with the old FSexplorer.ino (no "MDNS end" before the clear), GREEN on the fix, 26 tests OK. This runs in the web task; what stays open is a change of the host name in the loop task at the same moment, which starts mDNS again. All other boards restart right after the reset and are unchanged.
 CORRECTION: this replaces the "found, not changed" note above on resetWiFiSettings().
+
+2026-12-23 10:52, test repair on top of beta.767 (no firmware change): tests/test_reboot_listener_and_reason.py did not compile since beta.754, because resetWirelessButton() calls MDNS.end() and the harness had no MDNS (found by the SAT session on 6b7404298: 'C2065: MDNS: undeclared identifier'). The stub records the call, and a new case checks a board that runs on after 'Reset wireless': mDNS ends before the WiFi reset. In a built tree: 6 tests OK, no skips. RED with the two lines swapped (order resetWiFiSettings, mdns.end) and RED on FSexplorer.ino of dev 25df6b23c (no mdns.end), one failure each. test_platform_tcp_abort_where.py in the same tree: 13 OK, no skips. All 13 test files that name a function with mDNS in it were checked: no other harness misses the stub.
+
+2026-12-23, bench result of the test build 2.0.0-beta.800+f4b451b (release 2.0.0-beta.736 without the mDNS service; the source differs from tag v2.0.0-beta.736 only in startMDNS(), one telnet line and the version stamps): PASS by the bench-tester on an OTGW32 on WiFi, without a network cable. The .local name gives 0 answers on 800 in three checks and answers before and after on 750; web page, telnet and MQTT work on the IP address, also with a broker set by a .local name; 30 minutes, 61 samples, no restart, no crash log; settings 173 of 173 equal; the way back to 750 over the update page works. Not tested: anything on a cable. Evidence: OTGW-field-data/bench-3723/verdict_800.md. This is the bench part of AC1.
 <!-- SECTION:NOTES:END -->
