@@ -19,6 +19,12 @@ Full CLI reference for task management in this project. Read this when you need 
 - An edit also compares the other local branches. "has different text here. Edit the displayed version on branch ..." means that
   an unpushed edit of the same task is on that branch: its owner lands it or removes the branch. Nothing was changed.
 
+### Tasks for the 1.x line
+
+Create every new task on `dev`, also a task for the 1.x line (Robert, 2026-12-23, his tick "1.x-taken via dev"), from a worktree
+on an up-to-date `origin/dev`. The CLI on the `otgw-1.x.x` branch hands out numbers that `dev` already uses. Reading and editing
+an existing task works on both branches.
+
 Way back, if 2.x has to go: `git revert` the migration commit of TASK-3739, then `npm install -g backlog.md@1.57.4`. Tested on a
 copy: no conflicts after edits made with 2.x, and 1.57.4 reads and edits the files.
 
