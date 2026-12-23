@@ -362,3 +362,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-383 | Accepted | - | On OT-Direct in gateway mode the slot of ADR-224 also carries a read of MsgID 25, while SAT is on and no valid MsgID... |
 | ADR-384 | Accepted | - | The four SAT publish records keep the time of the next repeat as the low 16 bits of the uptime in whole seconds. |
 | ADR-385 | Accepted | - | Stable 2.x releases may ship with the present filter. |
+| ADR-386 | Proposed | - | An open setup portal no longer holds back the counted restart. |

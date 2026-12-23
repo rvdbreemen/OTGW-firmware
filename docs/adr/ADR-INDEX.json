@@ -17177,6 +17177,65 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-386",
+      "title": "Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)",
+      "path": "ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "An open setup portal no longer holds back the counted restart.",
+      "topics": [
+        "ethernet",
+        "restart",
+        "setup portal"
+      ],
+      "aliases": [
+        "portal blocks restart"
+      ],
+      "components": [
+        "Network"
+      ],
+      "symbols": [
+        "ethAwayMayRestart",
+        "ethAwayPoll",
+        "loopWifiPortal",
+        "switchToWiFi"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask the number of connected devices, not whether the portal is open.",
+          "Start the 60 s again each time a connected device is seen.",
+          "Close our own web server before the portal opens while the gateway runs, and write in the log whether that worked.",
+          "Say in the manual that a gateway with a broken cable connection can restart up to three times while its portal is open and nobody uses it."
+        ],
+        "must_not": [
+          "Restart while a device is connected to the portal or the access point.",
+          "Restart for a pulled cable while the network chip is good (ADR-372, ADR-382).",
+          "Erase a stored WiFi network to open the portal."
+        ],
+        "exceptions": [
+          "A phone that joins the portal by itself and stays connected holds the restart back for as long as it stays. The gateway cannot see whether somebody is typing."
+        ],
+        "verification": [
+          "Host test on the real code: portal open and no device for 60 s gives the restart; with a device it waits; a device that leaves and comes back within 60 s still holds it back; after three restarts no further one. The first case is red on...",
+          "Host test: with a lost cable and no stored WiFi our web server closes before the portal opens.",
+          "On a unit with a cable: pull it, open the portal page, save a network. The test bench has no such unit, so this needs a tester."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -27849,6 +27908,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -27899,6 +27964,12 @@
     {
       "source": "ADR-364",
       "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-386",
       "type": "related",
       "resolved": true
     },
@@ -28041,6 +28112,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-369",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-370",
       "target": "ADR-056",
       "type": "related",
@@ -28151,6 +28228,12 @@
     {
       "source": "ADR-372",
       "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-386",
       "type": "related",
       "resolved": true
     },
@@ -28449,6 +28532,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-382",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-383",
       "target": "ADR-223",
       "type": "related",
@@ -28505,6 +28594,36 @@
     {
       "source": "ADR-385",
       "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-382",
       "type": "related",
       "resolved": true
     }

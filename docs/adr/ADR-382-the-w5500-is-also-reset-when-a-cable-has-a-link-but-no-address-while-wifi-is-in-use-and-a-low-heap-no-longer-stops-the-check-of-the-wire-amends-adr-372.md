@@ -13,6 +13,7 @@ related:
   - "ADR-258"
   - "ADR-364"
   - "ADR-372"
+  - "ADR-386"
 topics:
   - "ethernet"
   - "network recovery"
