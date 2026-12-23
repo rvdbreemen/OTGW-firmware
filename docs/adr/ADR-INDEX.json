@@ -16599,6 +16599,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-379",
+      "title": "The frost guard also acts while a connected thermostat asks for no heat (amends ADR-294 and ADR-334)",
+      "path": "ADR-379-the-frost-guard-also-acts-while-a-connected-thermostat-asks-for-no-heat-amends-adr-294-and-adr-334.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "The frost guard acts when the room is at 6.0 C or lower and no request for heat reaches the boiler: SAT is off or has...",
+      "topics": [
+        "frost protection",
+        "room temperature",
+        "thermostat connected"
+      ],
+      "aliases": [
+        "frost guard",
+        "vorstbeveiliging"
+      ],
+      "components": [
+        "SAT frost guard"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostGuardService",
+        "satFrostRoomTemp",
+        "satFrostUserCsInForce"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the thermostat's request and room temperature from its own frames, never from the stored bus values.",
+          "Release with CS=0 in the first pass after the thermostat starts asking for heat, unless a user CS= below 8 is in force.",
+          "Put a user CS= below 8 back at the release.",
+          "Keep one pure decision function, satFrostGuardDecide(), for both boards.",
+          "Have Robert's decision in the register, and tell Sergeant D, before the code is built.",
+          "Show on the web page that the guard is on."
+        ],
+        "must_not": [
+          "Act while the thermostat asks for heat, or while its request is not known, unless a user CS= below 8 overrules it.",
+          "Start without a room temperature of at most 5 minutes old, or go on for more than 6 hours after the last reading.",
+          "Add a setting, an MQTT (Message Queuing Telemetry Transport) topic or a Home Assistant entity (ADR-294)."
+        ],
+        "exceptions": [
+          "On/off thermostat on a PIC board. It sends no frames, so the firmware sees no thermostat. The PIC then uses CS=30 instead of the maximum setpoint that the closed contact asks for (:2802-2820). That is so today; this decision does not cha...",
+          "PS=1 (summary mode) on a PIC board. There are no T frames, so after 30 s the thermostat counts as absent and the guard can act over a request for heat. Also so today.",
+          "Second circuit (MsgID 8, CH2 enable). Not counted; the guard works on the first circuit. None of the captures above uses it."
+        ],
+        "verification": [
+          "tests/testsatfrostguard.py, extended, red on the present code. Room 5.9 C with a thermostat: CH off and 40 C: on. CH on and 10 C: on. CH on and 45 C: off. Only one of the two frames seen: off.",
+          "The hook on the real parser: with CS=30 in force the T frame counts and the R frame does not, on lines of both boards; a parity error and a replayed line do not count.",
+          "Guard on, thermostat starts asking: CS=0 in the next pass, and one CS=0 only.",
+          "Rooms: BLE 8 C and thermostat 5 C: off. BLE older than 5 minutes: thermostat used, on. External value of 6 minutes old with a longer setting: not used. RT= in force: the thermostat's own value counts.",
+          "Guard on at 5.9 C, then no reading: still on after 5 h 50 min, CS=0 after 6 h, never later. A reading of 7.0 C in between: off. A reading of 6.5 C: on, and the time starts again. Guard off and no reading: stays off.",
+          "CH=0 from a user while the guard is on: CH=1 goes out with the next CS=30. Red on the present code.",
+          "SAT handed back with a thermostat that asks nothing: on. SAT in control, or a fault stop: off.",
+          "User CS=5, room 5.9 C: on. At 7.0 C: CS=5 is sent, not CS=0. CS=5 again while the guard is on: CS=30 at the next evaluation. CS=5 with a thermostat that asks for 45 C: the guard stays on. CS=0 from the user: the thermostat counts again a...",
+          "Bench, OTGW32 and Classic with S3: thermostat simulator with room 5 C and CH off, then CH on with 45 C. The boiler side shows 30 C and then 45 C. Screenshot of the page."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24757,6 +24827,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-293",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-294",
       "target": "ADR-217",
       "type": "related",
@@ -24795,6 +24871,12 @@
     {
       "source": "ADR-294",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-379",
       "type": "related",
       "resolved": true
     },
@@ -26245,6 +26327,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-334",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-335",
       "target": "ADR-017",
       "type": "related",
@@ -26529,6 +26617,12 @@
     {
       "source": "ADR-344",
       "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-379",
       "type": "related",
       "resolved": true
     },
@@ -27554,6 +27648,36 @@
     },
     {
       "source": "ADR-378",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-293",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
       "target": "ADR-376",
       "type": "related",
       "resolved": true

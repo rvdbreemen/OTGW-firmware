@@ -353,3 +353,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-374 | Accepted | - | An experimental user setting decides how SAT continues after a stop that paused PWM: in PWM, which is the default and... |
 | ADR-376 | Accepted | - | In master mode, chosen by boot auto-detect or by the user, the first valid thermostat frame switches OT-Direct to gat... |
 | ADR-378 | Accepted | - | When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share... |
+| ADR-379 | Accepted | - | The frost guard acts when the room is at 6.0 C or lower and no request for heat reaches the boiler: SAT is off or has... |

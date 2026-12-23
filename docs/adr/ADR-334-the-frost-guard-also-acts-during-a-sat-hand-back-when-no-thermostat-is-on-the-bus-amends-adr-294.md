@@ -14,6 +14,7 @@ related:
   - "ADR-333"
   - "ADR-344"
   - "ADR-376"
+  - "ADR-379"
 topics:
   - "sat"
   - "frost-guard"

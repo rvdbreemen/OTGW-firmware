@@ -13,6 +13,7 @@ related:
   - "ADR-333"
   - "ADR-334"
   - "ADR-360"
+  - "ADR-379"
 topics:
   - "frost protection"
   - "sat off"
