@@ -201,7 +201,7 @@ One AC each, sequential.
 > Start from the newest `docs/releases/RELEASE_NOTES_2.*.md` that was actually
 > published (`gh release view v<prev>` shows it). The April 2026 drafts
 > `RELEASE_NOTES_2.0.0.md` and `RELEASE_GITHUB_2.0.0.md` were removed (TASK-1753); the stable
-> 2.0.0 notes start from `docs/releases/RELEASE_NOTES_2.0.0-draft.md` (TASK-1740).
+> 2.0.0 notes start from `docs/releases/RELEASE_NOTES_2.0.0.md` (TASK-1740).
 > Keep the structure of the last beta notes: what this release is, SAT status, changes
 > since the previous tag, before you flash (USB first flash with `flash_otgw.bat` /
 > `./flash_otgw.sh` for a new S3 Mini, `/update` with the zip on a 2.x unit,
