@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-23T08:11:37Z'
+updated_date: '2026-12-23T08:24:49Z'
 labels:
   - bug
   - ethernet
@@ -145,4 +145,14 @@ What this is, agreed with the coordinator 2026-12-23: a safety net, not a repair
 Part 1 (beta.757), 2026-12-23 09:10, host tests on exactly this code: 10 files, 224 tests, all OK (link_dead_record_3628 26, link_dead_rule_3628 18, eth_probe_bound_3628 12, eth_dns_kept_3629 11, eth_switch_clears_ap_fallback_3630 3, device_info_floor_3652 7, eth_dhcp_once_3641 37, wifi_skip_portal 39, ap_fallback_starved_heap 8, wifi_deadlink 63). evaluate.py --quick: 119 checks, 111 passed, 0 failed, 0 warnings. Not verified: no build yet, nothing on hardware (no cabled unit on our bench), so AC2 and AC3 stay open.
 
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+Memory of the record, read 2026-12-23 in the linker script, IDF 9bb7aa84fe and the ELF of beta.800+f4b451b, not tried in a build. RTC slow memory: does not fit, 100 B free (last section ends at 0x50001f9c of 0x50002000; g_fsOtaRtc takes 7440 B). RTC_DATA_ATTR would also move _rtc_noinit_start. RTC fast memory (RTC_FAST_ATTR, .rtc.force_fast): should work. The section is empty today, the bootloader reloads it at every reset except a wake from deep sleep, the RTC heap starts after it, both cores can use it. Not in RC1: it would be the first segment we load there, so it needs a boot test on both units over USB and OTA, and it saves about 150 B. The lock and the counter in the Platform header (12 B) should stay in DRAM. The new statics are about 160 B by count (record 112 B, counters about 50 B); the build gives the real figure.
+
+Limit found by the architect (class A read of d26502dbe, no blocker): the first dead verdict after a restart overwrites the stored record. So a second outage after the power cycle erases the record of the first when nobody read it. To decide after RC1: keep the first entry of the previous boot.
+
+Text for a tester, only once a public beta carries this record: 'If the gateway stops answering on the network cable: leave it switched on for at least 10 minutes. Then take the power off and on again. As soon as it answers, before you do anything else, open http://<address of your gateway>/api/v2/device/info in a browser, save that page and send it to us. The gateway keeps a short note about the outage there. A new outage overwrites that note, so please save it first.'
+
+Red on the dev sources, 2026-12-23 09:17: test_eth_probe_bound_3628 11 of 12 fail (on this lane 12 of 12 OK).
+
+Evidence for d26502dbe, completed 2026-12-23 09:24. Red on the dev sources (c0fa2d078): eth_probe_bound_3628 11 of 12, eth_dns_kept_3629 1 of 11 (no DNS call while lwIP owes an answer), wifi_deadlink 8 of 63 (all eight wired cases: 'the dead-link check does not run on the wired link'); the WiFi cases stay green there. Not run on dev: test_link_dead_record_3628, because the code it tests does not exist there. Four other files that name the changed functions, on this lane: diyless_no_restart_3709 26, otd_engine_network_down 6, wifi_boot_nonblocking_3618 7, wifi_link_record 15, all OK.
 <!-- SECTION:NOTES:END -->
