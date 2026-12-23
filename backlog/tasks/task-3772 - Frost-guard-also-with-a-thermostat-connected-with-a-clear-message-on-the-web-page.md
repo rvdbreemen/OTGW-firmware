@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-23T18:07:05Z'
+updated_date: '2026-12-23T18:27:11Z'
 field_updated_at:
-  content: '2026-12-23T18:07:05.941Z'
+  content: '2026-12-23T18:27:11.681Z'
 labels:
   - sat
   - firmware
@@ -34,13 +34,13 @@ Robert, interactive, 2026-12-23. 18:35: no room temperature from any source mean
 - [ ] #1 With SAT off and a thermostat connected that asks for no heat, the guard sends CS=30 with CH=1 at a room of 6.0 C or lower and stops at 7.0 C; a test is red on the old code and green on the fix
 - [ ] #2 When the thermostat asks for heat, the guard lets go at once and the thermostat values reach the boiler
 - [ ] #3 The room temperature of the thermostat (MsgID 24, at most 5 minutes old) counts as a source next to BLE, MQTT and REST
-- [ ] #4 Without any valid room temperature, during a boiler fault stop and in monitor mode the guard does nothing
-- [ ] #5 While the guard is active, the web page says clearly that frost protection is switched on, with the room temperature; before and after screenshots
-- [ ] #6 Without a valid room temperature the web page says that there is no frost protection and why
-- [ ] #7 Bench test on an OTGW32 and on a Classic with an S3 module, on the test broker
-- [ ] #8 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
-- [ ] #9 When the guard is on and every room temperature becomes too old, it keeps heating for at most 6 hours after the last valid reading and the page warns; a new reading of 7 C or higher, or the thermostat asking for heat, ends it; a guard that is off never starts without a valid reading
-- [ ] #10 The guard repeats CH=1 together with CS=30 about every 30 s, so a CH=0 from someone else does not leave the heating off while the guard is on; red on the old code, green on the fix
+- [ ] #4 While the guard is active, the web page says clearly that frost protection is switched on, with the room temperature; before and after screenshots
+- [ ] #5 Without a valid room temperature the web page says that there is no frost protection and why
+- [ ] #6 Bench test on an OTGW32 and on a Classic with an S3 module, on the test broker
+- [ ] #7 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
+- [ ] #8 When the guard is on and every room temperature becomes too old, it keeps heating for at most 6 hours after the last valid reading and the page warns; a new reading of 7 C or higher, or the thermostat asking for heat, ends it; a guard that is off never starts without a valid reading
+- [ ] #9 The guard repeats CH=1 together with CS=30 about every 30 s, so a CH=0 from someone else does not leave the heating off while the guard is on; red on the old code, green on the fix
+- [ ] #10 A guard that is off never starts without a valid room temperature; during a boiler fault stop and in monitor mode the guard does nothing
 <!-- AC:END -->
 
 ## Implementation Notes

@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T17:43:24Z'
+updated_date: '2026-12-23T18:27:13Z'
+field_updated_at:
+  content: '2026-12-23T18:27:13.396Z'
 labels:
   - sat
   - firmware
@@ -34,4 +37,11 @@ Robert, interactive, 2026-12-23. 18:38: "Nee, de kamertemperatuur via REST moet 
 - [ ] #4 The web page says that the external room temperature is too old when it has expired
 - [ ] #5 Settings help, manual, MQTT and REST docs and the release notes say 5 minutes and tell the user to repeat the value, with a Home Assistant example
 - [ ] #6 Robert's decision is in the SAT register and Sergeant D has had the notice before the build
+- [ ] #7 The PV surplus input keeps 6 hours and has its own limit, separate from satsensormaxage; a test shows both
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive, 2026-12-23 19:10, on converting the stored 6 hours and on the solar surplus: "Alleen kamertemperatuur". So the room temperature gets 5 minutes with the conversion of a stored 21600, and the PV surplus keeps 6 hours with its own limit.
+<!-- SECTION:NOTES:END -->
