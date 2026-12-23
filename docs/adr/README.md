@@ -154,7 +154,11 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Detect ser2net traffic on port 25238 and pause the OTGW command queue for 2 seconds to avoid colliding writes; remove conflicting queue entries automatically.
 
 - **[ADR-066: Thermostat Auto-Detection and Master Mode](ADR-066-thermostat-auto-detection-master-mode.md)** 🆕  
-  Detect the absence of a thermostat at boot and switch to master/standalone MQTT mode so the gateway publishes useful data even without an upstream thermostat.
+  Detect the absence of a thermostat at boot and switch to master/standalone MQTT mode so the gateway publishes useful data even without an upstream thermostat.  
+  **Amended by ADR-376** (Accepted 2026-12-23): a thermostat that appears after boot ends master mode at its first valid frame; no reboot or manual switch is needed.
+
+- **[ADR-376: OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241)](ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md)** 🆕 *(Accepted)*  
+  Guideline-level (ADR-080). A thermostat that appears after boot ends master mode, whether auto-detect or the user chose it: gateway mode from the first valid frame, command state and boiler value cache kept, no way back until the next boot. Master mode chosen while a thermostat is connected is stored and not applied (TASK-1728).
 
 #### MQTT
 
@@ -604,7 +608,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Dual build targets (ESP8266 and ESP32) with runtime detection of hardware capabilities (W5500 Ethernet, OLED, BLE) so a single firmware binary boots correctly on both platforms.
 
 - **[ADR-064: OT-Direct Operating Mode Architecture](ADR-064-ot-direct-operating-mode-architecture.md)** 🆕  
-  ESP32 GPIO-direct OpenTherm bus communication using the Phunkafizer OT library; bypasses the PIC controller entirely for boards without an OTGW PIC.
+  ESP32 GPIO-direct OpenTherm bus communication using the Phunkafizer OT library; bypasses the PIC controller entirely for boards without an OTGW PIC.  
+  **Amended by ADR-376** (Accepted 2026-12-23): the switch from master to gateway mode at the first thermostat frame goes through `applyOTDirectMode()` and is not stored, as boot detection already does.
 
 - **[ADR-068: OT-Direct Schedule Tuning Constants](ADR-068-ot-direct-schedule-tuning-constants.md)** 🆕  
   Calibrated polling intervals and burst rules for OT-Direct mode, mirroring the PIC-driven cadence so consumer code (MQTT, WebSocket) sees the same shape regardless of underlying transport.
@@ -884,7 +889,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   **Note (2026-12-22): the boot capture was not made.** The Verification of ADR-357 asks for a logic capture of the first 2 s of boot on D1, D2 and D7. Robert waived it (interactive 19:20, 2026-12-22, option 2A: "A: capture vervalt (waiver)"; full text in TASK-3526). What the pulses at power-on do on the boiler line is therefore not measured, and the check of Decision 7 that rests on this capture has no measurement behind it.
 - **[ADR-358: OT-Direct discovery mode probes the boiler's Data-IDs in thermostat slots, remembers the answers and polls what the thermostat never asks](ADR-358-ot-direct-discovery-mode-probes-the-boiler-s-data-ids-in-thermostat-slots-remembers-the-answers-and-polls-what-the-thermostat-never-asks.md)**: Accepted 2026-12-18. OTGW32 gateway mode only, off by default, 30 minutes of passive learning first; see the ADR.
 - **[ADR-359: SAT floors the no-return start-up window before the flame like the other pre-flame paths (amends ADR-332 and entry 263)](ADR-359-sat-floors-the-no-return-start-up-window-before-the-flame-like-the-other-pre-flame-paths-amends-adr-332-and-entry-263.md)**: Accepted 2026-12-18. The floor of the other pre-flame paths also applies in the no-return window (higher of the cold setpoint and the user value); Robert chose interpretation 2; amends ADR-332; see the ADR.
-- **[ADR-360: In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served and a write to the boiler when none is (amends ADR-223)](ADR-360-in-ot-direct-master-mode-a-tt-or-tc-override-is-answer-state-while-a-thermostat-is-served-and-a-write-to-the-boiler-when-none-is-amends-adr-223.md)**: Proposed 2026-12-18. In OT-Direct master mode a TT= or TC= override is answer state (MsgID 9 and 100 read answers, no write of MsgID 16 and 100) while a thermostat frame was seen in the last 30 s, and keeps the write to the boiler while none is; the release rule of ADR-223 also runs on the master write of MsgID 16. Push setpoint and Follow thermostat setpoint work in master mode (Robert, 2026-12-18). Amends ADR-223 point 4. The served signal is the 3 s OT-Direct presence state; the override is forgotten when the thermostat goes away (A3).
+- **[ADR-360: In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served and a write to the boiler when none is (amends ADR-223)](ADR-360-in-ot-direct-master-mode-a-tt-or-tc-override-is-answer-state-while-a-thermostat-is-served-and-a-write-to-the-boiler-when-none-is-amends-adr-223.md)**: Proposed 2026-12-18. In OT-Direct master mode a TT= or TC= override is answer state (MsgID 9 and 100 read answers, no write of MsgID 16 and 100) while a thermostat frame was seen in the last 30 s, and keeps the write to the boiler while none is; the release rule of ADR-223 also runs on the master write of MsgID 16. Push setpoint and Follow thermostat setpoint work in master mode (Robert, 2026-12-18). Amends ADR-223 point 4. The served signal is the 3 s OT-Direct presence state; the override is forgotten when the thermostat goes away (A3).  
+  **Amended by ADR-376** (Accepted 2026-12-23): master mode with a connected thermostat no longer exists, so its point 3 no longer applies.
 - **[ADR-361: The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)](ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-362.md)**: Accepted 2026-12-18 (Robert, interactive 12:38). LittleFS is full; the three OFL fonts (about 69 KiB of v2.html.gz) move to https://otgw.vandenbreemen.net/fonts/, and without internet the system fonts show (Robert, interactive 11:19, "A) ... met een terugval optie naar b)"). The browser asks GitHub for the fonts on every page load. TASK-3570.
 - **[ADR-362: Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)](ADR-362-language-packs-that-do-not-fit-on-littlefs-are-fetched-by-the-browser-from-github-pages-after-the-user-chooses-them-amends-adr-219-and-adr-318.md)**: Accepted 2026-12-18 (Robert, interactive 10:04). LittleFS had 4 KiB headroom, so the Italian pack broke the build; Robert chose remote packs ("C") and consent by the menu choice ("A"), both interactive. i18n/packs.json lists local and remote packs; the release flow publishes remote ones at releases/<tag>/i18n/ on Pages. TASK-3566.
 
@@ -925,7 +931,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-229: OT-Direct gateway mode rewrites MsgID 0 bits 1, 2, 4, 5 and 6 of the relayed thermostat status like the PIC](ADR-229-ot-direct-gateway-mode-rewrites-msgid-0-bits-1-2-4-5-and-6-of-the-relayed-thermostat-status-like-the-pic.md)** 🆕 *(Accepted)*  
   In gateway mode the relayed thermostat MsgID 0 gets bits 0, 1, 2, 4, 5 and 6 by the PIC readstatus rule (gateway.asm:2712-2742): HW=0/1 (or a DHW push) sets bit 1, CE= sets bit 2 while a CL= level is held, H2= sets bit 4 while a C2= setpoint is held, SM=1 and BW=1 force bits 5 and 6; bit 0 stays as ADR-208. User Decision (Robert): 'Like the PIC: new ADR'. Supersedes ADR-208. Gate: host test on the real relay block (TASK-1805).
 
-- **[ADR-241: OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066)](ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md)** 🆕 *(Proposed)*  
+- **[ADR-241: OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066)](ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md)** 🆕 *(Superseded by ADR-376)*  
   Guideline-level (ADR-080). In master mode a thermostat WRITE_DATA of any ID except 1, 16 and 24 goes to the boiler in the next free master slot, ahead of the ring and the schedule, and the thermostat gets the boiler's own answer; a user write override wins; MsgID 1, 8 and 14 keep the local echo while SAT owns the setpoint; reads stay cache-answered. Spec v4.2 :1097-1098 lifts the 400 ms answer limit for a gateway. User Decision (Robert, 2026-11-11): 'Forward to the boiler' (TASK-1812).
 
 - **[ADR-243: OT-Direct master mode keeps the thermostat interface on by default (bEnableSlave true, amends ADR-066)](ADR-243-ot-direct-master-mode-keeps-the-thermostat-interface-on-by-default-benableslave-true-amends-adr-066.md)** 🆕  
@@ -1345,12 +1351,12 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 345 |
+| Total ADRs | 346 |
 | Accepted | 281 |
 | Amended | 2 |
 | Proposed | 5 |
 | Rejected | 5 |
-| Superseded | 52 |
+| Superseded | 53 |
 | Duplicate IDs | 0 |
 
 ### Decisions
@@ -1596,7 +1602,7 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-238 | On the ESP32-S3 the triple-reset WiFi recovery counts reset-button presses and power-ons alike | Accepted | 2026-11-14 | Supersedes ADR-043 | ADR-238-on-the-esp32-s3-the-triple-reset-wifi-recovery-counts-reset-button-presses-and-power-ons-alike.md |
 | ADR-239 | The main firmware keeps its RTC_NOINIT records out of the first 32 bytes of RTC slow memory, which the safeboot updater owns | Accepted | 2026-11-14 | - | ADR-239-the-main-firmware-keeps-its-rtc-noinit-records-out-of-the-first-32-bytes-of-rtc-slow-memory-which-the-safeboot-updater-owns.md |
 | ADR-240 | A web connection that is not ESTABLISHED and holds no payload does not count towards the ADR-188 send cap | Accepted | 2026-11-15 | - | ADR-240-a-web-connection-that-is-not-established-and-holds-no-payload-does-not-count-towards-the-adr-188-send-cap.md |
-| ADR-241 | OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066) | Accepted | 2026-11-15 | - | ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md |
+| ADR-241 | OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066) | Superseded | 2026-12-23 | Superseded by ADR-376 | ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md |
 | ADR-242 | OT-Direct state has one writer: commands from other tasks run on the loop task through an ordered text ring | Accepted | 2026-11-15 | - | ADR-242-ot-direct-state-has-one-writer-commands-from-other-tasks-run-on-the-loop-task-through-an-ordered-text-ring.md |
 | ADR-243 | OT-Direct master mode keeps the thermostat interface on by default (bEnableSlave true, amends ADR-066) | Accepted | 2026-11-15 | - | ADR-243-ot-direct-master-mode-keeps-the-thermostat-interface-on-by-default-benableslave-true-amends-adr-066.md |
 | ADR-244 | A PR= report command passes the SAT simulation gate on the PIC serial path (amends ADR-117) | Accepted | 2026-11-15 | - | ADR-244-a-pr-report-command-passes-the-sat-simulation-gate-on-the-pic-serial-path-amends-adr-117.md |
@@ -1702,4 +1708,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-372 | A silent or unconfigured W5500 is reset and set up again in place before WiFi or a gateway restart (amends ADR-364 and ADR-363) | Accepted | 2026-12-23 | - | ADR-372-a-silent-or-unconfigured-w5500-is-reset-and-set-up-again-in-place-before-wifi-or-a-gateway-restart-amends-adr-364.md |
 | ADR-373 | Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM | Accepted | 2026-12-23 | - | ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md |
 | ADR-374 | A user setting decides how SAT continues after a stop, in PWM or in continuous (amends ADR-323, ADR-338, ADR-347 and ADR-371) | Accepted | 2026-12-23 | - | ADR-374-a-user-setting-decides-how-sat-continues-after-a-stop-in-pwm-or-in-continuous-amends-adr-323-adr-338-adr-347-and-adr-371.md |
+| ADR-376 | OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241) | Accepted | 2026-12-23 | Supersedes ADR-241 | ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md |
 <!-- adr-kit-index:end -->

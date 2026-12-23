@@ -13,6 +13,7 @@ related:
   - "ADR-294"
   - "ADR-333"
   - "ADR-344"
+  - "ADR-376"
 topics:
   - "sat"
   - "frost-guard"

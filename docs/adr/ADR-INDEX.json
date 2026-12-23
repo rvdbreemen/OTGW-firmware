@@ -9640,8 +9640,8 @@
       "title": "OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066)",
       "path": "ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-15",
+      "status": "Superseded",
+      "date": "2026-12-23",
       "decision_summary": "In master mode a thermostat WRITEDATA of any ID except 1, 16 and 24 is sent to the boiler as a relay in the next free...",
       "topics": [
         "master-mode",
@@ -9667,27 +9667,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Send a thermostat WRITEDATA of an ID other than 1, 16 and 24 to the boiler with the thermostat's data, or with the data of an active write override for that ID.",
-          "Return the boiler's reply to the thermostat (WRITEACK, Data-Invalid, Unknown-DataID), never a local echo, for a forwarded write.",
-          "Send the forwarded write before any queued command or scheduled frame, once the frame in flight has ended and the 100 ms MWT after it has passed.",
-          "Return an answer only for the current thermostat request and only within OTDREPLYDEADLINEMS of the relay's send.",
-          "Keep MsgID 1, 16 and 24 on today's local WRITEACK and write-cache path (TASK-1150, TASK-1811).",
-          "Keep MsgID 1, 8 and 14 on the local echo while SAT owns the setpoint."
-        ],
-        "must_not": [
-          "Answer a forwarded write locally before or instead of the boiler.",
-          "Abort or delay a frame already on the wire.",
-          "Forward or answer anything while the boiler is offline.",
-          "Change the handling of thermostat READs (ADR-066: answered from the cache)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "tests/testotdmasterwriterelay.py on the real otdMasterRelaysWrite(), applyOverrides(), the master-mode relay branch of loopOTDirect(), the reply check of handleMasterResponse() and scheduleMasterRequest(), with a fake bus and fake time:...",
-          "Bench where the hardware allows: a thermostat on the slave port of an OTGW32 in master mode with a boiler (or a boiler simulator); none on the current bench, so this is field-only until then."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -9698,7 +9681,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-376"
       }
     },
     {
@@ -16473,6 +16456,83 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-376",
+      "title": "OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241)",
+      "path": "ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "In master mode, chosen by boot auto-detect or by the user, the first valid thermostat frame switches OT-Direct to gat...",
+      "topics": [
+        "gateway-mode",
+        "master-mode",
+        "ot-direct",
+        "thermostat-detection"
+      ],
+      "aliases": [
+        "late thermostat",
+        "thermostat connected after boot"
+      ],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "applyOTDirectMode",
+        "loopOTDirect",
+        "otdModeFromSetting",
+        "otdOwnFramesAllowed",
+        "otdReleaseRemoteWrites",
+        "resetTransientState"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Switch before master mode handles the frame, so that a first WRITE of MsgID 1 does not become a CS override (:4246-4255).",
+          "Set state.otd.bThermostatConnected at the switch.",
+          "Go through applyOTDirectMode() with the state kept, and store nothing.",
+          "Release a TT=/TC= that was written to the boiler, then drop the queued writes of MsgID 16 and 100, before gateway mode handles the first frame.",
+          "Store a choice for master mode while a thermostat is connected, and do not apply it, unless OTDenableslave is off; then apply it at once.",
+          "Close the thermostat port at once when OTDenableslave is switched off while master mode runs.",
+          "Leave the stored mode as the user set it."
+        ],
+        "must_not": [
+          "Enter master mode, or clear command state for it, while a thermostat is connected and OTDenableslave is on.",
+          "Flush the whole command queue at this switch (as ADR-360 already says for a presence change).",
+          "Switch back to master mode when the thermostat goes away.",
+          "Write MsgID 16 or 100 to the boiler for a TT=/TC= after the switch.",
+          "Change what a switch chosen by the user (GW=, settings) keeps or clears."
+        ],
+        "exceptions": [
+          "OTDenableslave off: master mode closes the thermostat port (:4083-4089), so a thermostat is not seen and the unit stays in master mode. The default is on (ADR-243). A user who wants master mode with a thermostat wired can use it: switch..."
+        ],
+        "verification": [
+          "Host test tests/testotdlatethermostat1728.py (in the lane of TASK-1728), red on the present code and green on the fix: gateway mode at the first valid frame; that frame relayed; no own frame after it except one in flight; every state ite...",
+          "With SAT on: its CS=, MM= and CH=0 are in force on the first thermostat frames that carry MsgID 0, 1 and 14 after the switch, without SAT sending them again.",
+          "The same with the thermostat frame already pending at the first pass of loopOTDirect(), so with the stored SW= and SH= still queued from boot (:4575-4576).",
+          "The same with master mode stored, at boot with the thermostat connected and with a thermostat that appears later.",
+          "GW=2 and a saved master mode while a thermostat is connected: the setting is stored, gateway mode keeps running, and CS=, HW= and SW= are still in force. From monitor mode: gateway mode runs.",
+          "OTDenableslave off, thermostat connected, gateway mode running: GW=2 and a saved master mode both start master mode at once, and it stays, also with a thermostat frame pending at that moment.",
+          "OTDenableslave switched off while master mode runs: the port closes at once, a thermostat frame that arrives or is pending does not switch, and CS=, HW= and SW= are still in force.",
+          "Controls that must not switch: no thermostat, a frame with wrong parity, OTDenableslave off.",
+          "Loss and return: gateway mode stays; thermostat gaps just under and just over 3 s.",
+          "Bench, by the bench-tester on an OTGW32: gateway powered first, thermostat later, boiler last."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-241"
+        ],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -18031,8 +18091,20 @@
       "resolved": true
     },
     {
+      "source": "ADR-064",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-066",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-066",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -23257,6 +23329,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-223",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-224",
       "target": "ADR-223",
       "type": "related",
@@ -23265,6 +23343,12 @@
     {
       "source": "ADR-224",
       "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -23653,6 +23737,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-241",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-376",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-242",
       "target": "ADR-179",
       "type": "related",
@@ -23679,6 +23775,12 @@
     {
       "source": "ADR-243",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-243",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -26017,6 +26119,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -26037,6 +26145,12 @@
     {
       "source": "ADR-334",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -26785,6 +26899,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-360",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-361",
       "target": "ADR-190",
       "type": "related",
@@ -27243,6 +27363,66 @@
     {
       "source": "ADR-374",
       "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-064",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-066",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-241",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-243",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     }
