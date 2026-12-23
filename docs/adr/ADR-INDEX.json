@@ -15408,7 +15408,8 @@
           "Before ship (not before the first host test): the hardware owner confirms on the schematic and on the bench that the relay exists on GPIO 47, what an unpowered relay connects, the level compatibility of the two sides, the relay switching...",
           "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
           "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
-          "Boot, reset and crash end in the released (bypass) state, as today."
+          "Boot, reset and crash end in the released (bypass) state, as today, on a unit with the relay fitted.",
+          "Release the relay only on a unit whose owner has said that it is fitted; the default is \"not fitted\". The firmware has no way to see it. A setting for this exists in the code (OTDhasbypassrelay, settingStuff.ino:1631), but the path that..."
         ],
         "must_not": [
           "Run on a PIC board or in master mode with no thermostat.",
