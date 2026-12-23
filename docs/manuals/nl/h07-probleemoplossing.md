@@ -631,10 +631,11 @@ Reconnecting... (attempt 1/10)
 Het apparaat heeft de WiFi-verbinding verloren en probeert opnieuw te verbinden. Na 10 pogingen volgt een herstart. Controleer het WiFi-signaal.
 
 ```
-Entered config mode SSID: OTGW2-XX:XX:XX:XX:XX:XX
+Config portal SSID: <hostname>-XX:XX:XX:XX:XX:XX
+Entered config mode
 ```
 
-Het WiFi-configuratieportaal is actief (de melding komt uit `networkStuff.ino:262-265`). Verbind met dit SSID om de WiFi-instellingen opnieuw te configureren.
+Het WiFi-configuratieportaal is actief. In de log staat letterlijk `<hostname>`: vul daar de hostnaam van uw apparaat in (standaard `OTGW2`), gevolgd door het streepje en het MAC-adres. Van een hostnaam langer dan 14 tekens gebruikt de netwerknaam alleen de eerste 14. Verbind met dat netwerk om de WiFi-instellingen opnieuw te configureren.
 
 #### MQTT-problemen
 
