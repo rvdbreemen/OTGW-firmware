@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:39:33Z'
-updated_date: '2026-12-23T14:06:53Z'
+updated_date: '2026-12-23T20:50:49Z'
+field_updated_at:
+  content: '2026-12-23T20:50:49.187Z'
 labels:
   - bug
   - sat
@@ -15,6 +17,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3675000
+workflow_history:
+  - at: '2026-12-23T20:50:49Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -25,11 +30,11 @@ ADR-320 P3 takes the day-part of a tuner hour from the local clock at the hour's
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 satTuneLocalHourOfStart() returns the hour in the configured time zone (settings.ntp.sTimezone), shown by a host test with a winter and a summer instant for Europe/Amsterdam that fails on the old code
-- [ ] #2 The host test covers the hour of a daylight saving change, and an unset clock still gives no day-part
-- [ ] #3 satSimOutdoorTemp() uses the same local hour
-- [ ] #4 The conversion runs on the loop task only, shown by the call graph and git grep
-- [ ] #5 What happens to a stored window whose day-parts were written in UTC is decided and written in the notes
+- [x] #1 satTuneLocalHourOfStart() returns the hour in the configured time zone (settings.ntp.sTimezone), shown by a host test with a winter and a summer instant for Europe/Amsterdam that fails on the old code
+- [x] #2 The host test covers the hour of a daylight saving change, and an unset clock still gives no day-part
+- [x] #3 satSimOutdoorTemp() uses the same local hour
+- [x] #4 The conversion runs on the loop task only, shown by the call graph and git grep
+- [x] #5 What happens to a stored window whose day-parts were written in UTC is decided and written in the notes
 - [ ] #6 Field: the logged day-part medians of a unit on a public beta with the fix rebuild with local time
 <!-- AC:END -->
 
@@ -39,4 +44,6 @@ ADR-320 P3 takes the day-part of a tuner hour from the local clock at the hour's
 AC4 (2026-12-23): the conversion runs on the loop task only. Call graph (scripts/graph.py affected) and git grep agree: loop() (OTGW-firmware.ino:1425) > satControlLoop() > satControlLoopRun() (its only caller) > satCurveTuneService() > satTuneRollHour() > satTuneLocalHourOfStart(), and satControlLoopRun() > satUpdateSimulation() > satSimOutdoorTemp(). Both go through the new satLocalClock(); it has no other caller.
 
 AC5 decision (2026-12-23): a stored window with UTC day-parts is kept. The window holds at most 12 one-hour blocks, so the old day-parts are gone after at most 12 counted hours. Until then an hour near a boundary can sit in the neighbouring part, which is what every hour does today. Dropping the file would cost the same 12 hours of tuning for every user.
+
+Evidence for AC1, AC2 and AC3 (2026-12-23, commit fa4bd9dc7, beta.777): tests/test_sat_local_hour_3694.py, 11 of 11 green; with SATcontrol.ino of beta.774 it gives 8 failures and 1 skip. AC1: winter 05:30 UTC gives 6, summer 04:30 UTC gives 6 (old code 5 and 4). AC2: both clock changes, and no clock or a clock before 2020 gives no day part. AC3: the simulated temperature is coldest at 05:00 local (old code 3.0 instead of 2.0 in winter). AceTime is a small model in these tests; the real library is checked on the bench. Around the change 195 tests in 5 files, 0 failed, 1 skipped. Static RAM 241835 B, limit 241843 B. AC6 stays open: it needs a public beta and a unit that reports the day parts.
 <!-- SECTION:NOTES:END -->
