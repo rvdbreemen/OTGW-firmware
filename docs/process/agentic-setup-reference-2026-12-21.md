@@ -2978,11 +2978,11 @@ flowchart TB
     AC["AGENT-CORE block<br/>13 rules, identical in three files"]:::gate
     CM["CLAUDE.md core<br/>87 lines, limit 230"]:::store
     OW["OPENWOLF.md<br/>via @ import"]:::store
-    RA["Always-loaded rules<br/>sat-ground-truth, discord, openwolf"]:::store
+    RA["Always-loaded rule<br/>openwolf"]:::store
   end
 
   subgraph LAZY["Loaded on demand"]
-    RP["Path-loaded rules<br/>firmware-coding, navigation"]:::store
+    RP["Path-loaded rules<br/>sat-ground-truth, discord, firmware-coding, navigation"]:::store
     SK["Skills and commands<br/>loaded when invoked"]:::agent
     GD["Guides in docs/guides<br/>read before the step"]:::store
   end
