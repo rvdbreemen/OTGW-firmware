@@ -3570,10 +3570,40 @@
       ws = new WebSocket(url);
       // TASK-3017: every message, the 30 s keepalive included, proves the stream is alive (wsWatchdogTick)
       ws.onmessage = function (ev) { wsLastMsgMs = Date.now(); onWsMessage(ev); };
-      ws.onopen = function () { wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; noteWsMark(true); };
-      ws.onclose = function () { ws = null; noteWsMark(false); wsHandleClose(Date.now()); seedThrottled(); };
+      ws.onopen = function () { wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; wsHid = wsAway; noteWsMark(true); renderLiveLink(); };
+      ws.onclose = function () { ws = null; noteWsMark(false); wsHandleClose(Date.now()); renderLiveLink(); seedThrottled(); };
       ws.onerror = function () { try { if (ws) ws.close(); } catch (e) { } };
     } catch (e) { scheduleReconnect(); }
+  }
+  // TASK-3731: the live link shows the socket state when it changes, not at the next 15 s health poll.
+  function setLiveLink() {
+    var up = ws && ws.readyState === 1;
+    CONN.ws.s = up ? 'st-ok' : 'st-down';
+    CONN.ws.detail = up ? t('graph.conn_ws_streaming') : (wsPaused ? t('graph.conn_ws_paused') : t('graph.conn_ws_reconnecting'));
+  }
+  function renderLiveLink() {
+    setLiveLink();
+    renderConnMap(); renderConnStrip(); renderConnDetail();
+    scheduleRender();
+  }
+  // TASK-3731: back on screen (phone unlocked, app switched back). The backoff may have grown to 60 s while away, so
+  // start at the first step again and connect now when there is no socket. A paused page stays paused (TASK-3124), and
+  // a closing socket is left to its onclose, which clears the shared ws and then connects at once (wsNow).
+  // An open socket without a message for longer than the 30 s keepalive plus a margin died while away: close it now.
+  // wsAway: the page is hidden; wsHid: it was hidden while this socket was open, so its close is no flap.
+  var WS_SHOW_SILENCE_MS = 40000, wsAway = false, wsHid = false, wsNow = false;
+  function wsHide() { wsAway = wsHid = true; }
+  function wsShow() {
+    wsAway = false;
+    if (wsPaused) return;
+    wsAttempt = 0;
+    if (ws) {
+      if (ws.readyState === 1 && !psMode && Date.now() - Math.max(wsOpenMs, wsLastMsgMs) >= WS_SHOW_SILENCE_MS) { try { ws.close(); } catch (e) { } }
+      wsNow = !!ws && ws.readyState > 1;
+      return;
+    }
+    if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+    connectWs();
   }
   // TASK-3017: a socket can stay open while the stream stops (seen on .61 after ~14 min); onclose then never fires
   // and the page would wait forever. The firmware sends {"type":"keepalive"} every 30 s (webSocketStuff.ino
@@ -3588,7 +3618,7 @@
   // TASK-3124: reconnect with exponential backoff (5, 10, 20, 40 s, then 60 s, +-20 % jitter) instead of a fixed 5 s.
   // The attempt counter resets only after a socket stayed open 60 s, so a socket that opens and closes at once keeps
   // the delay growing. Three sockets that opened and closed within 60 s pause the page (no automatic reconnect, a
-  // Reconnect button in the connection detail). fetchSeed from onclose and the 20 s timer runs at most once per 30 s.
+  // Reconnect button in the connection detail). A socket that dropped because the page was hidden does not count (TASK-3731). fetchSeed from onclose and the 20 s timer runs at most once per 30 s.
   var WS_BACKOFF_S = [5, 10, 20, 40, 60], WS_STABLE_MS = 60000, WS_FLAP_MAX = 3, WS_FLAP_WINDOW_MS = 60000, SEED_MIN_GAP_MS = 30000;
   var wsAttempt = 0, wsPaused = false, wsSockOpenedMs = 0, wsFlapCloses = [], seedLastMs = 0;
   function wsBackoffMs(attempt, rnd) {
@@ -3598,12 +3628,14 @@
   function wsHandleClose(now) {
     var wasOpen = wsSockOpenedMs > 0;
     if (wasOpen && now - wsSockOpenedMs >= WS_STABLE_MS) { wsAttempt = 0; wsFlapCloses = []; }
-    else if (wasOpen) {
+    else if (wasOpen && !wsHid) {
       wsFlapCloses = wsFlapCloses.filter(function (t0) { return now - t0 < WS_FLAP_WINDOW_MS; });
       wsFlapCloses.push(now);
     }
     wsSockOpenedMs = 0;
+    var atOnce = wsNow; wsNow = false;
     if (wsFlapCloses.length >= WS_FLAP_MAX) { wsPaused = true; if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; } renderConnDetail(); }
+    else if (atOnce) connectWs();
     else scheduleReconnect();
   }
   function wsResume() {
@@ -4726,9 +4758,7 @@
       CONN.ntp.s = !ntpEnabled ? 'st-off' : 'st-ok';
       CONN.ntp.detail = ntpEnabled ? t('graph.conn_time_syncing') : t('graph.conn_disabled');
       // Live link (WS) + REST API — this browser session
-      var wsUp = ws && ws.readyState === 1;
-      CONN.ws.s = wsUp ? 'st-ok' : 'st-down';
-      CONN.ws.detail = wsUp ? t('graph.conn_ws_streaming') : (wsPaused ? t('graph.conn_ws_paused') : t('graph.conn_ws_reconnecting'));
+      setLiveLink();
       CONN.api.s = 'st-ok';
       renderConnMap(); renderConnStrip(); renderConnDetail();
       scheduleRender();   // TASK-2959 F4: the Home status line reads the boiler link
@@ -11374,7 +11404,8 @@
     // pollers are refreshed once, staggered like the startup burst.
     var hiddenSince = 0;
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { hiddenSince = Date.now(); gDallas = null; dropWeatherOutside(); return; }
+      if (document.hidden) { wsHide(); hiddenSince = Date.now(); gDallas = null; dropWeatherOutside(); return; }
+      wsShow();   // TASK-3731: before the 15 s shortcut, a short app switch can drop the socket too
       // TASK-1875: the weather value was dropped on hide, so ask for it again on every show.
       // (fetchSatPage's own weather call only renders the SAT card, it does not set OUTSIDE.)
       if (Date.now() - hiddenSince < 15000) { setTimeout(fetchWeather, 700); return; }

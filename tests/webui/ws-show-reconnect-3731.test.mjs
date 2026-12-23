@@ -1,0 +1,134 @@
+// TASK-3731 guard (GitHub #746): when the page becomes visible again it connects the live link at once, and the live link state
+// follows the socket (onopen/onclose) instead of waiting for the 15 s health poll.
+//
+// Runs the REAL code of data/v2.js: the connectWs() block and the visibilitychange handler are cut out and run against a fake
+// WebSocket, fake timers and a fake document. OTGW_V2_JS=<older v2.js> shows it red.
+//
+// Run: node --test tests/webui/ws-show-reconnect-3731.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const V2JS = process.env.OTGW_V2_JS || path.join(HERE, '..', '..', 'src', 'OTGW-firmware', 'data', 'v2.js');
+const SRC = fs.readFileSync(V2JS, 'utf8');
+
+function cut(from, to) {
+  const a = SRC.indexOf(from), b = SRC.indexOf(to, a);
+  assert.ok(a >= 0 && b > a, 'not found in ' + V2JS + ': ' + from);
+  return SRC.slice(a, b);
+}
+
+function page() {
+  const timers = []; const sockets = []; const shown = []; let listener = null;
+  const setT = (fn, ms) => { timers.push({ fn, ms, id: timers.length + 1 }); return timers.length; };
+  const clearT = (id) => { if (timers[id - 1]) timers[id - 1].dead = true; };
+  function FakeWS() { this.readyState = 0; this.close = () => {}; sockets.push(this); }
+  const doc = { hidden: false, addEventListener: (n, fn) => { if (n === 'visibilitychange') listener = fn; } };
+  const body = `
+    var ws = null, wsTimer = null, wsOpenMs = 0, wsLastMsgMs = 0, WS_PATH = '/ws', BASE = '', location = { protocol: 'http:', host: 'x' };
+    var psMode = false, gDallas = null, satPollTimer = null, blePollTimer = null, CONN = { ws: { s: 'st-unknown', detail: '' } };
+    function noteWsMark() {} function onWsMessage() {} function fetchSeed() {} function renderConnDetail() {}
+    function renderConnMap() { SHOWN.push(CONN.ws.s); } function renderConnStrip() {} function scheduleRender() {} function t(k) { return k; }
+    function dropWeatherOutside() {} function fetchWeather() {} function fetchConn() {} function fetchSatPage() {} function fetchSatStatus() {}
+    function pollDallasDiscovery() {} function fetchBle() {}
+    ${cut('function connectWs()', '// ---------- render scheduling')}
+    ${cut('var hiddenSince = 0;', '// Hooks for later phases')}
+    return { connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },
+             grow: function (n) { wsAttempt = n; } };
+  `;
+  const api = new Function('WebSocket', 'setTimeout', 'clearTimeout', 'document', 'SHOWN', body)(FakeWS, setT, clearT, doc, shown);
+  const hide = () => { doc.hidden = true; listener(); };
+  const show = () => { doc.hidden = false; listener(); };
+  return { api, sockets, timers, shown, hide, show };
+}
+// a socket that opened and then dropped while the page was away: ws is null and a retry is waiting
+function dropped() {
+  const p = page();
+  p.api.connectWs();
+  p.sockets[0].readyState = 1; p.sockets[0].onopen();
+  p.hide();
+  p.sockets[0].readyState = 3; p.sockets[0].onclose();
+  return p;
+}
+
+test('show with no socket: exactly one connect at once, the waiting retry is cancelled', () => {
+  const p = dropped();
+  assert.equal(p.sockets.length, 1);
+  p.show();
+  assert.equal(p.sockets.length, 2, 'connects on show, also after less than 15 s');
+  assert.equal(p.api.state().hasTimer, false, 'the pending retry is cleared');
+  assert.ok(p.timers.every((x) => x.dead || x.ms < 4000), 'no live reconnect timer left');
+  p.show();
+  assert.equal(p.sockets.length, 2, 'a second show while connecting does not connect again');
+});
+
+test('show while paused (flapping endpoint) does not connect', () => {
+  const p = dropped();
+  p.api.pause();
+  p.show();
+  assert.equal(p.sockets.length, 1);
+});
+
+test('the live link follows the socket without a health poll', () => {
+  const p = page();
+  p.api.connectWs();
+  p.sockets[0].readyState = 1; p.sockets[0].onopen();
+  assert.equal(p.api.conn.ws.s, 'st-ok');
+  assert.equal(p.shown.at(-1), 'st-ok', 'and the map is drawn with it');
+  p.sockets[0].readyState = 3; p.sockets[0].onclose();
+  assert.equal(p.api.conn.ws.s, 'st-down');
+});
+
+test('a late onclose after show connects at once, not after the backoff', () => {
+  const p = page();
+  p.api.connectWs();
+  p.api.grow(4);
+  p.sockets[0].readyState = 2;   // closing, onclose not delivered yet
+  p.hide(); p.show();
+  assert.equal(p.sockets.length, 1, 'no second socket next to a closing one');
+  p.sockets[0].readyState = 3; p.sockets[0].onclose();
+  assert.equal(p.sockets.length, 2);
+});
+
+function cycle(p, away) {   // the newest socket opens, the page hides for a moment, the socket drops
+  const s = p.sockets.at(-1);
+  s.readyState = 1; s.onopen();
+  if (away) p.hide();
+  s.readyState = 3; s.onclose();
+  if (away) p.show();
+}
+test('quick app switches never pause the page', () => {
+  const p = page(); p.api.connectWs();
+  for (let i = 0; i < 5; i++) cycle(p, true);
+  assert.equal(p.api.state().paused, false);
+  assert.equal(p.sockets.length, 6, 'one connect per show');
+});
+test('a socket that drops three times while the page stays visible still pauses', () => {
+  const p = page(); p.api.connectWs();
+  for (let i = 0; i < 3; i++) { cycle(p, false); if (i < 2) p.api.connectWs(); }
+  assert.equal(p.api.state().paused, true);
+});
+test('a drop after the page came back counts again for the next socket', () => {
+  const p = page(); p.api.connectWs();
+  cycle(p, true);
+  for (let i = 0; i < 3; i++) { cycle(p, false); if (i < 2) p.api.connectWs(); }
+  assert.equal(p.api.state().paused, true);
+});
+
+test('show with an open socket that has been silent for 40 s replaces it; a talking one stays', () => {
+  const real = Date.now; let now = 1e6; Date.now = () => now;
+  try {
+    for (const [silent, closes] of [[39000, 0], [41000, 1]]) {
+      const p = page(); let n = 0;
+      p.api.connectWs();
+      const s = p.sockets[0]; s.close = () => { n++; s.readyState = 2; };
+      s.readyState = 1; s.onopen();
+      p.hide(); now += silent; p.show();
+      assert.equal(n, closes, silent + ' ms');
+      if (closes) { s.readyState = 3; s.onclose(); assert.equal(p.sockets.length, 2, 'connects at once'); }
+    }
+  } finally { Date.now = real; }
+});
