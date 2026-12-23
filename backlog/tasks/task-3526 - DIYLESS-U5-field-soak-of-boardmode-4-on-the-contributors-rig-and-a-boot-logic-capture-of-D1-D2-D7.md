@@ -3,11 +3,11 @@ id: TASK-3526
 title: >-
   DIYLESS U5: field soak of boardmode 4 on the contributor's rig and a boot
   logic capture of D1/D2/D7
-status: In Review
+status: Done
 assignee:
   - otgw-bench-tester
 created_date: '2026-12-17T21:53:49Z'
-updated_date: '2026-12-22T18:25:55Z'
+updated_date: '2026-12-23T11:02:21Z'
 labels:
   - combo
   - hardware
@@ -26,7 +26,7 @@ ADR-354 Verification: 24 h soak without OT bus loss, pixel works, logic capture 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 24 h soak and boot capture recorded in the build ledger
+- [x] #1 24 h soak and boot capture recorded in the build ledger
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +47,17 @@ Robert, interactive 15:3x: 3116 naar otgw-dev, 3526 naar bench-tester (relayed b
 Waiver AC1, boot capture half only (Robert, interactive 19:20, 2026-12-22, session "Openstaande taken in progress doorlopen"): "1A 2A 3B". Option 2A as put to him, verbatim: "A: capture vervalt (waiver); taak naar Done zodra de soakregel in het ledger staat. Risico: niemand heeft gemeten wat de I2C-pulsen bij stroom-erop op de ketellijn doen." AC text: "24 h soak and boot capture recorded in the build ledger". Risk that stays: what the power-on pulses do on the boiler line is not measured (the coordinator adds: two starts on one boiler were observed). Follow-up: none.
 
 Soak half still open (otgw-docs, read 2026-12-22): the only ledger line is the "field" line of 2026-12-22 02:55 in _builds/2.0.0-beta.686+c8cd133.md (tester, GitHub #738): 24.0 h, interrupted by the reporter's own update, clean window 20.7 h. No clean 24 h soak line from field data stands in a ledger yet, so the task is not Done.
+
+2026-12-23 otgw-docs: AC1 ticked: soak half from the field line of the 698 ledger (2026-12-23 11:56), boot-capture half from the waiver of 2026-12-22 above. Done.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1, soak half: field line of 2026-12-23 11:56 in OTGW-field-data/_builds/2.0.0-beta.698+ac97020.md: tester 24 h soak on the DIYLESS S3 board, no thermostat connected, 24.02 h, 816 of 821 polls answered, 0 restarts.
+The run was NOT clean on the bus: in the 4.61 h of telnet log we have, 5.1 percent of the MsgID 0 requests had no answer (927 of 18211, 922 "bus offline" lines). No LED photo, no crash log content, 19.4 h of telnet not in the zip.
+AC1, boot capture half: waived, not measured.
+Waiver AC1, boot capture half only (Robert, interactive 19:20, 2026-12-22): "1A 2A 3B". Option 2A as put to him, verbatim: "A: capture vervalt (waiver); taak naar Done zodra de soakregel in het ledger staat. Risico: niemand heeft gemeten wat de I2C-pulsen bij stroom-erop op de ketellijn doen." AC text: "24 h soak and boot capture recorded in the build ledger".
+Risk that stays: what the power-on pulses do on the boiler line is not measured (two starts on one boiler were observed).
+Follow-up: TASK-3734 (the missed answers).
+<!-- SECTION:FINAL_SUMMARY:END -->
