@@ -16671,6 +16671,69 @@
       }
     },
     {
+      "id": "ADR-380",
+      "title": "While SAT is enabled it refuses every outside heating command, hot water stays free (amends ADR-179)",
+      "path": "ADR-380-while-sat-is-enabled-it-refuses-every-outside-heating-command-hot-water-stays-free-amends-adr-179.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "While SAT is enabled, eight more commands from outside are refused, on every channel and on both boards: SH, SM, CE,...",
+      "topics": [
+        "external commands",
+        "sat",
+        "setpoint ownership"
+      ],
+      "aliases": [
+        "refused commands",
+        "SH= refused"
+      ],
+      "components": [
+        "command queue",
+        "SAT"
+      ],
+      "symbols": [
+        "satBlocksExternalCommand",
+        "satNoteExternalRefused",
+        "satOwnsControlSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep one predicate for all channels and both boards.",
+          "Refuse in upper and lower case, as today.",
+          "Update the REST 409 text in docs/api/openapi.yaml, the MQTT documentation, the manual and docs/BREAKINGCHANGES.md, with an example of an automation that stops working.",
+          "Put Robert's decision in the register. It does not go to Sergeant D (Robert, 19:10)."
+        ],
+        "must_not": [
+          "Refuse a hot water command.",
+          "Refuse a command that SAT sends itself.",
+          "Drop a command without counting it."
+        ],
+        "exceptions": [
+          "Settings are not commands. OTDsummermode and OTDmaxchsetpoint can still be saved while SAT is enabled. OT-Direct applies them at the next start (OTDirect.ino:1914, :4576); summer mode also at a gateway reset (:3979).",
+          "A connection on port 25238 that sent binary data while SAT was off stays unfiltered until it closes (ADR-217)."
+        ],
+        "verification": [
+          "tests/testsatcommanddelivery.py: the eight, from outside with SAT enabled, are refused on the queue and in the OT-Direct handler. Red on the present code. SH=70 moves from the free list to the refused list and stays in the list of SAT's...",
+          "tests/testbridge25238satfilter.py: SH=60 moves from the free lines (:199) to the dropped lines.",
+          "tests/testrestcommandsatrefusal.py: 409 for each of the eight.",
+          "The same tests with SAT off: all eight pass. HW, SW, BW, MW, OT, VS and SC pass in both cases.",
+          "Bench, one unit per board: SAT on, SH=60 over REST and over port 25238: refused, the counter goes up, the frame log shows no MsgID 57 with 60. SAT off: accepted."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-381",
       "title": "The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379)",
       "path": "ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md",
@@ -22003,6 +22066,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-179",
+      "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-180",
       "target": "ADR-004",
       "type": "related",
@@ -23383,6 +23452,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-217",
+      "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-218",
       "target": "ADR-003",
       "type": "related",
@@ -24093,6 +24168,12 @@
     {
       "source": "ADR-248",
       "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-248",
+      "target": "ADR-380",
       "type": "related",
       "resolved": true
     },
@@ -27771,6 +27852,24 @@
     {
       "source": "ADR-379",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-248",
       "type": "related",
       "resolved": true
     },

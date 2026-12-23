@@ -13,6 +13,7 @@ related:
   - "ADR-217"
   - "ADR-241"
   - "ADR-248"
+  - "ADR-380"
 topics:
   - "control setpoint ownership"
   - "msgid 1 tset"
