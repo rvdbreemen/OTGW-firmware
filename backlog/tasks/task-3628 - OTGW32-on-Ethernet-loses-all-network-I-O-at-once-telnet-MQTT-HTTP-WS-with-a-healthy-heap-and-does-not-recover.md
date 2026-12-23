@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-23T09:25:22Z'
+updated_date: '2026-12-23T10:05:58Z'
 labels:
   - bug
   - ethernet
@@ -165,4 +165,12 @@ Part 2, class A read by otgw-architect 2026-12-23 09:50 on 51f4d9db1 plus part 2
 For after RC1, not built now (smallest repair for RC1): (1) when the lwIP thread itself is stuck at the verdict, the WiFi step cannot help, because WiFi uses the same thread; then choose the restart also with stored WiFi. Without that the likely end is the 30 s watchdog reset, which clears the restart count and the stored gateway (kept after a software restart only), so a wire with a fixed address that is still dead is not judged again. Which call would block is not proven. (2) The first verdict after a restart overwrites the record of the previous boot; decide whether to keep the first entry.
 
 2026-12-23: the first build of the set (beta.766 at 38cb5fc65, with part 1) failed to compile: 'was declared extern and later static'. Cause: PlatformIO writes a prototype for every function it recognises in the .ino files, also inside an #if that is off, so the static stand-ins for a build without a wired port in networkStuff.ino clashed with the real functions in Ethernet.ino. The host tests cut functions out and cannot see this. Repair by otgw-dev in part 1 (3 names), and the same for ethHoldWireAndUseWiFi() in part 2. New check in tests/test_ino_prototype_hoisting.py, reported red by otgw-dev on 38cb5fc65 with those 3 names.
+
+2026-12-23: red run. tests/test_eth_dead_recovery_3628.py on the sources without part 2 (fbf9fd799): 41 of the 45 tests fail, on the beta.767 sources all 45 pass. In the main cases the old code logs 'gateway stopped answering ping' and then takes no step. 17 of the 41 are mutant checks that cannot work without the new code, so they prove nothing here. Host simulation only. Logs: OTGW-field-data/_builds/artifacts-767-6b7404298/tests-3628/.
+
+2026-12-23: tests/test_diyless_no_restart_3709.py was red on 6b7404298 (found by the SAT session): it counts the callers of doRestart() and ethDeadRestart() is a new one. No firmware change is needed. A board that needs a power cut (DIYLESS, restartNeedsPowerCut()) has the LOLIN module by eFuse, and Ethernet starts only when that same eFuse says it is not one (isConfirmedOtgw32()), so the wire can never be the active link there. The count is now 4 with that reason, and a new test fails when Ethernet is started anywhere else.
+
+2026-12-23: build beta.767+6b74042: static RAM 241843 B against 241315 B, +528 B, of which 465 B is this task (300 B through vTaskGetInfo() in IRAM); RTC layout check OK. A direct read of the run time counter that saves the 300 B is prepared for after RC1.
+
+2026-12-23: the reason above is also kept by class PowerCutBoardHasNoWire in the same test file: the real functions of OTGW-firmware.h and the real eFuse decode, over all module codes, board modes 0 to 4 and the other inputs, never give restartNeedsPowerCut() and isConfirmedOtgw32() at the same time. A mutant without the isLolinModule() term must go red. A guard inside ethDeadRestart() as a second lock is work for after RC1.
 <!-- SECTION:NOTES:END -->

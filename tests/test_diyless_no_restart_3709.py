@@ -501,12 +501,21 @@ class WifiSupervisor(unittest.TestCase):
 
 class Callers(unittest.TestCase):
     # file: calls. New number? Decide what the new caller does when restartNeedsPowerCut() is true, then change it here.
+    # TASK-3628, the 4th in networkStuff.ino: ethDeadRestart(), for a dead wire. It does not ask, because a board that needs
+    # the power cut never starts Ethernet: that board has the LOLIN module by eFuse (isDiylessModulePossible()), and
+    # initEthernet() runs only when that same eFuse says no LOLIN (class PowerCutBoardHasNoWire).
     KNOWN = {
-        "doRestart": {"OTGW-firmware.ino": 2, "networkStuff.ino": 3, "helperStuff.ino": 1},
+        "doRestart": {"OTGW-firmware.ino": 2, "networkStuff.ino": 4, "helperStuff.ino": 1},
         "requestDeferredReboot": {"FSexplorer.ino": 1, "OTGW-ModUpdateServer-esp32.h": 2},
         "platformRestart": {"helperStuff.ino": 1},
         r"ESP\.restart|esp_restart|ESP\.reset": {"platform_esp32.h": 1},
     }
+
+    def test_ethernet_starts_only_on_a_confirmed_otgw32(self):
+        files = [p for p in sorted(FW.rglob("*")) if p.suffix in (".ino", ".h", ".cpp")]
+        calls = [l.strip() for p in files for l in p.read_text(encoding="utf-8", errors="replace").splitlines()
+                 if re.search(r"\binitEthernet\s*\(", l.split("//")[0]) and not l.startswith("void")]
+        self.assertEqual(calls, ["if (isConfirmedOtgw32()) initEthernet();"], "see the note at KNOWN")
 
     def test_no_new_restart_path(self):
         files = [p for d in (FW, FW.parent / "libraries" / "Platform") for p in sorted(d.rglob("*")) if p.suffix in (".ino", ".h", ".cpp")]
@@ -522,6 +531,80 @@ class Callers(unittest.TestCase):
                 if n:
                     got[p.name] = n
             self.assertEqual(got, want, name)
+
+
+EXCLUSION = r"""
+#include <cstdio>
+#include "%(module_kind)s"
+#define HAS_RUNTIME_HW_DETECT 1
+#define HAS_DIRECT_OT 1
+%(modes)s
+struct { struct { bool bDiyless, bClassicPro, bDiylessUploaded; OTGWHardwareMode eMode; } hw; } state;
+struct { int iBoardMode; } settings;
+static PlatformModuleEfuse g_efuse; static bool g_pic, g_psram;
+static bool isPICEnabled() { return g_pic; }
+static bool psramFound() { return g_psram; }
+static PlatformModuleKind platformModuleKind() { return platformModuleKindFrom(g_efuse); }
+static int8_t platformModuleLolinVerdict() { return platformModuleLolinVerdict(g_efuse); }
+%(functions)s
+int main() {
+  long cut = 0, wire = 0, both = 0;
+  // every eFuse code in the tables and one unknown code of each, every board mode, every other input of the two rules
+  for (int pkg = 0; pkg <= 2; pkg++) for (int flash = 0; flash <= 3; flash++) for (int psram = 0; psram <= 5; psram++)
+  for (int mode = 0; mode <= 4; mode++) for (int hw = HW_MODE_UNKNOWN; hw <= HW_MODE_DEGRADED; hw++) for (int bits = 0; bits < 32; bits++) {
+    g_efuse = {(uint8_t)pkg, (uint8_t)flash, 0, (uint8_t)psram, 0};
+    settings.iBoardMode = mode; state.hw.eMode = (OTGWHardwareMode)hw;
+    g_pic = bits & 1; g_psram = bits & 2; state.hw.bClassicPro = bits & 4; state.hw.bDiylessUploaded = bits & 8;
+    // Set only on this module (test_diyless_flag_has_one_writer). bClassicPro is not tied to it: no assumption on when its probe ran.
+    state.hw.bDiyless = (bits & 16) && platformModuleKind() == MODULE_KIND_FLASH_PSRAM;
+    const bool c = restartNeedsPowerCut(), w = isConfirmedOtgw32();
+    cut += c; wire += w; both += c && w;
+  }
+  printf("%%ld %%ld %%ld\n", cut, wire, both);
+}
+"""
+
+
+class PowerCutBoardHasNoWire(unittest.TestCase):
+    """The reason why ethDeadRestart() does not ask restartNeedsPowerCut(), on the real functions and the real eFuse decode."""
+
+    def counts(self, change=lambda s: s):
+        src = read("OTGW-firmware.h")
+        heads = ("isLolinModule", "isOtgw32HardwarePossible", "isDiylessModulePossible", "restartNeedsPowerCut", "isConfirmedOtgw32")
+        code = change("".join(cut_block(src, "inline bool %s()" % h) for h in heads))
+        modes = re.search(r"enum\s+(?:class\s+)?OTGWHardwareMode[^{]*\{.*?\};", read("Hardwaretypes.h"), re.S).group(0)
+        kind = (FW.parent / "libraries" / "Platform" / "src" / "module_kind.h").as_posix()
+        with tempfile.TemporaryDirectory() as d:
+            cpp, exe = Path(d) / "exclusion.cpp", Path(d) / "exclusion.exe"
+            cpp.write_text(EXCLUSION % {"module_kind": kind, "modes": modes, "functions": code}, encoding="utf-8")
+            if compile_cpp(cpp, exe) is None:
+                self.skipTest("no host C++ compiler")
+            return [int(n) for n in subprocess.run([str(exe)], capture_output=True, text=True, check=True, timeout=60).stdout.split()]
+
+    def test_diyless_flag_has_one_writer(self):
+        """The model sets bDiyless only on the LOLIN module: one writer, in the branch after !isDiylessModulePossible()."""
+        files = [p for p in sorted(FW.rglob("*")) if p.suffix in (".ino", ".h", ".cpp")]
+        writer = r"\bhw\.bDiyless\s*=(?!=)"
+        self.assertEqual({p.name: n for p in files if (n := len(re.findall(writer, p.read_text(encoding="utf-8", errors="replace"))))},
+                         {"OTGW-firmware.ino": 1})
+        src = read("OTGW-firmware.ino")
+        refused = cut_block(src, "if (!isDiylessModulePossible())").rstrip("\n")   # cut_block() adds a line end
+        after = src[src.index(refused) + len(refused):]
+        accepted = re.match(r"\s*else\s*\{", after)
+        self.assertTrue(accepted, after[:80])
+        self.assertRegex(cut_block(after, "else"), writer)
+
+    def test_never_both(self):
+        cut, wire, both = self.counts()
+        self.assertGreater(cut, 0)
+        self.assertGreater(wire, 0)
+        self.assertEqual(both, 0)
+
+    def test_red_when_the_lolin_check_goes(self):
+        def change(s):
+            self.assertEqual(s.count(" && !isLolinModule()"), 1)
+            return s.replace(" && !isLolinModule()", "")
+        self.assertGreater(self.counts(change)[2], 0)
 
 
 if __name__ == "__main__":
