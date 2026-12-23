@@ -7,7 +7,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-05T04:54:00Z'
-updated_date: '2026-12-10T21:43:52Z'
+updated_date: '2026-12-23T17:35:15Z'
+field_updated_at:
+  content: '2026-12-23T17:35:15.179Z'
 labels:
   - rest
 milestone: 2.0.0
@@ -44,6 +46,10 @@ Waiver AC1 (Robert, interactive 20:13): "'Force them to done if needed, you have
 Waiver AC2 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
 
 Waiver AC3 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
+
+2026-12-23, otgw-heap, test repair: scripts/tests/test_heap_soak_driver.py stopped before its first test since this task moved the message "low heap" from sendDeviceInfoV2() into sendApiBusyLowHeap(). The test now reads the message there and checks that device/info refuses through that helper. Behind it stood a second difference: the simulate status has a field "timing" since TASK-1508, which the stub did not fill. Only the test changed.
+
+Evidence of the test repair, 2026-12-23: before, the contract stopped with "no sendApiError(503, ...) found" and 0 tests ran; with only that repaired, Ran 19, 11 failures (the missing "timing" value); now Ran 19 tests in 97.930s, OK. The contract still goes red when device/info no longer calls the helper and when the text leaves the helper (both tried on a changed copy of restAPI.ino).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

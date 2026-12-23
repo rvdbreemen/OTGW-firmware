@@ -15,6 +15,7 @@ related:
   - "ADR-241"
   - "ADR-243"
   - "ADR-294"
+  - "ADR-376"
 topics:
   - "ot-direct"
   - "master-mode"

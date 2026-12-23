@@ -1,10 +1,13 @@
 ---
 id: TASK-3685
 title: 'EPIC: agentic setup review 2026-12-21, follow the 27 open findings to Done'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-21T23:35:31Z'
-updated_date: '2026-12-22T00:21:29Z'
+updated_date: '2026-12-23T20:07:36Z'
+field_updated_at:
+  status: '2026-12-23T20:07:36.169Z'
+  content: '2026-12-23T20:07:36.169Z'
 labels:
   - epic
   - process
@@ -49,6 +52,11 @@ references:
   - docs/process/agentic-setup-reference-2026-12-21.md
 priority: high
 ordinal: 3672000
+workflow_history:
+  - at: '2026-12-23T20:07:36Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [27]}
 ---
 
 ## Description
@@ -99,7 +107,7 @@ Order:
 - [x] #24 F33 one decision, two values: TASK-3657 Done
 - [x] #25 F34 second copy of the ledgers: TASK-3683, TASK-3472 Done
 - [x] #26 F35 publish window: TASK-3661 Done
-- [ ] #27 F36 worktrees: TASK-3684, TASK-3464 Done
+- [x] #27 F36 worktrees: TASK-3684, TASK-3464 Done
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -111,3 +119,15 @@ Order:
 
 When the new hooks start to work: core.hooksPath and the Claude Code hooks point at the main tree, so every worktree uses the hooks of the commit that the main tree is on. On 2026-12-22 the main tree stood on claude/gallant-allen-euv97y. The checks of TASK-3662, TASK-3664, TASK-3670 and TASK-3671 and the buglog hook of TASK-3677 are live on the workstation after the main tree is on dev at or after 0db11d332. The branch protection and the CI gates are live now.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All 27 findings that were open in the agentic setup review of 2026-12-21 are followed to Done. Every AC is ticked because each task it names is Done with its own evidence; the statuses were read again from the task files when this was closed.
+
+The last one was #27 (F36, worktrees): TASK-3684 gave the report script and the removal, TASK-3464 the cleanup list and the smaller start context.
+
+NOT verified by this epic: the evidence in the separate tasks was not repeated here. What a task could not verify stands in its own Final Summary.
+
+Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

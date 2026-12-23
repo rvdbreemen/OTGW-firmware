@@ -3,13 +3,14 @@ id: TASK-3711
 title: >-
   Setup portal: "Exit" probably leaves the unit without WiFi and portal, and a
   cable after it may crash the unit
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:29:25Z'
-updated_date: '2026-12-23T15:35:41Z'
+updated_date: '2026-12-23T17:03:18Z'
 field_updated_at:
-  content: '2026-12-23T15:35:41.819Z'
+  content: '2026-12-23T17:03:18.667Z'
+  status: '2026-12-23T17:03:18.667Z'
 labels:
   - bug
   - wifi
@@ -23,6 +24,9 @@ ordinal: 3682000
 workflow_history:
   - at: '2026-12-23T15:35:41Z'
     checked: {ac: [1, 5]}
+  - at: '2026-12-23T17:03:18Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -78,3 +82,20 @@ AC5, same unit, 2.0.0-beta.767+6b74042 (app only, no erase). Robert at 14:29: "j
 
 Not measured: how many seconds the network is gone after Exit, and Exit with a stored network or with a cable on a real unit (host tests only, AC2 and AC3). Evidence: ledgers 2.0.0-beta.750+16e6e08 (14:28) and 2.0.0-beta.767+6b74042 (14:34); OTGW-field-data/bench-unit2/apscan_exit_old, apscan_exit_new, serial_exit_old and serial_exit_new (.local.log).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+After Exit in the setup portal the unit opens the portal again, or connects when a network is stored. A cable after Exit no longer stops a closed portal a second time. Code: 87e6a3fd3 (beta.754), on dev and in 2.0.0-beta.767.
+
+Evidence per criterion:
+- AC1: bench 2026-12-23, unit 2 (OTGW32, no stored WiFi, no cable), old build 2.0.0-beta.750+16e6e08. After Exit the setup network was gone in 15 forced scans over 5 minutes, and the serial log showed no sign of life. This confirms the reading of the code. Ticked by the bench-tester. The words "on .63" became "on a bench unit" with the yes of Robert, interactive 16:34 (quoted in the notes).
+- AC2: host tests on the real loopWifiPortal(), test_exit_opens_the_portal_again and test_exit_after_a_network_was_saved_that_does_not_answer in tests/test_net_switch_model.py: red on beta.753, green on the fix. The portal is open again within 5 s of model time.
+- AC3: test_cable_after_exit in the same file: red on beta.753 (second stop of a closed portal), green on the fix.
+- AC4: the three tests test_same_as_before_... pass on the old and the new code.
+- AC5: bench 2026-12-23, same unit, 2.0.0-beta.767+6b74042. After Exit the setup network came back and was seen in every scan for more than 5 minutes; Robert then entered the WiFi details in that portal and the unit came up on the home network. Ticked by the bench-tester. Ledger 2.0.0-beta.767+6b74042.
+
+Not verified on a real unit: Exit with a stored network and Exit with a cable (host tests only, AC2 and AC3), and how many seconds the network is gone after Exit.
+
+Waivers: none. The crash while the WiFi details were cleared (14:36) is a different fault: TASK-3759.
+<!-- SECTION:FINAL_SUMMARY:END -->

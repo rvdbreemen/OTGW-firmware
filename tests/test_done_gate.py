@@ -4,7 +4,7 @@ quoted waiver line per open AC (TASK-3332, retro 2026-12-09 finding 2).
 Runs the REAL .githooks/pre-commit in a scratch repo with the real scripts copied in, so a commit is
 accepted or refused by the same code that runs in the repo. PRECOMMIT_HOOK=<path> runs another copy of the
 hook (red check: the hook from before TASK-3332 accepts the commit, so the refusal tests fail on it).
-OTGW_DONE_GATE=enforce makes the gate refuse; the default is WARN (prints, exit 0) for the first week.
+OTGW_DONE_GATE=enforce makes the gate refuse; the default is WARN (prints, exit 0), Robert's decision of 2026-12-22 (TASK-3416).
 Run: python tests/test_done_gate.py
 """
 import os

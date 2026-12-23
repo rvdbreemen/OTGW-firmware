@@ -13,6 +13,7 @@ related:
   - "ADR-101"
   - "ADR-174"
   - "ADR-179"
+  - "ADR-380"
 topics:
   - "home-assistant"
   - "mqtt"

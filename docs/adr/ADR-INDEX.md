@@ -245,7 +245,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-238 | Accepted | - | On the ESP32-S3 a boot counts towards the triple-reset WiFi recovery when it is a reset-button press or a power-on (E... |
 | ADR-239 | Accepted | - | The first 32 bytes of RTC slow memory (0x50000200-0x5000021F) belong to the safeboot updater: the main firmware holds... |
 | ADR-240 | Accepted | - | A connection on port 80 that is not ESTABLISHED counts towards the ADR-188 cap only while at least one queued segment... |
-| ADR-241 | Accepted | - | In master mode a thermostat WRITEDATA of any ID except 1, 16 and 24 is sent to the boiler as a relay in the next free... |
+| ADR-241 | Superseded | - | In master mode a thermostat WRITEDATA of any ID except 1, 16 and 24 is sent to the boiler as a relay in the next free... |
 | ADR-242 | Accepted | - | Every OT-Direct state change runs on the loop task: addCommandToQueue() and sendPICSerial() hand a command that arriv... |
 | ADR-243 | Accepted | - | The default of bEnableSlave is true, as the code already has it: in master mode the slave interface is on unless the... |
 | ADR-244 | Accepted | - | On the PIC serial path, a command that starts with PR= is sent to the PIC also while a simulation is on; every other... |
@@ -343,7 +343,9 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-362 | Accepted | - | Which packs are where. |
 | ADR-363 | Accepted | - | On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO... |
 | ADR-364 | Accepted | - | While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the... |
-| ADR-367 | Proposed | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |
+| ADR-365 | Accepted | - | On a board with PSRAM the BLE scanner starts only when BLE is enabled and there is a reason to scan: the user chose a... |
+| ADR-366 | Accepted | - | A board in OT-Direct mode creates neither the PIC serial task nor the two PIC queues; every other board creates them... |
+| ADR-367 | Accepted | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |
 | ADR-368 | Accepted | - | On boards without PSRAM, mqttPublishRaw() decides whether there is memory for a publish, by the total free heap and b... |
 | ADR-369 | Accepted | - | At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th... |
 | ADR-370 | Accepted | - | A board that runs on, or is about to start on, the DIYLESS profile does not restart by software and is not updated ov... |
@@ -351,3 +353,10 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-372 | Accepted | - | While Ethernet is the active transport, the firmware resets the W5500 and sets it up again in place, without uninstal... |
 | ADR-373 | Accepted | - | The firmware links with a generated copy of the framework's sections.ld that has one small change; at boot, a board w... |
 | ADR-374 | Accepted | - | An experimental user setting decides how SAT continues after a stop that paused PWM: in PWM, which is the default and... |
+| ADR-376 | Accepted | - | In master mode, chosen by boot auto-detect or by the user, the first valid thermostat frame switches OT-Direct to gat... |
+| ADR-378 | Accepted | - | When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share... |
+| ADR-379 | Accepted | - | The frost guard acts when the room is at 6.0 C or lower and no request for heat reaches the boiler: SAT is off or has... |
+| ADR-380 | Accepted | - | While SAT is enabled, eight more commands from outside are refused, on every channel and on both boards: SH, SM, CE,... |
+| ADR-381 | Accepted | - | While SAT is in control, the frost guard is on and SAT asks for no heat, SAT sends CS=30 and CH=1 instead of its own... |
+| ADR-382 | Accepted | - | The firmware also resets the W5500 when the wire is not in use, its link is up and it has no address for 60 s; it rem... |
+| ADR-383 | Accepted | - | On OT-Direct in gateway mode the slot of ADR-224 also carries a read of MsgID 25, while SAT is on and no valid MsgID... |

@@ -1,11 +1,11 @@
 ---
 id: TASK-2955
 title: 'Repo hygiene: clean up the OTGW-firmware repository without losing anything'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-22T02:11:38Z'
+updated_date: '2026-12-22T14:49:30Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -68,4 +68,23 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 2026-12-22, AC2 and AC5 measured with the GitHub activity API since 2026-11-20: 0 force-pushes. 34 remote branch deletions: 31 have every patch on dev or otgw-1.x.x or an archive tag, 3 were throwaway CI proofs (ci/instruction-gates-red, lane/ci-hygiene-red, ci-proof/TASK-3435-20261212); their tips get an archive tag on the NAS backup afterwards, so not before the delete as AC2 asks. Not ticked: AC2, because local branch deletions since 2026-11-20 cannot be listed any more; AC5, because research/cloud-recording is on the HARD-keep list and was deleted on 2026-12-02 (tip 97ece3736, which is an ancestor of origin/dev, so nothing is lost). Both need Robert's waiver.
 
 2026-12-22, CORRECTION of the AC2 part of the note above: "cannot be listed any more" was wrong. A list of 94 local branch heads of 2026-12-10 was still in a temp folder and is now OTGW-field-data/_comms/refs-backup-20261210-2035.txt. 68 of those names are no longer a local branch. Checked by this session: all 94 tips still exist as commits, and git rev-list finds 0 commits behind them that no ref reaches. For 56 tips that is only so because the coordinator gave them a local tag archive/<name> tonight (list: archive_tags_2955_2026-12-22.txt; 56 of 56 tags point at the listed commit); without the archive tags 225 commits would be unreachable. What stays open for AC2: these tags were made after the delete, not before; they are only on the workstation, not on the NAS backup; and branches deleted between 2026-11-20 and 2026-12-10 that are not on that list cannot be shown. AC5, checked again: research/cloud-recording was deleted on GitHub on 2026-12-02 although it is on the HARD-keep list; its tip 97ece3736 is an ancestor of origin/dev and is in the public tag v2.0.0-beta.522.
+
+2026-12-22: Robert answered question 20 in the coordinator session (DM 1584792608146989089) and confirmed it with "ja" in the wt-docs-agentic session (interactive 10:13).
+
+Waiver AC2 (Robert, interactive 09:40): "A. Waiver voor beide (Recommended)" for "every deleted branch was landed in dev (or otgw-1.x.x) and in a published tag, or has an archive/<name> tag at its tip; git ls-remote shows the tag before the branch delete"
+
+Waiver AC5 (Robert, interactive 09:40): "A. Waiver voor beide (Recommended)" for "HARD-keep branches untouched: research/cloud-recording was deleted from GitHub on 2 December"
+
+2026-12-22 15:44 to 15:49: the 56 archive tags are on the NAS (remote backup), as Robert approved (interactive 10:13). 55 tags went in one atomic push with all hooks on; archive/lane/task-dash-local-time went alone with OTGW_TASKID_HOOK_DISABLE=1, because its TASK-3378 lives under another file name. Read back with git ls-remote: 56 of 56 hashes equal to the list, 0 different. The 66 refs that were there before are unchanged; after the push there are 122 refs, 60 of them archive tags (4 were there already). No force, nothing deleted. Not checked: a restore or git fsck on the NAS side.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: the plan with path, target, action, evidence, risk and owner per item is docs/plans/2026-11-20-repo-cleanup-plan.md.
+AC2, waived. Robert, interactive 09:40: "A. Waiver voor beide (Recommended)". Waived text: every deleted branch was landed in dev (or otgw-1.x.x) and in a published tag, or has an archive/<name> tag at its tip; git ls-remote shows the tag before the branch delete. What was shown: all 94 local heads of the list of 2026-12-10 still exist and no commit behind them is unreachable, 56 of them through an archive tag made after the delete; of 34 branches deleted on GitHub all landed or have a tag, 3 throwaway CI proofs got theirs afterwards. Risk that stays: local branches deleted between 2026-11-20 and 2026-12-10 that are not on that list cannot be checked. Follow-up task: none.
+AC3: 59 moved or deleted paths searched on origin/dev, five stale lines corrected; the 19 paths of published links exist; full test run in a cloud checkout without a new FAIL against dev 73e5fc19f; evaluate.py --quick 0 failed.
+AC4: git ls-files -ci --exclude-standard returns only other-projects, which is intended.
+AC5, met in one half, waived in the other. Met: 0 force-pushes and no history rewrite on GitHub since 2026-11-20 (activity API). Waived, same words of Robert: HARD-keep branches untouched. research/cloud-recording was deleted from GitHub on 2026-12-02. Risk that stays: no loss known, its tip 97ece3736 is in dev and in v2.0.0-beta.522. Follow-up task: none.
+Not verified: who deleted research/cloud-recording and why. Still to come outside the ACs: the second copy of the 56 archive tags on the NAS backup (Robert, question 21: "A. Ja, naar de NAS (Recommended)"); until then they are on the workstation only.
+<!-- SECTION:FINAL_SUMMARY:END -->

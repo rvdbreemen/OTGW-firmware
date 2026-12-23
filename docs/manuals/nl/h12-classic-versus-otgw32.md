@@ -4,7 +4,7 @@
 
 Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **OTGW Classic met een ESP32-S3-module** (met een PIC-coprocessor) en de **OpenTherm Gateway OTGW32** (geen PIC, OT-Direct). Het meeste wat u doet is gelijk. Dit hoofdstuk zet op een rij wat verschilt, zodat u weet welke delen van deze handleiding voor uw apparaat gelden. Hoofdstuk 11 beschrijft de OTGW32 uitgebreider.
 
-> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. De Classic is in alpha- en betatests op meerdere apparaten gedraaid; de OTGW32 heeft alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel.
+> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het optionele bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. De Classic is in alpha- en betatests op meerdere apparaten gedraaid; de OTGW32 heeft alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel.
 
 **Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een OTGW Classic een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-classic` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
 

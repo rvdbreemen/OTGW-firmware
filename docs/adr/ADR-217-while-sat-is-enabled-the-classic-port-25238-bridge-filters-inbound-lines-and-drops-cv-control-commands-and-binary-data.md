@@ -14,6 +14,7 @@ related:
   - "ADR-179"
   - "ADR-203"
   - "ADR-326"
+  - "ADR-380"
 topics:
   - "port-25238"
   - "ser2net"
