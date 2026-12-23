@@ -1,0 +1,39 @@
+---
+id: TASK-3772
+title: >-
+  Frost guard: also with a thermostat connected, with a clear message on the web
+  page
+status: To Do
+assignee: []
+created_date: '2026-12-23T17:44:14Z'
+labels:
+  - sat
+  - firmware
+  - webui
+milestone: 2.0.0
+dependencies: []
+priority: high
+type: feature
+ordinal: 3731000
+workflow_history:
+  - at: '2026-12-23T17:44:57Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, interactive, 2026-12-23. 18:35: no room temperature from any source means no frost guard. 18:37: "De thermostaat als die aangesloten is telt wel degelijk mee." 18:41: "1. vorstbeveiliging, ja als de temperatuur lager dan 6C wordt, dan schakelt de vortbeveigliging in." (answer to: may the guard act while the thermostat is connected and asks for no heat). 18:42: "3. ja, 2.0.0 je moet er taken van mkaen ... voor de vorstbeveiliging met duidelijke melding op de webpagina dat de vorstbeveiliging ingeschakeld is." Today the guard acts only without a thermostat and reads only BLE and the external source (SATcontrol.ino:3007-3151, ADR-294, TASK-3021). The design is ADR-379 (Proposed, amends ADR-294); it changes register entries 460, 461 and 485. Code starts after Robert accepts ADR-379 and Sergeant D has had the notice.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 With SAT off and a thermostat connected that asks for no heat, the guard sends CS=30 with CH=1 at a room of 6.0 C or lower and stops at 7.0 C; a test is red on the old code and green on the fix
+- [ ] #2 When the thermostat asks for heat, the guard lets go at once and the thermostat values reach the boiler
+- [ ] #3 The room temperature of the thermostat (MsgID 24, at most 5 minutes old) counts as a source next to BLE, MQTT and REST
+- [ ] #4 Without any valid room temperature, during a boiler fault stop and in monitor mode the guard does nothing
+- [ ] #5 While the guard is active, the web page says clearly that frost protection is switched on, with the room temperature; before and after screenshots
+- [ ] #6 Without a valid room temperature the web page says that there is no frost protection and why
+- [ ] #7 Bench test on an OTGW32 and on a Classic with an S3 module, on the test broker
+- [ ] #8 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
+<!-- AC:END -->

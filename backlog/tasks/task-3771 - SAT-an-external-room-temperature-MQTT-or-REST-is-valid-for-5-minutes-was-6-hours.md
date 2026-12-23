@@ -1,0 +1,37 @@
+---
+id: TASK-3771
+title: >-
+  SAT: an external room temperature (MQTT or REST) is valid for 5 minutes, was 6
+  hours
+status: To Do
+assignee: []
+created_date: '2026-12-23T17:43:24Z'
+labels:
+  - sat
+  - firmware
+  - webui
+milestone: 2.0.0
+dependencies: []
+priority: high
+type: enhancement
+ordinal: 3730000
+workflow_history:
+  - at: '2026-12-23T17:44:14Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, interactive, 2026-12-23. 18:38: "Nee, de kamertemperatuur via REST moet ook maar een geldigheid van 5 minuten kennen." 18:39: "En datzelfde geldt voor de kamertemperatuur via MQTT trouwens, ook een geldigheid van 5 minuten." 18:42: "3. ja, 2.0.0 je moet er taken van mkaen voor 5 minnuten ...". Today iSensorMaxAgeS defaults to 21600 s (SATtypes.h:638), used for the external room temperature (SATcontrol.ino:2935) and the PV surplus (SATcontrol.ino:3619). The thermostat and BLE already use 5 minutes (SATcontrol.ino:153-154). docs/MANUAL.md:1675 and :2171 already say 5 minutes. Migration of the stored 6 h and the PV surplus were told to Robert as the way of working; Robert did not object or name them. Sergeant D gets a notice before the build; register entry 27 left the stale time open.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The default of satsensormaxage is 300 s, and an external room temperature older than 300 s is not used by SAT or by the frost guard, for MQTT and for REST; a host test is red on the old code and green on the fix
+- [ ] #2 A stored value of exactly 21600 becomes 300 once at the update, any other stored value stays, and a 21600 that the user sets afterwards stays; shown by a test
+- [ ] #3 A value that is repeated unchanged within 5 minutes stays valid
+- [ ] #4 The web page says that the external room temperature is too old when it has expired
+- [ ] #5 Settings help, manual, MQTT and REST docs and the release notes say 5 minutes and tell the user to repeat the value, with a Home Assistant example
+- [ ] #6 Robert's decision is in the SAT register and Sergeant D has had the notice before the build
+<!-- AC:END -->
