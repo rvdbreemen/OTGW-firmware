@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:37:48Z'
-updated_date: '2026-12-23T12:11:39Z'
+updated_date: '2026-12-23T15:01:28Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -41,4 +41,20 @@ A tester wrote in #beta-testing (message 1582691945724248134) that flashing only
 2026-12-23: live after Robert's go in the session (12:32, 'Zet maar live'): OTGW-site PR 40, merge a3fc0c4, Pages deploy success. Read back on the live site: BOOT step on flash.html and otgw2.local on flash, index and faq, in all five languages. Still open: AC1 bench check (OTGW32 and Classic with S3 module), incl. the reset after the install.
 
 2026-12-23 13:11, Robert in the session, verbatim: 'Test zijn gedaan, het werkt goed!' Read as: flashing an OTGW32 with the steps on the live page works. Not stated: whether an OTGW Classic with an S3 module was tested, and whether the unit really stays in download mode without the reset after the install (AC1, AC3). AC4: the pages name the BOOT button without a location.
+
+2026-12-23 otgw-docs: owner of the text and the remaining notes from now on (coordinator, 15:54). AC1 and AC3 need the bench; the request is below.
+
+Bench request, unit: an OTGW Classic with an S3 module (LOLIN S3 Mini). Today the live page gives the boot mode step and the reset step for the OTGW32 only, so for this module it promises that no button is needed. The installer writes the complete image and offers to erase the module: settings and WiFi details can be lost. Save /api/v2/settings first and restore them afterwards. Use the live page flash.html in Chrome or Edge on a computer. The PIC is not part of this test.
+
+Test A, module that already runs 2.x, no button touched: connect the USB cable, choose Connect, choose Install. Record: is the port listed, does the installer recognise the chip, does the install finish, the exact text of an error. Do it once with and once without the erase option.
+
+Test B, straight after each install that finished, no button touched: wait 60 seconds. Record whether the new firmware starts by itself (setup network visible, or the web page answers with the new version). If it does not: press reset and wait 60 seconds; if that does not help either, unplug the cable and plug it in again. Record which step started it. This answers AC3.
+
+Test C, first flash: erase the whole module, so that it holds no firmware, and repeat A and B. This stands for a new module; it is not the same as one from the shop, which can hold other firmware.
+
+Test D, only when A or C cannot connect: hold BOOT, press reset briefly, let go of BOOT, then Connect. Record whether it works now, and also whether holding BOOT while plugging in the cable works (that is what the tester did).
+
+OTGW32, for AC1 and AC3: Robert's test covers the steps on the page as a whole. Still unknown: whether it connects without boot mode, and whether it starts without the reset after the install. Run A and B on it when a unit is free. Record for every run: date and time, browser and version, firmware version before and after, result per step.
+
+What the result changes: if A or C needs a button, the page gets the boot mode step for the S3 module too. If B needs a reset or a new plug-in, the page gets that step too. If neither is needed, the page stays as it is. A change of the site needs Robert's go.
 <!-- SECTION:NOTES:END -->
