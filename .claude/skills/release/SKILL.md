@@ -297,8 +297,8 @@ Proceed directly after Phase 4 approval.
    gh release view v<version> --json assets --jq '.assets[].name'
    ```
    A missing `SHA256SUMS` breaks `flash_otgw.sh` / `flash_otgw.bat` auto-download with `EXIT_SHA_MISMATCH`. Fix the draft now; after publishing it is unfixable.
-9. **Publish**: `gh release edit v<version> --draft=false --latest` (use `--latest=false` once a 2.x stable release is "Latest"; see Important rules)
-10. **Verify the live download path**: `curl -sSI https://github.com/rvdbreemen/OTGW-firmware/releases/latest/download/SHA256SUMS | head -1` must not be a 404. This is the URL the flash scripts use.
+9. **Publish**: first read which release is "Latest": `gh api repos/rvdbreemen/OTGW-firmware/releases/latest --jq .tag_name`. If that is a `v1.*` tag: `gh release edit v<version> --draft=false --latest`. If it is a `v2.*` tag: `gh release edit v<version> --draft=false --latest=false`.
+10. **Verify the live download path**: `curl -sSI https://github.com/rvdbreemen/OTGW-firmware/releases/download/v<version>/SHA256SUMS | head -1` must not be a 404. The flash tools take the newest stable `v1.x.y` release and download from this address; they do not use `releases/latest` (TASK-3117).
 
 ### Phase 6: Post-release, Discord announcement & reopen the next beta cycle
 
@@ -377,7 +377,7 @@ Skipping step 3 leaves the repo and GitHub release page out of sync. Skipping st
 - **Verify every commit landed before you push or tag.** The 1.x `commit-msg` hook refuses a message that names a `TASK-NNN` whose file is not tracked in THIS tree (a dev-backlog task id, for example), and a refused commit leaves the change staged while `HEAD` stays where it was. Check `git log -1 --format=%s` shows YOUR subject and `git status --short` shows nothing staged. Reference another tree's task as plain text ("dev task 1596"), never as `TASK-1596`. On 2026-11-03 a refused commit went unnoticed and `v1.7.9-beta.1` was tagged and published (immutable) from a commit without the change; it had to roll forward to beta.2.
 - **No backlog CLI edits while release changes are staged.** The 1.x backlog has `auto_commit: true`: every `backlog task create/edit` commits the whole index, so it swallows staged release work into an "Update task" commit. Do task edits before staging or after the release commit.
 - **One build at a time on the machine.** The 1.x `build.py` takes no machine-wide lock, but the dev line does (`%LOCALAPPDATA%/OTGW-build/build.lock`). Before each build, check that lock: if its PID is alive, wait; tell the 2.0.0 lead session when your build starts and ends.
-- **`--latest` only while 1.x is the newest stable.** Once a 2.x stable release is GitHub "Latest", publish 1.x releases with `--latest=false`, or the flash scripts' `releases/latest` path flips to the wrong line.
+- **`--latest` only while 1.x is the newest stable.** Once a 2.x stable release is GitHub "Latest", publish 1.x releases with `--latest=false`, or 2.x loses its "Latest" mark and flash tools from before TASK-3117 change line. The flash tools find the newest 1.x release by its tag: publish a 1.x release only as `v1.<minor>.<patch>`, because a tag with a suffix such as `-fix` is skipped.
 - **Run git mutations SERIALLY, never in parallel tool calls**: `git checkout`, `git stash`, `git merge`, and `git commit` issued concurrently race on the index and working tree and produce corrupt or misleading state. Chain them with `&&` in one command or run them one at a time. Only read-only `git` queries may overlap.
 - **Always create releases as draft first**: attach every asset, verify the count is 10, then publish
 - **Releases are immutable, and this has two hard consequences**:

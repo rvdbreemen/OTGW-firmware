@@ -125,6 +125,11 @@ vanuit de webinterface, zonder programmeerapparaat of seriële kabel. De PIC-var
 `flash_otgw.sh` en `flash_otgw.bat` zitten bij elke release en in de flash-bundel.
 `flash_esp.py` staat alleen in de root van de repository.
 
+De drie tools downloaden de nieuwste stabiele **1.x**-release (`v1.*`), ook als GitHub een
+2.x-release als "Latest" toont: 2.x is voor een ander bord. Is GitHub niet bereikbaar of
+weigert het de aanvraag, dan stopt de tool en zegt waarom. Download dan zelf de twee
+`.bin`-bestanden van de nieuwste `v1`-release.
+
 ---
 
 ### Vereisten
@@ -198,12 +203,12 @@ flash_otgw.bat --port COM5
 #### Geavanceerde methode (Python)
 
 ```bash
-# Download de nieuwste release en wis de flash voor een schone start
+# Download de nieuwste 1.x-release en wis de flash voor een schone start
 python3 flash_esp.py --download --erase
 ```
 
 Dit doet alles in één stap:
-1. Downloadt de nieuwste `OTGW-firmware-<versie>.ino.bin` (firmware) en
+1. Downloadt de nieuwste stabiele 1.x-versie van `OTGW-firmware-<versie>.ino.bin` (firmware) en
    `OTGW-firmware.<versie>.littlefs.bin` (bestandssysteem) van GitHub
 2. Wist de volledige flashchip voor het schrijven (verwijdert verouderde data van
    oudere versies)
@@ -322,14 +327,14 @@ flash_otgw.bat           :: Windows — Command Prompt of PowerShell
 Het script downloadt esptool bij de eerste uitvoering (geen Python nodig), wist de flash
 en schrijft beide images in één stap.
 
-#### Nieuwste release downloaden en flashen (Python)
+#### Nieuwste 1.x-release downloaden en flashen (Python)
 
 ```bash
 python3 flash_esp.py --download
 ```
 
 Zonder opties opent `python3 flash_esp.py` een menu. Daarin kies je tussen lokaal
-bouwen, bestaande buildbestanden flashen of de nieuwste release downloaden.
+bouwen, bestaande buildbestanden flashen of de nieuwste 1.x-release downloaden.
 
 #### Ontwikkelaarsmodus — bouwen vanuit broncode en flashen
 
@@ -352,7 +357,7 @@ python3 flash_esp.py --firmware OTGW-firmware-1.5.0.ino.bin --filesystem OTGW-fi
 | `--port POORT` | Seriële poort (bijv. `COM5` of `/dev/ttyUSB0`) |
 | `--baud BAUD` | Flash-baudrate (standaard: 460800; probeer 115200 bij onstabiele verbindingen) |
 | `--erase` | Volledige flash wissen voor het schrijven. **Gebruik bij eerste installaties en generatie-overschrijdende upgrades.** |
-| `--download` | Nieuwste release van GitHub downloaden en flashen |
+| `--download` | Nieuwste stabiele 1.x-release van GitHub downloaden en flashen |
 | `--build` | Firmware lokaal bouwen en flashen (vereist arduino-cli) |
 | `--no-interactive` / `-y` | Alle vragen overslaan (voor automatisering) |
 

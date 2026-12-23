@@ -584,7 +584,7 @@ This integration provides basic thermostat control but does not expose the full 
 ## Quick start
 
 1. **Flash the firmware** to your ESP8266.
-   - **Recommended**: Use the included script: `python3 flash_esp.py` (downloads and flashes the latest release).
+   - **Recommended**: Use the included script: `python3 flash_esp.py` (downloads and flashes the newest stable 1.x release).
    - `python3 flash_esp.py --build` to build from source instead.
    - See [FLASH_GUIDE.md](docs/guides/FLASH_GUIDE.md) for detailed instructions.
 2. **Connect to WiFi**: The device starts an AP named `<hostname>-<mac>`. Connect and configure your WiFi credentials.

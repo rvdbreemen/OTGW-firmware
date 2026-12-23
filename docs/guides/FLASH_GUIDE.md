@@ -21,6 +21,8 @@ This guide is available in English and Dutch. Choose your language below.
 
 `flash_otgw.sh` and `flash_otgw.bat` are attached to each release and included in the flash bundle. `flash_esp.py` is only in the repository root.
 
+The three tools download the newest stable **1.x** release (`v1.*`), also when GitHub marks a 2.x release as "Latest": 2.x is for another board. If GitHub cannot be reached or refuses the request, the tool stops and says why. Then download the two `.bin` files of the newest `v1` release yourself.
+
 ---
 
 ## Prerequisites
@@ -78,12 +80,12 @@ flash_otgw.bat --port COM5
 ### Advanced method (Python)
 
 ```bash
-# Download the latest release and erase flash for a clean start
+# Download the newest 1.x release and erase flash for a clean start
 python3 flash_esp.py --download --erase
 ```
 
 This does everything in one step:
-1. Downloads the latest `OTGW-firmware-<version>.ino.bin` (firmware) and `OTGW-firmware.<version>.littlefs.bin` (filesystem) from GitHub
+1. Downloads the newest stable 1.x `OTGW-firmware-<version>.ino.bin` (firmware) and `OTGW-firmware.<version>.littlefs.bin` (filesystem) from GitHub
 2. Erases the entire flash chip before writing (removes any stale data from older versions)
 3. Flashes firmware at `0x0` and filesystem at `0x200000` in a single esptool operation
 
@@ -165,13 +167,13 @@ flash_otgw.bat           :: Windows — Command Prompt or PowerShell
 
 The script downloads esptool on first run (no Python needed), erases flash, and writes both images in one step.
 
-### Download latest release and flash (Python)
+### Download the newest 1.x release and flash (Python)
 
 ```bash
 python3 flash_esp.py --download
 ```
 
-Without options, `python3 flash_esp.py` opens a menu where you choose to build locally, flash existing build files or download the latest release.
+Without options, `python3 flash_esp.py` opens a menu where you choose to build locally, flash existing build files or download the newest stable 1.x release.
 
 ### Developer mode — build and flash from source
 
@@ -194,7 +196,7 @@ python3 flash_esp.py --firmware OTGW-firmware-1.5.0.ino.bin --filesystem OTGW-fi
 | `--port PORT` | Serial port (e.g., `COM5` or `/dev/ttyUSB0`) |
 | `--baud BAUD` | Flash baud rate (default: 460800; try 115200 on unstable connections) |
 | `--erase` | Erase entire flash before writing. **Use for first installs and cross-generation upgrades.** |
-| `--download` | Download latest release from GitHub and flash |
+| `--download` | Download the newest stable 1.x release from GitHub and flash |
 | `--build` | Build firmware locally and flash (requires arduino-cli) |
 | `--no-interactive` / `-y` | Skip all prompts (for automation) |
 

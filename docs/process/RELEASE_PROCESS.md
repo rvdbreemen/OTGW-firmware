@@ -310,16 +310,18 @@ Once the checklist is complete:
    gh release edit v<version> --draft=false --latest
    ```
 
-   This makes the release public and marks it as the latest release. The release is now immutable and permanent.
+   Use `--latest=false` instead when a 2.x stable release is "Latest" on GitHub.
+
+   This makes the release public and, with `--latest`, marks it as the latest release. The release is now immutable and permanent.
 
 10. **Verify the published download path end to end:**
 
     ```bash
-    curl -sSL -o /tmp/SHA256SUMS https://github.com/rvdbreemen/OTGW-firmware/releases/latest/download/SHA256SUMS
+    curl -sSL -o /tmp/SHA256SUMS https://github.com/rvdbreemen/OTGW-firmware/releases/download/v<version>/SHA256SUMS
     cat /tmp/SHA256SUMS
     ```
 
-    This is the exact URL the flash scripts use. If it 404s, the release is broken for every user of `flash_otgw.sh` / `flash_otgw.bat` and cannot be repaired: cut the next patch version.
+    The flash tools take the newest stable `v1.x.y` release and use this exact URL. If it 404s, the release is broken for every user of `flash_otgw.sh` / `flash_otgw.bat` and cannot be repaired: cut the next patch version.
 
 ---
 

@@ -38,7 +38,7 @@ public static class Stub {
     if (E("T_DEVICES") != "") raw = raw.Replace("Get-PnpDevice -Class Ports -PresentOnly -ErrorAction SilentlyContinue", E("T_DEVICES"));
     if (raw.Contains("Invoke-WebRequest")) {
       if (E("OTGW_DL_DIR") != "") {
-        foreach (string f in Directory.GetFiles(E("T_RELEASE"))) File.Copy(f, Path.Combine(E("OTGW_DL_DIR"), Path.GetFileName(f)), true);
+        foreach (string f in Directory.GetFiles(E("T_RELEASE"))) File.Copy(f, Path.Combine(E("OTGW_DL_DIR"), Path.GetFileName(f) + (f.EndsWith(".bin") ? ".part" : "")), true);
         return 0;
       }
       if (E("OTGW_DL_URL").EndsWith("win64.zip")) { File.Copy(E("T_ZIP"), E("OTGW_DL_OUT"), true); return 0; }

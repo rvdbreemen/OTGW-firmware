@@ -13,12 +13,15 @@ Usage:
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 import shutil
@@ -34,7 +37,9 @@ DEFAULT_BAUD = 460800
 
 # GitHub repository
 GITHUB_REPO = "rvdbreemen/OTGW-firmware"
-GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+# Never use releases/latest: that can be a 2.x release, which is for another board.
+GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}"
+GITHUB_RELEASES_URL = f"https://github.com/{GITHUB_REPO}/releases"
 
 
 class Colors:
@@ -90,88 +95,100 @@ def print_info(text):
     print(f"{Colors.OKCYAN}ℹ {text}{Colors.ENDC}")
 
 
+def github_get(url):
+    """Return the body and the headers of a GitHub address."""
+    req = urllib.request.Request(url, headers={'User-Agent': 'OTGW-firmware-flash-tool'})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        return response.read(), response.headers
+
+
+def print_download_error(error):
+    """Say why the download failed, and where to find the files by hand."""
+    code = getattr(error, 'code', None)
+    if code in (403, 429):
+        print_error(f"GitHub refused the request (HTTP {code}). Without a login the limit is "
+                    "60 requests per hour: try again in an hour.")
+    elif code:
+        print_error(f"GitHub answered HTTP {code} for {error.url}. Try again later.")
+    elif isinstance(error, OSError):
+        print_error(f"Could not get the release from GitHub. Check the internet connection. ({error})")
+    else:
+        print_error(str(error))
+    print_error(f"You can download the two .bin files of the newest v1 release from {GITHUB_RELEASES_URL}")
+    print_error("and flash them with --firmware and --filesystem. Do not use a v2 release: that is for another board.")
+
+
+def find_v1_release():
+    """Return the newest stable 1.x release."""
+    versions = set()
+    url = f"{GITHUB_API_URL}/git/matching-refs/tags/v1"
+    for _ in range(20):
+        body, headers = github_get(url)
+        for ref in json.loads(body.decode()):
+            match = re.match(r'refs/tags/v(1)\.([0-9]+)\.([0-9]+)$', ref['ref'])
+            if match:
+                versions.add(tuple(int(n) for n in match.groups()))
+        following = re.search(r'<([^>]*)>; *rel="next"', headers.get('Link') or '')
+        if not following:
+            break
+        url = following.group(1)
+    else:
+        raise ValueError("The list of versions from GitHub does not end.")
+
+    # A tag can be without a release, and a release can be a draft or a prerelease.
+    for version in sorted(versions, reverse=True):
+        tag = "v" + ".".join(str(n) for n in version)
+        try:
+            release = json.loads(github_get(f"{GITHUB_API_URL}/releases/tags/{tag}")[0].decode())
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                continue
+            raise
+        if not release['draft'] and not release['prerelease']:
+            return {'tag_name': tag, 'name': release.get('name') or tag}
+    raise ValueError("No stable 1.x release found on GitHub.")
+
+
 def get_latest_release_info():
-    """Get information about the latest GitHub release."""
+    """Get information about the newest stable 1.x release, or None."""
+    print_info("Looking for the newest stable 1.x release on GitHub...")
     try:
-        print_info("Fetching latest release information from GitHub...")
-        
-        req = urllib.request.Request(GITHUB_API_URL)
-        req.add_header('Accept', 'application/vnd.github.v3+json')
-        req.add_header('User-Agent', 'OTGW-firmware-flash-tool')
-        
-        with urllib.request.urlopen(req, timeout=10) as response:
-            data = json.loads(response.read().decode())
-        
-        tag_name = data.get('tag_name', 'unknown')
-        release_name = data.get('name', tag_name)
-        assets = data.get('assets', [])
-        
-        print_success(f"Found release: {release_name} ({tag_name})")
-        
-        return {
-            'tag_name': tag_name,
-            'name': release_name,
-            'assets': assets,
-            'zipball_url': data.get('zipball_url'),
-        }
-    except Exception as e:
-        print_error(f"Failed to fetch release information: {e}")
+        release = find_v1_release()
+    except (OSError, ValueError) as e:
+        print_download_error(e)
         return None
+    print_success(f"Found release: {release['name']} ({release['tag_name']})")
+    return release
 
 
 def download_release_assets(release_info, download_dir):
-    """Download firmware and filesystem files from GitHub release."""
-    assets = release_info.get('assets', [])
-    
-    # Look for firmware and filesystem files
-    firmware_asset = None
-    filesystem_asset = None
-    
-    for asset in assets:
-        name = asset['name'].lower()
-        # Match firmware files: .ino.bin, -fw.bin, firmware.bin
-        if not firmware_asset and ('.ino.bin' in name or 'fw.bin' in name or 'firmware.bin' in name) and 'littlefs' not in name:
-            firmware_asset = asset
-        # Match filesystem files: .littlefs.bin, -fs.bin, filesystem.bin
-        elif not filesystem_asset and ('littlefs.bin' in name or 'fs.bin' in name or 'filesystem.bin' in name):
-            filesystem_asset = asset
-    
-    downloaded_files = {}
-    
-    # Download firmware
-    if firmware_asset:
-        print_info(f"Downloading firmware: {firmware_asset['name']}...")
-        firmware_path = download_dir / firmware_asset['name']
-        
-        try:
-            urllib.request.urlretrieve(
-                firmware_asset['browser_download_url'],
-                firmware_path
-            )
-            print_success(f"Downloaded: {firmware_asset['name']} ({firmware_asset['size']} bytes)")
-            downloaded_files['firmware'] = firmware_path
-        except Exception as e:
-            print_error(f"Failed to download firmware: {e}")
-    
-    # Download filesystem
-    if filesystem_asset:
-        print_info(f"Downloading filesystem: {filesystem_asset['name']}...")
-        filesystem_path = download_dir / filesystem_asset['name']
-        
-        try:
-            urllib.request.urlretrieve(
-                filesystem_asset['browser_download_url'],
-                filesystem_path
-            )
-            print_success(f"Downloaded: {filesystem_asset['name']} ({filesystem_asset['size']} bytes)")
-            downloaded_files['filesystem'] = filesystem_path
-        except Exception as e:
-            print_error(f"Failed to download filesystem: {e}")
-    
-    if not downloaded_files:
-        print_warning("No firmware or filesystem files found in release assets")
-    
-    return downloaded_files
+    """Download and check the firmware and filesystem files of a release.
+
+    Returns both files, or nothing when one of them is missing or damaged.
+    """
+    tag = release_info['tag_name']
+    base = f"{GITHUB_RELEASES_URL}/download/{tag}/"
+    found = {}
+    try:
+        sums = github_get(base + "SHA256SUMS")[0].decode()
+        for expected, name in re.findall(
+                r'^([0-9a-f]{64}) [ *](OTGW-firmware[-.][0-9][0-9A-Za-z.+-]*\.(?:ino|littlefs)\.bin)\r?$', sums, re.M):
+            print_info(f"Downloading {name}...")
+            data = github_get(base + name)[0]
+            if hashlib.sha256(data).hexdigest() != expected:
+                raise ValueError(f"SHA256 mismatch for {name}: the download is damaged.")
+            found['firmware' if name.endswith('.ino.bin') else 'filesystem'] = (name, data)
+            print_success(f"Downloaded and checked: {name} ({len(data)} bytes)")
+        if len(found) != 2:
+            raise ValueError(f"Release {tag} has no firmware or no filesystem file.")
+    except (OSError, ValueError) as e:
+        print_download_error(e)
+        return {}
+    files = {}
+    for kind, (name, data) in found.items():
+        files[kind] = download_dir / name
+        files[kind].write_bytes(data)
+    return files
 
 
 def build_firmware():
@@ -494,7 +511,7 @@ def interactive_mode_selection():
         print(f"\n{Colors.BOLD}What would you like to do?{Colors.ENDC}")
         print("  1. Flash existing build artifacts")
         print("  2. Rebuild and flash")
-        print("  3. Download latest release and flash")
+        print("  3. Download the newest stable 1.x release and flash")
         print("  4. Exit")
         
         while True:
@@ -516,7 +533,7 @@ def interactive_mode_selection():
         
         print(f"{Colors.BOLD}What would you like to do?{Colors.ENDC}")
         print("  1. Build firmware locally and flash")
-        print("  2. Download latest release and flash")
+        print("  2. Download the newest stable 1.x release and flash")
         print("  3. Exit")
         
         while True:
@@ -699,7 +716,7 @@ def main():
         epilog="""
 Flash Modes:
   (default)         Interactive mode - choose between build or download
-  --download        Explicitly use download mode (fetch latest release from GitHub)
+  --download        Explicitly use download mode (newest stable 1.x release from GitHub)
   --build           Build firmware locally then flash (developer mode)
   --firmware/--filesystem    Use manual mode with specific files
 
@@ -707,7 +724,7 @@ Examples:
   # Interactive mode - explains options and guides you (default)
   python3 flash_esp.py
   
-  # Explicitly download and flash latest release
+  # Explicitly download and flash the newest stable 1.x release
   python3 flash_esp.py --download
   
   # Download and flash without prompts (automation)
@@ -744,7 +761,7 @@ For more information, see: https://github.com/rvdbreemen/OTGW-firmware/wiki
     mode_group.add_argument(
         "-d", "--download",
         action="store_true",
-        help="Download latest release from GitHub and flash"
+        help="Download the newest stable 1.x release from GitHub and flash"
     )
     mode_group.add_argument(
         "--build",
@@ -820,7 +837,7 @@ For more information, see: https://github.com/rvdbreemen/OTGW-firmware/wiki
     if args.download:
         # Download mode
         mode = "download"
-        print_header("Download Mode - Fetching Latest Release")
+        print_header("Download Mode - Newest Stable 1.x Release")
         
         release_info = get_latest_release_info()
         if not release_info:
@@ -903,7 +920,7 @@ For more information, see: https://github.com/rvdbreemen/OTGW-firmware/wiki
             elif selected_mode == "download":
                 # Download mode
                 mode = "download"
-                print_header("Download Mode - Fetching Latest Release")
+                print_header("Download Mode - Newest Stable 1.x Release")
                 
                 release_info = get_latest_release_info()
                 if not release_info:

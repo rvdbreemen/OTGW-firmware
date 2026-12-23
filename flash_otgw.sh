@@ -10,8 +10,8 @@
 #    • OTGW-firmware*.littlefs.bin  (filesystem) at 0x200000
 #
 #  If the release binaries are not present in the script directory, they are
-#  auto-downloaded from the latest GitHub release and integrity-checked
-#  against the release's SHA256SUMS asset.
+#  auto-downloaded from the newest stable 1.x (v1.*) GitHub release and
+#  integrity-checked against the SHA256SUMS of that release.
 #
 #  Serial port is auto-detected by USB VID/PID (CP210x / CH340 / FTDI).
 #
@@ -43,8 +43,9 @@ ESPTOOL_SHA256_LINUX_ARM32="5ea486d974a7cbc0dfcc329ab8674e77b50d06412da1cea9fa18
 ESPTOOL_SHA256_MACOS="d25735b1b8939003dae6d1f193668d6c9e565e0f581606f44d7396b0ca623906"
 
 GITHUB_REPO="rvdbreemen/OTGW-firmware"
-GITHUB_API_LATEST="https://api.github.com/repos/${GITHUB_REPO}/releases/latest"
-GITHUB_LATEST_REDIRECT="https://github.com/${GITHUB_REPO}/releases/latest/download"
+# Never use releases/latest: that can be a 2.x release, which is for another board.
+GITHUB_API="https://api.github.com/repos/${GITHUB_REPO}"
+GITHUB_RELEASES="https://github.com/${GITHUB_REPO}/releases"
 
 # USB-serial VID/PID allowlist (lower-case hex, no separator)
 USB_VID_PID_LIST="10c4:ea60 1a86:7523 0403:6001"
@@ -94,8 +95,8 @@ DESCRIPTION
   WiFi module. Looks for the release binaries next to this script:
       OTGW-firmware-*.ino.bin       firmware
       OTGW-firmware*.littlefs.bin   filesystem
-  If either is missing, downloads the latest release from GitHub and
-  verifies SHA256 against the release's SHA256SUMS asset.
+  If either is missing, downloads the newest stable 1.x release from GitHub
+  and verifies SHA256 against the SHA256SUMS of that release.
 
   The serial port is auto-detected by USB VID/PID (CP210x, CH340, FTDI).
   If none or more than one is found, the script asks for the port; pass
@@ -160,19 +161,23 @@ verify_sha256() {
 }
 
 http_get() {
-    # $1 = URL, $2 = output path. Echoes HTTP status (or "000" on transport error).
-    local url="$1" out="$2" code
+    # $1 = URL, $2 = output path, $3 = optional file for the response headers.
+    # Echoes HTTP status (or "000" on transport error).
+    local url="$1" out="$2" headers="${3:-/dev/null}" code ok=0 log
     if command -v curl >/dev/null 2>&1; then
-        code="$(curl -fsSL --retry 2 -A "OTGW-Flash-Tool" -w "%{http_code}" -o "$out" "$url" 2>/dev/null || echo "000")"
+        code="$(curl -fsSL --retry 2 -A "OTGW-Flash-Tool" -D "$headers" -w "%{http_code}" -o "$out" "$url" 2>/dev/null)" && ok=1
     elif command -v wget >/dev/null 2>&1; then
-        if wget -q --user-agent="OTGW-Flash-Tool" -O "$out" "$url"; then
-            code="200"
-        else
-            code="000"
-        fi
+        log="$(wget -q -S --user-agent="OTGW-Flash-Tool" -O "$out" "$url" 2>&1)" && ok=1
+        printf "%s\n" "$log" > "$headers"
+        code="$(printf "%s\n" "$log" | awk '/^ *HTTP\// { c = $2 } END { print c }')"
+        [ "$ok" = "0" ] || code="200"
     else
         err "Neither curl nor wget is available. Install one and re-run."
         return 1
+    fi
+    # A transfer that broke off halfway can still report 200.
+    if [ "$ok" = "0" ]; then
+        case "$code" in [45][0-9][0-9]) ;; *) code="000" ;; esac
     fi
     echo "$code"
 }
@@ -290,9 +295,13 @@ ensure_esptool() {
 
 # ---- Version-aware file selection -------------------------------------------
 find_highest_version() {
-    # $1 = directory, $2 = glob pattern. Outputs the highest-version match (sort -V).
-    # shellcheck disable=SC2086
-    ls -1 $1/$2 2>/dev/null | sort -V -r | head -n 1
+    # $1 = directory, $2 = file name end. Outputs the highest version (sort -V),
+    # or nothing. Only names with a version number right after OTGW-firmware
+    # count, so 2.x (esp32) files are left out.
+    local f
+    for f in "$1"/OTGW-firmware[-.][0-9]*"$2"; do
+        if [ -f "$f" ]; then printf "%s\n" "$f"; fi
+    done | sort -V -r | sed -n 1p
 }
 
 extract_firmware_version() {
@@ -301,82 +310,72 @@ extract_firmware_version() {
 }
 
 # ---- GitHub release download ------------------------------------------------
-fetch_release_json() {
-    # Writes JSON to $1, echoes HTTP status.
-    http_get "$GITHUB_API_LATEST" "$1"
+github_failed() {
+    # $1 = HTTP status, $2 = what was asked for
+    case "$1" in
+        403|429) err "GitHub refused the request for $2 (HTTP $1). Without a login the limit"
+                 err "is 60 requests per hour: try again in an hour." ;;
+        000)     err "Could not get $2 from GitHub. Check the internet connection." ;;
+        *)       err "GitHub answered HTTP $1 for $2. Try again later." ;;
+    esac
 }
 
-parse_asset_urls_from_json() {
-    # $1 = release.json path. Echoes <name>\t<url> for each asset.
-    # Avoids jq dependency: greps "name" / "browser_download_url" pairs.
-    sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/N\t\1/p;
-            s/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/U\t\1/p' "$1" \
-    | awk 'BEGIN{n=""} /^N\t/{n=substr($0,3); next} /^U\t/{ if(n!="") print n "\t" substr($0,3); n="" }'
+find_v1_release() {
+    # Echoes the tag of the newest stable 1.x release. $1 = file for the answers.
+    local json="$1" url="${GITHUB_API}/git/matching-refs/tags/v1" code versions="" v pages=0
+    while [ -n "$url" ]; do
+        pages=$((pages + 1))
+        [ "$pages" -le 20 ] || { err "The list of versions from GitHub does not end."; return 1; }
+        code="$(http_get "$url" "$json" "${json}.headers")"
+        [ "$code" = "200" ] || { github_failed "$code" "the list of versions"; return 1; }
+        versions="${versions} $(grep -oE '"refs/tags/v1\.[0-9]+\.[0-9]+"' "$json" | tr -d '"' | sed 's|refs/tags/v||' || true)"
+        url="$(tr -d '\r' < "${json}.headers" | sed -n 's/^ *[Ll][Ii][Nn][Kk]:.*<\([^>]*\)>; *rel="next".*/\1/p')"
+    done
+    # A tag can be without a release, and a release can be a draft or a prerelease.
+    for v in $(printf "%s\n" $versions | sort -t. -k1,1nr -k2,2nr -k3,3nr); do
+        code="$(http_get "${GITHUB_API}/releases/tags/v${v}" "$json")"
+        [ "$code" != "404" ] || continue
+        [ "$code" = "200" ] || { github_failed "$code" "release v${v}"; return 1; }
+        if ! grep -qE '"(draft|prerelease)" *: *true' "$json"; then
+            echo "v${v}"
+            return 0
+        fi
+    done
+    err "No stable 1.x release found on GitHub."
+    return 1
 }
 
 download_release_binaries() {
-    info "Fetching latest release info from GitHub..."
-    local tmp_json="${SCRIPT_DIR}/.release.json" code
-    code="$(fetch_release_json "$tmp_json")"
+    # Sets FW_FILE and FS_FILE. The files get that name after the SHA256 check;
+    # until then they end in .part, so no run ever flashes an unchecked download.
+    local tag sums="${SCRIPT_DIR}/SHA256SUMS" code name
+    info "Looking for the newest stable 1.x release on GitHub..."
+    mkdir -p "$TOOLS_DIR"
+    tag="$(find_v1_release "${TOOLS_DIR}/github.json")" || return 1
+    ok "Release: $tag"
 
-    if [ "$code" = "200" ]; then
-        # API path: parse JSON for asset URLs
-        local pairs
-        pairs="$(parse_asset_urls_from_json "$tmp_json")"
-        rm -f "$tmp_json"
-        if [ -z "$pairs" ]; then
-            err "GitHub API returned no parseable assets."
-            return 1
-        fi
-        local name url got=0
-        while IFS=$'\t' read -r name url; do
-            case "$name" in
-                *.ino.bin|*.littlefs.bin|SHA256SUMS)
-                    info "Downloading ${name}..."
-                    local dl_code
-                    dl_code="$(http_get "$url" "${SCRIPT_DIR}/${name}")"
-                    [ "$dl_code" = "200" ] || { err "Download failed for $name (HTTP $dl_code)"; return 1; }
-                    ok "${name}"
-                    got=$((got + 1))
-                    ;;
-            esac
-        done <<< "$pairs"
-        [ "$got" -gt 0 ] || { err "No firmware/filesystem assets found in release."; return 1; }
-    else
-        # Rate-limited (403) or 5xx — fall back to the static redirect.
-        warn "GitHub API returned HTTP $code — falling back to releases/latest/download/"
-        rm -f "$tmp_json"
-        # We don't know the version-stamped filenames without the API, but
-        # SHA256SUMS at releases/latest/download/SHA256SUMS always resolves.
-        local sums="${SCRIPT_DIR}/SHA256SUMS"
-        local dl_code
-        dl_code="$(http_get "${GITHUB_LATEST_REDIRECT}/SHA256SUMS" "$sums")"
-        if [ "$dl_code" != "200" ]; then
-            err "Fallback failed: could not fetch SHA256SUMS (HTTP $dl_code)."
-            err "This release may not publish a SHA256SUMS asset yet."
-            return 1
-        fi
-        # Parse filenames from SHA256SUMS, download each via the redirect.
-        local fn
-        while read -r _hash fn; do
-            [ -n "$fn" ] || continue
-            case "$fn" in
-                *.ino.bin|*.littlefs.bin)
-                    info "Downloading ${fn}..."
-                    dl_code="$(http_get "${GITHUB_LATEST_REDIRECT}/${fn}" "${SCRIPT_DIR}/${fn}")"
-                    [ "$dl_code" = "200" ] || { err "Download failed for $fn (HTTP $dl_code)"; return 1; }
-                    ok "${fn}"
-                    ;;
-            esac
-        done < "$sums"
+    code="$(http_get "${GITHUB_RELEASES}/download/${tag}/SHA256SUMS" "$sums")"
+    [ "$code" = "200" ] || { github_failed "$code" "SHA256SUMS of $tag"; return 1; }
+    FW_FILE=""; FS_FILE=""
+    for name in $(grep -oE 'OTGW-firmware[-.][0-9][0-9A-Za-z.+-]*\.(ino|littlefs)\.bin' "$sums" || true); do
+        info "Downloading ${name}..."
+        code="$(http_get "${GITHUB_RELEASES}/download/${tag}/${name}" "${SCRIPT_DIR}/${name}.part")"
+        [ "$code" = "200" ] || { github_failed "$code" "$name"; return 1; }
+        case "$name" in
+            *.ino.bin) FW_FILE="${SCRIPT_DIR}/${name}" ;;
+            *)         FS_FILE="${SCRIPT_DIR}/${name}" ;;
+        esac
+    done
+    if [ -z "$FW_FILE" ] || [ -z "$FS_FILE" ]; then
+        err "Release $tag has no firmware or no filesystem file."
+        return 1
     fi
-    return 0
 }
 
 verify_against_sums() {
-    # $1 = binary path, $2 = SHA256SUMS path
+    # $1 = binary path (.part is left out of the name), $2 = SHA256SUMS path
     local file="$1" sums="$2" fn expected actual
-    fn="$(basename "$file")"
+    fn="$(basename "$file" .part)"
     expected="$(awk -v f="$fn" 'BEGIN{IGNORECASE=0} { if ($2 == f || $2 == "*"f) { print $1; exit } }' "$sums")"
     if [ -z "$expected" ]; then
         err "No SHA256 entry for $fn in SHA256SUMS."
@@ -574,43 +573,31 @@ FS_FILE=""
 
 for dir in "$SCRIPT_DIR" "$SCRIPT_DIR/build"; do
     [ -d "$dir" ] || continue
-    [ -z "$FW_FILE" ] && FW_FILE="$(find_highest_version "$dir" "OTGW-firmware-*.ino.bin")"
-    [ -z "$FS_FILE" ] && FS_FILE="$(find_highest_version "$dir" "OTGW-firmware*.littlefs.bin")"
+    [ -n "$FW_FILE" ] || FW_FILE="$(find_highest_version "$dir" ".ino.bin")"
+    [ -n "$FS_FILE" ] || FS_FILE="$(find_highest_version "$dir" ".littlefs.bin")"
 done
 
 VERIFIED_FROM_RELEASE=0
 if [ -z "$FW_FILE" ] || [ -z "$FS_FILE" ]; then
     info "Release binaries not found locally — attempting auto-download."
     if ! download_release_binaries; then
-        err "Auto-download failed. Download the release binaries manually"
-        err "from https://github.com/${GITHUB_REPO}/releases and place them"
-        err "in the same directory as this script."
+        err "Auto-download failed. Download the two .bin files of the newest v1"
+        err "release from ${GITHUB_RELEASES}"
+        err "and place them in the same directory as this script. Do not use a"
+        err "v2 release: that is for another board."
         exit "$EXIT_GENERIC"
     fi
-    # Re-scan
-    FW_FILE="$(find_highest_version "$SCRIPT_DIR" "OTGW-firmware-*.ino.bin")"
-    FS_FILE="$(find_highest_version "$SCRIPT_DIR" "OTGW-firmware*.littlefs.bin")"
-    [ -n "$FW_FILE" ] || { err "Firmware binary not found after download."; exit "$EXIT_GENERIC"; }
-    [ -n "$FS_FILE" ] || { err "Filesystem binary not found after download."; exit "$EXIT_GENERIC"; }
     VERIFIED_FROM_RELEASE=1
 fi
 
 # Verify SHA256 for auto-downloaded files
 if [ "$VERIFIED_FROM_RELEASE" = "1" ]; then
     SUMS_FILE="${SCRIPT_DIR}/SHA256SUMS"
-    if [ ! -f "$SUMS_FILE" ]; then
-        # API path didn't include SHA256SUMS — try fetching it directly.
-        info "Fetching SHA256SUMS from release..."
-        code="$(http_get "${GITHUB_LATEST_REDIRECT}/SHA256SUMS" "$SUMS_FILE")"
-        if [ "$code" != "200" ]; then
-            err "Could not fetch SHA256SUMS (HTTP $code)."
-            err "This release may not publish a SHA256SUMS asset yet."
-            exit "$EXIT_SHA_MISMATCH"
-        fi
-    fi
     info "Verifying release binaries against SHA256SUMS..."
-    verify_against_sums "$FW_FILE" "$SUMS_FILE" || exit "$EXIT_SHA_MISMATCH"
-    verify_against_sums "$FS_FILE" "$SUMS_FILE" || exit "$EXIT_SHA_MISMATCH"
+    verify_against_sums "${FW_FILE}.part" "$SUMS_FILE" || exit "$EXIT_SHA_MISMATCH"
+    verify_against_sums "${FS_FILE}.part" "$SUMS_FILE" || exit "$EXIT_SHA_MISMATCH"
+    mv -f "${FW_FILE}.part" "$FW_FILE"
+    mv -f "${FS_FILE}.part" "$FS_FILE"
 else
     info "Using local binaries — SHA256 verification skipped."
 fi

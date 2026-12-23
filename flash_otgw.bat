@@ -42,8 +42,9 @@ REM Pinned esptool SHA256 (https://github.com/espressif/esptool/releases/tag/v4.
 set "ESPTOOL_SHA256_WIN64=2483d409e241d8826ae0ff023eecf31a7d4de6c10ca5ee855b1420cdfd53aaf6"
 
 set "GITHUB_REPO=rvdbreemen/OTGW-firmware"
-set "GITHUB_API_LATEST=https://api.github.com/repos/%GITHUB_REPO%/releases/latest"
-set "GITHUB_LATEST_REDIRECT=https://github.com/%GITHUB_REPO%/releases/latest/download"
+REM Never use releases/latest: that can be a 2.x release, which is for another board.
+set "GITHUB_API=https://api.github.com/repos/%GITHUB_REPO%"
+set "GITHUB_RELEASES=https://github.com/%GITHUB_REPO%/releases"
 
 REM USB-serial VID/PID allowlist (CP210x, CH340, FTDI). Passed to PowerShell via env var.
 set "USB_VID_PID_LIST=10C4:EA60;1A86:7523;0403:6001"
@@ -169,13 +170,21 @@ goto after_download
 echo [INFO] Release binaries not found locally - attempting auto-download.
 call :download_release_binaries "%SCRIPT_DIR%"
 if errorlevel 1 (
-    echo [ERROR] Auto-download failed. Download the release binaries manually
-    echo         from https://github.com/%GITHUB_REPO%/releases and place them
-    echo         in the same directory as this script.
+    echo [ERROR] Auto-download failed. Download the two .bin files of the newest v1
+    echo         release from %GITHUB_RELEASES%
+    echo         and place them in the same directory as this script. Do not use a
+    echo         v2 release: that is for another board.
     goto fail_generic
 )
-call :find_highest_version "OTGW-firmware-*.ino.bin" FW_FILE
-call :find_highest_version "OTGW-firmware*.littlefs.bin" FS_FILE
+REM Use exactly the files of this release, not another version next to the script.
+REM They get their name after the SHA256 check; until then they end in .part, so
+REM no run ever flashes an unchecked download.
+set "FW_FILE="
+set "FS_FILE="
+for /f "tokens=2" %%A in ('findstr /C:".ino.bin" "%SCRIPT_DIR%SHA256SUMS"') do set "FW_FILE=%%A"
+for /f "tokens=2" %%A in ('findstr /C:".littlefs.bin" "%SCRIPT_DIR%SHA256SUMS"') do set "FS_FILE=%%A"
+if defined FW_FILE set "FW_FILE=%SCRIPT_DIR%!FW_FILE:**=!"
+if defined FS_FILE set "FS_FILE=%SCRIPT_DIR%!FS_FILE:**=!"
 if not defined FW_FILE (
     echo [ERROR] Firmware binary not found after download.
     goto fail_generic
@@ -191,27 +200,13 @@ set "VERIFIED_FROM_RELEASE=1"
 REM ---- Step 3: SHA256 verify for auto-downloaded binaries -------------------
 if "%VERIFIED_FROM_RELEASE%"=="1" (
     set "SUMS_FILE=%SCRIPT_DIR%SHA256SUMS"
-    if not exist "!SUMS_FILE!" (
-        echo [INFO] Fetching SHA256SUMS from release...
-        set "OTGW_DL_URL=%GITHUB_LATEST_REDIRECT%/SHA256SUMS"
-        set "OTGW_DL_OUT=!SUMS_FILE!"
-        powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-            "$ProgressPreference='SilentlyContinue';" ^
-            "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
-            "try { Invoke-WebRequest -UseBasicParsing -Headers @{'User-Agent'='OTGW-Flash-Tool'} -Uri $env:OTGW_DL_URL -OutFile $env:OTGW_DL_OUT -ErrorAction Stop }" ^
-            "catch { Write-Host '[ERROR] Could not fetch SHA256SUMS:' $_.Exception.Message; exit 1 }"
-        set "OTGW_DL_URL="
-        set "OTGW_DL_OUT="
-        if errorlevel 1 (
-            echo [ERROR] Could not fetch SHA256SUMS. This release may not publish one yet.
-            goto fail_sha
-        )
-    )
     echo [INFO] Verifying release binaries against SHA256SUMS...
-    call :verify_against_sums "%FW_FILE%" "!SUMS_FILE!"
+    call :verify_against_sums "%FW_FILE%.part" "!SUMS_FILE!"
     if errorlevel 1 goto fail_sha
-    call :verify_against_sums "%FS_FILE%" "!SUMS_FILE!"
+    call :verify_against_sums "%FS_FILE%.part" "!SUMS_FILE!"
     if errorlevel 1 goto fail_sha
+    move /Y "%FW_FILE%.part" "%FW_FILE%" >nul
+    move /Y "%FS_FILE%.part" "%FS_FILE%" >nul
 ) else (
     echo [INFO] Using local binaries - SHA256 verification skipped.
 )
@@ -320,6 +315,8 @@ REM ===========================================================================
 :find_highest_version
 REM %1 = glob pattern (quoted), %2 = output var name.
 REM Uses PowerShell to sort matches by parsed [Version], picks the highest.
+REM Only names with a version number right after OTGW-firmware count, so 2.x
+REM (esp32) files are left out.
 REM Searches script directory first, then build\ subdirectory as fallback.
 set "OTGW_FHV_DIR=%SCRIPT_DIR%"
 set "OTGW_FHV_BDIR=%SCRIPT_DIR%build"
@@ -328,10 +325,10 @@ for /f "usebackq delims=" %%V in (`powershell -NoProfile -ExecutionPolicy Bypass
     "$dirs = @($env:OTGW_FHV_DIR);" ^
     "if (Test-Path $env:OTGW_FHV_BDIR) { $dirs += $env:OTGW_FHV_BDIR };" ^
     "$pat=$env:OTGW_FHV_PATTERN;" ^
-    "$files = $dirs | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter $pat -ErrorAction SilentlyContinue };" ^
+    "$files = $dirs | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter $pat -ErrorAction SilentlyContinue } | Where-Object { $_.Name -match '^OTGW-firmware[-.][0-9]' };" ^
     "if (-not $files) { exit 0 }" ^
     "$ranked = foreach ($f in $files) {" ^
-    "  $v = $f.Name -replace '^OTGW-firmware-?', '' -replace '\.(ino|littlefs)\.bin$', '';" ^
+    "  $v = $f.Name -replace '^OTGW-firmware[-.]', '' -replace '\.(ino|littlefs)\.bin$', '' -replace '[-+].*$', '';" ^
     "  $parsed = $null;" ^
     "  if ([Version]::TryParse($v, [ref]$parsed)) { [pscustomobject]@{ V = $parsed; F = $f.FullName } }" ^
     "  else { [pscustomobject]@{ V = [Version]'0.0.0'; F = $f.FullName } }" ^
@@ -363,7 +360,7 @@ set "OTGW_VAS_FILE=%~1"
 set "OTGW_VAS_SUMS=%~2"
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$file = $env:OTGW_VAS_FILE; $sums = $env:OTGW_VAS_SUMS;" ^
-    "$fn = Split-Path -Leaf $file;" ^
+    "$fn = (Split-Path -Leaf $file) -replace '\.part$', '';" ^
     "$line = (Get-Content -LiteralPath $sums) | Where-Object { ($_ -split '\s+', 2)[1].TrimStart('*') -eq $fn } | Select-Object -First 1;" ^
     "if (-not $line) { Write-Host \"[ERROR] No SHA256 entry for $fn in SHA256SUMS\"; exit 1 }" ^
     "$expected = (($line -split '\s+', 2)[0]).ToLower();" ^
@@ -429,58 +426,55 @@ exit /b 0
 
 :download_release_binaries
 REM %1 = destination directory (absolute path).
-echo [INFO] Fetching latest release info from GitHub...
+REM Downloads SHA256SUMS and the two files it names (as .part) of the newest stable v1
+REM release. A tag can be without a release, and a release can be a draft or prerelease.
+echo [INFO] Looking for the newest stable 1.x release on GitHub...
 set "OTGW_DL_DIR=%~1"
-set "OTGW_DL_REPO=%GITHUB_REPO%"
-set "OTGW_DL_REDIRECT=%GITHUB_LATEST_REDIRECT%"
+set "OTGW_DL_API=%GITHUB_API%"
+set "OTGW_DL_WEB=%GITHUB_RELEASES%"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$ProgressPreference='SilentlyContinue';" ^
     "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
-    "$dir = $env:OTGW_DL_DIR; $repo = $env:OTGW_DL_REPO; $fallback = $env:OTGW_DL_REDIRECT;" ^
-    "$hdr = @{ 'User-Agent' = 'OTGW-Flash-Tool' };" ^
-    "$apiOk = $false; $assets = $null;" ^
+    "$dir = $env:OTGW_DL_DIR; $api = $env:OTGW_DL_API; $web = $env:OTGW_DL_WEB;" ^
+    "$ask = @{ UseBasicParsing = $true; Headers = @{ 'User-Agent' = 'OTGW-Flash-Tool' }; ErrorAction = 'Stop' };" ^
     "try {" ^
-    "  $rel = Invoke-WebRequest -UseBasicParsing -Uri ('https://api.github.com/repos/' + $repo + '/releases/latest') -Headers $hdr -ErrorAction Stop | ConvertFrom-Json;" ^
-    "  Write-Host ('[INFO] Release: ' + $rel.name);" ^
-    "  $assets = $rel.assets; $apiOk = $true;" ^
-    "} catch {" ^
-    "  $code = $null; if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }" ^
-    "  Write-Host ('[WARN] GitHub API failed (' + $code + ') - falling back to releases/latest/download/');" ^
-    "}" ^
-    "if (-not $apiOk) {" ^
-    "  $sumsOut = Join-Path $dir 'SHA256SUMS';" ^
-    "  try {" ^
-    "    Invoke-WebRequest -UseBasicParsing -Headers $hdr -Uri ($fallback + '/SHA256SUMS') -OutFile $sumsOut -ErrorAction Stop;" ^
-    "  } catch { Write-Host ('[ERROR] Fallback failed: could not fetch SHA256SUMS - ' + $_.Exception.Message); exit 1 }" ^
-    "  $names = Get-Content -LiteralPath $sumsOut | ForEach-Object { ($_ -split '\s+', 2)[1].TrimStart('*') } | Where-Object { $_ -match '\.(ino|littlefs)\.bin$' };" ^
+    "  $what = 'the list of versions'; $url = $api + '/git/matching-refs/tags/v1'; $versions = @(); $pages = 0;" ^
+    "  while ($url) {" ^
+    "    $pages++; if ($pages -gt 20) { throw 'The list of versions from GitHub does not end.' };" ^
+    "    $r = Invoke-WebRequest @ask -Uri $url;" ^
+    "    foreach ($x in ($r.Content | ConvertFrom-Json)) { if ($x.ref -match '^refs/tags/v(1\.[0-9]+\.[0-9]+)$') { $versions += [Version]$matches[1] } };" ^
+    "    $url = $null; if ([string]$r.Headers['Link'] -match '<([^>]*)>; *rel=.next') { $url = $matches[1] }" ^
+    "  };" ^
+    "  $tag = $null;" ^
+    "  foreach ($v in ($versions | Sort-Object -Descending)) {" ^
+    "    $what = 'release v' + $v;" ^
+    "    try { $rel = (Invoke-WebRequest @ask -Uri ($api + '/releases/tags/v' + $v)).Content | ConvertFrom-Json }" ^
+    "    catch { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { continue }; throw };" ^
+    "    if (-not ($rel.draft -or $rel.prerelease)) { $tag = 'v' + $v; break }" ^
+    "  };" ^
+    "  if (-not $tag) { throw 'No stable 1.x release found on GitHub.' };" ^
+    "  Write-Host ('[OK] Release: ' + $tag);" ^
+    "  $what = 'SHA256SUMS of ' + $tag; $sums = Join-Path $dir 'SHA256SUMS';" ^
+    "  Invoke-WebRequest @ask -Uri ($web + '/download/' + $tag + '/SHA256SUMS') -OutFile $sums;" ^
+    "  $names = @(Get-Content -LiteralPath $sums | ForEach-Object { if ($_ -match '(OTGW-firmware[-.][0-9][0-9A-Za-z.+-]*\.(ino|littlefs)\.bin)$') { $matches[1] } });" ^
+    "  if (-not ($names -like '*.ino.bin') -or -not ($names -like '*.littlefs.bin')) { throw ('Release ' + $tag + ' has no firmware or no filesystem file.') };" ^
     "  foreach ($n in $names) {" ^
-    "    $out = Join-Path $dir $n;" ^
-    "    Write-Host ('[INFO] Downloading ' + $n + '...');" ^
-    "    try {" ^
-    "      Invoke-WebRequest -UseBasicParsing -Headers $hdr -Uri ($fallback + '/' + $n) -OutFile $out -ErrorAction Stop;" ^
-    "      Write-Host ('[OK]   ' + $n);" ^
-    "    } catch { Write-Host ('[ERROR] Download failed for ' + $n + ': ' + $_.Exception.Message); exit 1 }" ^
+    "    $what = $n; Write-Host ('[INFO] Downloading ' + $n + '...');" ^
+    "    Invoke-WebRequest @ask -Uri ($web + '/download/' + $tag + '/' + $n) -OutFile (Join-Path $dir ($n + '.part'))" ^
     "  }" ^
-    "  exit 0" ^
-    "}" ^
-    "$found = 0;" ^
-    "foreach ($a in $assets) {" ^
-    "  if ($a.name -match '\.ino\.bin$' -or $a.name -match '\.littlefs\.bin$' -or $a.name -eq 'SHA256SUMS') {" ^
-    "    $out = Join-Path $dir $a.name;" ^
-    "    Write-Host ('[INFO] Downloading ' + $a.name + '...');" ^
-    "    try {" ^
-    "      Invoke-WebRequest -UseBasicParsing -Headers $hdr -Uri $a.browser_download_url -OutFile $out -ErrorAction Stop;" ^
-    "      Write-Host ('[OK]   ' + $a.name);" ^
-    "      $found++;" ^
-    "    } catch { Write-Host ('[ERROR] Download failed for ' + $a.name + ': ' + $_.Exception.Message); exit 1 }" ^
-    "  }" ^
-    "}" ^
-    "if ($found -eq 0) { Write-Host '[ERROR] No .ino.bin or .littlefs.bin assets found in release'; exit 1 }"
+    "} catch {" ^
+    "  $e = $_.Exception; $code = 0; if ($e.Response) { $code = [int]$e.Response.StatusCode };" ^
+    "  if ($code -eq 403 -or $code -eq 429) { Write-Host ('[ERROR] GitHub refused the request for ' + $what + ' (HTTP ' + $code + '). Without a login the limit is 60 requests per hour: try again in an hour.') }" ^
+    "  elseif ($code) { Write-Host ('[ERROR] GitHub answered HTTP ' + $code + ' for ' + $what + '. Try again later.') }" ^
+    "  elseif ($e -is [Net.WebException]) { Write-Host ('[ERROR] Could not get ' + $what + ' from GitHub. Check the internet connection. ' + $e.Message) }" ^
+    "  else { Write-Host ('[ERROR] ' + $e.Message) };" ^
+    "  exit 1" ^
+    "}"
 set "_dl_err=%ERRORLEVEL%"
 set "OTGW_DL_DIR="
-set "OTGW_DL_REPO="
-set "OTGW_DL_REDIRECT="
+set "OTGW_DL_API="
+set "OTGW_DL_WEB="
 exit /b %_dl_err%
 
 
@@ -510,8 +504,8 @@ echo   Flashes the firmware ^(0x0^) and filesystem ^(0x200000^) onto a Nodoshop 
 echo   WiFi module. Looks for the release binaries next to this script:
 echo       OTGW-firmware-*.ino.bin       firmware
 echo       OTGW-firmware*.littlefs.bin   filesystem
-echo   If either is missing, downloads the latest release from GitHub and
-echo   verifies SHA256 against the release's SHA256SUMS asset.
+echo   If either is missing, downloads the newest stable 1.x release from GitHub
+echo   and verifies SHA256 against the SHA256SUMS of that release.
 echo.
 echo   The serial port is auto-detected by USB VID/PID ^(CP210x, CH340, FTDI^).
 echo   If none or more than one is found, the script asks for the port; pass
