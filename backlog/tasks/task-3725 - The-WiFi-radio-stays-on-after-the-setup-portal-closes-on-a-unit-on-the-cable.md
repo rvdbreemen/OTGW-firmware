@@ -1,11 +1,11 @@
 ---
 id: TASK-3725
 title: The WiFi radio stays on after the setup portal closes on a unit on the cable
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:20:30Z'
-updated_date: '2026-12-23T08:08:54Z'
+updated_date: '2026-12-23T10:34:51Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -43,4 +43,6 @@ Affected callers (scripts/graph.py affected): loopWifiPortal() is called only by
 AC1: RED on beta.753 (fadc0de8b): 60 s after the cable came in while the portal was open the radio is on, and the loop waited. GREEN on the fix: radio off, portal gone, no wait, also after a second outage.
 FOUND, NOT CHANGED: GET /api/v2/network/scan (restAPI.ino, scanNetworks) switches the station on, also on the cable, and nothing switches it off again. The WiFi page of the web interface uses it. Needs its own task.
 NOT TESTED: a real cable. AC2 needs a bench image, AC3 a tester.
+
+2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC2, the radio is now stopped and the WiFi mode stays on station (TASK-3718), so the text "the WiFi mode is off" no longer fits; the coordinator asks Robert about a new text and the AC stays open until then. OPEN: AC3, a tester on a cable.
 <!-- SECTION:NOTES:END -->

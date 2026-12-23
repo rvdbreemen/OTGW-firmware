@@ -3,11 +3,11 @@ id: TASK-3711
 title: >-
   Setup portal: "Exit" probably leaves the unit without WiFi and portal, and a
   cable after it may crash the unit
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:29:25Z'
-updated_date: '2026-12-23T08:09:04Z'
+updated_date: '2026-12-23T10:34:40Z'
 labels:
   - bug
   - wifi
@@ -60,4 +60,6 @@ AC3: test_cable_after_exit, RED on beta.753 (second stop of a closed portal), GR
 AC4: the three tests named test_same_as_before_... pass on the old and the new code: a saved network ends the portal with a restart, a DIYLESS board goes on without a restart, and a cable ends an open portal.
 BENCH UNIT for AC1 and AC5: Robert, interactive, 2026-12-23 08:34: "1. Ja 2. Ja". Question 1 was: "Mag de Exit-test van TASK-3711 op .76 in plaats van op .63, tijdens de wisronde die je al hebt goedgekeurd?" The text of the criteria stays as it is; the bench-tester names the unit in the evidence. Question 2 was: "Mag RC1 uitkomen zonder het instelportaal van TASK-3485, als dat daarna wel in 2.0.0 stable komt?"
 OPEN: AC1 and AC5, both on the bench.
+
+2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC1 and AC5, the Exit test on a unit without stored WiFi. Robert, interactive 08:34, answered "Ja" to running it on the OTGW32 bench unit instead of .63, inside the erase round; he chooses the moment.
 <!-- SECTION:NOTES:END -->

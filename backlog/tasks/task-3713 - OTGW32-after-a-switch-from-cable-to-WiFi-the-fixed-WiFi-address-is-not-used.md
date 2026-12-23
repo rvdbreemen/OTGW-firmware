@@ -1,11 +1,11 @@
 ---
 id: TASK-3713
 title: 'OTGW32: after a switch from cable to WiFi the fixed WiFi address is not used'
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T13:56:29Z'
-updated_date: '2026-12-23T08:15:12Z'
+updated_date: '2026-12-23T10:34:28Z'
 labels:
   - bug
   - needs-maintainer-ok
@@ -66,4 +66,6 @@ What this does not prove: the cable switch itself. That stays AC 4, field proof.
 AC1 and AC2: tests/test_eth_to_wifi_static_ip_3713.py on this base: 4 of 4 green. With the Ethernet.ino of beta.754: test_fixed_address_is_set_again_before_every_connect red (the unit asks the router for an address).
 AC3: bench runs A1 and A2 of 2026-12-22 on .63 (bench image bc0550300, boot 49 without the call: router address; boot 50 with the call: fixed address), raw files private with the bench-tester. The call and its place are the same here.
 AC4: must be shown by a tester with a real cable. Robert, typed 20:05 on 2026-12-22 (relayed by the coordinator), asked whether a wired OTGW32 can go on our bench: "1. Nee. Dat moet een tester doen". So this task goes to In Review after the landing, not to Done.
+
+2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. OPEN: AC4, field proof of the cable switch with a fixed WiFi address from the public beta that carries this code.
 <!-- SECTION:NOTES:END -->

@@ -3,11 +3,11 @@ id: TASK-3720
 title: >-
   Setup network does not appear with a hostname above 14 characters: the WiFi
   name gets longer than 32
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
-updated_date: '2026-12-23T08:49:27Z'
+updated_date: '2026-12-23T10:34:03Z'
 labels:
   - bug
   - wifi
@@ -35,7 +35,7 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 - [x] #2 The name is never longer than 32 characters and always ends in the whole MAC address; a hostname of 14 characters or less gives exactly the same name as before
 - [x] #3 The user documentation says that only the first 14 characters of a longer hostname are used
 - [ ] #4 Bench: with a hostname above 14 characters the setup network is visible and opens the setup page
-- [ ] #5 The build is green, evaluate.py --quick shows no new failure and the WiFi tests pass
+- [x] #5 The build is green, evaluate.py --quick shows no new failure and the WiFi tests pass
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -59,4 +59,6 @@ OPEN: AC4 (bench) and AC5 (build, evaluate.py --quick and the WiFi tests on the 
 Evidence: test_no_debug_line_prints_the_shortened_hostname in tests/test_setup_network_name_3720.py runs every real debug line of networkStuff.ino that uses the setup network name. On networkStuff.ino of beta.756 (35f425f0f): 3 tests, 1 FAIL ("LINE SSID: zaphod-classic-A4:CF:12:21:B4:F8"). On beta.766: 3 tests OK. Not checked on a unit.
 
 Note, older behaviour, NOT changed: the updater (safeboot/src/main.cpp:206-208) builds "<hostname>-safeboot" without a limit, so with a hostname above 23 characters its own network does not fit in 32 characters either. TASK-3721 handles the updater.
+
+2026-12-23, otgw-dev: in build beta.767+6b74042 (commit 6b7404298): build SUCCESS, evaluate.py --quick 120 checks, 0 failed, 0 warnings. The area tests of set 1 ran on this source (rc1_test.log, 45 files): all green after two repairs in tests only. AC5 ticked: the WiFi and network tests are part of that list, among them test_setup_network_name_3720, test_wifi_boot_nonblocking_3618, test_wifi_deadlink, test_wifi_link_record, test_wifi_skip_portal, test_wifi_strongest_ap, test_wifi_radio_stop_3718 and test_net_switch_model. OPEN: AC4, on the bench in the erase round at a moment that Robert chooses.
 <!-- SECTION:NOTES:END -->
