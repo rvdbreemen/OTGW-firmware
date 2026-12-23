@@ -4,9 +4,9 @@ title: OpenTherm transmit through the RMT peripheral on DIYLESS shields (boardmo
 status: To Do
 assignee: []
 created_date: '2026-12-22T08:54:50Z'
-updated_date: '2026-12-22T09:13:02Z'
+updated_date: '2026-12-23T10:48:56Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - https://github.com/rvdbreemen/OTGW-firmware/issues/738
@@ -34,4 +34,6 @@ Start only after the cause of GitHub #738 is known (TASK-3650), so that two chan
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, 2026-12-22 (interactive, in the answers of 10:06 and 10:11, relayed by the coordinator): milestone "2.0.0". The option he chose said that the 2.0.0 stable then waits for the cause of GitHub #738 and for the proof of a tester.
+
+2026-12-23 otgw-docs: milestone 2.1.0, Robert, interactive 11:44: "Naar 2.1.0 (Recommended)". It replaces his choice of 2026-12-22 for "2.0.0" (note above).
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:51:35Z'
-updated_date: '2026-12-22T02:48:30Z'
+updated_date: '2026-12-23T10:46:49Z'
 labels:
   - bug
   - ethernet
@@ -30,7 +30,7 @@ Follow-up of TASK-3641 option (1), chosen by the coordinator 2026-12-21. On ever
 - [ ] #1 On a boot where a WiFi station reconnect clears the DNS table after the Ethernet address is bound, the unit runs on the wire with the DNS server of the boot ACK and sends no lease renew, proven by a host test that fails on adf36e195 and passes on the fix
 - [ ] #2 The remembered server is still forgotten in switchToWiFi() and replaced by a later DHCP answer (TASK-3629 rules unchanged), shown by the existing 3629 and 3641 tests
 - [ ] #3 The value is handed from the event task to the loop task without a torn read, by code read or test
-- [ ] #4 Field: the boot log of a wired unit with stored WiFi shows no 'lease renew' line, from a tester capture or remote telemetry
+- [ ] #4 Field: after a switch to the wire the DNS server is back within 1 second, from a tester capture or remote telemetry
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +57,6 @@ Bench check to ask for (wired OTGW32 only; the wired path is NOT shown until the
 Static RAM: beta.709 was 32 B over the gate (247143 against 247111: 24 B .bss, 8 B .iram0.text). Read from the symbol table of the 709 ELF: ethDnsKnown as IPAddress took 28 B and ethDnsAtGotIp 4 B; one uint32_t takes 4 B. The renew counters (3 variables, 3 B) are one byte of bit-fields. Expected 30 B less .bss before alignment; the number of the build decides, not measured yet. The schedule and the device/info counters are unchanged.
 
 More static RAM won back in the same commit, asked by the coordinator because 2 B of margin is too thin: MQTTbrokerIP was an IPAddress static of 28 B and is one uint32_t now; MQTTbrokerIPchar (20 B, used by log lines only) is gone, the text is made on the stack when a line is logged. Sizes read from the 709 ELF. No behaviour change: test/host/test_mqtt_broker_address.py builds the real MQTT_STATE_INIT block and the real address static: all 13 cases pass; test_mqtt_connect_staging 10 OK, test_mqtt_echo_mute_real 10 OK, test_mqtt_override_reboot_clear 5 OK. New static data read from the diffs: 712 and 713 none, web UI lane none, TASK-3571 1 B, TASK-3508 about 4 B. Expected for the whole B2 image: about 45 B under the baseline before alignment; calculated, the build decides.
+
+2026-12-23 otgw-docs: AC4 new text, Robert, interactive 11:38: "Ja, tekst aanpassen (Recommended)". Old text: "Field: the boot log of a wired unit with stored WiFi shows no 'lease renew' line, from a tester capture or remote telemetry". AC4 is not ticked. Field measurement, beta.736, OTGW32 on a cable (OTGW-field-data/_comms/field_signal_dns_736_berserker_2026-12-22.md): "Ethernet: link and address ready", "Network: switching to Ethernet, disabling WiFi", "no DNS server from DHCP, lease renew 1, 0 s after the switch", "DNS server back 21 ms after the switch"; device info eth_dns_restore_ms 21. It shows a switch from WiFi to the wire (logged by loopEthernet, Ethernet.ino:362-363); the tester says it happens at boot, and the excerpt has no timestamps that show this.
 <!-- SECTION:NOTES:END -->

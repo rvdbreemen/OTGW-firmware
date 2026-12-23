@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-23T09:12:15Z'
+updated_date: '2026-12-23T10:47:20Z'
 labels:
   - bug
   - wifi
@@ -29,8 +29,8 @@ Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "Het hele doel was d
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 RED on the old build: OTGW32 boots with the saved AP switched off; time from boot to the first master frame is measured and recorded (expected about 120 s or more)
-- [ ] #2 GREEN: same boot, first master frame within 10 s of boot and no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
-- [ ] #3 Boot without saved WiFi credentials: the engine runs within 10 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined
+- [ ] #2 GREEN: same boot, first master frame within 15 s of boot and one gap of at most 7 s during the start, further no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
+- [ ] #3 Boot without saved WiFi credentials: the engine runs within 15 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined
 - [ ] #4 Boot with the saved AP present: WiFi connects as before (no AP fallback at a normal boot) and MQTT, web UI and webhook come up
 - [ ] #5 setting wifinoportal and the WiFi-supervisor-restart boot (ADR-211) keep their documented behaviour
 - [x] #6 Host test on the real code: setup()/startWiFi() contain no wait loop on WiFi.status() and no blocking portal call; red on the old code
@@ -58,4 +58,6 @@ Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench or
 AC2 and AC3 as written do not pass on this build. First frame: one PIC try instead of three on a board that cannot be a Classic brings it below 10 s. Board mode 2 already does one try, and the bench read 9356 ms there against 11688 ms with three (one restart each; calculated before the run: 9.3 to 9.6 s). ADR-201 (Accepted, binding) states three tries, so the change needs Robert's decision. Gap: without all known pauses about 2.4 s stays, so 1150 ms needs an engine that runs during setup(), a larger change. Coordinator, 2026-12-23: nothing for RC1; the choice between a new AC text and the one-try change with the ADR change goes to Robert after RC1. Measure AC2 with an answering boiler or simulator: without one the normal pace is already one frame per 1.12 s.
 
 Side finding: a board without a W5500 waits the full 1.0 s for a cable although the Ethernet driver install failed at once (startEthernet(1000), Ethernet.ino:312, wait loop :141).
+
+2026-12-23 otgw-docs: AC2 and AC3 new text, Robert, interactive 11:38: "Eis versoepelen (Recommended)", described as first message within 15 seconds and one gap of at most 7 seconds during the start. Old AC2: "GREEN: same boot, first master frame within 10 s of boot and no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns". Old AC3: "Boot without saved WiFi credentials: the engine runs within 10 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined". No criterion ticked by this change.
 <!-- SECTION:NOTES:END -->

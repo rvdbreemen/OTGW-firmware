@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-22T08:54:21Z'
+updated_date: '2026-12-23T10:48:45Z'
 labels:
   - enhancement
   - opentherm
@@ -159,6 +159,8 @@ Waiver AC2 (Robert, interactive 09:40): "A. Aanpassen aan RMT (Recommended)" for
 Waiver AC4 (Robert, interactive 09:40): "A. Aanpassen aan RMT (Recommended)" for "histogram p50, p99 and maximum lateness (option A: 60 minutes under load with frame count, longest gap, stalls and the pad measurement instead)"
 
 2026-12-22 otgw-dev: after the two waivers still required on the build that ships: the 60 minute run under load with frame count, longest gap, stalls and the pad measurement (AC4), and AC3 (two runs of 60 minutes). RAM and flash of AC2 stay measured. Risk that stays: how the old transmitter behaves under load is unknown.
+
+2026-12-23 otgw-docs: Robert, interactive 11:44: "Meten na RC1 (Recommended)": the three open criteria (AC2, AC3, AC4) are measured after RC1 and before the stable; RC1 does not wait.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-23T07:05:36Z'
+updated_date: '2026-12-23T10:47:37Z'
 labels:
   - bug
   - heap
@@ -69,7 +69,7 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 - [ ] #1 A measurement on a unit without PSRAM names what holds the memory during a page load: bytes per holder at the lowest point, adding up to at least 80 % of the drop, in at least 3 page loads. Reading the source alone is not enough.
 - [ ] #2 The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR.
 - [ ] #3 With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series.
-- [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. A test shows this red on the old code and green on the new.
+- [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. For files and answers sent in pieces this also holds when the browser can see that the answer is broken and tries again until the page is complete; short answers keep the text above. A test shows this red on the old code and green on the new.
 - [ ] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
 - [ ] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
 - [ ] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
@@ -116,4 +116,6 @@ Reading, not proven: when the buffer cannot grow, every small write after that f
 Bench: OT Support opened five times on .76 with a USB log, once on 736 and once on 750, gave no such line and no 5xx on either build. So the fault is not reproduced here, and whether 750 has fewer of these lines is not shown. For AC4 and AC5 the bench needs a run with little free memory or a forced failure. The long request is a second symptom of the same route: measure it when the answer is changed to pieces (jsonChunked.h).
 
 Sources, local: OTGW-field-data/soak-cmp/736 and 750, bench-76/c3690, soak-745, and the two field data notes of 22 and 23 December in _comms.
+
+2026-12-23 otgw-docs: AC4 extended, Robert, interactive 11:42: "Ja, dat telt ook (Recommended)". Old text: "No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. A test shows this red on the old code and green on the new.".
 <!-- SECTION:NOTES:END -->

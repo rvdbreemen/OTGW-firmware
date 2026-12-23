@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:44:00Z'
-updated_date: '2026-12-23T08:54:00Z'
+updated_date: '2026-12-23T10:48:20Z'
 labels:
   - sat
   - field-test
@@ -34,7 +34,7 @@ Robert, interactive 08:44 UTC 2026-12-23: "Is er een manier om het thermisch ver
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Protocol and analysis design: docs/field-tests/thermal-characterisation-protocol.md (this commit), Robert reviews (AC 1). 2. TASK-3729.1 analysis tool, red/green on a synthetic house first, then one real telemetry bundle. 3. Comms: call to testers with coordinator-approved text incl. a separate gas-reading consent. 4. TASK-3729.2 field test Jan-Feb 2027, 5+ houses, 3+ boiler brands, 4-6 weeks, weekly telemetry pulls; field report. 5. Robert decides TASK-3729.3 (power model per OT MsgID 17/15) and TASK-3729.4 (estimator on gateway or HA); SAT use of H/C is a Sergeant D question first.
+1. Protocol and analysis design: docs/field-tests/thermal-characterisation-protocol.md, Robert reviews (AC 1). 2. TASK-3729.1 analysis tool, red/green on a synthetic house first, then one real telemetry bundle. 3. Comms: call to testers with coordinator-approved text incl. a separate gas-reading consent. 4. TASK-3729.2 field test Jan-Feb 2027, 5+ houses, 3+ boiler brands, 4-6 weeks, weekly telemetry pulls; field report. 5. Robert decides TASK-3729.4 (estimator on gateway or HA); SAT use of H/C is a Sergeant D question first. (TASK-3729.3 dropped, superseded by TASK-3730.)
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -43,4 +43,6 @@ Robert, interactive 08:44 UTC 2026-12-23: "Is er een manier om het thermisch ver
 2026-12-23 findings while writing the protocol: (a) the firmware power model is rel% x fBoilerCapacity and 0 kW at rel 0 % with flame on (SATcontrol.ino:6399-6404), while the OT spec defines MsgID 17 as 'Percent modulation between min and max' (OpenTherm-Protocol-Specification-v4.2.md:1845) -> TASK-3729.3; (b) fCurrentPower/fEnergyTotal are read only by the energy integration and publishers, not by control (grep of src/OTGW-firmware/*.ino); (c) remote telemetry carries every OT frame, SAT state and weather events but no gas readings, and the S0 pulses are explicitly never written (docs/telemetry/field-list.md:42), so gas readings need their own consent; (d) Monte Carlo of the daily fit (docs/field-tests/thermal-duration-mc.py, seed 1, 4000 runs): 95th percentile error of H is 11 % at 28 days with dT spread 4 K, 20 % with spread 2 K, 8 % at 42 days.
 
 Robert, interactive 08:54 UTC 2026-12-23, on 'Akkoord met het protocol, zodat ik de analyse-tool (TASK-3729.1) bouw?': "Akkoord tool bouwen". TASK-3729.1 picked up.
+
+2026-12-23 otgw-docs: TASK-3729.3 is dropped, Robert, interactive 11:44: "Sluiten"; the power model is built in TASK-3730 (plan approved 11:38), not decided after the field test. Step 5 of the plan below keeps only TASK-3729.4.
 <!-- SECTION:NOTES:END -->
