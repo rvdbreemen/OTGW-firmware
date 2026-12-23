@@ -13,6 +13,7 @@ superseded_by: null
 related:
   - "ADR-248"
   - "ADR-255"
+  - "ADR-384"
 topics:
   - "mqtt"
   - "home-assistant"
