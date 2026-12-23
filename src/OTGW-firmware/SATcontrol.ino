@@ -6989,6 +6989,17 @@ static uint8_t satSimMinMod()
 // health, 4h stats, heating-curve recommendation and OPV calibration run under
 // simulation. No bus traffic and no availability gate here — those land in
 // commit 3 (plan §4).
+// TASK-3694: hour and minute of a Unix time in the time zone of the settings. localtime_r() knows no time zone on this firmware and gives UTC.
+// Loop task only: AceTime (timezoneManager) is not thread safe. An unknown zone name gives UTC, as the date marker of the remote telemetry does.
+static void satLocalClock(int64_t unixS, uint8_t& hour, uint8_t& minute)
+{
+  TimeZone tz = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
+  if (tz.isError()) tz = TimeZone();   // UTC
+  const ZonedDateTime lt = ZonedDateTime::forUnixSeconds64(unixS, tz);
+  hour   = lt.hour();
+  minute = lt.minute();
+}
+
 // Synthetic outdoor temperature (TASK-796 / plan §12 F1). Returns the weather
 // feed when valid, otherwise a triangle-wave diurnal curve. Fractional
 // hour-of-day comes from wall-clock when NTP is set; otherwise a free-running
@@ -6999,10 +7010,9 @@ static float satSimOutdoorTemp()
 
   float hod;  // hour-of-day in [0,24)
   if (isNTPtimeSet()) {
-    time_t ts = time(nullptr);
-    struct tm lt;
-    localtime_r(&ts, &lt);
-    hod = lt.tm_hour + lt.tm_min / 60.0f;
+    uint8_t h = 0, m = 0;
+    satLocalClock((int64_t)time(nullptr), h, m);   // TASK-3694
+    hod = h + m / 60.0f;
   } else {
     // Free-running: map a 24 h period onto millis() so the curve still moves.
     hod = (float)((millis() / 1000UL) % 86400UL) / 3600.0f;
@@ -8173,13 +8183,10 @@ static void satCurveTuneGetProgress(SatTuneProgress& p)
 static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)
 {
   if (!isNTPtimeSet()) return false;
-  time_t ts = time(nullptr);
-  struct tm lt;
-  localtime_r(&ts, &lt);
-  if (lt.tm_year < 120) return false;   // before 2020: the clock is not set
-  ts -= (time_t)(agoMs / 1000UL);
-  localtime_r(&ts, &lt);
-  hour = (uint8_t)lt.tm_hour;
+  const int64_t ts = (int64_t)time(nullptr);
+  if (ts < 1577836800LL) return false;   // before 2020: the clock is not set
+  uint8_t minute = 0;
+  satLocalClock(ts - (int64_t)(agoMs / 1000UL), hour, minute);   // TASK-3694: the time zone of the settings, was UTC
   return true;
 }
 

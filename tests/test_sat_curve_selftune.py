@@ -1737,7 +1737,7 @@ class DayPartTune(unittest.TestCase):
         src = SAT_INO.read_text(encoding="utf-8")
         self.assertRegex(src, r"_sat_tune\.curPart = \(!settings\.sat\.bSimulation && satTuneLocalHourOfStart\(partAgoMs, localHour\)\)")
         self.assertIn("static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)", src)
-        self.assertRegex(src, r"if \(!isNTPtimeSet\(\)\) return false;\s+time_t ts = time\(nullptr\);")
+        self.assertRegex(src, r"if \(!isNTPtimeSet\(\)\) return false;\s+const int64_t ts = \(int64_t\)time\(nullptr\);")
 
     # the day-part boundaries and the start-of-hour rule
     def test_parts_by_start_of_hour(self):

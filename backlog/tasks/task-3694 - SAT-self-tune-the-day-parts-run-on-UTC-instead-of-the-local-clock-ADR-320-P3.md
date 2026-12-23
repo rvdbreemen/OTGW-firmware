@@ -3,12 +3,15 @@ id: TASK-3694
 title: >-
   SAT self-tune: the day-parts run on UTC instead of the local clock (ADR-320
   P3)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T02:39:33Z'
+updated_date: '2026-12-23T14:06:53Z'
 labels:
   - bug
   - sat
+milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3675000
@@ -29,3 +32,11 @@ ADR-320 P3 takes the day-part of a tuner hour from the local clock at the hour's
 - [ ] #5 What happens to a stored window whose day-parts were written in UTC is decided and written in the notes
 - [ ] #6 Field: the logged day-part medians of a unit on a public beta with the fix rebuild with local time
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC4 (2026-12-23): the conversion runs on the loop task only. Call graph (scripts/graph.py affected) and git grep agree: loop() (OTGW-firmware.ino:1425) > satControlLoop() > satControlLoopRun() (its only caller) > satCurveTuneService() > satTuneRollHour() > satTuneLocalHourOfStart(), and satControlLoopRun() > satUpdateSimulation() > satSimOutdoorTemp(). Both go through the new satLocalClock(); it has no other caller.
+
+AC5 decision (2026-12-23): a stored window with UTC day-parts is kept. The window holds at most 12 one-hour blocks, so the old day-parts are gone after at most 12 counted hours. Until then an hour near a boundary can sit in the neighbouring part, which is what every hour does today. Dropping the file would cost the same 12 hours of tuning for every user.
+<!-- SECTION:NOTES:END -->

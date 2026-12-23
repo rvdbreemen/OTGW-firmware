@@ -31,6 +31,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT: `sat/power` becomes 0 when SAT stops controlling. Before, it kept its last value. The time SAT stood still is no longer added to the energy counters, and neither is the heat of a simulation (TASK-3736)
 - Web UI: the live link reconnects as soon as the page is visible again, for example after unlocking a phone, and its status no longer waits for the next health poll (TASK-3731, GitHub #746)
 - Web UI on the OTGW32: the thermostat link in the connection diagram reads the thermostat's own state instead of the boiler's. A missing thermostat shows as disconnected in gateway and monitor mode, and grey in master, bypass and loopback mode (TASK-3732, GitHub #747, ADR-155 amendment)
+- SAT heating curve self-tune: the parts of the day now follow the time zone of the gateway. Before, they followed UTC, so in the Netherlands every part started 1 hour late in winter and 2 hours late in summer. Hours that were already counted keep their old part and are replaced by the next 12 counted hours. In SAT simulation the coldest hour of the day moves in the same way (TASK-3694)
 
 ## [2.0.0-beta.767] - 2026-12-23
 

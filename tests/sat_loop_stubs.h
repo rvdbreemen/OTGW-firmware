@@ -132,9 +132,30 @@ static bool picBoardTretAbsent() { return true; }
 // STUB: EVALBOOLEAN is the firmware macro verbatim (OTGW-firmware.h)
 #define EVALBOOLEAN(x) (strcasecmp(x,"true")==0||strcasecmp(x,"on")==0||strcasecmp(x,"1")==0)
 #include <memory>
+// STUB: no time zone is set on this firmware, so localtime_r() gives UTC there; the host would give its own zone (TASK-3694)
 #if defined(_MSC_VER)   // TASK-3020: POSIX hosts (g++/musl on the NAS) have localtime_r already
-static inline struct tm* localtime_r(const time_t* t, struct tm* o) { localtime_s(o, t); return o; }   // STUB: host time zone, wall clock is not under test
+static inline struct tm* localtime_r(const time_t* t, struct tm* o) { gmtime_s(o, t); return o; }
+#else
+#define localtime_r(t, o) gmtime_r(t, o)
 #endif
+#ifndef CSTR
+#define CSTR(s) (s)   // STUB: the null-safe helper of OTGW-firmware.h
+#endif
+// STUB: the part of AceTime that SATcontrol.ino calls (TASK-3694), UTC and Europe/Amsterdam only: CEST from the last Sunday of March 01:00 UTC to
+// the last Sunday of October 01:00 UTC (EU rule since 1996). Any other name is an unknown zone, as the real createForZoneName() reports it.
+struct TimeZone { int kind = 0; bool isError() const { return kind < 0; } };   // 0 = UTC (the default constructor), 1 = Amsterdam, -1 = error
+static int64_t stubDaysFromCivil(int y, int m, int d) { y -= m <= 2; const int era = y / 400, yoe = y - era * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  return (int64_t)era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468; }
+static int64_t stubLastSunday0100(int y, int m) { const int64_t d = stubDaysFromCivil(y, m, 31); return (d - (d + 4) % 7) * 86400 + 3600; }   // March and October have 31 days
+struct ZonedDateTime { int64_t local = 0; bool err = false;
+  static ZonedDateTime forUnixSeconds64(int64_t s, const TimeZone& z) {
+    ZonedDateTime r; int64_t off = 0; r.err = z.isError();
+    if (z.kind == 1) { int y = 1970; while (stubDaysFromCivil(y + 1, 1, 1) * 86400 <= s) y++; off = (s >= stubLastSunday0100(y, 3) && s < stubLastSunday0100(y, 10)) ? 7200 : 3600; }
+    r.local = s + off; return r; }
+  bool isError() const { return err; }
+  uint8_t hour() const { return err ? 255 : (uint8_t)((local % 86400) / 3600); }
+  uint8_t minute() const { return err ? 255 : (uint8_t)((local % 3600) / 60); } };
+static struct { TimeZone createForZoneName(const char* n) { TimeZone z; z.kind = !strcmp(n, "Europe/Amsterdam") ? 1 : (!strcmp(n, "UTC") || !strcmp(n, "Etc/UTC")) ? 0 : -1; return z; } } timezoneManager;
 void connProbe(uint8_t) {}              // STUB: MQTT connect diagnostics probe
 void satTakeoverHeapTraceBegin() {}     // STUB: TASK-2019 SAT takeover heap trace (MQTTstuff.ino)
 uint8_t g_satShadowEpoch = 0;           // STUB: the publish shadow epoch of SATmqttPublish.cpp (that file is not compiled)
