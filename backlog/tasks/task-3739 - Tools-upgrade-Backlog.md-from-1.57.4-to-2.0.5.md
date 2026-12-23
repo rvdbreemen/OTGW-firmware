@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:02:24Z'
-updated_date: '2026-12-23T16:42:06Z'
+updated_date: '2026-12-23T18:33:05Z'
 field_updated_at:
   status: '2026-12-23T16:07:50.025Z'
   assignee: '2026-12-23T16:07:50.025Z'
-  content: '2026-12-23T16:42:06.413Z'
+  content: '2026-12-23T18:33:05.446Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -22,6 +22,8 @@ workflow_history:
     checked: {ac: [1, 2, 3, 7]}
   - at: '2026-12-23T16:42:06Z'
     checked: {ac: [4]}
+  - at: '2026-12-23T18:33:05Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -40,7 +42,7 @@ Start after RC1 is on dev; until then only the two install lines are pinned to 1
 - [x] #3 After that commit, the tool tests are green and evaluate --quick shows no new failure.
 - [x] #4 The install follows Robert's choice (global or OTGW only); docs name the exact way to call the CLI, with multi-line text on Windows.
 - [ ] #5 Every session has rebased its tree and confirmed it; the main tree is levelled.
-- [ ] #6 The MCP entries that v2 makes dead are removed by Robert, or he says to keep them.
+- [x] #6 The MCP entries that v2 makes dead are removed by Robert, or he says to keep them.
 - [x] #7 The way back (revert the migration commit, 1.57.4) is written in docs/guides/backlog-cli.md.
 <!-- AC:END -->
 
@@ -60,4 +62,6 @@ AC3: evaluate --quick 111 passed, 0 failed. Green on da456c0dc: test_agent_core_
 Speed of a task edit on 2026-12-23: 345 s at 17:01 (two refused edits before it 263 s and 109 s), 1 to 2 s at 17:40 with about the same number of branches (299) and worktrees (84). At 17:01 a firmware build ran and trees were being migrated; the cause is not known. Not measured further (coordinator, 17:41); measure if it gets slow again.
 
 AC4: installed for the whole PC, by Robert himself (npm global, 2.0.5). docs/guides/backlog-cli.md names the install command and, for multi-line text on Windows, the direct call of cli.js instead of backlog.cmd.
+
+AC6: Robert, typed in the otgw-docs session, 19:32 local 2026-12-23: "Ja", on the question whether otgw-docs may remove the leftover settings of the old Backlog MCP server from three named files. Removed: the mcp_servers.backlog block with its ten tool rules in the Codex config.toml, the rule mcp__backlog__* in the user settings.json, and the same rule plus enabledMcpjsonServers "backlog" in settings.local.json of the main tree. Evidence: a copy of each file was made first; the parsed files before and after differ only in these keys. Not checked: whether the connection message in Claude Code is gone, that shows after a restart; the entry that causes it was not found.
 <!-- SECTION:NOTES:END -->
