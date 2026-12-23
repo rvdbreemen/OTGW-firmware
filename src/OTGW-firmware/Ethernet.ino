@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.757
+**  Version  : v2.0.0-beta.759
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -257,7 +257,7 @@ static void switchToEthernet() {
   // for it now: name lookups by the services started below work at once instead of after the next poll.
   if (ethDnsRestoreIfLost() && dnsFromCopy) ethCountUp(ethDnsFromGotIp);
   ethDnsRenewIfEmpty();
-  // mDNS again, now that the WiFi objects are gone: it looks its interfaces up afresh
+  // mDNS again, now that the radio is off: it looks its interfaces up afresh
   startMDNS(CSTR(settings.sHostname));
   // Restart MQTT and WebSocket on the new interface.
   // MQTT connect is async — actual broker connection happens in subsequent
@@ -282,9 +282,10 @@ static void switchToWiFi() {
   // back up and restore SDK auto-reconnect before begin(), otherwise begin()
   // does nothing while the radio is still off.
   WiFi.mode(WIFI_STA);
+  wifiRadioOn();               // TASK-3718: the mode call returns at once after wifiRadioOff(), the radio needs its own start
   WiFi.setAutoReconnect(true);
   platformWifiPreferStrongestAp();
-  applyWifiStaticIp();   // TASK-3713: WIFI_OFF dropped the fixed address, begin() would then start DHCP
+  applyWifiStaticIp();   // TASK-3713: as startWiFi() does. A full WIFI_OFF drops the fixed address, begin() would then start DHCP
   WiFi.begin();
   wifiStartFreshAttempt();     // TASK-3724
   // Note: MQTT/WebSocket restart happens in loopWifi()/WIFI_RECONNECTED once

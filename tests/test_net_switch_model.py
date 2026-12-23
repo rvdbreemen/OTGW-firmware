@@ -100,6 +100,9 @@ struct Mdns {
 };
 static Mdns mdns;
 static int g_mode = 0, g_mdnsStarts = 0, g_mdnsFails = 0;
+// TASK-3718: received packets that a task still holds point to the station object; the radio can be stopped without
+// destroying it (esp_wifi_stop(): the mode stays, WiFi.begin() does nothing until esp_wifi_start()).
+static bool g_stopped = false; static int g_stopFails = 0, g_startFails = 0, g_held = 0; static Obj *g_heldOn = nullptr;
 static bool g_ethIp = false, g_ethLink = false, g_packets = true, g_late = false, g_saved = false;
 struct { bool begin(const char *) {
            g_mdnsStarts++; if (g_mdnsFails > 0) { g_mdnsFails--; return false; }
@@ -116,7 +119,7 @@ static void wifiMode(int m) {
   g_mode = m;
   if (!m) {
     if ((cm & 2) && !g_late) mdns.disable(M_AP);
-    regSta->alive = regAp->alive = false; regSta = regAp = nullptr;
+    regSta->alive = regAp->alive = false; regSta = regAp = nullptr; g_stopped = false;
     if ((cm & 2) && g_late) mdns.disable(M_AP);
     printf("RADIO|%.1f|off\n", sec()); return;
   }
@@ -126,12 +129,14 @@ static void wifiMode(int m) {
 }
 struct IPAddress { std::string s = "-"; bool fromString(const char *p) { s = p; return *p != 0; } };
 struct ModelWiFi : FakeWiFi {
-  int status() { const int was = g_wifiStatus, now = FakeWiFi::status(); if (was != WL_CONNECTED && now == WL_CONNECTED) { mdns.enable(M_STA, "WiFi address"); printf("STA|%.1f|up\n", sec()); } return now; }
-  bool disconnect(bool off = false, bool = false, unsigned long = 100) {   // the event comes only when the station was connected
+  int status() { if (g_stopped) return g_wifiStatus = WL_DISCONNECTED; const int was = g_wifiStatus, now = FakeWiFi::status(); if (was != WL_CONNECTED && now == WL_CONNECTED) { mdns.enable(M_STA, "WiFi address"); printf("STA|%.1f|up\n", sec()); } return now; }
+  bool disconnect(bool off = false, bool erase = false, unsigned long = 100) {   // the event comes only when the station was connected
     if (g_wifiStatus == WL_CONNECTED) mdns.disable(M_STA);
-    FakeWiFi::disconnect(); if (off) wifiMode(g_mode & ~1); return true; }
+    if (g_stopped) return false;                                    // STA.cpp:528: fails on a stopped radio, before the erase
+    FakeWiFi::disconnect(); if (erase) { g_saved = false; printf("ERASED|%.1f\n", sec()); } if (off) wifiMode(g_mode & ~1); return true; }
   void mode(int m) { wifiMode(m); }
-  void begin() { wifiMode(g_mode | 1); FakeWiFi::begin(); if (!g_saved) g_connectAt = 0; }
+  int getMode() { return g_mode; }
+  void begin() { wifiMode(g_mode | 1); FakeWiFi::begin(); if (!g_saved || g_stopped) g_connectAt = 0; }
   void softAP(const char *, const char *) { wifiMode(g_mode | 2); }                            // AP.cpp:188-198
   void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
   void setAutoReconnect(bool) {}
@@ -142,6 +147,11 @@ struct ModelWiFi : FakeWiFi {
   std::string SSID() { return "lab"; }
 };
 static ModelWiFi WiFi;
+static bool platformWifiRadioStop() {                              // esp_wifi_stop(): objects and mode stay
+  if (g_stopFails > 0) { g_stopFails--; return false; }
+  g_stopped = true; g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; printf("RADIO|%.1f|stopped\n", sec()); return true; }
+static void delay(uint32_t ms) { g_ms += ms; }
+static bool platformWifiRadioStart() { if (g_startFails > 0) { g_startFails--; return false; } if (g_stopped) { g_stopped = false; printf("RADIO|%.1f|started\n", sec()); } return true; }
 // ---- WiFiManager 2.0.17, the parts we call ----
 static bool g_userExit = false, g_userSave = false;
 struct WiFiManager {
@@ -161,7 +171,7 @@ struct WiFiManager {
     return false; }
   bool getConfigPortalActive() { return active; }
   bool getWiFiIsSaved() { return g_saved; }
-  void resetSettings() {}
+  void resetSettings() { wifiMode(g_mode | 1); WiFi.disconnect(true, true); }   // enables the station, then disconnect(true, true) (read by otgw-architect, 2026-12-23)
   void setConfigPortalBlocking(bool) {}
   void setConfigPortalTimeout(int) {}
   void setDebugOutput(bool) {}
@@ -194,6 +204,8 @@ void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
 void startMDNS(const char *hostname);
 void wifiRadioOff();
 void wifiStartFreshAttempt();
+bool wifiRadioOn();
+bool linkLwipSlow();
 void applyWifiStaticIp();
 """
 
@@ -224,12 +236,17 @@ int main(int argc, char **argv) {
     else if (!strcmp(k, "router")) { g_dhcpWorks = n; if (!n && g_wifiStatus == WL_CONNECTED) WiFi.disconnect(); if (n && g_saved && (g_mode & 1) && g_wifiStatus != WL_CONNECTED) g_connectAt = g_ms + 3000; }
     else if (!strcmp(k, "boot")) { startWiFi("otgw", 240, false); startMDNS("otgw"); regEth = mk("ETH"); state.hw.bEthernetPresent = true; }
     else if (!strcmp(k, "cable")) { printf("CABLE|%.1f|%s\n", sec(), n ? "in" : "out"); g_ethLink = n; if (n) g_upAt = g_ms; else { g_ethIp = false; mdns.disable(M_ETH); } }
+    else if (!strcmp(k, "stopfails")) g_stopFails = n;
+    else if (!strcmp(k, "startfails")) g_startFails = n;
+    else if (!strcmp(k, "resetwifi")) resetWiFiSettings();
+    else if (!strcmp(k, "hold")) { if (g_wifiStatus != WL_CONNECTED || !regSta) { printf("INVALID|no WiFi connection to hold data on\n"); return 2; } g_held = n; g_heldOn = regSta; }
+    else if (!strcmp(k, "release")) { if (g_held && !g_heldOn->alive) dead(g_heldOn, "received data released"); printf("RELEASE|%.1f|%d\n", sec(), g_held); g_held = 0; }
     else if (!strcmp(k, "exit")) g_userExit = true;
     else if (!strcmp(k, "save")) g_userSave = true;
     else if (!strcmp(k, "telnet_r")) { if (WiFi.status() != WL_CONNECTED) startWiFi("otgw", 240); }
     else if (!strcmp(k, "run")) { const uint32_t end = g_ms + (uint32_t)n * 1000; while (g_ms < end) tick(); }
-    else if (!strcmp(k, "show")) printf("SHOW|%s|net=%s|radio=%d|ap=%d|sta=%d|portal=%d|portal_open=%d|mdns=%d|dead=%d\n", v, state.net.eMode == NET_ETHERNET ? "cable" : "wifi",
-        g_mode != 0, (g_mode & 2) != 0, g_wifiStatus == WL_CONNECTED, s_wifiPortal != nullptr, s_wifiPortal != nullptr && s_wifiPortal->active, mdns.running, g_dead);
+    else if (!strcmp(k, "show")) printf("SHOW|%s|net=%s|radio=%d|ap=%d|sta=%d|portal=%d|portal_open=%d|mdns=%d|dead=%d|stopped=%d|saved=%d\n", v, state.net.eMode == NET_ETHERNET ? "cable" : "wifi",
+        g_mode != 0, (g_mode & 2) != 0, g_wifiStatus == WL_CONNECTED, s_wifiPortal != nullptr, s_wifiPortal != nullptr && s_wifiPortal->active, mdns.running, g_dead, g_stopped, g_saved);
     else return 2;
   }
   return 0;
@@ -255,8 +272,11 @@ def program():
     eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
+    net += line(NET, r"static bool s_wifiRadioStopped", optional=True)   # TASK-3718
     for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
         net += func(NET, head, optional=True)
+    net += func(NET, "bool wifiRadioOn() {", optional=True) or "bool wifiRadioOn() { return false; }\n"   # TASK-3718
+    net += func(NET, "void resetWiFiSettings(void)\n")
     for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
                  "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
                  "static void stopAPFallback() {"):
@@ -379,17 +399,22 @@ class WifiStartsFreshAfterTheCable(NetSwitch):
 class SetupPortalAndTheCable(NetSwitch):
     """TASK-3725: on the cable WiFi is off, also when the setup portal was open. TASK-3711: Exit leaves a way in."""
 
+    @staticmethod
+    def radio(end):
+        """Off: switched fully off, or stopped with the station object kept (TASK-3718)."""
+        return "off" if end["radio"] == "0" or end.get("stopped") == "1" else "on"
+
     def test_wifi_is_off_after_the_cable_ends_the_portal(self):
         rows = self.go("stored=0 boot=1 run=3 cable=1 run=60 show=end")
         end = self.shown(rows, "end")
-        self.assertEqual((end["net"], end["radio"], end["portal"]), ("cable", "0", "0"), self.out)
+        self.assertEqual((end["net"], self.radio(end), end["portal"]), ("cable", "off", "0"), self.out)
         self.assertEqual([r for r in rows if r[0] == "WAIT"], [], "the loop waited: " + self.out)
 
     def test_wifi_is_off_in_every_later_outage_too(self):
         rows = self.go("stored=0 boot=1 cable=1 run=60 cable=0 run=90 cable=1 run=60 show=a cable=0 run=20 cable=1 run=60 show=b")
         for tag in "ab":
             end = self.shown(rows, tag)
-            self.assertEqual((end["net"], end["radio"], end["dead"]), ("cable", "0", "0"), self.out)
+            self.assertEqual((end["net"], self.radio(end), end["dead"]), ("cable", "off", "0"), self.out)
 
     def test_exit_opens_the_portal_again(self):
         for noportal in (0, 1):
@@ -406,7 +431,7 @@ class SetupPortalAndTheCable(NetSwitch):
         rows = self.go("stored=0 boot=1 run=20 exit=1 run=5 cable=1 run=60 show=end cable=0 run=90 show=out")
         self.assertEqual([r for r in rows if r[0] == "CRASH"], [], self.out)
         end = self.shown(rows, "end")
-        self.assertEqual((end["net"], end["radio"], end["portal"]), ("cable", "0", "0"), self.out)
+        self.assertEqual((end["net"], self.radio(end), end["portal"]), ("cable", "off", "0"), self.out)
         self.assertEqual(self.shown(rows, "out")["ap"], "1", self.out)
 
     def test_same_as_before_a_saved_network_ends_the_portal(self):

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T07:19:45Z'
-updated_date: '2026-12-23T08:09:22Z'
+updated_date: '2026-12-23T08:37:11Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -50,4 +50,6 @@ ALSO RUN on the changed code: test_eth_dhcp_once_3641 37 OK, test_eth_dns_kept_3
 OPEN: AC4, a field signal of a tester on a cable. The bench has no unit with a cable.
 
 2026-12-23, found in the read of otgw-dev-2, NOT changed for the release candidate: (1) loopEthernet() clears the pending MQTT mode also when the publish was refused for low memory, so the topic can keep the old network until the next switch. (2) A unit that was switched off, moved from cable to WiFi and started again keeps the retained "ethernet" on the broker, because the topic is sent only after a switch. Both are older behaviour.
+
+2026-12-23, found by otgw-dev-2 in the read of beta.754, NOT changed: a unit without a stored network and with the setting "no portal at start" on gets no access point when its cable goes out, because wifiNextStateAfterFailedAttempt() keeps trying WiFi. At boot the same unit does open the portal. Older behaviour; TASK-3485 (the setup portal in an outage) solves it.
 <!-- SECTION:NOTES:END -->

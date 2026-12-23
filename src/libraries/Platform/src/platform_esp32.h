@@ -156,6 +156,14 @@ inline void platformWifiPreferStrongestAp() {
   }
 }
 
+// TASK-3718: stop and start the WiFi radio while the driver and its network interfaces stay. WiFi.mode(WIFI_OFF)
+// also destroys the station interface (WiFiGeneric.cpp wifiLowLevelDeinit()), and a received packet that a task still
+// holds keeps a plain pointer to it (ESP-IDF 5.5): releasing that packet afterwards can crash the unit. After the stop
+// Arduino still reports the old mode, so WiFi.mode(WIFI_STA) returns at once and does not start the radio: the caller
+// uses platformWifiRadioStart().
+inline bool platformWifiRadioStop()  { return esp_wifi_stop() == ESP_OK; }
+inline bool platformWifiRadioStart() { return esp_wifi_start() == ESP_OK; }
+
 // TASK-1450: IPv4 default gateway of the WiFi station, in lwIP byte order (the order
 // ip4_addr_set_u32() takes); 0 when there is none (static IP without a gateway).
 inline uint32_t platformWifiGatewayV4() {

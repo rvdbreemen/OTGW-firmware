@@ -3,11 +3,11 @@ id: TASK-3718
 title: >-
   Switching WiFi off can crash the unit: received packets outlive the WiFi
   interface (switch to Ethernet)
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-23T07:23:24Z'
+updated_date: '2026-12-23T08:13:21Z'
 labels:
   - firmware
   - wifi
@@ -92,4 +92,14 @@ Bench code bcf21d626 (local, bench only) was read by otgw-architect, no objectio
 2026-12-23: may go into a beta before a tester has measured the memory, after our own bench test (Robert, same DMs).
 
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+2026-12-23 08:45: picked up by the SAT session (session 1348de) on the coordinator's word, from set 3 of otgw-dev, so that RC1 does not wait for it. Repair option 2a. Lane lane/3718-wifi-stop, worktree wt-3718-2a, from origin/dev 81f2e2cf7.
+
+2026-12-23 09:20, repair 2a written (beta.759, lane/3718-wifi-stop). wifiRadioOff() stops the radio with esp_wifi_stop() (platformWifiRadioStop()) instead of WiFi.mode(WIFI_OFF); an open access point goes off first; a stop that fails is logged and never falls back to WIFI_OFF. wifiRadioOn() starts it again (esp_wifi_start()): in switchToWiFi(), in startWiFi(), before the network scan, in resetWiFiSettings(), and every 5 s from loopWifi() when a start failed. Host test tests/test_wifi_radio_stop_3718.py, 8 cases on the real switchToEthernet(), switchToWiFi(), loopEthernet(), loopWifi(), startWiFi(), wifiRadioOff(), wifiRadioOn() and resetWiFiSettings(): fix rc 0, Ran 8 tests OK; old code (sources as at c3e7a0b78) rc 1, 4 failures, among them DEAD STA1 received data released; a mutant without the start in switchToWiFi() rc 1 (WiFi does not come back). The test proves the firmware against a model of the library; it does not prove that the closed driver allows a release after esp_wifi_stop(), nor the memory the kept driver costs: bench AC4.
+
+AC2, connections that can hold received WiFi data and what the repair does with each: none is closed or waited for. Telemetry TLS, MQTT, web server, web socket, telnet, port 25238, webhook and weather HTTP, the two PIC HTTP clients and clients of the fallback access point: the station object they point to stays alive after the radio stop, so a later read or close releases the data on a live object. The access point object also stays: WiFi.mode(WIFI_STA) does not destroy it (AP.cpp:179, read by the second reader). Connections on the old WiFi address end with an error or their own timeout (architect, 2026-12-22, not measured).
+
+Found by the second readers (otgw-architect and a review agent, 2026-12-23), repaired in the same commit: Reset WiFi on a wired unit would not erase the stored network while the page says cleared (esp_wifi_disconnect() fails on a stopped radio before the erase, STA.cpp:528); now the radio starts first and the erase runs without WIFI_OFF; a failed erase is logged. A radio start that failed was never retried; now loopWifi() retries every 5 s and asks for the connection. Model only, not on a unit: that the erase is reached on real hardware (own step in the wipe round on .76).
+
+Known limits, not changed for RC1: (1) setup portal open when the cable comes in: closing it costs one extra 1 s block and an error line, end state correct; (2) the network scan on the cable starts the radio and nothing stops it until the next switch (the old code also switched the station on); (3) telnet r on the cable starts WiFi, as before; (4) with a fixed WiFi address the page shows the stored WiFi address on the cable where it showed 0.0.0.0; (5) comments in Ethernet.ino still say WIFI_OFF in lines that belong to TASK-3724 and TASK-3725; (6) the driver memory stays in use on the cable, not measured on a wired unit without PSRAM (tester, row W of the run plan).
 <!-- SECTION:NOTES:END -->

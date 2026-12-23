@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.757
+**  Version  : v2.0.0-beta.759
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -281,6 +281,15 @@ static void configModeCallback(WiFiManager *myWiFiManager)
 
 void resetWiFiSettings(void)
 {
+  // TASK-3718: on the cable the radio is stopped and the mode still reads station. WiFiManager's reset then ends in
+  // esp_wifi_disconnect() on a stopped radio, which fails before the erase (STA.cpp disconnect()): the page would say
+  // "cleared" while the network stays stored. So start the radio, give the start event time, and erase without
+  // switching WiFi off (that would destroy the station object on a unit that keeps running).
+  if (wifiRadioOn()) delay(500);
+  if (state.net.eMode == NET_ETHERNET && WiFi.getMode() != WIFI_OFF) {
+    if (!WiFi.disconnect(false, true)) DebugTln(F("WiFi: the stored network was NOT erased"));
+    return;
+  }
   // Is it safe to re-setup this object? other one only lives in startWiFi.
   WiFiManager manageWiFi;
   manageWiFi.resetSettings();
@@ -304,8 +313,9 @@ void wifiStartFreshAttempt() {
 }
 
 // TASK-3725: closes the setup portal and leaves the radio alone. Deleting the object closes its web server and its DNS
-// server; handleWebserverListener() then binds our web server to port 80 within 5 s. Not stopConfigPortal(): that
-// switches the access point on again, waits 1 s and leaves WiFi on. After Exit it would also use the web server that the
+// server; handleWebserverListener() then binds our web server to port 80, after up to 2 minutes when the portal page
+// was still open (its closed connections hold the port, FSexplorer.ino). Not stopConfigPortal(): that switches the
+// access point on again, waits 1 s and leaves WiFi on. After Exit it would also use the web server that the
 // portal has freed already (TASK-3711).
 static void closeWifiPortal() {
   delete s_wifiPortal;
@@ -313,20 +323,39 @@ static void closeWifiPortal() {
   WiFi.scanDelete();   // the scan results of the portal page belong to the core
 }
 
-// Switches WiFi fully off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
+// Switches the WiFi radio off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
 // TASK-3723: WIFI_OFF destroys the station and access point objects, but mDNS keeps its pointers to them (mdns 1.9.1,
 // s_esp_netifs) and uses them again when the access point opens or WiFi gets an address: the unit can crash. So mDNS
 // ends first, while the objects still exist (its own clean-up uses them too), and before the disconnect event.
+//
+// TASK-3718: the radio stops, but the WiFi driver and its station object stay (platformWifiRadioStop()). WIFI_OFF
+// destroyed that object while a connection (remote telemetry, MQTT, web server, webhook) could still hold received
+// data that points to it; reading or closing that connection afterwards could crash the unit. The driver's memory
+// stays in use on the cable. An open access point goes first, because only WIFI_OFF used to remove it.
+static bool s_wifiRadioStopped = false;
+
 void wifiRadioOff() {
   if (s_wifiPortal != nullptr) {
     closeWifiPortal();
     DebugTln(F("WiFi: config portal closed, WiFi goes off"));
   }
   MDNS.end();
+  if (WiFi.getMode() & WIFI_AP) WiFi.mode(WIFI_STA);
   WiFi.disconnect();
-  WiFi.mode(WIFI_OFF);
+  if (WiFi.getMode() == WIFI_OFF) return;   // WiFi was never started: nothing to stop
+  if (platformWifiRadioStop()) s_wifiRadioStopped = true;
+  else DebugTln(F("WiFi: the radio did not stop, the station stays disconnected"));
 }
 
+// TASK-3718: after wifiRadioOff() the mode still reads station, so WiFi.mode(WIFI_STA) does not start the radio.
+// Call this after WiFi.mode() wherever WiFi is used again. Returns true when it started a stopped radio; a start that
+// fails is tried again at the next call.
+bool wifiRadioOn() {
+  if (!s_wifiRadioStopped) return false;
+  if (!platformWifiRadioStart()) { DebugTln(F("WiFi: the radio did not start")); return false; }
+  s_wifiRadioStopped = false;
+  return true;
+}
 
 // TASK-725 (port of TASK-548): apply the static IP of the settings.
 // Empty sStaticIp = DHCP (default) → leave OS DHCP mode unchanged.
@@ -385,6 +414,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     return;
   }
   WiFi.mode(WIFI_STA); // explicitly set mode, esp defaults to STA+AP
+  wifiRadioOn();       // TASK-3718: a radio stopped for the cable does not start on the mode call
   wifiLinkEventsBegin();   // TASK-1446: WiFi link record (reason, AP, outages)
 
   // Keep DHCP-supplied NTP servers (option 42) out of SNTP: we run our own NTP
@@ -1285,6 +1315,10 @@ void loopWifi() {
     return;
   }
 #endif
+  // TASK-3718: a radio that did not start when the cable went (switchToWiFi()) is started here; without it neither the
+  // station nor the fallback access point can come up. Costs one flag test when the radio runs.
+  DECLARE_TIMER_SEC(timerRadioStart, 5, SKIP_MISSED_TICKS);
+  if (DUE(timerRadioStart) && wifiRadioOn()) WiFi.begin();   // the begin() of switchToWiFi() did nothing on the stopped radio
   DECLARE_TIMER_SEC(timerWifiRetry,  30, CATCH_UP_MISSED_TICKS);
   DECLARE_TIMER_SEC(timerAPRetry,   300, CATCH_UP_MISSED_TICKS);  // 5 min between AP→WiFi retries
   DECLARE_TIMER_SEC(timerAPConnWait, 30, CATCH_UP_MISSED_TICKS);  // 30 s to wait for reconnect from AP

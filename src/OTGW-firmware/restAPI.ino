@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.757
+**  Version  : v2.0.0-beta.759
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2938,6 +2938,7 @@ static void handleNetwork(const char words[][API_WORD_LEN], uint8_t wc, HTTPMeth
 
   if (scanResult == WIFI_SCAN_FAILED || !_wifiScanStarted) {
     // Start async scan (non-blocking)
+    wifiRadioOn();   // TASK-3718: on the cable the radio is stopped, a scan needs it running
     WiFi.scanNetworks(true /*async*/);
     _wifiScanStarted = true;
     webSend(200, F("application/json"), F("{\"status\":\"scanning\"}"));

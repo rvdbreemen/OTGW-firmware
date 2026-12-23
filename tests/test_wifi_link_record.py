@@ -417,7 +417,7 @@ class WifiLinkRecordSourceGates(unittest.TestCase):
     def test_self_marks_sit_right_before_their_disconnect(self):
         eth = strip_comments(function_body(self.eth, "static void switchToEthernet()") or "")
         self.assertRegex(eth, r"wifiLinkMarkSelf\(WIFI_SELF_ETHERNET\);\s*wifiRadioOff\(\);")   # TASK-3723
-        self.assertRegex(self.body("void wifiRadioOff() {"), r"MDNS\.end\(\);\s*WiFi\.disconnect\(\);\s*WiFi\.mode\(WIFI_OFF\);")
+        self.assertRegex(self.body("void wifiRadioOff() {"), r"MDNS\.end\(\);[^;]*;\s*WiFi\.disconnect\(\);[^;]*;\s*if \(platformWifiRadioStop\(\)\)")   # TASK-3718: the radio stops, no WIFI_OFF
         dl = self.body("static void wifiDeadLinkReconnect()")
         self.assertRegex(dl, r"wifiLinkMarkSelf\(WIFI_SELF_DEAD_LINK\);\s*platformWifiForceReconnect\(\);")
         loop = self.body("void loopWifi() {")

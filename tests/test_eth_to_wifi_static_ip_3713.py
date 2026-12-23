@@ -63,6 +63,7 @@ struct WiFiModel {
 } WiFi;
 static void platformWifiPreferStrongestAp() {}
 static void wifiRadioOff() { WiFi.disconnect(); WiFi.mode(WIFI_OFF); }   // TASK-3723, tested in test_net_switch_model.py
+static bool wifiRadioOn() { return false; }   // TASK-3718, tested in test_wifi_radio_stop_3718.py
 static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
 static void wifiLinkMarkSelf(int) {}
 static bool ethInitialized = false, ethModePubPending = false;

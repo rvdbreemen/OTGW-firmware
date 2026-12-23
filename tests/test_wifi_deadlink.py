@@ -411,13 +411,17 @@ int main(int argc, char **argv) {
 """
 
 
+# TASK-3718: loopWifi() starts a radio that stayed off; here the radio always runs (test_wifi_radio_stop_3718.py has the model)
+RADIO_ON = "static bool wifiRadioOn() { return false; }\n"
+
+
 def cut_state_machine(src):
     a = src.find("enum WifiState_t {")
     b = src.find("void loopWifi() {")
     if a < 0 or b < 0:
         raise AssertionError("WiFi state machine not found in networkStuff.ino")
     m = re.compile(r"\r?\n\}\r?\n").search(src, b)
-    return src[a:m.end()]
+    return RADIO_ON + src[a:m.end()]
 
 
 def parse(out):

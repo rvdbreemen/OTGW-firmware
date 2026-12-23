@@ -72,6 +72,7 @@ static bool ethInitialized = false;
 static bool ethModePubPending = false;
 // TASK-3723: the real one (networkStuff.ino) also ends mDNS, tested in test_net_switch_model.py
 static void wifiRadioOff() { WiFi.disconnect(); WiFi.mode(WIFI_OFF); }
+static bool wifiRadioOn() { return false; }   // TASK-3718, tested in test_wifi_radio_stop_3718.py
 static void startMDNS(const char*) { g_mdns++; }
 static void startMQTT() { g_mqtt++; }
 static void startWebSocket() { g_ws++; }

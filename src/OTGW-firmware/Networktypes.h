@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Networktypes.h
-**  Version  : v2.0.0-beta.757
+**  Version  : v2.0.0-beta.759
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -72,7 +72,7 @@ struct WifiSection {
 // retries, so iDropEvents can be far above 1 for one outage.
 enum WifiSelfCause : uint8_t {   // who caused the last drop
   WIFI_SELF_NONE      = 0,       // the network (a field outage)
-  WIFI_SELF_ETHERNET  = 1,       // switchToEthernet(): disconnect + WIFI_OFF
+  WIFI_SELF_ETHERNET  = 1,       // switchToEthernet(): disconnect + radio stop (wifiRadioOff())
   WIFI_SELF_AP_RETRY  = 2,       // AP fallback: reconnect attempt timed out
   WIFI_SELF_DEAD_LINK = 3,       // dead-link check: forced reconnect (TASK-1450)
 };
