@@ -19,7 +19,8 @@ def fn(src, sig):
     return src[i:src.index("\n  }\n", i)]
 
 
-CHANGE_NEW = "      if (cb.checked) { cb.checked = false; showRtelConsent(function () { rtelSwitch(true); }); return; }\n"
+CHANGE_NEW = "locGate(function () { showRtelConsent(function () { rtelSwitch(true); }); }, "   # TASK-3342: the location comes first
+CHANGE_OLD = "locGate(function () { rtelSwitch(true); }, "
 
 
 class SettingsSwitchShowsTheText(unittest.TestCase):
@@ -52,7 +53,7 @@ class SettingsSwitchShowsTheText(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\btelPost\(", JS)), 2)              # the definition and the one call in the question chip (answer)
 
     def test_the_old_direct_post_is_caught(self):
-        old = JS.replace(CHANGE_NEW, "")
+        old = JS.replace(CHANGE_NEW, CHANGE_OLD)
         self.assertNotEqual(old, JS, "the mutation point moved")
         card = fn(old, "  function rtelCard() {")
         handler = card[card.index("cb.addEventListener('change'"):]
