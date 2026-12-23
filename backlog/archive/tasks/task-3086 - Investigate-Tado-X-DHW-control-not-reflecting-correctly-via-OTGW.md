@@ -1,9 +1,12 @@
 ---
-id: TASK-243
+id: TASK-3086
 title: 'Investigate: Tado X DHW control not reflecting correctly via OTGW'
 status: To Do
 assignee: []
-created_date: '2026-04-09 20:17'
+created_date: '2026-04-09T20:17:00Z'
+updated_date: '2026-12-23T16:08:33Z'
+field_updated_at:
+  content: '2026-12-23T16:08:33.241Z'
 labels:
   - bug
   - needs-info
@@ -25,3 +28,9 @@ User "crashevans" in #beta-testing and #english-support reported that DHW (domes
 - [ ] #1 DHW setpoint from Tado X is correctly forwarded and reflected in MQTT/HA
 - [ ] #2 MaxRelModLevelSetting cycling behavior is documented or resolved
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered on the 1.x line on 2026-12-23: this was TASK-243, a number that another task also had. Older commits and texts still use TASK-243.
+<!-- SECTION:NOTES:END -->

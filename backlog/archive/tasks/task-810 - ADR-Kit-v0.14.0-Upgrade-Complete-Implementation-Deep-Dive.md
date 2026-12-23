@@ -1,10 +1,12 @@
 ---
-id: TASK-709
+id: TASK-810
 title: 'ADR-Kit v0.14.0 Upgrade: Complete Implementation Deep Dive'
 status: In Progress
 assignee: []
-created_date: '2026-05-26 11:03'
-updated_date: '2026-05-26 11:14'
+created_date: '2026-05-26T11:03:00Z'
+updated_date: '2026-12-23T16:08:35Z'
+field_updated_at:
+  content: '2026-12-23T16:08:35.856Z'
 labels: []
 milestone: v0.14.0 Upgrade
 dependencies: []
@@ -407,4 +409,6 @@ All 8 features have:
 - ✅ Success metrics
 
 **Ready to start Week 1 implementation on v0.14-dev branch**
+
+Renumbered on the 1.x line on 2026-12-23: this was TASK-709, a number that another task also had. Older commits and texts still use TASK-709.
 <!-- SECTION:NOTES:END -->

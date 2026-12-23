@@ -1,10 +1,12 @@
 ---
-id: TASK-601
+id: TASK-630
 title: Fix broken documentation links and release-doc routing
 status: Done
 assignee: []
-created_date: '2026-05-15 09:09'
-updated_date: '2026-05-15 09:18'
+created_date: '2026-05-15T09:09:00Z'
+updated_date: '2026-12-23T16:08:35Z'
+field_updated_at:
+  content: '2026-12-23T16:08:35.748Z'
 labels: []
 dependencies: []
 ---
@@ -24,6 +26,12 @@ Repair broken README/docs release links after documentation moves, add release i
 - [x] #5 PR template includes link validation checkbox
 - [x] #6 Documentation link policy exists and explains canonical doc locations
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered on the 1.x line on 2026-12-23: this was TASK-601, a number that another task also had. Older commits and texts still use TASK-601.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

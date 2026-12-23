@@ -1,10 +1,12 @@
 ---
-id: TASK-1170
+id: TASK-1614
 title: Non-blocking buffered writers for port 25238 clients and MQTT
 status: To Do
 assignee: []
-created_date: '2026-09-28 04:06'
-updated_date: '2026-09-28 19:57'
+created_date: '2026-09-28T04:06:00Z'
+updated_date: '2026-12-23T16:08:38Z'
+field_updated_at:
+  content: '2026-12-23T16:08:38.384Z'
 labels:
   - feature
   - port-25238
@@ -41,4 +43,6 @@ Goal: writes to port-25238 clients never block the loop, and a briefly slow clie
 2026-09-28 scope extended (maintainer, TASK-1164 decision): the same blocking-write problem exists on the MQTT path. With a broker that stops reading mid-payload, one WiFiClient::write() blocks up to 5 s and the 5 s MQTT_WRITE_STALL_BUDGET_MS is only checked between writes, so the loop is held up to 8.3 s (measured) before the link is dropped. One design for both writers.
 
 WON'T DO. Maintainer decided on 2026-09-28 not to build this: v1.7.6-beta.7 works well for users. The measured behaviour stays as documented in TASK-1164 and TASK-1169: a stalled port-25238 client loses output and is dropped after ~9 s, and a broker that stops reading mid-payload holds the loop up to ~8 s before a clean reconnect. Related earlier decision: TASK-1149 (TX ring for SimpleTelnet), also won't do.
+
+Renumbered on the 1.x line on 2026-12-23: this was TASK-1170, a number that another task also had. Older commits and texts still use TASK-1170.
 <!-- SECTION:NOTES:END -->

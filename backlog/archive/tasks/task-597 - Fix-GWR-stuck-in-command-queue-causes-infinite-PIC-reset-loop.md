@@ -1,11 +1,13 @@
 ---
-id: TASK-538
+id: TASK-597
 title: 'Fix: GW=R stuck in command queue causes infinite PIC reset loop'
 status: Done
 assignee:
   - '@claude'
-created_date: '2026-05-04 09:01'
-updated_date: '2026-05-04 09:19'
+created_date: '2026-05-04T09:01:00Z'
+updated_date: '2026-12-23T16:08:33Z'
+field_updated_at:
+  content: '2026-12-23T16:08:33.318Z'
 labels:
   - bug
   - queue
@@ -43,6 +45,12 @@ The fwreportinfo callback also fires twice per PIC reset, causing duplicate MQTT
 <!-- SECTION:PLAN:BEGIN -->
 1. Fix handleOTGWqueue: after sending GW=R, immediately remove it from the queue (fire-and-forget — PIC sends no GW: response prefix)\n2. Fix fwreportinfo callback: scan queue for any GW=R entry and remove it (belt-and-suspenders: handles the case where the command was sent but fwreportinfo fires before the queue timer)\n3. Bump version.h prerelease from beta.7 to beta.8, run autoinc-semver\n4. Build firmware, verify evaluator green\n5. Commit and push to origin/dev
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered on the 1.x line on 2026-12-23: this was TASK-538, a number that another task also had. Older commits and texts still use TASK-538.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

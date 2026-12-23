@@ -1,9 +1,12 @@
 ---
-id: TASK-1091
-title: 'Expose the remote reboot over MQTT as well (own decision, ADR-092 deferred it)'
+id: TASK-1493
+title: Expose the remote reboot over MQTT as well (own decision, ADR-092 deferred it)
 status: To Do
 assignee: []
-created_date: '2026-08-25 21:00'
+created_date: '2026-08-25T21:00:00Z'
+updated_date: '2026-12-23T16:08:38Z'
+field_updated_at:
+  content: '2026-12-23T16:08:38.282Z'
 labels:
   - enhancement
   - adr-required
@@ -29,3 +32,9 @@ Correction worth carrying forward, established while grilling ADR-092: reachabil
 - [ ] #1 A decision on who may send a reboot over MQTT is recorded in its own ADR before any code
 - [ ] #2 If accepted: the MQTT path routes through the same deferred-reboot mechanism ADR-092 mandates, never ESP.restart() inline
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered on the 1.x line on 2026-12-23: this was TASK-1091, a number that another task also had. Older commits and texts still use TASK-1091.
+<!-- SECTION:NOTES:END -->

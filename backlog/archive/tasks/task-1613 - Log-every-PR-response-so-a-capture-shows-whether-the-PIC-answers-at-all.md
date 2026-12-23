@@ -1,18 +1,20 @@
 ---
-id: TASK-1141
+id: TASK-1613
 title: 'Log every PR: response so a capture shows whether the PIC answers at all'
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-09-19 15:35'
-updated_date: '2026-09-19 15:49'
+created_date: '2026-09-19T15:35:00Z'
+updated_date: '2026-12-23T16:08:38Z'
+field_updated_at:
+  content: '2026-12-23T16:08:38.282Z'
 labels:
   - diagnostics
   - enhancement
 dependencies: []
 references:
-  - 'https://github.com/rvdbreemen/OTGW-firmware/issues/684'
-  - 'src/OTGW-firmware/OTGW-Core.ino:726-836'
+  - https://github.com/rvdbreemen/OTGW-firmware/issues/684
+  - src/OTGW-firmware/OTGW-Core.ino:726-836
 priority: medium
 ordinal: 222000
 ---
@@ -67,6 +69,8 @@ AC #2's first guard is also dead code: the caller at OTGW-Core.ino:4552-4555 alr
 So "no PR: lines in a capture" does mean the PIC did not answer. The diagnostic question this task existed to answer is already answerable with shipped firmware.
 
 What the capture actually shows, for whoever picks up #684: the PIC is healthy and answers everything (v6.8, 4MHz, build 25-08-2026), and reports PR: M=M three times over two minutes. M = monitor mode, not gateway mode. That, plus zero OT frames in four minutes, is the real lead.
+
+Renumbered on the 1.x line on 2026-12-23: this was TASK-1141, a number that another task also had. Older commits and texts still use TASK-1141.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
