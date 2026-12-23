@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-21T16:14:15Z'
+updated_date: '2026-12-23T19:11:14Z'
+field_updated_at:
+  content: '2026-12-23T19:11:14.707Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -62,4 +64,6 @@ AC5: otgw-dev-2 corrected itself (coordinator, 2026-12-21): test_pic_settings_cy
 New fact (coordinator, 2026-12-21), no change yet: tests/test_boot_early_ethernet.py alone takes 587 s on otgw-dev's lane and 534 s on plain origin/dev (Ran 47 OK on both), against the runner's 600 s per-file limit, so under load it times out (my sweep also saw rc 124 on it). It compiles on the host inside the test. Proposal: split the file into two or three files by topic so each stays well under the limit, or raise the limit for that one file in scripts/run_tests.py (it already has a per-file table at about line 66); splitting is the sturdier choice because a larger limit only moves the cliff. Decision for the coordinator.
 
 Follow-up filed as TASK-3646 (2.0.0, low): the 21 files with their own compiler loop and test_sat_published_curve under g++. AC2 stays open here on that basis.
+
+2026-12-23, page test harness: a page start that failed (no Chrome slot, or no DevTools endpoint) left the test server and Chrome running, so node --test never ended and held the machine-wide test queue. startPage() now stops what was started and then reports the error. New test harness-start-fail.test.mjs with a real Chrome: 2 of 2 green with the repair (exit after 1.0 s and 22.7 s), 2 of 2 red on the old harness (process still alive after the failed start); harness-stall 1 of 1 green. Evidence: OTGW-field-data/_builds/artifacts-b2b/3645-harness/.
 <!-- SECTION:NOTES:END -->

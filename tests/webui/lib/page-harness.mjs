@@ -119,7 +119,13 @@ export async function launchChrome(bin, args, opts = { stdio: 'ignore' }) {
 
 // host: the address the fake device listens on and Chrome opens. 127.0.0.1 by default; a LAN IP makes the page a
 // plain-http, non-localhost origin like a real gateway page (TASK-3241 C1).
-export async function startPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local' } = {}) {
+// TASK-3645: when the start fails (no Chrome slot, no DevTools endpoint, a stalled call), stop what was already started.
+// Otherwise the open server and Chrome keep the test process alive, and it holds the machine-wide test queue.
+export async function startPage(opts = {}) {
+  const started = {};
+  try { return await openPage(opts, started); } catch (e) { if (started.stop) await started.stop(); throw e; }
+}
+async function openPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local' }, started) {
   const log = [];
   let PORT = 0;
   const srv = http.createServer((q, s) => {
@@ -152,10 +158,18 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
   });
   await new Promise((r) => srv.listen(0, host, r));
   PORT = srv.address().port;
-
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'otgw-cdp-'));
+  let chrome = null, ws = null;
+  const close = started.stop = async () => {
+    try { if (ws) ws.close(); } catch { /* ignore */ }
+    stopChromeTree(chrome);
+    srv.close();
+    await sleep(300);
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* chrome may still hold files */ }
+  };
+
   const cdpPort = () => fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim();
-  const chrome = await launchChrome(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  chrome = await launchChrome(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-gpu', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let target = null;
   for (let i = 0; i < 100 && !target; i++) {
@@ -163,7 +177,7 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
     if (!target) await sleep(200);
   }
   if (!target) throw new Error('Chrome DevTools endpoint never came up');
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   let msgId = 0; const pending = new Map(); const exceptions = []; const events = [];
   ws.addEventListener('message', (ev) => {
@@ -229,13 +243,6 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const img = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(file, Buffer.from(img.result.data, 'base64'));
-  };
-  const close = async () => {
-    try { ws.close(); } catch { /* ignore */ }
-    stopChromeTree(chrome);
-    srv.close();
-    await sleep(300);
-    try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* chrome may still hold files */ }
   };
   return { PORT, log, exceptions, events, fontRequests, send, evalJs, until, sleep, shot, resize, close };
 }
