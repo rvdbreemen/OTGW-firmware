@@ -239,8 +239,9 @@ if not errorlevel 1 (
 )
 REM Never guess: the flash erases whatever board is on the port.
 set "ARG_PORT="
-echo [WARN] No known USB-serial adapter (CP210x, CH340, FTDI^) found.
-echo        Connect your OTGW via USB, or install the driver of the adapter.
+echo [WARN] Not sure which port is your OTGW: no known USB-serial adapter
+echo        (CP210x, CH340, FTDI^) found, or more than one.
+echo        If yours is missing, connect it via USB or install its driver.
 echo        Serial ports on this computer:
 call :list_serial_ports
 echo.
@@ -383,15 +384,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "ForEach-Object {" ^
     "  $name = $_.FriendlyName;" ^
     "  $port = if ($name -match '\((COM\d+)\)') { $matches[1] } else { '' };" ^
-    "  $vidpid = if ($_.InstanceId -match 'VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})') { ($matches[1] + ':' + $matches[2]).ToLower() } else { '?' };" ^
+    "  $vidpid = if ($_.InstanceId -match 'VID_([0-9A-Fa-f]{4})[&+]PID_([0-9A-Fa-f]{4})') { ($matches[1] + ':' + $matches[2]).ToLower() } else { '?' };" ^
     "  if ($port) { '{0,-10} {1,-12} {2}' -f $port, $vidpid, $name }" ^
     "} | Sort-Object"
 exit /b 0
 
 
 :detect_port
-REM %1 = output var name. Picks first port whose VID:PID is in USB_VID_PID_LIST.
-REM Any other port is left to the user: it can be another board.
+REM %1 = output var name. Gives the port of the only adapter in USB_VID_PID_LIST.
+REM With none or more than one it gives nothing: the user has to choose.
+REM FTDI ports have a plus sign in their id: FTDIBUS\VID_0403+PID_6001+...
 set "OTGW_DP_LIST=%USB_VID_PID_LIST%"
 for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$allow = ($env:OTGW_DP_LIST -split ';') | ForEach-Object { $_.ToLower() };" ^
@@ -399,11 +401,11 @@ for /f "usebackq delims=" %%P in (`powershell -NoProfile -ExecutionPolicy Bypass
     "  ForEach-Object {" ^
     "    $name = $_.FriendlyName;" ^
     "    $port = if ($name -match '\((COM\d+)\)') { $matches[1] } else { $null };" ^
-    "    $vidpid = if ($_.InstanceId -match 'VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})') { ($matches[1] + ':' + $matches[2]).ToLower() } else { $null };" ^
+    "    $vidpid = if ($_.InstanceId -match 'VID_([0-9A-Fa-f]{4})[&+]PID_([0-9A-Fa-f]{4})') { ($matches[1] + ':' + $matches[2]).ToLower() } else { $null };" ^
     "    if ($port) { [pscustomobject]@{ Port = $port; VidPid = $vidpid } }" ^
     "  };" ^
-    "$matched = $ports | Where-Object { $_.VidPid -and ($allow -contains $_.VidPid) } | Sort-Object Port | Select-Object -First 1;" ^
-    "if ($matched) { $matched.Port }"`) do (
+    "$matched = @($ports | Where-Object { $_.VidPid -and ($allow -contains $_.VidPid) });" ^
+    "if ($matched.Count -eq 1) { $matched[0].Port }"`) do (
     set "%~1=%%P"
 )
 set "OTGW_DP_LIST="
@@ -512,8 +514,8 @@ echo   If either is missing, downloads the latest release from GitHub and
 echo   verifies SHA256 against the release's SHA256SUMS asset.
 echo.
 echo   The serial port is auto-detected by USB VID/PID ^(CP210x, CH340, FTDI^).
-echo   If multiple matching adapters are found, the first is used; pass --port
-echo   to override.
+echo   If none or more than one is found, the script asks for the port; pass
+echo   --port to choose it up front.
 echo.
 echo OPTIONS
 echo   --port COMx     Serial port ^(e.g. COM3, COM5^).

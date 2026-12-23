@@ -98,8 +98,8 @@ DESCRIPTION
   verifies SHA256 against the release's SHA256SUMS asset.
 
   The serial port is auto-detected by USB VID/PID (CP210x, CH340, FTDI).
-  If multiple matching adapters are found, the first is used; pass --port
-  to override.
+  If none or more than one is found, the script asks for the port; pass
+  --port to choose it up front.
 
 OPTIONS
   --port <dev>    Serial port (e.g. /dev/ttyUSB0, /dev/cu.usbserial-XXXX).
@@ -419,25 +419,26 @@ linux_port_info() {
 
 macos_port_info() {
     # $1 = device path (/dev/cu.usbserial-XXXX). Echoes: <vid:pid>\t<description>
-    # Uses ioreg to map BSD name to USB VID/PID.
-    local dev="$1" bsd
-    bsd="$(basename "$dev")"
-    # ioreg prints a tree; grep the IOCalloutDevice line, then walk up for VID/PID.
-    # Best-effort: parse IORegistry XML.
-    local out
-    out="$(ioreg -r -c IOUSBHostDevice -l 2>/dev/null || ioreg -r -c IOUSBDevice -l 2>/dev/null || true)"
+    # Uses ioreg to map the device path to USB VID/PID. ioreg prints a tree: the
+    # USB device with its IDs first, the serial port deeper in the same branch.
+    # Plain awk only: the awk of macOS has no match() with an array.
+    local dev="$1" out
+    out="$(ioreg -r -c IOUSBHostDevice -l -w 0 2>/dev/null || true)"
+    [ -n "$out" ] || out="$(ioreg -r -c IOUSBDevice -l -w 0 2>/dev/null || true)"
     [ -n "$out" ] || return 1
-    # awk: track current device block, capture vid/pid/product/calloutdev.
-    echo "$out" | awk -v bsd="$bsd" '
-        /^[[:space:]]*\+-o/ { vid=""; pid=""; product=""; cd="" }
-        /"idVendor"/ { match($0, /= ([0-9]+)/, a); if (a[1]!="") vid=sprintf("%04x", a[1]) }
-        /"idProduct"/ { match($0, /= ([0-9]+)/, a); if (a[1]!="") pid=sprintf("%04x", a[1]) }
-        /"USB Product Name"/ { match($0, /= "([^"]*)"/, a); product=a[1] }
-        /"IOCalloutDevice"/ {
-            match($0, /= "([^"]*)"/, a)
-            if (a[1] ~ bsd"$") { print vid ":" pid "\t" product; exit }
+    awk -v dev="$dev" '
+        function value(s) { sub(/^[^=]*= /, "", s); gsub(/"/, "", s); return s }
+        /<class [A-Za-z]*USB(Host)?Device,/ { vid = ""; pid = ""; product = "" }
+        /"idVendor" = /         { vid = value($0) }
+        /"idProduct" = /        { pid = value($0) }
+        /"USB Product Name" = / { product = value($0) }
+        /"IOCalloutDevice" = /  {
+            if (value($0) == dev && vid != "" && pid != "") {
+                printf "%04x:%04x\t%s\n", vid, pid, product
+                exit
+            }
         }
-    '
+    ' <<< "$out"
 }
 
 port_vid_pid_match() {
@@ -452,7 +453,7 @@ port_vid_pid_match() {
 candidate_ports() {
     case "$(uname -s)" in
         Linux)  ls -1 /dev/ttyUSB* /dev/ttyACM* 2>/dev/null ;;
-        Darwin) ls -1 /dev/cu.usbserial-* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART \
+        Darwin) ls -1 /dev/cu.usbserial-* /dev/cu.usbmodem* /dev/cu.SLAB_USBtoUART* \
                        /dev/cu.wchusbserial* 2>/dev/null ;;
     esac
 }
@@ -482,33 +483,45 @@ list_serial_ports() {
 }
 
 detect_port() {
-    local kernel="$(uname -s)"
-    local matched=""
-    local fallback=""
-    local p info vidpid
+    # Echoes the port of the only known USB-serial adapter. With none or more
+    # than one it echoes nothing: the flash erases whatever board is on the port.
+    # On macOS one adapter with two drivers has two ports, and only one works:
+    # that counts as two, so the user is asked.
+    local kernel p info vidpid matched="" count=0
+    kernel="$(uname -s)"
 
     while IFS= read -r p; do
         [ -n "$p" ] || continue
-        [ -z "$fallback" ] && fallback="$p"
         case "$kernel" in
             Linux)  info="$(linux_port_info "$p" 2>/dev/null || true)" ;;
             Darwin) info="$(macos_port_info "$p" 2>/dev/null || true)" ;;
             *)      info="" ;;
         esac
-        if [ -n "$info" ]; then
-            vidpid="$(printf '%s' "$info" | cut -f1)"
-            if port_vid_pid_match "$vidpid"; then
-                matched="$p"
-                break
-            fi
+        vidpid="$(printf '%s' "$info" | cut -f1)"
+        if port_vid_pid_match "$vidpid"; then
+            matched="$p"
+            count=$((count + 1))
         fi
     done < <(candidate_ports | sort)
 
-    if [ -n "$matched" ]; then
-        echo "$matched"
-    elif [ -n "$fallback" ]; then
-        warn "No USB-serial adapter with known VID/PID found — using first port: $fallback" >&2
-        echo "$fallback"
+    if [ "$count" -eq 1 ]; then echo "$matched"; fi
+}
+
+ask_port() {
+    # Sets ARG_PORT to a port typed by the user, or stops.
+    warn "Not sure which port is your OTGW: no known USB-serial adapter"
+    warn "(CP210x, CH340, FTDI) found, or more than one."
+    echo "Serial ports on this computer:"
+    list_serial_ports
+    if [ ! -t 0 ]; then
+        err "stdin is not a terminal. Pass the port of your OTGW with --port."
+        exit "$EXIT_GENERIC"
+    fi
+    printf "Enter the port of the OTGW, or press Enter to cancel: "
+    read -r ARG_PORT || ARG_PORT=""
+    if [ ! -c "$ARG_PORT" ]; then
+        err "No valid serial port given. Nothing was flashed."
+        exit "$EXIT_GENERIC"
     fi
 }
 
@@ -613,14 +626,12 @@ if [ -n "$ARG_PORT" ]; then
     ok "Port:       $ARG_PORT (specified)"
 else
     ARG_PORT="$(detect_port)"
-    if [ -z "$ARG_PORT" ]; then
-        err "No serial ports found. Connect your OTGW via USB and try again."
-        err "        Linux:  expect /dev/ttyUSB* or /dev/ttyACM*"
-        err "        macOS:  expect /dev/cu.usbserial-* or /dev/cu.usbmodem*"
-        err "Run with --list-ports to see what was detected."
-        exit "$EXIT_GENERIC"
+    if [ -n "$ARG_PORT" ]; then
+        ok "Port:       $ARG_PORT (auto-detected)"
+    else
+        ask_port
+        ok "Port:       $ARG_PORT (manual)"
     fi
-    ok "Port:       $ARG_PORT (auto-detected)"
 fi
 
 # ---- Summary ----------------------------------------------------------------

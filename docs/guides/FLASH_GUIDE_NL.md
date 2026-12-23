@@ -184,10 +184,10 @@ stopt het na 30 seconden. Na je bevestiging wist het de volledige flash en schri
 beide binaire bestanden. Met `--yes` sla je de vraag over. Je hebt geen extra software
 nodig.
 
-Het script kiest de eerste poort van een bekende USB-seriële adapter (CP210x, CH340 of
-FTDI). Is die er niet, dan neemt het de eerste seriële poort die het vindt. Vindt het
-Windows-script helemaal geen poort, dan vraagt het je er een in te typen. Geef `--port`
-mee om een specifieke poort te kiezen:
+Het script kiest zelf de poort als er precies één bekende USB-seriële adapter (CP210x,
+CH340 of FTDI) is aangesloten. Anders toont het de seriële poorten en vraagt het je er een
+in te typen. Dat doet het ook op een Mac die één adapter onder twee namen toont, omdat er
+dan soms maar één van de twee werkt. Geef `--port` mee om een specifieke poort te kiezen:
 ```bash
 ./flash_otgw.sh --port /dev/ttyUSB1
 ```

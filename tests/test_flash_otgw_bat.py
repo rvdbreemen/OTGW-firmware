@@ -35,6 +35,7 @@ public static class Stub {
     string raw = Environment.CommandLine;
     raw = raw.StartsWith("\"") ? raw.Substring(raw.IndexOf('"', 1) + 1) : raw.Substring(raw.IndexOf(' ') + 1);
     if (raw.Contains("OTGW_DP_LIST") && E("T_PORT_SET") == "1") { Console.WriteLine(E("T_PORT")); return 0; }
+    if (E("T_DEVICES") != "") raw = raw.Replace("Get-PnpDevice -Class Ports -PresentOnly -ErrorAction SilentlyContinue", E("T_DEVICES"));
     if (raw.Contains("Invoke-WebRequest")) {
       if (E("OTGW_DL_DIR") != "") {
         foreach (string f in Directory.GetFiles(E("T_RELEASE"))) File.Copy(f, Path.Combine(E("OTGW_DL_DIR"), Path.GetFileName(f)), true);
@@ -68,7 +69,7 @@ class FlashBat(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.base, ignore_errors=True)
 
-    def run_bat(self, *args, port=None, download=False, corrupt=False, nohash=False, via_pwsh=False, stdin=""):
+    def run_bat(self, *args, port=None, download=False, corrupt=False, nohash=False, via_pwsh=False, stdin="", devices=()):
         d = Path(tempfile.mkdtemp(dir=self.base))
         rel = d / "release"
         rel.mkdir()
@@ -92,7 +93,12 @@ class FlashBat(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
         env.update(T_ARGS=str(d / "args.txt"), T_RELEASE=str(rel), T_ZIP=str(self.base / "esptool.zip"),
                    T_WINPS=str(WINPS), T_NOHASH="1" if nohash else "0",
-                   T_PORT_SET="0" if port is None else "1", T_PORT=port or "")
+                   T_PORT_SET="0" if port is None else "1", T_PORT=port or "",
+                   T_DEVICES="; ".join("[pscustomobject]@{FriendlyName='Serial (%s)';InstanceId='%s\\VID_%s%sPID_%s\\1'}"
+                                       % ((d[0], "FTDIBUS", d[1], "+", d[2]) if d[1] == "0403" else (d[0], "USB", d[1], "&", d[2]))
+                                       for d in devices))
+        if devices:
+            env["T_DEVICES"] = "@(" + env["T_DEVICES"] + ")"
         env["PATH"] = str(d) + os.pathsep + env["PATH"]
         cmd = ["cmd", "/c", "flash_otgw.bat", *args]
         if via_pwsh:
@@ -135,6 +141,19 @@ class FlashBat(unittest.TestCase):
     # --- port choice --------------------------------------------------------
     def test_detected_port_is_used(self):
         self.assert_flashed(self.run_bat("--yes", port="COM12"), "COM12")
+
+    def test_detection_takes_the_only_known_adapter(self):
+        other, ch340, cp210x = ("COM3", "303A", "1001"), ("COM12", "1A86", "7523"), ("COM4", "10C4", "EA60")
+        ftdi = ("COM9", "0403", "6001")
+        self.assert_flashed(self.run_bat("--yes", devices=(other, ch340)), "COM12")
+        self.assert_flashed(self.run_bat("--yes", devices=(other, ftdi)), "COM9")
+        for devices in ((other,), (ch340, cp210x), (cp210x, ftdi)):
+            with self.subTest(devices=devices):
+                rc, out, esptool = self.run_bat("--yes", devices=devices)
+                self.assertIn("Enter COM port", out)
+                self.assertIn(devices[0][0], out)
+                self.assertNotEqual(rc, 0, out)
+                self.assertIsNone(esptool, out)
 
     def test_no_valid_detected_port_asks(self):
         cases = ("", " ", "\t", "COM", "COMx", "COM3 COM4", "COM3;", "COM;3", "COM3x4", "ttyS0")
