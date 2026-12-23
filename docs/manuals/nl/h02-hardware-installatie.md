@@ -302,7 +302,7 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<versie>-flash.zip
 
 ### Eerste Wi-Fi-configuratie
 
-> **OTGW32 met een netwerkkabel?** U hoeft WiFi niet in te stellen. Zie hoofdstuk 6, paragraaf 6.2 Ethernet.
+> **OTGW32 met een netwerkkabel?** U hoeft Wi-Fi niet in te stellen. Zie hoofdstuk 6, paragraaf 6.2 Ethernet.
 
 Bij de allereerste start, of na het wissen van de Wi-Fi-instellingen, opent de OTGW een eigen Wi-Fi-accesspoint (AP).
 

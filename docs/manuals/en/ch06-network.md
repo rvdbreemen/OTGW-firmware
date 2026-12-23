@@ -72,8 +72,8 @@ You do not need Wi-Fi to run the gateway.
 **Updating the firmware needs Wi-Fi or USB.** The updater cannot use the cable. Over the network it takes two passes:
 
 1. Open `http://<IP-address>/update`, choose the release zip and press **Update**. The cable stops working for now.
-2. After about a minute, connect your laptop or phone to the Wi-Fi network whose name ends in `-safeboot`. A message on the first page that the updater does not answer is expected. If Wi-Fi is saved on the gateway, there is no such network: the updater joins your Wi-Fi at another address. Find that address in your router.
-3. Open `http://192.168.4.1/` (or the address from your router) and upload only the file that ends in `.ino.bin`.
+2. After about a minute, connect your laptop or phone to the Wi-Fi network whose name ends in `-safeboot`. A message on the first page that the updater does not answer is expected. If the gateway has Wi-Fi saved and that network is in range, there is no such network: the updater joins your Wi-Fi at another address. Find that address in your router.
+3. Open `http://192.168.4.1/` (or the address from your router) and upload only the file that ends in `.ino.bin` (unzip the release zip first).
 4. Go back to your own network, open `http://<IP-address>/update` again and choose the same zip. Only the web files are written now, over the cable. Your settings stay.
 
 No `-safeboot` network after two minutes, or nothing uploaded yet and you want to stop? Remove the power and connect it again: the old firmware starts.

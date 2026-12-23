@@ -84,8 +84,8 @@ U hebt geen WiFi nodig om de gateway te gebruiken.
 **Voor een firmware-update is WiFi of USB nodig.** De updater kan de kabel niet gebruiken. Via het netwerk gaat het in twee rondes:
 
 1. Open `http://<IP-adres>/update`, kies het zip-bestand van de release en klik op **Update**. De kabel werkt nu even niet.
-2. Verbind uw laptop of telefoon na ongeveer een minuut met het WiFi-netwerk waarvan de naam op `-safeboot` eindigt. Een melding op de eerste pagina dat de updater niet antwoordt, hoort erbij. Is er WiFi opgeslagen op de gateway, dan is dat netwerk er niet: de updater komt dan op uw eigen WiFi, op een ander adres. Zoek dat adres op in uw router.
-3. Open `http://192.168.4.1/` (of het adres uit uw router) en upload alleen het bestand dat op `.ino.bin` eindigt.
+2. Verbind uw laptop of telefoon na ongeveer een minuut met het WiFi-netwerk waarvan de naam op `-safeboot` eindigt. Een melding op de eerste pagina dat de updater niet antwoordt, hoort erbij. Heeft de gateway een WiFi-netwerk opgeslagen dat binnen bereik is, dan is er geen -safeboot-netwerk: de updater komt dan op uw eigen WiFi, op een ander adres. Zoek dat adres op in uw router.
+3. Open `http://192.168.4.1/` (of het adres uit uw router) en upload alleen het bestand dat op `.ino.bin` eindigt (pak eerst het zip-bestand van de release uit).
 4. Ga terug naar uw eigen netwerk, open `http://<IP-adres>/update` opnieuw en kies hetzelfde zip-bestand. Nu worden alleen de webbestanden gezet, over de kabel. Uw instellingen blijven bewaard.
 
 Na twee minuten geen `-safeboot`-netwerk, of nog niets geüpload en u wilt stoppen? Haal de stroom eraf en zet die er weer op: de oude firmware start weer.
