@@ -3,11 +3,11 @@ id: TASK-3726
 title: >-
   The update page says that a unit without stored WiFi needs a device with WiFi
   or USB to finish the update
-status: In Progress
+status: Done
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T07:49:14Z'
-updated_date: '2026-12-23T09:53:12Z'
+updated_date: '2026-12-23T13:26:37Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -40,4 +40,6 @@ ux-designer 2026-12-23, on the merged commit 6b7404298 (image beta.767+6b74042, 
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 The update page now says, on a unit on Ethernet, that without stored WiFi a laptop or phone with WiFi is needed to finish the update, or USB with flash_otgw (webui/update.html safebootNetNote, English only). AC1: sentence in the page warning, the manual box and the confirm dialog, only for Ethernet (test and screenshots). AC2: update-safeboot-ethernet-3631.test.mjs, old page 2 of 9 fail, new page 9 of 9 pass; the WiFi case asserts the sentence is absent. AC3: OTGW-field-data/_comms/ux/shots-3726/, synthetic unit. Not verified: not seen on a real unit.
+
+Landed: the change is on origin/dev (bcde23e83, read back 2026-12-23 at 710c63f40); update.html and the 3631 test on dev are identical to the tested commit 16dc17c5e.
 <!-- SECTION:FINAL_SUMMARY:END -->
