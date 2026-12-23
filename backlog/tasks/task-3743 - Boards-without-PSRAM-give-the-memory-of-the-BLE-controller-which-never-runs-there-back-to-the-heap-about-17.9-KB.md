@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:56Z'
-updated_date: '2026-12-23T13:39:31Z'
+updated_date: '2026-12-23T14:09:11Z'
 labels:
   - heap
   - ble
@@ -26,7 +26,7 @@ RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A new ADR for the linker script and the memory release is accepted by Robert before the push
+- [x] #1 A new ADR for the linker script and the memory release is accepted by Robert before the push
 - [ ] #2 A build gate goes red when code outside the BLE libraries is placed in, or calls into, the released range
 - [ ] #3 The release runs only when PSRAM is absent; BLE on a PSRAM board works as before (bench)
 - [ ] #4 Bench OTGW32: free heap and largest free block before and after, 3 boots per arm, plus a run of at most 60 minutes with WiFi, web UI and MQTT without a restart
@@ -37,4 +37,6 @@ RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; a
 
 <!-- SECTION:NOTES:BEGIN -->
 Text for the linker script ADR (number 373, Proposed) is written and reviewed by otgw-architect on 2026-12-23. The 1.6 KB of part (b) stays unsure until the bench shows it. Do this before TASK-3686: the BLE block starts only 1564 B above 0x40378000, below which memory can never become heap.
+
+ADR-373 accepted by Robert on 2026-12-23: interactive, 15:04, in the coordinator session ("3. ja") and interactive, 15:05, in the otgw-heap session. The gain is calculated; the bench decides. The ring buffer code is not in it and gets its own ADR with TASK-3745. Work starts after the TASK-3741 parts.
 <!-- SECTION:NOTES:END -->

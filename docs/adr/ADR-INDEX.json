@@ -16286,6 +16286,73 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-373",
+      "title": "Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM",
+      "path": "ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "The firmware links with a generated copy of the framework's sections.ld that has one small change; at boot, a board w...",
+      "topics": [
+        "ble memory",
+        "internal heap",
+        "linker script"
+      ],
+      "aliases": [
+        "ble iram release",
+        "sections.ld copy"
+      ],
+      "components": [
+        "boot heap setup",
+        "firmware link step"
+      ],
+      "symbols": [
+        "_otgw_btdm_iram_end",
+        "_otgw_btdm_iram_start",
+        "btInUse"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Generate the script from the pinned sections.ld with a hash check, in the build folder.",
+          "Stop the build on another ESP-IDF version, another libbtdmapp.a or a switched-on memory protection.",
+          "Keep the BLE block the last code in IRAM.",
+          "Take the addresses of the BLE block from the two linker symbols, and convert them to data addresses for the heap call.",
+          "Release only when psramFound() is false, once per boot, before any code can start BLE.",
+          "Run the ELF check on every build before a bench request.",
+          "Look at the change again when the pioarduino platform or the Arduino libraries move, and only then accept a new hash."
+        ],
+        "must_not": [
+          "Edit sections.ld in the shared PlatformIO packages.",
+          "Write an address of the BLE block as a constant.",
+          "Start BLE in a boot in which its memory was released.",
+          "Allow BLE on a board without PSRAM without superseding this ADR as well as ADR-257."
+        ],
+        "exceptions": [
+          "The safeboot updater is a project of its own and keeps the framework's script."
+        ],
+        "verification": [
+          "one of the symbols is missing, or the block lies below diramistart;",
+          "any code section follows the block in IRAM;",
+          "code from another library lies in the block, or .iram1 code of libbtdmapp.a lies outside it;",
+          "code outside the BLE libraries refers to a symbol in the block. Today only bt.c in libbt.a, the BLE driver itself, does so, for two symbols;",
+          "an l32r instruction outside the block reads an address inside it;",
+          "a stored 32-bit value outside the BLE libraries points into the block, unless the data item that holds it is on a short reviewed list, by name (the block moves, so the value itself says nothing). Host tests: an unknown hash, ESP-IDF vers..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23064,6 +23131,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-225",
+      "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-226",
       "target": "ADR-146",
       "type": "related",
@@ -23805,6 +23878,12 @@
       "source": "ADR-257",
       "target": "ADR-222",
       "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-257",
+      "target": "ADR-373",
+      "type": "related",
       "resolved": true
     },
     {
@@ -26848,6 +26927,48 @@
       "target": "ADR-369",
       "type": "related",
       "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-185",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-373",
+      "target": "ADR-365",
+      "type": "related",
+      "resolved": false
     }
   ]
 }

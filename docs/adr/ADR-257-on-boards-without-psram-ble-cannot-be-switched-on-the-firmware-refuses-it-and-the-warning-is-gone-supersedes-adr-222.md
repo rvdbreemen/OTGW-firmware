@@ -13,6 +13,7 @@ superseded_by: null
 related:
   - "ADR-169"
   - "ADR-222"
+  - "ADR-373"
 topics:
   - "ble"
   - "psram"
