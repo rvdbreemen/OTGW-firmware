@@ -77,6 +77,7 @@ uint32_t platformHeapWindowMin() { return winMin; }
 void platformTcpCapSendBuffer(tcp_pcb* pcb, uint16_t cap) { ++sendCapCalls; if (pcb && !pcb->unsent && !pcb->unacked && pcb->snd_buf > cap) pcb->snd_buf = cap; }
 uint32_t millis() { return clockMs; }
 uint32_t platformMaxFreeBlock() { return maxBlock; }
+uint32_t platformMaxFreeDramBlock() { return maxBlock; }  // webHeapNow() (TASK-3710)
 uint32_t platformFreeHeap() { return freeHeap; }
 #include "tcp_gate.inc"
 // TASK-1947: the refusal-line breakdown shim walks lwIP segments this fixture does not fake; the
@@ -286,6 +287,8 @@ void BoundaryResponse::_respond(AsyncWebServerRequest* req) {
 }
 
 #include "webServerCompat.h"
+void webNoteCut(size_t, const WebHeapNow&) {}  // restAPI.ino counts them there; no answer is cut in this test (TASK-3710)
+bool webForcedCut(size_t) { return false; }
 AsyncWebServer server;
 AsyncWebServerRequest* currentRequest = nullptr;
 decltype(g_restStream) g_restStream = nullptr;  // the type the header declares (TASK-3710)
