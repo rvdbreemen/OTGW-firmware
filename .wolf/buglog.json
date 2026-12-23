@@ -4619,5 +4619,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-23T09:09:45Z"
+  },
+  {
+    "id": "bug-20261112",
+    "timestamp": "2026-12-23T10:25:00+01:00",
+    "error_message": "push hygiene CI red on dev: dash findings in .wolf/anatomy.md and .wolf/buglog.json, the local pre-push gate was green",
+    "file": "scripts/check_push_hygiene.py",
+    "root_cause": "two copies of the exceptions: CI did not read the ALLOW table of check_push_gate.py",
+    "fix": "check_push_hygiene.py calls gate.allowed() for dash, unit id and ipv4",
+    "tags": [
+      "ci",
+      "hygiene",
+      "dash",
+      "wolf"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T10:25:00+01:00"
   }
 ]

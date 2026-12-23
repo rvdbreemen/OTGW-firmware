@@ -15,6 +15,8 @@ Checks, per non-merge commit in the range, on the ADDED lines of text files:
             documentation ranges, the ESP SoftAP address and the public resolvers, all listed in
             NEUTRAL_IPS) and every line in a test fixture path (tests/, fixtures/). Under test/ the address
             exception of check_push_gate.py applies (test_address_ok)
+            For these three checks the ALLOW table of check_push_gate.py counts here too, so CI and the
+            local pre-push gate accept the same files (.wolf/ holds dashes written by the OpenWolf hooks)
   gitlink   a change of a submodule pointer (mode 160000). The only pointer that may move is
             docs/sat/decisions (the private register), and only in a commit whose subject says
             "register pointer". Second exception (TASK-3643, Robert 2026-12-21): src/libraries/OpenTherm, when
@@ -103,11 +105,12 @@ def check_commit(root, sha):
     subject = _git(root, "log", "-1", "--format=%s", sha).stdout.strip()
     found = []
     for path, no, text in added_lines(root, sha):
-        if DASH_RE.search(text) and not path.startswith(DASH_SKIP_PREFIXES) and not ADR_OQ_RE.match(text):
+        if (DASH_RE.search(text) and not path.startswith(DASH_SKIP_PREFIXES) and not ADR_OQ_RE.match(text)
+                and not gate.allowed(path, "dash")):
             found.append(("dash", path, no, text.strip()[:100]))
-        if UNIT_RE.search(text):
+        if UNIT_RE.search(text) and not gate.allowed(path, "unitid"):
             found.append(("unit-id", path, no, "otgw-<12 hex> id"))
-        if not is_fixture(path):
+        if not is_fixture(path) and not gate.allowed(path, "ipv4"):
             for m in IPV4_RE.finditer(text):
                 if not neutral_ip(m.group(1)) and not gate.test_address_ok(path, m.group(1)):
                     found.append(("ipv4", path, no, m.group(1)))
