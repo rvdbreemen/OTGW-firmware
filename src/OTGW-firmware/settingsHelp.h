@@ -136,7 +136,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satexternaltemp":"Use an indoor temperature sent to SAT, by MQTT (<prefix>/set/<node>/sat/indoor_temp, e.g. 20.8) or REST (POST /api/v2/sat/externaltemp). Expires after Sensor max age.",
 "satminstartsetpoint":"Lowest control setpoint at which the boiler starts. Until the flame lights SAT sends at least this; the PWM OFF phase still sends 10. Not applied before the flame: in the first minutes after boot, with PWM overshoot protection off, or while the flow temperature is unknown. 10 to 80, default 22.",
 "satpwmswitchmargin":"Flow above the PID setpoint plus this margin for 60 s switches from continuous to PWM; the same margin decides whether a finished heating cycle counts as an overshoot. 0.5 to 5 °C, default 3.0 (as the reference SAT).",
-"satboilercapacity":"Boiler heat output in kW, 1 to 100. Default 24. SAT power = modulation x this.",
+"satboilercapacity":"Highest boiler heat output in kW, 1 to 100. Default 24. A maximum the boiler reports (MsgID 15) wins and is written here once stable.",
 "satdhwcapacity":"Heat output in kW used while hot water runs. 0 uses the boiler capacity.",
 "satthermalcoeff":"Thermal drop coefficient (0.005 to 0.3). Learned by SAT; normally leave it alone.",
 "satpresetcomfort":"Target for the Comfort preset, 15 to 28 °C. Default 21.",

@@ -523,7 +523,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/mod_sup_offset` | `"1.0"` | While suppressing modulation, the setpoint sits this far below the flow temperature (°C) |
 | `sat/boiler_capacity` | `"24.0"` | Boiler capacity (kW) |
 | `sat/dhw_capacity` | `"0.0"` | Capacity (kW) while the boiler reports DHW active (0 = use boiler capacity) |
-| `sat/boiler_min_power` | `"0.0"` | Lowest boiler output (kW) while it burns (0 = unknown: MsgID 15, else 20 % of the maximum) |
+| `sat/boiler_min_power` | `"0.0"` | Lowest boiler output (kW) while it burns. MsgID 15 wins and is written into the setting once stable; 0 = unknown: 20 % of the maximum |
 | `sat/boiler_rated_kw` | `"24.0"` | Rated boiler input (kW, `satboilerratedkw`); 0 disables `sat/energy_estimated_kwh` |
 | `sat/boiler_efficiency` | `"0.90"` | Boiler efficiency used for the estimated gas input (`satboilerefficiency`) |
 | `sat/summer_threshold` | `"18.0"` | Summer simmer outdoor temperature threshold (°C) |
@@ -1172,7 +1172,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/mod_sup_offset` | `SATmodsupoffset` | Modulation suppression offset |
 | `sat/boiler_capacity` | `SATboilercapacity` | Rated boiler capacity (kW) |
 | `sat/dhw_capacity` | `SATdhwcapacity` | DHW capacity (kW), 0 = use boiler capacity |
-| `sat/boiler_min_power` | `SATboilerminpower` | Lowest boiler output (kW), 0 = unknown: MsgID 15, else 20 % of the maximum |
+| `sat/boiler_min_power` | `SATboilerminpower` | Lowest boiler output (kW); MsgID 15 wins, 0 = unknown: 20 % of the maximum |
 | `sat/target_temp_step` | `SATtempstep` | Target temperature step (°C) |
 | `sat/min_pressure` | `SATminpressure` | Min pressure alarm threshold (bar) |
 | `sat/max_pressure` | `SATmaxpressure` | Max pressure alarm threshold (bar) |

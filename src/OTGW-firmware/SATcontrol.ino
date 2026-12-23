@@ -5110,8 +5110,9 @@ static void satEmitStatusZones(JsonEmit& je, uint8_t n, const bool* hasData, con
 
 // TASK-3730: the lowest and highest burner output in kW, and where each value comes from. OpenTherm MsgID 17 is a percentage between that
 // minimum and maximum (specification v4.2, MsgID 17), and MsgID 15 gives both: HB = maximum in kW, LB = minimum in % of it.
-// Per value (Robert, 2026-12-23): a typed setting wins, then MsgID 15 when that byte is not 0, then the default maximum or an estimated
-// minimum. Only the power, energy and gas figures use this. The self-tune keeps reading the raw low byte of MsgID 15.
+// Per value (Robert, 2026-12-23, TASK-3784: "nee, MsgID 15 moet winnen."): MsgID 15 when that byte is not 0, then the typed setting, then
+// the default maximum or an estimated minimum of 20 % of the maximum, never 0 kW ("minimum = 20% van het maximum vermogen, niet 0").
+// Only the power, energy and gas figures use this. The self-tune keeps reading the raw low byte of MsgID 15.
 // enum SatPowerSrc, struct SatPowerRange: SATtypes.h (the Arduino prototypes need them above the .ino code)
 static const float SAT_BOILER_CAPACITY_DEFAULT_KW = 24.0f;   // SATtypes.h fBoilerCapacity: this value counts as not typed
 static const float SAT_MIN_POWER_EST_FRACTION     = 0.20f;   // estimate, typical combi boiler (as SAT_SIM_MIN_MOD_PCT)
@@ -5125,22 +5126,64 @@ static SatPowerRange satBoilerPowerRange()
   r.boilerMinKw = (repMinPct > 0 && repMinPct <= 100) ? (repMinPct / 100.0f) * (repMaxKw > 0 ? (float)repMaxKw : settings.sat.fBoilerCapacity) : 0.0f;   // % of the maximum the boiler itself reports
 
   r.maxKw = settings.sat.fBoilerCapacity;
-  if (fabsf(settings.sat.fBoilerCapacity - SAT_BOILER_CAPACITY_DEFAULT_KW) >= 0.05f) r.maxSrc = SAT_PSRC_SETTING;
-  else if (repMaxKw > 0) { r.maxKw = (float)repMaxKw;                                 r.maxSrc = SAT_PSRC_BOILER; }
-  else                                                                                r.maxSrc = SAT_PSRC_ESTIMATE;
+  if (repMaxKw > 0) { r.maxKw = (float)repMaxKw;                                       r.maxSrc = SAT_PSRC_BOILER; }
+  else if (fabsf(settings.sat.fBoilerCapacity - SAT_BOILER_CAPACITY_DEFAULT_KW) >= 0.05f) r.maxSrc = SAT_PSRC_SETTING;
+  else                                                                                 r.maxSrc = SAT_PSRC_ESTIMATE;
 
-  if (settings.sat.fBoilerMinPower > 0.0f) {
-    r.minKw = settings.sat.fBoilerMinPower;
-    r.minSrc = SAT_PSRC_SETTING;
-  } else if (r.boilerMinKw > 0.0f) {
+  if (r.boilerMinKw > 0.0f) {
     r.minKw = r.boilerMinKw;
     r.minSrc = SAT_PSRC_BOILER;
+  } else if (settings.sat.fBoilerMinPower > 0.0f) {
+    r.minKw = settings.sat.fBoilerMinPower;
+    r.minSrc = SAT_PSRC_SETTING;
   } else {
     r.minKw = SAT_MIN_POWER_EST_FRACTION * r.maxKw;
     r.minSrc = SAT_PSRC_ESTIMATE;
   }
   if (r.minKw > r.maxKw) r.minKw = r.maxKw;
   return r;
+}
+
+// TASK-3784, Robert 2026-12-23: "En als er na de onboarding dus msgid 15 voorkomt, en dat is anders dan het ingestelde, dan pas je het aan
+// aan wat de ketel zelf via ID15 kenbaar maakt." (choice: overwrite the setting). Per byte that is not 0: the high byte becomes
+// satboilercapacity, the low byte (% of that maximum) becomes satboilerminpower in kW. Only after 3 equal readings 60 s apart, and only
+// when a value differs by 0.5 kW or more: one deferred settings write per real change, never from the OpenTherm path. Loop task.
+static const uint32_t SAT_ID15_SYNC_INTERVAL_MS = 60000UL;
+static const uint8_t  SAT_ID15_SYNC_STABLE      = 3;
+static const float    SAT_ID15_SYNC_MIN_DIFF_KW = 0.5f;
+
+static bool satSyncBoilerLimitsFromId15(uint16_t id15, uint32_t nowMs)
+{
+  static uint32_t lastMs = 0;
+  static bool     started = false;
+  static uint16_t lastVal = 0;
+  static uint8_t  equalCount = 0;
+  if (started && (uint32_t)(nowMs - lastMs) < SAT_ID15_SYNC_INTERVAL_MS) return false;
+  started = true;
+  lastMs  = nowMs;
+  if (id15 == 0) { equalCount = 0; lastVal = 0; return false; }
+  if (id15 != lastVal) { lastVal = id15; equalCount = 1; return false; }
+  if (equalCount < SAT_ID15_SYNC_STABLE) equalCount++;
+  if (equalCount < SAT_ID15_SYNC_STABLE) return false;
+
+  const uint8_t hb = (uint8_t)(id15 >> 8);
+  const uint8_t lb = (uint8_t)(id15 & 0xFF);
+  bool changed = false;
+  if (hb > 0) {
+    const float maxKw = (hb > 100) ? 100.0f : (float)hb;   // satboilercapacity accepts 1-100 kW
+    if (fabsf(settings.sat.fBoilerCapacity - maxKw) >= SAT_ID15_SYNC_MIN_DIFF_KW) { settings.sat.fBoilerCapacity = maxKw; changed = true; }
+  }
+  if (lb > 0 && lb <= 100) {
+    const float base  = (hb > 0) ? (float)hb : settings.sat.fBoilerCapacity;
+    const float minKw = roundf(base * (float)lb) / 100.0f;   // kW, two decimals (25 % of 35 kW = 8.75)
+    if (fabsf(settings.sat.fBoilerMinPower - minKw) >= SAT_ID15_SYNC_MIN_DIFF_KW) { settings.sat.fBoilerMinPower = minKw; changed = true; }
+  }
+  if (changed) {
+    settingsMarkDirty();
+    DebugTf(PSTR("[SAT] MsgID 15 %u kW / %u %%: boiler settings now max %.1f kW, min %.1f kW\r\n"), hb, lb,
+            settings.sat.fBoilerCapacity, settings.sat.fBoilerMinPower);
+  }
+  return changed;
 }
 
 static const char* satPowerSrcName(SatPowerSrc src)
@@ -8711,6 +8754,7 @@ void satControlLoop()
   satWsEventDrain();              // TASK-1337: SAT lines posted from any task, sent here (loop task)
   satPresetPersistIfChanged();    // TASK-1487: preset state file, written on the loop task
   satPowerIdleStep();             // TASK-3736: before the run, so the tick that takes control again starts from zero
+  satSyncBoilerLimitsFromId15(OTcurrentSystemState.MaxCapacityMinModLevel, millis());   // TASK-3784: also while SAT is off
   _thermal_lastPassControlled = _sat_tuneGatesPassed;   // TASK-2010: the previous pass's gate result, read by this pass's thermal learning
   _sat_tuneGatesPassed = false;
   satControlLoopRun();
