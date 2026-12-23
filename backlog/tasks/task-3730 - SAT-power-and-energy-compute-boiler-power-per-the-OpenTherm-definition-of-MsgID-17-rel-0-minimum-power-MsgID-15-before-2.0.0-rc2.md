@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T16:44:11Z'
+updated_date: '2026-12-23T17:59:09Z'
 field_updated_at:
-  content: '2026-12-23T16:44:11.225Z'
+  content: '2026-12-23T17:59:09.763Z'
 labels:
   - sat
   - energy
@@ -54,4 +54,12 @@ Robert, interactive 09:01 UTC 2026-12-23: "Als er een msgid 15 is, dan moet het 
 Evidence 2026-12-23. AC2, AC3, AC7: tests/test_sat_power_energy.py on the real code, 26 tests green; tests/test_sat_mqtt_state.py 33 green. AC4: beta.774 built from 32c9fd58b, exit 0, static RAM 241835 B (limit 241843), evaluate --quick 112 passed, 0 failed. AC6: CHANGELOG, section Changed. The host tests ran before the rebase on beta.772; the change itself is the same apart from version lines.
 
 Bench 2026-12-23, bench-tester, OTGW32 without a boiler, frame replay, 772 first and then 774, ledger 2.0.0-beta.774+32c9fd5: MsgID 15 = 35 kW / 25 %, flame on, MsgID 17 = 0 % gives 8.75 kW in REST and MQTT (772: 0). Flame off gives 0. Setting 5 kW gives 5.00 and survives a restart. AC5 is for the bench-tester to tick.
+
+Soak of beta.774 (32c9fd58b) on the OTGW Classic, run 1, 2026-12-23 17:54 to 18:54: 119 of 121 requests answered, 2 without an answer (cause unknown), no restart, no crash, no refusal. Lowest largest block 12276 B, in 772 15860 B. Findings from the source diff 8eac85405..32c9fd58b and the soak files; no new measurement, one boot per version.
+
+(1) READ in the source: 774 adds no allocation that stays and no large one. New per publish: the small topic sat/boiler_min_power (SATcontrol.ino:6296); sat/power (:6082) can change more often in simulation, because it follows the simulated modulation (:6460). Per SAT stop one small sat/power message (:5650). Per hour nothing new. Static RAM 8 B less than 772.
+
+(2) READ in the soak files: at rest the largest block of 774 returns to 18420 B every time (772: 17396 B) and the median free heap is equal (29032 and 29040 B). In samples where about 44 KB PSRAM is in use it drops to 15348 B; in 772 it stays 17396 B then. INFERRED from the timing, not measured: that load is the remote telemetry upload of every 60 s (RemoteTelemetryDevice.h:228).
+
+(3) READ in the soak files: the lowest block of 774 was already 14324 B one minute after the boot (772: 17396 B). INFERRED: a different heap layout of that one boot, not a leak. OPEN: the step to 12276 B between 18:43:53 and 18:44:23, and the two unanswered requests. The bench-tester does two more restarts of 774 with a look at the first minutes.
 <!-- SECTION:NOTES:END -->
