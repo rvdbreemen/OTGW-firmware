@@ -8,10 +8,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:37:48Z'
-updated_date: '2026-12-23T16:40:49Z'
+updated_date: '2026-12-23T18:39:20Z'
 field_updated_at:
   status: '2026-12-23T16:40:08.518Z'
-  content: '2026-12-23T16:40:49.491Z'
+  content: '2026-12-23T18:39:20.806Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -75,6 +75,8 @@ The bench request above is not run: Robert, interactive 16:34, on the test that 
 Waiver AC1 (Robert, interactive, between 16:36 and 16:56, exact minute not recorded): "Ja, sluiten (Recommended)" for "A bench check on a real OTGW32 and a real OTGW Classic with an S3 module (run by the bench-tester) records whether the web installer connects without BOOT, and whether BOOT is needed for a first flash, with the commands and results as evidence"
 
 Waiver AC3 (Robert, interactive, between 16:36 and 16:56, exact minute not recorded): "Ja, sluiten (Recommended)" for "If the evidence shows the unit stays in download mode after the install, both pages say to unplug and replug the cable after the install; otherwise that sentence is left out"
+
+Answers of Robert, interactive in the session that made the page, between 19:36 and 19:38 local 2026-12-23, passed on to otgw-docs by that session. They are options he chose; that session wrote the text. (1) Did you also test flashing with the web installer on an OTGW Classic with S3 module? "Ja, werkte zonder BOOT". (2) Did you have to reset the OTGW32 yourself after the install before the new firmware started? "Ja, reset was nodig". (3) How to finish what is still untested? "Zo laten, geen test meer"; the option said that he gives up the remaining tests, with the risk that a Classic user may miss the BOOT step. These are his own experience, not a bench run with commands, so AC1 stays waived. The live page fits these answers: BOOT and reset are named for the OTGW32 only. The bench request A to D is dropped.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -84,5 +86,7 @@ The web installer page names the BOOT step and the reset step for the OTGW32, in
 
 AC2: flash.html in five languages has the step for the OTGW32 only; the Classic is not named there. AC4: the button is named without a location. AC5: only site pages changed, after Robert's go; no shop, no sales date; PINOUT.md already names the boot button on GPIO0.
 
-AC1 and AC3 are waived by Robert, see the waiver lines in the notes. Risk that stays: we do not know whether an OTGW Classic with an S3 module needs a button, or whether the OTGW32 really needs the reset after the install; the page promises nothing about the Classic. Follow-up: none.
+AC1 and AC3 are waived by Robert, see the waiver lines in the notes. His own experience, 2026-12-23: the web installer worked on an OTGW Classic with S3 module without BOOT ("Ja, werkte zonder BOOT"), and the OTGW32 needed a reset after the install ("Ja, reset was nodig"). He wants no further test ("Zo laten, geen test meer").
+
+Risk that stays: there is no bench run with commands. Not known: whether the Classic needed a reset after the install, whether its module was empty before, whether the OTGW32 also connects without the boot mode, and which browser was used. A Classic user may miss the BOOT step. Follow-up: none.
 <!-- SECTION:FINAL_SUMMARY:END -->
