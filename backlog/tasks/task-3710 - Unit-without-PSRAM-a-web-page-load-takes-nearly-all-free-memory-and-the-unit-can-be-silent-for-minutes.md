@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-23T06:53:41Z'
+updated_date: '2026-12-23T07:05:36Z'
 labels:
   - bug
   - heap
@@ -97,4 +97,23 @@ At the WiFi drop that ends the silence about 11 kB comes free within one second 
 2026-12-23, otgw-dev-2, checked by otgw-architect: TASK-1162 (archived, October) measured a silence with the same signature on the OTGW32: nothing arrived for 165 s, allocations of 2312 B kept failing, 23.6 kB stood still in the send queues, and it ended with a WiFi drop, reason 16. It is not a proven same cause: in T731_b2 there was 34.8 kB free with a largest block of 9.7 kB in the last 28 s, and the unit was still silent.
 
 What October says about ways to limit the memory (AC2): a cap of 4 sending connections gave no silence in 6 of 6 runs as a test variant, and 0, 7.2, 0, 0 and 0 s in five runs as built (ADR-188). A send buffer cap per connection was not reliable (6.2, 176.7 and 0 s). Refusing new requests below an 8192 B block was not shown to help (one run, 11 s against 7 s without it).
+
+2026-12-23, otgw-heap: what beta.750 changed for the memory, and what it did not.
+
+Changed (TASK-3690, 8382571d0): a board without PSRAM creates the webhook task (8192 B stack plus queue) only when the webhook or the weather fetch is on. Both are off by default. Measured on .76, both off:
+- 6 minutes after start: internal free heap 48384, 44968 and 45004 B on beta.745 against 34344 and 34360 B on beta.736. Difference of the medians 10652 B. Largest block 31732 B against 22516 and 21492 B.
+- One hour with one web page open, one run per build, 120 samples each: median free heap 45900 B on 750 against 35896 B on 736, median largest block 31732 against 12788 B. Lowest free heap since the start 10232 B against 2304 B. 503 answers 0 against 1; MQTT down in 0 against 38 of the 120 samples.
+Limits: with the webhook or the weather on, this gain is gone. One run per build does not show what caused the lowest values or the MQTT losses. An hour on beta.745, which has the same change, went down to 4504 B, so the deep drops can still happen.
+
+Not changed: the code of GET /api/v2/otgw/ot-support is the same in 736 and 750 (restAPI.ino:980-1019 at 16e6e0871). It builds the whole answer in one growing AsyncResponseStream, with up to 256 message ids. The web page asks for it when the OT Support tab opens (v2.js:2508) and once 2.6 s after every page load (v2.js:11154), in both versions. So beta.750 is no fix for this task; it only leaves more room.
+
+Field data from a tester, OTGW32 without PSRAM, counts only:
+- USB log: 13246 lines "WebResponses.cpp:937 write(): Failed to allocate". On beta.706, 1661 in 7 bursts in the first boot and 4720 in 11 bursts in the next one. On beta.736, 6865 in 6 bursts within the first 227 s. Every burst is shorter than 1 s, the largest has 1495 lines. The bursts per boot do not compare the versions: use and duration differ. The tester sees most of them on the OT Support page.
+- Another run on beta.736, almost 6 hours: the tester reports that every stall of the main loop over 1 s coincides with GET ot-support, the longest 1999 ms. The request takes 1080 to 1100 ms and slowly gets slower. Lowest free heap 8260 B. No memory errors and no crash in that run. Reported by the tester, not measured by us.
+
+Reading, not proven: when the buffer cannot grow, every small write after that fails and logs a line, and the browser gets a cut answer. An empty OT Support tab fits that. Not known: which request gave the lines, the free memory at that moment, and why this request takes more than a second.
+
+Bench: OT Support opened five times on .76 with a USB log, once on 736 and once on 750, gave no such line and no 5xx on either build. So the fault is not reproduced here, and whether 750 has fewer of these lines is not shown. For AC4 and AC5 the bench needs a run with little free memory or a forced failure. The long request is a second symptom of the same route: measure it when the answer is changed to pieces (jsonChunked.h).
+
+Sources, local: OTGW-field-data/soak-cmp/736 and 750, bench-76/c3690, soak-745, and the two field data notes of 22 and 23 December in _comms.
 <!-- SECTION:NOTES:END -->
