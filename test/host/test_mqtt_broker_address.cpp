@@ -55,6 +55,9 @@ static bool platformResolveHost(const char *name, IPAddress &out) {
   return false;
 }
 
+// TASK-3339: the INIT block takes the client id from the chip MAC; a fixed one is enough here
+static void platformGetMacAddress(uint8_t *mac) { for (int i = 0; i < 6; i++) mac[i] = (uint8_t)(i + 1); }
+
 struct { struct { char sBroker[65]; char sUser[32]; char sPasswd[32]; int iBrokerPort = 1883; } mqtt; } settings;
 
 static std::vector<std::string> gLog;

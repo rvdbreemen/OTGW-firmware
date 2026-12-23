@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-22T09:13:13Z'
+updated_date: '2026-12-23T00:11:43Z'
 labels:
   - network
   - otdirect
@@ -149,4 +149,6 @@ ADR-369 is Accepted (Robert, interactive 10:09: "Ja, accepteren (Recommended)").
 AC3 has one added sentence since 2026-12-22: while the guard is closed the W5500 is not started by any route, and one log line says so. Robert, interactive 10:11, in the coordinator session, on the question whether this may be added: "Akkoord (Recommended)" (relayed by the coordinator). Old AC3: Host test of the boot-loop guard (ADR-335 Decision 5, Robert's answer B, DM 1580900184504672380): crash-only counting, one case per raw reset code, two crashed early boots then portal-first until a power-on, 120 s of uptime clears, wrong magic resets; scripts/check_rtc_layout.py passes on the built ELF.
 
 Guard timer and the wait (architect, read in BootEarlyPath.h, not run): the 120 s of the guard is uptime since the start of the boot (bootGuardStableDue(), BOOT_STABLE_MS), so the wait of at most 15 s counts inside it and does not make it longer. The guard must be armed before the wait starts, and a crash during the wait counts. After the longest wait at least 105 s of the 120 s are left to see a crash. Test this: a crash during the wait counts, and the record is cleared at 120 s of uptime, not at 120 s after the wait.
+
+2026-12-23 (otgw-heap): test/host/test_mqtt_broker_address.py did not compile since a502b19a4 of this task: startMQTT now calls platformGetMacAddress() and the test had no stand-in for it (error C3861: identifier not found). Red on origin/dev 1043831e7, on 4984436b4 and on 5b9005d93; green with a two-line stand-in in test/host/test_mqtt_broker_address.cpp (ALL CASES PASSED). Tests only, no change to the firmware.
 <!-- SECTION:NOTES:END -->
