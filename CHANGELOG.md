@@ -5,17 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.774] - 2026-12-23
+
 ### Added
 
+- Web UI: the simulation and telemetry labels in the header open their explanation on a tap; a tap outside or Escape closes it (TASK-3623)
 - SAT: new setting for the lowest output of the boiler in kW (`satboilerminpower`, 0 = unknown; REST `boiler_min_power`, MQTT `sat/boiler_min_power`). When it is unknown the gateway uses the minimum the boiler reports, or else 20 % of the maximum as an estimate. The SAT status shows the minimum and maximum in use and where they come from. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1 (TASK-3730)
 
 ### Changed
 
 - SAT power and energy: from this build SAT counts the heat of a boiler that burns at its minimum. Before, 0 % modulation counted as 0 kW, while the boiler does burn then. The energy counters and the gas estimate rise faster, often several times. Their totals are not reset, and the days before the update stay too low. When the boiler capacity is still at the default of 24 kW, the maximum the boiler reports is used (TASK-3730)
+- Web UI: every run of the first-time setup has a location step; switching remote telemetry on asks for a location first, and "Do not use a location" can only be chosen while remote telemetry is off. This is enforced in the web page only, not in the API (TASK-3342, ADR-336)
 
 ### Fixed
 
 - SAT: `sat/power` becomes 0 when SAT stops controlling. Before, it kept its last value. The time SAT stood still is no longer added to the energy counters, and neither is the heat of a simulation (TASK-3736)
+- Web UI: the live link reconnects as soon as the page is visible again, for example after unlocking a phone, and its status no longer waits for the next health poll (TASK-3731, GitHub #746)
+- Web UI on the OTGW32: the thermostat link in the connection diagram reads the thermostat's own state instead of the boiler's. A missing thermostat shows as disconnected in gateway and monitor mode, and grey in master, bypass and loopback mode (TASK-3732, GitHub #747, ADR-155 amendment)
 
 ## [2.0.0-beta.767] - 2026-12-23
 
@@ -1778,7 +1784,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.767...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...HEAD
+[2.0.0-beta.774]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.767...v2.0.0-beta.774
 [2.0.0-beta.767]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.750...v2.0.0-beta.767
 [2.0.0-beta.750]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.736...v2.0.0-beta.750
 [2.0.0-beta.736]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.732...v2.0.0-beta.736
