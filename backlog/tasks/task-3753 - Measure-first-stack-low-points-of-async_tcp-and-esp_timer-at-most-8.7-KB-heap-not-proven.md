@@ -1,0 +1,27 @@
+---
+id: TASK-3753
+title: >-
+  Measure first: stack low points of async_tcp and esp_timer, at most 8.7 KB
+  heap, not proven
+status: To Do
+assignee: []
+created_date: '2026-12-23T13:00:10Z'
+labels:
+  - heap
+  - research
+milestone: 2.1.0
+dependencies: []
+ordinal: 3712000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+async_tcp 16384 B, perhaps 12288 (4096 B was too small, TASK-989); esp_timer 8704 B, IDF default 4096 B. There is no measurement of the real use of either. Source: memory and flash audit of build 767 (6b7404298), report OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Figures are computed from the ELF and the linker map; nothing was built. Not before RC2 is out. Robert, typed 2026-12-23 13:49: "Alle verbeteringen als taken opvoeren in de backlogs. Ram 1, 2 en 3 na Rc1 uitvoeren en voor RC2. De rest na RC2."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Low point of both stacks measured on both board types under web load with low heap, WiFi reconnects, BLE and OTA
+- [ ] #2 A written advice per stack with the margin; a change gets its own task and ADR
+<!-- AC:END -->

@@ -1,0 +1,30 @@
+---
+id: TASK-3756
+title: >-
+  OTGW32 on WiFi: start the Ethernet driver only when a cable is seen, about 5.6
+  KB heap
+status: To Do
+assignee: []
+created_date: '2026-12-23T13:02:11Z'
+labels:
+  - heap
+  - otgw32
+  - network
+milestone: 2.1.0
+dependencies: []
+ordinal: 3715000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The W5500 driver starts on every OTGW32 and never stops. No gain on a wired unit. The path without a driver is a design, not yet shown to work. Only after TASK-3628, TASK-3641 and TASK-3649 are settled; check against ADR-364. Source: memory and flash audit of build 767 (6b7404298), report OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Figures are computed from the ELF and the linker map; nothing was built. Not before RC2 is out. Robert, typed 2026-12-23 13:49: "Alle verbeteringen als taken opvoeren in de backlogs. Ram 1, 2 en 3 na Rc1 uitvoeren en voor RC2. De rest na RC2."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A cable plugged in later is found without a restart, and a failed late start stays on WiFi and is tried again
+- [ ] #2 The Ethernet settings stay visible without a cable
+- [ ] #3 Bench OTGW32: free heap before and after, and cable in and out 10 times
+- [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+<!-- AC:END -->

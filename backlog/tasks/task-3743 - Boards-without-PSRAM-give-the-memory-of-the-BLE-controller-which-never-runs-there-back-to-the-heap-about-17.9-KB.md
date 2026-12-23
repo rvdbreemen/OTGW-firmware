@@ -1,0 +1,33 @@
+---
+id: TASK-3743
+title: >-
+  Boards without PSRAM: give the memory of the BLE controller, which never runs
+  there, back to the heap, about 17.9 KB
+status: To Do
+assignee: []
+created_date: '2026-12-23T12:52:56Z'
+labels:
+  - heap
+  - ble
+  - otgw32
+  - rc2-blocker
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3702000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; about 16.3 KB net can be added to the heap at boot when there is no PSRAM. Needs a project-owned linker script with start and end symbols. (b) Override the weak btInUse(), so that Arduino releases the BLE data and ROM memory: about 1.6 KB in two small regions. BLE is refused on these boards (ADR-257), which becomes a precondition. Do (b) first, it is small. Idle free heap there is about 46 KB today. Source: memory and flash audit of build 767 (6b7404298), report OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Figures are computed from the ELF and the linker map; nothing was built. After RC1, to be finished before RC2. Robert, typed 2026-12-23 13:49: "Alle verbeteringen als taken opvoeren in de backlogs. Ram 1, 2 en 3 na Rc1 uitvoeren en voor RC2. De rest na RC2."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A new ADR for the linker script and the memory release is accepted by Robert before the push
+- [ ] #2 A build gate goes red when code outside the BLE libraries is placed in, or calls into, the released range
+- [ ] #3 The release runs only when PSRAM is absent; BLE on a PSRAM board works as before (bench)
+- [ ] #4 Bench OTGW32: free heap and largest free block before and after, 3 boots per arm, plus a run of at most 60 minutes with WiFi, web UI and MQTT without a restart
+- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+<!-- AC:END -->

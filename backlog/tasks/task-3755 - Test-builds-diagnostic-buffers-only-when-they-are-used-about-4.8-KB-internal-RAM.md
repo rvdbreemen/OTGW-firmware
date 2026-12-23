@@ -1,0 +1,29 @@
+---
+id: TASK-3755
+title: >-
+  Test builds: diagnostic buffers only when they are used, about 4.8 KB internal
+  RAM
+status: To Do
+assignee: []
+created_date: '2026-12-23T13:01:28Z'
+labels:
+  - heap
+  - diagnostics
+milestone: 2.1.0
+dependencies: []
+ordinal: 3714000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand, the heap-hold table 1020 B as a list inside the held blocks, g_tcpRing samples 956 B smaller. Separate point, all builds: the connect trace tables sConnProbe and sConnTrace, 992 B, are a bench criterion of ADR-265, so removing them needs an amendment. Source: memory and flash audit of build 767 (6b7404298), report OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Figures are computed from the ELF and the linker map; nothing was built. Not before RC2 is out. Robert, typed 2026-12-23 13:49: "Alle verbeteringen als taken opvoeren in de backlogs. Ram 1, 2 en 3 na Rc1 uitvoeren en voor RC2. De rest na RC2."
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Null checks at all four users of g_restRows, with a test
+- [ ] #2 The diagnostics give the same output as before when switched on
+- [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
+- [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+<!-- AC:END -->
