@@ -1,0 +1,41 @@
+---
+id: TASK-3730
+title: >-
+  SAT power and energy: compute boiler power per the OpenTherm definition of
+  MsgID 17 (rel 0 % = minimum power, MsgID 15), before 2.0.0-rc2
+status: To Do
+assignee: []
+created_date: '2026-12-23T08:57:00Z'
+updated_date: '2026-12-23T08:57:00Z'
+labels:
+  - sat
+  - energy
+  - rc2-blocker
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3697000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, interactive 08:56 UTC 2026-12-23: "Dat is helemaal waar, 0% modulatie betekent dat er minimaal gestookt wordt, niet dat het 00% is. Dat moet dus anders berekend worden." and interactive 08:57 UTC 2026-12-23: "Ik wil dat je dat doorvoert voor 2.0.0-rc2, zet de taak in de backlog om dat op te lossen voordat we naar rc2 gaan." Today: P = rel% / 100 * fBoilerCapacity, and 0 kW while the flame burns at rel 0 % (SATcontrol.ino:6399-6404). OT spec: MsgID 17 is 'Percent modulation between min and max' (docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1845); MsgID 15 is max capacity kW / min modulation % (:2356), stored in OTcurrentSystemState.MaxCapacityMinModLevel (OTGW-Core.ino:5551). New: P = Pmin + rel%/100 * (Pmax - Pmin), Pmin = minmod% * Pmax. Fallbacks to decide in the plan: MsgID 15 absent or 0 (keep fBoilerCapacity as Pmax; minmod from MsgID 15 low byte or a setting), and DHW (fDhwCapacity, :6395-6397). Dependents (grep src/OTGW-firmware/*.ino): fEnergyTotal (:6416), gas estimate (:6425), publishers sat/power, sat/energy_total, sat/energy_estimated_kwh, REST fields energy_kwh / energy_estimated_kwh (:5434-5440), persisted kWh counters (:4428-4476). SAT control does not read fCurrentPower, so boiler control is unchanged; the HA energy history gets a step (release note). Which boilers deviate from the spec stays for the field test TASK-3729.2.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Plan with the MsgID 15 fallbacks shared with Robert before code
+- [ ] #2 Red/green host test on the real satUpdatePower code (extracted, not re-implemented): flame on at rel 0 % with MsgID 15 = 24 kW / 20 % gives 4.8 kW; fails on the old code
+- [ ] #3 Fallback tests: MsgID 15 absent or 0, DHW active, flame off
+- [ ] #4 Build verifies, python evaluate.py --quick shows no new FAIL, prerelease bumped
+- [ ] #5 Bench or field proof per the build ledger rules: sat/power at low load on a unit that reports MsgID 15
+- [ ] #6 Release note line: the energy counters change scale from this build
+- [ ] #7 A user setting for the boiler minimum (kW or %), used when MsgID 15 is absent or 0; NO_REL_MOD boilers handled
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23 settings check: the user can set the maximum (SATboilercapacity 1-100 kW, settingStuff.ino:1468; SATdhwcapacity :1469; SATboilerratedkw caps the gas estimate :1470) but there is NO setting for the minimum power or minimum modulation; the minimum comes only from MsgID 15 low byte (SATcontrol.ino:9468), and the boiler quirk table (SATcontrol.ino:225, SAT_QUIRK_MIN_MOD_10 for Geminox; SAT_QUIRK_NO_REL_MOD for boilers without MsgID 17) is relevant to the fallback. Plan must cover: a new minimum setting (kW or %) as fallback when MsgID 15 is absent or 0, and what to do for NO_REL_MOD boilers. A new setting touches settings JSON, REST and the web UI.
+<!-- SECTION:NOTES:END -->

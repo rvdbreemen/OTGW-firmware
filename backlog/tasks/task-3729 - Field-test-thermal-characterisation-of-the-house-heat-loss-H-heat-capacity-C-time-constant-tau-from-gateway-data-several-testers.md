@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:44:00Z'
-updated_date: '2026-12-23T08:46:00Z'
+updated_date: '2026-12-23T08:54:00Z'
 labels:
   - sat
   - field-test
@@ -41,4 +41,6 @@ Robert, interactive 08:44 UTC 2026-12-23: "Is er een manier om het thermisch ver
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23 findings while writing the protocol: (a) the firmware power model is rel% x fBoilerCapacity and 0 kW at rel 0 % with flame on (SATcontrol.ino:6399-6404), while the OT spec defines MsgID 17 as 'Percent modulation between min and max' (OpenTherm-Protocol-Specification-v4.2.md:1845) -> TASK-3729.3; (b) fCurrentPower/fEnergyTotal are read only by the energy integration and publishers, not by control (grep of src/OTGW-firmware/*.ino); (c) remote telemetry carries every OT frame, SAT state and weather events but no gas readings, and the S0 pulses are explicitly never written (docs/telemetry/field-list.md:42), so gas readings need their own consent; (d) Monte Carlo of the daily fit (docs/field-tests/thermal-duration-mc.py, seed 1, 4000 runs): 95th percentile error of H is 11 % at 28 days with dT spread 4 K, 20 % with spread 2 K, 8 % at 42 days.
+
+Robert, interactive 08:54 UTC 2026-12-23, on 'Akkoord met het protocol, zodat ik de analyse-tool (TASK-3729.1) bouw?': "Akkoord tool bouwen". TASK-3729.1 picked up.
 <!-- SECTION:NOTES:END -->
