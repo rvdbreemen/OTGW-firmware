@@ -6,6 +6,10 @@ a name above 32. The Arduino core copies 32 bytes of it but passes the full leng
 the bench that network did not appear.
 
 The test cuts the REAL lines that build thisAP out of startWiFi(). It proves the name, not the radio.
+
+Second part: the debug text is recorded for remote telemetry, and there the whole hostname is masked. A shortened
+hostname does not match that word, so no debug line may print the name of the setup network. The test runs every REAL
+debug line of networkStuff.ino that uses this name.
 Old-vs-fix: OTGW_NET_INO points at another copy of networkStuff.ino; the one before the fix fails the long hostnames.
 Run: python tests/test_setup_network_name_3720.py
 """
@@ -37,29 +41,38 @@ static void t_strlcat(char *d, const char *s, size_t n) { size_t l = strlen(d); 
 #define strlcpy t_strlcpy
 #define strlcat t_strlcat
 static void platformGetMacAddress(uint8_t *m) { const uint8_t a[6] = {0xA4, 0xCF, 0x12, 0x21, 0xB4, 0xF8}; memcpy(m, a, 6); }
+struct Name { const char *s; const char *c_str() const { return s; } };
+struct Portal { const char *ap; Name getConfigPortalSSID() { return {ap}; } };
+#define F(s) (s)
+#define DebugTf(...) (printf("LINE "), printf(__VA_ARGS__))
+static void DebugTln(Name n) { printf("LINE %s\n", n.s); }
 int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     const char *hostname = argv[i];
 @@BODY@@
     printf("%s\n", thisAP);
+@@LINES@@
   }
   return 0;
 }
 """
 
 
-def names(hosts):
+def run(hosts, lines=""):
     m = re.search(r'^  char thisAP\[.*?(?=^  DebugTln\(F\("\\nStart Wifi)', NET, re.S | re.M)
     if m is None:
         raise AssertionError("the code that builds thisAP was not found in startWiFi()")
     with tempfile.TemporaryDirectory() as d:
         cpp = Path(d) / "t3720.cpp"
-        cpp.write_text(PROG.replace("@@BODY@@", m.group(0)), encoding="utf-8")
+        cpp.write_text(PROG.replace("@@BODY@@", m.group(0)).replace("@@LINES@@", lines), encoding="utf-8")
         exe = compile_cpp(cpp, Path(d) / ("t3720.exe" if os.name == "nt" else "t3720"))
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")
-        out = subprocess.run([str(exe), *hosts], capture_output=True, text=True, check=True).stdout.splitlines()
-    return dict(zip(hosts, out, strict=True))
+        return subprocess.run([str(exe), *hosts], capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+def names(hosts):
+    return dict(zip(hosts, run(hosts), strict=True))
 
 
 class SetupNetworkName(unittest.TestCase):
@@ -72,6 +85,16 @@ class SetupNetworkName(unittest.TestCase):
             with self.subTest(host=host):
                 self.assertEqual(name, f"{host[:14]}-{MAC}")
                 self.assertLessEqual(len(name), WIFI_NAME_MAX)
+
+    def test_no_debug_line_prints_the_shortened_hostname(self):
+        lines = re.findall(r"^ *Debug\w*\(.*(?:thisAP|getConfigPortalSSID).*$", NET, re.M)
+        self.assertTrue(lines, "no debug line about the setup network found: the pattern of this test is out of date")
+        out = run(["zaphod-classic-s3"], "    Portal portal{thisAP}, *myWiFiManager = &portal; (void)myWiFiManager;\n" + "\n".join(lines))
+        printed = [s for s in out if s.startswith("LINE ")]
+        self.assertEqual(len(printed), len(lines), out)
+        for s in printed:
+            self.assertNotIn("zaphod", s)
+            self.assertIn(MAC, s)   # the address is masked by its own pattern
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.765
+**  Version  : v2.0.0-beta.766
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -265,12 +265,10 @@ static void printWifiLinkBanner()
 //gets called when WiFiManager enters configuration mode
 static void configModeCallback(WiFiManager *myWiFiManager)
 {
-  DebugTln(F("\nEntered config mode"));
-  DebugTf(PSTR("SSID: %s\r\n"), myWiFiManager->getConfigPortalSSID().c_str());
+  DebugTln(F("\nEntered config mode"));   // not the network name: startWiFi() has just printed what may be recorded of it (TASK-3720)
   DebugTf(PSTR("IP address: %s\r\n"), WiFi.softAPIP().toString().c_str());
   DebugTln(F("Entered config mode\r"));
   DebugTln(WiFi.softAPIP().toString());
-  DebugTln(myWiFiManager->getConfigPortalSSID());
   // [TASK-750] Paint the "how to connect" screen on the OLED while the (blocking)
   // WiFiManager config portal is open. The portal AP is open, so no password.
   // oledShowConfigMode is a no-op when no OLED was detected at runtime.
@@ -464,7 +462,8 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
 
   DebugTf(PSTR("Wifi status: %s\r\n"), wifiConnected ? "Connected" : "Not connected");
   DebugTf(PSTR("Wifi AP stored: %s\r\n"), wifiSaved ? "Yes" : "No");
-  DebugTf(PSTR("Config portal SSID: %s\r\n"), thisAP);
+  // TASK-3720: without the hostname. The recorded debug text masks the whole hostname, not the 14 characters of it in thisAP.
+  DebugTf(PSTR("Config portal SSID: <hostname>%s\r\n"), strrchr(thisAP, '-'));
 
   if (forcePortal)
   {

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
-updated_date: '2026-12-23T08:18:37Z'
+updated_date: '2026-12-23T08:49:27Z'
 labels:
   - bug
   - wifi
@@ -53,4 +53,10 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 AC1 and AC2: tests/test_setup_network_name_3720.py on this base: 2 of 2 green; red with the networkStuff.ino of beta.755. zaphod-classic-s3 gave a name of 35 characters on the old code. The network was not seen on a unit yet.
 AC3: chapter 2 of the manual in English and Dutch, MANUAL.md, the guide for the triple reset and the C4 page say that only the first 14 characters are used.
 OPEN: AC4 (bench) and AC5 (build, evaluate.py --quick and the WiFi tests on the merged set).
+
+2026-12-23, beta.766, found by otgw-architect in the read of beta.756: the debug lines "Config portal SSID" and "SSID" printed the setup network name. For a hostname above 14 characters that name holds only its first 14 characters, and the masking of the recorded debug text looks for the whole hostname, so this part of a private name was no longer masked. Before beta.756 it was. Now startWiFi() prints "Config portal SSID: <hostname>-<MAC>" without the hostname itself, and configModeCallback() does not print the name. Not chosen: a second word in the masking list, because that takes static RAM.
+
+Evidence: test_no_debug_line_prints_the_shortened_hostname in tests/test_setup_network_name_3720.py runs every real debug line of networkStuff.ino that uses the setup network name. On networkStuff.ino of beta.756 (35f425f0f): 3 tests, 1 FAIL ("LINE SSID: zaphod-classic-A4:CF:12:21:B4:F8"). On beta.766: 3 tests OK. Not checked on a unit.
+
+Note, older behaviour, NOT changed: the updater (safeboot/src/main.cpp:206-208) builds "<hostname>-safeboot" without a limit, so with a hostname above 23 characters its own network does not fit in 32 characters either. TASK-3721 handles the updater.
 <!-- SECTION:NOTES:END -->
