@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-23T10:34:06Z'
+updated_date: '2026-12-23T13:27:41Z'
 labels:
   - firmware
   - wifi
@@ -106,4 +106,20 @@ Known limits, not changed for RC1: (1) setup portal open when the cable comes in
 2026-12-23 10:03, repair on the merged code (beta.765, on 51f4d9db1): three gaps of commit 5c3d40be8 found by the area tests, which I had not run before that commit. (1) The late radio start in loopWifi() called WiFi.begin() without platformWifiPreferStrongestAp(): a unit with several access points of one network could join a weak one after a cable pull. (2) Reset WiFi on the cable disconnects without wifiLinkMarkSelf(): the WiFi link record would count it as a field outage. (3) startWiFi() started the radio before wifiLinkEventsBegin(): the first link event after a start could miss the record. Test stubs for wifiRadioOn() added in test_wifi_skip_portal.py; test_telnet_setup_gate.py got state.net.eMode in its stub (it was red on 51f4d9db1 by the telnet r line of set 1). Correction: the note stamped 09:20 above was written at 09:13. Network files on this tree, runner rc per file: net_switch_model 20 OK, wifi_radio_stop_3718 8 OK, wifi_link_record 15 OK, eth_dhcp_once_3641 37 OK, eth_dns_kept_3629 11 OK, eth_switch_clears_ap_fallback_3630 3 OK, wifi_deadlink 63 OK, wifi_strongest_ap 3 OK, diyless_no_restart_3709 26 OK, wifi_skip_portal 39 OK, wifi_boot_nonblocking_3618 7 OK, telnet_setup_gate 4 OK, link_dead_record_3628 26 OK, eth_to_wifi_static_ip_3713 4 OK, net_link_loss_services_3617 28 OK. Not run yet: test_boot_early_ethernet.py (stopped on the coordinator's word, runs after the build, must be green before the push) and the rest of the union list.
 
 2026-12-23 11:33 AC1 to AC3 ticked, In Review, AC4 (bench) and AC5 (field proof) open. AC1: tests/test_wifi_radio_stop_3718.py through the test queue, harness of 28c0929c6 (src equal to 6b7404298, beta.767). RED with OTGW_ETH_INO and OTGW_NET_INO on the sources of c3e7a0b78 (before the repair, no platformWifiRadioStop in them): rc 1, Ran 8 tests, FAILED (failures=4), among them test_data_held_on_wifi_is_released_after_the_switch_to_the_cable with [['DEAD', '20.0', 'STA1', 'received data released']] != []. GREEN on 28c0929c6: rc 0, Ran 8 tests, OK, no skips. AC2: the design note above (all seven connections plus four more). AC3: union list of 45 test files for the whole RC1 set on 6b7404298, one file per queue call: 43 rc 0, 2 rc 1, both tests-only and repaired on the lane: test_reboot_listener_and_reason.py (missing MDNS stub, 0942d8165, run by otgw-dev in the built tree: 6 OK, 0 skipped) and test_diyless_no_restart_3709.py (guard list did not know the new ethDeadRestart() of TASK-3628, 28c0929c6, run by the Heap session: 30 OK, no skips); those two I read and did not run on 28c0929c6. In the list: test_boot_early_ethernet 47 OK, test_wifi_deadlink 63 OK, test_eth_dhcp_once_3641 37 OK, test_net_link_loss_services_3617 28 OK, test_eth_to_wifi_static_ip_3713 4 OK. Build 767 on 6b7404298: exit 0, reported by otgw-dev, not built by me. Not verified: any run on hardware (AC4), evaluate.py --quick and check_static_ram on this head.
+
+2026-12-23, bench on the Classic (over WiFi, no cable), bench-only image beta.802+0719ba7 (the source of beta.767 plus the bench keys): the fault is red and the repair is green on real hardware. A run switches WiFi off, writes a pattern into the memory that comes free, counts how much of the station interface it hit, releases what was held, checks the heap and connects again.
+
+Repair (beta.767): 15 valid runs, all connected again, same bootcount, heap check good, 0 of 40 words of the station interface overwritten in every run. In 10 runs 305 bytes of received data waited on a WiFi connection. The other 5 switched WiFi off at the start of a telemetry connection: the image sets its mark just before the connect, so an established connection is not shown for these 5. One more start was invalid: no telemetry connection within 120 s.
+
+At least 3 of the 15 repair runs switched WiFi off while a telemetry upload call was running (runs 1, 4 and 9; bench-rc1/overlap3718.py, checked by a second reader). Each upload ended with HTTP 0 about 20 s later, without a panic. Start of the upload, then the window in which the radio stopped: run 1 11:52:30.457, 32.476 to 32.532; run 4 12:01:01.613, 02.952 to 03.021; run 9 12:03:44.115, 44.144 to 44.220. In run 9 the call used a connection that was already established, and the three uploads just before it took 106 to 132 ms. In runs 1 and 4 the call also made its connection, so the stop can have come during the connect. All three records turned out to be stored at the server when the unit sent them again.
+
+"At least 3", because telnet is silent for 8 to 20 s around every stop, so an upload line can be missing.
+
+Old order (WIFI_OFF first), 1 run with 305 bytes waiting: 40 of 40 words overwritten, then a panic at the release of the data. Crash log, decoded with the ELF of 802 (sha256 633cd57f, the same as in the crash log): loopTask, lwip_recv, netbuf_delete, pbuf_free, esp_pbuf_free, jump to 0xA5A5A5A5.
+
+Price of the repair: the driver keeps its memory while the radio is stopped. Internal heap free after the stop: 36396 to 38884 B with the repair (15 runs), 63528 B with the old order (1 run).
+
+Not shown here: the real switch to a cable (AC5), and which bytes of an upload were on their way at the moment of the stop.
+
+Files, local only: OTGW-field-data/bench-rc1/bench3718_63.local.txt, keys3718_63_telnet.local.log and *_802C.local.*
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-23T09:54:05Z'
+updated_date: '2026-12-23T13:28:22Z'
 labels:
   - bug
   - network
@@ -63,4 +63,12 @@ CORRECTION: this replaces the "found, not changed" note above on resetWiFiSettin
 2026-12-23 10:52, test repair on top of beta.767 (no firmware change): tests/test_reboot_listener_and_reason.py did not compile since beta.754, because resetWirelessButton() calls MDNS.end() and the harness had no MDNS (found by the SAT session on 6b7404298: 'C2065: MDNS: undeclared identifier'). The stub records the call, and a new case checks a board that runs on after 'Reset wireless': mDNS ends before the WiFi reset. In a built tree: 6 tests OK, no skips. RED with the two lines swapped (order resetWiFiSettings, mdns.end) and RED on FSexplorer.ino of dev 25df6b23c (no mdns.end), one failure each. test_platform_tcp_abort_where.py in the same tree: 13 OK, no skips. All 13 test files that name a function with mDNS in it were checked: no other harness misses the stub.
 
 2026-12-23, bench result of the test build 2.0.0-beta.800+f4b451b (release 2.0.0-beta.736 without the mDNS service; the source differs from tag v2.0.0-beta.736 only in startMDNS(), one telnet line and the version stamps): PASS by the bench-tester on an OTGW32 on WiFi, without a network cable. The .local name gives 0 answers on 800 in three checks and answers before and after on 750; web page, telnet and MQTT work on the IP address, also with a broker set by a .local name; 30 minutes, 61 samples, no restart, no crash log; settings 173 of 173 equal; the way back to 750 over the update page works. Not tested: anything on a cable. Evidence: OTGW-field-data/bench-3723/verdict_800.md. This is the bench part of AC1.
+
+2026-12-23, core dump of the OTGW32 on beta.736 (decoded by the coordinator with the matching ELF, sha256 bd51022c). The uploaded dump was deleted on 2026-12-23 on Robert's word, so the addresses below, written down by one session, are what is left and no second reading is possible. FACTS: the mDNS task crashed while it joined its multicast group on the access point (action MDNS_EVENT_ENABLE_IP4). At that moment the loop was in startAPFallback() (networkStuff.ino:520) and the event task handled "access point started". The WiFi driver had just started the object 0x3fcd7a04 (wifi_start). mDNS used another object, 0x3fcd7334, and its fields held rubbish: lwip_netif pointed into the object itself, related_data was 0x061c0000, the address of the panic. So mDNS used an old pointer and not the running access point. This is field evidence for the MECHANISM above; it stands beside the bench run with image 801 for AC3, not in its place.
+
+READ from the source of 736: Ethernet.ino:249 is the only full WiFi off in our own code. When the cable takes over from the setup portal at boot, that WiFi off destroys the portal's access point object, but the access point was open, so its stop event empties the mDNS entry (mdns.c:4378, :4514). Closing the portal (networkStuff.ino:303-307) then makes a new object and leaves the radio on as a station (WiFiManager.cpp:991-998).
+
+MODEL (real firmware functions on a model of the libraries, not hardware): after that start, one pull of the cable does not lead to the crash, because the object is still valid. An earlier short link loss does: down at two checks 5 s apart (Ethernet.ino:104, :365) and back before the access point opens, about 65 s. The switch back to the cable then destroys the object while no access point is open, so no stop event reaches mDNS. At the next pull the access point opens after about 35 s and mDNS uses the old object.
+
+NOT SHOWN: that the old object was destroyed at Ethernet.ino:249, and that a short link loss came before in this field case. The report names one pull. It does not exclude an earlier loss: eth_link_blips counts only a single missed check (Ethernet.ino:346-347), and telnet runs over the same cable, so it cannot show the loss. Telnet and MQTT stopped in the same second at the start of the hang, which is also what a link loss looks like. Why the network stayed dead after that is not explained (AC5).
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-23T08:04:03Z'
+updated_date: '2026-12-23T13:28:34Z'
 labels:
   - bug
   - safety
@@ -104,6 +104,8 @@ Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With 
 2026-12-23 otgw-docs, RC1 close-out on the coordinator's order. AC8: tests/webui/diyless-power-cut-3709.test.mjs rerun today, 22 of 22; screenshots in OTGW-field-data/_comms/task-3707-diyless/shots/. AC9: manual chapter 2, docs/api/README.md and openapi.yaml describe the behaviour, and the release notes keep the crash, watchdog and reset button warning. AC10 left open for the bench-tester: evaluate.py --quick 0 failed and build green on 16e6e0871, OTA on .63 and .76 with settings unchanged (ledger 750, 23:43); no explicit restart line for .63 found. Not verified by us: a real DIYLESS board.
 
 2026-12-23 bench-tester: AC10 ticked on 2.0.0-beta.750+16e6e08 (contains ef096df23, d33a9123b, 5427e2201). Ledger 750: evaluate.py --quick 110 passed 0 failed on 16e6e0871 and build rc 0; OTA on .63 and .76 (22-12 23:43); /ReBoot on .76 (02:09) and 4x on .63 (23-12 09:02 line), crash log empty, settings equal. Not verified: a real DIYLESS board.
+
+2026-12-23, after the landing on dev (710c63f40): tests/test_update_manual_guard.py is green. It was red on the lane because 8 lines in scripts/ota_flash.py refuse a DIYLESS board. That is covered by Robert's acceptance of ADR-370 (2026-12-22, interactive 18:44); every other board keeps the manual upload.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
