@@ -736,6 +736,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-111: SAT MQTT Publish — On-Change + Jittered Heartbeat](ADR-111-sat-mqtt-publish-on-change-and-jittered-heartbeat.md)** 🆕  
   Replaces unconditional per-cycle publishing of the ~74 `sat/*` topics with change-detection plus a jittered heartbeat to cut MQTT chatter.
+  **Amended by ADR-384** (Accepted 2026-12-24): the time of the next repeat is 16 bits in seconds.
+
+- **[ADR-384: The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111)](ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md)** 🆕 *(Accepted 2026-12-24)*  
+  Guideline-level (ADR-080). The four SAT publish records keep the next repeat in 16 bits of uptime seconds; the 7 to 11 minutes and publishing on change stay. Not built yet (TASK-3792).
 
 - **[ADR-117: SAT Simulation Contract — Bus Isolation, Boiler-Absence Availability, Command Trace](ADR-117-sat-simulation-contract.md)** 🆕  
   Defines the SAT simulation-mode contract: OT-bus isolation, boiler-absence availability handling, and a command trace for bench/emulator validation.
@@ -824,6 +828,9 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-312: Accept the blacklist-scrub residual risk for the first remote telemetry beta, with an honest consent text and a whitelist as follow-up (amends ADR-302 decision 3)](ADR-312-accept-the-blacklist-scrub-residual-risk-for-the-first-remote-telemetry-beta-with-an-honest-consent-text-and-a-whitelist-as-follow-up-amends-adr-302-decision-3.md)**
   For the first remote telemetry beta the blacklist scrub's residual risk is accepted on three conditions (honest consent text, beta-only validity, a whitelist before the first stable 2.x); second residual: bridge-origin command text. Proposed, Robert decides.
   **Amended by ADR-367** (Accepted 2026-12-23): points 1 to 4 of the second residual and one sentence of point 5; the run on an OT-Direct unit is no longer a condition for the first stable 2.x.
+  **Amended by ADR-385** (Accepted 2026-12-24): condition 3, the whitelist, no longer has to be there before the first stable 2.x.
+- **[ADR-385: The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312)](ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md)** 🆕 *(Accepted 2026-12-24)*  
+  Guideline-level (ADR-080). Stable 2.x may ship with the present filter; the whitelist stays wanted work without a fixed release, and the consent text does not change.
 - **[ADR-313: The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263)](ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md)** 🆕 *(Proposed)*  
   One run-time hook puts every mbedTLS block (telemetry upload, WiFi supplicant) in PSRAM first, with an internal fallback and the TASK-3001 floor; an exception to ADR-263's "other features" and "no churn" rules. Acceptance waits for a bench run (WiFi joins, OTA, flash writes during a handshake, heap, a board without PSRAM). Flip review S7.
 - **[ADR-315: One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)](ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md)** 🆕 *(Accepted 2026-12-11)*  
@@ -919,6 +926,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-364: An Ethernet link that stays up but passes no traffic is detected by the gateway probe and its witnesses and recovered in rising steps (amends ADR-258, ADR-261, ADR-330 and ADR-363)](ADR-364-an-ethernet-link-that-stays-up-but-passes-no-traffic-is-detected-by-the-gateway-probe-and-its-witnesses-and-recovered-in-rising-steps-amends-adr-258-adr-261-adr-330-and-adr-363.md)**: Accepted 2026-12-22 (Robert, interactive 12:35, "A. Eerst wifi, anders herstart (Recommended)"). While Ethernet is the active transport the existing dead-link rules judge the wire: a gateway probe bound to the Ethernet interface, armed after one answer, 8 unanswered probes and no witness mean dead; a record is written; recovery rises from the stored WiFi (the wire is then held) to a capped restart; an Ethernet-only restart was dropped because the library call cannot be bounded. The cause of the hang in TASK-3628 is unknown; host proof only, no cabled bench unit. Decided by Robert 2026-12-21 (DM 1584541320339525734, "A"): the WiFi values, about 8 minutes per step, restart allowed, at most 3 times. The unit stays on WiFi until a replug or a restart, an exception to "the wire wins" of ADR-363. TASK-3628.
   **Amended by ADR-382** (Accepted 2026-12-23): the armed check outlives a pulled cable, one more case for the counted restart, and an ARP answer arms the check on the wire.
 - **[ADR-367: What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)](ADR-367-what-remote-telemetry-still-records-of-a-port-25238-command-on-ot-direct-is-accepted-and-the-run-on-a-unit-moves-after-the-first-stable-2-x-amends-adr-302-decision-8-and-adr-312.md)**: Proposed 2026-12-22, waits for Robert. Names the debug lines that still carry letters and numbers of a port 25238 command on OT-Direct (the whitelist does not remove them) and moves the decode on an OT-Direct unit to 2.1.0 (TASK-3393). The whitelist condition of ADR-312 does not change. TASK-3210.
+  **Amended by ADR-385** (Accepted 2026-12-24): point 4 ends, the whitelist has no fixed release.
 - **[ADR-368: Boards without PSRAM refuse an MQTT publish on total free heap instead of on the largest free block (amends ADR-167)](ADR-368-boards-without-psram-refuse-an-mqtt-publish-on-total-free-heap-instead-of-on-the-largest-free-block-amends-adr-167.md)**: Accepted 2026-12-23 (Robert: "ja, meer naar rc2"). Without PSRAM, a publish is refused below 23808 B free plus the packet, and the library limit goes to 2048 B, so MQTT keeps working with a split heap. The bench limit for the lowest free heap was hit on two rows; with PSRAM nothing changes. Code not on dev yet. TASK-3703.
 - **[ADR-369: An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)](ADR-369-an-otgw32-waits-up-to-5-s-for-the-cable-at-boot-and-leaves-ethernet-off-while-the-boot-loop-guard-is-closed-amends-adr-363-and-adr-335.md)**: Accepted 2026-12-22 (Robert, interactive 10:09, "Ja, accepteren (Recommended)"). The boiler control does not wait for the cable, a Classic does not change, and after two crashed boots Ethernet stays off until a power-off. TASK-3339.
 - **[ADR-370: A DIYLESS board gets no software restart and no web update until the cause of its restart hang is known (amends ADR-357)](ADR-370-a-diyless-board-gets-no-software-restart-and-no-web-update-until-the-cause-of-its-restart-hang-is-known-amends-adr-357.md)**: Accepted 2026-12-22 (Robert, interactive 18:44, "Ja, accepteren (Recommended)"). One rule, `restartNeedsPowerCut()`, stops every planned restart and every update over the network on that board; other boards do not change.
@@ -1384,8 +1392,8 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 354 |
-| Accepted | 290 |
+| Total ADRs | 356 |
+| Accepted | 292 |
 | Amended | 2 |
 | Proposed | 4 |
 | Rejected | 5 |
@@ -1750,4 +1758,6 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-381 | The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379) | Accepted | 2026-12-23 | - | ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md |
 | ADR-382 | The W5500 is also reset when a cable has a link but no address while WiFi is in use, and a low heap no longer stops the check of the wire (amends ADR-372) | Accepted | 2026-12-23 | - | ADR-382-the-w5500-is-also-reset-when-a-cable-has-a-link-but-no-address-while-wifi-is-in-use-and-a-low-heap-no-longer-stops-the-check-of-the-wire-amends-adr-372.md |
 | ADR-383 | OT-Direct gateway mode also reads the flow temperature in a supported thermostat slot while SAT is on (amends ADR-224) | Accepted | 2026-12-23 | - | ADR-383-ot-direct-gateway-mode-also-reads-the-flow-temperature-in-a-supported-thermostat-slot-while-sat-is-on-amends-adr-224.md |
+| ADR-384 | The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111) | Accepted | 2026-12-24 | - | ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md |
+| ADR-385 | The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312) | Accepted | 2026-12-24 | - | ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md |
 <!-- adr-kit-index:end -->

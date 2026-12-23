@@ -17057,6 +17057,126 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-384",
+      "title": "The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111)",
+      "path": "ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "The four SAT publish records keep the time of the next repeat as the low 16 bits of the uptime in whole seconds.",
+      "topics": [
+        "mqtt publishing",
+        "sat",
+        "static ram"
+      ],
+      "aliases": [
+        "16-bit repeat time",
+        "nextRepublishS"
+      ],
+      "components": [
+        "MQTT",
+        "SAT"
+      ],
+      "symbols": [
+        "satHeartbeatDue",
+        "satNextDeadline",
+        "SATShadowB",
+        "SATShadowF",
+        "SATShadowI",
+        "SATShadowS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the check of point 3 in all four typed helpers, through one shared function.",
+          "Guard the four sizes with a staticassert each.",
+          "Keep the limit 661 derived from the longest repeat time, not as a number of its own."
+        ],
+        "must_not": [
+          "Compare the 16-bit times with a signed difference.",
+          "Change a topic, a payload, a setting or how SAT controls the boiler."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests with the real helpers: a repeat after 7 to 11 minutes, also across the wrap of 18.2 hours; a record that nobody looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes (18.3 hours is the worst case, just after the wr...",
+          "scripts/checkstaticram.py before and after on the same commit base.",
+          "On a unit: one hour of MQTT with the repeat times of a few unchanged topics."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-385",
+      "title": "The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312)",
+      "path": "ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "Stable 2.x releases may ship with the present filter.",
+      "topics": [
+        "consent text",
+        "debug text",
+        "privacy",
+        "remote telemetry"
+      ],
+      "aliases": [
+        "stable without the whitelist",
+        "telemetry whitelist term"
+      ],
+      "components": [
+        "diagScrubAll",
+        "telemetry consent text"
+      ],
+      "symbols": [
+        "CONSENT_VER_CURRENT",
+        "diagScrubAll",
+        "diagScrubHostnames",
+        "diagScrubWord"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Name the remaining risk in the known issues of the first stable 2.x release, with the rows marked \"stays\" above.",
+          "Name the same rows in docs/telemetry/field-list.md and docs/guides/remote-telemetry.md.",
+          "Raise the consent version when the consent text changes, or when a new kind of data is sent."
+        ],
+        "must_not": [
+          "Say in a release note, guide or support answer that all names are removed from the data.",
+          "Add a diagnostic line that prints text typed by a user, unless that text is removed first."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testremotetelemetryconsentscrubdrift.py and tests/testremotetelemetryscrubvectors.py keep guarding the present filter and text. They do not cover a sensor label or a serial number with only digits.",
+          "The known issues of the release are read against this ADR in /release-2x."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -19713,6 +19833,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-111",
+      "target": "ADR-384",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-112",
       "target": "ADR-073",
       "type": "related",
@@ -22253,6 +22379,12 @@
     {
       "source": "ADR-174",
       "target": "ADR-255",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-174",
+      "target": "ADR-384",
       "type": "related",
       "resolved": true
     },
@@ -25659,6 +25791,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -26103,6 +26241,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-312",
+      "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-313",
       "target": "ADR-030",
       "type": "related",
@@ -26543,6 +26687,12 @@
     {
       "source": "ADR-326",
       "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-326",
+      "target": "ADR-385",
       "type": "related",
       "resolved": true
     },
@@ -27801,6 +27951,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-367",
+      "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-368",
       "target": "ADR-104",
       "type": "related",
@@ -28307,6 +28463,48 @@
     {
       "source": "ADR-383",
       "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-384",
+      "target": "ADR-111",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-384",
+      "target": "ADR-174",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-312",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-367",
       "type": "related",
       "resolved": true
     }

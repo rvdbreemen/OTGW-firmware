@@ -1,0 +1,49 @@
+---
+id: TASK-3787
+title: >-
+  Timers in safeTimers.h: interval and type become compile-time constants, about
+  1 KB static RAM
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-23T23:28:05Z'
+updated_date: '2026-12-23T23:50:33Z'
+field_updated_at:
+  status: '2026-12-23T23:50:33.456Z'
+  assignee: '2026-12-23T23:50:33.456Z'
+  content: '2026-12-23T23:50:33.456Z'
+labels:
+  - heap
+  - timers
+milestone: 2.0.0
+dependencies: []
+priority: high
+type: enhancement
+ordinal: 3743000
+workflow_history:
+  - at: '2026-12-23T23:29:52Z'
+    status: To Do
+  - at: '2026-12-23T23:50:33Z'
+    from: To Do
+    status: In Progress
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+getParam() is a C function with variable arguments, so the compiler sets the interval and the type of every timer at run time and protects each with an 8 B guard. In the beta.783 image (43f9f584f) the 31 timers inside functions take 1458 B: 93 guards of 8 B, 93 variables and alignment. A constexpr template with the same name and arguments lets the compiler fill them in; no DECLARE_TIMER line changes. Expected saving 1.0 to 1.1 KB (calculated). The guard of the due time stays. Analysis: OTGW-field-data/_comms/timers-static-ram-20261224/judgement.md. Robert, interactive in the otgw-heap session, read back 2026-12-24 00:13: chose "Taak, in RC3".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The image has no guard variable for the interval or the type of any timer (symbol table before and after)
+- [ ] #2 scripts/check_static_ram.py on the build shows the measured saving, and the baseline is lowered to it
+- [ ] #3 A host test shows the same start values and the same DUE() times on the old and the new macro, including the timers that change their interval and the start offset of the 5 minute timer
+- [ ] #4 python evaluate.py --quick shows no new FAIL and the host tests that read safeTimers.h pass
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Host test on every DECLARE_TIMER line of the firmware: old and new getParam() give the same interval, due time and type, and the new one works in a static_assert (test_timer_macros_compile_time.py). 2. getParam() becomes a constexpr template with the same name and arguments. 3. Own commit after TASK-3786. 4. Build: symbol table before and after, scripts/check_static_ram.py, baseline lowered to the measured value. 5. One bench run together with TASK-3786.
+<!-- SECTION:PLAN:END -->

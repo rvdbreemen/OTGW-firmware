@@ -13,6 +13,7 @@ related:
   - "ADR-302"
   - "ADR-312"
   - "ADR-326"
+  - "ADR-385"
 topics:
   - "remote telemetry"
   - "privacy"

@@ -6,11 +6,16 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T15:12:14Z'
+updated_date: '2026-12-23T23:51:21Z'
+field_updated_at:
+  content: '2026-12-23T23:51:21.101Z'
 labels:
   - heap
   - mqtt
 milestone: 2.0.0
 dependencies: []
+references:
+  - TASK-3792
 priority: medium
 ordinal: 3724000
 workflow_history:
