@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T20:07:40.050Z
-> Files: 190 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-23T08:46:16.593Z
+> Files: 191 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -968,6 +968,10 @@
 
 ## docs/evidence/
 
+
+## docs/field-tests/
+
+- `thermal-characterisation-protocol.md` — Thermal characterisation field test: protocol and analysis design (TASK-3729) (~3584 tok)
 
 ## docs/guides/
 
