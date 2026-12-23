@@ -7,6 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
+updated_date: '2026-12-23T18:35:39Z'
+field_updated_at:
+  content: '2026-12-23T18:35:39.474Z'
 labels:
   - firmware
   - heap
@@ -15,6 +18,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3677000
+workflow_history:
+  - at: '2026-12-23T18:35:39Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -29,6 +35,12 @@ BLE scanning is on by default on boards with PSRAM and costs about 46 kB of inte
 - [ ] #2 A unit with a pinned sensor behaves as before after the update, without a user action
 - [ ] #3 The user starts a search with the existing Rescan action; the memory comes back after a restart, and this is documented
 - [ ] #4 A failed NimBLE start is logged, not marked as started and not tried again before a restart, because NimBLE leaves the controller half started; a start refused for lack of heap is tried again every 60 s
-- [ ] #5 The amending ADR is accepted by Robert before the push
+- [x] #5 The amending ADR is accepted by Robert before the push
 - [ ] #6 Bench Classic S3 with PSRAM without a chosen sensor, 3 boots per arm: free internal heap at least 40000 B higher, and a largest block of at least 20480 B on every boot
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: ADR-365 accepted. Robert, interactive, 19:29, in the coordinator session, passed on by the coordinator: "Ja, accepteren (Recommended)", in 2.0.0, with a clear line in the release notes. Still to do for that: the line in the release notes of the build that carries this change (new BLE sensors appear only after Rescan, the search stops at a restart, the BLE sensor count in Home Assistant is 0 without a chosen sensor). Tests, build and bench follow after TASK-3741, TASK-3742 and TASK-3743.
+<!-- SECTION:NOTES:END -->

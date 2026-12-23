@@ -343,6 +343,8 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-362 | Accepted | - | Which packs are where. |
 | ADR-363 | Accepted | - | On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO... |
 | ADR-364 | Accepted | - | While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the... |
+| ADR-365 | Accepted | - | On a board with PSRAM the BLE scanner starts only when BLE is enabled and there is a reason to scan: the user chose a... |
+| ADR-366 | Accepted | - | A board in OT-Direct mode creates neither the PIC serial task nor the two PIC queues; every other board creates them... |
 | ADR-367 | Accepted | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |
 | ADR-368 | Accepted | - | On boards without PSRAM, mqttPublishRaw() decides whether there is memory for a publish, by the total free heap and b... |
 | ADR-369 | Accepted | - | At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th... |

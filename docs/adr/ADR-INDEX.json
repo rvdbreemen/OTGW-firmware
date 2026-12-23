@@ -15937,6 +15937,120 @@
       }
     },
     {
+      "id": "ADR-365",
+      "title": "The BLE scanner starts only when it is used (amends ADR-257)",
+      "path": "ADR-365-the-ble-scanner-starts-only-when-it-is-used-amends-adr-257.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "On a board with PSRAM the BLE scanner starts only when BLE is enabled and there is a reason to scan: the user chose a...",
+      "topics": [
+        "ble",
+        "heap",
+        "psram"
+      ],
+      "aliases": [
+        "bleNeeded",
+        "start BLE on use"
+      ],
+      "components": [
+        "BLE scanner activation gate (SATble)"
+      ],
+      "symbols": [
+        "bleNeeded",
+        "satBLEInit",
+        "satBLELoop",
+        "satBLERescanRequest"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start the scanner at boot when BLE is allowed and a sensor was chosen as in point 1.",
+          "Check the heap floor before every start after boot."
+        ],
+        "must_not": [
+          "Start the scanner because of a roster entry the user never named, selected or gave a key.",
+          "Stop a running scanner to win memory: nothing is freed before a restart.",
+          "Weaken ADR-257 on boards without PSRAM."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testbleonlywhenused.py compiles the real bleNeeded() and the start path.",
+          "Bench on .63, three boots per arm: free heap at least 40,000 B higher without a chosen sensor and a largest block of at least 20,480 B; a chosen sensor is read after a restart; Rescan on a running unit finds a sensor.",
+          "That unit has a pinned sensor, so as it stands it gains nothing. For the run the pin, the BLE addresses on areas and the sensor names and keys are cleared, and put back afterwards.",
+          "The same unit with a browser open and remote telemetry on, at least 10 minutes after boot: free heap and largest block before Rescan, scanstate and both figures after it. This shows whether the 60,000 B floor leaves room for a start in n..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-366",
+      "title": "A board in OT-Direct mode gets no PIC serial task and no PIC queues (amends ADR-130)",
+      "path": "ADR-366-a-board-in-ot-direct-mode-gets-no-pic-serial-task-and-no-pic-queues-amends-adr-130.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "A board in OT-Direct mode creates neither the PIC serial task nor the two PIC queues; every other board creates them...",
+      "topics": [
+        "heap",
+        "ot-direct",
+        "pic-serial"
+      ],
+      "aliases": [
+        "no picSerial task on OTGW32"
+      ],
+      "components": [
+        "Boot order (OTGW-firmware)",
+        "PIC serial task and queues (OTGW-Core)"
+      ],
+      "symbols": [
+        "setupOTConcurrency",
+        "setupPICQueues",
+        "startPICSerialTask"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Create the queues before anything can call enqueuePICTx() on a board with a PIC link.",
+          "Keep the task and queues on a Classic without a PIC answer."
+        ],
+        "must_not": [
+          "Gate the task or the queues on isPICEnabled().",
+          "Change who may touch the UART (ADR-130, sole owner)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testpictasksnotinotdirect.py compiles the real functions and the real boot block for each board kind, and runs the real reportPendingPICRxErrors() with a late banner in OT-Direct, degraded and PIC mode.",
+          "Bench: .76 (OTGW32) shows no picSerial task and at least 9,000 B more idle heap than a build of the parent commit, so that the other heap changes do not count; .63 (Classic) finds its PIC, passes a command, and finds a PIC that answers l..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-367",
       "title": "What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)",
       "path": "ADR-367-what-remote-telemetry-still-records-of-a-port-25238-command-on-ot-direct-is-accepted-and-the-run-on-a-unit-moves-after-the-first-stable-2-x-amends-adr-302-decision-8-and-adr-312.md",
@@ -18409,6 +18523,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-060",
+      "target": "ADR-366",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-061",
       "target": "ADR-001",
       "type": "supersedes",
@@ -18771,6 +18891,12 @@
     {
       "source": "ADR-092",
       "target": "ADR-090",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-092",
+      "target": "ADR-365",
       "type": "related",
       "resolved": true
     },
@@ -20083,6 +20209,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-127",
+      "target": "ADR-366",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-128",
       "target": "ADR-001",
       "type": "related",
@@ -20265,6 +20397,12 @@
     {
       "source": "ADR-130",
       "target": "ADR-129",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-130",
+      "target": "ADR-366",
       "type": "related",
       "resolved": true
     },
@@ -24500,6 +24638,12 @@
     },
     {
       "source": "ADR-257",
+      "target": "ADR-365",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-257",
       "target": "ADR-373",
       "type": "related",
       "resolved": true
@@ -27523,6 +27667,36 @@
       "resolved": true
     },
     {
+      "source": "ADR-365",
+      "target": "ADR-092",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-365",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-060",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-130",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-367",
       "target": "ADR-302",
       "type": "related",
@@ -27778,7 +27952,7 @@
       "source": "ADR-373",
       "target": "ADR-365",
       "type": "related",
-      "resolved": false
+      "resolved": true
     },
     {
       "source": "ADR-374",
