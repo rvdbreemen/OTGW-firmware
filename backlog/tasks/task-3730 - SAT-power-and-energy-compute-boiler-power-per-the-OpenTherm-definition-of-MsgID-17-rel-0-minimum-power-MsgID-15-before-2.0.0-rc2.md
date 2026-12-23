@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T08:57:00Z'
+updated_date: '2026-12-23T09:01:00Z'
 labels:
   - sat
   - energy
@@ -38,4 +38,6 @@ Robert, interactive 08:56 UTC 2026-12-23: "Dat is helemaal waar, 0% modulatie be
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23 settings check: the user can set the maximum (SATboilercapacity 1-100 kW, settingStuff.ino:1468; SATdhwcapacity :1469; SATboilerratedkw caps the gas estimate :1470) but there is NO setting for the minimum power or minimum modulation; the minimum comes only from MsgID 15 low byte (SATcontrol.ino:9468), and the boiler quirk table (SATcontrol.ino:225, SAT_QUIRK_MIN_MOD_10 for Geminox; SAT_QUIRK_NO_REL_MOD for boilers without MsgID 17) is relevant to the fallback. Plan must cover: a new minimum setting (kW or %) as fallback when MsgID 15 is absent or 0, and what to do for NO_REL_MOD boilers. A new setting touches settings JSON, REST and the web UI.
+
+Robert, interactive 09:01 UTC 2026-12-23: "Als er een msgid 15 is, dan moet het minimum en maximum zelf ingesteld worden. Als de ID15 er niet is, of als er 0 uitkomt, dan moet het handmatig ingesteld worden denk ik. ... Volgens mij vragen we het vermogen van de ketel nu al tijdens de onboarding uit, voeg daar het minumum vermogen aan toe, als de gebruiker het NIET weet, geef dan die optie ook in het scherm (onbekend). Dan is de vraag of msd id 15 bestaat, en als dat niet bestaat, is er dan een manier om te komen tot een redelijke schatting van het minimum vermogen?" Code check: the SAT onboarding has the steps system, mfr, tuning, sources (v2.js, startSatOnboarding, steps array at about :10286) and does NOT ask the boiler capacity; satboilercapacity is only on the SAT settings page (v2.js:5187, :5248). So the plan adds a boiler step (max kW, min kW or %, both with 'unknown') to the onboarding. Order: MsgID 15 when present and non-zero fills both automatically; otherwise the user values; otherwise estimates (MsgID 15 absent and unknown: 20 % of max, the firmware's typical-combi estimate SAT_SIM_MIN_MOD_PCT, SATcontrol.ino:196). Also mind the boiler quirks: Ideal, Intergas, Nefit, Geminox are flagged SAT_QUIRK_NO_REL_MOD (SATtypes.h:98, SATcontrol.ino:225-230), so for them MsgID 17 may carry nothing and only flame time x an assumed power is possible.
 <!-- SECTION:NOTES:END -->

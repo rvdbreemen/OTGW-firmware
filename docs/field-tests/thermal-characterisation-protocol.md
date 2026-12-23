@@ -151,6 +151,8 @@ Telemetry logistics: one pull covers at most 8 days and the server keeps data fo
 
 The tool sits in `tools/thermal/` and uses numpy only, the library choice of TASK-1883. Per unit:
 
+Usage: `python tools/thermal/thermal_fit.py --bundle <run-dir> --gas gas.csv --out report.md --json result.json` (or `--otframes` with `--satlog`). `tools/thermal/synth_house.py` writes a synthetic house with known H and C in the same formats; `tests/test_thermal_fit.py` checks that the tool recovers it. Reports go under OTGW-field-data, never into this repository.
+
 1. **Decode** the telemetry bundle (`dl_telemetry.py`) or a capture into a time series:
    - MsgID 0 (flame, CH and DHW bits);
    - MsgID 15, 17 and 25 (flow);
