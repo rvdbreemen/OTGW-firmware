@@ -53,6 +53,7 @@ BUILD_NAME_RE = re.compile(r"(\d+\.\d+\.\d+-[A-Za-z]+\.\d+\+[0-9a-f]{7,})")
 # Line 9 added 2026-12-19 for the eleven files that landed on dev after that (none is a sat, otd or webui test).
 # Line 10 added 2026-12-21 (TASK-3645) for the Ethernet, boot and link tests and three tooling tests.
 # webhook added 2026-12-22 (TASK-3690): tests/test_webhook_task_when_used.py.
+# setup added 2026-12-23 (TASK-3739): tests/test_setup_network_name_3720.py, on dev since 4c9e68046.
 FULL_ONLY_FAMILIES = frozenset("""
 remote capture mqtt flash rest build fs ws settings beta pic wifi ot ha board ble weather update release
 reboot location diag debug telnet sim setting open no migrate manual graph field espmqttclient done discord
@@ -62,7 +63,7 @@ platform pb partition outside ota net loop local loadtest legacy ipc ino heaphol
 firmware favicon evaluate espasyncws esp elevation docs dl discovery device core cleanup claude clamp
 buildledger bridge25238 bootcount bat asynctcp assert ap analyze agentic agent gate hygiene
 bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status thermal
-boot eth link hourly restack hostcc ledger pad protected rule webhook wolf worktree
+boot eth link hourly restack hostcc ledger pad protected rule setup webhook wolf worktree
 """.split())
 
 
