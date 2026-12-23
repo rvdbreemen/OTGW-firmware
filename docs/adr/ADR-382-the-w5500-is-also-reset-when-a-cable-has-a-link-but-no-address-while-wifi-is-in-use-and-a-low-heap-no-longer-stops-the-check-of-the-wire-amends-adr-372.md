@@ -51,6 +51,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert, interactive 19:58 on 2026-12-23: 'Ja, accepteren (Recommended)'"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-23
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Addition of section 4 (ARP), before the first publication. Robert, interactive 20:24 on 2026-12-23: 'Ja, toevoegen (Recommended)'. The sentence on a driver that does not start (section 1 point 7) is a clarification by Agent: Claude (otgw-architect), asked by otgw-dev"
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -69,7 +74,7 @@ DHCP (Dynamic Host Configuration Protocol) gives a unit its address. "Held wire"
 
 ## Decision
 
-The firmware also resets the W5500 when the wire is not in use, its link is up and it has no address for 60 s; it remembers the gateway of the wire over a pulled cable; and on the wire the gateway check also runs when memory is low.
+The firmware also resets the W5500 when the wire is not in use, its link is up and it has no address for 60 s; it remembers the gateway of the wire over a pulled cable; on the wire the gateway check also runs when memory is low; and there an ARP answer of the gateway counts next to the ping.
 
 ### 1. Link up, no address, wire not in use
 
@@ -92,6 +97,7 @@ The firmware also resets the W5500 when the wire is not in use, its link is up a
    | No WiFi stored, cap reached | a new try after 15 minutes |
 
    The restart does not run while a device is connected to the access point or the setup portal is open: somebody may be typing the WiFi password. It then waits until that has ended, and the registers are read again first.
+   A driver that does not start again counts as failed, whatever the registers say. Its link always reads "down", so the new try after 15 minutes does not wait for "link up" in that case.
 8. **Counts.** These resets do not add to the 3 failed resets or the 4 silent resets per hour of ADR-372, and those limits do not stop them. The 15 minutes are their limit. The record of ADR-364 gets at most one write per boot for them, inside its existing cap.
 
 ### 2. The gateway is remembered over a pulled cable
@@ -100,7 +106,15 @@ When the firmware leaves the wire because the link was lost, it keeps the gatewa
 
 ### 3. Low memory on the wire
 
-On the wire the gateway check runs its ping also when free heap is below 8192 B, as long as the largest free block is at least 4096 B. Its result counts as always. When the ping cannot be made or sent for lack of memory, that minute counts as unanswered. The witnesses of ADR-364 still stop a verdict. For WiFi nothing changes.
+On the wire the gateway check runs its ping also when free heap is below 8192 B, as long as the largest free block is at least 4096 B. Its result counts as always. When neither the ping nor the ARP question of section 4 can be sent for lack of memory, that minute counts as unanswered. The witnesses of ADR-364 still stop a verdict. For WiFi nothing changes.
+
+### 4. An ARP answer counts next to the ping
+
+ARP (Address Resolution Protocol) is the question "who has this IP address?". A device must answer it before another device on the network can send it anything. A router or firewall that drops ping therefore still answers ARP. Until now the check was armed only by an answered ping, so on such a network it stayed off. That has been seen in the field.
+
+On the wire the gateway has answered when it replies to the ping, or to an ARP question sent with each ping of the same probe. Either answer arms the check. A probe counts as failed only when both stay silent. The number of pings, the 60 s, the 8 failed probes, the witnesses and the steps stay as they are. On WiFi only the ping counts.
+
+Robert accepted this addition on 2026-12-23, interactive 20:24: "Ja, toevoegen (Recommended)". The question said that it was read in the code only and not tested on a real router.
 
 ## Decision Contract
 
@@ -112,10 +126,14 @@ On the wire the gateway check runs its ping also when free heap is below 8192 B,
 - Keep the 60 s, the 15 minutes and the three gates in one pure function that a host test can run.
 - Count in device info: these resets with a trigger value of their own.
 - Read the registers again right before a restart.
+- Count only an ARP reply from the gateway address, addressed to the MAC (hardware address) and the IP address of this unit, and received during the probe.
+- Look at the received frame itself: for the length of a probe the input function of the wired interface looks at the frame and passes every frame on unchanged. Put the normal function back at the end of the probe, and before the interface is stopped for a reset.
 
 ### Must Not
 
-- No restart while the registers are good.
+- No restart while the driver runs and the registers are good.
+- The ARP table is no evidence. An entry stays valid for 300 s without an answer, and an ARP broadcast of the gateway refreshes it and also completes an entry that still waits for its answer (`etharp.c`, `etharp_find_entry()` and `etharp_update_arp_entry()`). A chip that receives but no longer sends would look healthy.
+- No arming by traffic of MQTT, the web page or port 25238.
 - No change of the WiFi connection, the access point or the portal by this reset.
 - No reset of a held wire by this rule.
 - No early (silent) trigger while memory is low: that one stays as ADR-372 has it.
@@ -138,6 +156,11 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 - Registers good after the reset: never a restart, over 24 simulated hours.
 - Fixed address: cable out and in, the gateway silent: the check is armed and the silent trigger fires. Red on 685b23053. Another gateway address: unarmed.
 - Wire, free heap 6000 B, largest block 4500 B: 8 unanswered pings and no witness give a verdict; an answered ping gives none; a witness gives none. Red on 685b23053. The same on WiFi: no verdict, as today.
+- Wire, a gateway that never answers ping but does answer ARP, then silence: a verdict after 8 failed probes. Ping dropped later while ARP still answers: no verdict. Red on 685b23053.
+- Wire, the chip receives ARP broadcasts of the gateway, also requests for our address, but sends nothing: still a verdict. Red on a version that reads the ARP table.
+- The input function is the normal one again after each probe, and after a reset that starts during a probe.
+- WiFi, a gateway that never answers ping: not armed, as today.
+- The driver does not start again while the registers read good, no WiFi stored: the counted restart; at the cap a new try after 15 minutes.
 - Not possible on our bench: any run with a cable. Field proof as in ADR-372.
 
 ## Alternatives Considered
@@ -147,7 +170,9 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 - **C. Only for units without stored WiFi.** Rejected: the same rule for all is simpler, and a wired unit that stays on WiFi without a reason is also a fault.
 - **D. Low memory: count skipped pings after 8 in a row, without a ping** (the proposal of otgw-dev). Rejected: on a quiet unit without MQTT it calls a working wire dead, because nothing ever asked the gateway. A ping needs one small control block and three small buffers and gives a real answer.
 - **E. Low memory: lower the 8192 B limit for everything.** Rejected: it changes WiFi too, which ADR-258 settled.
-- **F. Do nothing.** Rejected: a wired unit can stay away until somebody restarts it.
+- **F. ARP: read the ARP table, with or without first forgetting the entry.** Rejected: see Must Not.
+- **G. ARP: let traffic of MQTT or the web page arm the check.** Rejected: a broker or a browser that goes away is no dead wire.
+- **H. Do nothing.** Rejected: a wired unit can stay away until somebody restarts it.
 
 ## Consequences
 
@@ -156,13 +181,16 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 - A cable that comes back on a chip that hangs gets a repair try after a minute, without a restart.
 - A unit with a fixed address is watched again after a replug.
 - Low memory no longer hides a dead wire.
+- The check also works behind a gateway that drops ping, and a gateway that starts to drop ping later is no longer taken for a dead wire.
 
 **Negative:**
 
 - **It may not help.** No reset has been shown to end a field hang (ADR-372).
 - A cable to a network without DHCP gets a chip reset every 15 minutes, for ever. Each holds the loop for tens of ms (estimate; 0.4 s at worst). The heating control goes on. A name lookup on WiFi can fail in the 5 s after it.
 - A unit without stored WiFi and with a dead chip restarts up to 3 times. Each restart interrupts OpenTherm for one boot.
-- A unit with a fixed address that is moved to another network with the same gateway address, where that gateway drops ping, is judged dead after 8 minutes unless a witness shows traffic.
+- A unit with a fixed address that is moved to another network with the same gateway address, where that gateway answers neither ping nor ARP, is judged dead after 8 minutes unless a witness shows traffic.
+- More units get a check that can act, so also a reset or a restart by mistake. The 8 failed probes, the witnesses and the cap of 3 limit that.
+- A gateway that answers ARP but forwards nothing is not seen. A reset would not help there.
 - When memory is low, an answer can get lost for lack of memory. Eight of those in a row without a witness lead to a verdict on a wire that works. The unit is hardly reachable then anyway.
 - A verdict at low memory may lead to WiFi that cannot start for lack of memory. Then the counted restart of ADR-364 follows after about a minute.
 
@@ -172,8 +200,8 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 
 ## Related Decisions
 
-- ADR-372: amended. "While Ethernet is the active transport" gets the exception of section 1.
-- ADR-364: amended. The armed check outlives a pulled cable (section 2); the cases for a counted restart get one more (section 1 point 7).
+- ADR-372: amended. "While Ethernet is the active transport" gets the exception of section 1. Its silent trigger and "the gateway answers over the wire" follow section 4.
+- ADR-364: amended. The armed check outlives a pulled cable (section 2); the cases for a counted restart get one more (section 1 point 7). "Armed only after the gateway has answered a ping" becomes "a ping or an ARP question" (section 4), so a router that drops ping is no longer a limit.
 - ADR-258: amended for the wire only (section 3). Its Must Not on skipped pings stays: no skipped ping is counted there, the ping is made.
 - ADR-261 and ADR-330: unchanged. Both work only below 4096 B largest block.
 - ADR-363: unchanged. The return to the wire still needs link and address.
@@ -181,4 +209,5 @@ Guideline-level (ADR-080): no gate of its own; the host tests are the check. Non
 ## References
 
 - TASK-3740 (the work), TASK-3628.
+- lwIP in ESP-IDF v5.5.1, `src/core/ipv4/etharp.c`, read, not measured.
 - `src/OTGW-firmware/Ethernet.ino`, `networkStuff.ino`, `EthChipReset.h` at 685b23053.

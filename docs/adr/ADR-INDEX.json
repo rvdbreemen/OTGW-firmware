@@ -16947,10 +16947,14 @@
           "Forget the kept DNS server when WiFi connects again, and take the new one.",
           "Keep the 60 s, the 15 minutes and the three gates in one pure function that a host test can run.",
           "Count in device info: these resets with a trigger value of their own.",
-          "Read the registers again right before a restart."
+          "Read the registers again right before a restart.",
+          "Count only an ARP reply from the gateway address, addressed to the MAC (hardware address) and the IP address of this unit, and received during the probe.",
+          "Look at the received frame itself: for the length of a probe the input function of the wired interface looks at the frame and passes every frame on unchanged. Put the normal function back at the end of the probe, and before the interface..."
         ],
         "must_not": [
-          "No restart while the registers are good.",
+          "No restart while the driver runs and the registers are good.",
+          "The ARP table is no evidence. An entry stays valid for 300 s without an answer, and an ARP broadcast of the gateway refreshes it and also completes an entry that still waits for its answer (etharp.c, etharpfindentry() and etharpupdatearp...",
+          "No arming by traffic of MQTT, the web page or port 25238.",
           "No change of the WiFi connection, the access point or the portal by this reset.",
           "No reset of a held wire by this rule.",
           "No early (silent) trigger while memory is low: that one stays as ADR-372 has it.",
@@ -16969,6 +16973,11 @@
           "Registers good after the reset: never a restart, over 24 simulated hours.",
           "Fixed address: cable out and in, the gateway silent: the check is armed and the silent trigger fires. Red on 685b23053. Another gateway address: unarmed.",
           "Wire, free heap 6000 B, largest block 4500 B: 8 unanswered pings and no witness give a verdict; an answered ping gives none; a witness gives none. Red on 685b23053. The same on WiFi: no verdict, as today.",
+          "Wire, a gateway that never answers ping but does answer ARP, then silence: a verdict after 8 failed probes. Ping dropped later while ARP still answers: no verdict. Red on 685b23053.",
+          "Wire, the chip receives ARP broadcasts of the gateway, also requests for our address, but sends nothing: still a verdict. Red on a version that reads the ARP table.",
+          "The input function is the normal one again after each probe, and after a reset that starts during a probe.",
+          "WiFi, a gateway that never answers ping: not armed, as today.",
+          "The driver does not start again while the registers read good, no WiFi stored: the counted restart; at the cap a new try after 15 minutes.",
           "Not possible on our bench: any run with a cable. Field proof as in ADR-372."
         ]
       },
