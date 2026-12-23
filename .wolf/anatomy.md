@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T20:07:40.050Z
-> Files: 190 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-23T09:02:34.547Z
+> Files: 194 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -969,6 +969,10 @@
 ## docs/evidence/
 
 
+## docs/field-tests/
+
+- `thermal-characterisation-protocol.md` — Thermal characterisation field test: protocol and analysis design (TASK-3729) (~3584 tok)
+
 ## docs/guides/
 
 
@@ -1051,6 +1055,7 @@
 - `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 - `test_sat_tuner_settle_gate_3575.py` — TASK-3575: does a setpoint schedule bias the SAT curve self-tune, and would a VTherm-style settle ga (~2254 tok)
+- `test_thermal_fit.py` — TASK-3729.1: tools/thermal/thermal_fit.py recovers a known house, and its mutants fail. (~1186 tok)
 - `test_wifi_boot_nonblocking_3618.py` — TASK-3618 (route 1, 2.0.0): setup() never waits for WiFi and the config portal does not block. (~2080 tok)
 
 ## tests/fixtures/
@@ -1062,3 +1067,8 @@
 ## tests/webui/
 
 - `board-setting-3525.test.mjs` — TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting. (~1255 tok)
+
+## tools/thermal/
+
+- `synth_house.py` — Synthetic house for the thermal characterisation tool (TASK-3729.1). (~1810 tok)
+- `thermal_fit.py` — Thermal characterisation of a house from OpenTherm gateway data (TASK-3729.1). (~8441 tok)

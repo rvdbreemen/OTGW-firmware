@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:19:09Z'
-updated_date: '2026-12-22T08:59:37Z'
+updated_date: '2026-12-23T09:24:48Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -50,6 +50,8 @@ PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactiv
 2026-12-22 otgw-docs: missing-bump red run on GitHub. Robert, interactive 09:35, question 9 (one use of OTGW_BUMP_HOOK_DISABLE for one test commit on a throwaway branch, branch deleted afterwards): "A. Ja, één keer (Recommended)". One commit f597c1d4b (one comment line in src/OTGW-firmware/debugFlags.h, no bump) on lane/ci-proof-3460, pushed once. Run https://github.com/rvdbreemen/OTGW-firmware/actions/runs/51014947254: failure, one finding "bump f597c1d4b src/OTGW-firmware/debugFlags.h no _VERSION_PRERELEASE bump of its own". Same result from check_push_hygiene.py --range origin/dev..HEAD before the push. Branch deleted on the remote (ls-remote empty) and locally; nothing went to dev.
 
 2026-12-22 otgw-docs, exact use of the bypass: Robert allowed one commit and one push with OTGW_BUMP_HOOK_DISABLE, and that is what happened. The variable was set for the commit (the first try was refused by another check, the adr-judge regex budget, so nothing was committed; the second try made f597c1d4b) and for its one push. It was not set for the branch delete.
+
+2026-12-23: the CI job was red on three pushes of this morning (ccc3450ca, 845ef3a35, e26cb42a8) while the local pre-push gate accepted them. Cause: check_push_hygiene.py had its own exceptions and did not read the ALLOW table of check_push_gate.py, which allows dashes in .wolf/ because the OpenWolf hooks write them. Repair (Robert, interactive 10:16: "De CI op GitHub geeft fouten. Check en fix dat."): CI uses the ALLOW table too for the dash, unit id and address checks. Evidence: tests/test_push_hygiene.py 2 of 26 red on the old script, 26 of 26 green on the repair; tests/test_push_gate.py 41 of 41; the three commits give 0 findings, a dash in a .ino file (d33a9123b) and in docs/ (879d5291e) stays red.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

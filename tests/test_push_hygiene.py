@@ -117,6 +117,25 @@ class RangeChecks(unittest.TestCase):
         self.r.commit_file("docs/a.md", "bench at 192.168.88.99 today\n")
         self.red("ipv4")
 
+    def test_generated_wolf_files_may_hold_a_dash(self):
+        # the OpenWolf hooks write these lines; check_push_gate.py (the local gate) allows them, so CI must too
+        self.r.commit_file(".wolf/anatomy.md", "- `a.py` \u2014 what it does\n")
+        rc, out = self.r.check()
+        self.assertEqual(rc, 0, out)
+
+    def test_wolf_files_are_still_checked_for_private_data(self):
+        self.r.commit_file(".wolf/anatomy.md", "unit otgw-" + "0123456789ab at 192.168." + "88.99\n")
+        self.red("unit-id")
+        self.red("ipv4")
+
+    def test_ci_and_the_local_gate_share_the_exceptions(self):
+        # i18n/ is another entry of the ALLOW table; a path that is not in it stays red
+        self.r.commit_file("i18n/nl.json", "10\u201320, mask 10.0." + "0.1\n")
+        rc, out = self.r.check()
+        self.assertEqual(rc, 0, out)
+        self.r.commit_file("docs/a.md", "10\u201320\n")
+        self.red("dash")
+
     def test_ipv4_neutral_and_fixture_paths_are_fine(self):
         self.r.commit_file("docs/a.md", "loopback 127.0.0.1, any 0.0.0.0, mask 255.255.255.0, doc 203.0.113.9, "
                            "softap 192.168.4.1, dns 1.1.1.1, version 1.2.3.456\n")

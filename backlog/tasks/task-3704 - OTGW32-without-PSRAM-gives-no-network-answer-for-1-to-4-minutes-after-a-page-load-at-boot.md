@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-23T06:54:03Z'
+updated_date: '2026-12-23T09:01:03Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -66,4 +66,6 @@ Reading: at the start of this silence the unit still received, and what it sent 
 2026-12-23, otgw-dev-2, checked by otgw-architect: TASK-1162 (archived, October) measured a silence with the same signature on the OTGW32 under a storm of requests: nothing arrived for 165 s, allocations of 2312 B kept failing, 23.6 kB stood still in the send queues, and it ended with a WiFi drop, reason 16, after which the memory was back. ADR-188 and ADR-189 came from it and are in the firmware that still shows the silence. It is not a proven same cause: in T731_b2 there was 34.8 kB free with a largest block of 9.7 kB in the last 28 s, and the unit was still silent. That block is larger than the 7668 B RTC block, so it is normal memory.
 
 2026-12-23, coordinator: the counter image gets three more fields before it runs: largest DRAM block, failed allocations, bytes in the send queues. Beta 799 as built is not run.
+
+2026-12-22 bench-tester: the WLAN-AutoConfig log of the laptop shows no disconnect between 15:22 and 15:40 (0 events 8000-8003 and 11004-11006, 0 from Netwtw10). So a WiFi reconnect of the laptop does not explain the silences of the OTGW32 bench unit in those runs. For comparison: at 17:04:48 and 17:06:21 the laptop did disconnect, and that gave a gap of 100 s towards the Classic S3 bench unit.
 <!-- SECTION:NOTES:END -->
