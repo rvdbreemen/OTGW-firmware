@@ -105,7 +105,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   html[data-theme="dark"] .headerrow .hdr-id{background:rgba(255,255,255,.09)}
   .hdr-sim{font-size:.6875rem;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap;
     line-height:1;display:inline-flex;align-items:center;letter-spacing:.03em;
-    background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff}   /* TASK-2997: white on it >= 4.5:1 */
+    background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff;   /* TASK-2997: white on it >= 4.5:1 */
+    border:0;margin:0;font-family:inherit;cursor:pointer}   /* TASK-3623: a <button> that looks like the former <span> */
   .hdr-sim.hidden{display:none}
   /* TASK-2937: remote telemetry badge, same shape as the SIMULATION badge; colour per state */
   .hdr-tel.tel-ok{background:color-mix(in srgb,var(--zone-ok) 82%,#000)}
@@ -689,7 +690,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   /* ================= TASK-932 mobile review: tap targets + readability ≤719px ================= */
   @media(max-width:719px){
     /* lift sub-44px controls to the 44px comfortable touch target */
-    .connsum,.connpill,.viewpick-btn,.vp-item,.tbtn,.theme-switch button,.ovr-badge,.rail-item{min-height:44px}   /* TASK-3415: the SAT and Settings rails */
+    .connsum,.connpill,.viewpick-btn,.vp-item,.tbtn,.theme-switch button,.ovr-badge,.hdr-sim,.rail-item{min-height:44px}   /* TASK-3415: the SAT and Settings rails */
     /* TASK-1873: the theme switch is its 44px buttons + 2x2 padding + 2x1 border = 50px; the language button next to it matches */
     .lang-menu summary{min-height:50px}
     /* bump the smallest labels for phone readability */

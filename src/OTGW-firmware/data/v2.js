@@ -2948,6 +2948,7 @@
   function applySimBadge(h) {
     var el = document.getElementById('hdrSim'); if (!el) return;
     el.classList.toggle('hidden', h.simulation_active !== true);
+    if (h.simulation_active !== true && el.helpClose) hideHelp();   // TASK-3623: no popover without its chip
   }
 
   // ============================================================
@@ -5412,9 +5413,15 @@
     helpPop.style.left = Math.max(minL, Math.min(r.left, maxR - w)) + 'px';
     helpPop.style.top = Math.max(m, top) + 'px';
   }
+  // TASK-3623: a tap outside closed a popover: el gets the focus back, unless the tap went to another control.
+  // <main tabindex="-1"> wraps every page and is no control. Safari leaves the focus on body after a tap on a button.
+  function focusAfterTapOutside(ev, el) {
+    if (ev.target.closest && ev.target.closest('button,a,input,select,textarea,label,[tabindex]:not([tabindex="-1"])')) return;
+    if (!document.activeElement || document.activeElement.tabIndex < 0) el.focus({ preventScroll: true });
+  }
   function hideHelp() {
     helpPinned = false; helpOverPop = false;
-    if (helpBtn) { helpBtn.setAttribute('aria-expanded', 'false'); helpBtn.removeAttribute('aria-describedby'); helpBtn = null; }
+    if (helpBtn) { helpBtn.setAttribute('aria-expanded', 'false'); helpBtn.removeAttribute('aria-describedby'); if (helpBtn.helpClose) helpBtn.helpClose(); helpBtn = null; }
     if (helpPop) helpPop.classList.remove('show');
   }
   // Keyboard focus keeps a hovered popover open; the focus a mouse click leaves behind must not,
@@ -5445,15 +5452,18 @@
     document.addEventListener('click', function (ev) {
       if (!helpPinned || !helpBtn) return;
       if (helpBtn.contains(ev.target) || helpPop.contains(ev.target)) return;
+      var b = helpBtn;
       hideHelp();
-    });
+      // TASK-3623: a header chip gets the focus back, unless the tap went to another control.
+      if (b.isChip) focusAfterTapOutside(ev, b);
+    }, true);   // TASK-3623: capture, so a control that stops propagation (override badge, view picker) still closes it
     window.addEventListener('scroll', helpPlace, true);
     window.addEventListener('resize', helpPlace);
     return helpPop;
   }
   function showHelp(btn, k, pin) {
     var pop = helpPopover();
-    if (helpBtn && helpBtn !== btn) { helpBtn.setAttribute('aria-expanded', 'false'); helpBtn.removeAttribute('aria-describedby'); helpPinned = false; }
+    if (helpBtn && helpBtn !== btn) { helpBtn.setAttribute('aria-expanded', 'false'); helpBtn.removeAttribute('aria-describedby'); if (helpBtn.helpClose) helpBtn.helpClose(); helpPinned = false; }
     helpBtn = btn;
     if (pin) helpPinned = true;
     btn.setAttribute('aria-expanded', helpPinned ? 'true' : 'false');   // expanded means pinned open, not hovered
@@ -5472,6 +5482,24 @@
       pop.textContent = t('settings.help_unavailable');
       helpPlace();
     });
+  }
+  // TASK-3623: the SIMULATION and telemetry header chips explain themselves in title=, which touch cannot reach.
+  // A tap or click pins that text in #shelp. While it is open the title is off, so the native tooltip does not
+  // lie on top of it; helpClose puts it back (a language switch may have written a new one meanwhile).
+  function chipHelp(b) {
+    if (helpBtn === b) { hideHelp(); return; }
+    var pop = helpPopover();
+    hideHelp();
+    var tip = b.title;
+    helpBtn = b; helpPinned = true;
+    b.removeAttribute('title');
+    b.helpClose = function () { b.helpClose = null; if (!b.title) b.title = tip; };
+    b.setAttribute('aria-expanded', 'true');
+    b.setAttribute('aria-describedby', 'shelp');
+    pop.style.maxWidth = '';
+    pop.textContent = tip;
+    pop.classList.add('show');
+    helpPlace();
   }
   // The info icon after a curated setting's label. A real button: Tab reaches it, Enter and
   // Space click it. No icon for keys outside SET_META (they have no help text).
@@ -10727,7 +10755,7 @@
     var st = telBadgeState(h && h.remote_telemetry);
     el.classList.remove('tel-ok', 'tel-warn', 'tel-alert');
     el.classList.toggle('hidden', st === 'hidden');
-    if (st === 'hidden') return;
+    if (st === 'hidden') { if (el.helpClose) hideHelp(); return; }   // TASK-3623: no popover without its chip
     el.classList.add(TEL_BADGE[st][0]);
     el.setAttribute('data-i18n', TEL_BADGE[st][1]);   // a language switch relabels it via applyI18n
     el.textContent = t(TEL_BADGE[st][1]);
@@ -11159,7 +11187,22 @@
     // clicks, but whitelist them here too so a bubbled click never self-closes the panel.
     document.addEventListener('click', function (e) {
       var p = document.getElementById('ovrPanel'); if (!p || !p.classList.contains('show')) return;
-      if (!p.contains(e.target) && !(e.target.closest && (e.target.closest('#cnOvr') || e.target.closest('#aOvrBadge')))) p.classList.remove('show');
+      if (p.contains(e.target) || (e.target.closest && (e.target.closest('#cnOvr') || e.target.closest('#aOvrBadge')))) return;
+      p.classList.remove('show');
+      var ob = document.getElementById('aOvrBadge'); if (ob && ob.getClientRects().length) focusAfterTapOutside(e, ob);   // TASK-3623
+    });
+    // TASK-3623: Escape closes it too and hands the focus back to the Home badge (when that is on screen).
+    document.addEventListener('keydown', function (e) {
+      var p = document.getElementById('ovrPanel'); if (e.key !== 'Escape' || !p || !p.classList.contains('show')) return;
+      p.classList.remove('show');
+      var b = document.getElementById('aOvrBadge'); if (b && b.getClientRects().length) b.focus();
+    });
+    // TASK-3623: the header chips open their title text on tap.
+    ['hdrSim', 'hdrTel'].forEach(function (id) {
+      var chip = document.getElementById(id); if (!chip) return;
+      chip.isChip = true;
+      chip.setAttribute('aria-controls', 'shelp');
+      chip.addEventListener('click', function () { chipHelp(chip); });
     });
 
     // P9 wiring -----------------------------------------------------------
