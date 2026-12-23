@@ -646,7 +646,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .connlegend{display:flex;flex-wrap:wrap;gap:14px;background:var(--panel);border:1px solid var(--border);
     border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);margin-bottom:14px;font-size:.8rem}
   .connlegend .lg{display:flex;align-items:center;gap:8px;color:var(--muted)}
-  .connlegend .ic{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;
+  .connlegend .ic{flex:0 0 auto;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;
     justify-content:center;font-size:11px;color:var(--on-fill);background:var(--s)}
   .connlegend .st-off .ic{color:var(--on-fill-off)}
   .connlegend .st-unknown .ic,.connlegend .st-mode .ic{color:var(--on-fill-alt)}   /* TASK-3049: the two deep fills of the light theme keep a light glyph */
@@ -1066,3 +1066,5 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .srow.loc-row .loc-val{display:flex;align-items:center;gap:10px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
   .srow.loc-row .loc-val-txt{font-weight:600} .loc-rowbtn{padding:6px 14px;min-height:44px}
   @media (max-width:560px){.srow.loc-row{flex-direction:column;align-items:stretch}.srow.loc-row .slbl{flex:0 0 auto}.loc-in{padding:16px 14px}.loc-btns{flex-direction:column}.loc-btns button{width:100%}}
+.shint.satpwr-warn{color:var(--zone-warn)}
+.shint[hidden]{display:none}

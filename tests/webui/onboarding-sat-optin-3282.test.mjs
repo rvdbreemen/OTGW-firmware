@@ -63,7 +63,7 @@ test('first-run wizard: SAT is an opt-in question', { skip: !CHROME && 'no Chrom
       assert.ok(await h.until(`${SCREEN} === 'satwizard'`, 8000), 'SAT wizard opens');
       assert.equal(wrote(h, 'ui_onboarded').length, 1, 'first run saved'); assert.deepEqual(wrote(h, 'satenabled'), [], 'not enabled by the Yes');
       await h.evalJs(`var c = document.getElementById('satOnbBetaOk'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }))`);
-      for (const a of ['beta-ok', 'begin', 'to-mfr', 'to-tuning', 'to-sources']) { await click(h, 'data-sa', a); await h.sleep(150); }
+      for (const a of ['beta-ok', 'begin', 'to-mfr', 'to-boiler', 'to-tuning', 'to-sources']) { await click(h, 'data-sa', a); await h.sleep(150); }
       assert.deepEqual(wrote(h, 'satenabled'), [], 'still off before Finish');
       await click(h, 'data-sa', 'finish');
       assert.ok(await h.until(`document.querySelector('#satOnbBack [data-sa="go"]') !== null`, 8000), 'wizard done');

@@ -35,7 +35,7 @@ function fn(name, optional) {
 function page() {
   const body = `
     var CONN = { therm: { s: 'st-unknown' }, boiler: { s: 'st-unknown' }, ot: { detail: '' }, mode: { value: '' } };
-    var otdMode = '', otdThermConnected = false;
+    var otdMode = '', otdThermConnected = false, healthSeen = false;   // healthSeen: as in the page, set by the first health answer
     function t(k) { return k; } function applyDiagnoseAvailability() {} function renderConnMap() {}
     function renderConnStrip() { STRIP++; } var STRIP = 0;
     function scheduleRender() {}
@@ -46,7 +46,7 @@ function page() {
     ${fn('otLinkState')}
     ${fn('otdThermState', true)}
     ${fn('setOtdMode')}
-    function health(h) { ${cut("var iface = h.otcommandinterface || '';", '// OpenTherm command interface row')}
+    function health(h) { healthSeen = true; ${cut("var iface = h.otcommandinterface || '';", '// OpenTherm command interface row')}
       CONN.ot.detail = iface || 'none';
     }
     return { health: health, setOtdMode: setOtdMode, conn: CONN, issues: issues };
@@ -101,7 +101,12 @@ test('words for the grey node: the thermostat is "not connected", MQTT and NTP s
   const body = `var CONN = { therm: { s: 'st-off' }, mqtt: { s: 'st-off' } }; var STLABEL = { 'st-off': 'conn.st_off' };
     function t(k) { return k; } ${fn('connRecency')} ${fn('connBadgeLabel')}
     return [connRecency(CONN.therm), connBadgeLabel(CONN.therm), connRecency(CONN.mqtt), connBadgeLabel(CONN.mqtt)];`;
-  assert.deepEqual(new Function(body)(), ['graph.conn_not_connected', 'conn.st_not_connected', 'graph.conn_disabled', 'conn.st_off']);
+  assert.deepEqual(new Function(body)(), ['graph.conn_therm_absent', 'conn.st_not_connected', 'graph.conn_disabled', 'conn.st_off']);
+});
+
+test('the round legend icon keeps its width next to a wrapping sentence', () => {
+  const css = fs.readFileSync(new URL('../../src/OTGW-firmware/data/v2.css', import.meta.url), 'utf8');
+  assert.match(css.match(/\.connlegend \.ic\{[^}]*\}/)[0], /flex:0 0 auto/);
 });
 
 test('the strip counts a silent thermostat as an issue in gateway mode only', () => {
@@ -122,9 +127,11 @@ test('the detail row says "is talking to the gateway" only for a thermostat that
 test('grey "not connected" and red "down" carry different words in every language (ADR-155)', () => {
   const dir = new URL('../../i18n/', import.meta.url);
   const same = ['nl', 'de', 'it', 'el'].filter((l) => {
-    const c = JSON.parse(fs.readFileSync(new URL(l + '.json', dir), 'utf8')).conn;
-    assert.ok(c.st_not_connected && c.st_down, l + ' has both words');
-    return c.st_not_connected === c.st_down;
+    const { conn: c, graph: g, h_mon: m } = JSON.parse(fs.readFileSync(new URL(l + '.json', dir), 'utf8'));
+    assert.ok(c.st_not_connected && c.st_down && g.conn_therm_absent && m.conn_lg_down_t, l + ' has the words');
+    // the badge, and the line under it that the map shows too; red is the badge word and the legend word
+    const red = [c.st_down, m.conn_lg_down_t].map((w) => w.toLowerCase());
+    return [c.st_not_connected, g.conn_therm_absent].some((w) => red.includes(w.toLowerCase()));
   });
   assert.deepEqual(same, []);
 });

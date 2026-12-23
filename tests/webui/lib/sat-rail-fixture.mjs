@@ -12,9 +12,9 @@ const BOOL = new Set(['satsimulation', 'satweatherenable', 'satcurveselftune', '
 
 // The topics the rail shows, in order. keys: the .srow[data-key] rows of each card in the order the card shows them (gas source, location known).
 export const TOPICS = [
-  { id: 'system', short: 'System', title: 'System & boiler', count: 15, cards: [
+  { id: 'system', short: 'System', title: 'System & boiler', count: 16, cards: [
     ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
-    ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satdhwcapacity',
+    ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satboilerminpower', 'satdhwcapacity',
       'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]] },
   { id: 'rooms', short: 'Rooms', title: 'Rooms & sensors', count: 15, cards: [
     ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],

@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Web UI, SAT: Boiler capacity and Minimum boiler power have their own rows with unit and help text, and show the value in use and where it comes from. The SAT wizard has a step for both. A decimal comma in these two fields is saved as a decimal point (TASK-3730)
+
+### Fixed
+
+- Web UI: the header stays at "checking…" until the first health answer. In 2.0.0-beta.774 it could show "1 connection issue" for a few seconds after the page loaded, although nothing was wrong (TASK-3731)
+- Web UI on the OTGW32: the Dutch page says "niet verwacht" for a thermostat that does not have to be there, and the icon in the legend of the connection diagram is round again (TASK-3732)
+
 ## [2.0.0-beta.774] - 2026-12-23
 
 ### Added

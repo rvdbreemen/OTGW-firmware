@@ -15,7 +15,7 @@ const BOOL = new Set(['satsimulation', 'satweatherenable', 'satcurveselftune', '
 const CARDS = {
   'System & boiler': {
     'Your system': ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode'],
-    'Boiler data': ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satdhwcapacity',
+    'Boiler data': ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satboilerminpower', 'satdhwcapacity',
       'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop'] },
   'Rooms & sensors': {
     'Room temperature': ['satroomsource', 'satexternaltemp', 'satsensormaxage'],
