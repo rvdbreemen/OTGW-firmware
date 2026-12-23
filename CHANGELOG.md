@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- OTGW32 on a cable: the gateway could crash a while after the cable was pulled. The name service (mDNS) kept using WiFi parts that were removed when WiFi was switched off, and used them again when the access point opened or WiFi connected. The name service now stops before WiFi goes off and starts again after it (TASK-3723). Tested with the real code on a computer, not yet with a real cable
+
 ## [2.0.0-beta.750] - 2026-12-23
 
 ### Changed

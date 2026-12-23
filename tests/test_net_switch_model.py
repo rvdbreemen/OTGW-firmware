@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Cable and WiFi take over from each other (TASK-3723): the real firmware functions on a model of the libraries.
+
+REAL code, cut out of the sources in the order of the build (Ethernet.ino before networkStuff.ino): switchToEthernet(),
+switchToWiFi(), loopEthernet(), startWiFi(), loopWifiPortal(), the AP fallback, loopWifi() with its state machine,
+wifiRadioOff() and startMDNS().
+MODEL, written from the library sources: arduino-esp32 3.3.5 WiFi.mode() and softAP() (WiFiGeneric.cpp, AP.cpp),
+WiFiManager 2.0.17 (WiFiManager.cpp:697-1012), espressif/mdns 1.9.1 interface slots (mdns.c:179-190, 4362-4390,
+5666-5815). A host run cannot crash the way the unit does. The model reports DEAD when mDNS uses a network object that
+WiFi.mode(WIFI_OFF) destroyed; on a unit that is a use of freed memory. What it does not prove: the real event order and
+timing, or that no other library keeps such a pointer. The bench covers those.
+
+Old-vs-fix: OTGW_ETH_INO and OTGW_NET_INO point at other copies of the two sources.
+Run: python tests/test_net_switch_model.py
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_sat_pwm_override import compile_cpp  # noqa: E402
+from test_wifi_deadlink import STATE_STUBS  # noqa: E402
+
+FW = REPO / "src" / "OTGW-firmware"
+
+
+def source(env, name):
+    return Path(os.environ.get(env, FW / name)).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+ETH, NET = source("OTGW_ETH_INO", "Ethernet.ino"), source("OTGW_NET_INO", "networkStuff.ino")
+
+
+def one(text, old, new):
+    if text.count(old) != 1:
+        raise AssertionError("expected once, found %d times: %r" % (text.count(old), old))
+    return text.replace(old, new)
+
+
+def func(text, head, optional=False):
+    i = text.find("\n" + head)
+    if i < 0:
+        if optional:
+            return ""
+        raise AssertionError("not found: " + head)
+    return text[i:re.compile(r"\n\}[^\n]*\n").search(text, i).end()]
+
+
+def line(text, pattern, optional=False):
+    m = re.search(r"(?m)^" + pattern + r".*$", text)
+    if not m and not optional:
+        raise AssertionError("not found: " + pattern)
+    return m.group(0) + "\n" if m else ""
+
+
+MODEL = r"""
+#include <vector>
+typedef std::string String;
+#define snprintf_P snprintf
+static size_t t_strlcpy(char *d, const char *s, size_t n) { snprintf(d, n, "%s", s); return strlen(s); }
+static size_t t_strlcat(char *d, const char *s, size_t n) { size_t l = strlen(d); if (l < n) snprintf(d + l, n - l, "%s", s); return l + strlen(s); }
+#define strlcpy t_strlcpy
+#define strlcat t_strlcat
+template <class... A> static void DebugT(A...) {}
+template <class... A> static void Debugln(A...) {}
+static double sec() { return g_ms / 1000.0; }
+// ---- network objects: made with the radio, destroyed by WIFI_OFF ----
+struct Obj { const char *kind; int nr; bool alive; };
+static Obj g_pool[256]; static int g_poolN = 0, g_dead = 0;
+static Obj *mk(const char *k) { int n = 1; for (int i = 0; i < g_poolN; i++) if (!strcmp(g_pool[i].kind, k)) n++; g_pool[g_poolN] = {k, n, true}; return &g_pool[g_poolN++]; }
+static Obj *regSta = nullptr, *regAp = nullptr, *regEth = nullptr;   // esp_netif_get_handle_from_ifkey()
+static void dead(Obj *o, const char *where) { g_dead++; printf("DEAD|%.1f|%s%d|%s\n", sec(), o->kind, o->nr, where); }
+enum { M_STA, M_AP, M_ETH };
+struct Mdns {
+  bool running = false, ready[3] = {0, 0, 0}; Obj *slot[3] = {0, 0, 0};
+  Obj *get(int i) { if (!slot[i]) slot[i] = i == M_STA ? regSta : i == M_AP ? regAp : regEth; return slot[i]; }   // mdns.c:179-190
+  void enable(int i, const char *why) {                            // mdns.c:4362-4371: joins the group on the object
+    if (!running || ready[i]) return;
+    Obj *o = get(i); if (!o) return;
+    if (!o->alive) { dead(o, why); return; }
+    ready[i] = true;
+  }
+  void disable(int i) { if (running) { slot[i] = nullptr; ready[i] = false; } }   // mdns.c:4376-4390, for IPv4 and then IPv6
+  void packet() { if (running && ready[M_ETH]) for (int i = 0; i < 3; i++) get(i); }   // _udp_recv() looks up every interface
+  bool init() {                                                    // mdns.c:5666: returns at once when it runs already
+    if (running) return true;
+    running = true; for (int i = 0; i < 3; i++) { slot[i] = nullptr; ready[i] = false; get(i); }
+    return true;
+  }
+  void deinit() {                                                  // mdns.c:5764-5815: leaves the group on EVERY cached object
+    if (!running) return;
+    for (int i = 0; i < 3; i++) { Obj *o = get(i); if (o && !o->alive) dead(o, "MDNS.end()"); }
+    running = false;
+  }
+};
+static Mdns mdns;
+static int g_mode = 0, g_mdnsStarts = 0, g_mdnsFails = 0;
+static bool g_ethIp = false, g_ethLink = false, g_packets = true, g_late = false, g_saved = false;
+struct { bool begin(const char *) {
+           g_mdnsStarts++; if (g_mdnsFails > 0) { g_mdnsFails--; return false; }
+           const bool was = mdns.running; mdns.init();
+           if (!was) { if (g_mode & 2) mdns.enable(M_AP, "mDNS start"); if (g_ethIp) mdns.enable(M_ETH, "mDNS start"); if (g_wifiStatus == WL_CONNECTED) mdns.enable(M_STA, "mDNS start"); }
+           return true; }
+         void end() { mdns.deinit(); }
+         void addService(const char *, const char *, int) {} } MDNS;
+// ---- WiFi: WiFiGeneric.cpp:494-611, 252-323, 357-370. The stop event can arrive before or after the destroy (late=1). ----
+enum { WIFI_OFF = 0, WIFI_STA = 1, WIFI_AP = 2, WIFI_AP_STA = 3 };
+static void wifiMode(int m) {
+  const int cm = g_mode; if (cm == m) return;
+  if (!cm) { if (!regAp) regAp = mk("AP"); if (!regSta) regSta = mk("STA"); }
+  g_mode = m;
+  if (!m) {
+    if ((cm & 2) && !g_late) mdns.disable(M_AP);
+    regSta->alive = regAp->alive = false; regSta = regAp = nullptr;
+    if ((cm & 2) && g_late) mdns.disable(M_AP);
+    printf("RADIO|%.1f|off\n", sec()); return;
+  }
+  if (!cm) printf("RADIO|%.1f|on\n", sec());
+  if ((m & 2) && !(cm & 2)) { mdns.enable(M_AP, "access point on"); printf("AP|%.1f|on\n", sec()); }
+  if (!(m & 2) && (cm & 2)) { mdns.disable(M_AP); printf("AP|%.1f|off\n", sec()); }
+}
+struct IPAddress { std::string s = "-"; bool fromString(const char *p) { s = p; return *p != 0; } };
+struct ModelWiFi : FakeWiFi {
+  int status() { const int was = g_wifiStatus, now = FakeWiFi::status(); if (was != WL_CONNECTED && now == WL_CONNECTED) { mdns.enable(M_STA, "WiFi address"); printf("STA|%.1f|up\n", sec()); } return now; }
+  bool disconnect(bool off = false, bool = false, unsigned long = 100) {   // the event comes only when the station was connected
+    if (g_wifiStatus == WL_CONNECTED) mdns.disable(M_STA);
+    FakeWiFi::disconnect(); if (off) wifiMode(g_mode & ~1); return true; }
+  void mode(int m) { wifiMode(m); }
+  void begin() { wifiMode(g_mode | 1); FakeWiFi::begin(); if (!g_saved) g_connectAt = 0; }
+  void softAP(const char *, const char *) { wifiMode(g_mode | 2); }                            // AP.cpp:188-198
+  void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
+  void setAutoReconnect(bool) {}
+  void persistent(bool) {}
+  void config(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) {}
+  FakeIp gatewayIP() { return FakeIp(); }
+  std::string SSID() { return "lab"; }
+};
+static ModelWiFi WiFi;
+// ---- WiFiManager 2.0.17, the parts we call ----
+static bool g_userExit = false, g_userSave = false;
+struct WiFiManager {
+  bool active = false, server = false;
+  ~WiFiManager() {}                                                // :225-262 leaves the radio and the access point alone
+  bool startConfigPortal(const char *) {                           // :697-775
+    if (g_wifiStatus != WL_CONNECTED) { wifiMode(3); WiFi.disconnect(); wifiMode(2); }   // :720-726, never through WIFI_OFF
+    active = true; wifiMode(g_mode | 2); server = true; printf("PORTAL|%.1f|open\n", sec()); return false; }
+  bool shutdown() {                                                // :957-1012
+    if (!server) { printf("CRASH|%.1f|portal closed twice\n", sec()); fflush(stdout); exit(3); }   // :970 uses the freed server
+    server = false; WiFi.softAPdisconnect(false); g_ms += 1000; wifiMode(1); active = false; printf("PORTAL|%.1f|closed\n", sec()); return true; }
+  bool stopConfigPortal() { return shutdown(); }
+  bool process() {                                                 // :829-856
+    if (!active) return false;
+    if (g_userExit) { g_userExit = false; shutdown(); return false; }
+    if (g_userSave) { g_userSave = false; g_saved = true; wifiMode(g_mode | 1); g_wifiStatus = WL_CONNECTED; mdns.enable(M_STA, "WiFi address"); shutdown(); return true; }
+    return false; }
+  bool getConfigPortalActive() { return active; }
+  bool getWiFiIsSaved() { return g_saved; }
+  void resetSettings() {}
+  void setConfigPortalBlocking(bool) {}
+  void setConfigPortalTimeout(int) {}
+  void setDebugOutput(bool) {}
+  void setAPCallback(void (*)(WiFiManager *)) {}
+  void setShowInfoUpdate(bool) {}
+  void setShowInfoErase(bool) {}
+  template <class T> void setMenu(T &) {}
+  void setHostname(const char *) {}
+};
+static void configModeCallback(WiFiManager *) {}
+static void wifiLinkEventsBegin() {}
+static void platformIgnoreDhcpNtp() {}
+static void platformGetMacAddress(uint8_t *m) { memset(m, 0xAB, 6); }
+static std::string platformGetHostname() { return "otgw"; }
+static struct { void updateCredentials(const char *, const char *) {} } httpUpdater;
+// ---- the cable side ----
+static bool ethInitialized = false, ethModePubPending = false; static uint32_t ethDnsKnown = 0;
+static uint16_t ethDnsLostAtSwitch = 0, ethDnsFromGotIp = 0, ethLinkBlips = 0;
+static void ethCountUp(uint16_t &) {}
+static bool ethDnsRemember() { return false; }
+static bool ethDnsRestoreIfLost() { return false; }
+static void ethDnsRenewIfEmpty() {}
+static void ethDnsRenewReset() {}
+static bool uplink() { return state.net.eMode == NET_ETHERNET ? g_ethIp : g_wifiStatus == WL_CONNECTED; }
+static void sendMQTTData(const char *, const char *v, bool) { printf("MQTT|%.1f|%s|%s\n", sec(), v, uplink() ? "delivered" : "lost"); }
+enum EthernetLinkStatus { Unknown, LinkON, LinkOFF };
+static struct { uint32_t dnsServerIP() { return 1; } EthernetLinkStatus linkStatus() { return g_ethLink ? LinkON : LinkOFF; } bool hasIP() { return g_ethIp; } void maintain() {} } Ethernet;
+// networkStuff.h
+void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
+void startMDNS(const char *hostname);
+void wifiRadioOff();
+void applyWifiStaticIp();
+"""
+
+MAIN = r"""
+static void dumpRtc(const char *) {}
+static uint32_t g_upAt = 0, g_packetAt = 0, g_brokerAt = 0;
+static void tick() {
+  if (g_ethLink && !g_ethIp && g_ms >= g_upAt + 2000) { g_ethIp = true; mdns.enable(M_ETH, "cable address"); if (g_packets) mdns.packet(); }
+  if (g_packets && g_ms >= g_packetAt) { mdns.packet(); g_packetAt = g_ms + 7000; }
+  if (!uplink()) { g_brokerAt = g_ms + 2000; state.mqtt.bConnected = false; } else if (g_ms >= g_brokerAt) state.mqtt.bConnected = true;
+  const int was = state.net.eMode;
+  loopWifi(); loopEthernet();
+  if (state.net.eMode != was) printf("NET|%.1f|%s\n", sec(), state.net.eMode == NET_ETHERNET ? "cable" : "wifi");
+  g_ms += 100;
+}
+// The steps of a run, in order: name=value.
+int main(int argc, char **argv) {
+  g_quiet = true; g_wifiStatus = WL_DISCONNECTED; g_dhcpWorks = false;
+  for (int i = 1; i < argc; i++) {
+    char *v = strchr(argv[i], '='); if (!v) return 2; *v++ = 0; const char *k = argv[i]; const int n = atoi(v);
+    if (!strcmp(k, "stored")) g_saved = n;
+    else if (!strcmp(k, "noportal")) settings.wifi.bNoPortal = n;
+    else if (!strcmp(k, "powercut")) g_powerCut = n;
+    else if (!strcmp(k, "packets")) g_packets = n;
+    else if (!strcmp(k, "late")) g_late = n;
+    else if (!strcmp(k, "mdnsfails")) g_mdnsFails = n;
+    else if (!strcmp(k, "router")) { g_dhcpWorks = n; if (!n && g_wifiStatus == WL_CONNECTED) WiFi.disconnect(); if (n && g_saved && (g_mode & 1) && g_wifiStatus != WL_CONNECTED) g_connectAt = g_ms + 3000; }
+    else if (!strcmp(k, "boot")) { startWiFi("otgw", 240, false); startMDNS("otgw"); regEth = mk("ETH"); state.hw.bEthernetPresent = true; }
+    else if (!strcmp(k, "cable")) { printf("CABLE|%.1f|%s\n", sec(), n ? "in" : "out"); g_ethLink = n; if (n) g_upAt = g_ms; else { g_ethIp = false; mdns.disable(M_ETH); } }
+    else if (!strcmp(k, "exit")) g_userExit = true;
+    else if (!strcmp(k, "save")) g_userSave = true;
+    else if (!strcmp(k, "telnet_r")) { if (WiFi.status() != WL_CONNECTED) startWiFi("otgw", 240); }
+    else if (!strcmp(k, "run")) { const uint32_t end = g_ms + (uint32_t)n * 1000; while (g_ms < end) tick(); }
+    else if (!strcmp(k, "show")) printf("SHOW|%s|net=%s|radio=%d|ap=%d|sta=%d|portal=%d|portal_open=%d|mdns=%d|dead=%d\n", v, state.net.eMode == NET_ETHERNET ? "cable" : "wifi",
+        g_mode != 0, (g_mode & 2) != 0, g_wifiStatus == WL_CONNECTED, s_wifiPortal != nullptr, s_wifiPortal != nullptr && s_wifiPortal->active, mdns.running, g_dead);
+    else return 2;
+  }
+  return 0;
+}
+"""
+
+
+def program():
+    st = STATE_STUBS.replace("@TIMERS@", (FW / "safeTimers.h").as_posix())
+    st = one(st, "bool bAPFallback = false; };", "bool bAPFallback = false; bool bEthernetLink = false; char sAPSSID[32] = {0}; };\n"
+                                                 "struct HwState { bool bEthernetPresent = false; };")
+    st = one(st, "struct State { NetState net;", "struct State { HwState hw; NetState net;")
+    st = one(st, "struct WifiSettings { bool bNoPortal = false; };", "struct WifiSettings { bool bNoPortal = false; char sStaticIp[16] = \"\", "
+             "sSubnet[16] = \"\", sGateway[16] = \"\", sDns1[16] = \"\", sDns2[16] = \"\"; };")
+    st = one(st, "const char *sHostname = \"otgw\"; };", "const char *sHostname = \"otgw\"; char sHTTPpasswd[16] = \"\"; };")
+    st = one(st, "static FakeWiFi WiFi;\n", MODEL)
+    for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
+                 "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static bool wifiBootConnectPending"):
+        st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)
+        if n != 1:
+            raise AssertionError(head)
+    eth = line(ETH, r"[^\n]*\bETH_LINK_DOWN_SAMPLES\b\s*(?:=|\d)") + line(ETH, r"static\s+uint8_t\s+ethLinkDownSamples")
+    eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
+    net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
+    net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
+    net += func(NET, "void wifiRadioOff() {", optional=True)   # not in the old code
+    for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
+                 "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
+                 "static void stopAPFallback() {"):
+        net += func(NET, head)
+    net += NET[NET.index("enum WifiState_t {"):NET.index("void loopWifi() {")] + func(NET, "void loopWifi() {")
+    net += func(NET, "void startMDNS(const char *hostname)\n")
+    return '#define _VERSION_PRERELEASE "beta.1"\n#define TASK1450 1\n' + st + eth + net + MAIN
+
+
+class NetSwitch(unittest.TestCase):
+    exe = None
+
+    @classmethod
+    def setUpClass(cls):
+        if NetSwitch.exe is None:
+            NetSwitch.tmp = tempfile.TemporaryDirectory()
+            d = Path(NetSwitch.tmp.name)
+            cpp = d / "net.cpp"
+            cpp.write_text(program(), encoding="utf-8")
+            NetSwitch.exe = compile_cpp(cpp, d / ("net.exe" if os.name == "nt" else "net"))
+        if NetSwitch.exe is None:
+            raise unittest.SkipTest("no host C++ compiler")
+
+    def go(self, steps):
+        r = subprocess.run([str(NetSwitch.exe), *steps.split()], capture_output=True, text=True, timeout=60)
+        self.assertIn(r.returncode, (0, 3), r.stdout + r.stderr)
+        self.out = steps + "\n" + r.stdout
+        return [ln.split("|") for ln in r.stdout.splitlines()]
+
+    def shown(self, rows, tag):
+        row = next((r for r in rows if r[0] == "SHOW" and r[1] == tag), None)
+        self.assertIsNotNone(row, "the run did not reach '%s':\n%s" % (tag, self.out))
+        return dict(kv.split("=") for kv in row[2:])
+
+    def times(self, rows, kind, value):
+        return [float(r[1]) for r in rows if r[0] == kind and r[2] == value]
+
+
+class MdnsKeepsNoDestroyedObject(NetSwitch):
+    """TASK-3723: mDNS ends before WiFi goes fully off and starts again after it."""
+
+    def no_dead(self, steps):
+        rows = self.go(steps + " show=end")
+        self.assertEqual([r for r in rows if r[0] == "DEAD"], [], self.out)
+        return self.shown(rows, "end")
+
+    def test_short_break_then_long_outage_without_stored_wifi(self):
+        end = self.no_dead("stored=0 boot=1 cable=1 run=60 cable=0 run=30 cable=1 run=600 cable=0 run=90")
+        self.assertEqual((end["net"], end["ap"]), ("wifi", "1"), self.out)   # the access point did open
+
+    def test_one_outage_while_the_stored_network_is_away(self):
+        self.assertEqual(self.no_dead("stored=1 router=0 boot=1 cable=1 run=600 cable=0 run=90")["ap"], "1", self.out)
+
+    def test_wifi_was_connected_at_the_start_and_the_router_is_gone_later(self):
+        self.assertEqual(self.no_dead("stored=1 router=1 boot=1 run=10 cable=1 run=600 router=0 cable=0 run=90")["ap"], "1", self.out)
+
+    def test_cable_took_over_while_wifi_was_connecting(self):
+        self.assertEqual(self.no_dead("stored=1 router=0 boot=1 cable=1 run=3 router=1 run=600 cable=0 run=30")["sta"], "1", self.out)
+
+    def test_stop_event_after_the_destroy(self):
+        self.no_dead("late=1 stored=0 boot=1 cable=1 run=60 cable=0 run=30 cable=1 run=600 cable=0 run=90 cable=1 run=60")
+
+    def test_mdns_runs_again_on_the_cable(self):
+        rows = self.go("stored=1 router=1 boot=1 run=10 cable=1 run=60 show=cable")
+        self.assertEqual(self.shown(rows, "cable")["mdns"], "1", self.out)
+
+    def test_a_failed_start_is_tried_again_at_the_next_switch(self):
+        rows = self.go("stored=1 router=1 boot=1 run=10 mdnsfails=1 cable=1 run=60 show=failed cable=0 run=30 cable=1 run=60 show=next")
+        self.assertEqual(self.shown(rows, "next")["mdns"], "1", self.out)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -88,6 +88,8 @@ struct EthStub {
 static void wifiLinkMarkSelf(int) {}
 static bool ethInitialized = false;
 static bool ethModePubPending = false;
+// TASK-3723: the real one (networkStuff.ino) also ends mDNS, tested in test_net_switch_model.py
+static void wifiRadioOff() { WiFi.disconnect(); WiFi.mode(WIFI_OFF); }
 static void startMDNS(const char*) {}
 static void startMQTT() {}
 static void startWebSocket() {}

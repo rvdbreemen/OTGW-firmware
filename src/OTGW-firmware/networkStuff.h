@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program : networkStuff.h
-**  Version  : v2.0.0-beta.751
+**  Version  : v2.0.0-beta.752
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -96,6 +96,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal = false);
 void resetWiFiSettings(void);
 void startTelnet();
 void startMDNS(const char *hostname);
+void wifiRadioOff();
 void startLLMNR(const char *hostname);
 void startNTP();
 void loopNTP();

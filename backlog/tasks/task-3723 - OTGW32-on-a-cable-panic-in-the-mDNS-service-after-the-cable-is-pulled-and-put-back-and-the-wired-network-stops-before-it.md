@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-23T07:23:11Z'
+updated_date: '2026-12-23T07:40:37Z'
 labels:
   - bug
   - network
@@ -34,8 +34,26 @@ Field report on 2.0.0-beta.736 (OTGW32, cable only, no WiFi credentials): after 
 - [ ] #5 The loss of all network traffic before the panic is explained, or named as not explained with the evidence
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Set 1 of the cable and WiFi repairs (order of the coordinator, 2026-12-23 08:19). This commit is part C of _comms switch-plan-v2.
+1. New helper wifiRadioOff() in networkStuff.ino: MDNS.end(), then WiFi.disconnect(), then WiFi.mode(WIFI_OFF). switchToEthernet() calls it in place of its two own lines; the startMDNS() that follows there already starts mDNS again.
+2. Callers of the changed function (scripts/graph.py affected): switchToEthernet() is called by initEthernet() (setup) and loopEthernet() (doBackgroundTasks). No other place in src switches WiFi fully off, except resetWiFiSettings(), see the notes.
+3. Proof: tests/test_net_switch_model.py runs the real switch, start and loop functions on a model of the libraries, red on the old code and green on the fix. Then a bench pair 801 (old) and 802 (new) that switches as if the cable came and went.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+2026-12-23, otgw-dev, host test (real functions of dev 2607805c4 on a model of the libraries, tests/test_net_switch_model.py).
+MECHANISM: mDNS (espressif/mdns 1.9.1) keeps a pointer to every network object it has seen (mdns.c:179-190). WiFi.mode(WIFI_OFF) destroys the station and access point objects. mdns_init() returns at once when mDNS runs already (mdns.c:5666), so the startMDNS() after the switch refreshed nothing. mDNS then uses a destroyed object as soon as the access point opens or WiFi gets an address.
+WHEN, old code: (1) without stored WiFi: a short break of 30 s, back on the cable, then an outage longer than about 65 s. One long outage alone does not do it. (2) With stored WiFi: ONE outage is enough, when the stored network is away and the access point opens after about 65 s, also when WiFi was connected before the cable took over; or when the cable took over while WiFi was still connecting and WiFi connects after the pull. In every case mDNS must have seen a packet on the cable, which is normal on a home network.
+RESULT: 5 of 7 tests red on dev 2607805c4, all 7 green with wifiRadioOff(). The other 2 check that mDNS runs again on the cable and that a failed start is tried again at the next switch.
+LIMITS: this is a model result, not a proven cause of the crash of 2.0.0-beta.736. A use of freed memory crashes a unit only when that memory was used again. The model assumes the event order of the library sources. The core dump and the bench pair decide.
+SEPARATE DEFECT found in the same runs, repaired under TASK-3724: the access point never opens in a second outage.
+CORRECTION of an earlier reading of mine: the start of the setup portal does not switch WiFi fully off (WiFiManager.cpp:720-726 goes through AP+STA, because WM_DISCONWORKAROUND is always defined). Found by otgw-dev-2 in a refuting read, checked in the source. So the portal needs no change here.
+FOUND, NOT CHANGED: resetWiFiSettings() (web page "reset wireless") also switches WiFi fully off, in the async_tcp task. The unit restarts right after it. Only a DIYLESS board runs on (TASK-3709) until the user removes the power, and there an access point that opens after about 65 s can meet the same destroyed object. MDNS.end() in that task could run at the same time as startMDNS() in the loop task, so it needs a hand-over to the loop task: its own small task.
 <!-- SECTION:NOTES:END -->

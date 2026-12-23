@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.751
+**  Version  : v2.0.0-beta.752
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -295,6 +295,16 @@ static bool wifiBootConnectPending = false;
 // TASK-3618: the non-blocking WiFiManager config portal (no saved credentials). Created in startWiFi(), serviced
 // and ended by loopWifiPortal(); nullptr while no portal runs.
 static WiFiManager* s_wifiPortal = nullptr;
+
+// Switches WiFi fully off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
+// TASK-3723: WIFI_OFF destroys the station and access point objects, but mDNS keeps its pointers to them (mdns 1.9.1,
+// s_esp_netifs) and uses them again when the access point opens or WiFi gets an address: the unit can crash. So mDNS
+// ends first, while the objects still exist (its own clean-up uses them too), and before the disconnect event.
+void wifiRadioOff() {
+  MDNS.end();
+  WiFi.disconnect();
+  WiFi.mode(WIFI_OFF);
+}
 
 
 // TASK-725 (port of TASK-548): apply the static IP of the settings.

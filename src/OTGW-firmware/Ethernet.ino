@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.751
+**  Version  : v2.0.0-beta.752
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -245,8 +245,7 @@ static void switchToEthernet() {
   ethDnsRenewReset();                     // TASK-3649: the renew schedule counts per switch to the wire
   WiFi.setAutoReconnect(false);           // TASK-3629: no reconnect between the disconnect and WIFI_OFF (it clears the DNS table); switchToWiFi() turns it on again
   wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // TASK-1446: this drop is ours, not a field outage
-  WiFi.disconnect();
-  WiFi.mode(WIFI_OFF);
+  wifiRadioOff();                         // TASK-3723: ends mDNS first, startMDNS() below starts it again
   // TASK-3630: WIFI_OFF also took the SoftAP down, so forget the AP fallback a boot with stored but unreachable WiFi
   // started (startAPFallback()). Left set, device/info reported "AP Mode", the OLED kept the AP config page and
   // isNetworkUp() counted the dead AP while the unit ran on the wire.
@@ -258,7 +257,7 @@ static void switchToEthernet() {
   // for it now: name lookups by the services started below work at once instead of after the next poll.
   if (ethDnsRestoreIfLost() && dnsFromCopy) ethCountUp(ethDnsFromGotIp);
   ethDnsRenewIfEmpty();
-  // Re-register mDNS on the new interface
+  // mDNS again, now that the WiFi objects are gone: it looks its interfaces up afresh
   startMDNS(CSTR(settings.sHostname));
   // Restart MQTT and WebSocket on the new interface.
   // MQTT connect is async — actual broker connection happens in subsequent
