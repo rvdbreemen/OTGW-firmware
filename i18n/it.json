@@ -1636,6 +1636,7 @@
     "sup_tonly": "Solo termostato",
     "sup_bonly": "Solo caldaia",
     "sup_off": "Mai visto",
+    "sup_load_failed": "Impossibile caricare i dati di supporto salvati. La griglia mostra solo ciò che è arrivato da quando è stata aperta questa pagina.",
     "sup_concl_unsup": "Il termostato lo richiede e la caldaia risponde che non lo supporta.",
     "sup_concl_both": "Sia il termostato sia la caldaia usano questo messaggio.",
     "sup_concl_tonly": "Il termostato lo richiede, ma la caldaia non risponde mai. La tua caldaia potrebbe non implementarlo.",

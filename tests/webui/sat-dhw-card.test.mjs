@@ -60,7 +60,7 @@ function load(el, opts = {}) {
     extractFunction(SRC, 'txt') + '\n' + extractFunction(SRC, 'satNum') + '\n' +
     extractFunction(SRC, 'satRenderDhw') + '\n' + extractFunction(SRC, 'fetchDhwBounds') + '\n' +
     'return { satRenderDhw: satRenderDhw, fetchDhwBounds: fetchDhwBounds };';
-  return new Function('el', 'fetch', 't', 'setT', body)(el, opts.fetch || (() => Promise.reject(new Error('no fetch'))), I18N.t, I18N.setT);
+  return new Function('el', 'fetch', 't', 'setT', 'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' + body)(el, opts.fetch || (() => Promise.reject(new Error('no fetch'))), I18N.t, I18N.setT);
 }
 
 test('standalone DHW off: toggle off, slider disabled; on: toggle on, slider enabled', () => {

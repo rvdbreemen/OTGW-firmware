@@ -1636,6 +1636,7 @@
     "sup_tonly": "Alleen thermostaat",
     "sup_bonly": "Alleen ketel",
     "sup_off": "Niet gezien",
+    "sup_load_failed": "De opgeslagen ondersteuningsgegevens zijn niet geladen. Het raster toont alleen wat binnenkwam sinds deze pagina openging.",
     "sup_concl_unsup": "De thermostaat vraagt hierom, en de ketel antwoordt dat hij het niet ondersteunt.",
     "sup_concl_both": "Zowel de thermostaat als de ketel gebruikt dit bericht.",
     "sup_concl_tonly": "De thermostaat vraagt hierom, maar de ketel antwoordt nooit. Mogelijk kent je ketel dit bericht niet.",

@@ -1636,6 +1636,7 @@
     "sup_tonly": "Nur Thermostat",
     "sup_bonly": "Nur Kessel",
     "sup_off": "Nicht gesehen",
+    "sup_load_failed": "Die gespeicherten Unterstützungsdaten konnten nicht geladen werden. Das Raster zeigt nur, was seit dem Öffnen dieser Seite empfangen wurde.",
     "sup_concl_unsup": "Das Thermostat fragt danach, und der Kessel antwortet, dass er es nicht unterstützt.",
     "sup_concl_both": "Thermostat und Kessel nutzen beide diese Nachricht.",
     "sup_concl_tonly": "Das Thermostat fragt danach, aber der Kessel antwortet nie. Vermutlich kennt der Kessel diese Nachricht nicht.",

@@ -54,7 +54,7 @@ function load(el, opts = {}) {
     extractFunction(SRC, 'txt') + '\n' + extractFunction(SRC, 'satNum') + '\n' +
     extractFunction(SRC, 'satRenderMaxTSet') + '\n' + extractFunction(SRC, 'fetchMaxTSetBounds') + '\n' +
     'return { satRenderMaxTSet: satRenderMaxTSet, fetchMaxTSetBounds: fetchMaxTSetBounds };';
-  return new Function('el', 'fetch', 't', 'setT', body)(el, opts.fetch || (() => Promise.reject(new Error('no fetch'))), t, setT);
+  return new Function('el', 'fetch', 't', 'setT', 'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' + body)(el, opts.fetch || (() => Promise.reject(new Error('no fetch'))), t, setT);
 }
 
 test('a chosen value moves the thumb and shows the value', () => {
