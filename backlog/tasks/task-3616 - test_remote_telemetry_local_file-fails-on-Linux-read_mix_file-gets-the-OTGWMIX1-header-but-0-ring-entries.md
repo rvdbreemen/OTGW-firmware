@@ -7,10 +7,12 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-20T16:00:15Z'
-updated_date: '2026-12-21T09:29:50Z'
+updated_date: '2026-12-23T23:39:21Z'
+field_updated_at:
+  content: '2026-12-23T23:39:21.450Z'
 labels:
   - bug
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3609000
@@ -43,4 +45,6 @@ Run 2026-12-21 (otgw-dev-2, WSL Ubuntu g++ 13.3, python3 tests/test_remote_telem
 Gates for e5265d27b (pushed 2026-12-21 in 0b4a9eb8d..974c49a67): no build (test-only, no src). python evaluate.py --quick was SKIPPED by the coordinator's decision (2026-12-21 06:00: 'evaluate --quick is skipped by my decision because the change is one test line proven red/green/mutant in WSL'). Push-gate: '[push-gate] ok: 4 commits checked, 0 findings'. AC3 (device download path) stays open: code reading only.
 
 AC3 (device download path) after the field reads of 2026-12-21 (otgw-dev-2): remote telemetry cannot show the local /download path, so the two tier A field rows in TASK-3615 do not bear on it. AC3 stays open; the ways to close it: a host test of the /download handler (RemoteTelemetryDevice.h:1686 with localStart at :1593), or a bench run that downloads a local recording and decodes it with tools/remote-telemetry/decode_all.py.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

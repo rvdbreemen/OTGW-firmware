@@ -8,10 +8,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T07:07:54Z'
-updated_date: '2026-12-17T16:18:44Z'
+updated_date: '2026-12-23T23:39:18Z'
+field_updated_at:
+  content: '2026-12-23T23:39:18.134Z'
 labels:
   - process
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1406000
@@ -80,4 +82,6 @@ CLARIFICATION of the 15:3x note: both failed connects (15:20:32 and 15:21:12) li
 AC2 stays open, on purpose: the exact cause of -0x7f00 is not established. The reading (code, not measured) is that the floor test counts tls_refused only when internal free minus the block is under 8192, while a block that passes the floor but is larger than the largest internal block returns null with no count. The field counters on TASK-3482 show it in normal running; an extra counter would be src work for the TASK-3429 owner and is NOT ordered (coordinator decision 2026-12-17 17:19, Robert's standing mode, reported to him afterwards). Not ticked here: the reserve rule for the internal arm (min of 16384 and largest block minus 64) is dropped as YAGNI, TASK-3001 AC3 stays shown in part.
 
 Moved to In Review under the 08:45 rule (landed code, open AC waits for field data). This task changes no src; there is no host or code AC on it.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

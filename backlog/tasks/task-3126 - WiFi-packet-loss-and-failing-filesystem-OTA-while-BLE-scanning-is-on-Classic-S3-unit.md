@@ -7,10 +7,13 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-27T13:39:00Z'
+updated_date: '2026-12-23T23:39:05Z'
+field_updated_at:
+  content: '2026-12-23T23:39:05.232Z'
 labels:
   - bug
   - ble
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 1179000
@@ -30,3 +33,9 @@ Bench A/B by otgw-bench-tester on the Classic + S3 unit with extra memory (one u
 - [ ] #4 Bench proof by otgw-bench-tester: filesystem OTA succeeds 5 of 5 with BLE on, and ping loss with BLE on is recorded before and after the fix
 - [ ] #5 Separate finding: setting satbleenable=false stops the BLE scan without a reboot, or the UI and the docs state that it takes effect after a reboot (decision recorded)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged. It becomes a known issue in the release notes of 2.0.0.
+<!-- SECTION:NOTES:END -->

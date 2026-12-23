@@ -7,10 +7,12 @@ status: To Do
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-07T18:58:37Z'
-updated_date: '2026-12-22T09:13:21Z'
+updated_date: '2026-12-23T23:39:28Z'
+field_updated_at:
+  content: '2026-12-23T23:39:28.960Z'
 labels:
   - remote-telemetry
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1255000
@@ -54,4 +56,6 @@ Conclusion (otgw-poc-dev, facts above): the server side is NOT a blocker (TLS 1.
 Robert 2026-12-10, interactive 23:06 (relayed by the coordinator): 'Uitstellen tot 2.1.0'. Milestone changed from 2.0.0 to 2.1.0; deferred, not a gate for the 2.0.0 stable (TASK-1740 plan).
 
 Robert, 2026-12-22 (interactive, in the answers of 10:06 and 10:11, relayed by the coordinator): "Alles in 2.0.0 opnemen. Niet uitstellen tot 2.1.0". Milestone back from 2.1.0 to 2.0.0. This replaces his answer of 2026-12-10, "Uitstellen tot 2.1.0". Status stays To Do, no code now. TASK-2905 stays In Review with AC2 open until this task lands.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:10 on 2026-12-24 by the coordinator: "Ja, naar 2.1.0 (Recommended)", for TASK-3324 and TASK-2905. This replaces for these two tasks his earlier words "Alles in 2.0.0 opnemen. Niet uitstellen tot 2.1.0". Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

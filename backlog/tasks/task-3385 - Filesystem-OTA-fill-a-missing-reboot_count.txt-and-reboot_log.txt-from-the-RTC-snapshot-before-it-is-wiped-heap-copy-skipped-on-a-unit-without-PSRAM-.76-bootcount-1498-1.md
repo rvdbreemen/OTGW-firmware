@@ -7,10 +7,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-21T13:28:39Z'
+updated_date: '2026-12-23T23:39:12Z'
+field_updated_at:
+  content: '2026-12-23T23:39:12.234Z'
 labels:
   - firmware
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 1319000
@@ -51,4 +53,6 @@ Capture, in time order. Line 403: '[OTA] Flash start: ...littlefs.bin'. Lines 40
 Code, read on origin/dev in src/OTGW-firmware/OTGW-ModUpdateServer-esp32.h: KEEP_LIST :982 with /reboot_count.txt at :992 (cap 16 B); KEEP_HEAP_RESERVE = 8192 at :1004; _keepFiles() :1006 skips a file when platformMaxFreeBlock() < len + KEEP_HEAP_RESERVE (:1034, log line :1036); the RTC paths kFsOtaRtcPath :303. _restoreRuntimeFiles() :888 writes settings.ini from RAM (writeSettings :890), restores only the heap copies (_restoreKeptFiles :893), and on a saved settings write wipes the whole snapshot (:896 'if (saved) fsOtaRtcWipe();'). The counter and the log in the snapshot are therefore never used on a successful upload: fsOtaRtcRestoreAtBoot() :411 fills a missing or empty counter and log (:446-459) only when the snapshot is still armed at the next boot, which it no longer is.
 
 Answers to the coordinator's two open questions, from the capture and the code above (read, not run): (1) The RTC snapshot did hold the counter (line 414), and :896 wiped it after the settings write succeeded, before anything copied the counter back; this is the gap AC2 closes. (2) settings.ini survived through the RAM copy, writeSettings() at :890 (capture lines 883-889), not through the heap copy and not through the RTC snapshot. The settings survived this time; AC1 asks for the line on the unit without PSRAM, so this capture from the PSRAM unit does not tick it. Observation by otgw-dev-2, labelled as such: the 8192 B reserve is the same for a 16 B file as for a 4780 B one. Not verified: the fix; nothing was built or run for this note.
+
+Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->
