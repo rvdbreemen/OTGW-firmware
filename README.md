@@ -47,6 +47,8 @@ To build from source, see [docs/guides/BUILD.md](docs/guides/BUILD.md).
 
 On first boot the device creates its own WiFi network named `<hostname>-<mac>`, for example `OTGW2-A4:CF:12:21:B4:F8`. Connect to it with your phone or PC. A setup page opens where you enter the credentials of your home WiFi. On an ESP32 board with a W5500 and an Ethernet cable plugged in, wired Ethernet is used directly and the WiFi setup is optional.
 
+If the gateway has your Wi-Fi settings but cannot reach that network (new router, changed password, no coverage), it opens an emergency network named `OTGW-XXXXXX` (the last six characters of its MAC address), also on a unit without a screen. Password: `otgw1234`. Then open `http://192.168.4.1/`. It does not open when the setting "No setup portal when Wi-Fi is down" is on.
+
 ### 3. Open the Web UI
 
 Find the unit's address in your router's list of connected devices (look for a new device, named OTGW2 by default if your router shows names), then open `http://<that address>/`. If `http://otgw2.local/` opens, you can use that too; not every phone or network resolves `.local` names. **Home** shows the system view with temperatures and boiler status; the live OpenTherm log is under **Monitor > Log**.

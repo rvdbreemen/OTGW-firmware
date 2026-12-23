@@ -225,6 +225,8 @@ Wanneer een statisch IP is ingesteld dat ook door DHCP wordt uitgedeeld, kan een
 
 Wanneer het WiFi-signaal wegvalt, opent het apparaat na 2 mislukte verbindingspogingen zijn AP-fallback (paragraaf 6.1.3; in alle builds vanaf beta.401) en probeert het elke 5 minuten opnieuw het opgeslagen netwerk. Alleen als het geheugen kritiek laag is, wordt de AP-fallback overgeslagen en herstart het apparaat na 10 mislukte pogingen. Dit is bedoeld als vangnet, niet als normale werking. Controleer de WiFi-stabiliteit als u dit regelmatig ziet; met de instelling `wifinoportal` blijft het apparaat proberen zonder AP en zonder herstart.
 
+Zo komt u erop, ook bij een apparaat zonder scherm: zoek op uw telefoon of laptop een netwerk dat met `OTGW-` begint (`OTGW-XXXXXX`, de laatste zes tekens van het MAC-adres), verbind met wachtwoord `otgw1234` en open `http://192.168.4.1/`.
+
 ---
 
 ### 7.5 OTA-update mislukt
@@ -277,6 +279,7 @@ ping otgw2.local
 Reageert de ping niet, controleer dan:
 - Is het apparaat verbonden met WiFi? Controleer de router voor verbonden apparaten.
 - Is mDNS beschikbaar? Probeer het IP-adres rechtstreeks in plaats van `otgw2.local`.
+- Kan het apparaat uw WiFi-netwerk niet bereiken? Dan opent het een noodnetwerk (AP-fallback, paragraaf 6.1.3): zoek een netwerk dat met `OTGW-` begint, verbind met wachtwoord `otgw1234` en open `http://192.168.4.1/`. Ook een apparaat zonder scherm doet dit.
 
 #### Stap 2: Controleer de HTTP-server
 

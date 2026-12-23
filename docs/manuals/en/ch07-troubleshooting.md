@@ -135,7 +135,7 @@ Common MQTT return codes:
 |---|---|---|
 | Weak signal | Check RSSI in web UI header. Below -75 dBm is marginal. | Move router or add an AP closer. |
 | IP address conflict | Another device has the same IP. | Use a DHCP reservation on the router. |
-| AP fallback loop | Check Telnet log for `WiFi: retries exhausted, entering AP fallback mode` (before beta.401: `BETA: WiFi retries exhausted, ...`). | Fix SSID/password or triple-reset. |
+| AP fallback loop | Check Telnet log for `WiFi: retries exhausted, entering AP fallback mode` (before beta.401: `BETA: WiFi retries exhausted, ...`). | Connect to `OTGW-XXXXXX` (password `otgw1234`), open `http://192.168.4.1/` and fix SSID/password, or triple-reset. |
 
 ---
 
@@ -160,7 +160,7 @@ Common MQTT return codes:
 1. Confirm the device is on the network: ping `<ip>` or try the IP directly.
 2. mDNS resolution failure: on Windows without Bonjour, try the IP address.
 3. Filesystem not mounted: install the release zip again on the `/update` page, or upload files via `/fsexplorer`.
-4. Device in AP fallback mode (section 6.1.3): connect to the fallback SSID (`OTGW-XXXXXX`) and browse to `http://192.168.4.1`.
+4. Device in AP fallback mode (section 6.1.3), the emergency network for when the saved Wi-Fi network cannot be reached: on your phone or laptop look for a network that starts with `OTGW-`, connect with password `otgw1234`, and open `http://192.168.4.1/`. A unit without a screen opens the same network.
 
 ---
 
