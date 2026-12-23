@@ -1351,6 +1351,7 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/mod_sup_offset` | `SATmodsupoffset` |
 | `sat/boiler_capacity` | `SATboilercapacity` |
 | `sat/dhw_capacity` | `SATdhwcapacity` |
+| `sat/boiler_min_kw` | `SATboilerminkw` |
 | `sat/target_temp_step` | `SATtempstep` |
 | `sat/min_pressure` | `SATminpressure` |
 | `sat/max_pressure` | `SATmaxpressure` |

@@ -61,7 +61,7 @@ test('SAT wizard health check shows Unknown, not a false warning, when /health g
     assert.ok(await h.until(`(function(){ if (document.getElementById('satOnbBack')) return true;
       var b = document.getElementById('satRerunSetup'); if (b) b.click(); return !!document.getElementById('satOnbBack'); })()`),
       'the setup wizard opens from Re-run setup');
-    for (const a of ['begin', 'to-mfr', 'to-tuning', 'to-sources']) {
+    for (const a of ['begin', 'to-mfr', 'to-boiler', 'to-tuning', 'to-sources']) {
       const found = await h.until(`!!document.querySelector('#satOnbBack [data-sa="${a}"]')`, 8000);
       const why = found ? '' : await h.evalJs(`(function(){ var b = document.getElementById('satOnbBack');
         return b ? 'wizard: ' + Array.prototype.map.call(b.querySelectorAll('[data-sa]'), function (x) { return x.getAttribute('data-sa'); }).join(',')

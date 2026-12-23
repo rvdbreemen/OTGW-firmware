@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.773
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -456,6 +456,7 @@ bool writeSettings(bool show)
   writeJsonIntKV(file, F("SATweatherinterval"), settings.sat.iWeatherInterval);
   writeJsonFloatKV(file, F("SATboilercapacity"), settings.sat.fBoilerCapacity);
   writeJsonFloatKV(file, F("SATdhwcapacity"), settings.sat.fDhwCapacity);
+  writeJsonFloatKV(file, F("SATboilerminkw"), settings.sat.fBoilerMinKW);   // TASK-3730
   writeJsonFloatKV(file, F("SATboilerratedkw"), settings.sat.fBoilerRatedKW);
   writeJsonFloatKV(file, F("SATboilerefficiency"), settings.sat.fBoilerEfficiency);
   writeJsonFloatKV(file, F("SATminconsumption"), settings.sat.fMinConsumption);
@@ -1467,6 +1468,7 @@ void updateSetting(const char *field, const char *newValue)
   }
   else if (strcasecmp_P(field, PSTR("SATboilercapacity")) == 0) settings.sat.fBoilerCapacity = clampSettingFloat(newValue, settings.sat.fBoilerCapacity, 1.0f, 100.0f);
   else if (strcasecmp_P(field, PSTR("SATdhwcapacity")) == 0) settings.sat.fDhwCapacity = clampSettingFloat(newValue, settings.sat.fDhwCapacity, 0.0f, 100.0f);
+  else if (strcasecmp_P(field, PSTR("SATboilerminkw")) == 0) settings.sat.fBoilerMinKW = clampSettingFloat(newValue, settings.sat.fBoilerMinKW, 0.0f, 100.0f);   // TASK-3730: 0 = unknown
   else if (strcasecmp_P(field, PSTR("SATboilerratedkw")) == 0)   settings.sat.fBoilerRatedKW = clampSettingFloat(newValue, settings.sat.fBoilerRatedKW, 0.0f, 200.0f);
   else if (strcasecmp_P(field, PSTR("SATboilerefficiency")) == 0) settings.sat.fBoilerEfficiency = clampSettingFloat(newValue, settings.sat.fBoilerEfficiency, 0.5f, 1.0f);
   else if (strcasecmp_P(field, PSTR("SATminconsumption")) == 0)   settings.sat.fMinConsumption = clampSettingFloat(newValue, settings.sat.fMinConsumption, 0.0f, 8.0f);

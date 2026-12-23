@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-23T09:02:34.547Z
-> Files: 194 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-23T18:55:47.792Z
+> Files: 195 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1067,6 +1067,7 @@
 ## tests/webui/
 
 - `board-setting-3525.test.mjs` — TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting. (~1255 tok)
+- `sat-wizard-boiler-step-3730.test.mjs` — TASK-3730 (Robert 2026-12-23, before 2.0.0-rc2): the SAT setup wizard asks the boiler's maximum and  (~1961 tok)
 
 ## tools/thermal/
 

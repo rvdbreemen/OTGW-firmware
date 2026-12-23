@@ -482,7 +482,8 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
-| `sat/power` | `"12.5"` | no | Current boiler power (kW, modulation × capacity) |
+| `sat/power` | `"12.5"` | no | Current boiler heat output (kW): Pmin + relative modulation % × (Pmax − Pmin) while the flame burns, 0 when it is off. MsgID 17 is the modulation between the minimum and the maximum, so 0 % is the minimum power (TASK-3730). Pmax and Pmin come from MsgID 15, else `satboilercapacity` and `satboilerminkw`, else Pmin = 20 % of Pmax |
+| `sat/boiler_limits_source` | `"id15"` | yes | Where Pmin came from: `id15` (the boiler), `user` (`satboilerminkw`) or `estimate` (20 % of the maximum) (TASK-3730) |
 | `sat/energy_total` | `"234.5"` | yes | Cumulative energy (kWh, retained for HA energy dashboard) |
 | `sat/energy_estimated_kwh` | `"256.1"` | yes | Estimated gas input (kWh, `sat/power` / `satboilerefficiency`, capped by `satboilerratedkw`). Published only when `satboilerratedkw` > 0 |
 | `sat/consumption` | `"1.180"` | no | CH gas consumption (m³/h, 3 decimals): `satminconsumption` + modulation/100 × (`satmaxconsumption` − `satminconsumption`) while the flame is on, the boiler reports CH mode (status bit 1, as `centralheating`) and not hot-water active (status bit 2, as `dhwmode`), else `0`. In simulation the simulated flame stands in for CH mode. Published only when both settings are > 0; with either at 0 (the default) the topic is not published (TASK-1484, split TASK-1506) |
@@ -523,6 +524,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/mod_sup_offset` | `"1.0"` | While suppressing modulation, the setpoint sits this far below the flow temperature (°C) |
 | `sat/boiler_capacity` | `"24.0"` | Boiler capacity (kW) |
 | `sat/dhw_capacity` | `"0.0"` | Capacity (kW) while the boiler reports DHW active (0 = use boiler capacity) |
+| `sat/boiler_min_kw` | `"0.0"` | Boiler minimum heat output (kW, `satboilerminkw`) used when MsgID 15 gives none; 0 = unknown (TASK-3730) |
 | `sat/boiler_rated_kw` | `"24.0"` | Rated boiler input (kW, `satboilerratedkw`); 0 disables `sat/energy_estimated_kwh` |
 | `sat/boiler_efficiency` | `"0.90"` | Boiler efficiency used for the estimated gas input (`satboilerefficiency`) |
 | `sat/summer_threshold` | `"18.0"` | Summer simmer outdoor temperature threshold (°C) |
@@ -1171,6 +1173,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/mod_sup_offset` | `SATmodsupoffset` | Modulation suppression offset |
 | `sat/boiler_capacity` | `SATboilercapacity` | Rated boiler capacity (kW) |
 | `sat/dhw_capacity` | `SATdhwcapacity` | DHW capacity (kW), 0 = use boiler capacity |
+| `sat/boiler_min_kw` | `SATboilerminkw` | Boiler minimum heat output (kW), 0 = unknown (TASK-3730) |
 | `sat/target_temp_step` | `SATtempstep` | Target temperature step (°C) |
 | `sat/min_pressure` | `SATminpressure` | Min pressure alarm threshold (bar) |
 | `sat/max_pressure` | `SATmaxpressure` | Max pressure alarm threshold (bar) |

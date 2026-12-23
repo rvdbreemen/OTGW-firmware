@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.773
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1818,6 +1818,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       updateSetting("SATboilercapacity", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_capacity")) == 0) {
       updateSetting("SATdhwcapacity", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("boiler_min_kw")) == 0) {   // TASK-3730
+      updateSetting("SATboilerminkw", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("target_temp_step")) == 0) {
       updateSetting("SATtempstep", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("min_pressure")) == 0) {
@@ -4963,6 +4965,8 @@ void sendDeviceSettings()
     addNum(F("satboilercapacity"), tmpBuf, "f", 1, 100);
     dtostrf(settings.sat.fDhwCapacity, 1, 1, tmpBuf);
     addNum(F("satdhwcapacity"), tmpBuf, "f", 0, 100);
+    dtostrf(settings.sat.fBoilerMinKW, 1, 1, tmpBuf);
+    addNum(F("satboilerminkw"), tmpBuf, "f", 0, 100);   // TASK-3730: 0 = unknown
   }
   // --- SAT Preset Sync settings (Task #46) ---
   addBool(F("satpresetsync"), settings.sat.bPresetSync, "b");
@@ -5189,7 +5193,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satareaweight0", "satareaweight1", "satareaweight2", "satareaweight3",
   "satbleenable", "satbleriskack", "satblefailover", "satbleinterval", "satblemac",
   "satblenamefilteringest", "satblenameprefix",  // TASK-895 filter; TASK-1231 made them settable
-  "satboilercapacity", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
+  "satboilercapacity", "satboilerefficiency", "satboilerminkw", "satboilerratedkw", "satcoefficient", "satcurveselftune",
   "satdhwcapacity", "satdhwenable", "satdhwenabled", "satdhwsetpoint", "satenabled", "satexternaltemp",
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",

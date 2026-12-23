@@ -5135,6 +5135,7 @@ struct SatStatusSnap {
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
+static const char* satBoilerLimitsSourceName(uint8_t src);   // TASK-3730: defined next to satBoilerLimits()
 static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // TASK-3508: defined in the satCurveTune block below
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
@@ -5434,6 +5435,13 @@ void satSendStatusJSON()
     je.field(F("energy_kwh"),           snap->st.sat.fEnergyTotal);
     je.field(F("boiler_capacity"),      settings.sat.fBoilerCapacity);
     je.field(F("dhw_capacity"),         settings.sat.fDhwCapacity);
+    je.field(F("boiler_min_kw"),        settings.sat.fBoilerMinKW);           // TASK-3730: the setting, 0 = unknown
+    // TASK-3730: the limits in use, from the frozen DHW bit, the settings and MsgID 15 (read live like the settings above).
+    const SatBoilerLimits blim = satActiveBoilerLimits(snap->st.sat.bDhwActive);
+    je.field(F("boiler_pmin_kw"),       blim.pmin);
+    je.field(F("boiler_pmax_kw"),       blim.pmax);
+    je.field(F("boiler_limits_source"), satBoilerLimitsSourceName(blim.source));   // of the minimum
+    je.field(F("boiler_max_source"),    blim.maxFromId15 ? "id15" : "user");
     // Gas consumption estimation (Task #232)
     je.field(F("boiler_rated_kw"),      settings.sat.fBoilerRatedKW);
     je.field(F("boiler_efficiency"),    settings.sat.fBoilerEfficiency);
@@ -5706,6 +5714,7 @@ void satPublishMQTT()
   static SATShadowS s_flame_status, s_manufacturer, s_heating_curve_rec;
   static SATShadowS s_room_temp_source;   // TASK-3015
   static SATShadowS s_outside_src;        // TASK-3254
+  static SATShadowS s_boiler_limits_src;  // TASK-3730
   static SATShadowS s_curve_recommendation, s_modulation_state, s_pwm_state;
   static SATShadowS s_heating_mode;
   static SATShadowF s_setpoint, s_heating_curve, s_pid_output, s_target;
@@ -5730,7 +5739,7 @@ void satPublishMQTT()
   static SATShadowF s_heating_curve_coeff;
   static SATShadowF s_flame_off_offset, s_flow_offset, s_mod_sup_delay, s_mod_sup_offset;
   static SATShadowF s_min_start_setpoint;   // TASK-3269
-  static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency;
+  static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency, s_boiler_min_kw;
   static SATShadowF s_summer_threshold, s_target_temp_step;
   static SATShadowF s_min_pressure, s_max_pressure, s_max_pressure_drop;
   static SATShadowF s_weather_lat, s_weather_lon;   // TASK-3016
@@ -5880,6 +5889,8 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/outside_temp"), satGetOutsideTemp(), s_outside_temp, SAT_EPS_TEMP, 1, false);
   // TASK-3254: the source of that value (sensor, weather, none), retained; run-time region, so not part of the held-back echo.
   publishIfChangedS(F("sat/outside_src"), satOutsideSourceName(), s_outside_src, true);
+  // TASK-3730: where the boiler minimum comes from (id15, user, estimate), retained.
+  publishIfChangedS(F("sat/boiler_limits_source"), satBoilerLimitsSourceName(satActiveBoilerLimits(state.sat.bDhwActive).source), s_boiler_limits_src, true);
 
   publishIfChangedF(F("sat/kp"), state.sat.fKp, s_kp, SAT_EPS_KP, 4, false);
   publishIfChangedF(F("sat/ki"), state.sat.fKi, s_ki, SAT_EPS_KI, 6, false);
@@ -6239,6 +6250,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/mod_sup_offset"),      settings.sat.fModSupOffset,      s_mod_sup_offset,      SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/boiler_capacity"),     settings.sat.fBoilerCapacity,    s_boiler_capacity,     SAT_EPS_POWER,       1, true);
   publishIfChangedF(F("sat/dhw_capacity"),        settings.sat.fDhwCapacity,       s_dhw_capacity,        SAT_EPS_POWER,       1, true);
+  publishIfChangedF(F("sat/boiler_min_kw"),       settings.sat.fBoilerMinKW,       s_boiler_min_kw,       SAT_EPS_POWER,       1, true);   // TASK-3730
   publishIfChangedF(F("sat/boiler_rated_kw"),     settings.sat.fBoilerRatedKW,     s_boiler_rated_kw,     SAT_EPS_POWER,       1, true);
   publishIfChangedF(F("sat/boiler_efficiency"),   settings.sat.fBoilerEfficiency,  s_boiler_efficiency,   SAT_EPS_FRACTION,    2, true);
   publishIfChangedF(F("sat/summer_threshold"),    settings.sat.fSummerThreshold,   s_summer_threshold,    SAT_EPS_TEMP_COARSE, 1, true);
@@ -6384,29 +6396,63 @@ static void satPersistEnergyIfDue()
   }
 }
 
+// TASK-3730 (Robert 2026-12-23, before 2.0.0-rc2): the boiler's power limits. MsgID 17 is the modulation
+// "between min and max" (OpenTherm-Protocol-Specification-v4.2.md:1845): 0 % is the minimum power, not 0 kW.
+// Order: MsgID 15 (high byte maximum kW, low byte minimum %, :2356; each used only when non-zero), else the user
+// settings (SATboilercapacity, SATboilerminkw; 0 = unknown), else the minimum is estimated at SAT_SIM_MIN_MOD_PCT
+// of the maximum (the typical-combi estimate, :196). source: SAT_LIMITS_* of the minimum.
+// SatBoilerLimits and SAT_LIMITS_* live in SATtypes.h (the Arduino prototype pass puts a prototype above any type defined here).
+static SatBoilerLimits satBoilerLimits(uint16_t id15, float userMaxKW, float userMinKW)
+{
+  SatBoilerLimits l;
+  const uint8_t id15Max = (uint8_t)(id15 >> 8), id15Min = (uint8_t)(id15 & 0xFF);
+  l.maxFromId15 = (id15Max > 0);
+  l.pmax = l.maxFromId15 ? (float)id15Max : userMaxKW;
+  if (!(l.pmax > 0.0f)) l.pmax = 0.0f;
+  if (id15Min > 0 && id15Min <= 100) { l.pmin = l.pmax * (float)id15Min / 100.0f; l.source = SAT_LIMITS_ID15; }
+  else if (userMinKW > 0.0f)         { l.pmin = userMinKW;                         l.source = SAT_LIMITS_USER; }
+  else                               { l.pmin = l.pmax * (float)SAT_SIM_MIN_MOD_PCT / 100.0f; l.source = SAT_LIMITS_ESTIMATE; }
+  if (l.pmin > l.pmax) l.pmin = l.pmax;
+  return l;
+}
+
+// The limits in use right now: the DHW maximum while the boiler reports DHW (fDhwCapacity > 0), the minimum capped to it.
+static SatBoilerLimits satActiveBoilerLimits(bool dhwActive)
+{
+  SatBoilerLimits lim = satBoilerLimits(OTcurrentSystemState.MaxCapacityMinModLevel,
+                                        settings.sat.fBoilerCapacity, settings.sat.fBoilerMinKW);
+  // Many boilers report modulation relative to the limit that is active (CH limit
+  // vs DHW limit), so the maximum follows the boiler's own DHW status bit.
+  // fDhwCapacity 0 = use the boiler maximum. The minimum stays the burner's minimum.
+  if (dhwActive && settings.sat.fDhwCapacity > 0.0f) lim.pmax = settings.sat.fDhwCapacity;
+  if (lim.pmin > lim.pmax) lim.pmin = lim.pmax;
+  return lim;
+}
+
+static const char* satBoilerLimitsSourceName(uint8_t src)
+{
+  return (src == SAT_LIMITS_ID15) ? "id15" : (src == SAT_LIMITS_USER) ? "user" : "estimate";
+}
+
 static void satUpdatePowerEnergy()
 {
   float modulation = OTcurrentSystemState.RelModLevel;
   bool flame = satIsFlameOn();
 
-  // Many boilers report modulation relative to the limit that is active (CH limit
-  // vs DHW limit), so the capacity follows the boiler's own DHW status bit.
-  // fDhwCapacity 0 = use the boiler capacity.
-  float activeCapacity = settings.sat.fBoilerCapacity;
-  if (state.sat.bDhwActive && settings.sat.fDhwCapacity > 0.0f)
-    activeCapacity = settings.sat.fDhwCapacity;
+  const SatBoilerLimits lim = satActiveBoilerLimits(state.sat.bDhwActive);
+  const float activeMax = lim.pmax, activeMin = lim.pmin;
 
-  // Power = modulation% * active capacity (only when flame is on)
-  if (flame && modulation > 0.0f) {
-    state.sat.fCurrentPower = (modulation / 100.0f) * activeCapacity;
+  // Power = Pmin + rel% * (Pmax - Pmin) while the flame burns (TASK-3730). An unknown modulation
+  // (NaN, or a boiler without MsgID 17) counts as the minimum: a lower bound.
+  if (flame) {
+    float rel = isfinite(modulation) ? modulation : 0.0f;
+    if (rel < 0.0f)   rel = 0.0f;
+    if (rel > 100.0f) rel = 100.0f;
+    state.sat.fCurrentPower = activeMin + (rel / 100.0f) * (activeMax - activeMin);
   } else {
     state.sat.fCurrentPower = 0.0f;
   }
-
-  // Clamp to reasonable bounds
   if (state.sat.fCurrentPower < 0.0f) state.sat.fCurrentPower = 0.0f;
-  if (state.sat.fCurrentPower > activeCapacity * 1.1f)
-    state.sat.fCurrentPower = activeCapacity;
 
   // Integrate energy (kWh = kW * hours)
   uint32_t now = millis();

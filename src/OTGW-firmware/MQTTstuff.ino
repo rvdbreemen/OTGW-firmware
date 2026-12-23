@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.773
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -793,6 +793,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "mod_sup_offset",         "SATmodsupoffset",      nullptr },
   { "boiler_capacity",        "SATboilercapacity",    nullptr },
   { "dhw_capacity",           "SATdhwcapacity",       nullptr },
+  { "boiler_min_kw",          "SATboilerminkw",       nullptr },  // TASK-3730
   { "target_temp_step",       "SATtempstep",          nullptr },
   { "min_pressure",           "SATminpressure",       nullptr },
   { "max_pressure",           "SATmaxpressure",       nullptr },

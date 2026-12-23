@@ -142,6 +142,7 @@ await evalJs(`document.querySelector('[data-act="sat-onboarding"]').click()`);
 if (!(await waitFor(`!!document.getElementById('satOnbBack')`))) throw new Error('SAT wizard did not open');
 await sa('begin');
 await sa('to-mfr');
+await sa('to-boiler');   // TASK-3730: the boiler step sits between make and tuning
 await sa('to-tuning');
 
 // Automatic (default) selected.

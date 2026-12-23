@@ -5097,7 +5097,7 @@ components:
           description: "Target temperature adjustment step (C)"
         power_kw:
           type: number
-          description: "Estimated boiler power output (kW)"
+          description: "Estimated boiler heat output (kW): boiler_pmin_kw + relative modulation % x (boiler_pmax_kw - boiler_pmin_kw) while the flame burns, 0 when it is off. MsgID 17 is the modulation between the minimum and the maximum (TASK-3730)"
         energy_kwh:
           type: number
           description: "Estimated cumulative energy (kWh)"
@@ -5107,6 +5107,23 @@ components:
         dhw_capacity:
           type: number
           description: "Capacity (kW) used while the boiler reports DHW active; 0 = use boiler_capacity"
+        boiler_min_kw:
+          type: number
+          description: "Setting SATboilerminkw: boiler minimum heat output (kW) used when MsgID 15 gives none; 0 = unknown (20 % of the maximum)"
+        boiler_pmin_kw:
+          type: number
+          description: "Minimum heat output (kW) in use for power_kw"
+        boiler_pmax_kw:
+          type: number
+          description: "Maximum heat output (kW) in use for power_kw (dhw_capacity while DHW runs, when set)"
+        boiler_limits_source:
+          type: string
+          enum: [id15, user, estimate]
+          description: "Where the minimum came from: the boiler's MsgID 15, the setting SATboilerminkw, or the 20 % estimate"
+        boiler_max_source:
+          type: string
+          enum: [id15, user]
+          description: "Where the maximum came from: the boiler's MsgID 15 or the setting SATboilercapacity"
         boiler_rated_kw:
           type: number
           description: "Rated boiler gas input (kW). Enables the gas estimate when > 0 and caps it"
@@ -5315,6 +5332,11 @@ components:
         energy_kwh: 0.0
         boiler_capacity: 24.0
         dhw_capacity: 0.0
+        boiler_min_kw: 0.0
+        boiler_pmin_kw: 4.8
+        boiler_pmax_kw: 24.0
+        boiler_limits_source: estimate
+        boiler_max_source: user
         boiler_rated_kw: 0.0
         boiler_efficiency: 0.92
         energy_estimated_kwh: 0.0

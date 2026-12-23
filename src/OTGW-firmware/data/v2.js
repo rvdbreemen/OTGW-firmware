@@ -1088,6 +1088,16 @@
       "onb_auto_desc": "Reads the OpenTherm member-id from the bus. Detected: {{det}}",
       "onb_auto_fallback": "read from the OT bus",
       "onb_mfr_manual": "Or set it manually",
+      "onb_step_boiler": "Boiler power",
+      "onb_boiler_title": "How much heat can your boiler deliver?",
+      "onb_boiler_desc": "SAT uses the lowest and highest heat output for its power and energy figures. Both are on the type plate or in the manual.",
+      "onb_boiler_max": "Maximum heat output",
+      "onb_boiler_min": "Minimum heat output",
+      "onb_boiler_unknown": "I don't know",
+      "onb_boiler_from_boiler": "reported by your boiler",
+      "onb_boiler_est_max": "Unknown: SAT assumes 24 kW.",
+      "onb_boiler_est_min": "Unknown: SAT assumes 20 % of the maximum.",
+      "onb_boiler_err": "Enter a maximum between 1 and 100 kW, and a minimum above 0 and below the maximum.",
       "onb_tuning_title": "How should SAT tune itself?",
       "onb_tuning_desc": "SAT computes its PID gains from the heating curve. Keep the current curve slope, or set it yourself.",
       "onb_tune_auto": "Automatic",
@@ -1361,6 +1371,7 @@
         "nightlyrestart_powercut": "No effect on this board.",
         "hours": "Hours",
         "kw_0_boiler_capacity": "kW (0 = boiler capacity)",
+        "kw_0_unknown": "kW (0 = unknown)",
         "leave_empty_for_dhcp": "Leave empty for DHCP",
         "m_h_0_off": "m³/h (0 = off)",
         "mdns_name_on_your_network": "mDNS name on your network",
@@ -1461,6 +1472,7 @@
         "satblenameprefix": "Name prefix filter",
         "satbleriskack": "BLE without PSRAM: risk accepted",
         "satboilercapacity": "Boiler capacity",
+        "satboilerminkw": "Boiler minimum power",
         "satboilerefficiency": "Boiler efficiency",
         "satboilerratedkw": "Boiler rated input",
         "satcoefficient": "Heating curve slope",
@@ -5250,6 +5262,7 @@
     satpwmswitchmargin:  { cat: 'sat', label: 'PWM switch margin', hint: '°C' },
     satboilercapacity:   { cat: 'sat', label: 'Boiler capacity', hint: 'kW' },
     satdhwcapacity:      { cat: 'sat', label: 'DHW capacity', hint: 'kW (0 = boiler capacity)' },
+    satboilerminkw:      { cat: 'sat', label: 'Boiler minimum power', hint: 'kW (0 = unknown)' },   // TASK-3730
     satthermalcoeff:     { cat: 'sat', label: 'Thermal-drop coefficient' },
     satpresetcomfort:    { cat: 'sat', sub: 'Presets', label: 'Comfort preset', hint: '°C' },
     satpreseteco:        { cat: 'sat', sub: 'Presets', label: 'Eco preset', hint: '°C' },
@@ -5309,7 +5322,7 @@
     ['system', '🔧', 'h_mon.sat_topic_system', 'h_mon.sat_topic_system_short', 'h_mon.sat_topic_system_desc', [
       ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
       ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
-                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
+                       'satboilercapacity', 'satboilerminkw', 'satdhwcapacity', 'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
     ['rooms', '🌡', 'h_mon.sat_topic_rooms', 'h_mon.sat_topic_rooms_short', 'h_mon.sat_topic_rooms_desc', [
       ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
       // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
@@ -10361,8 +10374,13 @@
       mfr: setData.satmanufacturer ? ('' + setData.satmanufacturer.value) : '0',
       tuning: 'auto',
       slope: (setData.satcoefficient && setData.satcoefficient.value != null && !isNaN(parseFloat(setData.satcoefficient.value))) ? parseFloat(setData.satcoefficient.value) : 2.0,   // current stored slope (TASK-1347)
+      // TASK-3730: boiler power limits. The boiler's own MsgID 15 wins; otherwise the user's kW, each with 'unknown'.
+      pmax: (setData.satboilercapacity && !isNaN(parseFloat(setData.satboilercapacity.value))) ? parseFloat(setData.satboilercapacity.value) : 24,
+      pmin: (setData.satboilerminkw && !isNaN(parseFloat(setData.satboilerminkw.value))) ? parseFloat(setData.satboilerminkw.value) : 0,
+      maxUnk: false, minUnk: true, lim: null, boilerErr: false,
       finishing: false
     };
+    st.minUnk = !(st.pmin > 0);
 
     var back = document.createElement('div'); back.id = 'satOnbBack';
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
@@ -10389,6 +10407,8 @@
     function syncInputs() {
       var mf = back.querySelector('#satOnbMfr'); if (mf) st.mfr = mf.value;
       var sl = back.querySelector('#satOnbSlope'); if (sl) st.slope = parseFloat(sl.value);
+      var px = back.querySelector('#satOnbPmax'); if (px && !px.disabled) st.pmax = parseFloat(px.value);   // TASK-3730
+      var pn = back.querySelector('#satOnbPmin'); if (pn && !pn.disabled) st.pmin = parseFloat(pn.value);
     }
     function optCard(sel) {
       return 'display:flex;align-items:center;gap:13px;width:100%;text-align:left;border-radius:12px;padding:14px 15px;cursor:pointer;font-family:inherit;' +
@@ -10411,6 +10431,9 @@
       var kv = [['satsystem', m.sys], ['satmanufacturer', st.mfr]];
       if (st.tuning === 'manual') kv.push(['satcoefficient', '' + st.slope]);   // Automatic keeps the stored slope (TASK-1347)
       if (st.system === 'hp') kv.push(['satsource', 2]);
+      // TASK-3730: the boiler's MsgID 15 wins in the firmware; only what the boiler does not report is stored.
+      if (!(st.lim && st.lim.maxId15) && !st.maxUnk) kv.push(['satboilercapacity', '' + st.pmax]);
+      if (!(st.lim && st.lim.minId15)) kv.push(['satboilerminkw', st.minUnk ? '0' : '' + st.pmin]);
       kv.push(['satenabled', true]);       // SAT enabled ONLY here, after the tuning writes land
       kv.push(['sat_onboarded', true]);    // onboarding flag last, once everything else persisted
       // then(true)=all persisted, then(false)=a POST failed (any reject aborts the chain,
@@ -10419,12 +10442,31 @@
         .then(function () { then(true); }, function () { then(false); });
     }
 
+    // TASK-3730: what the boiler itself reports (sat/status: boiler_max_source, boiler_limits_source, boiler_pmax_kw, boiler_pmin_kw).
+    var limP = null;   // the limits request; loadHealth() waits for it, so the wizard keeps one request in flight
+    function loadLimits() {
+      limP = fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        .then(function (s0) {
+          if (!s0) return;
+          st.lim = { maxId15: s0.boiler_max_source === 'id15', minId15: s0.boiler_limits_source === 'id15',
+                     pmax: s0.boiler_pmax_kw, pmin: s0.boiler_pmin_kw };
+          if (st.screen === 'boiler') render();
+        });
+      return limP;
+    }
+    function boilerValid() {
+      var maxOk = st.maxUnk || (st.lim && st.lim.maxId15) || (st.pmax >= 1 && st.pmax <= 100);
+      var minOk = st.minUnk || (st.lim && st.lim.minId15) || (st.pmin > 0 && st.pmin <= 100);
+      var effMax = (st.lim && st.lim.maxId15) ? st.lim.pmax : (st.maxUnk ? 24 : st.pmax);
+      var orderOk = st.minUnk || (st.lim && st.lim.minId15) || st.pmin < effMax;
+      return maxOk && minOk && orderOk;
+    }
     var health = null, healthErr = false;
     function loadHealth() {
       health = null; healthErr = false;
       // One request at a time -- fetch /health, then /sat/status only after it
       // resolves. No concurrent burst (see the REST backpressure gate, TASK-884).
-      fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      (limP || Promise.resolve()).then(function () { return fetch(APIGW + 'v2/health'); }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         .then(function (h0) {
           return fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
             .then(function (s0) { return [h0, s0]; });
@@ -10454,7 +10496,7 @@
     }
 
     function render() {
-      var steps = ['system', 'mfr', 'tuning', 'sources'];
+      var steps = ['system', 'mfr', 'boiler', 'tuning', 'sources'];
       var idx = steps.indexOf(st.screen), total = steps.length;
       var h = '';
       h += '<div style="background:var(--nav);display:flex;align-items:center;gap:11px;padding:12px 18px">' +
@@ -10465,7 +10507,7 @@
       if (idx >= 0) {
         h += '<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">' +
           '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: idx + 1, total: total }) + '</span>' +
-          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + satH(['sat.onb_step_system', 'sat.onb_step_mfr', 'sat.onb_step_tuning', 'sat.onb_step_sources'][idx]) + '</span></div>' +
+          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + satH(['sat.onb_step_system', 'sat.onb_step_mfr', 'sat.onb_step_boiler', 'sat.onb_step_tuning', 'sat.onb_step_sources'][idx]) + '</span></div>' +
           '<div style="height:5px;border-radius:3px;background:var(--bg);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .25s;width:' + Math.round(((idx + 1) / total) * 100) + '%"></span></div></div>';
       }
       if (st.screen === 'beta') {
@@ -10509,7 +10551,30 @@
           '<p style="font:400 11.5px/1.45 inherit;color:var(--muted);margin:4px 0 0">' + satH('sat.onb_auto_desc', null, { det: '<span style="' + MONO + ';color:var(--text)">' + det + '</span>' }) + '</p></div></button>' +
           '<div style="margin-top:14px"><label style="font-weight:600;font-size:11.5px;color:var(--muted);display:block;margin-bottom:6px">' + satH('sat.onb_mfr_manual') + '</label>' +
           '<select id="satOnbMfr" style="width:100%;min-height:44px;-webkit-appearance:none;appearance:none;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:11px 34px 11px 12px;font-weight:500;font-size:13.5px;cursor:pointer">' + mopts + '</select></div>' +
-          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-sa="back-system" style="' + GHOST + '">' + satH('sat.back') + '</button><button data-sa="to-tuning" style="' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-sa="back-system" style="' + GHOST + '">' + satH('sat.back') + '</button><button data-sa="to-boiler" style="' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
+      } else if (st.screen === 'boiler') {
+        // TASK-3730: maximum and minimum heat output in kW; read-only when the boiler reports it (MsgID 15).
+        var INP = 'width:120px;min-height:40px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:8px 10px;font-weight:500;font-size:13.5px';
+        var bRow = function (which) {
+          var fromBoiler = st.lim && st.lim[which + 'Id15'];
+          var unk = which === 'max' ? st.maxUnk : st.minUnk;
+          var val = which === 'max' ? st.pmax : st.pmin;
+          var r = '<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div style="font-weight:600;font-size:13px;color:var(--text);margin-bottom:8px">' + satH('sat.onb_boiler_' + which) + '</div>';
+          if (fromBoiler) {
+            var kw = which === 'max' ? st.lim.pmax : st.lim.pmin;
+            r += '<span style="' + MONO + ';font-size:13.5px;color:var(--text)">' + esc((+kw).toFixed(1)) + ' kW</span> <span style="font-size:11.5px;color:var(--muted)">' + satH('sat.onb_boiler_from_boiler') + '</span>';
+          } else {
+            r += '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:6px"><input id="satOnbP' + which + '" type="number" min="' + (which === 'max' ? 1 : 0.1) + '" max="100" step="0.1" value="' + (unk ? '' : esc(val)) + '"' + (unk ? ' disabled' : '') + ' style="' + INP + '"> kW</label>' +
+              '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text)"><input id="satOnbU' + which + '" type="checkbox"' + (unk ? ' checked' : '') + ' data-sa="unk-' + which + '"> ' + satH('sat.onb_boiler_unknown') + '</label></div>';
+            if (unk) r += '<p style="font:400 11.5px/1.45 inherit;color:var(--muted);margin:6px 0 0">' + satH(which === 'max' ? 'sat.onb_boiler_est_max' : 'sat.onb_boiler_est_min') + '</p>';
+          }
+          return r + '</div>';
+        };
+        h += '<div style="' + CARD + ';padding:26px 26px 22px"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + satH('sat.onb_boiler_title') + '</h1>' +
+          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0 0 10px">' + satH('sat.onb_boiler_desc') + ' <span style="' + MONO + '">satboilercapacity, satboilerminkw</span></p>' +
+          bRow('max') + bRow('min') +
+          (st.boilerErr ? '<p role="alert" style="font:600 12px/1.45 inherit;color:var(--danger,#e5484d);margin:10px 0 0">' + satH('sat.onb_boiler_err') + '</p>' : '') +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-sa="back-mfr" style="' + GHOST + '">' + satH('sat.back') + '</button><button data-sa="to-tuning" style="' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
       } else if (st.screen === 'tuning') {
         h += '<div style="' + CARD + ';padding:26px 26px 22px"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + satH('sat.onb_tuning_title') + '</h1>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0 0 18px">' + satH('sat.onb_tuning_desc') + '</p>' +
@@ -10524,7 +10589,7 @@
             '<input id="satOnbSlope" type="range" class="satonb-slope" min="0.1" max="5.0" step="0.1" value="' + st.slope + '" style="width:100%;background-image:linear-gradient(90deg,var(--accent) ' + pct + '%,var(--tile-off,#54565a) ' + pct + '%)">' +
             '<div style="display:flex;justify-content:space-between;margin-top:7px;font-weight:500;font-size:10px;color:var(--muted)"><span>' + satH('sat.onb_slope_gentle') + '</span><span>' + satH('sat.onb_slope_steep') + '</span></div></div>';
         }
-        h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-sa="back-mfr" style="' + GHOST + '">' + satH('sat.back') + '</button><button data-sa="to-sources" style="' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
+        h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-sa="back-boiler" style="' + GHOST + '">' + satH('sat.back') + '</button><button data-sa="to-sources" style="' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
       } else if (st.screen === 'sources') {
         var rows;
         if (health == null && !healthErr) {
@@ -10589,7 +10654,10 @@
       else if (a === 'to-mfr') { st.screen = 'mfr'; render(); }
       else if (a === 'pick-auto') { st.mfr = '0'; render(); }
       else if (a === 'back-system') { syncInputs(); st.screen = 'system'; render(); }
-      else if (a === 'to-tuning') { syncInputs(); st.screen = 'tuning'; render(); }
+      else if (a === 'to-boiler') { syncInputs(); st.screen = 'boiler'; st.boilerErr = false; render(); if (!st.lim) loadLimits(); }
+      else if (a === 'unk-max' || a === 'unk-min') { syncInputs(); if (a === 'unk-max') st.maxUnk = !st.maxUnk; else st.minUnk = !st.minUnk; render(); }
+      else if (a === 'back-boiler') { syncInputs(); st.screen = 'boiler'; render(); }
+      else if (a === 'to-tuning') { syncInputs(); if (st.screen === 'boiler' && !boilerValid()) { st.boilerErr = true; render(); return; } st.boilerErr = false; st.screen = 'tuning'; render(); }
       else if (a === 'tune-auto') { syncInputs(); st.tuning = 'auto'; render(); }
       else if (a === 'tune-manual') { syncInputs(); st.tuning = 'manual'; render(); }
       else if (a === 'back-mfr') { syncInputs(); st.screen = 'mfr'; render(); }
@@ -10601,7 +10669,7 @@
       }
       else if (a === 'restart') { st.screen = 'welcome'; st.system = 'radiators'; st.mfr = '0'; st.tuning = 'auto'; render(); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
-      else if (a === 'go') { ['satsystem', 'satmanufacturer', 'satcoefficient', 'satsource', 'satenabled', 'sat_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('sat'); }
+      else if (a === 'go') { ['satsystem', 'satmanufacturer', 'satcoefficient', 'satsource', 'satboilercapacity', 'satboilerminkw', 'satenabled', 'sat_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('sat'); }
     });
     render();
   }

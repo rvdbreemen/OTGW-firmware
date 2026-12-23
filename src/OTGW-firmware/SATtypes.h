@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.772
+**  Version  : v2.0.0-beta.773
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -96,6 +96,11 @@ enum SATManufacturer : uint8_t {
 #define SAT_QUIRK_MIN_MOD_10     0x01  // Geminox: minimum modulation 10%
 #define SAT_QUIRK_IMMERGAS_TP    0x02  // Immergas: TP=11:12=min(MM,80) right before every MM= (entry 233)
 #define SAT_QUIRK_NO_REL_MOD     0x04  // Ideal/Intergas/Geminox/Nefit: no relative modulation support
+
+// TASK-3730: the boiler's power limits for sat/power (satBoilerLimits() in SATcontrol.ino). source is where the minimum came from.
+enum : uint8_t { SAT_LIMITS_ESTIMATE = 0, SAT_LIMITS_USER = 1, SAT_LIMITS_ID15 = 2 };
+// Not kept in state: OTGWState is copied whole into the device/info snapshot, whose heap floor has no room left (TASK-3652).
+struct SatBoilerLimits { float pmax; float pmin; uint8_t source; bool maxFromId15; };
 #define SAT_QUIRK_MI_500_BOOT    0x08  // Ideal/Intergas/Nefit: send MI=500 on boot
 enum SATFlameStatus : uint8_t {
   SAT_FS_INSUFFICIENT_DATA = 0, SAT_FS_HEALTHY, SAT_FS_IDLE_OK,
@@ -341,7 +346,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
     uint16_t iFetchErrors    = 0;      // consecutive or total fetch error count
   } weather;
   // Power and energy (Task #45)
-  float    fCurrentPower          = 0.0f;   // Current power in kW (modulation * capacity)
+  float    fCurrentPower          = 0.0f;   // Current power in kW: Pmin + rel% * (Pmax - Pmin) (TASK-3730)
   float    fEnergyTotal           = 0.0f;   // Cumulative energy in kWh
   uint32_t iEnergyLastMs          = 0;      // Last energy integration timestamp
   // Gas consumption estimation (Task #232)
@@ -604,6 +609,7 @@ struct SATSection {
   // Power/energy (Task #45)
   float    fBoilerCapacity    = 24.0f;  // Boiler capacity in kW (for power calculation)
   float    fDhwCapacity       = 0.0f;   // Capacity in kW while the boiler reports DHW active (0 = use fBoilerCapacity)
+  float    fBoilerMinKW       = 0.0f;   // TASK-3730: boiler minimum power in kW when MsgID 15 gives none (0 = unknown: 20 % estimate)
   // Gas consumption estimation (Task #232)
   float    fBoilerRatedKW     = 0.0f;   // Rated boiler input in kW: enables the gas estimate (>0) and caps it (0=disabled)
   float    fBoilerEfficiency  = 0.92f;  // Boiler efficiency (0.0-1.0, default 0.92)

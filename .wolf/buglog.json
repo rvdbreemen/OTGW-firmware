@@ -4894,5 +4894,40 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-23T11:08:00+01:00"
+  },
+  {
+    "id": "bug-6320261118",
+    "timestamp": "2026-12-23T19:32:22+00:00",
+    "error_message": "OTGW-firmware.ino:1080:8: error: 'SatBoilerLimits' does not name a type",
+    "file": "src/OTGW-firmware/SATtypes.h",
+    "root_cause": "the Arduino prototype pass inserts a prototype for every function of the .ino files near the top of the merged sketch; a function returning a struct defined in the same .ino gets a prototype above the struct",
+    "fix": "define the struct and its enum in SATtypes.h; keep only the function in SATcontrol.ino",
+    "tags": [
+      "arduino",
+      "prototype",
+      "build",
+      "TASK-3730"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T19:32:22+00:00"
+  },
+  {
+    "id": "bug-6320261119",
+    "timestamp": "2026-12-23T19:32:22+00:00",
+    "error_message": "restAPI.ino:3706: static assertion failed: device/info floor grew past 7168 B (TASK-3652)",
+    "file": "src/OTGW-firmware/SATtypes.h",
+    "root_cause": "OTGWState is copied whole into DeviceInfoSnap; adding 12 bytes of fields to state.sat pushed the device/info heap floor over its 7168 B ceiling, which has almost no headroom",
+    "fix": "keep derived values out of state: compute the boiler limits per emit with satActiveBoilerLimits() instead of storing them",
+    "tags": [
+      "device-info",
+      "heap-floor",
+      "state",
+      "static_assert",
+      "TASK-3730"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T19:32:22+00:00"
   }
 ]
