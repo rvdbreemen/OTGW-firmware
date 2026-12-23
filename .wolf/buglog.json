@@ -4894,5 +4894,39 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-23T11:08:00+01:00"
+  },
+  {
+    "id": "bug-8703",
+    "timestamp": "2026-12-23T18:05:00+01:00",
+    "error_message": "home-status-states.test.mjs red: header says '1 connection issue' instead of 'checking…' before the first /v2/health answer",
+    "file": "src/OTGW-firmware/data/v2.js",
+    "root_cause": "TASK-3731 lets setLiveLink() write the live link state on every socket change. Before, only the health handler set a link to st-down, so renderConnStrip() never had to check healthSeen before it counted issues.",
+    "fix": "Planned for beta.776 (patch ready, not yet tested): renderConnStrip() counts issues only after the first health answer. The test stays unchanged.",
+    "tags": [
+      "webui",
+      "websocket",
+      "health",
+      "regression",
+      "TASK-3731"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T18:05:00+01:00"
+  },
+  {
+    "id": "bug-8704",
+    "timestamp": "2026-12-23T17:00:00+01:00",
+    "error_message": "TASK-3730 page test red 0 of 2: the page shows the text {value} literally",
+    "file": "src/OTGW-firmware/data/v2.js",
+    "root_cause": "t() fills only {{name}}; five new texts used {name} in English and all four packs.",
+    "fix": "{{name}} in all five languages, and tests/webui/i18n-placeholders.test.mjs finds single braces (red before, green after). Not on dev yet, goes with beta.776.",
+    "tags": [
+      "webui",
+      "i18n",
+      "TASK-3730"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T17:00:00+01:00"
   }
 ]

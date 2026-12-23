@@ -8,7 +8,9 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-22T16:22:37Z'
+updated_date: '2026-12-23T15:43:50Z'
+field_updated_at:
+  content: '2026-12-23T15:43:50.932Z'
 labels:
   - webui
   - remote-telemetry
@@ -73,4 +75,6 @@ otgw-webui 2026-12-19, backlog cleanup, reconcile with TASK-3484/3346/3227: by r
 2026-12-22 otgw-webui: review fixes on lane/ba-3342c (Done screen shows the real state, focus returns after Not now/Keep/Change, a lost or mismatched location save is reported unconfirmed). Run so far: location-gate-3342 19/19, save-order 17/17, dialog-3227 20/20, card-3346 7/7, keys-3484 6/6, optout-save 6/6, pointer-layout 8/8; the other area files still to run.
 
 2026-12-22 otgw-webui: ux diff-read of 60860a3d0 found that consent was possible before the settings arrived (location unknown counted as set; the firmware checks only the consent version). Fix: no header question until the location keys are there. Red on 60860a3d0: location-gate-3342 19/1, remote-telemetry-optin 16/1. Green on the fix: gate 20/20, optin 17/17, ui 11/11, dialog-3227, onboarding-sat-optin-3282, no-hardcoded. The other area files ran green on 60860a3d0 and were not rerun after this change.
+
+Review fixes of 2026-12-23 are in beta.769 (804e631b2): F1 to F4 taken, checked by otgw-ux-designer by reading. F5 (Escape while the location is being saved) not taken, agreed with the coordinator: the save has no time limit, so ignoring Escape would lock the user in the dialog when the gateway hangs. Chrome: location-gate-3342 24/24 over two runs, 4 of 4 selected tests red on the code before the fixes (OTGW-field-data/_builds/artifacts-772-8eac85405/chrome/).
 <!-- SECTION:NOTES:END -->
