@@ -7,6 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
+updated_date: '2026-12-23T07:24:09Z'
 labels:
   - bug
   - wifi
@@ -42,3 +43,9 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 <!-- SECTION:PLAN:BEGIN -->
 1. Host test that cuts the name code out of startWiFi() and checks length, MAC and unchanged short names. 2. Limit the hostname part to 14 characters. 3. Documentation. 4. Bench run by the bench-tester. Other places checked: the fallback network OTGW-<last 3 bytes> has a fixed length; the OLED and the debug log show the name that WiFiManager got; the updater network <hostname>-safeboot has the same fault above 23 characters and is reported to the coordinator.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+<!-- SECTION:NOTES:END -->

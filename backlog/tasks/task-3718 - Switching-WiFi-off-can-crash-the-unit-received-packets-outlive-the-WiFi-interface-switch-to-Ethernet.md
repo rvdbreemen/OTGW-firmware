@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-22T19:10:30Z'
+updated_date: '2026-12-23T07:23:24Z'
 labels:
   - firmware
   - wifi
@@ -88,4 +88,8 @@ So the bench on .63 and .76 answers only whether the crash is gone. The memory d
 Memory limits accepted by the coordinator before run 1: .76 after the radio stop 46,592 B free and largest block 22,516 B with the webhook on (a pass there does not approve 2a); wired without PSRAM, page open, 5,120 B free and largest block 7,168 B in each of 5 starts.
 
 Bench code bcf21d626 (local, bench only) was read by otgw-architect, no objection to a build. Not compiled, not run.
+
+2026-12-23: may go into a beta before a tester has measured the memory, after our own bench test (Robert, same DMs).
+
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
 <!-- SECTION:NOTES:END -->

@@ -7,6 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
+updated_date: '2026-12-23T07:23:11Z'
 labels:
   - bug
   - network
@@ -32,3 +33,9 @@ Field report on 2.0.0-beta.736 (OTGW32, cable only, no WiFi credentials): after 
 - [ ] #4 The fix passes the same reproduction
 - [ ] #5 The loss of all network traffic before the panic is explained, or named as not explained with the evidence
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+<!-- SECTION:NOTES:END -->

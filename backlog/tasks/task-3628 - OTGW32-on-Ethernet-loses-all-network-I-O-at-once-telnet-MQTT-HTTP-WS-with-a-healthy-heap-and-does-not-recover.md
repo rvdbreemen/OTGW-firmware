@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:40:02Z'
-updated_date: '2026-12-22T07:48:21Z'
+updated_date: '2026-12-23T07:23:47Z'
 labels:
   - bug
   - ethernet
@@ -117,4 +117,6 @@ Hang 6, OT-Direct GATEWAY mode, relayed by the coordinator 2026-12-22 (tester re
 Design, continued. (3) Storage: the byte 'reserved' of TcpRingSample (tcpRingDiag.h at 35c76280a), so the ring stays 12 bytes per second and 240 s. Low 4 bits: failed allocations in that second, 15 = 15 or more. High 4 bits: age of the heartbeat in seconds, 14 = 14 or more, 15 = post refused (mailbox full). Telnet key T prints it as an extra field. (4) device/info, prerelease only: total failed allocations, last size, last second, heartbeat age. That is the counter AC2 names. (5) Reading during a silence: failures rise = no memory. Heartbeat age rises or post refused = tcpip task blocked. Neither = the driver or chip below lwIP, or async_tcp when only HTTP and WebSocket are silent. (6) Limit: after a hang on a wired unit telnet and device/info are dead and a power cycle clears RAM, so for that unit the values must also go into the NVS record proposed earlier in these notes; the ring alone serves .76, which comes back by itself.
 
 Design, tests before the build: host test for packing and clamping of the byte, for the no-second-post rule, and for a stable build that compiles to nothing (as tests/test_tcp_ring_diag.py does now); each with a mutant that turns red. Static RAM: estimate under 32 B, not measured; scripts/check_static_ram.py has no room above its baseline, so an increase needs a saving elsewhere or a decision first. Compared with the .76 outage of 2026-12-22 (reading only): there free heap fell to 1.1 to 3.2 kB before the outage and the unit came back after the access point dropped it; here 68 to 81 kB was free around the hangs and only a power cycle helped. So .76 is NOT used as a reproduction for AC2 (coordinator 08:47); it is the test bench for this diagnostic. AC2 stays open.
+
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
 <!-- SECTION:NOTES:END -->

@@ -4,10 +4,11 @@ title: 'OTGW32: after a switch from cable to WiFi the fixed WiFi address is not 
 status: To Do
 assignee: []
 created_date: '2026-12-22T13:56:29Z'
-updated_date: '2026-12-22T13:58:50Z'
+updated_date: '2026-12-23T07:23:59Z'
 labels:
   - bug
   - needs-maintainer-ok
+milestone: 2.0.0
 dependencies: []
 priority: medium
 type: bug
@@ -57,4 +58,6 @@ Order: key 1, restart, key 2, restart, portal without the call, restart, portal 
 Valid only when the fixed address differs from the address that the router gives this unit, and when both control runs go wrong. If a control run ends on the fixed address, the test proves nothing. The log names the variant of every run. Addresses are filled in locally by otgw-bench-tester and never go into a message, a commit or a note.
 
 What this does not prove: the cable switch itself. That stays AC 4, field proof.
+
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
 <!-- SECTION:NOTES:END -->

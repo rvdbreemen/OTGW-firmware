@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T12:29:25Z'
+updated_date: '2026-12-23T07:23:35Z'
 labels:
   - bug
   - wifi
   - network
   - needs-maintainer-ok
+milestone: 2.0.0
 dependencies: []
 priority: high
 type: bug
@@ -43,3 +45,9 @@ Related: TASK-3618, TASK-3709 (the same function, other board).
 - [ ] #4 The normal end of the portal (WiFi saved) and the end by a cable while the portal is open behave as before. The same tests pass on the old and the new code
 - [ ] #5 The bench check of criterion 1 is repeated on the new build and shows that the unit is reachable again
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+<!-- SECTION:NOTES:END -->
