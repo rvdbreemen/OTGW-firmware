@@ -16992,6 +16992,70 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-383",
+      "title": "OT-Direct gateway mode also reads the flow temperature in a supported thermostat slot while SAT is on (amends ADR-224)",
+      "path": "ADR-383-ot-direct-gateway-mode-also-reads-the-flow-temperature-in-a-supported-thermostat-slot-while-sat-is-on-amends-adr-224.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "On OT-Direct in gateway mode the slot of ADR-224 also carries a read of MsgID 25, while SAT is on and no valid MsgID...",
+      "topics": [
+        "flow temperature",
+        "ot-direct",
+        "sat"
+      ],
+      "aliases": [
+        "MsgID 25 slot"
+      ],
+      "components": [
+        "OT-Direct",
+        "SAT"
+      ],
+      "symbols": [
+        "otdRetSlotTaken",
+        "otdRetWanted"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep exactly one frame to the boiler per thermostat frame.",
+          "Use one slot function for both values, with the value to read as its parameter.",
+          "Let a slot of an unsupported request go first, as today.",
+          "Show the text of point 6 on the web page (new; the API already has flowtempmissing and pm25noslot, no web page text uses them), on a PIC board only when SAT has handed back for a missing flow temperature and no slot was found."
+        ],
+        "must_not": [
+          "Replace MsgID 0, 9 or 100, a write, a value with an SR= or UI= rule, or the value that is being read.",
+          "Answer the thermostat with a value of 30 s or older.",
+          "Read MsgID 25 this way when SAT is off.",
+          "Send UI= from the firmware to make room."
+        ],
+        "exceptions": [
+          "No repeated read. A thermostat that asks nothing that may be replaced, or asks it less than once per 30 s, gives no slot. SAT then hands the boiler back, as on a PIC, and the page says so with the same text.",
+          "Master and monitor mode are not affected."
+        ],
+        "verification": [
+          "tests/testotdgatewayaltslots.py, extended, with a thermostat that asks only supported values and never 25. SAT on: MsgID 25 reaches the boiler every 30 to 35 s, and the number of boiler frames equals the number of thermostat frames. Red...",
+          "25 and 28 both missing: both are read, 25 first, and neither gets older than 60 s with a read that repeats every 3 s.",
+          "The replaced read repeats every 15 s: MsgID 25 never gets older than 60 s.",
+          "After a hand-back for a missing flow: the read goes on, a value comes, SAT resumes. Red on the present code.",
+          "SAT off, simulation, three times Unknown-DataID, a thermostat that asks 25 itself: no read of our own.",
+          "The replay with the recorded thermostat of ADR-224 gives the same frames as before.",
+          "Bench, OTGW32: only with a thermostat and boiler simulator. Otherwise field proof on a unit whose thermostat never asks MsgID 25."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23860,6 +23924,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-224",
+      "target": "ADR-383",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-225",
       "target": "ADR-185",
       "type": "related",
@@ -26680,6 +26750,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-383",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -28212,6 +28288,24 @@
     {
       "source": "ADR-382",
       "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-333",
       "type": "related",
       "resolved": true
     }

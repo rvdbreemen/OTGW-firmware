@@ -359,3 +359,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-380 | Accepted | - | While SAT is enabled, eight more commands from outside are refused, on every channel and on both boards: SH, SM, CE,... |
 | ADR-381 | Accepted | - | While SAT is in control, the frost guard is on and SAT asks for no heat, SAT sends CS=30 and CH=1 instead of its own... |
 | ADR-382 | Accepted | - | The firmware also resets the W5500 when the wire is not in use, its link is up and it has no address for 60 s; it rem... |
+| ADR-383 | Accepted | - | On OT-Direct in gateway mode the slot of ADR-224 also carries a read of MsgID 25, while SAT is on and no valid MsgID... |
