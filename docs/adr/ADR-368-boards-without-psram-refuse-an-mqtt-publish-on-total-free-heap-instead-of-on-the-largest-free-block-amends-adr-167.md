@@ -89,7 +89,7 @@ The connection is lost about 90 s after each connect. That is 1.5 times the keep
 
 **Relation to the July evidence of ADR-167.** ADR-167 retired heap gating per consumer because two soak runs showed zero drops. Its counter `mqtt_drops` is only raised in `canPublishMQTT()` (`helperStuff.ino:1378`; in the soak build a82bfda also only in that file), so it could not show a refusal by the library. The same soak reports a largest block down to 10740 B. Whether packets were refused then is unknown.
 
-**Earlier decision.** Robert dropped the first fix (TASK-3200, ADR-314) on 2026-12-16 with "Fix laten vallen (Won't do)" (interactive, 20:58), because the fault was not reproduced. It is reproduced now, on the bench.
+**Earlier decision.** Robert dropped the first fix (TASK-3200, ADR-314, a Proposed draft that is not on `dev`) on 2026-12-16 with "Fix laten vallen (Won't do)" (interactive, 20:58), because the fault was not reproduced. It is reproduced now, on the bench.
 
 ## Decision
 
@@ -164,9 +164,9 @@ Several boots ran on a heavily loaded laptop. A bad result stands, a good one fr
 
 - **Open the web server only at the end of `setup()`.** Not chosen as a replacement; it may be a useful second change. In the three D boots the block at the end of `setup()` was 29684 to 31732 B, against 7668 B in the five S boots, so load during `setup()` does split the memory. But after the load came, D b1 and D b3 still refused 1160 and 1679 packets and each lost the connection twice. A later start therefore does not remove the need for this check. It also has a price: the web page appears about 3.5 s later, and a unit that hangs or restarts late in `setup()` can no longer be reached over the web for an update. Limits of this comparison: three boots, the load was delayed but `server.begin()` was not moved, and a browser tab of its own had connections during the start.
 - **A lower fixed limit on the largest block (12276, 9204, 8692).** Rejected. In S b1 and S b4 the block stayed below 8692 B in all samples, so MQTT would still be out of service. A value low enough for those boots looks at nothing that a stalled broker uses up.
-- **Exempt only the control packets and keep 16384 B for publishes (ADR-314).** Rejected. The connection and the commands survive, but the values for HA are still refused, and it needs a change in our fork of the library. ADR-314 rejected a lower limit because the burst would lose its only brake. Here the brake is not removed: it moves to the total free heap. The connect-burst test that ADR-314 asked for is still owed.
+- **Exempt only the control packets and keep 16384 B for publishes (ADR-314, a Proposed draft that is not on `dev`).** Rejected. The connection and the commands survive, but the values for HA are still refused, and it needs a change in our fork of the library. ADR-314 rejected a lower limit because the burst would lose its only brake. Here the brake is not removed: it moves to the total free heap. The connect-burst test that ADR-314 asked for is still owed.
 - **A limit on the number of queued packets.** Rejected. It conflicts with ADR-265 and counts packets, while memory is used in bytes. It would also not lift the library's refusals: in S b1 to b3 the queue never held more than 1 packet (read by otgw-dev).
-- **Only cure the split (TASK-3687, ADR-365, ADR-366, a smaller WebSocket client).** Not a replacement: the gains are calculated, not measured, and one unlucky allocation can still split the block. It stays worth doing.
+- **Only cure the split (TASK-3687, a smaller WebSocket client, and ADR-365 and ADR-366, both Proposed drafts on `lane/heap-pressure`, not on `dev`).** Not a replacement: the gains are calculated, not measured, and one unlucky allocation can still split the block. It stays worth doing.
 - **Do nothing.** Rejected: in 6 of the 8 boots above more than 1100 packets were refused and the connection was lost at least twice, and commands do not arrive for as long as the SUBSCRIBE is refused.
 
 ## Consequences
