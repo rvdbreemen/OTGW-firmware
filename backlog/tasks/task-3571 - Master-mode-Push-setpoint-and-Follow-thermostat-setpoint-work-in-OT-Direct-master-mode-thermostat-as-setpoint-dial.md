@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-22T06:12:38Z'
+updated_date: '2026-12-23T01:28:20Z'
 labels:
   - ot-direct
   - sat
@@ -78,4 +78,6 @@ NOT verified: no build and no hardware run yet; part (c) test only proves the ca
 2026-12-22 second read by otgw-architect (reading only, on the diff on e02d4252f): no code defect against ADR-360 and register entry 685. Two out-of-date comments in OTDirect.ino fixed. Known effect, accepted in ADR-360 and without a test: in the window of up to 1 s before 'served' turns true, the thermostat's own write of MsgID 16 can already be in the schedule slot; otdRemoteWriteStep() then calls otdReleaseRemoteWrites(), which clears that slot, so the boiler gets the thermostat's value only at its next write of MsgID 16.
 
 2026-12-22 otgw-dev: AC10 met, ticked on the coordinator's order after the bench-tester confirmed the ledger line (OTGW-field-data/_builds/2.0.0-beta.721+7f05264.md line 59, 06:49). Unit .76, 2.0.0-beta.721+7f05264, OT-Direct in master mode, no thermostat and no boiler, 06:30 to 06:40, SAT off during the commands. TT=20.5 gave R90101480 and R10640303; TC=20.5 gave R90101480 and R10640101; TT=0 and TC=0 each gave R10640000, no new R90101480, and slot 16 was cleared. SAT on again, settings diff empty, no crashlog. Raw logs: OTGW-field-data/bench-76/b2/ac10/telnet_ac10.raw and telnet_ac10_b.raw. Limits: without a boiler the unit repeats no writes (OTDirect.ino:2863), so the absence of R90101480 after TT=0 is no proof by itself. The overrides list never shows MsgID 100, because it is not in that table (OTDirect.ino:947-957). 'Behaves as before' rests on the control cases b1 and b4 of tests/test_otd_master_override_write_3571.py, not on a bench run of an older build. AC11 (field) stays open.
+
+2026-12-23 (otgw-heap): test/host/test_override_reply.py did not compile since 3d29236ce of this task: loopOTDirect() now calls otdRemoteWriteStep() and this harness had no stand-in for it (error C3861: identifier not found; all 4 suites red). OTDirect.ino on origin/dev 1043831e7 differs from the tested tree only in its version stamp. Green with a one-line stand-in in test/host/test_override_reply.cpp: 4 of 4 suites. Tests only, no change to the firmware.
 <!-- SECTION:NOTES:END -->
