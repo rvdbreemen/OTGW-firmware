@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-23T12:05:23Z'
+updated_date: '2026-12-23T12:07:36Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -31,6 +31,7 @@ Milestone 2.0.0. No code before RC1 is on dev; first firmware task after RC1.
 - [ ] #6 With a network cable: 20 provoked chip resets in a row each end with an answering gateway, MQTT connected and the .local name answering, without a restart.
 - [ ] #7 An ADR that amends ADR-364 (point 5 ladder, point 8) is on dev before the code.
 - [ ] #8 Field proof: a public beta carries the change and the chip record or a recovery line of a wired tester is read back and quoted.
+- [ ] #9 With a wire on which nothing arrives while the link is up, the chip reset starts within 60 seconds; a gateway that is only silent to ping while other frames arrive causes no early reset.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -49,4 +50,14 @@ Design rules from the checks:
 - Detection: two bad samples in a row of PHYCFGR bit 6, VERSIONR, MAC address, Sn_MR, Sn_RXBUF_SIZE; with the link up also SIMR and Sn_SR (offset 0x0003). A chip with correct registers that is still deaf stays with the gateway probe (about 8 minutes).
 
 Not proven: whether a reset cures the hangs reported from the field; all of those ended with a power cycle.
+
+Addition 13:08, after Robert's question of 13:06 ("Kan je ook sneller ontdekken dat er al 8min geen dataverkeer meer is via de kabel?")
+Read in 6b7404298: networkStuff.ino:717-722: one probe per 60 s, 8 dead probes before acting, so that a router reboot of a few minutes passes unharmed, because the first step was a reconnect, WiFi or a restart. With a cheap first step that reason falls away for that step only.
+Proposal, two limits:
+- Early, for the chip reset only: target within 60 seconds. After the first unanswered probe the next ones follow at once instead of a minute later, and the normal wired probe interval is shorter than 60 s.
+- Late, for WiFi or a gateway restart: the 8 minutes stay.
+- New witness: the receive pointer Sn_RX_RD of the chip. The driver writes it after every received frame (esp_eth_mac_w5500.c:743). Pointer standing still plus unanswered pings = nothing comes in: act early. Pointer moving while the gateway is silent = the wire receives, so probably the router (or our transmit side): do not act early.
+- "MQTT connected" cannot be a witness for the early limit: the client notices a dead broker only after up to 2 keepalives of 60 s (networkStuff.ino:700-703, :990).
+- One early reset per dead streak, then the late limit decides.
+All times are targets, not measured.
 <!-- SECTION:NOTES:END -->
