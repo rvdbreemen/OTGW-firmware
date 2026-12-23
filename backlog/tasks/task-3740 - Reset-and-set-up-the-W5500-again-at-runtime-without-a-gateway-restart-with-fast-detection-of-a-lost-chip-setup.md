@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-23T12:07:36Z'
+updated_date: '2026-12-23T12:18:20Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -27,7 +27,7 @@ Milestone 2.0.0. No code before RC1 is on dev; first firmware task after RC1.
 - [ ] #2 After detection, and as the first step after a dead-link verdict, the W5500 is reset and set up again without a gateway restart: same boot count, uptime continues.
 - [ ] #3 A forced failure of esp_eth_stop panics with the plain sequence (red) and survives with the final code (green).
 - [ ] #4 The longest loop hold during the sequence is measured with a chip that answers and with one that does not, and no OpenTherm frame gap exceeds 1.15 s because of it.
-- [ ] #5 When the reset does not bring traffic back before its deadline, the unit goes on to the existing WiFi or restart step and does not open the access point.
+- [ ] #5 When the chip does not come back, or a reset after the 8 minute verdict brings no traffic back before its deadline, the unit goes on to the existing WiFi or restart step. An early reset that times out with a good chip changes nothing and leaves the decision to the 8 minute check. No step opens the access point.
 - [ ] #6 With a network cable: 20 provoked chip resets in a row each end with an answering gateway, MQTT connected and the .local name answering, without a restart.
 - [ ] #7 An ADR that amends ADR-364 (point 5 ladder, point 8) is on dev before the code.
 - [ ] #8 Field proof: a public beta carries the change and the chip record or a recovery line of a wired tester is read back and quoted.
@@ -60,4 +60,6 @@ Proposal, two limits:
 - "MQTT connected" cannot be a witness for the early limit: the client notices a dead broker only after up to 2 keepalives of 60 s (networkStuff.ino:700-703, :990).
 - One early reset per dead streak, then the late limit decides.
 All times are targets, not measured.
+
+Full design in ADR-372 (Proposed, lane/adr-372, 2c9140cf5). No code before the TASK-3723 repair is on dev with its bench proof.
 <!-- SECTION:NOTES:END -->
