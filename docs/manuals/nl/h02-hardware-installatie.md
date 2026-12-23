@@ -302,6 +302,8 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<versie>-flash.zip
 
 ### Eerste Wi-Fi-configuratie
 
+> **OTGW32 met een netwerkkabel?** U hoeft WiFi niet in te stellen. Zie hoofdstuk 6, paragraaf 6.2 Ethernet.
+
 Bij de allereerste start, of na het wissen van de Wi-Fi-instellingen, opent de OTGW een eigen Wi-Fi-accesspoint (AP).
 
 **AP-naamformaat**: `<hostname>-<MAC-adres>`: de hostname, een streepje en het volledige MAC-adres van het board met dubbele punten. Van een hostname langer dan 14 tekens worden alleen de eerste 14 gebruikt, omdat een Wi-Fi-naam maximaal 32 tekens heeft. Het netwerk heeft geen wachtwoord.

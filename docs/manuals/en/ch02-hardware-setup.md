@@ -274,6 +274,8 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<version>-flash.zip
 
 ### First-Time Setup: Connecting to Wi-Fi
 
+> **OTGW32 with a network cable?** Wi-Fi setup is not needed. See chapter 6, section 6.2 Ethernet.
+
 On the first boot after flashing, the device has no saved Wi-Fi credentials. It broadcasts a temporary Wi-Fi access point so you can configure it.
 
 **AP name format**: `<hostname>-<MAC address>`: the hostname, a dash, and the full MAC address of the board with colons. Of a hostname longer than 14 characters only the first 14 are used, because a Wi-Fi name has at most 32 characters. The network has no password.
