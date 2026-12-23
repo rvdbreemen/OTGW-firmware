@@ -16015,6 +16015,71 @@
       }
     },
     {
+      "id": "ADR-368",
+      "title": "Boards without PSRAM refuse an MQTT publish on total free heap instead of on the largest free block (amends ADR-167)",
+      "path": "ADR-368-boards-without-psram-refuse-an-mqtt-publish-on-total-free-heap-instead-of-on-the-largest-free-block-amends-adr-167.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "On boards without PSRAM, mqttPublishRaw() decides whether there is memory for a publish, by the total free heap and b...",
+      "topics": [
+        "backpressure",
+        "heap",
+        "heap-fragmentation",
+        "keepalive",
+        "mqtt"
+      ],
+      "aliases": [
+        "EMC_MIN_FREE_MEMORY",
+        "MQTT free heap floor",
+        "MQTT publish gate",
+        "question 16"
+      ],
+      "components": [
+        "espMqttClient memory limit (platformio.ini)",
+        "mqttPublishRaw memory check (MQTTstuff.ino)"
+      ],
+      "symbols": [
+        "EMC_MIN_FREE_MEMORY",
+        "mqttPublishRaw",
+        "PUBLISH_BLOCK_ROOM",
+        "PUBLISH_FREE_FLOOR"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Every publish goes through mqttPublishRaw(). The only exception is the retained \"offline\" message in doMqttDisconnect() (MQTTstuff.ino:593).",
+          "The floor is written as the sum of its three parts, so that a test can compare the first two with RESTRMAX and HEAPCRITICALTHRESHOLD.",
+          "EMCMINFREEMEMORY is set once, in [env]. The library source is not edited (ADR-264).",
+          "A refused publish returns false, so that callers that can retry do so, and raises hdmqttdrops.",
+          "The birth message \"online\" passes the free heap condition without a check; the block condition stays."
+        ],
+        "must_not": [
+          "No tiers, hysteresis or limits per kind of publisher in this check.",
+          "No outbox-depth limit in this check (ADR-265 forbids a new one outside the pacer).",
+          "The pacer constants MQTTPACEMINBLOCK (17408) and CONNSTAGEMINBLOCK (20480) do not change with this ADR."
+        ],
+        "exceptions": [
+          "Boards with PSRAM."
+        ],
+        "verification": [
+          "tests/testmqttpublishroom3703.py builds the real mqttPublishRaw() with the real Packet.cpp. Reported by otgw-dev for the final patch v4: 13 of 13 green with the patch, on MSVC and g++; 8 of 13 red without it, on both. Not run by otgw-arc...",
+          "The limits for the bench run were written down before the first boot: OTGW-field-data/comms/task-3200-gate/ADR-368-acceptance-limits.md. Bench results on 2026-12-22 (beta.731+98877f7; build ledger builds/2.0.0-beta.731+98877f7.md; units..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-369",
       "title": "An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)",
       "path": "ADR-369-an-otgw32-waits-up-to-5-s-for-the-cable-at-boot-and-leaves-ethernet-off-while-the-boot-loop-guard-is-closed-amends-adr-363-and-adr-335.md",
@@ -21335,6 +21400,12 @@
       "source": "ADR-167",
       "target": "ADR-121",
       "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-167",
+      "target": "ADR-368",
+      "type": "related",
       "resolved": true
     },
     {
@@ -26874,6 +26945,60 @@
       "target": "ADR-326",
       "type": "related",
       "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-104",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-131",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-167",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-264",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-265",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-266",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-303",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-314",
+      "type": "related",
+      "resolved": false
     },
     {
       "source": "ADR-369",

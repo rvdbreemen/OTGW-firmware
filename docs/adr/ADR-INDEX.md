@@ -344,6 +344,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-363 | Accepted | - | On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO... |
 | ADR-364 | Accepted | - | While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the... |
 | ADR-367 | Proposed | - | What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode... |
+| ADR-368 | Accepted | - | On boards without PSRAM, mqttPublishRaw() decides whether there is memory for a publish, by the total free heap and b... |
 | ADR-369 | Accepted | - | At boot a confirmed OTGW32 waits at most 5 s for the cable before it starts WiFi or the portal, without holding up th... |
 | ADR-370 | Accepted | - | A board that runs on, or is about to start on, the DIYLESS profile does not restart by software and is not updated ov... |
 | ADR-371 | Accepted | - | After an OpenTherm-loss hand-back SAT continues in PWM when it was in PWM before, with PWM paused during the loss, by... |
