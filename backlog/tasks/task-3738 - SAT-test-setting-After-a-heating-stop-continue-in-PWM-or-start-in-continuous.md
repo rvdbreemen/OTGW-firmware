@@ -1,0 +1,34 @@
+---
+id: TASK-3738
+title: >-
+  SAT: test setting "After a heating stop", continue in PWM or start in
+  continuous
+status: To Do
+assignee: []
+created_date: '2026-12-23T11:42:31Z'
+labels: []
+milestone: 2.0.0
+dependencies: []
+ordinal: 3705000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A temporary setting to compare both behaviours after a full heating-off (cold cutoff, all valves closed, summer simmer). Robert, 2026-12-23 12:31: "Kan je het een instelling maken hoe je terugkomt na het stoppen? Dus of je terugkomt in PWM of Continous mode, zodat we het kunnen testen?"
+Default = the present behaviour (entry 593, ADR-323), so that decision stays in force for everybody who does not touch the setting. A gateway restart keeps coming back in continuous (entry 594).
+Robert, interactive 2026-12-23 12:34: "ja, 2.0.0 na RC1 en NEE gaat niet langs Sergeant D." So no question to Sergeant D and no post about it. Start after RC1.
+Starting points in the code: satPwmPauseOnHeaterOff() SATcontrol.ino:1954, satPwmResumeAfterHeaterOff() :1989, pause calls :9065 (fault stop), :9119, :9137, :9392.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The SAT settings page, group "Burner cycling (PWM)", has "After a heating stop" with "Continue in PWM" (default) and "Start in continuous"; also in REST and MQTT settings, saved across a restart, and a settings file without the key gives the default
+- [ ] #2 With the default, a host test on the real code shows the same sequence as before the change for the three full heating-off paths
+- [ ] #3 With "Start in continuous", a host test on the real code shows that after each of the three paths the first heating start runs in continuous, and that the hourly start counter is kept
+- [ ] #4 The tolerance-band stop, a hot-water draw and a gateway restart behave the same in both settings (host test)
+- [ ] #5 The plan states what the setting does for the fault stop and the three hand-backs (ADR-338, ADR-347, ADR-371), and Robert has confirmed that choice before code
+- [ ] #6 The SAT status or log shows which setting was used at a resume, so that a recording can be split per setting
+- [ ] #7 The manual says that it is a test setting and how to compare: same boiler, a few days per setting, number of starts, burn length, room temperature
+- [ ] #8 A follow-up task to choose one behaviour and remove the setting exists before the stable release notes are written
+<!-- AC:END -->
