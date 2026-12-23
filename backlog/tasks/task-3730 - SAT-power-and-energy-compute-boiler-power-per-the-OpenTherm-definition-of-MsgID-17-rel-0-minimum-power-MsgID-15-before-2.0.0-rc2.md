@@ -3,13 +3,14 @@ id: TASK-3730
 title: >-
   SAT power and energy: compute boiler power per the OpenTherm definition of
   MsgID 17 (rel 0 % = minimum power, MsgID 15), before 2.0.0-rc2
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T19:00:13Z'
+updated_date: '2026-12-23T19:15:52Z'
 field_updated_at:
-  content: '2026-12-23T19:00:13.575Z'
+  content: '2026-12-23T19:15:52.786Z'
+  status: '2026-12-23T19:15:52.786Z'
 labels:
   - sat
   - energy
@@ -23,6 +24,9 @@ workflow_history:
     checked: {ac: [2, 3, 4, 6, 7]}
   - at: '2026-12-23T19:00:13Z'
     checked: {ac: [5]}
+  - at: '2026-12-23T19:15:52Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -67,3 +71,13 @@ Soak of beta.774 (32c9fd58b) on the OTGW Classic, run 1, 2026-12-23 17:54 to 18:
 
 AC5, otgw-bench-tester 2026-12-23: PASS on .76 (OTGW32), 2.0.0-beta.774+32c9fd5, .ino.bin sha256 3997551f29acbafcc1effee6241e8e4f0765e398bb6952443ed38c095a3f56f8. Same replay before and after: MsgID 15 = 35 kW / 25 %, flame on at MsgID 17 = 0 %. sat/power 0 on beta.772, 8.75 kW on beta.774. Values read from the unit's own MQTT send log on telnet. LIMIT: the frames come from a replay on the unit; no real boiler was attached, so a boiler that reports MsgID 15 itself was not tested. Evidence: ledger 2.0.0-beta.774+32c9fd5, OTGW-field-data/bench-774/pwr_772.out (before) and pwr_774.out, pwr_774b.out (after).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+SAT power and energy now follow the OpenTherm definition of MsgID 17: 0 % is the lowest burning, not off. In beta.774 (32c9fd58b, on dev with b1156409c).
+
+AC1: plan with the fallbacks confirmed by Robert, 2026-12-23. AC2 and AC3: tests/test_sat_power_energy.py on the real code, 26 green, red on the old code; run again on the merged tree 58bfac009. AC4: build exit 0, evaluate.py --quick 112 passed and 0 failed, static RAM 241835 B (8 under the limit). AC5: bench on the OTGW32, same replay: 8.75 kW on 774 against 0 on 772 at MsgID 17 = 0 % (ticked by the bench-tester). AC6: CHANGELOG and the release notes of beta.774. AC7: setting satboilerminpower in REST, MQTT and the settings page.
+
+Not verified: a real boiler that reports MsgID 15 itself, hot water and the gas estimate on hardware, Home Assistant. Known limit: a boiler that reports its modulation as a percentage of its maximum reads too high; a minimum of 0.1 kW solves that. The proper row on the settings page, with help text, comes with beta.776. The two unanswered requests in the first soak are not explained; the second soak had none.
+<!-- SECTION:FINAL_SUMMARY:END -->
