@@ -63,6 +63,8 @@ lives here.
 | 2026-12-22 | Binding ADR tests, instruction tests and the declarative ADR rules run in CI too; an ADR violation is a warning first (TASK-3669) | `.github/workflows/instruction-gates.yml` |
 | 2026-12-22 | Build ledgers get a second copy on the NAS after every publish (TASK-3683) | `scripts/ledger_backup.py`, `docs/guides/agent-build-and-bench.md` ("The build ledger") |
 | 2026-12-22 | The code graph is kept fresh and is used: before a function changes, in the second read, and for a claim of "never" or "only". Robert: "Ik wil dat je codegraph wel implementeerd, en ook gebruikt." (TASK-3678) | CLAUDE.md, AGENTS.md, `.github/copilot-instructions.md`, `scripts/graph.py` |
+| 2026-12-22 | The Done gate for task files keeps warning and does not refuse. Robert, interactive 09:40: "B. Blijven waarschuwen" (replaces the switch to refuse that was planned for 2026-12-16, TASK-3416) | `scripts/check_done_gate.py`, `docs/guides/backlog-cli.md` |
+| 2026-12-22 | The SAT and Discord rules load with the files they are about, no longer in every session; the coordinator and the comms session read both at the start. Robert, interactive 09:41: "A. Laden op onderwerp (Recommended)" (TASK-3464) | CLAUDE.md (last section), `.claude/rules/sat-ground-truth.md`, `.claude/rules/discord.md` |
 
 ## Replaced directives
 

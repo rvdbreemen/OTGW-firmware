@@ -72,7 +72,7 @@ The 10 way terminal block (J4) is not fitted at the factory; the user fits it. T
 | I2C SDA | 18 | |
 | 1-Wire (Dallas) | 4 | |
 | Step-up enable (18V OT bus) | 10 | HIGH = enable |
-| Bypass relay | 47 | driven HIGH once at an OT-Direct boot = relay energised = pass-through (TASK-3450); never driven on a PIC boot |
+| Bypass relay (optional: no option on board version 1.0, a modification on 1.1, supported on newer boards) | 47 | driven HIGH once at an OT-Direct boot = relay energised = pass-through (TASK-3450); never driven on a PIC boot |
 | W5500 SPI SCK | 12 | Ethernet |
 | W5500 SPI MISO | 13 | |
 | W5500 SPI MOSI | 11 | |

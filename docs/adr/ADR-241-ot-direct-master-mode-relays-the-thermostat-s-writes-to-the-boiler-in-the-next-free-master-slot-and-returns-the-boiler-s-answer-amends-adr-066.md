@@ -1,14 +1,14 @@
 ---
 id: "ADR-241"
 title: "OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066)"
-status: "Accepted"
-date: "2026-11-15"
+status: "Superseded"
+date: "2026-12-23"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-376"
 related:
   - "ADR-179"
   - "ADR-243"
@@ -17,6 +17,8 @@ related:
   - "ADR-356"
   - "ADR-358"
   - "ADR-360"
+  - "ADR-376"
+  - "ADR-378"
 topics:
   - "otdirect"
   - "master-mode"
@@ -45,7 +47,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-15.
+Superseded by ADR-376, 2026-12-23.
 
 ## Status History
 
@@ -70,6 +72,11 @@ status_history:
     status: Accepted
     changed_by: "Agent (d3)"
     reason: Related to ADR-243
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-23
+    status: Superseded
+    changed_by: "Robert van den Breemen (decision, interactive answer to the coordinator, 2026-12-23 18:48), recorded by Agent: Claude (otgw-architect)"
+    reason: "Superseded by ADR-376, accepted by Robert on 2026-12-23: no thermostat is served in master mode any more, so there is nothing left to relay"
     changed_via: adr-kit lifecycle
 ```
 

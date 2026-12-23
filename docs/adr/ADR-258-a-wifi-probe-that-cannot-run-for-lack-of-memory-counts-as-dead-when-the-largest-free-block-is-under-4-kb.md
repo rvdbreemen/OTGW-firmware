@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-261"
   - "ADR-364"
+  - "ADR-382"
 topics:
   - "wifi"
   - "dead link"

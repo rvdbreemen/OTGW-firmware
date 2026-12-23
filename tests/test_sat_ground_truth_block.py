@@ -1,6 +1,6 @@
 """TASK-1292: the 'SAT ground truth' rules must not drift.
 
-.claude/rules/sat-ground-truth.md (split out of CLAUDE.md by TASK-1631, loaded in every session) and
+.claude/rules/sat-ground-truth.md (split out of CLAUDE.md by TASK-1631, loaded with the SAT files since TASK-3464) and
 AGENTS.md both carry the block between the SAT-GROUND-TRUTH markers, word for word, and since the maintainer directive of 2026-11-21 (TASK-3013) it ranks our own implementation and the recorded
 decisions above Alex Wijn's SAT, which is a reference (other-projects/SAT-develop/) only.
 Mirrors tests/test_adr_governance.py, which guards the binding-ADR block the same way.

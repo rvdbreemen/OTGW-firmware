@@ -16,6 +16,7 @@ related:
   - "ADR-330"
   - "ADR-355"
   - "ADR-356"
+  - "ADR-378"
 topics:
   - "opentherm"
   - "ot-direct"

@@ -13,8 +13,8 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_LINES = 230
-ALWAYS = ("sat-ground-truth.md", "discord.md")
-SCOPED = ("firmware-coding.md", "navigation.md")
+ALWAYS = ()   # no project rule loads in every session any more except openwolf.md (TASK-3464 AC2)
+SCOPED = ("firmware-coding.md", "navigation.md", "sat-ground-truth.md", "discord.md")
 
 
 def read(rel):

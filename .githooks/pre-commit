@@ -76,7 +76,7 @@ fi
 
 # ── 1c. Done gate for backlog task files (TASK-3332) ────────────────────────
 # A task file that goes to Done with an open `- [ ]` AC needs one quoted waiver line per open AC.
-# WARN-only until the coordinator switches it on (ENFORCE in scripts/check_done_gate.py).
+# WARN-only by Robert's decision of 2026-12-22 (TASK-3416); ENFORCE in scripts/check_done_gate.py stays False.
 # No bypass variable; OTGW_DONE_GATE=enforce forces refusal (tests).
 if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^"?backlog/(tasks|completed|archive/tasks)/.*\.md"?$'; then
   _PYTHON_DG=""
