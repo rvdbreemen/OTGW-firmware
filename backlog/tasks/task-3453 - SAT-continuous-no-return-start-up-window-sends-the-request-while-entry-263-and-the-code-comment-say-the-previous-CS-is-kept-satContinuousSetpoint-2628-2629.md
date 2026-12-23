@@ -4,11 +4,11 @@ title: >-
   SAT continuous no-return start-up window sends the request while entry 263 and
   the code comment say the previous CS is kept (satContinuousSetpoint
   :2628/:2629)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:52:57Z'
-updated_date: '2026-12-23T00:20:46Z'
+updated_date: '2026-12-23T05:50:46Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -26,7 +26,7 @@ Found by the ADR-332 second reader (2026-12-16). At origin/dev b600c9e57 satCont
 <!-- AC:BEGIN -->
 - [x] #1 Robert decides whether register entry 263 covers continuous mode; his answer is quoted in the notes
 - [x] #2 The Context of ADR-332 no longer leaves the question open (docs)
-- [ ] #3 The comment in satContinuousSetpoint() no longer says the previous CS is kept in the no-return start-up window (src, next firmware commit after beta.750)
+- [x] #3 The comment in satContinuousSetpoint() no longer says the previous CS is kept in the no-return start-up window (src, next firmware commit after beta.750)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,4 +51,12 @@ Correction to the third note above (2026-12-16): its sentence that the continuou
 AC2: Accepted ADRs are not edited, so the correction is the amendment note of 2026-12-22 under ADR-332 in docs/adr/README.md (after the Entries line of the ADR-332 item). AC3 open: comment in src, next firmware commit after beta.750.
 
 01:20: commit c prepared as a local commit on branch lane/sat-c-751 (on fdbe41bae), not built, not pushed. Three comment lines in SATcontrol.ino, no code: :2802 in satContinuousSetpoint() now says the request goes out with the pre-flame floor and that entry 263 covers the PWM start only (entry 696); :2822 drops '(entry 263)'; :1326 names entry 263 with the PWM ON start only. Line count unchanged. The other 'keeps the previous CS' lines (:1296, :1322, :1835, :1843, :2795, :3400) describe the PWM hold, the ON phase with protection off and a flame that lit without a recorded hold: other situations, left as they are. Bump beta.750 to beta.751 with bin/bump-prerelease.sh. AC3 is ticked only after the build of this commit in the coordinator's slot.
+
+AC3 ticked 06:50. The comment in satContinuousSetpoint() at SATcontrol.ino:2802 in commit 8caa6aa87 reads: 'No return temperature yet at boot and not (yet) a no-return boiler: no hold; the request goes out with the pre-flame floor (entry 263 covers the PWM start only, entry 696)'; the words 'it keeps the previous CS' are gone from that branch. This is the next firmware commit after beta.750: beta.751, built: esp32-combo 2.0.0-beta.751+8caa6aa through build.bat, 06:38:29 to 06:49:27, rc 0, 'esp32-combo SUCCESS 00:06:55.153', .ino.bin 2332032 B sha256 9b35401272fa, static internal RAM 241315 B (delta +0 against beta.750); ledger OTGW-field-data/_builds/2.0.0-beta.751+8caa6aa.md lines 2026-12-23 06:50. src differs from 16e6e0871 in three comment lines and the version strings only. Not flashed, not benched: no behaviour changes.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Register entry 263 covers the PWM start only, not continuous mode (Robert, interactive 2026-12-22 23:00: 'Nee, alleen PWM (Recommended)'; entry 696). AC1: his answer is quoted in the notes. AC2: the Context of ADR-332 no longer leaves the question open: amendment note under the ADR-332 item in docs/adr/README.md (the Accepted ADR file itself is not edited), commit 9cde3ecdd. AC3: the comment in satContinuousSetpoint() (SATcontrol.ino:2802) now says the request goes out with the pre-flame floor and no longer that the previous CS is kept; two neighbouring comment lines (:1326, :2822) follow the same decision. Commit 8caa6aa87 = beta.751, comments only, built: esp32-combo rc 0, .ino.bin 2332032 B sha256 9b35401272fa, static RAM 241315 B (delta 0), ledger 2.0.0-beta.751+8caa6aa. No code changed, so no test, bench or flash was run for this commit; the six other 'keeps the previous CS' lines describe other situations and stay.
+<!-- SECTION:FINAL_SUMMARY:END -->
