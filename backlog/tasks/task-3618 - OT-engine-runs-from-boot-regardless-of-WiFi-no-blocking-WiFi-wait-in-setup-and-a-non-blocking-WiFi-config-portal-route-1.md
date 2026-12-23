@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-23T09:08:15Z'
+updated_date: '2026-12-23T09:12:15Z'
 labels:
   - bug
   - wifi
@@ -52,4 +52,10 @@ Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench or
 2026-12-23 bench-tester (nothing ticked): on .76, 2.0.0-beta.750+16e6e08, WiFi configured, after /ReBoot, telnet key D: first_frame_ms 11776 (boot 209, read 23 min after start), 11757 / 11712 / 11655 (boots 210-212, read about 60 s after /ReBoot); max_gap_us 5874100 / 5714105 / 5540909 in the first minute, stalls 1. AC2 and AC3 ask under 10 s for other boot cases, which were not measured. Raw files: OTGW-field-data/bench-3723/dkey_76_750*.local.log and serial_com4_reboot.local.log. Cause not examined by the bench-tester.
 
 2026-12-23 bench-tester, .76 on 2.0.0-beta.750+16e6e08 (nothing ticked): (1) boardmode 2, one restart: first_frame_ms 9356, max_gap_us 5789987, stalls 1 (boot 213); boardmode back to 0, API settings and settings.ini equal. (2) boardmode 0: first_frame_ms 11688 (boot 214); heap windows of boot 215: setup-early dur=1020, setup-net 11817, setup-services 1146, setup-late 3144 ms; no 'boot done' line within 150 s. Raw: OTGW-field-data/bench-3723/dkey_76_750_bm2.local.log, dkey_76_750_m2.local.log, boot_done_76_750_b.local.log.
+
+2026-12-23 otgw-dev-2, reading only (no code, no build, no test run), code at 51f4d9db1, for the bench numbers in the two notes above. Full text with file:line: OTGW-field-data/_comms/task-3618-first-frame-reading_2026-12-23.md (local). First frame: about 1.1 s to the end of readSettings() (setup-early window), about 2.1 s up to the PIC search that reading does not explain (OTGW-firmware.ino:558-633; it needs timestamps), 3.4 s for three PIC tries (:378-382), 5.0 s thermostat window (OTDirect.ino:1992). WiFi, portal and cable probe come after it on this board. The gap is the rest of setup(): the engine is only called once bSetupComplete is set (OTGW-firmware.ino:1269, :763).
+
+AC2 and AC3 as written do not pass on this build. First frame: one PIC try instead of three on a board that cannot be a Classic brings it below 10 s. Board mode 2 already does one try, and the bench read 9356 ms there against 11688 ms with three (one restart each; calculated before the run: 9.3 to 9.6 s). ADR-201 (Accepted, binding) states three tries, so the change needs Robert's decision. Gap: without all known pauses about 2.4 s stays, so 1150 ms needs an engine that runs during setup(), a larger change. Coordinator, 2026-12-23: nothing for RC1; the choice between a new AC text and the one-try change with the ADR change goes to Robert after RC1. Measure AC2 with an answering boiler or simulator: without one the normal pace is already one frame per 1.12 s.
+
+Side finding: a board without a W5500 waits the full 1.0 s for a cable although the Ethernet driver install failed at once (startEthernet(1000), Ethernet.ino:312, wait loop :141).
 <!-- SECTION:NOTES:END -->
