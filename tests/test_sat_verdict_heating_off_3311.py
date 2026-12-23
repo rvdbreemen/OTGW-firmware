@@ -7,10 +7,11 @@ the boiler-frame hooks); see that file for the list and for what is stubbed. src
 (tests/sat_loop_driver.inc) is not edited: this test patches a text COPY of it, as tests/test_sat_loop_branches.py does, with
   - `runon <ms>`  the burner keeps burning that long after CH=0 reached the boiler (the model's flame otherwise goes out at once; a real
                   boiler runs on, the 29 Nov field case ran on 20 s)
-  - Statusflags carries the master CH-enable bit (0x0100) while CH=1, as a real MsgID 0 frame does; the shared driver sets no master bit,
-                  so every cycle there is kind UNKNOWN and no verdict can ever run
   - `valves 0|1`, `summer 1` the two heating-off paths that are not reachable through the room temperature
   - `snaph <tag>` the marker state.sat.bHeatingOff, the control mode and the control setpoint.
+
+The shared driver sets the master CH-enable bit (0x0100) while CH=1, as a real MsgID 0 frame does (TASK-3737). Without that bit every cycle is
+of unknown kind and no verdict runs: the mutant without the marker then does not switch to PWM and its test fails, so this file guards the bit.
 
 SCENARIOS: a continuous burn at the maximum setpoint (cold room), then a heating-off by (1) the cold cutoff (room warm), (2) all valves
 closed, (3) summer simmer; the burner runs on 25 s after the heating-off tick. On the code before the fix the 10 C seconds make the
@@ -48,8 +49,6 @@ def patched_driver():
         d = d.replace(old, new)
 
     once("static uint32_t g_ticks = 0;", "static uint32_t g_ticks = 0;\nstatic uint32_t g_runOnMs = 0, g_chOffMs = 0;")
-    once("  OTcurrentSystemState.Statusflags = bo.flame ? 0x08 : 0;",
-         "  OTcurrentSystemState.Statusflags = (bo.flame ? 0x08 : 0) | (bo.ch ? 0x0100 : 0);   // master CH-enable bit as a real MsgID 0 frame")
     # the run-on clock starts when the boiler is told to stop: CH=0 or a setpoint at the minimum, whichever comes first
     once("  if (!strncmp(line, \"CS=\", 3)) bo.cs = (float)atof(line + 3);",
          "  if (!strncmp(line, \"CS=\", 3)) { const float nc = (float)atof(line + 3); if (bo.cs > 10.5f && nc <= 10.5f && bo.ch) g_chOffMs = g_ms; bo.cs = nc; }")
@@ -167,6 +166,7 @@ class HeatingOffVerdict(unittest.TestCase):
         r = self.mutant_run(key, old, new, name)
         with self.assertRaises(AssertionError, msg="the mutant %s did not turn %s red" % (name, key)):
             check_no_false_switch(self, r, key)
+        return r
 
     def test_mutant_marker_not_set_by_the_helper_goes_red_for_all_three_sites(self):
         old = "  state.sat.bHeatingOff = true;\n"
@@ -174,7 +174,10 @@ class HeatingOffVerdict(unittest.TestCase):
         if "bHeatingOff = true" not in src:
             self.skipTest("no heating-off marker in this copy of SATcontrol.ino")
         for key in SCRIPTS:
-            self.assert_red(key, "state.sat.bHeatingOff = true;", "(void)0;", "m_nomark_" + key)
+            r = self.assert_red(key, "state.sat.bHeatingOff = true;", "(void)0;", "m_nomark_" + key)
+            # the field symptom itself: the verdict at flame off switches to PWM. Without the CH-enable bit in the shared driver no verdict
+            # runs and this list stays empty (TASK-3737)
+            self.assertIn("2", [x for _, x in r.kind("MODE", 600000, 760000)], "%s: the false seconds did not lead to a switch to PWM" % key)
 
     def test_mutant_marker_never_cleared_by_the_normal_tick_goes_red(self):
         src = B.rd(B.FW / "SATcontrol.ino")

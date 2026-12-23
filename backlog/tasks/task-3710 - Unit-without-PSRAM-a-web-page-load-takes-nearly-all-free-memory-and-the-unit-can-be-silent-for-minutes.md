@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-23T14:01:26Z'
+updated_date: '2026-12-23T15:30:07Z'
+field_updated_at:
+  content: '2026-12-23T15:30:07.971Z'
 labels:
   - bug
   - heap
@@ -128,4 +130,8 @@ State of the code: three commits on lane/task-3710 (head 8b00c7738), not on dev,
 AC4 for files, by reading only. A file is not cut because of short memory: when there is no memory for the send buffer, ESPAsyncWebServer 3.11.2 waits and sends the rest later (WebResponses.cpp:445). A language file that breaks off is asked a second time, and settings-help.json is asked again at the next opening. The page itself is one file with its scripts and styles in it (v2.html.gz), so nothing in it can ask for it again: when the connection breaks halfway, the user has to reload. This case is not covered by the code (agreed with the coordinator, 2026-12-23 11:57: no code now, measure it). The bench run, with its limits written down before it starts: at least 60 pages that began to arrive, over at least 3 boots (fewer is incomplete, never a pass), first on beta.767 and then on the 3710 build, 0 pages broken halfway. The function that sends the page is the same in both, so no difference is expected; the run shows whether the page breaks at all.
 
 Not in RC1: a known issue there. The bench measurements come before the stable release.
+
+2026-12-23, otgw-heap, audit finding heap-peaks-1: ot-support builds its answer in the growing buffer. For the 91 rows of a tester capture the body is 10167 B and the peak about 30.5 KB (old ring, new ring and a copy together), against about 3.1 KB when sent in pieces: 27.4 KB less on a board without PSRAM. Sending in pieces needs a copy of the six 32 B bitmaps in the closure first. Bench unit .76 has a small answer, so measure with a filled message list. Source: memory audit of build 767, OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Calculated, not measured.
+
+2026-12-23, otgw-heap, audit finding heap-peaks-2: boiler-support has the same growing buffer, about 12 KB less peak when sent in pieces (freeze both bitmaps, 64 B). It is asked when the Statistics tab opens, not on a page load. The file list only needs a size up front, not pieces, because a directory can change between two pieces. Source: memory audit of build 767, OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Calculated, not measured.
 <!-- SECTION:NOTES:END -->

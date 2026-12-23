@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T00:09:00Z'
-updated_date: '2026-12-22T12:09:38Z'
+updated_date: '2026-12-23T15:30:18Z'
+field_updated_at:
+  content: '2026-12-23T15:30:18.399Z'
 labels:
   - opentherm
   - memory
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies:
   - TASK-3375
 priority: low
@@ -39,4 +41,6 @@ On the ESP32-S3 IRAM and the internal heap share the same SRAM, so interrupt cod
 RMT driver rules to keep in this change, read in the ESP-IDF v5.5 guide for the ESP32-S3 (docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32s3/api-reference/peripherals/rmt.html, read 2026-12-22; the link Robert gave points to 'stable', which is v6.1.1, and we build with 5.5.1). (1) Cache Safe: 'By default, the RMT interrupt is deferred when the Cache is disabled'; the option CONFIG_RMT_TX_ISR_CACHE_SAFE would also need the encoder functions in IRAM. (2) Thread Safety: functions that take an rmt_channel_handle_t 'are not thread-safe', only rmt_receive() is listed for ISR use: all RMT sends must stay in one task, which matters for ADR-354 (own OT task). Not traced: that every current sender runs in the loop task. (3) rmt_transmit() 'sends it to a job queue, which is dispatched in the ISR', so a frame can start late; the edges inside it are placed by hardware.
 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-23, otgw-heap: moved from milestone 2.1.0 to 2.0.0. Robert, interactive 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". Lands after TASK-3743, whose block needs a fixed place in IRAM (ADR-373).
 <!-- SECTION:NOTES:END -->
