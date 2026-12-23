@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T19:24:23Z'
+updated_date: '2026-12-23T20:50:07Z'
 field_updated_at:
-  content: '2026-12-23T19:24:23.043Z'
+  content: '2026-12-23T20:50:07.510Z'
 labels:
   - sat
   - energy
@@ -68,4 +68,6 @@ Soak of beta.774 (32c9fd58b) on the OTGW Classic, run 1, 2026-12-23 17:54 to 18:
 AC5, otgw-bench-tester 2026-12-23: PASS on .76 (OTGW32), 2.0.0-beta.774+32c9fd5, .ino.bin sha256 3997551f29acbafcc1effee6241e8e4f0765e398bb6952443ed38c095a3f56f8. Same replay before and after: MsgID 15 = 35 kW / 25 %, flame on at MsgID 17 = 0 %. sat/power 0 on beta.772, 8.75 kW on beta.774. Values read from the unit's own MQTT send log on telnet. LIMIT: the frames come from a replay on the unit; no real boiler was attached, so a boiler that reports MsgID 15 itself was not tested. Evidence: ledger 2.0.0-beta.774+32c9fd5, OTGW-field-data/bench-774/pwr_772.out (before) and pwr_774.out, pwr_774b.out (after).
 
 2026-12-23, web page part (beta.776, on top of 774): own rows with name, unit and help for Boiler capacity and Minimum boiler power under Boiler data, the value in use with its source, and a step in the SAT wizard. A decimal comma in these two fields becomes a point before the save. Field names checked against SATcontrol.ino:5478 to 5485 and restAPI.ino:1821 and 4970. New test i18n-placeholders finds {name} where the page fills only {{name}} (red on the earlier texts of this task, green now).
+
+2026-12-23, tests: sat-settings-tab-3284 and sat-rail-structure-3345 were red on beta.776 with 74 !== 73. The new row Minimum boiler power raises the number of SAT settings rows from 73 to 74; the fixed totals follow. The exact row lists per card, the real check, already matched.
 <!-- SECTION:NOTES:END -->
