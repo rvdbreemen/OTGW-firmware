@@ -112,9 +112,11 @@ extern "C" void *track_malloc(size_t n);
 extern "C" void track_free(void *p);
 
 static inline int snprintf_P(char* out, size_t n, const char* fmt, ...) {   // %S is a flash string on the ESP32, a wide one here
-  std::string f(fmt);
-  for (size_t i = 0; i + 1 < f.size(); i++) if (f[i] == '%' && f[i + 1] == 'S') f[i + 1] = 's';
-  va_list ap; va_start(ap, fmt); const int r = vsnprintf(out, n, f.c_str(), ap); va_end(ap); return r;
+  static char f[2048];   // no std::string: it would take from the counted heap, and its exception would look like one of the firmware
+  if (strlen(fmt) >= sizeof(f)) abort();
+  strcpy(f, fmt);
+  for (size_t i = 0; f[i] && f[i + 1]; i++) if (f[i] == '%' && f[i + 1] == 'S') f[i + 1] = 's';
+  va_list ap; va_start(ap, fmt); const int r = vsnprintf(out, n, f, ap); va_end(ap); return r;
 }
 
 // The Arduino String as far as it matters here: short texts are kept inside, a longer one takes a block, and without that block the
@@ -282,6 +284,13 @@ static const char* httpMethodToStr(HTTPMethod m) { return m == HTTP_GET ? "GET" 
 static RestGateKnobs g_restKnobs;
 #include "heap_diag.inc"
 struct { HeapDiagSection heapdiag; } state;
+#if CUT_COUNTER
+#define CUTS(field) state.heapdiag.field
+#define CUT_KNOB g_restKnobs.cut
+#else   // sources without the counter: nothing is counted, so its cases are red there and the others still run
+#define CUTS(field) 0u
+#define CUT_KNOB 0u
+#endif
 static std::string g_log; static int g_logLines = 0;
 template <class... A> static void logLine(const char* fmt, A... a) { Quiet q; char b[400]; snprintf(b, sizeof(b), fmt, a...); g_log += b; g_logLines++; }
 
@@ -338,7 +347,7 @@ static Out run(void (*h)(), Mode m, size_t k, HTTPMethod method, bool armLate = 
   g_armOnHeader = armLate; g_armed = !armLate;
   try { h(); } catch (const std::bad_alloc&) { o.threw = true; }
   g_armed = false; g_armOnHeader = false;
-  o.closed = rq->closed; o.reboots = g_reboots; o.cuts = state.heapdiag.iWebCutCount; o.lines = g_logLines; o.log = g_log;
+  o.closed = rq->closed; o.reboots = g_reboots; o.cuts = CUTS(iWebCutCount); o.lines = g_logLines; o.log = g_log;
   if (rq->resp) {
     o.sent = true; o.code = rq->resp->code(); o.cl = rq->resp->contentLengthForTest(); o.body = rq->resp->bodyForTest(); o.headers = rq->resp->headers().size();
     for (const Header& hd : rq->resp->headers()) if (!strcmp(hd.name.c_str(), "Retry-After")) o.retry = true;
@@ -410,15 +419,17 @@ int main() {
   // AC5: the numbers in the counter and in the line are those of the moment itself
   printf("STRUCT size=%zu\n", sizeof(HeapDiagSection));
   { const Out o = run(hBuffered, LIMIT, 5000, HTTP_GET);
-    printf("VALUES code=%d count=%u free=%u dram=%u log=%s", o.code, o.cuts, (unsigned)state.heapdiag.iWebCutLastFree, (unsigned)state.heapdiag.iWebCutLastDramBlock, o.log.c_str()); }
+    printf("VALUES code=%d count=%u free=%u dram=%u log=%s", o.code, o.cuts, (unsigned)CUTS(iWebCutLastFree), (unsigned)CUTS(iWebCutLastDramBlock), o.log.c_str()); }
+#if CUT_COUNTER
   { state.heapdiag = HeapDiagSection(); state.heapdiag.iWebCutCount = 0xFFFF; webNoteCut(0, WebHeapNow{200000u, 90000u, 90000u});
     printf("CAPPED count=%u free=%u dram=%u\n", (unsigned)state.heapdiag.iWebCutCount, (unsigned)state.heapdiag.iWebCutLastFree, (unsigned)state.heapdiag.iWebCutLastDramBlock); }
+#endif
   // the forced cut on a healthy heap
   g_fields = 60;
   const Out full = run(hBuffered, NONE, 0, HTTP_GET);
   auto forced = [&](const char* what, void (*h)(), HTTPMethod m, const char* uri) {
     g_uri = uri; const Out o = run(h, NONE, 0, m); g_uri = "/api/v2/test";
-    printf("FORCED %s code=%d retry=%d closed=%d whole=%d count=%u waiting=%u live=%ld\n", what, o.code, (int)o.retry, (int)o.closed, (int)(o.sent && o.body == full.body), o.cuts, (unsigned)g_restKnobs.cut, o.live); };
+    printf("FORCED %s code=%d retry=%d closed=%d whole=%d count=%u waiting=%u live=%ld\n", what, o.code, (int)o.retry, (int)o.closed, (int)(o.sent && o.body == full.body), o.cuts, (unsigned)CUT_KNOB, o.live); };
   printf("KNOB set=%d", restKnobSet(g_restKnobs, "restcut", "1000")); printf(" toobig=%d\n", restKnobSet(g_restKnobs, "restcut", "20001"));
   forced("debug_route", hBuffered, HTTP_GET, "/api/v2/debug/flags");
   forced("shorter", hSmall, HTTP_GET, "/api/v2/sensors/labels");
@@ -441,6 +452,11 @@ extern "C" void track_free(void *p);
 """
 
 
+def has_counter():
+    """Sources from before the counter (the red run) have neither the field nor its functions."""
+    return "iWebCutCount" in read(SRC / "OTGW-firmware.h")
+
+
 def firmware_slices():
     compat, rest, fs = read(SRC / "webServerCompat.h"), read(SRC / "restAPI.ino"), read(SRC / "FSexplorer.ino")
     small = region(compat, "send EXACTLY ONCE ]", "// PROGMEM body send without a heap copy.", "small answers")
@@ -448,12 +464,13 @@ def firmware_slices():
     new = "class RestBufferedResponse" in compat
     out = ["class RestBufferedResponse;\nstatic RestBufferedResponse* g_restStream = nullptr;\n" if new
            else "static AsyncResponseStream* g_restStream = nullptr;\n",
-           region(compat, "// TASK-3710: the heap at the moment an answer ran out of memory", "//=====[ WRITE side", "the heap note"),
+           region(compat, "// TASK-3710: the heap at the moment an answer ran out of memory", "//=====[ WRITE side", "the heap note")
+           if has_counter() else "",
            function(compat, "inline void webAbortCurrentRequest() {"), function(compat, "inline void webApplyHeaders("), small, buffered,
            function(rest, "static void sendApiError(int httpCode, const __FlashStringHelper* message) {"),
            "static const uint32_t REST_BUSY_MIN_MAXBLOCK = 4096;\n",
            function(rest, "static void sendApiBusy(const __FlashStringHelper* message) {"),
-           function(rest, "void webNoteCut("), function(rest, "bool webForcedCut("),
+           function(rest, "void webNoteCut(", optional=not has_counter()), function(rest, "bool webForcedCut(", optional=not has_counter()),
            function(rest, "void restAnswerCut(", optional=True),
            function(fs, "void doRedirect(String msg, int wait, const char* URL, const char* rebootReason)")]
     if "static const uint32_t REST_BUSY_MIN_MAXBLOCK = 4096;" not in rest:
@@ -509,7 +526,7 @@ class CutAnswers(unittest.TestCase):
         (d / "heap_diag.inc").write_text(heap_diag_struct(), encoding="utf-8")
         (d / "lib_slices.inc").write_text(library_slices(lib), encoding="utf-8")
         (d / "fw_slices.inc").write_text(firmware_slices(), encoding="utf-8")
-        (d / "t.cpp").write_text(HARNESS, encoding="utf-8")
+        (d / "t.cpp").write_text(f"#define CUT_COUNTER {int(has_counter())}\n" + HARNESS, encoding="utf-8")
         exe = hostcc.compile_cpp(d / "t.cpp", d / "t.exe", gcc_flags=("-O1", "-w", "-I", str(d)), cl_flags=("/w", "/I.", "/utf-8"))
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")
