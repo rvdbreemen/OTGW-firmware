@@ -95,6 +95,7 @@ static void startMDNS(const char*) {}
 static void startMQTT() {}
 static void startWebSocket() {}
 static void platformWifiPreferStrongestAp() {}
+static void applyWifiStaticIp() {}   // tested in test_eth_to_wifi_static_ip_3713.py
 static void sendMQTTData(const char*, const char*, bool) {}
 static bool startEthernet(uint16_t) { return false; }
 // TASK-3641 renew helpers: tested in test_eth_dhcp_once_3641.py; here they only have to exist.

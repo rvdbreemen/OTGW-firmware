@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.754
+**  Version  : v2.0.0-beta.755
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -284,6 +284,7 @@ static void switchToWiFi() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   platformWifiPreferStrongestAp();
+  applyWifiStaticIp();   // TASK-3713: WIFI_OFF dropped the fixed address, begin() would then start DHCP
   WiFi.begin();
   wifiStartFreshAttempt();     // TASK-3724
   // Note: MQTT/WebSocket restart happens in loopWifi()/WIFI_RECONNECTED once

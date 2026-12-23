@@ -199,6 +199,7 @@ static void startMDNS(const char *) {}
 static void startMQTT() {}
 static void startWebSocket() {}
 static void platformWifiPreferStrongestAp() {}
+static void applyWifiStaticIp() {}   // tested in test_eth_to_wifi_static_ip_3713.py
 static void sendMQTTData(const char *, const char *, bool) {}
 static SPIClass ethSPI(FSPI);
 static W5500Driver w5500Driver(0, 0, 0);

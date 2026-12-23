@@ -1,10 +1,11 @@
 ---
 id: TASK-3713
 title: 'OTGW32: after a switch from cable to WiFi the fixed WiFi address is not used'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-22T13:56:29Z'
-updated_date: '2026-12-23T07:23:59Z'
+updated_date: '2026-12-23T08:15:12Z'
 labels:
   - bug
   - needs-maintainer-ok
@@ -40,9 +41,9 @@ ordinal: 3684000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real switchToEthernet() and switchToWiFi(), with a WiFi stub that forgets the fixed address at WIFI_OFF as the framework does: red on dev (cable to WiFi, the fixed address is not set again), green with the call to applyWifiStaticIp()
-- [ ] #2 Same test: with DHCP on WiFi (no fixed address set) the switch does not call WiFi.config() and works as before
-- [ ] #3 Bench without a cable, with a throwaway test build that is not merged: it runs the radio steps of the switch (WiFi off, then switchToWiFi()) on a unit with a fixed WiFi address. Without the call the unit comes back on another address, with the call on the fixed address. This proves the radio steps, not the cable switch
+- [x] #1 Host test on the real switchToEthernet() and switchToWiFi(), with a WiFi stub that forgets the fixed address at WIFI_OFF as the framework does: red on dev (cable to WiFi, the fixed address is not set again), green with the call to applyWifiStaticIp()
+- [x] #2 Same test: with DHCP on WiFi (no fixed address set) the switch does not call WiFi.config() and works as before
+- [x] #3 Bench without a cable, with a throwaway test build that is not merged: it runs the radio steps of the switch (WiFi off, then switchToWiFi()) on a unit with a fixed WiFi address. Without the call the unit comes back on another address, with the call on the fixed address. This proves the radio steps, not the cable switch
 - [ ] #4 Field proof of the cable switch itself, which cannot be tested here because there is no network cable for the OTGW32 on the bench: a named public beta carries the fix, and a tester with a cable and a fixed WiFi address reports that the unit answers on that address after the cable is pulled. The report is quoted in the notes. No complaint is not proof
 <!-- AC:END -->
 
@@ -60,4 +61,9 @@ Valid only when the fixed address differs from the address that the router gives
 What this does not prove: the cable switch itself. That stays AC 4, field proof.
 
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+2026-12-23, otgw-dev. In set 1 as beta.755, on top of TASK-3723, TASK-3724 and TASK-3725. The call stands before WiFi.begin() in switchToWiFi(), as in the earlier commit 26fb17c28, which is not used.
+AC1 and AC2: tests/test_eth_to_wifi_static_ip_3713.py on this base: 4 of 4 green. With the Ethernet.ino of beta.754: test_fixed_address_is_set_again_before_every_connect red (the unit asks the router for an address).
+AC3: bench runs A1 and A2 of 2026-12-22 on .63 (bench image bc0550300, boot 49 without the call: router address; boot 50 with the call: fixed address), raw files private with the bench-tester. The call and its place are the same here.
+AC4: must be shown by a tester with a real cable. Robert, typed 20:05 on 2026-12-22 (relayed by the coordinator), asked whether a wired OTGW32 can go on our bench: "1. Nee. Dat moet een tester doen". So this task goes to In Review after the landing, not to Done.
 <!-- SECTION:NOTES:END -->
