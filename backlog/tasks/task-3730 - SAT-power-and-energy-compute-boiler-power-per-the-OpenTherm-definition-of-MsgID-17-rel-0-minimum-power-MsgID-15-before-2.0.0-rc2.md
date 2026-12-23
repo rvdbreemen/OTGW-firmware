@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T13:50:42Z'
+updated_date: '2026-12-23T16:44:11Z'
+field_updated_at:
+  content: '2026-12-23T16:44:11.225Z'
 labels:
   - sat
   - energy
@@ -16,6 +18,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3697000
+workflow_history:
+  - at: '2026-12-23T16:44:11Z'
+    checked: {ac: [2, 3, 4, 6, 7]}
 ---
 
 ## Description
@@ -27,12 +32,12 @@ Robert, interactive 08:56 UTC 2026-12-23: "Dat is helemaal waar, 0% modulatie be
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Plan with the MsgID 15 fallbacks shared with Robert before code
-- [ ] #2 Red/green host test on the real satUpdatePower code (extracted, not re-implemented): flame on at rel 0 % with MsgID 15 = 24 kW / 20 % gives 4.8 kW; fails on the old code
-- [ ] #3 Fallback tests: MsgID 15 absent or 0, DHW active, flame off
-- [ ] #4 Build verifies, python evaluate.py --quick shows no new FAIL, prerelease bumped
+- [x] #2 Red/green host test on the real satUpdatePower code (extracted, not re-implemented): flame on at rel 0 % with MsgID 15 = 24 kW / 20 % gives 4.8 kW; fails on the old code
+- [x] #3 Fallback tests: MsgID 15 absent or 0, DHW active, flame off
+- [x] #4 Build verifies, python evaluate.py --quick shows no new FAIL, prerelease bumped
 - [ ] #5 Bench or field proof per the build ledger rules: sat/power at low load on a unit that reports MsgID 15
-- [ ] #6 Release note line: the energy counters change scale from this build
-- [ ] #7 A user setting for the boiler minimum (kW or %), used when MsgID 15 is absent or 0; NO_REL_MOD boilers handled
+- [x] #6 Release note line: the energy counters change scale from this build
+- [x] #7 A user setting for the boiler minimum (kW or %), used when MsgID 15 is absent or 0; NO_REL_MOD boilers handled
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +50,8 @@ Robert, interactive 09:01 UTC 2026-12-23: "Als er een msgid 15 is, dan moet het 
 2026-12-23 otgw-docs: plan OTGW-field-data/_comms/task-3730-plan_2026-12-23.md approved, all six choices option A, Robert, interactive 11:38: "Alle zes akkoord (Recommended)" (typed value wins over MsgID 15; unknown minimum = 20 % of the maximum, shown as estimate; kW; hot water same minimum, own maximum; no MsgID 17 = count the minimum while the flame burns; counters keep counting). AC1 ticked. No code before RC1.
 
 2026-12-23 otgw-docs: TASK-3729.3 is closed as superseded by this task. Known limit, taken over: some boilers may report MsgID 17 as a percentage of the maximum; the new formula then reads too high. One unit has a minimum of 25 % and never went below 26.5 % in steady burning (0.6 h only, a sign, not proof). If 0 kW and "unknown" are different inputs, such a user types 0 and has the old formula back. TASK-3729.2 must show how many boilers do this.
+
+Evidence 2026-12-23. AC2, AC3, AC7: tests/test_sat_power_energy.py on the real code, 26 tests green; tests/test_sat_mqtt_state.py 33 green. AC4: beta.774 built from 32c9fd58b, exit 0, static RAM 241835 B (limit 241843), evaluate --quick 112 passed, 0 failed. AC6: CHANGELOG, section Changed. The host tests ran before the rebase on beta.772; the change itself is the same apart from version lines.
+
+Bench 2026-12-23, bench-tester, OTGW32 without a boiler, frame replay, 772 first and then 774, ledger 2.0.0-beta.774+32c9fd5: MsgID 15 = 35 kW / 25 %, flame on, MsgID 17 = 0 % gives 8.75 kW in REST and MQTT (772: 0). Flame off gives 0. Setting 5 kW gives 5.00 and survives a restart. AC5 is for the bench-tester to tick.
 <!-- SECTION:NOTES:END -->
