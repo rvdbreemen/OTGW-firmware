@@ -7,10 +7,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:57:00Z'
-updated_date: '2026-12-23T22:29:15Z'
+updated_date: '2026-12-23T23:39:12Z'
 field_updated_at:
   status: '2026-12-23T19:15:52.786Z'
-  content: '2026-12-23T22:29:15.750Z'
+  content: '2026-12-23T23:39:12.661Z'
 labels:
   - sat
   - energy
@@ -70,6 +70,8 @@ Soak of beta.774 (32c9fd58b) on the OTGW Classic, run 1, 2026-12-23 17:54 to 18:
 (3) READ in the soak files: the lowest block of 774 was already 14324 B one minute after the boot (772: 17396 B). INFERRED: a different heap layout of that one boot, not a leak. OPEN: the step to 12276 B between 18:43:53 and 18:44:23, and the two unanswered requests. The bench-tester does two more restarts of 774 with a look at the first minutes.
 
 AC5, otgw-bench-tester 2026-12-23: PASS on .76 (OTGW32), 2.0.0-beta.774+32c9fd5, .ino.bin sha256 3997551f29acbafcc1effee6241e8e4f0765e398bb6952443ed38c095a3f56f8. Same replay before and after: MsgID 15 = 35 kW / 25 %, flame on at MsgID 17 = 0 %. sat/power 0 on beta.772, 8.75 kW on beta.774. Values read from the unit's own MQTT send log on telnet. LIMIT: the frames come from a replay on the unit; no real boiler was attached, so a boiler that reports MsgID 15 itself was not tested. Evidence: ledger 2.0.0-beta.774+32c9fd5, OTGW-field-data/bench-774/pwr_772.out (before) and pwr_774.out, pwr_774b.out (after).
+
+Robert, interactive 23:16 UTC 2026-12-23, on PR 748 (lane claude/great-ptolemy-pfpm8q, 'MsgID 15 wins' plus onboarding step) versus beta.774 on dev (32c9fd58bc, typed setting wins, satboilerminpower, bench PASS): "Dev houden, stap porten". beta.774 stays as it is; this replaces his 19:02 answer 'MsgID 15 wint' for the precedence. PR 748 is closed unmerged; the onboarding boiler step moves to its own task, ported to dev's names, after RC1.
 
 2026-12-23, web page part (beta.776, on top of 774): own rows with name, unit and help for Boiler capacity and Minimum boiler power under Boiler data, the value in use with its source, and a step in the SAT wizard. A decimal comma in these two fields becomes a point before the save. Field names checked against SATcontrol.ino:5478 to 5485 and restAPI.ino:1821 and 4970. New test i18n-placeholders finds {name} where the page fills only {{name}} (red on the earlier texts of this task, green now).
 
