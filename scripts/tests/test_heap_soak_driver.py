@@ -136,7 +136,10 @@ class FirmwareContract:
         self.republish_200_fmt = pstr_format(self.discovery_fn, '"marked_pending"')
         self.republish_429_fmt = pstr_format(self.discovery_fn, "Republish cooldown active")
         self.api_error_fmt = pstr_format(self.api_error_fn, '"error":{"status":%d')
-        self.low_heap_msg = api_error_message(self.device_info_fn, 503)
+        # device/info refuses through the counting helper (TASK-3276): the message stands there
+        if "sendApiBusyLowHeap();" not in self.device_info_fn:
+            raise AssertionError("sendDeviceInfoV2 no longer refuses through sendApiBusyLowHeap()")
+        self.low_heap_msg = api_error_message(c_function(rest, r"static void sendApiBusyLowHeap\(\)\s*\{"), 503)
         self.no_mqtt_msg = api_error_message(self.discovery_fn, 503, after='PSTR("republish")')
         cooldown = re.search(r"REPUBLISH_COOLDOWN_MS\s*=\s*(\d+)UL", self.discovery_fn)
         if not cooldown:
@@ -335,7 +338,7 @@ class StubDevice:
         return status, self.fw.api_error_fmt % (status, message), JSON
 
     def sim_status(self):
-        return self.fw.sim_status_fmt % ("true" if self.sim else "false", "builtin", "/otgw_simulation.log", 1000)
+        return self.fw.sim_status_fmt % ("true" if self.sim else "false", "builtin", "/otgw_simulation.log", 1000, "fixed")
 
     def pending(self, now):
         if self.pending_mark is None:
