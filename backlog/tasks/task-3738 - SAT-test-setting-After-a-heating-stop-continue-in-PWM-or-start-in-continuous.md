@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T11:42:31Z'
+updated_date: '2026-12-23T11:44:36Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -32,3 +33,9 @@ Starting points in the code: satPwmPauseOnHeaterOff() SATcontrol.ino:1954, satPw
 - [ ] #7 The manual says that it is a test setting and how to compare: same boiler, a few days per setting, number of starts, burn length, room temperature
 - [ ] #8 A follow-up task to choose one behaviour and remove the setting exists before the stable release notes are written
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+register entry before code, after AC5 is answered; the register push needs Robert's yes
+<!-- SECTION:NOTES:END -->
