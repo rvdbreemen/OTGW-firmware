@@ -16,6 +16,8 @@ Full CLI reference for task management in this project. Read this when you need 
 - Giving a task that has an assignee to somebody else needs `--take-over <revision>`. `task complete` does not exist any more.
   A finished task is read-only until it is restored.
 - One lock for all worktrees of a clone: when a call says "already in progress", wait and try again.
+- An edit also compares the other local branches. "has different text here. Edit the displayed version on branch ..." means that
+  an unpushed edit of the same task is on that branch: its owner lands it or removes the branch. Nothing was changed.
 
 Way back, if 2.x has to go: `git revert` the migration commit of TASK-3739, then `npm install -g backlog.md@1.57.4`. Tested on a
 copy: no conflicts after edits made with 2.x, and 1.57.4 reads and edits the files.
