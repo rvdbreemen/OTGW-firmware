@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:56Z'
+updated_date: '2026-12-23T13:39:31Z'
 labels:
   - heap
   - ble
@@ -31,3 +32,9 @@ RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; a
 - [ ] #4 Bench OTGW32: free heap and largest free block before and after, 3 boots per arm, plus a run of at most 60 minutes with WiFi, web UI and MQTT without a restart
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Text for the linker script ADR (number 373, Proposed) is written and reviewed by otgw-architect on 2026-12-23. The 1.6 KB of part (b) stays unsure until the bench shows it. Do this before TASK-3686: the BLE block starts only 1564 B above 0x40378000, below which memory can never become heap.
+<!-- SECTION:NOTES:END -->

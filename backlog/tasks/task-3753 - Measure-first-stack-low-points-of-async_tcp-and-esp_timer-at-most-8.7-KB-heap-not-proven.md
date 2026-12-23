@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:00:10Z'
+updated_date: '2026-12-23T13:41:02Z'
 labels:
   - heap
   - research
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3712000
 ---
@@ -25,3 +26,9 @@ async_tcp 16384 B, perhaps 12288 (4096 B was too small, TASK-989); esp_timer 870
 - [ ] #1 Low point of both stacks measured on both board types under web load with low heap, WiFi reconnects, BLE and OTA
 - [ ] #2 A written advice per stack with the margin; a change gets its own task and ADR
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+<!-- SECTION:NOTES:END -->

@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:03:39Z'
+updated_date: '2026-12-23T13:41:41Z'
 labels:
   - heap
   - pic
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3717000
 ---
@@ -27,3 +28,9 @@ OTGW Classic only. After TASK-3688, which removes this queue on OT-Direct boards
 - [ ] #3 Bench Classic: OTmonitor and the web UI work as before, no dropped commands
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+<!-- SECTION:NOTES:END -->

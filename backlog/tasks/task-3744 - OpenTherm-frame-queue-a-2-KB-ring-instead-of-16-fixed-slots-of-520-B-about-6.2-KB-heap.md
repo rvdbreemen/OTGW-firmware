@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:53:52Z'
+updated_date: '2026-12-23T13:40:36Z'
 labels:
   - heap
   - opentherm
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3703000
 ---
@@ -27,3 +28,9 @@ RAM 4. All boards. sizeof(OTFrameMsg) is 520, times 16 is 8320 B, while a frame 
 - [ ] #3 Bench on a Classic with PIC and on an OTGW32: no dropped frames, free heap before and after
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+<!-- SECTION:NOTES:END -->

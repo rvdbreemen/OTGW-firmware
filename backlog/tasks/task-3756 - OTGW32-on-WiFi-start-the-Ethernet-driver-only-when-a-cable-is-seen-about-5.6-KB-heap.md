@@ -6,11 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:02:11Z'
+updated_date: '2026-12-23T13:41:22Z'
 labels:
   - heap
   - otgw32
   - network
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3715000
 ---
@@ -28,3 +29,9 @@ The W5500 driver starts on every OTGW32 and never stops. No gain on a wired unit
 - [ ] #3 Bench OTGW32: free heap before and after, and cable in and out 10 times
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+<!-- SECTION:NOTES:END -->

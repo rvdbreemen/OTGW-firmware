@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:02:58Z'
+updated_date: '2026-12-23T13:42:01Z'
 labels:
   - heap
   - firmware
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3716000
 ---
@@ -27,3 +28,11 @@ Classic with PSRAM only. Option A of TASK-3690, not built. ADR-263 limits PSRAM 
 - [ ] #3 Bench Classic: webhook and weather fetch while another task writes flash
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+
+Smaller first step: a stack of 6144 B in internal memory, after a measurement with the longest POST. The PSRAM variant needs a change of ADR-263.
+<!-- SECTION:NOTES:END -->

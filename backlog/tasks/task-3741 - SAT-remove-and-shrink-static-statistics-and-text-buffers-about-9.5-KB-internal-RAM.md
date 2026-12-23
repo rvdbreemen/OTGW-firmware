@@ -3,9 +3,11 @@ id: TASK-3741
 title: >-
   SAT: remove and shrink static statistics and text buffers, about 9.5 KB
   internal RAM
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T12:51:30Z'
+updated_date: '2026-12-23T13:38:50Z'
 labels:
   - heap
   - sat
@@ -30,3 +32,13 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 - [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Correction (2026-12-23): 240 slots are enough for 4 hours of 1 minute cycles, but a cycle counts from three 1 Hz samples (SATcycles.ino:30), so more than 240 cycles in 4 hours is possible under extreme short cycling. The statistics then cover the newest 240 cycles instead of the newest 360. The control does not change. Robert, typed 2026-12-23 14:09: "Ik wil niet dat je voor geheugen verbeteringen SergeantD gaat vragen, dat moet gewoon door."
+
+Bug found with it: i4hCycles is a uint8_t (SATtypes.h:215, assigned at SATcycles.ino:498), so more than 255 cycles in 4 hours wraps in sat/4h_cycles. With at most 240 slots the wrap cannot happen any more.
+
+Part (c) is wider than described: one text buffer replaces five, among them climAttrBuf (SATcontrol.ino:6281) and _sat_tuneHistBuf (:6011), about 1280 B shared. Order agreed with the SAT session: (c) lands after TASK-3730 and TASK-3694, in a later build when those are late. The task stays open until (c) is in and must be complete before RC2.
+<!-- SECTION:NOTES:END -->

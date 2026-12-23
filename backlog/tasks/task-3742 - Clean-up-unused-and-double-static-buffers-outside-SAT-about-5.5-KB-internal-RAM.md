@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:15Z'
+updated_date: '2026-12-23T13:39:19Z'
 labels:
   - heap
   - firmware
@@ -31,3 +32,11 @@ RAM 2. All boards. (a) tzProcessor (OTGW-firmware.h:1237) is never used and the 
 - [ ] #5 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+otSchedule: every writer runs on the loop task or in setup() (checked with scripts/graph.py and grep at 28c0929c6: addCommandToQueue() and sendPICSerial() queue a command from another task, OTGW-Core.ino:4083 and :4637), so bit fields are safe and the part saves 1365 B. The comment at OTDirect.ino:836 that names the async_tcp task dates from before TASK-1761.
+
+Added to this task: the second SAT marker buffer (2561 B, boards without PSRAM), in one change with the Dallas buffer. NimBLE pools: try -D MYNEWT_VAL_* build flags first (936 B); only when that does not work is a change of ADR-185 needed.
+<!-- SECTION:NOTES:END -->

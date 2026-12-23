@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:01:28Z'
+updated_date: '2026-12-23T13:41:51Z'
 labels:
   - heap
   - diagnostics
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3714000
 ---
@@ -27,3 +28,11 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+
+Keep the 512 B rring until TASK-3692 AC3 is closed; g_tcpRing (480 B) can go without loss.
+<!-- SECTION:NOTES:END -->

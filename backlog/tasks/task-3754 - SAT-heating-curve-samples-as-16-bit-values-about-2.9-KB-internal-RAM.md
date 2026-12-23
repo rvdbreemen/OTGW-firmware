@@ -4,11 +4,11 @@ title: SAT heating-curve samples as 16 bit values, about 2.9 KB internal RAM
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:00:51Z'
+updated_date: '2026-12-23T13:40:19Z'
 labels:
   - heap
   - sat
-  - needs-sergeant-d
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 ordinal: 3713000
 ---
@@ -21,8 +21,17 @@ _hcr_samples holds 1440 floats, 5760 B; TASK-3687 removed only its sorted copy. 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sergeant D has agreed with the rounding and answered whether the ring must hold 12 or 24 hours, recorded in the register first
-- [ ] #2 Host test old against new on random samples
-- [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
-- [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #1 Host test old against new on random samples
+- [ ] #2 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
+- [ ] #3 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The first criterion (ask Sergeant D) and the label are removed. Robert, typed 2026-12-23 14:09: "Ik wil niet dat je voor geheugen verbeteringen SergeantD gaat vragen, dat moet gewoon door."
+
+Storage only: int16, clamped, 1440 slots as today. Separate finding, not part of this task: one sample per control tick (SATcontrol.ino:9153, default 30 s, SATtypes.h:565) fills the ring in 12 hours, while boards.h:136 says one day, SATcycles.ino:1633 says every 15 minutes and firmware-sat-spec.md:1411 asks for the samples of a day. The SAT session handles that after this task has landed.
+
+Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+<!-- SECTION:NOTES:END -->
