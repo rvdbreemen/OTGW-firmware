@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-23T23:20:14Z'
+updated_date: '2026-12-23T23:36:19Z'
 field_updated_at:
   status: '2026-12-23T23:19:27.357Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-23T23:20:14.353Z'
+  content: '2026-12-23T23:36:19.430Z'
 labels:
   - sat
   - energy
@@ -49,4 +49,6 @@ Robert, 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." This replaces his ans
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, 23:20 UTC 2026-12-23: "minimum = 20% van het maximum vermogen, niet 0". When MsgID 15 reports no minimum (low byte 0 or above 100) and satboilerminpower is 0 (unknown), the minimum is 20 % of the active maximum, never 0 kW; the stored 0 means unknown, not a power.
+
+Robert, interactive 23:35 UTC 2026-12-23: "Nieuwe lane-branch". Commit 359540319f on claude/msgid15-wins-3784 (rebased on origin/dev 15a48f325f), draft PR https://github.com/rvdbreemen/OTGW-firmware/pull/749, hold until RC1.
 <!-- SECTION:NOTES:END -->
