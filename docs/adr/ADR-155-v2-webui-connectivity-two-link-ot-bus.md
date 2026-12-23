@@ -27,6 +27,11 @@ status_history:
     changed_by: User
     reason: Initial decision record; model implemented in alpha.268 and merged at alpha.274 on origin/dev, live-verified on a real OTGW32
     changed_via: adr-kit
+  - date: 2026-12-23
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Amendment (TASK-3732, GitHub #747): the OT-Direct thermostat link reads thermostatconnected"
+    changed_via: manual amendment section
 ```
 
 ## Context
@@ -45,10 +50,32 @@ The v2 Web UI models the OT bus as two independent links (thermostat and boiler)
 
 Concretely:
 
-1. **Two independent OT links.** Thermostat and boiler are separate connectivity entities, each with its own state, map node, strip pill, and detail row. On PIC firmware they read the independent `thermostatconnected`/`boilerconnected` flags; on OT-Direct hardware, which does not populate the OT sub-states, both fall back to `otgwconnected` (`bOnline`) so the UI stays honest rather than inventing two flags from one.
+1. **Two independent OT links.** Thermostat and boiler are separate connectivity entities, each with its own state, map node, strip pill, and detail row. On PIC firmware they read the independent `thermostatconnected`/`boilerconnected` flags; on OT-Direct hardware, which does not populate the OT sub-states, both fall back to `otgwconnected` (`bOnline`) so the UI stays honest rather than inventing two flags from one. (Changed for the thermostat link on OT-Direct by the Amendment of 2026-12-23 below.)
 2. **MODE separated from HEALTH.** Gateway-vs-monitor mode is a setting, never a green/red health light. It renders as a distinct blue `st-mode` chip driven by `otgwmode` (`gateway`/`monitor`/`detecting`/`N/A`), never by the network mode.
 3. **One five-state vocabulary.** Every connectivity surface uses `connected` / `degraded` / `disconnected` / `off` / `unknown` plus `mode`, expressed as colour + icon + text (v2.js:99-101 `STICON`/`STLABEL`/`STV`). `off` is reserved for an integration disabled in settings (grey, not a red fault); `unknown` is the pre-fetch state.
 4. **Additive REST contract.** `sendHealth()` (restAPI.ino:2857) emits `thermostatconnected`, `boilerconnected`, `otcommandinterface`, `otgwmode`, and `ntpenable` (restAPI.ino:2887-2896), mirroring the proven `/api/v2/device/info` emitter (restAPI.ino:2774-2783). The fields are additive; existing `/health` consumers are unaffected.
+
+## Amendment 2026-12-23 (TASK-3732): on OT-Direct the thermostat link reads its own flag
+
+Accepted 2026-12-23. Robert van den Breemen, interactive, 14:42: "Ja, ADR 155 aanvulling is akkoord. Bouw #747".
+
+**Why.** Decision item 1 lets both OT links follow `otgwconnected` on OT-Direct, because the firmware did not populate the sub-states there. That reason no longer holds: OT-Direct feeds the common frame parser, which stamps the thermostat on every forwarded thermostat frame, and `/api/v2/health` sends `thermostatconnected` on both interfaces. With the old rule the connection map shows a connected thermostat whenever the boiler answers, also with no thermostat wired (GitHub #747).
+
+**Decision.** On OT-Direct the thermostat link follows `thermostatconnected` (a thermostat frame in the last 30 s). The boiler link keeps following `otgwconnected`; this amendment does not change it.
+
+| OT-Direct mode | `thermostatconnected` true | false |
+|---|---|---|
+| gateway, monitor | connected | disconnected |
+| master, bypass, loopback | connected | off (grey, not a connection issue): the gateway expects or sees no thermostat frames in this mode |
+| not yet known (before the first device/info answer) | connected | unknown |
+
+PIC is unchanged.
+
+**Consequences.**
+- A missing or silent thermostat is visible on OT-Direct in gateway and monitor mode, and counts as a connection issue there.
+- The two links on OT-Direct are no longer purely presentational: the thermostat link is a real signal.
+- A thermostat that is quiet for more than 30 s shows as disconnected until its next frame. Not tested with a real thermostat at the time of acceptance.
+- Grey "off" also covers bypass mode, where a thermostat may be wired straight to the boiler and the gateway cannot see it.
 
 ## Alternatives Considered
 

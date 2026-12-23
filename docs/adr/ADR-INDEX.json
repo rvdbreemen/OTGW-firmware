@@ -4888,7 +4888,7 @@
       "path": "ADR-155-v2-webui-connectivity-two-link-ot-bus.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-06-26",
+      "date": "2026-12-23",
       "decision_summary": "The v2 Web UI models the OT bus as two independent links (thermostat and boiler), renders the gateway MODE as a separ...",
       "topics": [],
       "aliases": [],

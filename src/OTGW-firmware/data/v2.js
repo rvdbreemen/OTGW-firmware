@@ -431,6 +431,7 @@
       "st_warn": "Degraded",
       "st_down": "Disconnected",
       "st_off": "Off",
+      "st_not_connected": "Not connected",
       "st_unknown": "Unknown",
       "st_mode": "Mode",
       "ws_name": "Live link",
@@ -662,7 +663,7 @@
       "conn_lg_down_t": "Disconnected",
       "conn_lg_mode_d": "a setting, not health",
       "conn_lg_mode_t": "Mode",
-      "conn_lg_off_d": "disabled in settings",
+      "conn_lg_off_d": "disabled in settings, or not expected in this mode",
       "conn_lg_off_t": "Off",
       "conn_lg_ok_d": "link up, data recent",
       "conn_lg_ok_t": "Connected",
@@ -4689,6 +4690,15 @@
     if (ageS != null && ageS >= OT_STALE_S) return 'st-warn';
     return 'st-ok';
   }
+  // TASK-3732 (ADR-155 amendment 2026-12-23): on OT-Direct the thermostat link reads its own flag; the bus mode says what
+  // silence means. otdMode is empty until device/info has answered.
+  var otdThermConnected = false;
+  function otdThermState() {
+    if (otdThermConnected) return 'st-ok';
+    if (otdMode === 'gateway' || otdMode === 'monitor') return 'st-down';
+    if (otdMode === 'master' || otdMode === 'bypass' || otdMode === 'loopback') return 'st-off';
+    return 'st-unknown';
+  }
   function fetchConn() {
     if (document.hidden) return;   // TASK-1741: a hidden tab does not poll
     fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -4705,17 +4715,16 @@
       // TASK-1128: picfwtype rides this poll so a PIC reflash is noticed without
       // a page reload. Absent on a board with no PIC, which reads as not-diagnose.
       applyDiagnoseAvailability(h.picfwtype);
-      // Two-link OT bus: on PIC use the independent thermostat/boiler flags; on
-      // OT-Direct the firmware does not populate the sub-states, so both follow
-      // bOnline (otgwconnected) — honest single-bus health on OT-Direct hardware.
-      var thermOk = isPic ? !!h.thermostatconnected : !!h.otgwconnected;
+      // Two-link OT bus: on PIC use the independent thermostat/boiler flags. On OT-Direct the thermostat link reads
+      // thermostatconnected too (TASK-3732); the boiler link follows bOnline (otgwconnected).
+      var thermOk = (isPic || iface === 'OT-Direct') ? !!h.thermostatconnected : !!h.otgwconnected;
+      if (iface === 'OT-Direct') otdThermConnected = thermOk;
       var boilerOk = isPic ? !!h.boilerconnected : !!h.otgwconnected;
       // Per-link recency (age in s from /health; -1 -> null = no data, e.g. OT-Direct).
-      // On PIC a connected-but-ageing link degrades to st-warn; on OT-Direct we keep
-      // the binary bOnline fallback (ADR-155 — split is presentational there).
+      // On PIC a connected-but-ageing link degrades to st-warn; OT-Direct stays without that step (ADR-155).
       var thermAge = (typeof h.thermostat_age_s === 'number' && h.thermostat_age_s >= 0) ? h.thermostat_age_s : null;
       var boilerAge = (typeof h.boiler_age_s === 'number' && h.boiler_age_s >= 0) ? h.boiler_age_s : null;
-      CONN.therm.s = isPic ? otLinkState(thermOk, thermAge) : st5ok(thermOk);
+      CONN.therm.s = isPic ? otLinkState(thermOk, thermAge) : (iface === 'OT-Direct' ? otdThermState() : st5ok(thermOk));
       CONN.boiler.s = isPic ? otLinkState(boilerOk, boilerAge) : st5ok(boilerOk);
       CONN.therm.seen = thermAge; CONN.boiler.seen = boilerAge;
       // OpenTherm command interface row (PIC link vs OT-Direct)
@@ -4781,6 +4790,7 @@
     otdMode = ('' + m).toLowerCase();
     if (CONN.ot.detail === 'OT-Direct' || CONN.mode.value === 'n/a') {
       CONN.mode.value = otdMode;
+      if (CONN.ot.detail === 'OT-Direct') CONN.therm.s = otdThermState();
       renderConnMap(); renderConnStrip();
     }
   }
@@ -4937,7 +4947,7 @@
     });
   }
   function connRecency(c) {
-    if (c.s === 'st-off') return t('graph.conn_disabled');
+    if (c.s === 'st-off') return t(c === CONN.therm ? 'graph.conn_not_connected' : 'graph.conn_disabled');   // TASK-3732: no thermostat, nothing switched off
     if (c.s === 'st-down') return t('graph.conn_no_link');
     if (c.seen != null) return t('graph.conn_seen_ago', { s: c.seen });
     return '';
@@ -7041,11 +7051,15 @@
     { id: 'int', key: 'sensors.conn_group_int' },
     { id: 'ses', key: 'sensors.conn_group_ses' }
   ];
+  // TASK-3732: a grey thermostat is absent, not switched off
+  function connBadgeLabel(c) {
+    return (c.s === 'st-off' && c === CONN.therm) ? t('conn.st_not_connected') : (STLABEL[c.s] || '—');
+  }
   function connDetailRow(key) {
     var c = CONN[key];
     var row = document.createElement('div'); row.className = 'connrow ' + c.s;
     var badge = document.createElement('span'); badge.className = 'badge';
-    badge.textContent = (c.s === 'st-mode') ? ('⇄ ' + (c.value || '?').toUpperCase()) : ((STICON[c.s] || '?') + ' ' + (STLABEL[c.s] || '—'));
+    badge.textContent = (c.s === 'st-mode') ? ('⇄ ' + (c.value || '?').toUpperCase()) : ((STICON[c.s] || '?') + ' ' + connBadgeLabel(c));
     var body = document.createElement('div'); body.className = 'body';
     var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.icon + ' ' + c.name;
     body.appendChild(nm);
@@ -7053,7 +7067,9 @@
     if (det) { var dd = document.createElement('div'); dd.className = 'det'; dd.textContent = det; body.appendChild(dd); }
     // The exp line describes the healthy state ("… is answering") — showing it
     // while the node is down/degraded contradicts the fix hint, so omit it there.
-    if (c.exp && c.s !== 'st-down' && c.s !== 'st-warn') { var ex = document.createElement('div'); ex.className = 'exp'; ex.textContent = c.exp; body.appendChild(ex); }
+    // TASK-3732: an absent or not yet known thermostat is not "talking to the gateway" either.
+    var noTherm = c === CONN.therm && (c.s === 'st-off' || c.s === 'st-unknown');
+    if (c.exp && c.s !== 'st-down' && c.s !== 'st-warn' && !noTherm) { var ex = document.createElement('div'); ex.className = 'exp'; ex.textContent = c.exp; body.appendChild(ex); }
     if (key === 'ws' && wsPaused) { var ph = document.createElement('div'); ph.className = 'exp'; ph.textContent = t('graph.conn_ws_paused_hint'); body.appendChild(ph); }
     if ((c.s === 'st-down' || c.s === 'st-warn') && c.fix && !(key === 'ws' && wsPaused)) { var fx = document.createElement('div'); fx.className = 'fix'; fx.textContent = '▸ ' + c.fix; body.appendChild(fx); }
     if (key === 'ws' && wsPaused) {
