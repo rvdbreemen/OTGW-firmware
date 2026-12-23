@@ -15941,8 +15941,8 @@
       "title": "What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)",
       "path": "ADR-367-what-remote-telemetry-still-records-of-a-port-25238-command-on-ot-direct-is-accepted-and-the-run-on-a-unit-moves-after-the-first-stable-2-x-amends-adr-302-decision-8-and-adr-312.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-22",
+      "status": "Accepted",
+      "date": "2026-12-23",
       "decision_summary": "What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode...",
       "topics": [
         "port 25238 bridge",
