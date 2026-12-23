@@ -190,6 +190,14 @@ A time-out alone must not escalate an early reset: a supply dip can take the chi
 
 When the driver is left stopped on a held wire, no link events arrive, so a replug no longer ends the hold; only a restart does.
 
+**Clarification 2026-12-23 (text by the architect; no change of the decision or the status).** Robert accepted adding it, interactive, 16:34 on 2026-12-23, in the coordinator session: "Ja, toevoegen (Recommended)". The question named point 1 (a good chip without a link does not restart the gateway; without stored WiFi it opens its own access point) and announced four small points: the count, the log, an unreadable chip and multicast.
+
+1. *Verdict trigger, time-out in Wait up, registers good, link down.* The row "B with good registers, verdict trigger: the ADR-364 step" is about a link that is up. When the link reads down, the Must Not "No restart for a lost link while the registers are good" goes first: the fall back of ADR-363 follows as today, without a wire hold and without a counted restart. Consequence: a unit without stored WiFi whose chip is set up well but gets no link after the reset opens the access point of ADR-363 and does not restart. The firmware cannot tell that case from a pulled cable.
+2. *Restart count.* ADR-364 clears its count after an hour of a live link. While the check is armed, that is an hour in which the gateway answers. When no gateway has ever answered, and no armed state was kept over a restart, it is an hour with link, address and good registers, the same measure as "success" in section 2. Consequence: such a unit can again get up to three restarts after a good hour, as ADR-364 already accepts for a wire that hangs again after more than an hour.
+3. *A chip that may not be read.* When `linkChipMayRead()` says no at the check after a failed reset, the chip counts as not proven bad, so no row "bad registers" applies. An armed check with the link up still reaches the ADR-364 step through the 8 minutes. Consequence: with the link down and no stored WiFi, the access point follows and not the restart. When no gateway has ever answered, nothing further happens, as before this ADR.
+4. *Log.* "Each bad sample is logged" is read as: a line when the set of wrong registers changes. A value that changes inside the same set is not logged. Device info keeps the bit mask.
+5. *Multicast, correction.* Section 2 says that every new join by lwIP unblocks IPv4 multicast. The join of the all-systems group at interface start does not: `igmp_start()` runs inside `netif_add()` (lwIP `netif.c:444-445`), and the filter callback is set after that (`esp_netif_lwip.c:993`, ESP-IDF 5.5.1). Multicast stays blocked until a later join, in practice the one of mDNS. The first start at boot has the same order. That the `.local` name answers again after a reset stays a verification item, and it now depends on mDNS joining again.
+
 ### 4. What amends ADR-364 and ADR-363
 
 | ADR-364 | Becomes |
