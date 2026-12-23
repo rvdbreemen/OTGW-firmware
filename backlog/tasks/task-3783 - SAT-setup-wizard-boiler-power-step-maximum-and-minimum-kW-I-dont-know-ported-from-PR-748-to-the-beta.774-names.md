@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:17:12Z'
+updated_date: '2026-12-23T23:19:27Z'
+field_updated_at:
+  content: '2026-12-23T23:19:27.724Z'
 labels:
   - sat
   - webui
@@ -33,3 +36,9 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 - [ ] #4 Texts in en, nl, de, it, el; i18n tests pass
 - [ ] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." (TASK-3784). The wizard step follows that order: when the boiler reports MsgID 15 the value is shown read-only (as in PR 748), otherwise the inputs. The note 'fields always editable (typed wins)' in the description no longer holds.
+<!-- SECTION:NOTES:END -->
