@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:17:12Z'
-updated_date: '2026-12-23T23:19:27Z'
+updated_date: '2026-12-23T23:20:22Z'
 field_updated_at:
-  content: '2026-12-23T23:19:27.724Z'
+  content: '2026-12-23T23:20:22.764Z'
 labels:
   - sat
   - webui
@@ -35,10 +35,13 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 - [ ] #3 Browser test red on the current web UI, green on the fix; the existing wizard tests pass through the new step
 - [ ] #4 Texts in en, nl, de, it, el; i18n tests pass
 - [ ] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
+- [ ] #6 'I don't know' for the minimum writes 20 % of the maximum (entered or reported) to satboilerminpower, not 0; browser test covers it
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." (TASK-3784). The wizard step follows that order: when the boiler reports MsgID 15 the value is shown read-only (as in PR 748), otherwise the inputs. The note 'fields always editable (typed wins)' in the description no longer holds.
+
+Robert, 23:20 UTC 2026-12-23: "Dus bij onboarding aangeven dat je het niet weet stelt het minimum in, niet 0". 'I don't know' for the minimum writes 20 % of the entered or reported maximum to satboilerminpower, not 0. Known effect, told to Robert: a later change of the maximum does not move that stored minimum; a MsgID 15 minimum always wins over it (TASK-3784).
 <!-- SECTION:NOTES:END -->
