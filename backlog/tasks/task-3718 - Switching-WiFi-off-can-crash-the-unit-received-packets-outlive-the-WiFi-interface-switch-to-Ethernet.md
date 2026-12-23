@@ -3,11 +3,11 @@ id: TASK-3718
 title: >-
   Switching WiFi off can crash the unit: received packets outlive the WiFi
   interface (switch to Ethernet)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T17:30:56Z'
-updated_date: '2026-12-23T09:03:08Z'
+updated_date: '2026-12-23T10:34:06Z'
 labels:
   - firmware
   - wifi
@@ -33,9 +33,9 @@ Scope: Robert, interactive 18:24: "ja", to the question whether TASK-3718, the c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test drives the real switchToEthernet() code with received data waiting on a WiFi connection: red on the old code because the data is released after the interface is gone, green on the fix
-- [ ] #2 The design names every connection that can hold received WiFi data (telemetry TLS, MQTT, web server, web socket, telnet, port 25238, webhook) and what the fix does with each
-- [ ] #3 The switch from WiFi to cable still ends with MQTT, web page, web socket and mDNS on the cable, and the existing Ethernet and WiFi tests stay green
+- [x] #1 A host test drives the real switchToEthernet() code with received data waiting on a WiFi connection: red on the old code because the data is released after the interface is gone, green on the fix
+- [x] #2 The design names every connection that can hold received WiFi data (telemetry TLS, MQTT, web server, web socket, telnet, port 25238, webhook) and what the fix does with each
+- [x] #3 The switch from WiFi to cable still ends with MQTT, web page, web socket and mDNS on the cable, and the existing Ethernet and WiFi tests stay green
 - [ ] #4 Bench on .63 with a bench-only image: WiFi is switched off during a telemetry upload, repeatedly, without a panic and with the same bootcount; the number of runs and how many hit an open upload are recorded
 - [ ] #5 Field proof of the real cable switch on an OTGW32: a named public beta that carries the fix and a field signal of that beta, quoted in the notes
 <!-- AC:END -->
@@ -104,4 +104,6 @@ Found by the second readers (otgw-architect and a review agent, 2026-12-23), rep
 Known limits, not changed for RC1: (1) setup portal open when the cable comes in: closing it costs one extra 1 s block and an error line, end state correct; (2) the network scan on the cable starts the radio and nothing stops it until the next switch (the old code also switched the station on); (3) telnet r on the cable starts WiFi, as before; (4) with a fixed WiFi address the page shows the stored WiFi address on the cable where it showed 0.0.0.0; (5) comments in Ethernet.ino still say WIFI_OFF in lines that belong to TASK-3724 and TASK-3725; (6) the driver memory stays in use on the cable, not measured on a wired unit without PSRAM (tester, row W of the run plan).
 
 2026-12-23 10:03, repair on the merged code (beta.765, on 51f4d9db1): three gaps of commit 5c3d40be8 found by the area tests, which I had not run before that commit. (1) The late radio start in loopWifi() called WiFi.begin() without platformWifiPreferStrongestAp(): a unit with several access points of one network could join a weak one after a cable pull. (2) Reset WiFi on the cable disconnects without wifiLinkMarkSelf(): the WiFi link record would count it as a field outage. (3) startWiFi() started the radio before wifiLinkEventsBegin(): the first link event after a start could miss the record. Test stubs for wifiRadioOn() added in test_wifi_skip_portal.py; test_telnet_setup_gate.py got state.net.eMode in its stub (it was red on 51f4d9db1 by the telnet r line of set 1). Correction: the note stamped 09:20 above was written at 09:13. Network files on this tree, runner rc per file: net_switch_model 20 OK, wifi_radio_stop_3718 8 OK, wifi_link_record 15 OK, eth_dhcp_once_3641 37 OK, eth_dns_kept_3629 11 OK, eth_switch_clears_ap_fallback_3630 3 OK, wifi_deadlink 63 OK, wifi_strongest_ap 3 OK, diyless_no_restart_3709 26 OK, wifi_skip_portal 39 OK, wifi_boot_nonblocking_3618 7 OK, telnet_setup_gate 4 OK, link_dead_record_3628 26 OK, eth_to_wifi_static_ip_3713 4 OK, net_link_loss_services_3617 28 OK. Not run yet: test_boot_early_ethernet.py (stopped on the coordinator's word, runs after the build, must be green before the push) and the rest of the union list.
+
+2026-12-23 11:33 AC1 to AC3 ticked, In Review, AC4 (bench) and AC5 (field proof) open. AC1: tests/test_wifi_radio_stop_3718.py through the test queue, harness of 28c0929c6 (src equal to 6b7404298, beta.767). RED with OTGW_ETH_INO and OTGW_NET_INO on the sources of c3e7a0b78 (before the repair, no platformWifiRadioStop in them): rc 1, Ran 8 tests, FAILED (failures=4), among them test_data_held_on_wifi_is_released_after_the_switch_to_the_cable with [['DEAD', '20.0', 'STA1', 'received data released']] != []. GREEN on 28c0929c6: rc 0, Ran 8 tests, OK, no skips. AC2: the design note above (all seven connections plus four more). AC3: union list of 45 test files for the whole RC1 set on 6b7404298, one file per queue call: 43 rc 0, 2 rc 1, both tests-only and repaired on the lane: test_reboot_listener_and_reason.py (missing MDNS stub, 0942d8165, run by otgw-dev in the built tree: 6 OK, 0 skipped) and test_diyless_no_restart_3709.py (guard list did not know the new ethDeadRestart() of TASK-3628, 28c0929c6, run by the Heap session: 30 OK, no skips); those two I read and did not run on 28c0929c6. In the list: test_boot_early_ethernet 47 OK, test_wifi_deadlink 63 OK, test_eth_dhcp_once_3641 37 OK, test_net_link_loss_services_3617 28 OK, test_eth_to_wifi_static_ip_3713 4 OK. Build 767 on 6b7404298: exit 0, reported by otgw-dev, not built by me. Not verified: any run on hardware (AC4), evaluate.py --quick and check_static_ram on this head.
 <!-- SECTION:NOTES:END -->
