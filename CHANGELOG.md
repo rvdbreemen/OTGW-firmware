@@ -5,13 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.750] - 2026-12-23
+
 ### Changed
 
+- Boards without PSRAM create the webhook and weather task only when one of the two is switched on; about 10 kB more free memory while both are off (measured on one OTGW32, 6 minutes after a start). `device/info` gains `webhook_task_failed` (TASK-3690).
+- SAT with appliance type heat pump or hybrid: when no more heat is needed, SAT now keeps the appliance on until it has burned for its minimum time (heat pump 10 minutes, hybrid 3 minutes, counted from the moment it reports flame or compressor on). It can deliver a little more heat than needed during that time. A gas boiler, and "Auto", which counts as a gas boiler, stops at once as before; a boiler fault, a hot-water draw or closed valves still end the run earlier (TASK-3502).
 - SAT solar gain: the boiler now counts as doing little when its flame is off, or when it burns at a reported modulation of 20 % or less. Before, only a modulation below 20 % counted, so a high last value blocked solar gain while the flame was off, and a boiler that never reports its modulation always counted. Solar gain is off by default (TASK-3455).
 - SAT after a lost OpenTherm connection: when SAT was in PWM (on/off) mode it now goes on in PWM once the boiler answers again. Before, it went back to continuous mode. During the loss `sat/mode` stays `pwm`; the boiler gets the same hand-back as before and no other command (TASK-3426).
 
 ### Fixed
 
+- DIYLESS shields on a LOLIN S3 Mini (board mode 4): the gateway no longer restarts by software and no longer takes an update over WiFi, because on a tester's unit such a restart left it silent until the power was removed (GitHub #738). To restart, remove the power for 10 seconds; to update, use USB. Every other board works as before (TASK-3709). Also: `device/info` gains `restart_needs_power_cut`, and a fixed WiFi address is kept when the setup portal ends without a restart. The cause of GitHub #738 is not solved.
 - SAT: a boiler fault now also stops the frost guard when both the flow temperature and the outside temperature are missing. Before, with no thermostat connected and a room at 6 °C or lower, the frost guard could keep asking for 30 °C while the fault stop asked for 10 °C and heating off (TASK-3424).
 
 ## [2.0.0-beta.736] - 2026-12-22
@@ -34,7 +39,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- DIYLESS shields on a LOLIN S3 Mini (board mode 4): the gateway no longer restarts by software and no longer takes an update over WiFi, because on a tester's unit such a restart left it silent until the power was removed (GitHub #738). To restart, remove the power for 10 seconds; to update, use USB. Every other board works as before (TASK-3709).
 - Web UI, DHW box: when a boiler never sends the DHW temperature (msgID 26), the box now shows the flow temperature while hot water runs, labelled "boiler flow (no DHW sensor)", instead of a dash. It is not a tank temperature. Graphs and history are unchanged (TASK-3489).
 - Web UI, SAT page: the message panel now shows the most severe message first (TASK-3605).
 - Web UI, SAT page: the setup wizard moved from the page header ("Re-run setup") to SAT Settings, and the tab icons are drawn icons instead of emoji (TASK-3607).
@@ -1741,7 +1745,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.736...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.750...HEAD
+[2.0.0-beta.750]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.736...v2.0.0-beta.750
 [2.0.0-beta.736]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.732...v2.0.0-beta.736
 [2.0.0-beta.732]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.706...v2.0.0-beta.732
 [2.0.0-beta.706]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.694...v2.0.0-beta.706
