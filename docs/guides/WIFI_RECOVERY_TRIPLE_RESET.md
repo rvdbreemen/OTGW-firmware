@@ -8,7 +8,7 @@ Use this when the gateway can no longer reach your WiFi, for example because you
 2. Press the reset button, or pull the plug (or the USB cable that powers it) and put it back. Wait for the board to start again.
 3. Do it a second time. Wait for it to start again.
 4. Do it a third time. Each reset must come within about 10 seconds of the board coming back up.
-5. The gateway now opens its setup network. On your phone or laptop, connect to the network named `<hostname>-<MAC address>`: the gateway's name (default `OTGW2` on 2.0.0), a dash, and the board's MAC address with colons, for example `OTGW2-A4:CF:12:21:B4:F8`. It has no password.
+5. The gateway now opens its setup network. On your phone or laptop, connect to the network named `<hostname>-<MAC address>`: the gateway's name (default `OTGW2` on 2.0.0), a dash, and the board's MAC address with colons, for example `OTGW2-A4:CF:12:21:B4:F8`. Of a name longer than 14 characters only the first 14 are used. It has no password.
 6. A setup page opens by itself, or open `http://192.168.4.1/` yourself.
 7. Choose your WiFi network, enter its password and save. The gateway restarts and joins that network.
 

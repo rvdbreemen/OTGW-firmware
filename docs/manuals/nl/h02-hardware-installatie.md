@@ -304,7 +304,7 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<versie>-flash.zip
 
 Bij de allereerste start, of na het wissen van de Wi-Fi-instellingen, opent de OTGW een eigen Wi-Fi-accesspoint (AP).
 
-**AP-naamformaat**: `<hostname>-<MAC-adres>`: de hostname, een streepje en het volledige MAC-adres van het board met dubbele punten. Het netwerk heeft geen wachtwoord.
+**AP-naamformaat**: `<hostname>-<MAC-adres>`: de hostname, een streepje en het volledige MAC-adres van het board met dubbele punten. Van een hostname langer dan 14 tekens worden alleen de eerste 14 gebruikt, omdat een Wi-Fi-naam maximaal 32 tekens heeft. Het netwerk heeft geen wachtwoord.
 
 De standaard hostname op 2.0.0 is `OTGW2`, dus het AP heet doorgaans iets als `OTGW2-A4:CF:12:21:B4:F8`.
 

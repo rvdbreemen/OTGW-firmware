@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
-updated_date: '2026-12-23T07:24:09Z'
+updated_date: '2026-12-23T08:18:37Z'
 labels:
   - bug
   - wifi
@@ -31,9 +31,9 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test on the real name code is red on the old code with a hostname above 14 characters and green on the fix
-- [ ] #2 The name is never longer than 32 characters and always ends in the whole MAC address; a hostname of 14 characters or less gives exactly the same name as before
-- [ ] #3 The user documentation says that only the first 14 characters of a longer hostname are used
+- [x] #1 A host test on the real name code is red on the old code with a hostname above 14 characters and green on the fix
+- [x] #2 The name is never longer than 32 characters and always ends in the whole MAC address; a hostname of 14 characters or less gives exactly the same name as before
+- [x] #3 The user documentation says that only the first 14 characters of a longer hostname are used
 - [ ] #4 Bench: with a hostname above 14 characters the setup network is visible and opens the setup page
 - [ ] #5 The build is green, evaluate.py --quick shows no new failure and the WiFi tests pass
 <!-- AC:END -->
@@ -48,4 +48,9 @@ Robert said yes to a fix in 2.0.0 (interactive, shown to the coordinator 20:01):
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23: the first release candidate waits for this task (Robert, DM 1585194164726014025 and 1585194198347292713, answers to DM 1585193932424351805).
+
+2026-12-23, otgw-dev. In set 1 as beta.756, on top of TASK-3713. The earlier commit 5d5986b0c is not used; the code, the test and the texts are the same.
+AC1 and AC2: tests/test_setup_network_name_3720.py on this base: 2 of 2 green; red with the networkStuff.ino of beta.755. zaphod-classic-s3 gave a name of 35 characters on the old code. The network was not seen on a unit yet.
+AC3: chapter 2 of the manual in English and Dutch, MANUAL.md, the guide for the triple reset and the C4 page say that only the first 14 characters are used.
+OPEN: AC4 (bench) and AC5 (build, evaluate.py --quick and the WiFi tests on the merged set).
 <!-- SECTION:NOTES:END -->

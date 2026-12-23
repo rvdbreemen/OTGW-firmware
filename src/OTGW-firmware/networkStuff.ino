@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.755
+**  Version  : v2.0.0-beta.756
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -401,18 +401,16 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
 
   WiFiManager* manageWiFi = new WiFiManager();   // TASK-3618: a running portal outlives startWiFi()
   uint32_t lTime = millis();
-  char thisAP[64];
-  strlcpy(thisAP, hostname, sizeof(thisAP));
-  strlcat(thisAP, "-", sizeof(thisAP));
+  char thisAP[33];
   // Full 6-byte MAC with colons to match the 1.x.x captive-portal naming scheme
   // (e.g. "OTGW-A4:CF:12:21:B4:F8"). Sourced from the eFuse MAC, which is always
   // valid — WiFi.macAddress() returns 00:00:00:00:00:00 before WiFi.begin() on ESP32.
   uint8_t apMac[6];
   platformGetMacAddress(apMac);
-  char apMacStr[18];
-  snprintf_P(apMacStr, sizeof(apMacStr), PSTR("%02X:%02X:%02X:%02X:%02X:%02X"),
+  // TASK-3720: a WiFi name has at most 32 characters and "-" plus the MAC take 18, so 14 are left for the hostname.
+  // The core passes the full length to the driver (AP.cpp), and then the network does not appear.
+  snprintf_P(thisAP, sizeof(thisAP), PSTR("%.14s-%02X:%02X:%02X:%02X:%02X:%02X"), hostname,
              apMac[0], apMac[1], apMac[2], apMac[3], apMac[4], apMac[5]);
-  strlcat(thisAP, apMacStr, sizeof(thisAP));
 
   DebugTln(F("\nStart Wifi ..."));
   manageWiFi->setDebugOutput(true);

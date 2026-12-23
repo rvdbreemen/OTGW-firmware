@@ -442,7 +442,7 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<version>-flash.zip
 
 On the first boot after flashing, the device has no saved Wi-Fi credentials. It broadcasts a temporary Wi-Fi access point so you can configure it.
 
-**AP name format**: `<hostname>-<MAC address>`: the hostname, a dash, and the full MAC address of the board with colons. The network has no password.
+**AP name format**: `<hostname>-<MAC address>`: the hostname, a dash, and the full MAC address of the board with colons. Of a hostname longer than 14 characters only the first 14 are used, because a Wi-Fi name has at most 32 characters. The network has no password.
 
 The default hostname on 2.0.0 is `OTGW2`, so the AP will typically be named something like `OTGW2-A4:CF:12:21:B4:F8`.
 

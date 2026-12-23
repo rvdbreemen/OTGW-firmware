@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32: when the network cable was put in while the WiFi setup page was open, the WiFi radio stayed on and the gateway kept showing its own open WiFi network. WiFi now goes off, and the gateway no longer stands still for a second (TASK-3725)
 - WiFi setup page: "Exit" closed the page and the WiFi network of the gateway, so it could not be reached until the power was removed. The setup page now opens again. A network cable that is put in after "Exit" no longer closes the page a second time, which could crash the gateway (TASK-3711)
 - OTGW32 with a fixed WiFi address: when the network cable is pulled and the gateway goes back to WiFi, it uses the fixed address again. Before, it asked the router for an address until the next restart (TASK-3713)
+- The setup network of the gateway appears again when the hostname has more than 14 characters. The network name then starts with the first 14 characters of the hostname, followed by the MAC address (TASK-3720)
 
 ## [2.0.0-beta.750] - 2026-12-23
 
