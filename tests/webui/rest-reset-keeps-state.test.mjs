@@ -90,6 +90,10 @@ test('Injected-override badge stays when otgw/overrides gets a reset', { skip: !
     assert.ok(shown, 'the override badge shows one injected override');
     reset = true;
     const n0 = count(h, '/v2/otgw/overrides'), h0 = count(h, '/v2/health');
+    // Until here every health poll led to exactly one overrides request (all answered), so the difference is the
+    // number of polls that were in flight when the reset began: their overrides request is still to come.
+    const inFlight = h0 - n0;
+    assert.ok(inFlight >= 0, 'before the reset each health poll leads to one overrides request: ' + h0 + ' polls, ' + n0 + ' requests');
     await openConnTab(h);
     for (let i = 0; i < 300 && count(h, '/v2/otgw/overrides') < n0 + 1; i++) await h.sleep(100);
     await h.sleep(2500);   // room for one retry (fetchWithRetry 400 ms) and the render
@@ -98,7 +102,8 @@ test('Injected-override badge stays when otgw/overrides gets a reset', { skip: !
     // Each health poll chains one overrides fetch (fetchConn), which tries at most twice (fetchWithRetry, tries 2).
     // With Connection: close (apiConnClose) Chrome has no reused socket to resend on, so the count is exact.
     const polls = count(h, '/v2/health') - h0;
-    assert.ok(n <= 2 * (polls + 1), 'no retry storm: ' + n + ' overrides requests for ' + polls + ' health polls; log: ' + JSON.stringify(h.log.slice(-24)));
+    console.log('overrides requests ' + n + ', health polls ' + polls + ' + ' + inFlight + ' in flight at the reset');
+    assert.ok(n <= 2 * (polls + inFlight), 'no retry storm: ' + n + ' overrides requests for ' + polls + ' health polls and ' + inFlight + ' in flight at the reset; log: ' + JSON.stringify(h.log.slice(-24)));
     const st = await h.evalJs(`(function(){ var g = document.getElementById('cnOvr'), tx = document.getElementById('cnOvrTxt');
       return { display: g ? g.style.display : null, text: tx ? tx.textContent : null }; })()`);
     assert.notEqual(st.display, 'none', 'a reset must not hide the override badge: ' + JSON.stringify(st));

@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-19T12:44:00Z'
-updated_date: '2026-11-19T14:11:00Z'
+updated_date: '2026-12-23T04:08:01Z'
 labels:
   - webui
   - rest
@@ -39,6 +39,8 @@ Investigation (data/v2.js at c141e1a4d): the ADR-184 queue releases the slot on 
 Rebased onto origin 0f788017e as beta.391 (local). The request bound was racy on the harness: Chrome silently resends a reset GET over its next idle keep-alive socket (5 overrides GETs per health poll in the log). The device's async server closes every connection, so the harness got apiConnClose (Connection: close on /api/), used by this test; the bound is now exact: overrides <= 2 x (health polls + 1). Fix 3/3 twice; old v2.js 2 pass 1 fail (badge display none, 0 injected); mutant fetchWithRetry(url, -, 6, 100) red on the bound (19 requests for 3 polls). rest-503-keeps-state 3/3, health-chain-one-in-flight 2/2, evaluate 88/0, progmem OK.
 
 Bench .63 by 09 on 392+82f05aa: PASS with a deviation: .63 has no thermostat/boiler, so a real PIC override does not reach the store; 09 controlled /api/v2/otgw/overrides client-side via CDP (simulated answers in the browser, not a real override). 1 override -> badge '⛓ 1 injected'; 2 polls with ConnectionReset -> badge stays, 1 GET + 1 retry per poll; empty answer -> badge gone at the next poll; 1 overrides GET per health poll; 0 JS exceptions. Screenshots in 09's scratchpad b392\ui\. 09 also noted: in a fresh browser profile the one-time update-check question (TASK-2023) covers part of the connection map.
+
+2026-12-23 (otgw-heap): tests/webui/rest-reset-keeps-state.test.mjs went red under load ('no retry storm: 7 overrides requests for 2 health polls'). The limit allowed for one poll in flight at the reset; with more it was too low. The test now counts the polls in flight (health polls minus overrides requests at the reset) and allows two requests per poll, no spare one. Evidence: 3 of 3 green in a quiet run (6 requests, 3 polls, 0 in flight); with two polls in flight, made by a 1.5 s late health answer in a copy of the test, the old count is red 2 of 2 (14 requests, limit 12) and the new one green 2 of 2 (limit 14); with one extra retry in a copy of v2.js the test is red (12 requests for 3 polls). Tests only, v2.js unchanged.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
