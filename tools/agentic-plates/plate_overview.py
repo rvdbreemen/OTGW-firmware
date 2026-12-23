@@ -88,7 +88,7 @@ s = Plate(W, H, 'OTGW agentic workshop: architecture at a glance',
 # 1. Header: title, as-of line, legend
 # =====================================================================================================
 s.text(40, 58, 'OTGW agentic workshop: architecture at a glance', size=40, weight=800, family='d')
-s.text(42, 86, 'as of 2026-12-21 · dev d7b640337 · firmware 2.0.0-beta.706', size=15, fill=P['muted'], family='m')
+s.text(42, 86, 'as of 2026-12-21 · dev d7b640337 · firmware 2.0.0-beta.706 · rule loading 2026-12-22', size=15, fill=P['muted'], family='m')
 
 lx, ly = 1236, 44
 s.cap(lx, ly + 1, 'COLOUR')
@@ -285,7 +285,7 @@ for i, t in enumerate(plays):
 # rules -> bot and knowledge <-> bot
 LNK = 792
 s.path(f'M706,{LNK} H1080 C1130,{LNK} 1150,750 {FX - 96},{FY + 44}', P['muted'], sw=1.5, end='ah-muted')
-s.text(716, LNK - 8, 'rules load into every session', size=13, fill=P['muted'])
+s.text(716, LNK - 8, 'core rules load into every session', size=13, fill=P['muted'])
 s.path(f'M1854,{LNK} H1480 C1430,{LNK} 1410,750 {FX + 96},{FY + 44}', P['muted'], sw=1.5, start='ah-muted', end='ah-muted')
 s.text(1844, LNK - 8, 'reads knowledge · writes register and notes', size=13, fill=P['muted'], anchor='end')
 
@@ -365,8 +365,8 @@ layers = [  # name, sub, tag, fill, stroke
     ('Shared core block', '13 rules, identical in three files', 'every session', P['amber_soft'], P['amber']),
     ('CLAUDE.md', '87 lines, test limit 230 · wins on conflict', 'every session', P['surface'], P['muted']),
     ('OpenWolf protocol', 'do-not-repeat · buglog · Claude only', 'every session', P['surface'], P['muted']),
-    ('Always-loaded rules', 'sat-ground-truth · discord · openwolf', 'every session', P['surface'], P['muted']),
-    ('Path-loaded rules', 'firmware-coding · navigation', 'on demand', P['surface'], P['muted']),
+    ('Always-loaded rule', 'openwolf, points to the protocol above', 'every session', P['surface'], P['muted']),
+    ('Path-loaded rules', 'sat-ground-truth · discord · firmware · nav', 'on demand', P['surface'], P['muted']),
     ('Skills and commands', '12 skills + 2 commands, loaded when invoked', 'on demand', P['cool_soft'], P['cool']),
     ('ADRs', '10 binding, each names a gate · rest: review', '', P['amber_soft'], P['amber']),
     ('SAT ground truth', 'decisions → our code → spec → Alex 5.x', '', P['flame_soft'], P['flame']),
