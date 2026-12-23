@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:06:14Z'
-updated_date: '2026-12-22T09:01:17Z'
+updated_date: '2026-12-23T07:50:27Z'
 labels:
   - bug
   - otgw32
@@ -28,9 +28,9 @@ Bench unit .76 (OTGW32, eFuse: no in-package flash, no PSRAM) runs beta.642, but
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
-- [ ] #2 Bench (bench-tester, OTA on .76 from the previous test build, settings snapshot first): the fixed build boots, gets on the network, settings are unchanged, the crash log is empty, and the boot count rises only by 2 for the update and 1 for one requested reboot
+- [x] #2 Bench (bench-tester, OTA on .76 from the previous test build, settings snapshot first): the fixed build boots, gets on the network, settings are unchanged, the crash log is empty, and the boot count rises only by 2 for the update and 1 for one requested reboot
 - [ ] #3 Full tests/run_tests.py and evaluate.py --quick show no new failure
-- [ ] #4 A unit without PSRAM boots with the early board-mode hint read from RTC memory and no NVS access before LittleFS; evidence: warm-boot canary n=1 on both bench units, host test red on the old code and green on the fix
+- [x] #4 A unit without PSRAM boots with the early board-mode hint read from RTC memory and no NVS access before LittleFS; evidence: warm-boot canary n=1 on both bench units, host test red on the old code and green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,6 +57,8 @@ Evidence so far: tests/test_board_hint_no_nvs_3537.py (static checks + the real 
 AC1 rewritten by the coordinator on 2026-12-18 under Robert's 17 Dec rule (inform afterwards, he can correct). Original text kept here: 'Host test models an OTGW32 module (eFuse all None, no PIC): the pin map used before detection equals the one beta.642 used; red on 9785ad4a2, green with the fix'. Reason: the bisect disproved the pin-map hypothesis (654 has that code and boots); the cause is the early NVS open. Numbering after the rewrite: old AC2 is now #1 (ticked), old AC3 (bench) is #2, old AC4 (full tests and evaluate) is #3, the rewritten AC is #4.
 
 Rewritten AC (#4) left UNticked by otgw-dev on purpose: the host-test half is evidenced (tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2, green on d122919e0, WSL, 7 tests), but the warm-boot canary half is bench-tester evidence reported through the coordinator, and bench ACs are ticked by the bench-tester from its ledger line. Tick #4 and #2 once the ledger carries the canary lines of 660+73b3d8f.
+
+2026-12-23 bench-tester: AC2 and AC4 ticked. Ledger 2.0.0-beta.660+73b3d8f, 2026-12-18 08:42 and 08:47, raw files in bench-76 and bench-63 b660fix_73b3d8f: .76 OTA from 658+fb719ff boot 8 to 10, one /ReBoot 10 to 11, crash log empty, settings diff empty, on the network; .63 (PSRAM) OTA 15 to 17, /ReBoot 17 to 18, crash log empty, settings diff only the boardmode schema max. Warm-boot canary n=1 per unit; the host test half is the developer's record above (red 9785ad4a2, green d122919e0; src/ of d122919e0 and 73b3d8f is equal). No new run.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
