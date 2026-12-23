@@ -154,6 +154,19 @@ class PushGate(unittest.TestCase):
         self.r.commit("docs: a")
         self.refused("ipv4")
 
+    def test_the_setup_access_point_address_is_allowed(self):
+        self.r.write("docs/a.md", "open http://192.168.4.1/ on the safeboot network\n")
+        self.r.commit("docs: a")
+        self.allowed()
+
+    def test_neighbours_of_the_setup_address_are_refused(self):
+        for addr in ("192.168.4.2", "192.168.4.10", "192.168.4.100", "192.168.14.1"):
+            with self.subTest(addr=addr):
+                self.r.write("docs/a.md", f"open http://{addr}/\n")
+                self.r.commit("docs: a")
+                self.refused("ipv4")
+                self.r.git("reset", "-q", "--hard", self.r.base)
+
     def test_loopback_and_versions_are_allowed(self):
         self.r.write("docs/a.md", "bind 127.0.0.1 and 0.0.0.0, firmware 2.0.0 and 1.2.3\n")
         self.r.commit("docs: a")

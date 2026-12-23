@@ -13,7 +13,8 @@ Per pushed commit (merge commits are skipped, as in the other pre-push checks):
   unitid    No `otgw-<12 hex>` unit id in an ADDED line.
   ipv4      No IPv4 address in an ADDED line. One exception: under tests/ and test/, the made-up example
             address and the three documentation ranges. Not the whole /24 of the example: it also holds
-            real rig addresses.
+            real rig addresses. Everywhere allowed: loopback, 0.0.0.0 and exactly
+            192.168.4.1, the gateway's own access point address (as check_push_hygiene.py).
   path      No local path (rvdbr, C:/Users, AppData) in an ADDED line.
   codeindocs  A commit whose subject starts with `docs(` or `backlog:` changes nothing under src/ or tests/:
             the docs slot must not carry code.
@@ -48,6 +49,7 @@ DOC_NETS = ("192.0.2.", "198.51.100.", "203.0.113.")   # RFC 5737
 LONE_DASH_RE = re.compile("([\'\"`])[\u2013\u2014]\\1")   # a literal that is nothing but the dash
 
 LOOPBACK = {"127.0.0.1", "0.0.0.0"}
+SETUP_AP_IP = "192.168.4.1"   # the gateway's own setup/safeboot access point: the same on every unit
 DASH_RE = re.compile("[\u2013\u2014]")
 UNITID_RE = re.compile(r"\botgw-[0-9a-f]{12}\b")
 IPV4_RE = re.compile(r"(?<![\w.])(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\w.]*\w)")
@@ -153,7 +155,7 @@ def check_text(root, sha):
             if rule == "ipv4":
                 hits = [h for h in hits if not test_address_ok(path, h)]
             if rule == "ipv4":
-                hits = [h for h in hits if h not in LOOPBACK]   # 127.0.0.1 and 0.0.0.0 are not a user's address
+                hits = [h for h in hits if h not in LOOPBACK and h != SETUP_AP_IP]   # none of these is a user's address
             if hits and not allowed(path, rule):
                 bad.append((rule, path, lineno, "[" + hits[0] + "] " + text.strip()[:90]))
     return bad
