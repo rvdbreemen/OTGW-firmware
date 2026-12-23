@@ -3,7 +3,7 @@
 
 Does what the coordinator did by hand before a push GO: fetch, left-right count against origin/dev, diff stat,
 the added-line counts (dash, unit id, IPv4, local path), gitlinks, src or tests files in a docs commit, and whether
-every changed path is under backlog/tasks. It IMPORTS the rules of scripts/check_push_gate.py and carries no
+every changed path is a task file (backlog/tasks, completed or archive/tasks). It IMPORTS the rules of scripts/check_push_gate.py and carries no
 pattern of its own, so the pre-push hook and this report cannot disagree.
 
 Output: first line `push_check: OK|REFUSE|REBASE|NOTHING|ERROR ...`, then the numbers. Exit 0 only for OK.
@@ -30,6 +30,9 @@ def git(root, *args):
     return gate._git(root, *args)
 
 
+TASK_DIRS = ("backlog/tasks/", "backlog/completed/", "backlog/archive/tasks/")   # TASK-3739
+
+
 def numbers(root, base, tip):
     lr = git(root, "rev-list", "--left-right", "--count", f"{base}...{tip}")
     if lr.returncode != 0:
@@ -37,7 +40,7 @@ def numbers(root, base, tip):
     behind, ahead = (int(x) for x in lr.stdout.split())
     names = [p for p in git(root, "diff", "--name-only", base, tip).stdout.splitlines() if p.strip()]
     stat = git(root, "diff", "--shortstat", base, tip).stdout.strip() or "no changes"
-    nonbacklog = [p for p in names if not p.startswith("backlog/tasks/")]
+    nonbacklog = [p for p in names if not p.startswith(TASK_DIRS)]
     raw = git(root, "diff", "--raw", base, tip).stdout.splitlines()
     gitlinks = sum(1 for ln in raw if len(ln.split()) > 1 and ln.split()[1] == "160000")
     return dict(behind=behind, ahead=ahead, files=len(names), nonbacklog=len(nonbacklog), stat=stat,

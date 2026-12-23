@@ -65,6 +65,12 @@ class PushCheck(unittest.TestCase):
         self.assertIn("files 1  nonbacklog 0  taskfile-only yes", r.stdout)
         self.assertIn("gate counts: gitlink 0  dash 0  unitid 0  ipv4 0  path 0  codeindocs 0  (1 commits checked)", r.stdout)
 
+    def test_a_finished_task_file_counts_as_a_task_file(self):   # TASK-3739: Backlog 2.x finishes into completed/
+        self.commit({"backlog/completed/task-1 - x.md": "x\n", "backlog/archive/tasks/task-2 - y.md": "y\n"}, "backlog: TASK-1")
+        self.assertIn("files 2  nonbacklog 0  taskfile-only yes", self.run_it("--taskfile-only").stdout)
+        self.commit({"backlog/config.yml": "a: 1\n"}, "backlog: config")
+        self.assertIn("outside backlog/tasks: backlog/config.yml", self.run_it().stdout)
+
     def test_dash_is_refused(self):
         self.commit({"docs/a.md": f"a {EM} b\n"}, "docs: dash")
         r = self.run_it()

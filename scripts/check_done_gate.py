@@ -6,7 +6,7 @@ Why: a task was set Done with `- [ ]` ACs open (TASK-3282, commit 5881e7974) and
 find what had been closed without evidence. The rule "a waiver is the maintainer's own words" (CLAUDE.md, AGENT-CORE)
 was enforced only by reviewers who happened to read the file.
 
-What is checked: every staged backlog/tasks/*.md (added, copied, modified, renamed) whose status is Done in the staged
+What is checked: every staged task file in backlog/tasks, backlog/completed and backlog/archive/tasks (added, copied, modified, renamed) whose status is Done in the staged
 version and was not Done in HEAD (a new file counts as not Done; a renamed file is compared with its old path). A task that was already Done and only gets a note is
 never blocked. The open ACs are the `- [ ] #N` lines between <!-- AC:BEGIN --> and <!-- AC:END -->; Definition of Done
 items are not ACs. Each open AC N needs one line in the file:
@@ -24,7 +24,7 @@ Not checked (known gap): a Done task whose ACs are all ticked but that has no Fi
 Mode: WARN (print the list, exit 0) until the coordinator switches it to refuse: set ENFORCE = True below. The environment
 OTGW_DONE_GATE=enforce forces refusal (used by the tests); there is no bypass variable.
 
-Usage: check_done_gate.py [--root DIR]      (called from .githooks/pre-commit when backlog/tasks/*.md is staged)
+Usage: check_done_gate.py [--root DIR]      (called from .githooks/pre-commit when a task file is staged)
 Exit 0 = fine or WARN, 1 = at least one task goes to Done with an open AC that has no waiver line (enforce mode only).
 """
 import argparse
@@ -34,6 +34,7 @@ import re
 import subprocess
 import sys
 
+TASK_DIRS = ("backlog/tasks", "backlog/completed", "backlog/archive/tasks")   # Backlog 2.x finishes into completed/ (TASK-3739)
 ENFORCE = False   # WARN since 2026-12-09; switching to True needs the coordinator's OK (same decision as TASK-3331)
 
 STATUS_RE = re.compile(r"^status:\s*(.+?)\s*$", re.M)
@@ -85,7 +86,7 @@ def ref_problem(root, ref):
     """Why a replacement named in a Superseded line does not count (None = fine)."""
     if ref.upper().startswith("TASK-"):
         tid = ref[5:].lower()
-        hits = [f for f in glob.glob(os.path.join(root, "backlog", "tasks", f"task-{tid} - *.md"))]
+        hits = [f for d in TASK_DIRS for f in glob.glob(os.path.join(root, *d.split("/"), f"task-{tid} - *.md"))]
         if not hits:
             return f"{ref} has no task file"
         st = status_of(open(hits[0], encoding="utf-8", errors="replace").read())
@@ -145,11 +146,14 @@ def details(new_text, old_text, root="."):
 
 def staged_task_changes(root):
     """(path, path in HEAD) for each staged task file; a rename (the backlog CLI renames the file when the title
-    changes) keeps its old path, so a task that was already Done is not taken for a new one."""
-    r = _git(root, "diff", "--cached", "--name-status", "-M", "--diff-filter=ACMR", "--", "backlog/tasks/")
+    changes) keeps its old path, so a task that was already Done is not taken for a new one. A rename with the same
+    content (R100) cannot change the status and is left out: the Backlog 2.x migration moves 1285 files in one commit."""
+    r = _git(root, "-c", "core.quotePath=false", "diff", "--cached", "--name-status", "-M", "--diff-filter=ACMR", "--", *TASK_DIRS)
     out = []
     for line in r.stdout.splitlines():
         parts = line.split("	")
+        if parts[0] == "R100":
+            continue
         if parts[0][:1] in ("R", "C") and len(parts) == 3:
             out.append((parts[2], parts[1]))
         elif len(parts) == 2:

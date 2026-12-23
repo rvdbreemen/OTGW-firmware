@@ -4,7 +4,7 @@
     python scripts/agentic_throughput.py [--since YYYY-MM-DD] [--until YYYY-MM-DD]
 
 Prints a Markdown report. Sources and their limits:
-  tasks       backlog/tasks + backlog/archive/tasks frontmatter. Lead time = created_date to
+  tasks       backlog/tasks + backlog/completed + backlog/archive/tasks frontmatter. Lead time = created_date to
               updated_date of tasks whose status is Done. updated_date is the last edit, which is
               usually the Done edit, so the figure is an upper-bound approximation.
   questions   docs/sat/decisions/open-questions.md: the first "asked YYYY-MM-DD[ ~]HH:MM" in a row's Status,
@@ -34,7 +34,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TASK_DIRS = [ROOT / "backlog" / "tasks", ROOT / "backlog" / "archive" / "tasks"]
+TASK_DIRS = [ROOT / "backlog" / "tasks", ROOT / "backlog" / "completed", ROOT / "backlog" / "archive" / "tasks"]
 QUESTIONS = ROOT / "docs" / "sat" / "decisions" / "open-questions.md"
 INDEX = ROOT / "docs" / "sat" / "decisions" / "sergeant-d-corrections.index.json"
 
@@ -123,7 +123,7 @@ def git_wait_log():
     pattern = r"^(status: .?(" + FIELD_STATUS + r"|Done)|\s+- .?(" + "|".join(sorted(MAINTAINER_LABELS | FIELD_LABELS)) + r").?\s*$)"
     return subprocess.run(["git", "-C", str(ROOT), "-c", "core.quotePath=false", "log", "--reverse", "-p", "-U0",
                            "--format=COMMIT %H %cI", "-G" + pattern, "--",
-                           "backlog/tasks", "backlog/archive/tasks"],
+                           "backlog/tasks", "backlog/completed", "backlog/archive/tasks"],
                           capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
 

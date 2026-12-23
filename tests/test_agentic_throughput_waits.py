@@ -2,6 +2,7 @@
 import datetime as dt
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -45,6 +46,12 @@ class WaitTests(unittest.TestCase):
         log += commit("2026-10-05T00:00:00+00:00", (T.format(10), ["-  - needs-decision"]),
                       (A.format(10), ["+  - needs-decision"]))
         self.assertEqual(run(log), [("TASK-10", "maintainer", dt.datetime(2026, 10, 1), None)])
+
+    def test_finished_tasks_in_completed_are_read(self):   # TASK-3739: Backlog 2.x moves them there
+        self.assertIn(at.ROOT / "backlog" / "completed", at.TASK_DIRS)
+        with mock.patch.object(at.subprocess, "run") as r:
+            at.git_wait_log()
+        self.assertIn("backlog/completed", r.call_args[0][0])
 
     def test_done_ends_a_wait_with_a_stale_marker(self):
         log = commit("2026-10-01T00:00:00+00:00", (T.format(11), ["+  - needs-maintainer-ok"]))

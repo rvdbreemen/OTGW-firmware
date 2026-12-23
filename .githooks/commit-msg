@@ -158,7 +158,7 @@ Fix one of these:
        git add backlog/tasks/task-NNN-*.md
        git commit --amend --no-edit
      (or: git commit -m "..." as a follow-up before retrying)
-  2. Create the task first via 'npx -y backlog.md@1.57.4 task create ...', which
+  2. Create the task first via 'npx -y backlog.md@2.0.5 task create ...', which
      writes the markdown file, then 'git add' it.
   3. Drop the unintended TASK-NNN reference from the message.
 

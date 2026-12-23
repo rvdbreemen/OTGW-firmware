@@ -2,7 +2,7 @@
 """PreToolUse guard: prevent direct editing of Backlog.md task files.
 
 Hard-blocks two patterns (CLAUDE.md CRITICAL rule: never edit those files by hand, always use the `backlog` CLI):
-  1. Edit/Write/MultiEdit on backlog/tasks/*.md
+  1. Edit/Write/MultiEdit on a task file in backlog/tasks, backlog/completed or backlog/archive/tasks
   2. a shell command (Bash or PowerShell tool) that writes the content of a task file: a redirection (> or >>), tee, sed -i, perl -i,
      truncate, dd of=, cp/mv/install onto a task file, a PowerShell Set-Content/Add-Content/Out-File/Copy-Item/Move-Item, or an inline
      python/node/perl/ruby script that names a task file and writes a file.
@@ -32,9 +32,9 @@ import re
 import shlex
 import sys
 
-TASK_FILE = re.compile(r"(?:^|/)backlog/tasks/[^/]+\.md$", re.IGNORECASE)
-TASK_DIR = re.compile(r"(?:^|/)backlog/tasks/?$", re.IGNORECASE)
-IN_TASKS = re.compile(r"backlog[\\/]+tasks[\\/]", re.IGNORECASE)
+TASK_FILE = re.compile(r"(?:^|/)backlog/(?:tasks|completed|archive/tasks)/[^/]+\.md$", re.IGNORECASE)
+TASK_DIR = re.compile(r"(?:^|/)backlog/(?:tasks|completed|archive/tasks)/?$", re.IGNORECASE)
+IN_TASKS = re.compile(r"backlog[\\/]+(?:tasks|completed|archive[\\/]+tasks)[\\/]", re.IGNORECASE)
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 SEPARATORS = {";", "&", "&&", "|", "||", "|&", "(", ")", "\n"}
 WRAPPERS = {"sudo", "env", "command", "nohup", "time", "exec", "then", "do", "else", "{", "!"}
@@ -147,13 +147,13 @@ def _writes_task_file(words, bodies):
         stdin = "<<" in rest or "<<-" in rest or any(w.startswith("<<") for w in rest)
         for script in (rest if inline else []) + (bodies if stdin else []):
             if IN_TASKS.search(script) and SCRIPT_WRITES.search(script):
-                return f"an inline {name} script that writes a file under backlog/tasks/"
+                return f"an inline {name} script that writes a file under backlog/"
     return None
 
 
 def shell_reason(command: str, powershell: bool = False):
     """Why the command is blocked, or None. Anything that cannot be parsed is allowed."""
-    if not re.search(r"backlog[\\/]+tasks", command, re.IGNORECASE):
+    if not re.search(r"backlog[\\/]+(?:tasks|completed|archive)", command, re.IGNORECASE):
         return None
     try:
         text, bodies = _split_heredocs(command)
@@ -186,7 +186,7 @@ def main() -> None:
 
     if tool_name in ("edit", "write", "multiedit"):
         if _is_task_file(file_path):
-            _block("Blocked: never edit backlog/tasks/*.md directly (CLAUDE.md CRITICAL rule).")
+            _block("Blocked: never edit a Backlog task file directly (CLAUDE.md CRITICAL rule).")
     elif tool_name in ("bash", "powershell"):
         try:
             reason = shell_reason(command, tool_name == "powershell")

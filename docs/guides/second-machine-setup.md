@@ -28,8 +28,8 @@ again on another Windows machine. TASK-1632. The repository itself (`git clone`,
 1. **Python 3.10 to 3.13** for the build (the espressif32 platform rejects 3.14). Build only through
    `build.bat`, which creates `.build-venv` from `requirements-build.txt` and downloads the
    PlatformIO toolchain.
-2. **Node.js and the backlog CLI**: `npm install -g backlog.md@1.57.4` (keep the version: 2.x rewrites the
-   task files on its first command). On Windows, pass multi-line text
+2. **Node.js and the backlog CLI**: `npm install -g backlog.md@2.0.5` (keep the version: another major
+   version can rewrite the task files on its first command). On Windows, pass multi-line text
    through `node <npm-prefix>/node_modules/backlog.md/cli.js` instead of `backlog.cmd`, which cuts
    arguments at the first newline (TASK-1635).
 3. **Git hooks**: `git config core.hooksPath .githooks` (a Claude Code SessionStart hook sets it when

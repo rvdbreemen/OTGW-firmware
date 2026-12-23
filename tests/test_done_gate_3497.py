@@ -73,6 +73,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("SUPERSEDED AC1 by TASK-9100", r.stderr + r.stdout)
 
+    def test_superseded_by_a_finished_task_in_completed_passes(self):
+        self.repo.write(REPL.replace("backlog/tasks", "backlog/completed"),
+                        base.task("Done", acs=base.ALL_DONE).replace("9001", "9100"))
+        self.assertEqual(self.repo.commit("replacement", enforce=False).returncode, 0)
+        r = self.done(SUP, summary="Met in TASK-9100.")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_superseded_by_a_task_in_review_passes(self):
         self.replacement("In Review")
         self.assertEqual(self.done(SUP, summary="Met in TASK-9100.").returncode, 0)

@@ -182,6 +182,32 @@ class DoneGate(unittest.TestCase):
         r = self.repo.commit("new done", enforce=True)
         self.assertNotEqual(r.returncode, 0)
 
+    # TASK-3739: Backlog 2.x moves a finished task to backlog/completed; 1.x archived it to backlog/archive/tasks.
+    def move(self, folder, text):
+        (Path(self.tmp.name) / TASK).unlink()
+        self.repo.git("add", "-A", "backlog")
+        self.repo.write(TASK.replace("backlog/tasks", folder), text)
+
+    def test_done_and_moved_away_in_one_commit_is_refused(self):
+        for folder in ("backlog/completed", "backlog/archive/tasks"):
+            with self.subTest(folder=folder):
+                self.move(folder, task("Done"))
+                r = self.repo.commit("done and moved", enforce=True)
+                self.assertNotEqual(r.returncode, 0, r.stderr)
+                self.assertIn("AC1", r.stderr)
+                self.repo.git("reset", "-q", "--hard")
+
+    def test_moving_an_unchanged_done_task_is_not_a_transition(self):
+        self.assertEqual(self.go_done(enforce=False).returncode, 0)
+        self.move("backlog/completed", task("Done", acs=OPEN2, notes="n"))
+        r = self.repo.commit("migration", enforce=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("[done-gate]", r.stderr)
+
+    def test_a_file_name_with_an_accent_is_checked(self):
+        self.repo.write("backlog/tasks/task-9003 - Één-taak.md", task("Done").replace("9001", "9003"))
+        self.assertNotEqual(self.repo.commit("accent", enforce=True).returncode, 0)
+
     def test_a_commit_without_task_files_runs_no_check(self):
         self.repo.write("README.md", "y\n")
         r = self.repo.commit("readme", enforce=True)

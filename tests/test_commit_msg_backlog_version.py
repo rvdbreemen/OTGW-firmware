@@ -1,6 +1,7 @@
 """The help text of the commit-msg hook names a pinned backlog CLI version.
 
-An unpinned `npx -y backlog.md` fetches 2.x, which rewrites the whole backlog/ tree on its first command. The second
+An unpinned `npx -y backlog.md` fetches whatever is newest, and a new major version can rewrite the whole backlog/ tree on
+its first command (2.x did, TASK-3739). The second
 machine guide is held to the same rule. Runs the REAL .githooks/commit-msg in a scratch repo, on a subject that names a
 task without a task file. COMMIT_MSG_HOOK=<path> runs another copy of the hook (old-versus-fix).
 Run: python tests/test_commit_msg_backlog_version.py
@@ -14,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOK = Path(os.environ.get("COMMIT_MSG_HOOK") or ROOT / ".githooks" / "commit-msg")
-PIN = "backlog.md@1.57.4"
+PIN = "backlog.md@2.0.5"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
 
 

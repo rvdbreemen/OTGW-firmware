@@ -46,6 +46,16 @@ class Guard(unittest.TestCase):
                   f"node -e \"require('fs').writeFileSync('{T}','x')\""):
             self.check(2, c)
 
+    def test_finished_and_archived_tasks_are_guarded_too(self):   # TASK-3739: 2.x keeps finished tasks in completed/
+        for d in ("completed", "archive/tasks"):
+            f = f"backlog/{d}/task-1 - A-title.md"
+            self.assertEqual(run({"tool_name": "Edit", "tool_input": {"file_path": "/r/" + f}}).returncode, 2, f)
+            for c in (f'echo x > "{f}"', f"sed -i 's/a/b/' \"{f}\"", f"cp /tmp/x.md backlog/{d}/",
+                      f"python3 -c \"open('{f}','w').write('x')\""):
+                self.check(2, c)
+            self.check(0, f'cat "{f}"')
+            self.check(0, f'git mv "{f}" "{T}"')
+
     def test_powershell_writes_are_blocked(self):
         t = '"C:\\r\\backlog\\tasks\\task-1 - A-title.md"'
         for c in (f"Set-Content -Path {t} -Value x", f"'x' | Out-File {t}", f"Add-Content {t} 'x'", f"'x' > {t}", f"Copy-Item C:\\t\\x.md {t}"):
