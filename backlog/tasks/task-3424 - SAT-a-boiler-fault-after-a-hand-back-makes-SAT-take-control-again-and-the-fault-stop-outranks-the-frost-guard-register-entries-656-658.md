@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T00:04:43Z'
-updated_date: '2026-12-23T00:08:40Z'
+updated_date: '2026-12-23T06:43:12Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -66,6 +66,8 @@ AC6, checked per part on 5b9005d93 (read-only subagent, lines opened by it; I di
 AC5 ticked for the bench-tester on its tick list of 2026-12-23 00:20 (the bench-tester decides the evidence, the keystroke is mine, agreed by the coordinator); typed at 00:19. Ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md: line 2026-12-22 23:56 (TASK-3459 run 3 part B on .76, OT-Direct, replay, issued not delivered: a fault during the outside-temperature hand-back with the frost guard on: the fault stop takes over, no CS=30.0 for 75 s, after the clear hand-back again and guard on again) and line 2026-12-23 00:14 (run 2 parts B and C on .63, PIC path, replay: B the hand-back ended and the fault stop took over, no CS=0 for 75 s; C guard off, no CS=30.0 for 75 s, hand-back and guard again after the clear). 1 run each, beta.750, no boiler. Not seen: the PWM resume step at the end of C (SAT was in continuous, operating point).
 
 AC4 ticked 01:08. Tests that compile SATcontrol.ino, names and counts: TASK-3328 tests: test_sat_ceiling_paths 9 OK, test_sat_cmd_cache 31 OK, test_sat_loop_branches 24 OK, test_sat_outside_fault_handback_3402 6 OK, test_sat_flow_missing_handback_3036 15 OK (on 5b9005d93; red on 16e6e0871 by the harness File stub, not by this change). TASK-3386 characterisation: test_sat_fault_characterisation_3386 18 OK. TASK-3402: test_sat_outside_fault_handback_3402 6 OK. This task's own: test_sat_fault_after_handback_3386 10 OK, test_sat_fault_frost_3424 7 OK, test_sat_frost_flow_handback_3336 11 OK. Runner: my own sweep_runner.py, which runs each file on its own with python <file>, 4 jobs; scripts/run_tests.py itself did NOT run this set (the full run_tests sweep is the Heap session's run). SAT run on src 16e6e0871, 2026-12-22 23:09 to 23:54, 171 files, and the reruns on tests 5b9005d93 (src equal), ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md lines 2026-12-23 00:31. evaluate.py --quick on 16e6e0871: 118 checks, 110 passed, 0 failed (ledger line 2026-12-22 23:10). Build: esp32-combo 2.0.0-beta.750+16e6e08 through build.bat, rc 0; log read by me (wt-build-737/build/logs/build-20261222-230344.log): safeboot SUCCESS, 'RAM: 42.9% (used 140476 bytes)', 'Flash: 96.2% (used 2331583 bytes from 2424832)', 'Successfully created ESP32S3 image', 'esp32-combo SUCCESS 00:04:32.205'. Prerelease bumps: e3e94c1fb beta.632 to beta.633, 051fa5f40 to beta.749.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

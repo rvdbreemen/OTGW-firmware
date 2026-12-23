@@ -3,11 +3,11 @@ id: TASK-3214
 title: >-
   Remote telemetry is off and not configurable on a unit without PSRAM: card
   says so, settings refuse it, onboarding skips the question
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-22T06:42:53Z'
+updated_date: '2026-12-23T06:40:34Z'
 labels:
   - telemetry
   - firmware
@@ -79,4 +79,17 @@ AC1 evidence: the read-back is the new part. rtel::effectiveOptin(stored, psram)
 Open: AC3 (onboarding skips the question without PSRAM, evidence on a no-PSRAM and a PSRAM unit) stays with the bench-tester through the coordinator. In Review per the landed-code rule.
 
 AC3 bench 2026-12-22 (otgw-bench-tester): .76 (no PSRAM, 2.0.0-beta.721+7f05264) wizard runs without the telemetry question; .63 (PSRAM, 2.0.0-beta.723+35c7628) step 3 of 3 shows it with No/Yes, not answered. Settings unchanged on both. Ledger lines in OTGW-field-data/_builds.
+
+2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: rtel::effectiveOptin (60598c469) reads a stored opt-in as off without PSRAM. New host test test_remote_telemetry_optin_readback_no_psram: red on 2f82ebee5, green 3 OK; rerun today, with test_remote_telemetry_psram_gate (4 OK), test_rtel_nopsram_unavailable (5 OK) and remote-telemetry-optin (16/16). Turning it on by settings, REST or import is refused by the PSRAM gate; no MQTT route exists.
+AC2: no card and no header chip without PSRAM (38b269b9f, then TASK-3369); remote-telemetry-ui rerun today, all 11 subtests passed (my own time limit ended the process after them).
+AC3: bench 2026-12-22, .76 without PSRAM (beta.721+7f05264) runs the wizard without the question; .63 with PSRAM (beta.723+35c7628) shows it. Ledger lines in OTGW-field-data/_builds.
+AC4: docs/guides/remote-telemetry.md lines 89, 104 and 117 rewritten (note of 2026-12-11).
+Not verified: the REST read-back itself is not executed on the host (source wiring test); nl, de and el texts not read by a native speaker; other v2.js line citations in the guide not swept.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

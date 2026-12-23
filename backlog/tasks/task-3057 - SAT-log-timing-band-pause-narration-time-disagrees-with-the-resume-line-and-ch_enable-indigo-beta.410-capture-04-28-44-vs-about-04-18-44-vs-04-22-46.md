@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-25T11:43:00Z'
+updated_date: '2026-12-23T06:45:23Z'
 labels:
   - bug
   - sat
@@ -26,3 +27,9 @@ Found while analysing indigo_light's beta.410 capture (24 Nov 21:44 to 25 Nov 12
 - [ ] #1 Reproduce the three times on a bench band pause and name which timestamp is wrong or delayed
 - [ ] #2 Fix the timestamp source or document why they differ (host test or log line)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-23: code for this task exists on the local branch lane/sat-ctl (2ff17e10f, 2026-12-15; branch tip bfe877145). Not landed, not checked against today's dev. No status change.
+<!-- SECTION:NOTES:END -->

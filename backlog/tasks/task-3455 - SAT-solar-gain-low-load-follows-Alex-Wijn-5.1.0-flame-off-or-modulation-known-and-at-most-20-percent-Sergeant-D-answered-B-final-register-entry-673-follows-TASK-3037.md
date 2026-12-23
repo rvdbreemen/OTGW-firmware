@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-22T23:09:20Z'
+updated_date: '2026-12-23T06:43:54Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -51,6 +51,8 @@ Not proven on the host: the build and the static RAM figure; that a real boiler 
 AC1 ticked 2026-12-22: the changed texts listed above are in commit c1f61e238 (beta.747), which is in the stack under the build tip 16e6e0871. Open: AC3 waits for the static RAM figure of the build, AC4 for the SAT run on the build tip.
 
 AC3, build evidence 2026-12-22: esp32-combo build of 16e6e0871 by the Heap session through build.bat, 23:03:34 to 23:09:39, rc 0, version 2.0.0-beta.750+16e6e08; log wt-build-737/build/logs/build-20261222-230344.log, read by me: 'esp32-combo SUCCESS 00:04:32.205', 'Successfully created ESP32S3 image'. Zip OTGW-field-data/_builds/artifacts-750-16e6e0871/OTGW-firmware-esp32-combo-2.0.0-beta.750+16e6e08-flash.zip, sha256 4416926f6675841e911ff3ed498ab9ce68ee2c77a961681433ee16f43c225a1f. Static internal RAM 241,315 B from the .elf with scripts/check_static_ram.py (figure reported by Heap, not measured by me), equal to beta.745: this change adds 0 B. AC4 waits for the SAT run on 16e6e0871, started 23:09.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

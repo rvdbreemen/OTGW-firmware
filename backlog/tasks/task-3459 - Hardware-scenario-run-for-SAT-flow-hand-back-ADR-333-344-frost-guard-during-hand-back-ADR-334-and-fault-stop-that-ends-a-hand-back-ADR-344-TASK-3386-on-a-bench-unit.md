@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T11:44:30Z'
-updated_date: '2026-12-22T23:30:58Z'
+updated_date: '2026-12-23T06:44:31Z'
 labels:
   - sat
   - bench
@@ -47,4 +47,6 @@ Correction 00:20 (coordinator): AC2 is unticked again. The agreed plan holds run
 Field row: F5 in TASK-3482 (2026-12-23 00:23): remote telemetry of a unit with a real boiler on a public beta that carries 16e6e0871, 14 days (coordinator), one event that behaves as decided is quoted, one that does not becomes a bug task, no event is not a pass.
 
 AC2 ticked again at 00:30: the repeat of the fault-during-PWM part has its ledger line (OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md, 2026-12-23 00:30, .63, PIC path, replay: fault during PWM, CS=10 CH=0, MM=100, PWM paused and resumed). AC2 was on the bench-tester's tick list of 00:20; the coordinator's condition (the repeat in the ledger) is met. Units .63 and .76, build 2.0.0-beta.750+16e6e08, telnet capture per run. All five ACs are ticked; the task goes to In Review, not Done, and waits for field row F5 of TASK-3482.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->

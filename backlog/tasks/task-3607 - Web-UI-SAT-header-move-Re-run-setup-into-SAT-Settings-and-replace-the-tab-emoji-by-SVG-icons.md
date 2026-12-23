@@ -3,11 +3,11 @@ id: TASK-3607
 title: >-
   Web UI: SAT header, move Re-run setup into SAT Settings and replace the tab
   emoji by SVG icons
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:07:09Z'
-updated_date: '2026-12-22T06:05:17Z'
+updated_date: '2026-12-23T06:42:06Z'
 labels:
   - ux
   - webui
@@ -42,4 +42,17 @@ Maintainer OK 2026-12-20: Robert, DM 1584152504852029493 (11:16, relayed by the 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: sat-header-3607 green (31 PASS, exit 0, desktop included); red on 821b90528~1 with the same test (8 PASS, 23 FAIL on assertions). Screenshots shots/3607_before_* and 3607_after_* (nl, en, 375 and 1280, synthetic). AC1 left open: at 375 px the Enabled switch is on a second line under the title (en and nl), and in nl the pill 'In rust' breaks over two lines. The test only checks the right edge from 720 px, so it did not see this.
 
 2026-12-22 otgw-webui, fix on lane/b2-ui-fix (35c76280a), not in beta.723: at phone width the title wraps and the Enabled switch stays beside it; the pill never breaks (it moves under the title text when it does not fit); a long switch label wraps next to the toggle. sat-head-phone-3607 (all pill and switch texts, en nl de el it, 360, 375, 1280) red 10 of 15 on the 35c76280a data, green 15/15. Screenshots OTGW-field-data/_comms/b2-bench/webui/fix/shots/3607_*. Headless Chrome on Windows only.
+
+2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: at phone width the title wraps and the Enabled switch stays beside it (4a7f8da77, in beta.750). sat-head-phone-3607 rerun today, all 15 subtests passed (my own time limit ended the process after them). I looked at the 375 px nl screenshot: switch beside the title.
+AC2: 44 px button with the hint in SAT Settings, wizard opens as before and focus returns: sat-header-3607 rerun today, 1/1; the nl, de and el packs carry the hint, English is in v2.js.
+AC3: four 16 px aria-hidden SVG icons, no emoji (same test).
+AC4: screenshots before and after, nl and en, 375 and 1280 px, synthetic data: OTGW-field-data/_comms/b2-bench/webui/shots and fix/shots.
+Not verified: headless Chrome on Windows only; no phone.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

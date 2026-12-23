@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-23T05:33:40Z'
+updated_date: '2026-12-23T06:43:02Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -70,6 +70,8 @@ AC2 ticked for the bench-tester on its message of 2026-12-23 00:39 (the bench-te
 Waiver AC1 (Robert, interactive 06:30): "A" for "Bench by otgw-bench-tester on the current build (githash and ledger line quoted): summer simmer pause, the off-time wait with a duty below 1.00 and pwm_off above 0 s (the earlier run had duty 1.00 and pwm_off 0 s), and a reboot inside a pause; narration and /sat_pwm_state.json quoted for each"
 
 06:33 AC1 ticked on the bench-tester's TICK (its message of 2026-12-23 06:32; the keystroke is mine, agreed by the coordinator), with a waiver for one part. Robert's 'A' (interactive, 2026-12-23 06:30:36) answers my question 'kies je A of B voor de zomerpauze van 3392?', in which A was defined as: 'A = beta.745 telt voor dat deel (waiver, taak Done; de vijf betrokken functies zijn byte-gelijk in 745 en 750)' and B as 'één run van circa 65 minuten op beta.750'. Waived: the summer simmer pause on the current build. It ran on beta.745 (4984436b4) only, ledger 745 line 2026-12-22 23:43, .76; beta.750 was the current build by then (on .63 from 23:12). Risk that stays: the summer simmer pause was not rerun on beta.750 (16e6e0871); satUpdateSummerSimmer, satPwmPauseOnHeaterOff, satPwmResumeAfterHeaterOff, satPwmSaveStep and satPwmReset are byte-equal in both builds (compared by me and by the bench-tester), satRestoreControlMode differs and is shown on 750 by the reboot run. Follow-up: none. Not waived, shown on beta.750: off-time wait (ledger 750 line 2026-12-23 02:04) and reboot inside a pause (line 02:09). All on .76, SAT simulation, 1 run per part.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

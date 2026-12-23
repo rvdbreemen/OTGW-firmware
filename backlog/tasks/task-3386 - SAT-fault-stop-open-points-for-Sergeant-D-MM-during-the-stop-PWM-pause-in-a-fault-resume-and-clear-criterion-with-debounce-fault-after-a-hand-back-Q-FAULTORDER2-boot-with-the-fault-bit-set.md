@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T21:31:55Z'
-updated_date: '2026-12-23T00:11:14Z'
+updated_date: '2026-12-23T06:42:47Z'
 labels:
   - needs-sergeant-d
   - sat
@@ -145,6 +145,8 @@ Correction to the AC5 note and the Final Summary figure, 2026-12-22 (coordinator
 2026-12-22: the texts of AC1, AC2, AC5, AC8 and AC9 now state the decided behaviour with the entry number, as AC6 of TASK-3424, TASK-3425 and TASK-3426 ask. Robert, interactive, 2026-12-22 between 23:31 and 23:54 (the dialog was open in that window; no closer time read back by me), on the question how to close that part: 'Teksten bijwerken (Recommended)'. AC3, AC4, AC6 and AC7 keep their text; the CLI cannot edit a text in place, so all nine were removed and added again in the same order and ticked again on the evidence in the notes above.
 
 Correction 01:08: the Final Summary names e3e94c1fb as beta.635; its own version bump is beta.632 to beta.633 (git show e3e94c1fb -- version.h). The commit hash is right, the beta number was wrong.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

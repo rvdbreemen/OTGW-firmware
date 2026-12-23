@@ -3,11 +3,11 @@ id: TASK-3608
 title: >-
   Web UI: Home room line 2 wording (thermostat reads) and a textLength cap on
   the setpoint line aRoomSet (follow-up of TASK-3520)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:07:46Z'
-updated_date: '2026-12-22T05:27:48Z'
+updated_date: '2026-12-23T06:46:07Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -33,4 +33,17 @@ UX review OTGW-field-data/_comms/ux/ux_review_3520_home_room_lines_2026-12-20.md
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: room-line-cap-3608 green 10/10, red on 88a4748df~1 (4 pass, 6 fail on assertions); i18n neighbours green; only room_thermostat_sub changed in the packs and v2.js. Screenshots shots/3608_before_* and 3608_after_* (nl, en, 1280 and 375, synthetic). Not verified: a real BLE sensor on a unit, other browsers and fonts than headless Chrome on Windows.
+
+2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
+
+2026-12-23: stays In Review on the coordinator's order. The code and its own test hold, but tests/webui/room-label-sat-source.test.mjs on dev still expects the old wording and is red; the test-only repair is 1488e5eb2 on lane/test-fixes-751, not pushed. Close after that push.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: home.room_thermostat_sub reads as specified in nl and en, de, el and it follow the key (88a4748df, in beta.750).
+AC2 and AC3: room-line-cap-3608 rerun today, all 10 subtests passed (my own time limit ended the process after them); red on the old code (4 pass, 6 fail); i18n neighbours green; screenshots before and after, nl and en, desktop and 375 px, synthetic data.
+Not verified: a real BLE sensor on a unit; other browsers and fonts than headless Chrome on Windows.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

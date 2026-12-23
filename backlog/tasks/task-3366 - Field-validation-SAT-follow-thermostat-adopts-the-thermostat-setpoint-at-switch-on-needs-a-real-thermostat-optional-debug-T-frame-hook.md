@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-10T11:44:53Z'
-updated_date: '2026-12-22T23:23:30Z'
+updated_date: '2026-12-23T06:44:22Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -34,4 +34,6 @@ Follow-up of TASK-3340 AC5 (waived by the maintainer, see TASK-3340 Final Summar
 2026-12-22 22:19 (Robert, interactive, option chosen: 'Akkoord, alle drie (Recommended)'): AC1 and AC2 rewritten from a tester or bench run with a real thermostat to remote telemetry read back as a field row in TASK-3482; no debug hook is added. Checked before placing the text: remote telemetry carries both values: the SAT target is the field target= of the SATTICK line (src/OTGW-firmware/RemoteTelemetryCodec.h:191) and the thermostat setpoint is in the recorded OT frames (RemoteTelemetryCodec.h:490-496, MsgID 16). Not checked: that the frame channel passes every MsgID up to the source; the first field row shows it. The code of this task is on dev since before this session; nothing was built or run for it today. No field reading exists yet, so both criteria stay open and the task goes to In Review.
 
 Field row: F6 in TASK-3482 (2026-12-23 00:23), for AC1 and AC2; window 14 days from the first public beta that carries 16e6e0871 (coordinator), then a report to Robert also when nothing was seen.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->

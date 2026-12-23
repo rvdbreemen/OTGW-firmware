@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-07T04:59:36Z'
-updated_date: '2026-12-22T12:01:12Z'
+updated_date: '2026-12-23T06:45:10Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -35,4 +35,6 @@ Found in TASK-3181 AC1 round 2 (docs/sat/sat-msgid-inventory.md, section Simulat
 2026-12-22 architect: Q-3304a (should a pushed zone expire under simulation when the pushes stop) is decided by the coordinator as a technical choice: option A. It concerns the simulator only, so it does not go to Sergeant D. After external room-temperature and setpoint pushes stop, the simulation lets that zone expire after iZoneTimeoutS and leaves it out until fresh input arrives. A zone that never received a push keeps its synthetic profile (our reading of the question, which is about pushes that stop). At origin/dev 51b800ee5: the simulation refreshes iLastUpdateMs at SATcontrol.ino:7059, satZoneUsable() checks the timeout at :3896-3901, pushes stamp the time at :3859 and :3878.
 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
+
+2026-12-23: code for this task exists on the local branch lane/sat-ctl (f8de849ab, 2026-12-15; branch tip bfe877145). Not landed, not checked against today's dev. No status change.
 <!-- SECTION:NOTES:END -->

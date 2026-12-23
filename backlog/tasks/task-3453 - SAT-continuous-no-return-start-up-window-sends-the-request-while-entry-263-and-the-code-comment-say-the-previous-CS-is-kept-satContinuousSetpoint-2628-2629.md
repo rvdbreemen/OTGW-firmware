@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:52:57Z'
-updated_date: '2026-12-23T05:50:46Z'
+updated_date: '2026-12-23T06:43:44Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -53,6 +53,8 @@ AC2: Accepted ADRs are not edited, so the correction is the amendment note of 20
 01:20: commit c prepared as a local commit on branch lane/sat-c-751 (on fdbe41bae), not built, not pushed. Three comment lines in SATcontrol.ino, no code: :2802 in satContinuousSetpoint() now says the request goes out with the pre-flame floor and that entry 263 covers the PWM start only (entry 696); :2822 drops '(entry 263)'; :1326 names entry 263 with the PWM ON start only. Line count unchanged. The other 'keeps the previous CS' lines (:1296, :1322, :1835, :1843, :2795, :3400) describe the PWM hold, the ON phase with protection off and a flame that lit without a recorded hold: other situations, left as they are. Bump beta.750 to beta.751 with bin/bump-prerelease.sh. AC3 is ticked only after the build of this commit in the coordinator's slot.
 
 AC3 ticked 06:50. The comment in satContinuousSetpoint() at SATcontrol.ino:2802 in commit 8caa6aa87 reads: 'No return temperature yet at boot and not (yet) a no-return boiler: no hold; the request goes out with the pre-flame floor (entry 263 covers the PWM start only, entry 696)'; the words 'it keeps the previous CS' are gone from that branch. This is the next firmware commit after beta.750: beta.751, built: esp32-combo 2.0.0-beta.751+8caa6aa through build.bat, 06:38:29 to 06:49:27, rc 0, 'esp32-combo SUCCESS 00:06:55.153', .ino.bin 2332032 B sha256 9b35401272fa, static internal RAM 241315 B (delta +0 against beta.750); ledger OTGW-field-data/_builds/2.0.0-beta.751+8caa6aa.md lines 2026-12-23 06:50. src differs from 16e6e0871 in three comment lines and the version strings only. Not flashed, not benched: no behaviour changes.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03 (the behaviour; the comment commit of this task is in beta.751, not in 750). No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T00:37:35Z'
-updated_date: '2026-12-23T02:54:52Z'
+updated_date: '2026-12-23T06:43:34Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -61,6 +61,8 @@ AC4 ticked 01:08. SAT tests, names and counts: test_sat_ot_loss 24 OK, test_sat_
 Correction 01:09 (coordinator): AC4 is unticked again and the task is back In Progress. The AC text says 'python scripts/run_tests.py is green for the SAT tests'; my run used my own runner (the same files one by one), so the literal text does not hold. One real python scripts/run_tests.py sweep on the closing tip closes it; the coordinator arranges that run with the Heap session. The Final Summary above was written at the tick and stands for AC1 to AC3, AC5 and AC6; its AC4 sentence is not valid until that sweep is in the ledger.
 
 AC4 ticked 03:54. SAT tests: python scripts/run_tests.py --webui -j 4 --timeout 1500 on f69b555c7 (src equal to 16e6e0871), run by the Heap session, ledger OTGW-field-data/_builds/2.0.0-beta.750+16e6e08.md line 2026-12-23 03:53, log OTGW-field-data/_comms/full_run_beta750/official.log read by me: all 169 tests/test_sat*.py files PASS, 2236 tests, 10 skipped in 8 files, none for lack of a compiler. This task's own files with counts: test_sat_ot_loss 24, test_sat_pwm_handback_3312 14, test_sat_restart_quiet 21, test_sat_flow_missing_handback_3036 15. NOT RUN in that run (skips, literal reasons in the ledger line): sat_autotune_removed 1, sat_pressure_health 1, sat_cs_delivery 1, sat_hf_clamp_replay_3362 2, sat_curve_selftune 1, sat_lowload_contract 1, sat_pwm_live_flow_duty_2993 2 (the red proof on the old code does not build with the current harness; this task does not lean on that test), sat_tail_percentile 1 (ran green in WSL afterwards, 9 of 9). The whole sweep had 6 red files of 850, none a SAT control test and none a firmware fault found; one is test_open_questions_status (register text). evaluate.py --quick on 16e6e0871: 118 checks, 110 passed, 0 failed (ledger line 2026-12-22 23:10). Build: esp32-combo 2.0.0-beta.750+16e6e08 through build.bat, rc 0, log read: 'Successfully created ESP32S3 image', 'esp32-combo SUCCESS 00:04:32.205'. Prerelease bump: db9d6133c to beta.748.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

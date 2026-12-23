@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-28T04:23:00Z'
-updated_date: '2026-11-28T04:34:00Z'
+updated_date: '2026-12-23T06:45:37Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -36,4 +36,6 @@ Re-scoped 2026-11-28 (coordinator, after BlueFlame found the narration in gruijt
 2026-11-28 otgw-poc-dev (first-hand from gruijter's transcript, beta.451/452): the thresholds the unit logged are: continuous to PWM switch 2.0 C / 60 s (3 lines: 'flow X stayed above setpoint Y + 2.0 for 60 s'; Sergeant D entry 407, ADR-254; code SATcycles.ino:34-35, SATtypes.h:566) and flame-out fail-safe 3.0 C / 30 s (17 lines; entry 429; SATcycles.ino:36-37). ADR-249 (1.5 C / 30 s, fail-safe 3.5) is the stale reading, partly superseded by ADR-254; no behaviour gap. The 3.5 to 3.0 change of entry 429 may not be in ADR-254: architect checks the ADR-254 text and the README pointer; no new ADR unless he says so.
 
 2026-11-28 correction (otgw-architect, verified by otgw-poc-dev at lane-poc-mm f1839f8dc): the constants are SATcycles.ino:35 (SAT_OVERSHOOT_SUSTAIN_MS 60000) and SATcycles.ino:41-42 (SAT_OVERSHOOT_FAILSAFE_DELTA_C 3.0, SAT_OVERSHOOT_FAILSAFE_SUSTAIN_MS 30000), not :34-37 as in the note above; SATtypes.h:566 and settingStuff.ino:736 are right. ADR-254 was read in full by the architect: no gap, fail-safe 3.0 C is in it (:97, :113, :131, :163); the 3.5 C lines are history.
+
+2026-12-23: code for this task exists on the local branch lane/sat-ctl (5a993f4d0, 2026-12-15; branch tip bfe877145). Not landed, not checked against today's dev. No status change.
 <!-- SECTION:NOTES:END -->

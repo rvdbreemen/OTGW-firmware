@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T11:57:54Z'
-updated_date: '2026-12-22T21:43:21Z'
+updated_date: '2026-12-23T06:44:50Z'
 labels:
   - bug
   - safety
@@ -98,4 +98,6 @@ Rebased for the 2.0.0 candidate on 370c3dc57 (beta.738), branch lane/task-3709-r
 flash_otgw part for the public beta (2026-12-22): a small port of 5323f5523 (lane/ux-3394), --migrate only, because ADR-370 point 3 wants the web page, ota_flash.py and flash_otgw in one release. flash_otgw.sh and flash_otgw.bat read the answer of /ReBoot: on 409 they stop waiting, say that the settings apply after a power cut, and the closing text of --migrate no longer says that WiFi updates work. The rest of 5323f5523 (the same text for --update, which keeps the settings there) follows with TASK-3394 and is still on lane/ux-3394.
 
 Evidence of the port: tests/test_flash_migrate_restore_retry.py, 16 tests. With the new tests on the old scripts (2960171a8) 3 fail: the .sh restore, the .bat restore and the .bat closing text. With the port all 16 pass. The fourth new test checks that a normal board keeps the old .bat text, green before and after. All against a fake unit and a fake esptool: not tried on a real DIYLESS board.
+
+2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
 <!-- SECTION:NOTES:END -->

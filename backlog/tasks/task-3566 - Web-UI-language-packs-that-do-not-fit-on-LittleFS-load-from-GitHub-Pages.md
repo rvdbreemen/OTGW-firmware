@@ -1,11 +1,11 @@
 ---
 id: TASK-3566
 title: Web UI language packs that do not fit on LittleFS load from GitHub Pages
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:03:03Z'
-updated_date: '2026-12-22T06:06:10Z'
+updated_date: '2026-12-23T06:40:46Z'
 labels:
   - i18n
   - webui
@@ -60,11 +60,18 @@ otgw-webui 2026-12-19, backlog cleanup: web UI side evidence this session: node 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: i18n-remote-packs-3566 green 13/13; red with v2.js of f2b27e7da~1 (1 pass, 12 fail). Limit of that red run: the old file has no remote loader at all, so the failures show absence, not wrong behaviour.
 
 AC6 bench 2026-12-22 (otgw-bench-tester), .63 flashed with the PUBLIC 2.0.0-beta.706 release assets (sha256 checked): Italian after the menu choice (706 it.json 200); with github.io blocked in the test browser the UI stays English, no JS page error, console shows only device REST 503s that also occur online; settings diff empty. Evidence: OTGW-field-data/bench-63/rel706/.
+
+2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Task stays open for AC6 (bench, after the build). AC3: the beta and stable release steps publish releases/<tag>/i18n/<lang>.json for remote packs and check_pages_release verifies them. Stable half: test in tests/test_release_stable_manifest.py. Beta half: beta_publish.py itself has no unit test for the packs; the evidence is the published it.json of v2.0.0-beta.706, same sha256 as the committed file at b190fb298.
-Not verified: a real stable release. AC4 and AC5 have green host tests only; their red run on old code was not repeated. Follow-up: none.
+AC1: ADR-362 is Accepted (Robert, interactive 2026-12-18 10:04, "Ja").
+AC2: build.py stages the local packs only; a test fails when a remote pack is staged (test_build_staging rerun today, 23 OK). LittleFS minimum image 544 KiB at beta.655, 520 KiB at beta.662.
+AC3: beta and stable release steps publish releases/<tag>/i18n/<lang>.json and check_pages_release verifies them; rerun today: test_release_stable_manifest 14 OK, test_check_pages_release 13 OK, test_release_manifest 38 OK. The published it.json of v2.0.0-beta.706 has the same sha256 as the committed file.
+AC4 and AC5: i18n-remote-packs-3566 13/13, rerun today (tag order, channel fallback, English, consent rule); red 1 pass 12 fail with the v2.js of before the change.
+AC6: bench 2026-12-22, .63 with the public beta.706 assets: Italian after the menu choice; with github.io blocked in the test browser the UI stays English without a page error.
+Not verified: a real stable release; beta_publish.py has no unit test of its own for the packs; the red run shows that the loader was absent, not a wrong behaviour; "offline" was made by blocking github.io, not by taking the unit off the network.
+Follow-up: none.
 <!-- SECTION:FINAL_SUMMARY:END -->

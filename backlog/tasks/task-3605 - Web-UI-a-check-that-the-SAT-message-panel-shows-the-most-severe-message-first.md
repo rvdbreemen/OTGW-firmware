@@ -1,11 +1,11 @@
 ---
 id: TASK-3605
 title: 'Web UI: a check that the SAT message panel shows the most severe message first'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-20T10:05:19Z'
-updated_date: '2026-12-22T05:27:26Z'
+updated_date: '2026-12-23T06:41:49Z'
 labels:
   - ux
   - webui
@@ -43,4 +43,16 @@ Method and limit: the three hints toggle only .hidden in v2.js (v2.js:8563-8568,
 2026-12-21 green result (otgw-webui): after the markup reorder in v2.html (OT lost, outside missing, room lost, CS not delivered, push refused) node --test tests/webui/sat-msg-order-3605.test.mjs passes 3 of 3; i18n-no-hardcoded 3/3 and no-em-dash-ui-strings 3/3 stay green; pytest tests/test_sat_cs_delivery, test_sat_enabled_once_3340, test_sat_follow_thermostat, test_sat_push_refused 103 passed 1 skipped. AC1 and AC3 ticked: the test enumerates all ten pairs and prints the order, the severity order is in its header and was confirmed by the coordinator 2026-12-21. AC2 stays open until the fix is committed; page tests sat-explain-state, sat-polish-3012 and sat-push-refused-hint need Chrome and are not run yet.
 
 2026-12-22 otgw-webui, B2 evidence audit on the files of 7f052640f, logs and screenshots in OTGW-field-data/_comms/b2-bench/webui/: sat-msg-order-3605 red on 2765ee9ea~1 (2 pass, 1 fail), green 3/3; i18n-no-hardcoded 3/3, no-em-dash-ui-strings 3/3.
+
+2026-12-23 otgw-docs, done sweep on Robert's order (typed 06:50, relayed by the coordinator). Tests named "rerun" ran this morning on 3b2ecd4ce, one file at a time.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: tests/webui/sat-msg-order-3605.test.mjs covers all ten pairs; the result is in the notes of 2026-12-21.
+AC2: red on the old order (3 wrong pairs), green after the markup reorder (2765ee9ea, in beta.750); rerun today 3/3.
+AC3: the severity order is in the test header, confirmed by the coordinator on 2026-12-21.
+Not verified: the test reads the markup and does not render the page; the reasons list below the panel is not covered.
+Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
