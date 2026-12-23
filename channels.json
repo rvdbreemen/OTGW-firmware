@@ -2,8 +2,8 @@
   "schema": 1,
   "stable": null,
   "beta": {
-    "version": "2.0.0-beta.767",
-    "tag": "v2.0.0-beta.767",
-    "manifest": "releases/v2.0.0-beta.767/manifest.json"
+    "version": "2.0.0-beta.774",
+    "tag": "v2.0.0-beta.774",
+    "manifest": "releases/v2.0.0-beta.774/manifest.json"
   }
 }
