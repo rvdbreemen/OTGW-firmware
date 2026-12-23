@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.777
+**  Version  : v2.0.0-beta.780
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -293,6 +293,22 @@ static void sendApiBusy(const __FlashStringHelper* message) {
   }
   webPushHeader(F("Retry-After"), F("1"));
   sendApiError(503, message);
+}
+
+// TASK-3710: a buffered answer did not fit in memory and restFinalize() (webServerCompat.h) threw it away. A read gets the 503 with
+// Retry-After: it can ask again. A request that did something gets a 500 without Retry-After, because asking again would do it twice.
+// An answer that already carried another status keeps it, without the text. On a starved heap the connection is closed in all three cases.
+void restAnswerCut(int code, bool acted) {
+  const HTTPMethod method = methodCompat();
+  const bool read = !acted && (method == HTTP_GET || method == HTTP_HEAD);
+  restResponseStatus = (code != 200) ? code : (read ? 503 : 500);
+  if (restForceStarved() || platformMaxFreeBlock() < REST_BUSY_MIN_MAXBLOCK) {
+    webAbortCurrentRequest();
+    return;
+  }
+  if (code != 200) webSendStatus(code);
+  else if (read)   sendApiBusy(F("the answer did not fit in memory"));
+  else             sendApiError(500, F("low memory: the request may have been carried out, its answer is lost"));
 }
 
 // TASK-3276: the handlers' own memory floor (a handler needs a block of 8192 B, or its response could not be allocated) refuses with

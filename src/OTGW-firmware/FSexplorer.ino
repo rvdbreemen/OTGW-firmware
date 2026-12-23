@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.777
+**  Version  : v2.0.0-beta.780
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -913,7 +913,10 @@ void doRedirect(String msg, int wait, const char* URL, const char* rebootReason)
   webPushHeader(F("Refresh"), (String(safeWait) + F(";url=") + safeURL).c_str());
 
   AsyncResponseStream *s = restBeginStream("text/html; charset=UTF-8");
-  if (!s) return;
+  if (!s) {   // TASK-3710: no memory for the page, the connection is closed; the restart that was asked for still comes
+    if (rebootReason) requestDeferredReboot(rebootReason);
+    return;
+  }
 
   char waitBuf[12];
   snprintf_P(waitBuf, sizeof(waitBuf), PSTR("%d"), safeWait);
@@ -932,7 +935,7 @@ void doRedirect(String msg, int wait, const char* URL, const char* rebootReason)
   s->print(F("<script>setInterval(function(){var div=document.querySelector('#counter');var count=div.textContent*1-1;div.textContent=count;if(count<=0){window.location.replace('"));
   s->print(safeURL);
   s->print(F("');}},1000);</script></body></html>\r\n"));
-  restFinalize();
+  restFinalize(true);   // TASK-3710: an action, also as a GET: when this page does not fit, the answer must not say "try again"
   if (rebootReason) requestDeferredReboot(rebootReason);
 
 } // doRedirect()

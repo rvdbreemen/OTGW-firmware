@@ -99,7 +99,7 @@ static bool checkHttpAuth() { return true; }
 static void resetWiFiSettings() { g_log.push_back("resetWiFiSettings"); }
 static void webPushHeader(const __FlashStringHelper *, const char *) {}
 static AsyncResponseStream *restBeginStream(const char *) { return &g_stream; }
-static void restFinalize() { g_log.push_back("restFinalize"); }
+static void restFinalize(bool = false) { g_log.push_back("restFinalize"); }
 static void requestDeferredReboot(const char *r) { g_rebootRequests++; g_reason = r ? r : "(null)"; g_log.push_back("requestDeferredReboot"); }
 template <typename T> static void DebugTln(T) {}
 template <typename... A> static void DebugTf(const char *, A...) {}

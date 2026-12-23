@@ -4928,5 +4928,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-23T17:00:00+01:00"
+  },
+  {
+    "id": "bug-8705",
+    "timestamp": "2026-12-23T08:20:00",
+    "error_message": "A web answer that did not fit in memory was sent as a complete 200: broken JSON, a hole in the middle, or no content at all (GET /api/v2/sensors/labels empty = the next save dropped the other labels); without memory for the answer object the firmware restarted",
+    "file": "src/OTGW-firmware/webServerCompat.h",
+    "root_cause": "AsyncResponseStream::write() stores what fits and returns the smaller number, which JsonEmit does not read, and Content-Length counts the stored bytes only. AsyncBasicResponse copies its body into a String, which is empty when it gets no memory. operator new throws std::bad_alloc and nothing caught it.",
+    "fix": "RestBufferedResponse remembers the first short write and restFinalize() answers with 503, 500 or a closed connection; WebSmallResponse compares the stored length and closes the connection; std::bad_alloc is caught where the answer is made; hd_web_cut counts each one",
+    "tags": [
+      "rest",
+      "heap",
+      "web",
+      "no-psram",
+      "TASK-3710"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T08:20:00"
   }
 ]

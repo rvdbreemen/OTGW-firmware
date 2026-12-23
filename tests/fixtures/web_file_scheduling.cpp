@@ -188,7 +188,8 @@ public:
 };
 class AsyncResponseStream : public BoundaryResponse {
 public:
-  AsyncResponseStream() : BoundaryResponse(200, "application/json") {}
+  AsyncResponseStream(const char* type, size_t) : BoundaryResponse(200, type) {}
+  virtual size_t write(const uint8_t*, size_t len) { return len; }  // RestBufferedResponse overrides it (TASK-3710)
   size_t available() const { return 0; }  // restFinalize() reports the body length (TASK-1736)
 };
 #define RESPONSE_STREAM_BUFFER_SIZE 1460
@@ -252,7 +253,7 @@ public:
     if (!content) return nullptr;
     return beginResponse(LittleFS, path, type);
   }
-  AsyncResponseStream* beginResponseStream(const char*, size_t) { return new AsyncResponseStream; }
+  AsyncResponseStream* beginResponseStream(const char* type, size_t size) { return new AsyncResponseStream(type, size); }
   const AsyncWebParameter* getParam(const char*, bool) const { return nullptr; }
   bool hasParam(const char*, bool) const { return false; }
   const AsyncWebHeader* getHeader(const char* name) const {
@@ -280,7 +281,7 @@ void BoundaryResponse::_respond(AsyncWebServerRequest* req) {
 #include "webServerCompat.h"
 AsyncWebServer server;
 AsyncWebServerRequest* currentRequest = nullptr;
-AsyncResponseStream* g_restStream = nullptr;
+decltype(g_restStream) g_restStream = nullptr;  // the type the header declares (TASK-3710)
 uint8_t  g_restSizeClass = 0;  // TASK-1736 globals (restAPI.ino in the firmware)
 uint16_t g_restSizeCap   = 0;
 bool g_responseSent = false, g_restSlotHeld = false;

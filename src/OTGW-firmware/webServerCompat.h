@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.777
+**  Version  : v2.0.0-beta.780
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -58,7 +58,8 @@ extern AsyncWebServer server;
 // g_restSlotHeld records the current request's REST slot for webArmSlotRelease().
 // Static-file slots belong to their response, not the disconnect callback.
 extern AsyncWebServerRequest* currentRequest;
-extern AsyncResponseStream*   g_restStream;
+class RestBufferedResponse;                     // the buffered answer, further down (TASK-3710)
+extern RestBufferedResponse*  g_restStream;
 extern uint8_t                g_restSizeClass;   // TASK-1736: RestSizeClass of g_restStream
 extern uint16_t               g_restSizeCap;     // TASK-1736: initial buffer g_restStream asked for
 extern bool                   g_responseSent;
@@ -208,6 +209,7 @@ inline void webPushHeader(const __FlashStringHelper* name, const char* value) {
 inline void webAbortCurrentRequest() {
   g_pendingHeaders.count = 0;
   if (!currentRequest) return;
+  g_responseSent = true;   // TASK-3710: a later send in the same handler must not build an answer for a closed connection
   currentRequest->abort();
   if (currentRequest->client() && currentRequest->client()->pcb()) currentRequest->client()->abort();
 }
@@ -689,13 +691,49 @@ inline void webRequestAuth() {
 // restBeginStream() lazily opens the AsyncResponseStream the restSend* helpers
 // write into; restFinalize() sends it exactly once. Both are no-ops if already
 // done, so an early-return handler that already sent (auth fail etc.) is safe.
+
+// TASK-3710: a buffered answer that remembers that something did not fit. The library's write() stores what fits and returns the smaller
+// number, which nobody reads (JsonEmit prints and goes on); Content-Length then counts only the stored bytes, so the browser got a 200
+// that looks complete with broken JSON in it. After the first short write nothing more is taken: a later, smaller piece can fit again and
+// would leave a hole in the middle. restFinalize() throws such an answer away.
+class RestBufferedResponse : public AsyncResponseStream {
+public:
+  using AsyncResponseStream::AsyncResponseStream;
+  using AsyncResponseStream::write;
+  size_t write(const uint8_t* data, size_t len) override {   // the library's one-byte write() comes here too
+    if (_cut) return 0;
+    const size_t stored = AsyncResponseStream::write(data, len);
+    if (stored < len) _cut = true;
+    return stored;
+  }
+  bool cut() const { return _cut; }
+
+private:
+  bool _cut = false;
+};
+
+// Defined in restAPI.ino: answers instead of a buffered answer that was cut. acted = the request did something, so it must not be repeated.
+void restAnswerCut(int code, bool acted);
+
+// Opens g_restStream. Without memory for the answer object itself, operator new throws and nothing catches it, which ends the firmware:
+// the connection is closed instead. The caller gets nullptr then, and restFinalize() has nothing left to do.
+inline bool restOpenStream(const char* contentType, size_t bufferSize) {
+  try {
+    g_restStream = new RestBufferedResponse(contentType, bufferSize);
+    webApplyHeaders(g_restStream);
+    return true;
+  } catch (const std::bad_alloc&) {   // the exception itself needs about 150 B: with less than that left the firmware still restarts
+    delete g_restStream;
+    g_restStream = nullptr;
+    webAbortCurrentRequest();
+    return false;
+  }
+}
+
 inline AsyncResponseStream* restBeginStream(const char* contentType,
                                            size_t bufferSize = RESPONSE_STREAM_BUFFER_SIZE) {
   if (!currentRequest || g_responseSent) return nullptr;
-  if (!g_restStream) {
-    g_restStream = currentRequest->beginResponseStream(contentType, bufferSize);
-    webApplyHeaders(g_restStream);
-  }
+  if (!g_restStream && !restOpenStream(contentType, bufferSize)) return nullptr;
   return g_restStream;
 }
 //=====[ TASK-1736: presized response streams for the polled endpoints ]========
@@ -757,28 +795,34 @@ inline AsyncResponseStream* restBeginStreamSized(const char* contentType, RestSi
     const uint8_t idx = (cls < REST_SIZE_COUNT) ? (uint8_t)cls : (uint8_t)REST_SIZE_NONE;
     const size_t  cap = restChooseStreamSize(kRestPresize[idx], platformMaxFreeBlock(),
                                              RESPONSE_STREAM_BUFFER_SIZE);
-    g_restStream = currentRequest->beginResponseStream(contentType, cap);
-    if (g_restStream) {
-      g_restSizeClass = idx;
-      g_restSizeCap   = (uint16_t)cap;
-    }
-    webApplyHeaders(g_restStream);
+    if (!restOpenStream(contentType, cap)) return nullptr;
+    g_restSizeClass = idx;
+    g_restSizeCap   = (uint16_t)cap;
   }
   return g_restStream;
 }
 
-inline void restFinalize() {
+// acted = this request did something (a reboot), whatever its method: a cut answer then never invites the browser to ask again.
+inline void restFinalize(bool acted = false) {
   if (!currentRequest || g_responseSent) return;
   if (g_restStream) {
+    RestBufferedResponse* const answer = g_restStream;
     const uint8_t cls = g_restSizeClass;
-    if (cls != REST_SIZE_NONE && cls < REST_SIZE_COUNT) {
-      // available() is the whole body here: nothing has been sent yet.
-      restStreamSizeReport(cls, g_restSizeCap, g_restStream->available());
-    }
+    const size_t  cap = g_restSizeCap;
+    g_restStream    = nullptr;
     g_restSizeClass = REST_SIZE_NONE;
     g_restSizeCap   = 0;
-    currentRequest->send(g_restStream);
-    g_restStream  = nullptr;
+    if (answer->cut()) {
+      const int code = answer->code();
+      delete answer;                 // gives its buffer back first: the answer below needs memory too
+      restAnswerCut(code, acted);
+      return;
+    }
+    if (cls != REST_SIZE_NONE && cls < REST_SIZE_COUNT) {
+      // available() is the whole body here: nothing has been sent yet.
+      restStreamSizeReport(cls, cap, answer->available());
+    }
+    currentRequest->send(answer);
     g_responseSent = true;
   }
 }
