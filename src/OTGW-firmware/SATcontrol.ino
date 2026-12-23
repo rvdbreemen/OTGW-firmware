@@ -1323,7 +1323,7 @@ static float satMinStartFloor(float cs, float maxSetpoint)
 // continuous mode with overshoot protection off. Unlike satMinStartFloor() the value coming in is a request or a previous CS that can lie below the
 // cold setpoint, so the cold setpoint is part of the floor, and the floor only ever RAISES the value (a CS above the ceiling is left to the
 // caller's clamp). It is applied only while the flame is off, with heating wanted and no hot water, so the cold cutoff (CS 10), the PWM OFF
-// phase (CS 10) and hot water are never lifted (entries 12, 596, AC3). The two no-return start-up situations (entry 263, PWM ON start and the
+// phase (CS 10) and hot water are never lifted (entries 12, 596, AC3). The two no-return start-up situations (the PWM ON start, entry 263, and the
 // same in continuous mode) get the same floor since TASK-3563 (entry 680, a coordinator decision under the 24 h rule; entry 681, Robert's acceptance with interpretation 2; ADR-359; open to Sergeant D's
 // correction): the previous CS (PWM) or the request (continuous) is lifted to it when it lies below the cold setpoint or the user value.
 // The floor ends at flame-on (entry 596): the value BEFORE the lift is kept in _sat_carryUnfloored and the tick stores THAT as the previous CS, so
@@ -2799,7 +2799,7 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
   _sat_carryUnfloored = 0.0f;         // TASK-3269: set again by satPreFlameCarryFloor() when it lifts a value
   const bool startRule = settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold();
   if (startRule && !satIsFlameOn()) {
-    // No return temperature yet at boot and not (yet) a no-return boiler: no hold, as the PWM start (it keeps the previous CS)
+    // No return temperature yet at boot and not (yet) a no-return boiler: no hold; the request goes out with the pre-flame floor (entry 263 covers the PWM start only, entry 696)
     // TASK-3563 (entries 680 and 681, ADR-359): flame off, heating wanted, no hot water: the pre-flame floor (cold setpoint, user minimum start) also acts here.
     if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) { _sat_contFlameOffHold = 0.0f; return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint()); }
     _sat_contFlameOffHold = satPwmFlameOffHold(satGetMaxSetpoint());
@@ -2819,7 +2819,7 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
     }
   }
   // TASK-3269 (entry 672): continuous mode with overshoot protection off has no start rule and no hold; before the flame, with heating wanted and no
-  // hot water, it gets the same pre-flame floor as the hold paths. With protection on and no return temperature (entry 263) the floor comes from TASK-3563 above.
+  // hot water, it gets the same pre-flame floor as the hold paths. With protection on and no return temperature the floor comes from TASK-3563 above.
   if (!settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold() && !satIsFlameOn())
     return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint());
   return satApplyContinuous(pidOutput, previousCS);

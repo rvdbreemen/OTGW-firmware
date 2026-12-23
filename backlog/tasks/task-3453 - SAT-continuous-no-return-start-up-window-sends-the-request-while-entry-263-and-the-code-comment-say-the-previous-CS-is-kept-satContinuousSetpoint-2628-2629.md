@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:52:57Z'
-updated_date: '2026-12-22T22:05:49Z'
+updated_date: '2026-12-23T00:20:46Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -49,4 +49,6 @@ Correction to the third note above (2026-12-16): its sentence that the continuou
 2026-12-22, Robert, interactive, 23:00, on the question whether entry 263 covers continuous mode: 'Nee, alleen PWM (Recommended)'. Read back by the coordinator. So the code is right and the comment is wrong: in the continuous no-return start-up window SAT sends the request with the pre-flame floor (SATcontrol.ino:2805-2807 at 16e6e0871, TASK-3563, entries 680 and 681), no firmware behaviour change. Q-CONTRET to Sergeant D is dropped by the coordinator. src is frozen for beta.750, so the comment correction goes into the next firmware commit and AC3 stays open until then.
 
 AC2: Accepted ADRs are not edited, so the correction is the amendment note of 2026-12-22 under ADR-332 in docs/adr/README.md (after the Entries line of the ADR-332 item). AC3 open: comment in src, next firmware commit after beta.750.
+
+01:20: commit c prepared as a local commit on branch lane/sat-c-751 (on fdbe41bae), not built, not pushed. Three comment lines in SATcontrol.ino, no code: :2802 in satContinuousSetpoint() now says the request goes out with the pre-flame floor and that entry 263 covers the PWM start only (entry 696); :2822 drops '(entry 263)'; :1326 names entry 263 with the PWM ON start only. Line count unchanged. The other 'keeps the previous CS' lines (:1296, :1322, :1835, :1843, :2795, :3400) describe the PWM hold, the ON phase with protection off and a flame that lit without a recorded hold: other situations, left as they are. Bump beta.750 to beta.751 with bin/bump-prerelease.sh. AC3 is ticked only after the build of this commit in the coordinator's slot.
 <!-- SECTION:NOTES:END -->
