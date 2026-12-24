@@ -3,16 +3,23 @@ id: TASK-3698
 title: >-
   device/info can end with one extra closing brace: live counters in the chunked
   closure change width between passes (TASK-1910 mechanism)
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-23T06:04:48Z'
+updated_date: '2026-12-24T03:25:19Z'
+field_updated_at:
+  status: '2026-12-24T03:25:19.717Z'
+  content: '2026-12-24T03:25:19.717Z'
 labels:
   - bug
   - rest
 dependencies: []
 priority: medium
 ordinal: 3677000
+workflow_history:
+  - at: '2026-12-24T03:25:19Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -70,4 +77,6 @@ Telnet key z, now traced: it cannot shorten these values. handleDebug.ino:627 ca
 Two more live values, found by otgw-architect on 2026-12-22 while reading release candidate 03c9cb576: sendDeviceInfoV2() (restAPI.ino) reads restart_needs_power_cut (restartNeedsPowerCut()) and settings_reboot_pending live inside the chunked closure. The closure runs again for every window and must give the same bytes each time (determinism contract, jsonChunked.h). When one of them flips during an answer, 'true' and 'false' differ in length and the JSON can break. Not seen in a run, and no reason to hold rc.1. Fix: read both once into the device/info snapshot, like the other values of this task. restart_needs_power_cut is not on dev yet; it arrives with TASK-3709.
 
 Update 2026-12-23 (otgw-architect, read at da671c3f1): restart_needs_power_cut is on dev now (restAPI.ino:4067), next to settings_reboot_pending (restAPI.ino:4064). Both belong to the live values named above; the fix has to cover both.
+
+2026-12-24 otgw-dev-2, beta.797 (lane/live-fields): fifteen values of device/info are read once per answer, as const fields of DeviceInfoLive, a small block of its own because DeviceInfoSnap has almost no room under 7168 B. The fifteen are the thirteen of the description, restart_needs_power_cut and has_output_pin (it follows settings.iBoardMode at once after a save). Host evidence, MSVC: tests/test_rest_chunked_determinism.py on d3835bb90 fails 3 of 10 (each of the 15 values breaks the answer at byte 5609), on the change 10 of 10; evaluate.py --quick 112 passed, 0 failed. Seen on units with beta.787: a broken answer at 04:05:20 (hd_pace_ovr_no 9 to 10) and 2 of 465 answers that were valid JSON with one doubled character. Still open: the build, the static RAM gate, the bench, and sat/status, settings and the debug dump, which follow in a separate change. No criterion is ticked.
 <!-- SECTION:NOTES:END -->

@@ -4977,5 +4977,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-24T01:10:00Z"
+  },
+  {
+    "id": "bug-8708",
+    "timestamp": "2026-12-24T03:25:00Z",
+    "error_message": "device/info: Expecting ',' delimiter (char 5609), or valid JSON with one doubled character, status 200",
+    "file": "src/OTGW-firmware/restAPI.ino",
+    "root_cause": "The answer goes out in pieces and is written again for each piece; 15 values were read live, so a counter that gained a digit moved the rest. The test only looked for heap calls and millis()",
+    "fix": "The values are read once into const fields of a block that the answer holds; the test refuses every name that is not on a list with a reason. Compare such answers byte for byte: a moved one can be valid JSON. Search the tasks first: TASK-3698 described this already",
+    "tags": [
+      "rest",
+      "chunked",
+      "tests"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-24T03:25:00Z"
   }
 ]

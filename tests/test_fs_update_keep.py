@@ -348,7 +348,8 @@ class TestAbortRestore(unittest.TestCase):
         self.assertRegex(hdr, r'#define FS_UPDATE_INCOMPLETE_FILE\s+"/\.fs_update_incomplete"')
         # TASK-1899: device/info runs on async_tcp, so it reports the flag the loop task keeps from the marker file
         rest = code(*FWDIR, "restAPI.ino")
-        self.assertRegex(rest, r'je\.field\(F\("fsupdateincomplete"\), LittleFSupdateIncomplete\);')
+        self.assertRegex(rest, r'je\.field\(F\("fsupdateincomplete"\), live->fsIncomplete\);')
+        self.assertRegex(rest, r'fsIncomplete\s*=\s*LittleFSupdateIncomplete;')
         helper = code(*FWDIR, "helperStuff.ino")
         self.assertRegex(helper, r'LittleFSupdateIncomplete\s*=\s*LittleFSmounted && LittleFS\.exists\(F\(FS_UPDATE_INCOMPLETE_FILE\)\);')
 
