@@ -162,7 +162,7 @@ static struct {
   OTBusState otBus;
   struct { bool bAvailable; } pic;                 // isPICEnabled()
   struct { OTGWHardwareMode eMode; } hw;           // isOTDirectEnabled()
-  struct { bool bBoilerDetectedFlag; uint8_t iShVerdict; } sat;   // satNotifyBoilerFrameSeen(); the MsgID 57 verdict (TASK-1412.13)
+  struct { bool bBoilerDetectedFlag; uint8_t iShVerdict; uint16_t iId15Boiler; } sat;   // satNotifyBoilerFrameSeen(); the MsgID 57 verdict (TASK-1412.13); the boiler's MsgID 15 (TASK-3784)
 } state;
 static struct {
   struct { bool bOTmessage; bool bEnable; } mqtt;

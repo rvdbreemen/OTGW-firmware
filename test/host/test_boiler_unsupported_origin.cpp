@@ -161,7 +161,7 @@ static bool platformQueueReceive(PlatformQueue, void* item, uint32_t = 0) {
 #include "otbus.inc"                              // the real OTBusState
 static struct {
   OTBusState otBus;
-  struct { uint8_t iShVerdict; } sat;              // processOT() stores the MsgID 57 verdict (TASK-1412.13)
+  struct { uint8_t iShVerdict; uint16_t iId15Boiler; } sat;   // processOT() stores the MsgID 57 verdict (TASK-1412.13) and the boiler's MsgID 15 (TASK-3784)
 } state;
 static struct { struct { bool bOTmessage; bool bEnable; } mqtt; } settings;
 static struct {

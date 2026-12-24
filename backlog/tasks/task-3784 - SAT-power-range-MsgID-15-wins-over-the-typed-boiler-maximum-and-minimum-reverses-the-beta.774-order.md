@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-24T02:19:33Z'
+updated_date: '2026-12-24T03:35:11Z'
 field_updated_at:
   status: '2026-12-23T23:19:27.357Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-24T02:19:33.516Z'
+  content: '2026-12-24T03:35:11.804Z'
 labels:
   - sat
   - energy
@@ -76,4 +76,12 @@ Robert, interactive 23:35 UTC 2026-12-23: "Nieuwe lane-branch". Commit 359540319
 2026-12-24, otgw-sat, AC8 is open again: whether "3 equal readings" is met is Robert's word. The code looks three times, in three different minutes, at the last answer of the boiler; it does not ask for three separate answers, because a PIC board may see MsgID 15 only once per restart and the value might then never be saved. The coordinator agrees with the technique.
 
 2026-12-24, otgw-sat, limit of the repair: a wrong saved value is replaced when the boiler later reports the right one, after the hour between two saves and three looks. When the right answer has 0 in that byte (0 = not reported), a wrong saved value stays until the user corrects it. That needs a wrong frame that passes the parity check; how often it happens was not measured. The user sees and corrects it in the web page: SAT, tab SAT Settings, topic with the card "Boiler data", fields "Boiler capacity" (satboilercapacity) and "Boiler minimum power" (satboilerminpower). Read in the code of TASK-3783, not tried on a unit: a field is read-only while the last known MsgID 15 answer has a value for it, so while the wrong frame is the last answer it cannot be corrected there; it opens after a next answer with 0, or after a restart without an answer. As every SAT setting it is locked while SAT is off.
+
+2026-12-24, otgw-sat, result of the new test, run at 04:14 with the source of 1c868ff68: tests/test_sat_id15_sync_3784.py 21 of 21. A wrong value saved in minute 2 (60 kW, 6 kW) is replaced in minute 65 by the right one (35 kW, 8.75 kW). On a copy of the code in which the wait after a save never ends, 4 of 21 fail, among them the new test.
+
+2026-12-24, otgw-sat, known difference above 100 kW, found by the second reader (otgw-architect), no code changed: the power figures use the high byte of MsgID 15 as it is, up to 255 kW (satBoilerPowerRange(), src/OTGW-firmware/SATcontrol.ino:5122-5129), while the setting stops at 100 kW (SAT_ID15_SYNC_MAX_KW, :5155). For such a boiler the web page shows the reported value read-only and the stored setting is 100; after a restart the power is computed with 100 until the boiler reports again.
+
+2026-12-24, otgw-sat: Robert's decisions are entry 704 of the private register, committed locally (wt-register-704), push waits for his yes.
+
+2026-12-24, otgw-sat, wide test round, first 20 files on 1c868ff68: 18 pass, 2 did not compile (test/host/test_boiler_unsupported_origin.py and test_local_frame_consumers.py). Cause: their own small copy of the firmware state had no iId15Boiler, the field that processOT() writes since this task. The field is added in both test files; no firmware change. Their new result was not known at the time of this commit.
 <!-- SECTION:NOTES:END -->
