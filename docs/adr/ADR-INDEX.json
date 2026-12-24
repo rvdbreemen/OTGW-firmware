@@ -17834,6 +17834,74 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-399",
+      "title": "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)",
+      "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "memory",
+        "restart"
+      ],
+      "aliases": [
+        "app starved on the wire",
+        "cable out of memory"
+      ],
+      "components": [
+        "Dead-link supervisor of the active transport"
+      ],
+      "symbols": [
+        "ethDeadRestart",
+        "linkAppJudged",
+        "wifiLinkProbeTick"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Count at most once a minute, only at the moment of the normal check. An answered extra probe and the end of a chip reset add nothing and clear nothing.",
+          "Set the count to 0 when the active network changes and when the check is disarmed.",
+          "Use the same test for \"almost no memory\" and \"nothing finished\" as WiFi, so there is one rule for both.",
+          "Write the record before the restart."
+        ],
+        "must_not": [
+          "Restart because of this rule when no web request came in during the last 120 s.",
+          "Count \"MQTT is connected\" or a request that only arrived as an answer.",
+          "Store the router address for the next boot (grtcEthDead.gateway). It marks a cable that was judged dead, and this cable works.",
+          "Hold the cable, switch to WiFi or open the setup portal because of this rule."
+        ],
+        "exceptions": [
+          "A router that never answered ping or ARP does not arm the check. Such a gateway does nothing, as today.",
+          "A gateway without memory that gets only MQTT is not covered, as in ADR-330."
+        ],
+        "verification": [
+          "8 stuck checks: one restart, no chip reset, no WiFi, with and without stored WiFi. 7 checks: nothing.",
+          "Low memory all the time, an answer at check 7, then none: no restart at check 8, and a restart only after 8 new stuck checks.",
+          "7 stuck checks, then no more requests and unanswered pings: nothing at the next check; the ping rules start from 0.",
+          "Two connections that time out together: neither counts as an answer.",
+          "An answered extra probe, or a chip reset that ends, between two checks: the count stays the same.",
+          "The third restart is the last. After it: one record, no chip reset, no WiFi. The hour does not run during stuck checks.",
+          "Without requests, silent cable and low memory: the steps of ADR-364 and ADR-372 as today. With enough memory: nothing changes.",
+          "WiFi: the tests of TASK-2038 stay green.",
+          "Bench: a unit with a network cable, the key H that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -27618,6 +27686,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-330",
+      "target": "ADR-399",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-330",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-331",
       "target": "ADR-078",
       "type": "related",
@@ -28758,6 +28838,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-364",
+      "target": "ADR-399",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-365",
       "target": "ADR-092",
       "type": "related",
@@ -29030,6 +29122,12 @@
     {
       "source": "ADR-372",
       "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-399",
       "type": "related",
       "resolved": true
     },
@@ -29708,6 +29806,36 @@
     {
       "source": "ADR-397",
       "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-372",
       "type": "related",
       "resolved": true
     }

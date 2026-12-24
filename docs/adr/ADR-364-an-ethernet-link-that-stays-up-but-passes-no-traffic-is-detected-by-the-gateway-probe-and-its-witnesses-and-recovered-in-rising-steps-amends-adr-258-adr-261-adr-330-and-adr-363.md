@@ -18,6 +18,7 @@ related:
   - "ADR-372"
   - "ADR-382"
   - "ADR-386"
+  - "ADR-399"
 topics:
   - "ethernet"
   - "dead-link-supervisor"
@@ -138,6 +139,8 @@ The last row: the lwIP thread holds the core lock at all times except while it w
 ## Decision
 
 While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the Ethernet interface plus the existing witnesses, a dead verdict writes a record, and recovery then switches to the stored WiFi, or restarts the gateway when that is not possible.
+
+**Amended by ADR-399 (2026-12-24).** For a gateway on the cable that has almost no memory and answers no web request, the rule of ADR-330 (point 2) does not lead to the steps of point 5. It has its own count and leads straight to the counted restart: no chip reset and no switch to WiFi.
 
 **Decision Maker:** Robert chose this form on 2026-12-22 (interactive, 12:35), verbatim: "A. Eerst wifi, anders herstart (Recommended)". The question said that A also accepts this ADR. The technical details are choices by Agent: Claude (otgw-architect).
 
