@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
-updated_date: '2026-12-24T15:48:18Z'
+updated_date: '2026-12-24T20:26:59Z'
 field_updated_at:
-  content: '2026-12-24T15:48:18.737Z'
+  content: '2026-12-24T20:26:59.905Z'
 labels:
   - remote-telemetry
   - privacy
@@ -68,4 +68,6 @@ Second read by otgw-architect: the settings SATsensorarea0 to 3 hold the serial 
 Test of the repair, 2026-12-24: test_remote_telemetry_digit_serials_3793.py, 11 tests, green. It runs the real remoteTelemetryEvSetting(); the variant without the new word sends the number again. The other filter tests have not run again after the repair; they follow after the RC3 test run.
 
 Known limits, in docs/telemetry/field-list.md: the short sensor name of 8 or 9 characters of the legacy topic format, and a name of only digits that a user gives to a Bluetooth sensor.
+
+On dev in the merge 291a85ceb (2026-12-24), change of beta.856. The alpha zip is in #alpha-testing, message 1585755486538432614.
 <!-- SECTION:NOTES:END -->

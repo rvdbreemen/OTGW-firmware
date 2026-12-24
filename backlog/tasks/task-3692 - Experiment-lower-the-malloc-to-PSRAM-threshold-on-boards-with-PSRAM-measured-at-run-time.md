@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:11:41Z'
-updated_date: '2026-12-24T13:19:13Z'
+updated_date: '2026-12-24T20:27:02Z'
 field_updated_at:
-  content: '2026-12-24T13:19:13.643Z'
+  content: '2026-12-24T20:27:02.720Z'
 labels:
   - firmware
   - heap
@@ -50,4 +50,6 @@ AC2: test_an_ota_upload_sets_the_default_before_update_begin is OK (source text:
 2026-12-24 11:24 (otgw-bench-63): AC3 run on .63, Classic S3 with PSRAM, 2.0.0-beta.823+5d0cbb4, one boot, ABBA, 40 samples per arm per route; go line fixed before the run (agreed by the coordinator and the heap session). Median peak of internal RAM per request, limit 4096 to 1024: device/info 8920 to 4384 B, sat/status 8532 to 4452 B, settings 5596 to 4452 B; noise 168 B or less. Against the go line: not GO, because settings gains 1144 B and the line asks 2048 B on device/info and settings both; not NO GO either. Time per request: no difference shown on settings and sat/status; undecided on device/info, the spread is too large. No broken answers, no restart, limit back at 4096. Valid for boards with PSRAM only. Not measured: idle memory, requests at the same time, an OTA with a lowered limit. Evidence: _builds/2.0.0-beta.823+5d0cbb4.md, line of otgw-bench-63 with TASK-3692; bench-63/3692/.
 
 2026-12-24 otgw-docs: AC4 is decided: the route goes out. Robert, interactive in the coordinator session, 14:13: "Weghalen (Recommended)". The limit on boards with PSRAM stays 4096. This task closes when the route is out of the firmware (otgw-heap).
+
+On dev in the merge 291a85ceb (2026-12-24), change of beta.860. The alpha zip is in #alpha-testing, message 1585755486538432614.
 <!-- SECTION:NOTES:END -->

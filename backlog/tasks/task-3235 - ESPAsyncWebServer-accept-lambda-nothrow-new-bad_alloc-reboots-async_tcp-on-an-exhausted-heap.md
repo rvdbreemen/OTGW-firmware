@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-24T18:37:34Z'
+updated_date: '2026-12-24T20:27:04Z'
 field_updated_at:
-  content: '2026-12-24T08:22:11.907Z'
   status: '2026-12-24T18:37:34.961Z'
   assignee: '2026-12-24T18:37:34.961Z'
+  content: '2026-12-24T20:27:04.924Z'
 labels:
   - firmware
   - heap
@@ -86,4 +86,8 @@ Lands only with ADR-397 accepted (amends ADR-232 and ADR-393) and green tests. B
 Search for that rule, asked by otgw-architect: all libraries of the esp32-combo build, src and the Arduino core were searched for the lock and for AsyncClient. No place breaks the rule. Limit: it was a text search, so a call through a function pointer would not show.
 
 Calculated, not measured: 40 B per open connection for the reserved event and 196 B per lost client object, both plus what the allocator adds. otgw-architect wants the result of the host test (which of the three versions is red, and on what) and the loss per connection that otgw-bench-63 measures on beta.855.
+
+Bench 2026-12-24, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088 (code without the change of this task): leak shown. 80 connections broken off with a RST while the web server task was at work on two ordinary requests cost 14440 B of free memory (180.5 B per connection, 3208/3604/4024/3604 B per 20). 80 of the same attempts with an ordinary close cost 0 B. Nothing came back in the next 130 s; after a restart the memory was free again. The same connections on a quiet unit (17:08) cost 0 B, so a flat result only counts with at least 15 attempts in which the task was busy. Which object stays behind was not measured. Comparison run for the new build: leak_sync.py, same folder.
+
+On dev in the merge 291a85ceb (2026-12-24), change of beta.861. The alpha zip is in #alpha-testing, message 1585755486538432614.
 <!-- SECTION:NOTES:END -->
