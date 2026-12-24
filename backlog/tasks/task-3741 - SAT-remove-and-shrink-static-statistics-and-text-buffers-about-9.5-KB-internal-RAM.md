@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-23T13:38:50Z'
+updated_date: '2026-12-24T06:50:08Z'
+field_updated_at:
+  content: '2026-12-24T06:50:08.805Z'
 labels:
   - heap
   - sat
@@ -33,6 +35,12 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Red test tests/test_sat_static_buffers_3741.py on the current code. 2. One commit (beta.773) for (a) window ring 240 x 16 B, (b) percentiles without a copy, (d) tail read from the flow ring, (e) unread cycle history removed. Callers by graph.py: satControlLoopRun() calls satGetWindow4hStats(); satCycleOnFlameChange() and satCycleSample(), called from satControlLoopRun() and satUpdateSimulation(), reach the rest; satCycleInit() from initSAT(). 3. All tests that use SATcycles.ino, then the build in a slot, the static RAM figures and the bench. 4. (c) after TASK-3730 and TASK-3694.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -41,4 +49,18 @@ Correction (2026-12-23): 240 slots are enough for 4 hours of 1 minute cycles, bu
 Bug found with it: i4hCycles is a uint8_t (SATtypes.h:215, assigned at SATcycles.ino:498), so more than 255 cycles in 4 hours wraps in sat/4h_cycles. With at most 240 slots the wrap cannot happen any more.
 
 Part (c) is wider than described: one text buffer replaces five, among them climAttrBuf (SATcontrol.ino:6281) and _sat_tuneHistBuf (:6011), about 1280 B shared. Order agreed with the SAT session: (c) lands after TASK-3730 and TASK-3694, in a later build when those are late. The task stays open until (c) is in and must be complete before RC2.
+
+Parts (a), (b), (d), (e), 2026-12-23. Open source search: not needed, this only shrinks our own arrays. The record is 16 bytes: temperatures in 1/256 degree (the step of OpenTherm f8.8, so p90 of a boiler value stays exact), the off gap in 29 bits (capped at 6.2 days, never read as unknown), the class in 3 bits. p50 and p90 are found with 15 counting passes over the ring.
+
+Red and green, rc1_test: test_sat_static_buffers_3741.py on the code of 30e74b290: Ran 10, 5 failures (record 24 B x 360 slots, the deltas copy, _tail_samples, _cycleHistory, and 300 cycles published as 44) with the 5 figure tests green; on the change: Ran 10, OK. test_sat_tail_percentile.py: Ran 9, OK, 1 skipped (AddressSanitizer). The other tests that use SATcycles.ino run after this commit; nothing is built yet, so the saving is calculated.
+
+2026-12-23, red/green on e8dce0cd4 (host, MSVC, batch log heap-druk-files/first.jsonl): tests/test_sat_static_buffers_3741.py Ran 15, OK. The same file on the code of c11bbb8e8 (before the review fixes F1 and F2): 3 failures (delta 127.996 after a flush; duty 0.1667 instead of 0.25; duty 0.1667 instead of 0.2083 with 300 cycles). On the code before this task (6d56f3e62): 6 failures, among them 300 cycles published as 44 and 360 as 104, and a ring of 8640 B instead of 3840 B. test_sat_tail_percentile Ran 9, OK (1 skipped); test_sat_cycle_classifier Ran 49, OK.
+
+2026-12-23: test_sat_telemetry_wire gave 2 errors on e8dce0cd4. Cause: the removed cycle history took its section heading with it, and three test files cut the source at that heading (test_sat_pwm_override, test_sat_overshoot_sustain, test_sat_mode_guards_3151). They now cut at the first heading after "EMA Fractions". The text that extract_cycles() cuts is byte for byte the same on the code of beta.772 and on this change (13298 characters), so tests that use only that cut get the same input as before.
+
+2026-12-24, beta.814 on 55ce1c423. Review by otgw-architect: one change asked, second look GOOD. The fault: a flush over REST runs on async_tcp and set head and count of the 4 h ring to 0 while the loop task wrote a cycle; the statistics then read old records until 240 new cycles were in. Now the flush raises a flag and only the loop task empties the ring. Test test_a_flush_during_the_write_of_a_cycle_loses_no_later_cycle runs the real satFlushCycleWindow() after the n-th read of head or count: the version before the repair fails at 34 of 40 moments, the repaired version at none.
+
+For AC 1, besides the rounding of the temperatures to 1/256 degree (at most 1/512 off, clamped at +-127): a known off gap longer than 6.2 days counts as 6.2 days in the average off time. Register entry 416 (short hot-water burns stay in the cycle list and the 4 h window) still holds for the window and for the last cycle; the removed list of 16 had no reader. Entries 266 and 268 are followed.
+
+2026-12-24, tests on this change (on 55ce1c423, rc1_test queue): test_sat_static_buffers_3741.py Ran 17, OK; 20 files that reach SATcycles.ino green (07:37 to 07:45); evaluate.py --quick 0 failed. The other 24 files and test_sat_lowload_contract.py run on the commit itself; their result goes into the ledger of beta.814. Not verified yet: the build, the measured static RAM (AC 3), the bench (AC 4) and part (c) (AC 2).
 <!-- SECTION:NOTES:END -->

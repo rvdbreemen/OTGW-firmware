@@ -529,7 +529,7 @@ def extract_cycles() -> str:
     if "bool satCycleCheckOvershootSwitch(" in src:
         # TASK-1420: the sustained timers on the tick clock. Cut the whole state/helper block plus both switch functions.
         a = src.index("// --- Sustained State Detection ---")
-        b = src.index("// --- Cycle History ---", a)
+        b = src.index("\n// --- ", src.index("// --- EMA Fractions", a)) + 1   # the section after it (TASK-3741)
         blocks = []
         for head in ("bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)",
                      "bool satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs)"):

@@ -201,15 +201,20 @@ def build_cycle_exe(wd: Path):
         (r"^static uint8_t _hourCountGet\(.*?^\}", "_hourCountGet"),
         (r"^static void _dailyRecord\(.*?^\}", "_dailyRecord"),
         (r"^void satGetWindow24hStats\(\)\s*\{.*?^\}", "satGetWindow24hStats"))]
+    buckets = re.search(r"^static uint32_t _win4hOnMsFromBuckets\(.*?^\}", cycles, re.S | re.M)   # TASK-3741; absent in older copies
+    if buckets:
+        funcs.append(buckets.group(0))
     n_const = len(re.findall(r"^static const \w+\s+(?:SAT_\w+|EMA_ALPHA)\s*=[^;\n]*;", cycles, re.M))
     parts = base.split("\n", n_const)
     base_consts, base_rest = parts[:n_const], parts[n_const]
     fwd = ("static uint8_t _hourCountGet(uint32_t);\nstatic void _hourCountRecord(uint32_t);\n"
-           "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float);\n")
+           "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float);\n"
+           + ("static uint32_t _win4hOnMsFromBuckets(uint32_t);\n" if buckets else ""))
     body = ("\n".join(base_consts) + "\n" + "\n".join(consts) + "\n" + daily_struct + "\n" + "\n".join(globs) + "\n" + fwd + base_rest
             + "\n" + "\n".join(funcs) + "\n")
     stubs = tcc.STUBS.replace("@SETTINGS@", tcc.SETTINGS_REAL).replace("@IDLE_RET@", tcc.idle_return_type(SAT_INO.read_text(encoding="utf-8")))
     for line in ("static void _hourCountRecord(uint32_t) {}\n", "static uint8_t _hourCountGet(uint32_t) { return 1; }\n",
+                 "static uint32_t _win4hOnMsFromBuckets(uint32_t) { return 0; }   // the hourly buckets are not in this harness; the wire harness has them\n",
                  "static int g_dailyCalls = 0;\n", "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }\n"):
         assert line in stubs, "stub not found in the classifier harness: " + line
         stubs = stubs.replace(line, "")
@@ -415,7 +420,7 @@ class CycleMetricsVsFrames(unittest.TestCase):
 
 
 # ---- decisions 266-269: the telemetry follows the wire ---------------------------------------------------------------------------
-UNKNOWN_GAP = 0xFFFFFFFF   # SAT_OFF_GAP_UNKNOWN (SATcycles.ino)
+UNKNOWN_GAP = 0x1FFFFFFF   # SAT_OFF_GAP_UNKNOWN (SATcycles.ino)
 
 
 def check_first_cycle_gap_is_not_fabricated_when_the_flame_burns_at_boot():

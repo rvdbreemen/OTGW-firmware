@@ -444,7 +444,7 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
-| `sat/4h_cycles` | `"12"` | no | Cycles in the window |
+| `sat/4h_cycles` | `"12"` | no | Cycles in the window, at most 240. With more cycles in 4 hours the averages, fractions and percentiles below cover the newest 240; `sat/4h_duty_ratio` covers all |
 | `sat/4h_avg_on_sec` | `"540.0"` | no | Average flame-on time per cycle (s) |
 | `sat/4h_avg_off_sec` | `"900.0"` | no | Average off time between cycles (s), over the known gaps only: a flame already burning when SAT started has an unknown first gap and is left out (0 when there is none) |
 | `sat/4h_avg_flow_temp` | `"45.2"` | no | Average flow temperature (°C) |

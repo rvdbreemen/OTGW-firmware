@@ -4993,5 +4993,77 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-24T03:25:00Z"
+  },
+  {
+    "id": "bug-8709",
+    "timestamp": "2026-12-23T14:57:09+01:00",
+    "error_message": "sat/4h_cycles published 44 after 300 cycles in 4 hours",
+    "file": "src/OTGW-firmware/SATcycles.ino",
+    "root_cause": "state.sat.i4hCycles is a uint8_t (SATtypes.h) and the window ring held 360 records, so a count above 255 wrapped",
+    "fix": "the ring holds 240 records (TASK-3741), so the count cannot pass 255; tests/test_sat_static_buffers_3741.py feeds 300 cycles",
+    "tags": [
+      "sat",
+      "uint8",
+      "wrap",
+      "telemetry"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-23T14:57:09+01:00"
+  },
+  {
+    "id": "bug-8710",
+    "timestamp": "2026-12-23T15:58:00",
+    "error_message": "sat/4h_flow_ret_delta_p50/p90 could read 128.0 after a REST flush (review finding F1 on TASK-3741, not seen on a unit)",
+    "file": "src/OTGW-firmware/SATcycles.ino",
+    "root_cause": "_win4hDeltaAtRank() read _win4hCount again after the deltas were counted; the flush on async_tcp sets it to 0 in between, so the binary search ran to INT16_MAX",
+    "fix": "one volatile read of the count at the start of satGetWindow4hStats(), passed to the helper",
+    "tags": [
+      "sat",
+      "race",
+      "async_tcp",
+      "telemetry"
+    ],
+    "related_bugs": [
+      "bug-8703"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-23"
+  },
+  {
+    "id": "bug-8711",
+    "timestamp": "2026-12-23T15:58:00",
+    "error_message": "sat/4h_duty_ratio read 0.167 instead of 0.250 with 360 cycles in 4 hours (review finding F2 on TASK-3741)",
+    "file": "src/OTGW-firmware/SATcycles.ino",
+    "root_cause": "the on-time sum covered the newest 240 records of the ring but was divided by the full 4 hours; the test repeated the same cut in its expected value",
+    "fix": "a full ring takes the on-time from the hourly buckets of the 24 h window; the test counts all cycles of the window",
+    "tags": [
+      "sat",
+      "duty",
+      "ring",
+      "test-oracle"
+    ],
+    "related_bugs": [
+      "bug-8703"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-23"
+  },
+  {
+    "id": "bug-8712",
+    "timestamp": "2026-12-24T06:41:00+01:00",
+    "error_message": "4 h SAT cycle statistics wrong for up to 240 cycles after POST /api/v2/sat/flush during a flame-off (found in review of TASK-3741, before release)",
+    "file": "src/OTGW-firmware/SATcycles.ino",
+    "root_cause": "satFlushCycleWindow() ran on async_tcp and zeroed head and count of the ring while the loop task was between reading and writing them; the new loop over slots 0..count-1 then read old records",
+    "fix": "the flush raises a volatile flag, the loop task clears head and count (_win4hApplyFlush()) before the statistics and before a record is written",
+    "tags": [
+      "sat",
+      "race",
+      "async_tcp",
+      "ring buffer"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-24"
   }
 ]

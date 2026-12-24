@@ -41,16 +41,19 @@ HARNESS_HEAD = r"""
 #include <cstdlib>
 #include <cstring>
 #define SAT_TAIL_SAMPLE_SIZE 180
+#define SAT_FLOW_SAMPLE_SIZE 256
+typedef uint16_t SAT_RING_IDX_T;
 """
 
 HARNESS_MAIN = r"""
 int main(int argc, char** argv) {   // argv: head count v0 v1 ... (count values, oldest first)
   int head = atoi(argv[1]), count = atoi(argv[2]);
   _tail_sampleHead = (uint8_t)head; _tail_sampleCount = (uint8_t)count;
-  for (int i = 0; i < count; i++) {
-    int slot = (head + SAT_TAIL_SAMPLE_SIZE - count + i) % SAT_TAIL_SAMPLE_SIZE;
-    _tail_samples[slot] = (float)atof(argv[3 + i]);
-  }
+  // TASK-3741: the tail is the newest part of the flow ring. That ring stands somewhere else and is full of values that must not count.
+  _flow_sampleHead = (SAT_RING_IDX_T)((head + 90) % SAT_FLOW_SAMPLE_SIZE); _flow_sampleCount = SAT_FLOW_SAMPLE_SIZE;
+  for (int i = 0; i < SAT_FLOW_SAMPLE_SIZE; i++) _flow_samples[i] = -999.0f;
+  for (int i = 0; i < count; i++)
+    _flow_samples[(_flow_sampleHead + SAT_FLOW_SAMPLE_SIZE - count + i) % SAT_FLOW_SAMPLE_SIZE] = (float)atof(argv[3 + i]);
   printf("%.3f %.3f %.3f\n", _tailPercentile(10), _tailPercentile(50), _tailPercentile(90));
   return 0;
 }
@@ -58,14 +61,15 @@ int main(int argc, char** argv) {   // argv: head count v0 v1 ... (count values,
 
 
 def extract(src: str) -> str:
-    g = re.search(r"^static float\s+_tail_samples\[[^\n]*\n^static uint8_t\s+_tail_sampleHead[^\n]*\n^static uint8_t\s+_tail_sampleCount[^\n]*\n",
-                  src, re.M)
+    g = re.findall(r"^static (?:float|uint8_t|SAT_RING_IDX_T)\s+(?:_flow_samples|_flow_sampleHead|_flow_sampleCount|_tail_sampleHead|_tail_sampleCount)\b[^\n]*\n",
+                   src, re.M)
+    t = re.search(r"^static float _tailFlow\(uint16_t i\)\s*\{.*?^\}\s*$", src, re.S | re.M)
     h = re.search(r"^static void _percentilePos\(.*?^\}\s*$", src, re.S | re.M)
     f = re.search(r"^static float _tailPercentile\(uint8_t pct\)\s*\{.*?^\}\s*$", src, re.S | re.M)
-    if not g or not f:
+    if len(g) != 5 or not t or not f:
         raise AssertionError("tail ring globals or _tailPercentile() not found in SATcycles.ino")
     # _percentilePos() (TASK-1586) is part of the unit under test when the copy has it; the old copy has none
-    return g.group(0) + "\n" + (h.group(0) + "\n" if h else "") + f.group(0) + "\n"
+    return "".join(g) + "\n" + t.group(0) + "\n" + (h.group(0) + "\n" if h else "") + f.group(0) + "\n"
 
 
 def compile_cpp(cpp: Path, exe: Path, asan: bool):

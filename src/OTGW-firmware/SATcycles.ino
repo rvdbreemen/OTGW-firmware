@@ -26,7 +26,6 @@
 // --- Cycle Kind & Phase enums are in OTGW-firmware.h ---
 
 // --- Cycle Constants ---
-static const uint8_t  SAT_CYCLE_HISTORY_SIZE       = 16;
 static const uint32_t SAT_CYCLE_MIN_SAMPLES        = 3;       // a cycle with fewer 1 Hz samples is not recorded (tracker.py:98-100, minimum_samples_per_cycle, TASK-1588)
 // The one overshoot margin is settings.sat.fPwmSwitchMargin (default 3.0C = Python OVERSHOOT_MARGIN_CELSIUS, ADR-306): the switch to PWM,
 // the end-of-cycle OVERSHOOT verdict and the overshoot seconds of the cycle statistics all use it
@@ -67,6 +66,7 @@ static const uint32_t SAT_WIN4H_SPAN_MS = 4UL * 3600UL * 1000UL; // 4 hours in m
 static SATWindowRecord _win4h[SAT_WIN4H_SIZE];
 static SAT_RING_IDX_T  _win4hHead  = 0;   // next write position
 static SAT_RING_IDX_T  _win4hCount = 0;   // valid entries (0..SAT_WIN4H_SIZE)
+static volatile bool   _win4hFlushPending = false;   // satFlushCycleWindow() asked for an empty window; the loop task empties it
 
 // --- Rolling 24-hour DAILY window (TASK-891.4, Python DAILY_WINDOW_SECONDS) ---
 // HEAP DISCIPLINE (AC#6): a full per-cycle 24h ring at 4h-window density would be
@@ -116,11 +116,13 @@ static uint8_t  _flow_logTick = 0;            // rate limit of the 'SAT sample' 
 // --- Tail ring buffer for end-of-cycle 180s classification window ---
 // Sampled at 1Hz for a true time-based window, independent of loop rate.
 // SAT_TAIL_SAMPLE_SIZE is board-defined in boards.h (64 on ESP8266, 180 on ESP32).
-static float    _tail_samples[SAT_TAIL_SAMPLE_SIZE];
+// The flow of these seconds is the newest part of _flow_samples[] (TASK-3741): both rings take their sample at the same two
+// places, so the k-th newest entry of one is the k-th newest of the other. _tailFlow() reads it.
+static_assert(SAT_TAIL_SAMPLE_SIZE <= SAT_FLOW_SAMPLE_SIZE, "the tail is read from the flow ring");
 static uint8_t  _tail_sampleHead  = 0;
 static uint8_t  _tail_sampleCount = 0;
 static uint32_t _tail_lastSampleMs = 0;
-// Control-setpoint error per tail sample (TASK-1405, entry 36), same index as _tail_samples[]:
+// Control-setpoint error per tail sample (TASK-1405, entry 36), one slot per tail second:
 // flow minus the control setpoint (state.sat.fFinalSetpoint) at that second, as thermo-nova's
 // flow_control_setpoint_error (cycles/tracker.py:267-271, sample.control_setpoint from
 // heating_control.py:255). int16 hundredths of a degree (+-327 C), 2 bytes per sample;
@@ -128,7 +130,7 @@ static uint32_t _tail_lastSampleMs = 0;
 // of the percentile, tracker.py:243-250).
 static const int16_t SAT_TAIL_CTRL_ERR_NONE = INT16_MIN;
 static int16_t  _tail_ctrlErr[SAT_TAIL_SAMPLE_SIZE];
-// PID requested setpoint per tail sample (TASK-1585, entry 245, Q-PARITY-5 A), same index as _tail_samples[]:
+// PID requested setpoint per tail sample (TASK-1585, entry 245, Q-PARITY-5 A), one slot per tail second:
 // _sat_requestedSetpoint at that second, as thermo-nova's sample.requested_setpoint (cycles/tracker.py:
 // 273-277, :279-283). int16 hundredths of a degree, 2 bytes per sample (180 slots = 360 B, static);
 // SAT_TAIL_CTRL_ERR_NONE marks a second without a requested setpoint (value <= 0; thermo-nova: None,
@@ -164,7 +166,7 @@ static uint32_t _cycle_lastFlameOffMs   = 0;      // millis() of the previous fl
 // false from satCycleInit() until a flame-off sample or a flame-off edge is seen: a flame already burning when SAT starts has an
 // unknown first off gap, as thermo-nova's None (tracker.py:144-145); that gap is left out of the 4 h average and the duty EMA.
 static bool     _cycle_offGapKnown      = false;
-static const uint32_t SAT_OFF_GAP_UNKNOWN = 0xFFFFFFFFUL;   // offDurationMs of a cycle whose preceding off gap is unknown
+static const uint32_t SAT_OFF_GAP_UNKNOWN = 0x1FFFFFFFUL;   // offDurationMs (29 bits) of a cycle whose preceding off gap is unknown
 
 // --- Sustained State Detection ---
 // The three sustained timers (overshoot -> PWM, underheat and saturation -> continuous) each hold a running flag
@@ -286,20 +288,6 @@ void satCycleNoteDhwBit(bool dhwBit, uint32_t nowMs)
   _sustain_dhwBitPrev = dhwBit;
 }
 
-// --- Cycle History ---
-struct SATCycleRecord {
-  SATCycleClass eClass;
-  SATCycleKind  eKind;
-  float         fDurationSec;
-  float         fMaxFlowTemp;
-  float         fOvershootSec;
-  float         fFlowSetpointError;  // max(flow - setpoint) during cycle
-};
-
-static SATCycleRecord _cycleHistory[SAT_CYCLE_HISTORY_SIZE];
-static uint8_t        _cycleHistoryIdx = 0;
-static uint8_t        _cycleHistoryCount = 0;
-
 // --- Heating Curve Recommendation (HCR) — buffer declares (Task #228) ---
 // Defined here so satCycleInit() can zero them before _hcrIntraMedian() is defined below.
 
@@ -338,9 +326,6 @@ void satCycleInit()
   _cycle_minFlowTemp = 999.0f;
   _cycle_overshootSec = 0.0f;
   satCycleResetSustainGuards();
-  _cycleHistoryIdx = 0;
-  _cycleHistoryCount = 0;
-  memset(_cycleHistory, 0, sizeof(_cycleHistory));
   // Per-hour counter
   memset(_hourCycleTs, 0, sizeof(_hourCycleTs));
   _hourCycleHead  = 0;
@@ -351,7 +336,6 @@ void satCycleInit()
   _flow_sampleHead  = 0;
   _flow_sampleCount = 0;
   // Tail ring buffer (180s window)
-  memset(_tail_samples, 0, sizeof(_tail_samples));
   memset(_tail_ctrlErr, 0, sizeof(_tail_ctrlErr));
   memset(_tail_reqSp, 0, sizeof(_tail_reqSp));
   _tail_sampleHead  = 0;
@@ -455,6 +439,58 @@ uint8_t satCycleGetCyclesThisHour()
   return count;
 }
 
+// Loop task only: the head and the count of the 4 h ring have one writer (TASK-3741). Clears the flag first, so a flush asked for
+// after that line is served at the next call and none is lost (same pattern as satApplyControlStateReset()).
+static void _win4hApplyFlush()
+{
+  if (!_win4hFlushPending) return;
+  _win4hFlushPending = false;
+  _win4hHead  = 0;
+  _win4hCount = 0;
+}
+
+//=== The temperatures of a 4-hour window record (TASK-3741) ===
+// Degrees C to 1/256 degree in 16 bits, clamped to the range of OpenTherm f8.8; a value that is not a number becomes 0.
+static int16_t _win4hTemp256(float t)
+{
+  if (!isfinite(t)) return 0;
+  return (int16_t)lroundf(fmaxf(-127.0f, fminf(127.0f, t)) * 256.0f);
+}
+
+// The flow-return delta with this rank (0 = smallest) among the records in the window that have one, straight from the ring:
+// the smallest stored value that more than `rank` records do not exceed. That is the value a sorted copy holds at [rank].
+// 15 passes over the ring, no copy.
+static float _win4hDeltaAtRank(uint32_t nowMs, uint16_t count, uint16_t rank)
+{
+  int32_t lo = 0, hi = INT16_MAX;
+  while (lo < hi) {
+    const int32_t mid = (lo + hi) / 2;
+    uint16_t nAtMost = 0;
+    for (uint16_t i = 0; i < count; i++) {
+      const int16_t d = _win4h[i].avgFlowRetDelta256;
+      if ((nowMs - _win4h[i].endMs) <= SAT_WIN4H_SPAN_MS && d >= 0 && d <= mid) nAtMost++;
+    }
+    if (nAtMost > rank) hi = mid; else lo = mid + 1;
+  }
+  return (float)lo / 256.0f;
+}
+
+// Flame-on time of all cycles that ended in the last 4 hours, from the hourly buckets of the 24 h window: they also hold the cycles
+// the 4 h ring has already overwritten. The oldest hour lies partly outside the window and counts for the part inside.
+static uint32_t _win4hOnMsFromBuckets(uint32_t nowMs)
+{
+  const uint32_t from   = (nowMs > SAT_WIN4H_SPAN_MS) ? nowMs - SAT_WIN4H_SPAN_MS : 0;
+  const uint32_t first  = from / SAT_DAILY_BUCKET_MS;
+  const uint32_t last   = nowMs / SAT_DAILY_BUCKET_MS;
+  const float    inside = 1.0f - (float)(from % SAT_DAILY_BUCKET_MS) / (float)SAT_DAILY_BUCKET_MS;
+  uint32_t sum = 0;
+  for (uint8_t i = 0; i < _dailyCount; i++) {
+    if (_daily[i].bucketIdx < first || _daily[i].bucketIdx > last) continue;
+    sum += (_daily[i].bucketIdx == first) ? (uint32_t)((float)_daily[i].sumOnMs * inside) : _daily[i].sumOnMs;
+  }
+  return sum;
+}
+
 //=== Rolling 4-hour window statistics (Task #227) ===
 // Iterates the ring buffer, filters entries within SAT_WIN4H_SPAN_MS of now,
 // and computes: cycle count, avg on/off durations, avg p90 flow temp,
@@ -463,6 +499,8 @@ uint8_t satCycleGetCyclesThisHour()
 void satGetWindow4hStats()
 {
   uint32_t nowMs = millis();
+  _win4hApplyFlush();
+  const uint16_t count = _win4hCount;   // the ring fills from slot 0, so slots 0..count-1 hold the records
 
   uint32_t sumOnMs      = 0;
   uint32_t sumOffMs     = 0;
@@ -472,26 +510,18 @@ void satGetWindow4hStats()
   uint16_t nUnderheat   = 0;
   uint16_t nValid       = 0;
 
-  // Collect per-cycle flow-return deltas into a scratch array for percentile sort.
-  // static: avoids 1440 bytes on the ESP32 stack (SAT_WIN4H_SIZE=360 on ESP32).
-  // Safe: satUpdate4hWindow() is only ever called from the main loop, never re-entrant.
-  static float deltas[SAT_WIN4H_SIZE];
-  uint16_t nDeltas = 0;
+  uint16_t nDeltas      = 0;      // cycles with a flow-return delta
 
-  for (uint16_t i = 0; i < _win4hCount; i++) {
-    // Walk backwards so newest entries are checked first (avoids counting stale wrap-arounds)
-    uint16_t idx = (_win4hHead + SAT_WIN4H_SIZE - 1 - i) % SAT_WIN4H_SIZE;
+  for (uint16_t idx = 0; idx < count; idx++) {
     if ((nowMs - _win4h[idx].endMs) > SAT_WIN4H_SPAN_MS) continue; // outside 4h window
     sumOnMs    += _win4h[idx].onDurationMs;
     if (_win4h[idx].offDurationMs != SAT_OFF_GAP_UNKNOWN) { sumOffMs += _win4h[idx].offDurationMs; nGaps++; }
-    sumP90Flow += _win4h[idx].p90FlowTemp;
+    sumP90Flow += (float)_win4h[idx].p90FlowTemp256 / 256.0f;
     if (_win4h[idx].eClass == (uint8_t)SAT_CYCLE_OVERSHOOT) nOvershoot++;
     // Both continuous and PWM underheat count toward the underheat fraction (TASK-891.4).
     if (_win4h[idx].eClass == (uint8_t)SAT_CYCLE_UNDERHEAT ||
         _win4h[idx].eClass == (uint8_t)SAT_CYCLE_UNDERHEAT_PWM) nUnderheat++;
-    if (_win4h[idx].avgFlowRetDelta >= 0.0f) {  // sentinel -1 means no data
-      deltas[nDeltas++] = _win4h[idx].avgFlowRetDelta;
-    }
+    if (_win4h[idx].avgFlowRetDelta256 >= 0) nDeltas++;   // negative means no data
     nValid++;
   }
 
@@ -518,31 +548,21 @@ void satGetWindow4hStats()
 
   // Duty: flame-on seconds of the cycles ending in the window / the window length, as thermo-nova _duty_ratio_since
   // (history.py:209-216, clamp 0..1); every flame counts, hot water too, and a history shorter than the window still
-  // divides by the full window (entry 268, Q-TW-3).
+  // divides by the full window (entry 268, Q-TW-3). A full ring may have lost cycles of this window: then the hourly buckets tell.
+  if (nValid == SAT_WIN4H_SIZE) {
+    const uint32_t allOnMs = _win4hOnMsFromBuckets(nowMs);
+    if (allOnMs > sumOnMs) sumOnMs = allOnMs;
+  }
   float duty4 = (float)sumOnMs / (float)SAT_WIN4H_SPAN_MS;
   state.sat.f4hDutyRatio = (duty4 > 1.0f) ? 1.0f : duty4;
 
-  // Percentiles for flow-return delta: insertion-sort the collected deltas
+  // Percentiles of the flow-return delta: the element at rank p * (n - 1) / 100, rounded down
   if (nDeltas == 0) {
     state.sat.f4hFlowRetDeltaP50 = 0.0f;
     state.sat.f4hFlowRetDeltaP90 = 0.0f;
   } else {
-    // Insertion sort (n <= SAT_WIN4H_SIZE, runs once per minute)
-    for (uint16_t i = 1; i < nDeltas; i++) {
-      float key = deltas[i];
-      int16_t j = (int16_t)i - 1;
-      while (j >= 0 && deltas[j] > key) {
-        deltas[j + 1] = deltas[j];
-        j--;
-      }
-      deltas[j + 1] = key;
-    }
-    uint16_t idx50 = (uint16_t)((uint32_t)50 * (nDeltas - 1) / 100);
-    uint16_t idx90 = (uint16_t)((uint32_t)90 * (nDeltas - 1) / 100);
-    if (idx50 >= nDeltas) idx50 = nDeltas - 1;
-    if (idx90 >= nDeltas) idx90 = nDeltas - 1;
-    state.sat.f4hFlowRetDeltaP50 = deltas[idx50];
-    state.sat.f4hFlowRetDeltaP90 = deltas[idx90];
+    state.sat.f4hFlowRetDeltaP50 = _win4hDeltaAtRank(nowMs, count, (uint16_t)((uint32_t)50 * (nDeltas - 1) / 100));
+    state.sat.f4hFlowRetDeltaP90 = _win4hDeltaAtRank(nowMs, count, (uint16_t)((uint32_t)90 * (nDeltas - 1) / 100));
   }
 
   SATTraceTf(PSTR("SAT 4h: n=%u avgOn=%.0fs avgOff=%.0fs flow=%.1f duty=%.2f overshoot=%.2f underheat=%.2f dP50=%.1f dP90=%.1f\r\n"),
@@ -679,6 +699,12 @@ static void _percentilePos(uint16_t n, uint8_t pct, uint16_t &lower, uint16_t &u
   frac  = (float)(pos100 % 100) / 100.0f;
 }
 
+// The flow of tail sample i (0 = oldest of the _tail_sampleCount newest samples), read from the flow ring (TASK-3741)
+static float _tailFlow(uint16_t i)
+{
+  return _flow_samples[(_flow_sampleHead + SAT_FLOW_SAMPLE_SIZE - _tail_sampleCount + i) % SAT_FLOW_SAMPLE_SIZE];
+}
+
 //=== Tail-window percentile (Task #590) ===
 // Same insertion-sort approach as _flowPercentile(), but uses the 1Hz-gated
 // tail ring buffer so only the final SAT_TAIL_SAMPLE_SIZE seconds of the
@@ -690,8 +716,7 @@ static float _tailPercentile(uint8_t pct)
   float sorted[SAT_TAIL_SAMPLE_SIZE];
   uint16_t n = _tail_sampleCount;
   for (uint16_t i = 0; i < n; i++) {
-    uint16_t src = (_tail_sampleHead + SAT_TAIL_SAMPLE_SIZE - n + i) % SAT_TAIL_SAMPLE_SIZE;
-    sorted[i] = _tail_samples[src];
+    sorted[i] = _tailFlow(i);
   }
 
   for (uint16_t i = 1; i < n; i++) {
@@ -778,7 +803,8 @@ static void _tailReqMetrics(bool &spKnown, float &spP50, bool &errKnown, float &
     uint16_t src = (_tail_sampleHead + SAT_TAIL_SAMPLE_SIZE - _tail_sampleCount + i) % SAT_TAIL_SAMPLE_SIZE;
     if (_tail_reqSp[src] == SAT_TAIL_CTRL_ERR_NONE) continue;
     sps[ns++] = _tail_reqSp[src];
-    if (isfinite(_tail_samples[src])) errs[ne++] = _tail_samples[src] - (float)_tail_reqSp[src] / 100.0f;
+    const float flow = _tailFlow(i);
+    if (isfinite(flow)) errs[ne++] = flow - (float)_tail_reqSp[src] / 100.0f;
   }
   if (ns == 0) return;
 
@@ -828,16 +854,6 @@ static SATCycleKind _cycleDetectKind()
 static void _cycleRecord(SATCycleClass cls, float durationSec, float maxFlow, float overshootSec)
 {
   SATCycleKind kind = _cycleDetectKind();
-  float flowError = maxFlow - _cycle_setpointAtStart;
-
-  _cycleHistory[_cycleHistoryIdx].eClass = cls;
-  _cycleHistory[_cycleHistoryIdx].eKind = kind;
-  _cycleHistory[_cycleHistoryIdx].fDurationSec = durationSec;
-  _cycleHistory[_cycleHistoryIdx].fMaxFlowTemp = maxFlow;
-  _cycleHistory[_cycleHistoryIdx].fOvershootSec = overshootSec;
-  _cycleHistory[_cycleHistoryIdx].fFlowSetpointError = flowError;
-  _cycleHistoryIdx = (_cycleHistoryIdx + 1) % SAT_CYCLE_HISTORY_SIZE;
-  if (_cycleHistoryCount < SAT_CYCLE_HISTORY_SIZE) _cycleHistoryCount++;
 
   state.sat.iCycleCount++;
   state.sat.eLastCycleClass = cls;
@@ -970,12 +986,12 @@ static SATCycleClass _cycleClassify(float durationSec, SATCycleKind kind,
 }
 
 //=== One 1 Hz tail sample (TASK-1588) ===
-// The tail ring slot (flow, control-setpoint error, requested setpoint) and the cycle kind / DHW-in-tail counters
+// The caller has just put flowTemp in _flow_samples[], where the tail reads it (TASK-3741). Here:
+// the tail ring slot (control-setpoint error, requested setpoint) and the cycle kind / DHW-in-tail counters
 // (TASK-1387; tracker.py:103-104 counts per sample). Taken by satCycleSample() in its 1 Hz gate and by the flame-on edge:
 // thermo-nova appends the flame-on sample too (tracker.py:71-72, entry 249), so it is sample k = 0 of the burn.
 static void _cycleTailSample(uint32_t nowMs, float flowTemp)
 {
-  _tail_samples[_tail_sampleHead] = flowTemp;
   {
     // Per-sample control setpoint error (TASK-1405); fFinalSetpoint <= 0 = no control setpoint, and a
     // non-finite flow is left out too (thermo-nova skips a sample without flow, tracker.py:268).
@@ -1097,7 +1113,6 @@ void satCycleOnFlameChange(bool flameOn)
     _flow_sampleHead = (_flow_sampleHead + 1) % SAT_FLOW_SAMPLE_SIZE;
     _flow_sampleCount = 1;
     // Reset tail ring buffer (Task #590: 180s end-of-cycle window)
-    memset(_tail_samples, 0, sizeof(_tail_samples));
     memset(_tail_ctrlErr, 0, sizeof(_tail_ctrlErr));
     memset(_tail_reqSp, 0, sizeof(_tail_reqSp));
     _tail_sampleHead  = 0;
@@ -1119,7 +1134,7 @@ void satCycleOnFlameChange(bool flameOn)
     _cycle_timeToSustainedOvershootSec = -1.0f;
     // The flame-on sample counts, as thermo-nova (tracker.py:71-72, TASK-1588, entry 249): it is the first tail
     // sample and the first kind / DHW count. It also sets _tail_lastSampleMs, so the next sample is >= 1 s later.
-    _cycleTailSample(now, satGetFlowTemp());
+    _cycleTailSample(now, _flow_samples[0]);   // the value the flow ring was seeded with above
   }
   else if (!flameOn && _cycle_flameOn) {
     // Flame just turned OFF — complete the cycle
@@ -1217,11 +1232,13 @@ void satCycleOnFlameChange(bool flameOn)
       float avgDelta = (_cycle_deltasamples > 0)
                        ? (_cycle_sumFlowRetDelta / (float)_cycle_deltasamples)
                        : -1.0f;  // sentinel: no valid data
+      _win4hApplyFlush();
       _win4h[_win4hHead].endMs          = now;
       _win4h[_win4hHead].onDurationMs   = onMs;
-      _win4h[_win4hHead].offDurationMs  = offMs;   // SAT_OFF_GAP_UNKNOWN when not known
-      _win4h[_win4hHead].p90FlowTemp    = p90;
-      _win4h[_win4hHead].avgFlowRetDelta = avgDelta;
+      // SAT_OFF_GAP_UNKNOWN when not known; a known gap is capped one below it, so a long summer gap never reads as unknown
+      _win4h[_win4hHead].offDurationMs  = (offKnown && offMs >= SAT_OFF_GAP_UNKNOWN) ? SAT_OFF_GAP_UNKNOWN - 1 : (offKnown ? offMs : SAT_OFF_GAP_UNKNOWN);
+      _win4h[_win4hHead].p90FlowTemp256 = _win4hTemp256(p90);
+      _win4h[_win4hHead].avgFlowRetDelta256 = (avgDelta >= 0.0f) ? _win4hTemp256(avgDelta) : -1;   // a small negative must not round to 0
       _win4h[_win4hHead].eClass         = (uint8_t)cls;
       _win4hHead = (_win4hHead + 1) % SAT_WIN4H_SIZE;
       if (_win4hCount < SAT_WIN4H_SIZE) _win4hCount++;
@@ -1724,16 +1741,16 @@ const char* satHeatingCurveRecommendation()
   return state.sat.sHeatCurveRec;
 }
 
-//=== Cycle Window Persistence (Task #237) ===
-// Persists the _win4h ring buffer to /sat/sat_cycles.json, capped at 60 entries.
+//=== Flush of the 4 h cycle window (Task #237) ===
+// The window lives in memory only: nothing writes /sat/sat_cycles.json, a flush removes the file an older version may have left.
 // SAT_CYCLES_FILE is defined in SATcontrol.ino (compiled before SATcycles.ino).
 static const uint32_t SAT_CYCLES_STALE_SEC = 14400UL; // 4h stale threshold
 
+// Callable from any task (REST runs on async_tcp): it only raises the flag, the loop task empties the ring (_win4hApplyFlush()).
 void satFlushCycleWindow()
 {
   LittleFS.remove(FPSTR(SAT_CYCLES_FILE));
-  _win4hHead  = 0;
-  _win4hCount = 0;
+  _win4hFlushPending = true;
   SATDebugTln(F("SAT: cycle window flushed"));
 }
 
