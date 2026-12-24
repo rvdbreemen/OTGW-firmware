@@ -13,6 +13,7 @@ related:
   - "ADR-261"
   - "ADR-364"
   - "ADR-382"
+  - "ADR-393"
 topics:
   - "wifi"
   - "dead link"
