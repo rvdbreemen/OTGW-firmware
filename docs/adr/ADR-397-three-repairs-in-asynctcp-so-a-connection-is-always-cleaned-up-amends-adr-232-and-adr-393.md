@@ -129,7 +129,7 @@ This repairs the first two faults with code that upstream maintains. Not chosen 
 
 - The third fault stays.
 - 3.6.0 is a large rebuild of 2026-11-13, and 3.6.1 followed a day later.
-- It makes the client of a new connection with `std::make_shared` (`AsyncTCP.cpp:2292` in 3.6.1). Without memory that raises the error that restarts the gateway, in the task of lwIP. That is the kind of restart that ADR-393 repairs.
+- It makes the client of a new connection with `std::make_shared` (`AsyncTCP.cpp:2292` in 3.6.1). Without memory that raises the error that restarts the gateway, in the task of lwIP. That is the kind of restart that ADR-393 repairs. The main branch has repaired this after 3.6.1 (pull request 137, merged 2026-12-21), but no release has it yet.
 - ESPAsyncWebServer has to move with it, which is too much just before 2.0.0.
 
 After 2.0.0 the update can replace repairs 2 and 3. It then needs its own task and a look at the third point above. The section "When this patch can go" says what stays.
@@ -176,7 +176,7 @@ The parts end at different versions, so an update does not remove the whole patc
 
 | Part | Can go at |
 |---|---|
-| 1. The reserved event "connection broken" | Not yet. The main branch (commit 3f34da9c5) still only writes a log line when there is no memory. |
+| 1. The reserved event "connection broken" | Not yet in a release. 3.6.1 and the main branch (read 2026-12-24) still only write a log line when there is no memory. Pull request 138, an open draft, reports a broken connection without asking for memory. This part can go with the first release that contains it or something equal. |
 | 2. The cleanup in the destructor | AsyncTCP 3.5.0 or later, which removes the waiting events in its own way |
 | 3. The event "new connection" stays in the queue | AsyncTCP 3.6.0 or later |
 
