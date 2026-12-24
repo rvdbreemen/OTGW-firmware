@@ -46,6 +46,7 @@
 **  TERMS OF USE: GNU GPLv3. See OTGW-firmware.h for the full notice.
 ***************************************************************************
 */
+static bool platformOnLoopTask() { return true; }   // STUB: the host program is the loop task; SATcurveTune.h calls it (TASK-3741)
 #include "SATtypes.h"
 #include <algorithm>
 #include <cmath>
