@@ -7,13 +7,18 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:27:31Z'
-updated_date: '2026-12-22T16:45:30Z'
+updated_date: '2026-12-24T14:31:24Z'
+field_updated_at:
+  content: '2026-12-24T14:31:24.726Z'
 labels:
   - ux
 milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1381000
+workflow_history:
+  - at: '2026-12-24T14:31:24Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -29,7 +34,7 @@ Robert (2026-12-16, interactive, option B in 2.0.0): in a tester capture the boi
 - [ ] #3 model.dhw and the graph/history series stay untouched: the fallback exists only at display time, no change to MQTT or REST
 - [x] #4 Red-then-green page test with synthetic frames on the old v2.js: hot water on, no ID26, flow 70 shows the labelled flow; ID26 present shows the real value; DHW off shows the dash
 - [x] #5 Screenshots with synthetic data (labelled flow, real DHW value, dash), desktop and 375 px, and the neighbour page tests pass
-- [ ] #6 Bench on .76 through the bench-tester in the LittleFS-only candidate batch
+- [x] #6 Bench on .76 through the bench-tester in the LittleFS-only candidate batch
 - [x] #7 No display path reads model.dhw directly any more except through the one helper (grep or test check); the graph and history keep model.dhw
 - [ ] #8 The 'seen' predicate for msgID 26 is written once and shared by the OT support grid cell state and the DHW helper, so the DHW box and the grid cannot disagree (a unit whose grid says Not seen for 26 shows the labelled flow)
 - [ ] #9 persisted support map (otSup) is loaded once at start through the single-flight queue within rest_max_inflight (2 when none is reported), no extra parallel call at page load, no retry loop; until it has loaded, or when the GET fails, the helper shows the old dash and never the label
@@ -66,4 +71,6 @@ Waiver AC1 (Robert, interactive 09:41): "A. Nieuwe tekst houden (Recommended)" f
 Source of the AC1 words: Robert's clicked label in the coordinator session on 2026-12-22 (question 23; question as DM 1584792425069805739). Risk that stays: none named. Follow-up: none. AC1 stays unticked; the other open criteria are not covered by this waiver.
 
 Full text of the waived AC1: While model.dhw_on is set and msgID 26 was never seen on this bus, the DHW box shows the flow temperature with the visible label 'flow, no DHW sensor', translated in nl, de and el; the value is never presented as a DHW sensor reading. Only the label wording is waived, not the rest of the sentence.
+
+2026-12-24 otgw-docs: AC6 is met. otgw-bench-tester, OTGW32 without PSRAM, 2.0.0-beta.835+eab8669 (RC2), 15:23 to 15:26; a replay took the place of the boiler, so not a real boiler. Without MsgID 26 the page shows 70 degrees with the flow label in all three views and cell 26 of the support table says not seen; with MsgID 26 = 55.0 all three views show 55 degrees as plain hot water. No page errors, no crash log, settings equal. Evidence: OTGW-field-data/bench-76/rc2_3489/run.out and the step3 and step5 pictures. Seen besides: with the page open, cell 26 turns to seen, although the lines come from a replay.
 <!-- SECTION:NOTES:END -->

@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-23T23:51:13Z'
+updated_date: '2026-12-24T14:31:21Z'
 field_updated_at:
   status: '2026-12-23T23:51:13.890Z'
-  content: '2026-12-23T23:51:13.891Z'
+  content: '2026-12-24T14:31:21.563Z'
 labels:
   - firmware
   - web-ui
@@ -54,4 +54,12 @@ Entries with fixed numbers (38 values, 16 Dallas places, the tail), each written
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-24 otgw-architect: this task was TASK-3783 on lane/dev2-docs (c4dab65ec). That number was already used on dev, so it moved here with the same text.
+
+2026-12-24 otgw-dev-2: the change is 8d40b5f78 (2.0.0-beta.843) on lane/task-3788-rc3, on top of 0a6d7da9c, with the page test eed3a7be2. Not pushed, not built. Host test tests/test_rest_otmonitor_stream.py on the real handler and the real sending code of the library: 8 of 8 green with the change, 5 of 8 red on the old source. Most memory for one answer: 5456 B before and 3424 B after without Dallas sensors, 11539 B and 3424 B with 16 sensors. Logs: OTGW-field-data/_evidence/task-3788/.
+
+Effect on the REST slots, found by otgw-architect in the second read: when memory runs out halfway and is not back within about half a second, the answer is lost after about 5.5 s, and it holds one of the two REST slots during that time. Monitor > Values does not refresh meanwhile. The old answer kept trying once it was queued. The host test shows it: of the answers that hit a short lack of memory 4 recovered and 12 gave up, longest wait 5505 ms. Such an answer counts in hd_weback_abort and no longer in hd_web_cut. The other answers in pieces already behave like this, so it does not stop RC3.
+
+A test limit that was wrong and is repaired: the test asked for more than 10 cases in which the answer changed halfway. The largest window grew by only 73 B per case, and only about one case in four was longer than one piece of 2864 B, so 40 cases could not reach that. The limit stayed, the number of cases went from 40 to 120.
+
+Evidence: the logs above, OTGW-field-data/_comms/second-read-843-3788_2026-12-24.md and OTGW-field-data/_comms/bench-request-843-3788.md.
 <!-- SECTION:NOTES:END -->
