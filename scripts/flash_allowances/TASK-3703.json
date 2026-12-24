@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3703",
+  "bytes": 544,
+  "reason": "ADR-368: without PSRAM a publish is judged on the total free heap and on its own size, and discovery repeats a part that did not fit. Measured: 2.0.0-beta.829+8f5be5e against its base 2.0.0-beta.823+5d0cbb4, app image 2349504 B against 2348960 B. Static RAM did not grow.",
+  "agreed": "otgw-dev-2; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
