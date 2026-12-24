@@ -5,20 +5,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.835] - 2026-12-24
+
+Second release candidate (RC2) of 2.0.0.
+
 ### Changed
 
-- OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
+- **A whole-number setting refuses text that is not a whole number and keeps its value.** Before, an empty value or letters were stored as 0 or as the lowest allowed value: an empty control interval became 10 seconds. The web page already refused this. **For API users:** `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` now answer 400. `5.0` is accepted as 5; `5.7` (it was read as 5) and `1.000` are refused. Over MQTT such a value is ignored without an answer. A damaged line in `settings.ini` leaves that setting at its default (TASK-3782)
+- **SAT routes of the REST API:** a quoted value with a decimal comma, `{"value":"0,69"}`, is now read in full; it was cut off at the comma. `POST /api/v2/sat/settings/<name>` stores 0.69. The routes for the target, the room, outdoor and area temperature and the PV surplus answer 400 for a comma, as they already did for plain text (a target of `"20,5"` was stored as 20). A quoted value without its closing quote gets 400 (TASK-3782)
+- The firmware uses less memory: SAT shares one text buffer, and unused and double buffers are gone (TASK-3741, TASK-3742)
+- Boards without extra memory (PSRAM) give the memory that was reserved for Bluetooth back to the rest of the firmware. Bluetooth does not run on these boards (TASK-3743)
 
 ### Fixed
 
-- OpenTherm Gateway OTGW32: a thermostat that is powered or connected after the gateway has started is now followed at its first message. Before, the gateway kept sending its own messages to the boiler and answered the thermostat itself until a restart. Commands you gave before that moment stay in force (TASK-1728)
-- OpenTherm Gateway OTGW32: after a reset command (`GW=R`) or a change of mode at the moment the thermostat went away, the gateway could stay silent towards the boiler. It now sends its own messages again after about 3 seconds (TASK-1728)
-- OTGW32 on a cable without a saved WiFi network: when the cable is lost, the WiFi setup page opens after 5 to 10 seconds. Before, the gateway opened its own access point after about a minute. An open setup page no longer holds back the restart that repairs a dead network chip (at most three); a device that is connected to it, or was in the last 60 seconds, does (TASK-3485)
-- **A whole-number setting refuses text that is not a whole number and keeps its value.** Before, an empty value or letters were stored as 0 or as the lowest allowed value: an empty control interval became 10 seconds. The web page already refused this. **For API users:** `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` now answer 400. `5.0` is accepted as 5; `5.7` (it was read as 5) and `1.000` are refused. Over MQTT such a value is ignored without an answer. A quoted value with a decimal comma, `{"value":"0,69"}`, is now read in full by the SAT routes; it was cut off at the comma. A quoted value without its closing quote gets 400. `POST /api/v2/sat/settings/<name>` stores 0.69; the routes for the target, the room, outdoor and area temperature and the PV surplus answer 400 for a comma, as they already did for plain text (a target of `"20,5"` was stored as 20). A damaged line in `settings.ini` leaves that setting at its default (TASK-3782)
 - **OTGW32: a text sent over MQTT is no longer read as a room temperature of 0 °C.** `otgw32/room_temp` and `otgw32/room_setpoint` turned a text such as `unavailable`, which Home Assistant can send when a sensor drops out, into 0 and sent that to the boiler. Now a message that is not one number is ignored: the value you sent before stays in force, and the MQTT debug log names the command. **Check your automations:** `20,5` was read as 20 and `21.5 °C` as 21.5; both are ignored now, so send only the number, with a decimal point (TASK-3808)
+- Boards without extra memory: MQTT could be out of service for minutes after a page load, while there was enough free memory in total. The gateway now looks at the total free memory and the size of the message (TASK-3703)
 - Web UI: a setting that you change again while the page is saving is no longer lost: it stays unsaved, and the next save writes it. When the gateway gives no answer within 12 seconds the page says "Save failed", and everything that was not confirmed stays unsaved (TASK-3795)
 - Web UI on the OTGW32: the line "Running now" at the OT-Direct mode follows the running mode without loading the page again (TASK-3778)
 - Web UI on the OTGW32: when master mode cannot start because a thermostat is connected, the page says so and tells what to do. Before, it showed a "Switch to master" button that did nothing (TASK-3778)
+
+## [2.0.0-beta.823] - 2026-12-24
+
+### Changed
+
+- OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
+- SAT: the figures over the last 4 hours use at most the newest 240 cycles; the duty ratio still counts all. The firmware uses about 7 kB less fixed memory (TASK-3741)
+
+### Fixed
+
+- OpenTherm Gateway OTGW32: a thermostat that is powered or connected after the gateway has started is now followed at its first message. Before, the gateway kept sending its own messages to the boiler and answered the thermostat itself until a restart. Commands you gave before that moment stay in force; a room setpoint from `TT=` or `TC=` is from then on passed to the thermostat and no longer written to the boiler (TASK-1728)
+- OpenTherm Gateway OTGW32: after a reset command (`GW=R`) or a change of mode at the moment the thermostat went away, the gateway could stay silent towards the boiler. It now sends its own messages again after about 3 seconds (TASK-1728)
+- OTGW32 on a cable without a saved WiFi network: when the cable is lost, the WiFi setup page opens after 5 to 10 seconds. Before, the gateway opened its own access point after about a minute. An open setup page no longer holds back the restart that repairs a dead network chip (at most three); a device that is connected to it, or was in the last 60 seconds, does (TASK-3485)
+- SAT on an OTGW32: the 60 seconds without commands after a start count only from a message of the gateway itself. In 2.0.0-beta.813 they could end too early when a thermostat sent a message first and went away within that minute (TASK-3339)
+- `sat/4h_cycles` no longer starts again at 0 after 255 (TASK-3741)
 
 ## [2.0.0-beta.813] - 2026-12-24
 
@@ -1842,7 +1861,9 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...HEAD
+[2.0.0-beta.835]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...v2.0.0-beta.835
+[2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
 [2.0.0-beta.813]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...v2.0.0-beta.813
 [2.0.0-beta.777]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...v2.0.0-beta.777
 [2.0.0-beta.774]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.767...v2.0.0-beta.774
