@@ -4946,5 +4946,36 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-23T08:20:00"
+  },
+  {
+    "id": "bug-8706",
+    "timestamp": "2026-12-24T00:50:00+01:00",
+    "error_message": "tests/test_heap_diag_dram_and_psram_limit.py red 1 of 6 on build 783: 'h.dramBlock = platformMaxFreeDramBlock();' is not an allowed line",
+    "file": "tests/test_heap_diag_dram_and_psram_limit.py",
+    "root_cause": "The test guards that the DRAM figure decides nothing, with a list of allowed lines. TASK-3710 reads the figure for its note of a web answer that did not fit; no condition uses it.",
+    "fix": "The new lines are on the list and the stored copies are scanned too; the test is red on a planted condition on the block and on the stored figure. Lands with TASK-3710.",
+    "tags": [
+      "test",
+      "heap",
+      "TASK-3710"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-24T00:50:00+01:00"
+  },
+  {
+    "id": "bug-8707",
+    "timestamp": "2026-12-24T01:10:00Z",
+    "error_message": "A scripted edit removed about 530 lines from an uncommitted OTDirect.ino",
+    "file": "src/OTGW-firmware/OTDirect.ino",
+    "root_cause": "The script cut from a start text to the first match of an end text, and that end text first matched far below the block",
+    "fix": "Restored from a saved diff (index hash equal to the diff printed before the damage); scripted edits now assert one match for start and end and the size of the cut, after a copy",
+    "tags": [
+      "tooling",
+      "scripted-edit"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-24T01:10:00Z"
   }
 ]

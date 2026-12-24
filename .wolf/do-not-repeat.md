@@ -88,3 +88,12 @@
 - 2026-12-22: Never sweep compiled host tests in parallel (6 at a time took the CPU to 100 % and blocked other builds). One at a time, after asking the coordinator for the heavy slot.
 - 2026-12-22: Never cut a `backlog task create` with a timeout under 15 minutes; under memory pressure it takes 3.5 to 10 minutes and a cut one leaves an empty log and no task.
 - 2026-12-22: `argCompat()` returns `const char*`, not `String`: no `.c_str()` on it. A source test that only greps the handler does not see that; have new code read by a second reader before the first build.
+- 2026-12-24: A test that must be red on the old code has to fail on the behaviour, not on a missing anchor, a missing constant or a compile error. Read the assertion text of the red run before you count it as proof.
+- 2026-12-24: ESPAsyncWebServer 3.11.2, chunked answers: a filler that returns RESPONSE_TRY_AGAIN keeps an in-flight credit, so repeated ones stall the answer until the 5 s ack timeout; a round starts only with 2872 B of free TCP space; `client()->close()` inside the filler deletes the running request. End a broken answer with `request->client()->abort()`.
+- 2026-12-24: A timer that polls every N ms adds up to N ms to every gap it guards: with a 100 ms scheduler timer a 1000 ms message gap becomes 1100 ms. Compare the timer period with the limit.
+- 2026-12-24: Exit code 1 of a batch of test files means 'a file was red', not 'the batch is finished'. Loop until nothing is left, and read the count of files that remain.
+- 2026-12-24: Before you propose another rule for a schedule or a limit, calculate it with the intervals that will ship, and read the governing ADR first. A variant that wins with today's values can lose with the approved ones.
+- 2026-12-24: Read the tests that scan the source for allowed lines (grep the name of every platform function you call in tests/) before the build; a new caller of platformMaxFreeDramBlock() turned a guard red only after the build (TASK-3710).
+- 2026-12-24: Git Bash changes `git show <rev>:.wolf/...` into a Windows path. Set MSYS_NO_PATHCONV=1 for that command.
+- 2026-12-24: A scripted cut from a start text to an end text can run far past the block. Copy the file first, assert exactly one match for both texts, and assert the size of the cut.
+- 2026-12-24: In the OT-Direct schedule `lastSentMs == 0` meant two things: never asked (boot) and send now (PM=). Before you give a marker value a new meaning, find every place that writes it.
