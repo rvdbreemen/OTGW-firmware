@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.840
+**  Version  : v2.0.0-beta.843
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -754,6 +754,14 @@ private:
 // Defined in restAPI.ino: answers instead of a buffered answer that was cut. acted = the request did something, so it must not be repeated.
 void restAnswerCut(int code, bool acted);
 
+// No memory for the answer object or its headers: count it, then close the connection. resp may be null.
+inline void webAnswerNoMemory(AsyncWebServerResponse* resp) {
+  const WebHeapNow heap = webHeapNow();
+  delete resp;
+  webNoteCut(0, heap);
+  webAbortCurrentRequest();
+}
+
 // Opens g_restStream. Without memory for the answer object itself, operator new throws and nothing catches it, which ends the firmware:
 // the connection is closed instead. The caller gets nullptr then, and restFinalize() has nothing left to do.
 inline bool restOpenStream(const char* contentType, size_t bufferSize) {
@@ -762,11 +770,8 @@ inline bool restOpenStream(const char* contentType, size_t bufferSize) {
     webApplyHeaders(g_restStream);
     return true;
   } catch (const std::bad_alloc&) {   // the exception itself needs about 150 B: with less than that left the firmware still restarts
-    const WebHeapNow heap = webHeapNow();
-    delete g_restStream;
+    webAnswerNoMemory(g_restStream);
     g_restStream = nullptr;
-    webNoteCut(0, heap);
-    webAbortCurrentRequest();
     return false;
   }
 }
