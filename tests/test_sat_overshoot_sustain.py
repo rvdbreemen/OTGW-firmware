@@ -232,7 +232,7 @@ def extract(src: str):
     new_api = "bool satCycleCheckOvershootSwitch(" in src
     a = src.index("// --- Sustained State Detection ---")
     if new_api:
-        b = src.index("// --- Cycle History ---", a)
+        b = src.index("\n// --- ", src.index("// --- EMA Fractions", a)) + 1   # the section after it (TASK-3741)
         ovs = _fn(src, "bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)")
         ext = _fn(src, "bool satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs)")
         if not ovs or not ext:

@@ -48,9 +48,9 @@ MAIN = r"""
 int main(int argc, char** argv) {
   const bool dead = argv[1][0] == 'd';
   otCurrentMode = OTD_MODE_MASTER;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
-  otSchedule[0] = { 0, OT_STATUS_INTERVAL_MS, 0, false, false, false, 0 };
-  otSchedule[1] = { 25, OT_TEMP_INTERVAL_MS, 0, false, false, false, 0 };
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
+  otSchedule[0] = schedEntry(0, OT_STATUS_INTERVAL_MS, false);
+  otSchedule[1] = schedEntry(25, OT_TEMP_INTERVAL_MS, false);
   state.otBus.bOnline = !dead;
   bool failedOnce = false;
   uint32_t reqAt = 0;

@@ -444,7 +444,7 @@ Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal com
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
-| `sat/4h_cycles` | `"12"` | no | Cycles in the window |
+| `sat/4h_cycles` | `"12"` | no | Cycles in the window, at most 240. With more cycles in 4 hours the averages, fractions and percentiles below cover the newest 240; `sat/4h_duty_ratio` covers all |
 | `sat/4h_avg_on_sec` | `"540.0"` | no | Average flame-on time per cycle (s) |
 | `sat/4h_avg_off_sec` | `"900.0"` | no | Average off time between cycles (s), over the known gaps only: a flame already burning when SAT started has an unknown first gap and is left out (0 when there is none) |
 | `sat/4h_avg_flow_temp` | `"45.2"` | no | Average flow temperature (°C) |
@@ -1153,7 +1153,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/heating_curve_coeff` | `SATcoefficient` | Heating curve coefficient (state echo: `sat/heating_curve_coeff`; the state topic `sat/heating_curve` is the computed curve value). Renamed from `sat/heating_curve` in TASK-1485, no alias: the old command is ignored. The REST setting `POST /api/v2/sat/settings/heating_curve_coeff` uses the same name since TASK-1496 |
 | `sat/interval` | `SATinterval` | Control loop interval (seconds) |
 | `sat/pwm_switch_margin` | `SATpwmswitchmargin` | PWM switch margin (°C, default 3.0) |
-| `sat/manufacturer` | `SATmanufacturer` | Boiler manufacturer name |
+| `sat/manufacturer` | `SATmanufacturer` | Boiler manufacturer as a number (0 = automatic); a name is ignored |
 | `sat/max_modulation` | `SATmaxmodulation` | Max relative modulation % (0 to 100; 100 = no cap). Caps every `MM=` SAT sends. Home Assistant discovers it as the number entity `SAT Max Relative Modulation` (0 to 100, step 1); the SAT page has a slider for it in the Central Heating Settings card (TASK-1514) |
 | `sat/dhw_setpoint` | `SATdhwsetpoint` | DHW setpoint (°C) |
 | `sat/max_setpoint` | `SATmaxsetpoint` | Max flow setpoint (MaxTSet) (°C, 20 to 80; 0 = not chosen). A chosen value is sent to the boiler as `SH=` (MsgID 57) when it changes and once after a restart; nothing is sent while 0. Home Assistant discovers it as the number entity `SAT Max Flow Setpoint` (20 to 80, step 1) |
@@ -1220,6 +1220,8 @@ OTGW32-specific commands are nested under the `otgw32/` sub-topic. All commands 
 | ------------ | ------- | ----------- |
 | `otgw32/room_temp` | `"20.8"` | Push room temperature to OT-direct engine |
 | `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine |
+
+Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808). The value you sent before stays in force: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sensor stays away.
 
 **Example** -- Push room temperature to OTGW32:
 ```bash
@@ -1627,7 +1629,7 @@ The firmware publishes heap-pressure and discovery counters as 26 individual ret
 | Metric topic suffix | Type | Kind | Meaning |
 | ------------------- | ---- | ---- | ------- |
 | `ws_drops` | uint32 | session counter | WebSocket messages dropped since boot: refused while the heap is CRITICAL, or not queued for every connected client because a client's send queue was full (TASK-3017). A climbing value with clients connected points at a client that stopped reading. |
-| `mqtt_drops` | uint32 | session counter | MQTT messages dropped due to heap pressure since boot. |
+| `mqtt_drops` | uint32 | session counter | MQTT messages dropped because of memory since boot: heap CRITICAL, no room for the message (boards without PSRAM), or refused by the MQTT client while connected. The same number is `hd_mqtt_drops` in `/api/v2/device/info`. |
 | `enter_low` | uint32 | session counter | Transitions into the `HEAP_LOW` tier (from `HEALTHY`). |
 | `enter_warning` | uint32 | session counter | Transitions into the `HEAP_WARNING` tier. |
 | `enter_critical` | uint32 | session counter | Transitions into the `HEAP_CRITICAL` tier. |
@@ -1688,7 +1690,7 @@ The `canPublishMQTT()` function checks heap health before each publish. When fre
 
 ### Shared pacer for MQTT bursts (2.0.0-beta.439 and later)
 
-The SAT topics, the Home Assistant discovery configs, the connect-time steps, the clean-up of old override topics and the hourly statistics ask one shared pacer before they publish. The pacer says "wait" while more than 6 messages sit in the MQTT outbox (`MQTT_PACE_MAX_OUTBOX`) or the largest free memory block is below 17408 bytes (`MQTT_PACE_MIN_BLOCK`, the 16384 bytes the MQTT client needs to write plus 1024 bytes of room). A held step always goes out in the end: after 5000 ms for the connect steps, the override clean-up and the hourly statistics (`MQTT_PACE_MAX_WAIT_MS`, `CONN_STAGE_MAX_WAIT_MS`); for the SAT topics a closed stretch that is 5000 ms old lets one ask per 500 ms through, whoever asks and whatever closed it (the wait is measured in time, not in passes); and after at most 5 discovery ticks for a discovery config (1 s per tick, 10 s per tick while memory is low). The SAT hold after a connect ends after 60 s at the latest. Messages, topics and values do not change; only the moment of sending does.
+The SAT topics, the Home Assistant discovery configs, the connect-time steps, the clean-up of old override topics and the hourly statistics ask one shared pacer before they publish. The pacer says "wait" while more than 6 messages sit in the MQTT outbox (`MQTT_PACE_MAX_OUTBOX`) or the largest free memory block is below 17408 bytes (`MQTT_PACE_MIN_BLOCK`, a limit for bulk messages only; on a board without PSRAM a single message is refused when the total free memory is below 23808 bytes plus the message, or when no free block can hold it). A held step always goes out in the end: after 5000 ms for the connect steps, the override clean-up and the hourly statistics (`MQTT_PACE_MAX_WAIT_MS`, `CONN_STAGE_MAX_WAIT_MS`); for the SAT topics a closed stretch that is 5000 ms old lets one ask per 500 ms through, whoever asks and whatever closed it (the wait is measured in time, not in passes); and after at most 5 discovery ticks for a discovery config (1 s per tick, 10 s per tick while memory is low). The SAT hold after a connect ends after 60 s at the latest. Messages, topics and values do not change; only the moment of sending does.
 
 The limits are not calibrated for a unit without extra RAM yet in this beta; calibration follows. Until then a small unit can see its MQTT messages held up to the bounds above.
 

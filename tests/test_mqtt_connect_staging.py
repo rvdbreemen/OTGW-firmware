@@ -7,7 +7,7 @@ dripOutboxWait() out of src/OTGW-firmware/MQTTstuff.ino, compiles them on the ho
 count queued packets, and checks:
   1. onMqttConnect() queues only the birth and the two command subscriptions (3 packets);
   2. the rest follows in five portions, each only after the previous one left the outbox, the gap
-     passed and the largest block is clear of espMqttClient's 16 KB floor;
+     passed and the largest block is at least CONN_STAGE_MIN_BLOCK;
   3. a stuck outbox or low heap delays a portion, but after the max wait it goes anyway;
   4. a disconnect stops the portions and a new connect starts them again from the first;
   5. unsupported_msgids is published before its dirty flag is cleared;

@@ -259,7 +259,8 @@ class FailedReset(Base):
         r = self.go(z)
         self.assertEqual((len(self.pulses(r)), r["SWITCH"], r["RESTART"][1]), (1, [], er.REASON), r["OUT"][-2500:])
         r = self.go(z, soft=1, count=3)
-        self.assertEqual((len(self.pulses(r)), len(r["SWITCH"]), r["RESTART"], r["SUM"]["ap"]), (1, 1, None, 1), r["OUT"][-2500:])
+        self.assertEqual((len(self.pulses(r)), len(r["SWITCH"]), r["RESTART"], r["SUM"]["ap"], r["STATE"]["portal"]), (1, 1, None, 0, 1),
+                         r["OUT"][-2500:])   # TASK-3485: without stored WiFi a lost link opens the setup portal
 
     def test_the_cable_is_out_and_the_chip_lost_its_setup_after_the_first_check(self):
         """One bad sample is enough when WiFi would take over now; the chip is good after the reset and the cable is out."""
@@ -426,18 +427,33 @@ class OffTheWireFailed(Base):
         self.assertGreaterEqual(len(self.pulses(r)), 2)
 
     def test_the_restart_waits_for_a_device_on_the_access_point(self):
-        r = self.go(DEAD_BACK + "clients=1,run=600,clients=0,run=60")
+        r = self.go(DEAD_BACK + "clients=1,run=600,clients=0,run=90")
         self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-        self.assertTrue(0 <= r["RESTART"][0] - self.t(r, "clients=0") <= 10, r["OUT"][-2500:])
+        self.assertTrue(54 <= r["RESTART"][0] - self.t(r, "clients=0") <= 66, r["OUT"][-2500:])   # ADR-386: 60 s, looked at every 5 s
 
     def test_the_registers_are_read_again_before_the_restart(self):
         r = self.go(BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8))
         self.assertEqual((len(self.pulses(r)), r["RESTART"]), (1, None), r["OUT"][-2500:])
 
-    def test_no_restart_while_the_portal_is_open(self):
-        r = self.go("link=0,boot=0,run=60,stays=1,fault=%d,run=1800" % ONES)
+    def test_only_a_device_on_the_portal_holds_the_restart(self):
+        """Robert, interactive, read back 2026-12-24 00:43: "Alleen bij verbonden apparaat (Recommended)"."""
+        r = self.go("link=0,boot=0,run=60,stays=1,fault=%d,clients=1,run=1800" % ONES)
         self.assertEqual((r["RESTART"], r["STATE"]["portal"]), (None, 1), r["OUT"][-2500:])
         self.assertGreaterEqual(len(self.pulses(r)), 2, "the reset does not run while the portal is open")
+        for count in (0, 1, 2):
+            r = self.go("link=0,boot=0,run=60,stays=1,fault=%d,run=1800" % ONES, soft=1, count=count)
+            self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
+            self.assertEqual((r["RESTART"][1], r["STATE"]["count"], r["STATE"]["portal"]), (er.REASON, count + 1, 1), r["OUT"][-2500:])
+        r = self.go("link=0,boot=0,run=60,stays=1,fault=%d,run=3600" % ONES, soft=1, count=3)
+        self.assertEqual((r["RESTART"], r["STATE"]["portal"]), (None, 1), r["OUT"][-2500:])
+
+    def test_a_device_that_leaves_for_a_moment_still_holds_the_restart(self):
+        """ADR-386: away for less than 60 s, five times in a row, on the portal and on the access point."""
+        for start in ("link=0,boot=0,run=60,stays=1,fault=%d," % ONES, DEAD_BACK):
+            r = self.go(start + "clients=1,run=600" + ",clients=0,run=45,clients=1,run=30" * 5 + ",clients=0,run=90")
+            left = self.t(r, "clients=0", -1)
+            self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
+            self.assertTrue(54 <= r["RESTART"][0] - left <= 66, r["OUT"][-2500:])
 
 
 class StoredWifiOutOfReach(Base):
@@ -473,9 +489,9 @@ class StoredWifiOutOfReach(Base):
         self.assertEqual((r["RESTART"], r["STATE"]["online"]), (None, 1), r["OUT"][-2500:])
 
     def test_off_the_wire_it_waits_for_a_device_on_the_access_point(self):
-        r = self.go(DEAD_BACK + "clients=1,run=600,clients=0,run=60", stored=1, up=0)
+        r = self.go(DEAD_BACK + "clients=1,run=600,clients=0,run=90", stored=1, up=0)
         self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-        self.assertTrue(0 <= r["RESTART"][0] - self.t(r, "clients=0") <= 10, r["OUT"][-2500:])
+        self.assertTrue(54 <= r["RESTART"][0] - self.t(r, "clients=0") <= 66, r["OUT"][-2500:])   # ADR-386: 60 s, looked at every 5 s
 
 
 class FieldLog(Base):
@@ -883,6 +899,11 @@ int main() {
     { EthAwayWatch w = {}; go(w, 0, 50000, true, false, false, true, false, true); go(w, 55000, 55000, true, true, false, true, false, true);
       check("an address starts the 60 s again", go(w, 60000, 115000, true, false, false, true, false, true) == -1); }
     { EthAwayWatch w = {}; w.ended = true; w.endedMs = 0; check("15 minutes after the last one", go(w, 0, 2000000, true, false, false, true, false, true) == 900000); }
+    { EthAwayWatch w = {}; check("no device seen", !ethAwayDeviceNear(w, 0, false) && !ethAwayDeviceNear(w, 30000, false)); }
+    { EthAwayWatch w = {}; const uint32_t t = 0xFFFFF000u; check("a device counts for 60 s, over the end of millis", ethAwayDeviceNear(w, t, true)
+        && ethAwayDeviceNear(w, t + 59999u, false) && !ethAwayDeviceNear(w, t + 60000u, false) && !ethAwayDeviceNear(w, t + 0xFFFFFFF0u, false)); }
+    { EthAwayWatch w = {}; check("a device that comes back starts the 60 s again", ethAwayDeviceNear(w, 0, true) && ethAwayDeviceNear(w, 50000, true)
+        && ethAwayDeviceNear(w, 105000, false) && !ethAwayDeviceNear(w, 110000, false)); }
     { EthAwayWatch w = {}; check("a held wire", go(w, 0, 2000000, true, false, true, true, false, true) == -1); }
     { EthAwayWatch w = {}; w.stopped = true; check("a stopped driver has no link", go(w, 0, 200000, false, false, false, true, false, true) == 60000); }
     { EthAwayWatch a = {}, b = {}, c = {}; check("each gate", go(a, 0, 200000, true, false, false, false, false, true) == -1
@@ -1102,11 +1123,14 @@ GLUE_MUTANTS = {
         "net", "    r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);\n", "",
         BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8), {}, lambda r: r["RESTART"] is None),
     "a restart under a connected device": (
-        "net", " && WiFi.softAPgetStationNum() == 0) {", ") {",
+        "net", "if (r.away.restart && mayRead && !deviceNear) {", "if (r.away.restart && mayRead) {",
         DEAD_BACK + "clients=1,run=300", {}, lambda r: r["RESTART"] is None),
-    "a restart under an open portal": (
-        "net", "mayRead && s_wifiPortal == nullptr && ", "mayRead && ",
-        "link=0,boot=0,run=60,stays=1,fault=3,run=600", {}, lambda r: r["RESTART"] is None),
+    "a restart the moment the device leaves": (
+        "net", "  const bool deviceNear = ethAwayDeviceNear(r.away, now, WiFi.softAPgetStationNum() != 0);", "  const bool deviceNear = WiFi.softAPgetStationNum() != 0;",
+        DEAD_BACK + "clients=1,run=600,clients=0,run=45", {}, lambda r: r["RESTART"] is None),
+    "an open portal without a device holds the restart": (
+        "net", "r.away.restart && mayRead && ", "r.away.restart && mayRead && s_wifiPortal == nullptr && ",
+        "link=0,boot=0,run=60,stays=1,fault=3,run=1800", {}, lambda r: r["RESTART"] is not None),
     "a stored network that is not connected gives no restart": (
         "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut()", "  return !wifiCredsStored && !restartNeedsPowerCut()",
         DEAD_BACK + "run=300", dict(stored=1, up=0), lambda r: r["RESTART"] is not None),

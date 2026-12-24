@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -117,14 +117,17 @@ enum SATBoilerStatus : uint8_t {
 //====================================================================
 
 // Record for each completed flame cycle stored in the rolling 4-hour window
+// 16 bytes per cycle (TASK-3741). Temperatures are in 1/256 degree C, the step of OpenTherm f8.8, so a boiler value stays exact.
 struct SATWindowRecord {
-  uint32_t endMs;           // millis() when flame went OFF (cycle end)
-  uint32_t onDurationMs;    // flame-ON duration for this cycle
-  uint32_t offDurationMs;   // flame-OFF gap that preceded this cycle
-  float    p90FlowTemp;     // 90th percentile flow temp during this cycle (°C)
-  float    avgFlowRetDelta; // average (Tboiler - Tret) during this cycle (°C); <0 if no data
-  uint8_t  eClass;          // SATCycleClass cast to uint8_t
+  uint32_t endMs;               // millis() when flame went OFF (cycle end)
+  uint32_t onDurationMs;        // flame-ON duration for this cycle
+  uint32_t offDurationMs : 29;  // flame-OFF gap that preceded this cycle, at most 6.2 days; SAT_OFF_GAP_UNKNOWN = not known
+  uint32_t eClass        : 3;   // SATCycleClass (8 values)
+  int16_t  p90FlowTemp256;      // 90th percentile flow temp during this cycle
+  int16_t  avgFlowRetDelta256;  // average (Tboiler - Tret) during this cycle; <0 if no data
 };
+static_assert(sizeof(SATWindowRecord) == 16, "SATWindowRecord must stay 16 bytes");
+static_assert((uint8_t)SAT_CYCLE_INSUFFICIENT <= 7, "eClass has 3 bits in SATWindowRecord");
 
 // Per-zone state for multi-zone PID heating control (Task #233)
 // Kept compact: 4 zones × ~21 bytes ≈ 84 bytes total on BSS

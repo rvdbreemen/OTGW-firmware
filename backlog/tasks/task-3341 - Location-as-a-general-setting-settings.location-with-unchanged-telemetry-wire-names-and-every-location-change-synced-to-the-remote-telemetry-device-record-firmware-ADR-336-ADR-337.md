@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-24T01:27:49Z'
+updated_date: '2026-12-24T13:04:38Z'
 field_updated_at:
-  content: '2026-12-24T01:27:49.596Z'
+  content: '2026-12-24T13:04:38.033Z'
 labels:
   - remote-telemetry
   - settings
@@ -27,6 +27,8 @@ ordinal: 1301000
 workflow_history:
   - at: '2026-12-24T01:27:49Z'
     checked: {ac: [9]}
+  - at: '2026-12-24T13:04:38Z'
+    checked: {ac: [14]}
 ---
 
 ## Description
@@ -50,7 +52,7 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [x] #11 Sync state is a generation pair (remoteTelemetryLocGen, remoteTelemetryLocSyncedGen), not a bool: the task reads the generation before the coordinates and marks only that generation synced; host test: a location change during a running PATCH is sent afterwards (a bool mutant goes red)
 - [x] #12 Failure and offline (host test): no answer, 5xx or 401 keep it unsynced and the PATCH rides on the next upload under the existing backoff; a non-auth 4xx, or a 200 whose echo lacks the sent lat/lon, counts loc_sync_fail and waits for the next token refresh (at most 4 tries an hour); every login and token refresh compares the record's lat/lon (remoteTelemetryTakeAuth) and marks synced when equal, unsynced when different; offline the change goes out with the first upload after the return; after a reboot the first upload sends the current value unless the login reply already holds it; no NVS write
 - [x] #13 A location change through the API applies at once: RAM, the sun calculation and a rescheduled weather fetch for the new place within 60 s (red on origin/dev e737f1596 for the weather part, green on the fix); a change to 0,0 (cleared or opt-out) starts no fetch, the guard of SATweather.ino:480-483 and :634 now reads settings.location (host test)
-- [ ] #14 Bench by otgw-bench-tester (coordinator order 2026-12-12): after a place change through the web UI the real settings.ini on the unit holds locationlat, locationlon, SATweatherlat and SATweatherlon, each at 4 decimals (for example 52.3702), which settles that dtostrf(value, 1, 4, buf) in writeSettings() prints what the host harness stub (snprintf %.*f) prints; a settings.ini with the old 2 and 5 decimal lines loads to the same place; ledger line
+- [x] #14 Bench by otgw-bench-tester (coordinator order 2026-12-12): after a place change through the web UI the real settings.ini on the unit holds locationlat, locationlon, SATweatherlat and SATweatherlon, each at 4 decimals (for example 52.3702), which settles that dtostrf(value, 1, 4, buf) in writeSettings() prints what the host harness stub (snprintf %.*f) prints; a settings.ini with the old 2 and 5 decimal lines loads to the same place; ledger line
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -197,4 +199,8 @@ Ticked:
 - AC9 "evaluate, run_tests, bump": full run of 2026-12-17 on base 9139d5d14: 571 files, 569 passed, 0 failed, 0 time-outs, 2 skipped; evaluate 106 passed, 0 failed (notes of TASK-3269). The firmware commits 82548e1b9, 7a6ab8ae3, a13266551 and a4c124eaf are in that base and carry beta.619, 620, 621 and 625.
 NOT met:
 - AC5 "Telemetry off: nothing leaves the unit": the tests show that the real sync function sends nothing and that switching on later sends the current place. The criterion asks for a host test on the task loop that shows no connection. That test does not exist. It needs that test, or a new text from Robert.
+
+2026-12-24 otgw-dev: AC5 stays open and keeps its text. Missing: a test that runs the real loop remoteTelemetryTask() with telemetry off and counts zero connections, and one that shows that the session start carries a location that changed while telemetry was off. Both come after beta.836.
+
+AC14 is met (otgw-docs, 2026-12-24): bench on the Classic with PSRAM, 2.0.0-beta.723+35c7628, 2026-12-22 07:46 to 07:53, ledger line of 07:53. After a place change in the web page the settings.ini on the unit held locationlat, locationlon, SATweatherlat and SATweatherlon, all with 4 decimals. A settings.ini with only the old lines of 2 and 5 decimals gave the same place after the restart. Evidence: OTGW-field-data/bench-63/loc3341/loc.out, steps s1 and s5. The lines that write these four values are the same in eab86695c (RC2). The note of 2026-12-23 "AC14 not done" is about the run on beta.774 only. AC5 and AC8 stay open.
 <!-- SECTION:NOTES:END -->

@@ -120,16 +120,16 @@ Cycle tracking, on/off transition detection, cycle classification, rolling stati
   - Continuous/PWM auto-switch (Tasks #42/#43)
 - `satHCRAddSample()`, `satHCRSaveState()`, `satHCRLoadState()`, `satHCRReset()`, `satHeatingCurveRecommendation()`
   - Heating curve recommendation (Task #228), persisted to `/sat/sat_hcr.json`
-- `satFlushCycleWindow()`: clears the cycle window in memory and on LittleFS (`/sat/sat_cycles.json`)
+- `satFlushCycleWindow()`: removes `/sat/sat_cycles.json` from LittleFS and raises a flag; the loop task then empties the 4 h window in memory (`_win4hApplyFlush()`), as REST calls it from async_tcp (TASK-3741)
 
 #### Data Structures
 
 - `_hourCycleTs[SAT_MAX_CYCLES_PER_HOUR]` (SAT_MAX_CYCLES_PER_HOUR = 6)
   - Ring buffer of millis() timestamps of PWM ON-phase starts (rolling 60-min window; hot-water ignitions and relights are not recorded, TASK-1401)
-- `_win4h[SAT_WIN4H_SIZE]` (360 slots, `SATWindowRecord`, size defined in boards.h)
+- `_win4h[SAT_WIN4H_SIZE]` (240 slots of 16 bytes, `SATWindowRecord`, size defined in boards.h)
   - Rolling cycle statistics window (Task #227)
 - `_flow_samples[SAT_FLOW_SAMPLE_SIZE]` (board-defined in boards.h)
-  - Per-cycle flow temperature samples for p90/p10 classifier (Task #225)
+  - Per-cycle flow temperature samples for p90/p10 classifier (Task #225); the newest 180 are also the tail window (TASK-3741)
 - `_hcr_dailyMedian[HCR_DAYS]`
   - Heating curve recommendation: rolling window of daily median errors (Task #228)
 

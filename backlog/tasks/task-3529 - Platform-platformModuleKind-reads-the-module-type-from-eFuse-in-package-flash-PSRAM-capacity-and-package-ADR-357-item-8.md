@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-21T13:02:36Z'
+updated_date: '2026-12-24T10:16:17Z'
+field_updated_at:
+  content: '2026-12-24T10:16:17.092Z'
 labels:
   - combo
   - hardware
@@ -48,4 +50,6 @@ Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert 
 Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 
 Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed. Code 194f53f18 is in v2.0.0-beta.694, but AC1 is unfinished work, not a bench check: the espefuse summary of each bench module has to be recorded in this task and in ADR-357, and a public beta does not produce that data. Blocking AC: #1.
+
+2026-12-24 11:10 (otgw-bench-63): .63, Classic with ESP32-S3 module, 2.0.0-beta.823+5d0cbb4. espefuse v5.3.1 summary, read only: PKG_VERSION=0, FLASH_CAP=4M (code 2), FLASH_VENDOR=XMC (1), PSRAM_CAP=2M (2), PSRAM_CAP_3=False, PSRAM_VENDOR=AP_3v3 (1). device/info reports the same five codes, chip_model ESP32-S3FH4R2, module_kind flash-psram; scripts/efuse_check.py exit 0. Tuple for tests/test_platform_module_kind.py: ((0, 2, 1, 2, 1), ("flash-psram", "ESP32-S3FH4R2", ...)). Still open for AC #1: the other bench modules, the ADR-357 text, and the host test case for this tuple if it is not there yet.
 <!-- SECTION:NOTES:END -->

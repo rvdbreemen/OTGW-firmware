@@ -5,7 +5,7 @@
     OTGW_MQTT_REV=<sha> python tests/test_mqtt_subscribe_retry.py     # another revision (old vs fix)
 
 espMqttClient refuses every packet while max(largest heap block, largest PSRAM block) is below
-EMC_MIN_FREE_MEMORY = 16384 B (Helpers.h, Packets/Packet.cpp); subscribe() then returns packet id 0. A board without
+EMC_MIN_FREE_MEMORY (2048 B in platformio.ini; Helpers.h, Packets/Packet.cpp); subscribe() then returns packet id 0. A board without
 PSRAM reaches that in the connect burst (TASK-1757: 4.2 KB). onMqttConnect() subscribed the command topic and
 homeassistant/status once; with a clean session a refusal left every MQTT command dead until the next reconnect.
 

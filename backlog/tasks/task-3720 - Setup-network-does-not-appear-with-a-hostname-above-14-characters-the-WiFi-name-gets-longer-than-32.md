@@ -3,11 +3,14 @@ id: TASK-3720
 title: >-
   Setup network does not appear with a hostname above 14 characters: the WiFi
   name gets longer than 32
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T19:08:11Z'
-updated_date: '2026-12-23T14:26:47Z'
+updated_date: '2026-12-24T09:10:49Z'
+field_updated_at:
+  status: '2026-12-24T09:10:49.363Z'
+  content: '2026-12-24T09:10:49.363Z'
 labels:
   - bug
   - wifi
@@ -15,6 +18,10 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3686000
+workflow_history:
+  - at: '2026-12-24T09:10:49Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -64,3 +71,16 @@ Note, older behaviour, NOT changed: the updater (safeboot/src/main.cpp:206-208) 
 
 Bench 2026-12-23 (bench-tester), AC4: unit 2 (second OTGW32), 2.0.0-beta.767+6b74042, made-up hostname of 24 characters, only WiFi erased. Setup network seen 14:36:49, name 32 characters: first 14 of the hostname plus the whole MAC. Robert 14:40 on the setup page (relayed by the coordinator): 'Nee, de instelpaginga ging vanzelf open'. Unit back on the home network 14:39:30. Afterwards settings equal to before. Ledger 2.0.0-beta.767+6b74042. Seen in the same step: a panic at 14:36:21 during the WiFi erase (/ResetWireless), separate fault, TASK-3759.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The setup network now also appears when the hostname has more than 14 characters. The WiFi name uses the first 14 characters of the hostname plus the whole MAC address, 32 characters at most. First public in 2.0.0-beta.767.
+
+AC1 and AC2: tests/test_setup_network_name_3720.py, red on networkStuff.ino of beta.755 (a name of 35 characters), 3 of 3 green, run again on 2026-12-24.
+AC3: chapter 2 of the manual in English and Dutch, MANUAL.md, the guide for the triple reset and the C4 page.
+AC4: bench on a second OTGW32, 2.0.0-beta.767+6b74042, hostname of 24 characters: the setup network was seen with a name of 32 characters and the setup page opened by itself. Ledger 2.0.0-beta.767+6b74042, line of 2026-12-23 14:44.
+AC5: build of 6b7404298 green, evaluate.py --quick 0 failed, WiFi tests green after two repairs in tests only.
+
+Limits: one unit, one run. Separate faults, not part of this task: the name of the updater's own network (TASK-3721) and the panic while the WiFi settings are erased (TASK-3759). No waiver.
+<!-- SECTION:FINAL_SUMMARY:END -->

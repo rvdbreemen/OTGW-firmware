@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -128,6 +128,11 @@ static void otdTimingHook() {
 static inline void otdTimingHook() {}
 #endif
 // TASK-3522 RMT frame count begin
+// TASK-3339 (register entry 703): millis() of the first message to the boiler that is the gateway's own, since the boot; 0 = none
+// yet. In every build, a stable one too: SAT counts its silence after a boot from here. A frame of the thermostat that is passed
+// on does not count. Written and read by the loop task only (setup() runs in the same task), on a timer line and on an RMT line.
+static uint32_t otdOwnFirstMs = 0;
+static void otdNoteOwnFrame(uint32_t sentMs) { if (otdOwnFirstMs == 0) otdOwnFirstMs = sentMs ? sentMs : 1; }
 #if defined(_VERSION_PRERELEASE)
 // The interrupt above never runs for a frame that RMT plays, so the task that sends the frame counts it. sentUs is taken just
 // before the send; the start bit follows after the lead-in (RMT_LEAD_IN_US, OpenTherm.cpp:27, not exported). Limits: a task
@@ -150,16 +155,24 @@ static void otdTimingNoteRmtFrame(uint32_t sentUs) {
 #endif
 // One blocking request of the boot handshake. A frame that did not start is not counted.
 static unsigned long otdBootSend(unsigned long request) {
-#if defined(_VERSION_PRERELEASE) && defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
-  const uint32_t sentUs = (uint32_t)esp_timer_get_time();
+  const uint32_t sentMs = millis();
+  bool started = otMaster.isReady();                // a timer line refuses only when it is not ready
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
   const uint32_t doneBefore = otMaster.rmtTxFramesDone();
-  const bool timerStarts = !otMaster.rmtTxActive() && otMaster.isReady();   // a timer line refuses only when it is not ready
-  const unsigned long response = otMaster.sendRequest(request);
-  if (timerStarts || otMaster.rmtTxFramesDone() != doneBefore) otdTimingNoteRmtFrame(sentUs);
-  return response;
-#else
-  return otMaster.sendRequest(request);
+  if (otMaster.rmtTxActive()) started = false;      // RMT can refuse after that too: its frame counter tells
+#if defined(_VERSION_PRERELEASE)
+  const uint32_t sentUs = (uint32_t)esp_timer_get_time();
 #endif
+#endif
+  const unsigned long response = otMaster.sendRequest(request);
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+  if (otMaster.rmtTxFramesDone() != doneBefore) started = true;
+#if defined(_VERSION_PRERELEASE)
+  if (started) otdTimingNoteRmtFrame(sentUs);
+#endif
+#endif
+  if (started) otdNoteOwnFrame(sentMs);
+  return response;
 }
 // TASK-3522 RMT frame count end
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
@@ -518,6 +531,8 @@ static uint16_t otdStatusReplyData(uint16_t thermostatData, uint16_t boilerData)
 static unsigned long applyResponseModifiers(unsigned long response);
 // TASK-466: TT=/TC= remote-override state machine helpers
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius);
+static void applyOTDirectMode(OTDirectMode newMode, bool keepState = false);
+static OTDirectMode otdModeToRun(OTDirectMode chosen);
 static void clearRemoteOverride();
 static void onThermostatMsgID16(uint8_t msgType, uint16_t f88);
 static uint16_t otdOperModeData(bool);                               // TASK-1906, defined with the MsgID 99 state
@@ -618,19 +633,34 @@ static bool otSummaryPending  = false;      // PS=1 asked for one summary line (
 // Schedule table: supports both reads and periodic writes.
 // Write entries periodically re-send a cached value to keep the boiler in sync.
 // Entries with `disabled = true` are skipped (auto-set on UNKNOWN_DATA_ID response).
+// TASK-3742: 8 B per entry in internal RAM (it was 20 B, plus 1 B in a second array). The interval is one of
+// the four above, in 2 bits. The flags share one byte, so a write of one flag rewrites the others: every writer runs on the
+// loop task (or in setup() before it). Commands of other tasks arrive through the OT-Direct text ring (TASK-1761).
 struct OTScheduleEntry {
-  uint8_t  msgId;
-  uint32_t intervalMs;
   uint32_t lastSentMs;
-  bool     disabled;     // self-disabling: set true when boiler returns UNKNOWN_DATA_ID
-  bool     isWrite;      // true = send WRITE_DATA with cachedValue instead of READ_DATA
-  bool     valueSet;     // true = cachedValue has been set at least once
-  uint16_t cachedValue;  // f8.8 or raw value for writes
+  uint16_t cachedValue;           // f8.8 or raw value for writes
+  uint8_t  msgId;
+  uint8_t  intervalIdx      : 2;
+  bool     disabled         : 1;  // self-disabling: set true when boiler returns UNKNOWN_DATA_ID
+  bool     isWrite          : 1;  // true = send WRITE_DATA with cachedValue instead of READ_DATA
+  bool     valueSet         : 1;  // true = cachedValue has been set at least once
+  bool     thermostatWrites : 1;  // the thermostat writes this Data-ID itself, see otdAltScheduleIndex()
+  static constexpr uint8_t idxOf(uint32_t ms) {
+    return ms == OT_STATUS_INTERVAL_MS ? 0 : ms == OT_TEMP_INTERVAL_MS ? 1 : ms == OT_WRITE_INTERVAL_MS ? 2 : ms == OT_SLOW_INTERVAL_MS ? 3 : 255;
+  }
+  template <uint32_t MS> static constexpr uint8_t rowIdx() {
+    static_assert(idxOf(MS) < 4, "a row of otSchedule uses one of the four intervals");
+    return idxOf(MS);
+  }
+  uint32_t intervalMs() const {
+    return intervalIdx == 0 ? OT_STATUS_INTERVAL_MS : intervalIdx == 1 ? OT_TEMP_INTERVAL_MS : intervalIdx == 2 ? OT_WRITE_INTERVAL_MS : OT_SLOW_INTERVAL_MS;
+  }
 };
+static_assert(sizeof(OTScheduleEntry) == 8, "otSchedule has over 100 entries in internal RAM");
 
 // R = read-only entry, W = periodic write entry (inactive until value set by command)
-#define R_ENTRY(id, interval) { id, interval, 0, false, false, false, 0 }
-#define W_ENTRY(id, interval) { id, interval, 0, false, true,  false, 0 }
+#define R_ENTRY(id, interval) { 0, 0, id, OTScheduleEntry::rowIdx<interval>(), false, false, false, false }
+#define W_ENTRY(id, interval) { 0, 0, id, OTScheduleEntry::rowIdx<interval>(), false, true,  false, false }
 
 static OTScheduleEntry otSchedule[] = {
   // === Fast poll — essential for control loop and dashboard ===
@@ -833,8 +863,8 @@ static uint32_t otCmdQueue[OT_CMD_QUEUE_SIZE];
 static uint8_t  otCmdHead = 0;   // next write position
 static uint8_t  otCmdTail = 0;   // next read position
 static uint8_t  otCmdQueueHighWater = 0;  // TASK-494: peak depth observed
-// Flush request from resetTransientState(), which can run on the async_tcp task. The consumer on the
-// loop task applies it (otCmdApplyPendingFlush), so otCmdTail keeps a single writer.
+// Flush request from resetTransientState(). The consumer applies it (otCmdApplyPendingFlush), so otCmdTail keeps a single
+// writer. Both run on the loop task since TASK-1761 (setOTDirectMode() is only called by handleOTDirectCommand()).
 static uint8_t  otCmdFlushHead = 0;      // otCmdHead when the flush was requested
 static bool     otCmdFlushPending = false;
 
@@ -982,8 +1012,7 @@ static OTRemoteOverrideState otRemoteOverride = {
 // Served = state.otd.bThermostatConnected (a thermostat frame within 3 s, checkThermostatTimeout(), loop task). When it is lost
 // clearRemoteOverride() forgets the override (TASK-1804 A3, PIC parity), so nothing is written to the boiler after a loss.
 // --- otdThermostatServed begin
-// otThermostatSeen too: resetTransientState() clears it (GW=R, a mode switch) but not bThermostatConnected, whose only clear
-// is in checkThermostatTimeout(), which returns early while nothing was seen: the flag alone could stay true for good.
+// Both change only with frames and in checkThermostatTimeout(); a reset leaves them alone (TASK-1728).
 static bool otdThermostatServed() { return state.otd.bThermostatConnected && otThermostatSeen; }
 // --- otdThermostatServed end
 static bool otRemoteOvrWritten = false;
@@ -2549,6 +2578,7 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
   else otdTimingNoteRmtFrame(otdSentUs);
 #endif
   if (otMasterRequestActive) {
+    if (origin == OT_DIRECT_ORIGIN_GATEWAY) otdNoteOwnFrame(millis());   // TASK-3339
     bridgeSentRequest(request, origin);
     otLastAnySendMs = millis();  // MI= gap tracking: covers thermostat-forward and gateway paths
   }
@@ -2842,7 +2872,7 @@ static void scheduleMasterRequest() {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     OTScheduleEntry &st = otSchedule[i];
     if (st.msgId != 0 || st.disabled || st.isWrite) continue;
-    if ((now - st.lastSentMs) < st.intervalMs) break;
+    if ((now - st.lastSentMs) < st.intervalMs()) break;
     if (sendMasterRequestAsync(buildStatusRequest(), OT_DIRECT_ORIGIN_GATEWAY)) st.lastSentMs = now;
     return;
   }
@@ -2865,7 +2895,7 @@ static void scheduleMasterRequest() {
     // Write entries only fire when a value has been set by a command
     if (entry.isWrite && !entry.valueSet) continue;
 
-    uint32_t interval = entry.intervalMs;
+    uint32_t interval = entry.intervalMs();
     // TASK-583: promote MsgID 70 (V/H status) and 71 (V/H setpoint) to fast-poll
     // when the slave configuration (MsgID 3 HB bits 6-7 == 0b11) indicates a
     // ventilation/HRV application.  MsgIDs 72-76 remain in the slow-poll tier.
@@ -2943,16 +2973,15 @@ static bool otdIsAltSlot(uint8_t msgId) {
 // Schedule write entries whose Data-ID the thermostat writes itself (TSet 1, 16, 24 ...).
 // Such an entry never goes out in a slot: the thermostat's own write reaches the boiler,
 // with an override applied in applyOverrides(), so a slot write would be a second master
-// writing the same value (the TASK-1701 defect for MsgID 1). Cleared when the thermostat drops.
-static bool otdThermostatWritesEntry[OT_SCHEDULE_SIZE];
+// writing the same value (the TASK-1701 defect for MsgID 1). Flag thermostatWrites, cleared when the thermostat drops.
 
 static uint8_t otdAltScheduleIndex(uint32_t now) {
   uint8_t best = OT_SCHEDULE_SIZE;
   uint64_t bestAge = 0, bestInterval = 1;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     const OTScheduleEntry &e = otSchedule[i];
-    if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || otdThermostatWritesEntry[i]))) continue;
-    uint32_t interval = e.intervalMs;
+    if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || e.thermostatWrites))) continue;
+    uint32_t interval = e.intervalMs();
     if ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) interval = OT_VENT_FAST_INTERVAL_MS;
     const uint64_t age = (uint32_t)(now - e.lastSentMs);
     if (best == OT_SCHEDULE_SIZE || age * bestInterval > bestAge * interval) {
@@ -3018,7 +3047,7 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
 
 // A thermostat READ-DATA refreshes that value as a gateway read does, so the
 // alternative slots go to values the thermostat does not read. A thermostat WRITE-DATA
-// marks the write entry of that Data-ID as the thermostat's (otdThermostatWritesEntry).
+// marks the write entry of that Data-ID as the thermostat's (thermostatWrites).
 static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   const uint8_t type  = (frame >> 28) & 0x07;
   const uint8_t msgId = (frame >> 16) & 0xFF;
@@ -3026,11 +3055,11 @@ static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     if (otSchedule[i].msgId != msgId) continue;
     if (type == 0 && !otSchedule[i].isWrite) otSchedule[i].lastSentMs = now;
-    if (type == 1 && otSchedule[i].isWrite) otdThermostatWritesEntry[i] = true;
+    if (type == 1 && otSchedule[i].isWrite) otSchedule[i].thermostatWrites = true;
   }
 }
 static void otdForgetThermostatWrites() {
-  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otdThermostatWritesEntry[i] = false;
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i].thermostatWrites = false;
 }
 // ---------------------------------------------------------------------------
 // TASK-1759, ADR-224 (Sergeant D entries 287 and 291; Robert entry 290): the return temperature
@@ -3367,7 +3396,7 @@ void loopOTDirect() {
   // the stored one, so choosing Gateway after the boot auto-detect picked Master switches
   // back. Waits while a master request is in flight.
   if (!otMasterRequestActive && __atomic_exchange_n(&otdModeSettingPending, false, __ATOMIC_ACQ_REL)) {
-    OTDirectMode wanted = otdModeFromSetting(settings.otd.iMode);
+    OTDirectMode wanted = otdModeToRun(otdModeFromSetting(settings.otd.iMode));
     if (wanted != otCurrentMode) applyOTDirectMode(wanted);
   }
   // TASK-1761: commands from other tasks, in order, between frames.
@@ -3387,10 +3416,26 @@ void loopOTDirect() {
     handleMasterResponse();
   }
 
+  // TASK-1728 (ADR-376): with OTDenableslave off master mode does not hear the thermostat. A frame can still be pending from
+  // before the port closed: no answer, no switch. The port is still open when the setting goes off while master mode runs
+  // (and after GW=R): it closes here. A closed port is never ready, so end() runs once; it opens when a mode starts it again.
+  if (IS_MASTER_MODE() && !settings.otd.bEnableSlave) {
+    otSlaveFramePending = false;
+    if (otSlave.isReady()) otSlave.end();
+    if (state.otd.bThermostatConnected) {   // lost at the change itself: the loss code runs now, not after its 3 s
+      otLastThermostatMs = millis() - 3000UL;
+      checkThermostatTimeout();
+    }
+  }
+
   // Track thermostat connectivity — any pending frame means thermostat is alive
   if (otSlaveFramePending) {
     otLastThermostatMs = millis();
     otThermostatSeen = true;
+    otdFollowLateThermostat();
+    // TASK-1728: in gateway mode the thermostat counts as connected at its first frame, not at the next one-second tick, so no
+    // own frame goes out in between. The function reports the return itself (PIC line, WebSocket).
+    if (otCurrentMode == OTD_MODE_GATEWAY && !state.otd.bThermostatConnected) checkThermostatTimeout();
   }
 
   // Forward pending thermostat frame when master bus is idle.
@@ -3419,8 +3464,8 @@ void loopOTDirect() {
     // If a thermostat reconnects while in master mode, we serve it cached data.
     handleMasterModeSlaveFrame(otSlaveFrame);
     otSlaveFramePending = false;
-    // If auto-detect is enabled and thermostat appears, notify but stay in master mode.
-    // User can manually switch to gateway mode via GW=1 if they reconnect a thermostat.
+    // Not reached any more: the frame has already switched to gateway mode (otdFollowLateThermostat, TASK-1728). ADR-376
+    // removes this code and the relay above in a commit of its own.
   }
   else if (!otMasterRequestActive && otSlaveFramePending) {
 
@@ -3963,9 +4008,9 @@ static void resetTransientState() {
   otdPushEnd();
   // PS=1 is not touched here: a GW= mode switch leaves HideReports alone on the PIC (gateway.asm:4690-4733);
   // only PS=0 and GW=R clear it (TASK-1800).
-  // Thermostat connectivity tracking — reset to boot state
-  otThermostatSeen = false;
-  otLastThermostatMs = 0;
+  // The thermostat's connection is not touched (TASK-1728): it is a fact of the bus, not a command. Clearing otThermostatSeen
+  // here stopped checkThermostatTimeout(), so bThermostatConnected stayed true for a thermostat that was gone, and gateway
+  // mode then never sent a frame of its own again.
   // Force all schedule entries to poll immediately on next cycle
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     otSchedule[i].lastSentMs = 0;
@@ -4031,7 +4076,9 @@ static void resetTransientState() {
 // The boot auto-detect uses it directly, so the mode it picks is decided again on every
 // boot (TASK-1694). setOTDirectMode() below also persists the mode for user changes.
 // ---------------------------------------------------------------------------
-static void applyOTDirectMode(OTDirectMode newMode) {
+// keepState: only for a switch the firmware makes itself (otdFollowLateThermostat). The stored mode cannot tell that apart in
+// here: a mode saved on the settings page is stored before the switch runs.
+static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
   // TASK-1839 (Robert, DM 1570230662743592961, answer A to 1570229987825418384): a real switch between
   // gateway and monitor keeps all command state, as on the PIC (SetGatewayMode only switches the
   // comparators, gateway.asm 6.8 :4729-4774); only the queue is flushed (ADR-223). A CS= keeps its
@@ -4040,8 +4087,8 @@ static void applyOTDirectMode(OTDirectMode newMode) {
   // those still clears the transient state.
   const bool keep = (otCurrentMode == OTD_MODE_GATEWAY && newMode == OTD_MODE_MONITOR) ||
                     (otCurrentMode == OTD_MODE_MONITOR && newMode == OTD_MODE_GATEWAY);
-  if (keep) otdFlushCmdQueue();
-  else      resetTransientState();
+  if (keep)            otdFlushCmdQueue();
+  else if (!keepState) resetTransientState();
   if (newMode != otCurrentMode) controlBump();
   otCurrentMode  = newMode;
 
@@ -4103,6 +4150,36 @@ static void applyOTDirectMode(OTDirectMode newMode) {
 
 }
 
+// otdFollowLateThermostat (TASK-1728): master mode runs, chosen by the boot auto-detect or by the user, and a valid
+// thermostat frame is pending. Switch to gateway mode before master mode handles that frame: the frame stays pending and
+// is relayed, and a first WRITE of MsgID 1 does not become a CS= override. The user's command state, the
+// queued commands (RR=, TP=, the MsgID 99 of HW=P live only there) and the boiler cache stay.
+// The stored mode is not changed, so the next boot starts from it again. A mode saved a moment ago is applied after this, at
+// the head of a later pass, by the rule of otdModeToRun(). Loop task only.
+static void otdFollowLateThermostat() {
+  if (!IS_MASTER_MODE()) return;
+  OTDDebugTln(F("OTD: thermostat appeared after boot, following it in gateway mode"));
+  if (otRemoteOvrWritten) {
+    // A TT=/TC= written to the boiler becomes answer state. The release queues MsgID 16 and 100 again; both are dropped,
+    // because gateway mode writes neither for an override (ADR-223).
+    otdReleaseRemoteWrites();
+    otCmdDropPendingWrite(16);
+    otCmdDropPendingWrite(100);
+    otRemoteOverride.mismatchCount       = 0;
+    otRemoteOverride.bAccepted           = false;
+    otRemoteOverride.bMsgId9Answered     = false;
+    otRemoteOverride.bHaveLastThermostat = false;
+  }
+  applyOTDirectMode(OTD_MODE_GATEWAY, true);
+}
+
+// otdModeToRun (TASK-1728): the mode that runs for a mode the user chose. Master mode is for a gateway without a thermostat:
+// while one is served the choice is only stored and gateway mode runs, else the change would clear all command state and the
+// next thermostat frame would switch back. With OTDenableslave off master mode closes the thermostat port, so it is applied.
+static OTDirectMode otdModeToRun(OTDirectMode chosen) {
+  return (chosen == OTD_MODE_MASTER && settings.otd.bEnableSlave && otdThermostatServed()) ? OTD_MODE_GATEWAY : chosen;
+}
+
 // setOTDirectMode — a mode change chosen by the user (command, REST): apply it and persist it
 // via the public updateSetting() API, which handles the dirty flag and the debounce timer.
 static void setOTDirectMode(OTDirectMode newMode) {
@@ -4110,7 +4187,8 @@ static void setOTDirectMode(OTDirectMode newMode) {
   // (SetGatewayMode only switches the comparators and saves the mode: gateway.asm 6.8 :4729-4747, :4749-4774).
   // Before, every GW= reset the transient state, so a client sending PS=0;GW=1 lost CS, HW, MM, SR= and UI=.
   // The setting is still written: after a boot auto-detect the running mode and the stored one can differ.
-  if (newMode != otCurrentMode) applyOTDirectMode(newMode);
+  const OTDirectMode run = otdModeToRun(newMode);
+  if (run != otCurrentMode) applyOTDirectMode(run);
   char modeBuf[4];
   snprintf_P(modeBuf, sizeof(modeBuf), PSTR("%d"), (int)newMode);
   updateSetting("OTDmode", modeBuf);
@@ -4119,7 +4197,7 @@ static void setOTDirectMode(OTDirectMode newMode) {
 // --- otdOwnFirstFrameMs begin
 // When the gateway itself first spoke to the boiler since the boot, in ms on the clock of millis(); 0 = not yet, or a thermostat is served.
 // Always 0 on a PIC board: OT-Direct sends nothing there.
-uint32_t otdOwnFirstFrameMs() { return otdThermostatServed() ? 0 : otdTiming.firstFrameUs / 1000UL; }
+uint32_t otdOwnFirstFrameMs() { return otdThermostatServed() ? 0 : otdOwnFirstMs; }
 // --- otdOwnFirstFrameMs end
 
 // ---------------------------------------------------------------------------
@@ -5183,6 +5261,9 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otdTimingHook();   // TASK-3522: end() deleted the timer, the new one needs the hook again
       otSlave.begin(slaveISR, handleSlaveRequest);
       otdEnableRmtTx(otSlave);
+      // TASK-1728: the restart blocks about 2.1 s without hearing the thermostat. The 3 s count from here, else a thermostat
+      // that is still there is reported as lost. One that is gone is still noticed, 3 s from now.
+      if (state.otd.bThermostatConnected) otLastThermostatMs = millis();
       OTDDebugTln(F("OTD: OT interfaces restarted"));
       // TASK-1804 B4: after its reset the PIC greets with its banner (GreetingStr "OpenTherm Gateway ", version,
       // gateway.asm 6.6 :5435, printed at boot :1322). The same line, in the PR=A form, goes to the port 25238 bridge

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program : networkStuff.h
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -99,6 +99,7 @@ void startMDNS(const char *hostname);
 void wifiRadioOff();
 bool wifiRadioOn();    // TASK-3718: starts the radio again after wifiRadioOff(); true when it did
 void wifiStartFreshAttempt();
+bool wifiStartPortalInstead();   // TASK-3485
 void startLLMNR(const char *hostname);
 void startNTP();
 void loopNTP();

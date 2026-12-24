@@ -116,7 +116,8 @@ struct WiFiManager {
   ~WiFiManager() { ev("PORTAL deleted"); }
 };
 static WiFiManager *s_wifiPortal = nullptr;
-static bool wifiBootConnectPending = false;
+enum : uint8_t { WIFI_PENDING_NONE = 0, WIFI_PENDING_ATTEMPT = 1, WIFI_PENDING_START = 2 };   // networkStuff.ino, TASK-3485
+static uint8_t wifiBootConnectPending = WIFI_PENDING_NONE;
 static void closeWifiPortal() { ev("PORTAL close"); delete s_wifiPortal; s_wifiPortal = nullptr; }   // the Exit branch: test_net_switch_model.py
 static void startWiFi(const char *, int) { ev("WIFI start"); }
 struct IPAddress { std::string s = "-"; bool fromString(const char *p) { int n = 0; for (const char *c = p; *c; c++) n += *c == '.'; s = p; return n == 3; } };

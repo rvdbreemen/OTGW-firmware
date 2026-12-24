@@ -62,7 +62,7 @@ function load(statusFor, opts = {}) {
   const timers = new Map();
   let nextId = 1;
   const env = {
-    document: { getElementById: (id) => (id === 'toast' ? toast : null) },
+    document: { getElementById: (id) => (id === 'toast' ? toast : null), querySelectorAll: () => [] },
     fetch: (url, opts) => {
       const name = JSON.parse(opts.body).name;
       posted.push(name);
@@ -80,7 +80,8 @@ function load(statusFor, opts = {}) {
     'var wizardStarted = 0; function bleAction() {} function startSatOnboarding() { wizardStarted++; }\n' +
     'function bleNoPsram() { return ' + (opts.noPsram ? 'true' : 'false') + '; }\n' +   // TASK-2025
     'function bleNeedsRiskAck() { return false; } function maybeShowBleConsent() {} function satLockedKey() { return false; } var setFetchSeq = 0;\n' +
-    extractFunction(src, 'bleToast') + '\n' + extractFunction(src, 'saveSettings') + '\n' +
+    'var setSaving = null, setSaveAgain = false, SAVE_TIMEOUT_MS = 12000; function updateSaveBar() {} function redrawAfterSave() {}\n' +   // TASK-3795
+    ['bleToast', 'fieldDirty', 'otdModeLast', 'postSetting', 'saveSettings'].map((n) => extractFunction(src, n)).join('\n') + '\n' +
     'return { save: function (d) { setDirty = d; saveSettings(); }, bleToast: bleToast, wizard: function () { return wizardStarted; } };';
   const { t, setT } = i18nEn(src);
   const api = new Function('document', 'fetch', 'setTimeout', 'clearTimeout', 't', 'setT', body)(env.document, env.fetch, env.setTimeout, env.clearTimeout, t, setT);

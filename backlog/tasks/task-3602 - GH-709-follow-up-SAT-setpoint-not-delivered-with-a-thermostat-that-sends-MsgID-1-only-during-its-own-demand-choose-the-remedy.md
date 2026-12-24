@@ -6,13 +6,18 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-22T05:52:40Z'
+updated_date: '2026-12-24T09:23:35Z'
+field_updated_at:
+  content: '2026-12-24T09:23:35.780Z'
 labels:
   - sat pic gh-709
 dependencies:
   - TASK-3601
 priority: high
 ordinal: 3599000
+workflow_history:
+  - at: '2026-12-24T09:23:35Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -23,7 +28,7 @@ Follow-up of GH 709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709). Fi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The reporter thermostat brand and model and its OpenTherm settings are recorded in the notes, or the question is closed as unanswered after 14 days
+- [x] #1 The reporter thermostat brand and model and its OpenTherm settings are recorded in the notes, or the question is closed as unanswered after 14 days
 - [ ] #2 One remedy from options 3 to 7 is chosen by Robert, and for options 4 and 5 by Sergeant D, with the decision and its source in the notes
 - [ ] #3 A follow-up implementation task exists for the chosen remedy, or the notes say why none is needed
 - [ ] #4 The 709 issue gets a reply with the outcome, without remote telemetry numbers
@@ -37,4 +42,6 @@ Findings moved from TASK-3600 (archived 2026-12-19 22:56 on Robert's remark that
 2026-12-22 (otgw-architect, coordinator order; description and ACs unchanged). Two statements in the description are wrong for this unit, see the analysis in TASK-3221. (1) 'the reporter thermostat sends MsgID 1 only during its own heat demand': it stops sending for minutes to hours while it still asks for heat; each stop has the same signature (last value exactly 80.00, CH bit off, then heat requests with the CH bit only), which looks like a switch to on/off control (reading, not confirmed). (2) 'followed its own target': the boiler keeps the last value it received. Remedies 3 and 4 (keep the thermostat asking for heat, so that it keeps sending) rest on statement 1 and are not supported by this data. Remedy 5 (CH-only mode) has to deal with the held value: SAT's off value of 10 can be the last one, and then CH=1 gives almost no heat.
 
 Proposed new sentences for the description: 'The reporter's thermostat stops sending MsgID 1 for long periods, also while it asks for heat; the cause is not known. In such a period the boiler gets CH enable but no SAT setpoint, and it keeps the last setpoint it received.' For AC1: thermostat Intergas Comfort Touch (named by the reporter 2026-12-20), boiler Intergas Kombi Kompakt HReco 36 (2026-12-03); the thermostat's OpenTherm settings are still unknown and are asked in the draft reply for the issue. For the open point 'unknown how long a boiler holds Tset': this boiler held it for more than two hours; other boilers are not measured. The remedies touch SAT behaviour and go to Sergeant D when this task is picked up.
+
+AC1 (otgw-docs, 2026-12-24): thermostat Intergas Comfort Touch, boiler Intergas Kombi Kompakt HReco 36. The reporter found no setting for OpenTherm, modulating or on/off control in the menu or the manual of the thermostat. The boiler has a parameter "E." (how it reacts to OpenTherm and the room thermostat) that is on 3, load control. Source: comments of the reporter of 2026-12-20 and 2026-12-22 19:33 UTC, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7964811048 . We have not tested what the other values of "E." do together with SAT.
 <!-- SECTION:NOTES:END -->

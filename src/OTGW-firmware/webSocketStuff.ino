@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -29,7 +29,6 @@
 ***************************************************************************
 */
 
-#include <TelnetStream.h>
 #include "debugStuff.h"
 #include "webServerCompat.h"   // extern AsyncWebServer server (port 80, TASK-865.9)
 

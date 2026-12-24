@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -1087,7 +1087,7 @@ private:
       f.close();
     }
     if (_serial_output) {
-      DebugTf(PSTR("[OTA] kept %u bytes of runtime files on the heap\r\n"), static_cast<unsigned>(total));
+      DebugTf(PSTR("[OTA] kept %u bytes of runtime files in memory\r\n"), static_cast<unsigned>(total));
     }
   }
 

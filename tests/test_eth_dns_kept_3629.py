@@ -91,6 +91,7 @@ static void wifiLinkMarkSelf(int) {}
 static bool ethInitialized = false;
 static bool ethModePubPending = false;
 static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
+static bool wifiStartPortalInstead() { return false; }   // TASK-3485: a network is stored here
 // TASK-3723: the real one (networkStuff.ino) also ends mDNS, tested in test_net_switch_model.py
 static void wifiRadioOff() { WiFi.disconnect(); WiFi.mode(WIFI_OFF); }
 static bool wifiRadioOn() { return false; }   // TASK-3718, tested in test_wifi_radio_stop_3718.py

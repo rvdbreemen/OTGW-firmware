@@ -1,0 +1,35 @@
+---
+id: TASK-3819
+title: >-
+  Web UI: keyboard focus after saving a location, the telemetry switch after
+  Yes, and the board notice for screen readers
+status: To Do
+assignee: []
+created_date: '2026-12-24T12:01:54Z'
+labels:
+  - webui
+milestone: 2.0.0
+dependencies: []
+priority: low
+ordinal: 3775000
+workflow_history:
+  - at: '2026-12-24T12:01:55Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Focus and screen reader remainders of TASK-3342 and TASK-3525. Source: the ux review of f2259bc55, last part of OTGW-field-data/_comms/ux/ux_review_3342_3525_2026-12-22.md (7 points). Four points are open: the keyboard focus after a failed save, the focus after a save in the setup wizard, the telemetry switch after a consent Yes, and the board notice linked to its select. Checked by reading data/v2.js of eab86695c (beta.835). Nothing was run.
+
+Robert, interactive in the coordinator session, 12:58 on 2026-12-24: "Ja, in 2.0.0".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 After a failed save or a failed opt-out in the location dialog the focus is on "Try again" (now on the title: `.loc-warn button` matches nothing, v2.js:10155).
+- [ ] #2 After a save in the setup wizard the focus is on a visible control, never on the page body (the saved view has no control, v2.js:10124).
+- [ ] #3 After Yes in the consent dialog the visible Remote telemetry switch is on and disabled at once, also when a health answer redrew the card while the dialog was open (v2.js:11453, the old switch is the one that changes).
+- [ ] #4 When the board notice is shown, the Hardware board select names it in aria-describedby (v2.js:2598, :6287).
+- [ ] #5 Each of 1 to 4 has a page test that is red on the code before the change.
+<!-- AC:END -->

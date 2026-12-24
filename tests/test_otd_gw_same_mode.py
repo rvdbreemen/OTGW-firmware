@@ -56,6 +56,8 @@ static MockOT otSlave;
 template <class T> static void otdEnableRmtTx(T&) {}
 static void slaveISR() {}
 static void handleSlaveRequest(unsigned long, int) {}
+static bool otdThermostatServed() { return false; }   // TASK-1728: with a thermostat, tests/test_otd_late_thermostat_1728.py
+static bool otSlaveFramePending = false;   // TASK-1728
 struct OtdSettings { bool bEnableSlave; };
 struct Settings { OtdSettings otd; };
 static Settings settings = { { true } };
@@ -79,13 +81,13 @@ class GwSameMode(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        parts = [func("static void applyOTDirectMode(OTDirectMode newMode) {"), func("static void setOTDirectMode(OTDirectMode newMode) {")]
+        parts = [(func("static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {") or "").replace("bool keepState) {", "bool keepState = false) {", 1), func("static void setOTDirectMode(OTDirectMode newMode) {")]
         if not all(parts):
             cls.err = "applyOTDirectMode / setOTDirectMode not found"
             return
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE + "\n".join(parts) + MAIN, encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE + func("static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(parts) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"

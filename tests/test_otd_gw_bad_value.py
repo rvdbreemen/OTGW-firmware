@@ -58,6 +58,10 @@ static void resetTransientState() { g_resets++; overrideActive = false; }
 static void synthesizeResponse(const char* cmd, const char* v) { snprintf(g_reply, sizeof(g_reply), "%c%c: %s", cmd[0], cmd[1], v); }
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeof(g_reply), "%s", s); }
 static void delay(int) {}
+// TASK-1728: GW=R restarts the thermostat loss time; tests/test_otd_late_thermostat_1728.py proves it.
+static struct { struct { bool bThermostatConnected = false; } otd; } state;
+static uint32_t otLastThermostatMs = 0;
+static uint32_t millis() { return 1000; }
 #define OTD_PIC_COMPAT_VERSION "6.8"                       // TASK-1804 B4: the GW=R banner
 #define snprintf_P snprintf
 static int g_bannerLines = 0;

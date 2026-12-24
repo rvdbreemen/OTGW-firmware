@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-24T00:01:45Z'
+updated_date: '2026-12-24T13:19:09Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-24T00:01:45.226Z'
+  content: '2026-12-24T13:19:09.900Z'
 labels:
   - network
   - otdirect
@@ -33,10 +33,10 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on a pure supervisor function with a fake event stream (no Arduino types): case a, DISCONNECTED then CONNECTED within 4 s, no action (red on the old loopEthernet, which switches at the first poll that sees link down, Ethernet.ino:197-204); case b, loss over 5 s with credentials stored gives SWITCH_TO_WIFI at 5 s; case c, loss over 5 s without stored credentials gives OPEN_PORTAL at 5 s (Robert's choice); case d, three DISCONNECTED events inside a fixed 30 s window from the first event give the same switch immediately and mark the wire unstable; case e, events at 0 and 10 s then 31 s quiet clear the counter; case f, after a switch the wire must be stable 30 s before RETURN_TO_WIRE (29.999 s no, 30 s yes) and at most one switch per 30 s in either direction; case g, flapping while on WiFi never switches faster than once per 30 s. Red on the old code, green on the new, both runs quoted.
+- [ ] #1 Host test on a pure supervisor function with a fake event stream (no Arduino types): case a, DISCONNECTED then CONNECTED within 4 s, no action (red on the old loopEthernet, which switches at the first poll that sees link down, Ethernet.ino:197-204); case b, loss over 5 s with credentials stored gives SWITCH_TO_WIFI after 5 to 10 s; case c, loss over 5 s without stored credentials gives OPEN_PORTAL after 5 to 10 s (Robert's choice); case d, three DISCONNECTED events inside a fixed 30 s window from the first event give the same switch immediately and mark the wire unstable; case e, events at 0 and 10 s then 31 s quiet clear the counter; case f, after a switch the wire must be stable 30 s before RETURN_TO_WIRE (29.999 s no, 30 s yes); case g, flapping while on WiFi never switches faster than once per 30 s. Red on the old code, green on the new, both runs quoted.
 - [ ] #2 The events come from Network.onEvent(ARDUINO_EVENT_ETH_CONNECTED and ARDUINO_EVENT_ETH_DISCONNECTED), the same pattern as WiFi.onEvent at networkStuff.ino:170-171; the callback only stores a timestamp and a counter (no network calls on the event task); the stock library link poll of 2 s (esp_eth_driver.h:194, EthernetESP32 1.0.2 Ethernet.cpp:207) is NOT changed and the limit (a flap shorter than the poll can vanish) is stated in a code comment and in the docs.
 - [ ] #3 With no stored credentials and a wire lost for over 5 s the unit opens the WiFi setup portal (Robert's choice). Consequence stated in the task notes and in the docs: a short cable fault opens the portal and leaves an open setup AP until the wire returns or the setup ends. The implementer defines how the portal and AP are closed when the wire has been stable for 30 s (and that the unit then returns to the wire), proves it with a host test of the decision and states the mechanism (the WiFiManager portal blocks while it runs: say how it is ended or whether it runs non-blocking); the state during the portal never erases anything.
-- [ ] #4 One log line per decision on telnet (F()/PSTR(), no String): switch to WiFi, open portal, unstable marked, return to the wire, each with the reason and the counter; the lines are named in the tester checklist.
+- [ ] #4 One log line per decision on telnet (F()/PSTR(), no String): switch to WiFi, open portal, unstable marked, return to the wire, each with the reason; the lines are named in the tester checklist.
 - [ ] #5 Regression on bench units: .76 (OTGW32 without W5500) and .63 (Classic) boot and run as before, the supervisor does nothing without a W5500 (stated by a test), ledger lines. The cable behaviour is WAIVED by Robert, interactive 2026-12-16 20:57 as relayed: "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." Validation by a cabled tester after the beta that carries it: TASK-3482 row for TASK-3339 and this task.
 - [ ] #6 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump.
 <!-- AC:END -->
@@ -49,4 +49,16 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 Pickup 2026-12-24, otgw-dev (order of the coordinator, 00:11): only AC3 in this step, the setup portal when the cable is lost and no WiFi is stored. The exact 5 s, the flap rule and the 30 s return (ADR-363 points 2 to 4) are not part of it and stay open under AC1 and AC2. Design: switchToWiFi() no longer connects when no network is stored; loopWifi() ends our own web server one pass later, because the portal needs port 80, and calls startWiFi(). With a stored network nothing changes. The code is written in lane/task-3485-3339 but was never compiled or run, and it is not committed. It lands only after Robert has accepted the ADR text that otgw-architect writes.
 
 The counted restart of ADR-382 while the setup portal is open. Robert, interactive, 00:43 on 2026-12-24 (relayed by the coordinator): "Alleen bij verbonden apparaat (Recommended)". So only a device that is connected to the portal holds the restart back; the limit of 3 restarts stays.
+
+2026-12-24, otgw-dev, beta.816 (AC3 in part): a cable that is lost without a stored WiFi network now opens the setup portal after 5 to 10 s, and a stable cable closes it again. Our own web server is closed first, because the portal needs port 80; the log says whether that worked. The radio is switched on again before the portal opens. An open portal no longer holds back the counted restart of ADR-382; a device that is connected to it, or was in the last 60 s, does (ADR-386), checked every 5 s.
+
+Evidence 2026-12-24, host tests on the real code, beta.816 tree on 55ce1c423: 35 test files green, 9 in the main group (07:51 to 08:02) and 26 other files that name the touched sources (08:02 to 08:08). New: tests/test_wire_lost_opens_portal_3485.py, 10 cases. Red by assertion at 07:38 on the two earlier versions of this change: a radio that is never switched on again, and one that is switched on 5 s late. Read by otgw-architect.
+
+Not shown and still open: no unit of ours has the W5500 chip, so nothing here has run on hardware with a cable; a tester with a cable has to show the portal and its closing. The portal opens within 5 to 10 s, not at 5 s. The flap counter and the 30 s before the return to the cable (ADR-363 points 3 and 4, AC1 and AC2) are not built. Bench units can only show that WiFi works as before (AC5).
+
+2026-12-24: AC1 has a new text in case f. The limit of 30 s counts only for the return to the cable; leaving the cable is never held back. Robert, interactive in the coordinator session between 08:49 and 08:57: "Ja, meteen weg (Recommended)". Taken out: "and at most one switch per 30 s in either direction".
+
+2026-12-24 otgw-docs: beta.816 is on dev since 10:23 (b02d4eb15, beta.823). Bench W1 on .63 (Classic, WiFi only), ledger 2.0.0-beta.823+5d0cbb4, 10:01: 2 restarts, first HTTP answer and MQTT after 8.0 s each time, the same as on beta.813, stored WiFi each time, no setup network, no cable or portal line. This is a part of AC5, not ticked. Settings equal before and after the update on .63 (161, 09:48) and .76 (174, 09:54). Not checked: a cable, WiFi lost, the setup portal.
+
+2026-12-24 otgw-docs: new texts for AC1 (cases b and c: after 5 to 10 s, was "at 5 s") and AC4 (each with the reason, was "with the reason and the counter"). Robert, interactive in the coordinator session, 14:16: "Ja, beide aanpassen (Recommended)". Nothing is ticked: the flap counter and the 30 s before the return to the cable are not built, and the bench criteria stay open.
 <!-- SECTION:NOTES:END -->

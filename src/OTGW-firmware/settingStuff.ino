@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1018,6 +1018,45 @@ static void locationChangedApply(float latWas, float lonWas, bool locationCleare
 #endif
 }
 
+// TASK-3782: the settings that updateSetting() reads with atoi()/atol(). atoi("abc") and atoi("") are 0, so such a text used to be
+// stored as 0 or as the lowest allowed value. tests/test_settings_whole_number_3782.py keeps this list equal to the setters.
+// Not in the list: SATpvboostenabled ("true" is valid) and SATroomsource (takes names, satRoomSourceParse()).
+static const char* const PROGMEM intSettings[] = {
+  "boardmode", "gpiooutputspin", "gpiooutputstriggerbit", "gpiosensorsinterval", "gpiosensorspin",
+  "mqttbrokerport", "mqttinterval", "nightlyrestarthour",
+  "otddhwoverride", "otdmode", "otdmsginterval", "otdventsetpoint",
+  "s0counterdebouncetime", "s0counterinterval", "s0counterpin", "s0counterpulsekw",
+  "satbleinterval", "satblerostercount", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
+  "satinterval", "satmanufacturer", "satmaxmodulation", "satmultiareacount", "satpresatdhwset", "satpresatmaxtset",
+  "satpvboostholds", "satpvboostmaxdurationmin", "satpvboostthresholdw", "satsensormaxage", "satsource",
+  "satsummerminhours", "satsystem", "satweatherinterval", "satwindowminsec", "satzonecount", "satzonetimeout",
+  "webhooktriggerbit",
+};
+
+static bool isIntSetting(const char* field) {
+  for (size_t i = 0; i < sizeof(intSettings) / sizeof(intSettings[0]); i++) {
+    if (strcasecmp(field, intSettings[i]) == 0) return true;
+  }
+  return false;
+}
+
+// True when the whole text is one whole number. "5.0" counts (Home Assistant sends a whole number like that), with a point or a
+// comma and at most two zeros: "1.000" can mean one or a thousand, so it is refused, like "5.7".
+static bool isWholeNumberText(const char* value) {
+  if (value == nullptr) return false;
+  const char* p = value;
+  while (isspace((unsigned char)*p)) p++;
+  if (*p == '-' || *p == '+') p++;
+  if (!isdigit((unsigned char)*p)) return false;
+  while (isdigit((unsigned char)*p)) p++;
+  if (*p == '.' || *p == ',') {
+    p++;
+    for (uint8_t zeros = 0; zeros < 2 && *p == '0'; zeros++) p++;
+  }
+  while (isspace((unsigned char)*p)) p++;
+  return *p == '\0';
+}
+
 //=======================================================================
 void updateSetting(const char *field, const char *newValue)
 { //do not just trust the caller to do the right thing, server side validation is here!
@@ -1036,6 +1075,13 @@ void updateSetting(const char *field, const char *newValue)
     char shownBuf[24];
     diagRedactSetting(field, newValue ? newValue : "", shownBuf, sizeof(shownBuf));
     DebugTf(PSTR("-> field[%s], newValue[%s]\r\n"), field, shownBuf);
+  }
+
+  // TASK-3782: one check for every way in (REST, MQTT, settings.ini). At boot the setting keeps its default.
+  if (isIntSetting(field) && !isWholeNumberText(newValue)) {
+    DebugTf(PSTR("[Settings] %s: not a whole number, keeping the current value\r\n"), field);
+    if (strcasecmp_P(field, PSTR("SATzonecount")) == 0) g_sawSatZoneCountKey = true;   // the key is there: not an install from before it (TASK-3102)
+    return;
   }
 
   // TASK-564: per-field no-op detection. SergeantD's alpha.3 telnet log showed

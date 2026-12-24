@@ -246,7 +246,7 @@ def assemble(driver=None, overrides=None) -> str:
         driver = driver.replace("@HOOK_%s@" % k, v)
     protos, body = sat_sources(overrides or {})
     stubs = rd(HERE / "sat_loop_stubs.h")
-    return ("#include <Arduino.h>\n#include \"safeTimers.h\"\n" + real_types() + "\n" + core_types() + "\n" + stubs + "\n" + queue_types() + QUEUE_STUBS +
+    return ("#include <Arduino.h>\n#include <platform.h>\n#include \"safeTimers.h\"\n" + real_types() + "\n" + core_types() + "\n" + stubs + "\n" + queue_types() + QUEUE_STUBS +
             queue_pmproto() + "\n" + protos + "\n" + queue_region() + QUEUE_WRAP + "\n" + body + "\n" + driver)
 
 
@@ -261,7 +261,6 @@ QUEUE_STUBS = r"""
 // STUB: the OT-Direct transport is not part of this program (g_pic stays true): its handler records the call and accepts.
 static char g_direct[256];
 static bool handleOTDirectCommand(const char* b, int n, bool = false) { strncat(g_direct, b, n); strcat(g_direct, ";"); return true; }
-static bool platformOnLoopTask() { return true; }          // STUB: the host program is the loop task, no cross-task ring
 static void otdCmdTextDrain() {}
 static void otdMasterStatus() {}
 static bool otdCmdTextPush(const char*, int, bool) { return false; }

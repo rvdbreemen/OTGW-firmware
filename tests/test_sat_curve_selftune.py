@@ -55,6 +55,8 @@ using std::isnan; using std::isfinite; using std::isinf;
 #define PSTR(x) x
 #define snprintf_P snprintf
 typedef const char* PGM_P;
+static bool g_onLoopTask = true;   // TASK-3741: the shared SAT text buffer refuses every other task
+static bool platformOnLoopTask() { return g_onLoopTask; }
 // TASK-1889 (ADR-260): a decision record every hour; 4 MB holds 70 simulated days, and a full log stops instead of overrunning
 static char g_log[4000000]; static size_t g_logn = 0;
 static void g_append(const char* prefix, const char* fmt, va_list ap) {

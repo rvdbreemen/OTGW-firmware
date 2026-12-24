@@ -9,7 +9,7 @@ REAL code, cut from OTDirect.ino and compiled on the host: the command ring, otC
 otdNoteCmdSent (when present), enqueueWriteCommand, scheduleMasterRequest (master / loopback consumer) and
 otdAltScheduleIndex + otdAltSlotTaken (gateway consumer, the slot of a thermostat request). STUBBED: everything the mode-switch harness
 tests/test_otd_mode_switch_queue_reset.py stubs (its prelude is reused), plus a real OpenTherm::buildRequest, one
-enabled write schedule entry (MsgID 71, 30 s) and setOverride().
+enabled write schedule entry (MsgID 71, 15 s) and setOverride().
 Old-vs-fix: OTGW_OTD_INO=<older OTDirect.ino> python tests/test_otd_write_once.py
 Run: python tests/test_otd_write_once.py
 """
@@ -47,9 +47,9 @@ static int sentWrites(uint8_t id) {
 int main(int argc, char** argv) {
   const bool alt = argv[1][0] == 'a';
   otCurrentMode = alt ? OTD_MODE_GATEWAY : OTD_MODE_MASTER;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
-  otSchedule[0] = { 71, 30000, 0, false, true, false, 0 };      // the VS= write entry: never sent, not yet valued
-  if (alt) otSchedule[1] = { 25, 30000, 0, false, false, false, 0 };   // gateway: a read entry competes for the slots
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
+  otSchedule[0] = schedEntry(71, OT_WRITE_INTERVAL_MS, false); otSchedule[0].isWrite = true;   // the VS= write entry: never sent, not yet valued
+  if (alt) otSchedule[1] = schedEntry(25, OT_WRITE_INTERVAL_MS, false);   // gateway: a read entry competes for the slots
   g_now = 100000;
   enqueueWriteCommand(71, 15, "VS");                              // VS=15
   // 10 s of consumer passes, one per 100 ms (the MI= gap); gateway: one thermostat request per pass is the slot
@@ -58,7 +58,7 @@ int main(int argc, char** argv) {
     if (alt) otdAltSlotTaken(0x00120000UL); else scheduleMasterRequest();
   }
   const int first10s = sentWrites(71);
-  for (int k = 0; k < 300; k++) {                                 // up to 40 s: the 30 s refresh comes once
+  for (int k = 0; k < 300; k++) {                                 // up to 40 s: the 15 s refresh comes twice
     g_now += 100;
     if (alt) otdAltSlotTaken(0x00120000UL); else scheduleMasterRequest();
   }
@@ -97,7 +97,7 @@ def build_source():
     assert OLD_BUILD in pre
     stub = "static uint8_t otdAltScheduleIndex(uint32_t) { return OT_SCHEDULE_SIZE; }"
     assert stub in pre
-    pre = pre.replace(stub, "static bool otdThermostatWritesEntry[OT_SCHEDULE_SIZE];")
+    pre = pre.replace(stub, "")
     pre = pre.replace(OLD_BUILD, NEW_BUILD).replace('printf("  sent 0x%08lX\\n", (unsigned long)request);', "")
     return pre + EXTRA + "\n".join(parts) + "\n" + MAIN
 
@@ -123,10 +123,10 @@ class WriteOnce(unittest.TestCase):
         out = subprocess.run([str(self.exe), consumer], capture_output=True, text=True, check=True).stdout
         return dict(kv.split("=") for kv in out.split())
 
-    def test_master_one_write_then_refresh_after_30s(self):
+    def test_master_one_write_then_refresh_every_15s(self):
         r = self.run_case("sched")
         self.assertEqual(r["first10s"], "1", "VS=15 puts one WRITE 71 on the bus, not two")
-        self.assertEqual(r["upto40s"], "2", "the schedule refresh follows after its 30 s interval")
+        self.assertEqual(r["upto40s"], "3", "the schedule refresh follows every 15 s")
 
     def test_gateway_alt_slot_next_slot_goes_to_another_entry(self):
         # Gateway mode fills every alternative slot with the most overdue schedule entry (otdAltScheduleIndex), as the

@@ -116,7 +116,8 @@ static void satHandleHeatingMode(const char*) {}
 static bool satMaxTSetInputOk(float) { return true; }
 // TASK-3733: the number check before the dispatch; tests/test_settings_decimal_comma_3733.py runs the real one
 static const char* satMqttSettingKey(const char*) { return nullptr; }
-static bool settingRefusesText(const char*, const char*) { return false; }
+static bool refuseSettingValue(const char*, const char*) { return false; }
+static bool isWholeNumberText(const char*) { return true; }   // TASK-3782: tests/test_settings_whole_number_3782.py runs the real one
 static float clampSettingFloat(const char* v, float, float, float) { return strtof(v, nullptr); }
 #define SAT_MINSTART_MIN 10   // TASK-3269: the range the min_start_setpoint dispatch checks
 #define SAT_MINSTART_MAX 80

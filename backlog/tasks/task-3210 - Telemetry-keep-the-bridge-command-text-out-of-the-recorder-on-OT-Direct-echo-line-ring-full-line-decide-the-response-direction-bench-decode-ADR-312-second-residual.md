@@ -4,13 +4,14 @@ title: >-
   Telemetry: keep the bridge command text out of the recorder on OT-Direct (echo
   line, ring-full line), decide the response direction, bench decode (ADR-312
   second residual)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-24T01:31:08Z'
+updated_date: '2026-12-24T11:55:04Z'
 field_updated_at:
-  content: '2026-12-24T01:31:08.043Z'
+  content: '2026-12-24T11:55:04.288Z'
+  status: '2026-12-24T11:55:04.288Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -26,6 +27,9 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-24T01:31:08Z'
     checked: {ac: [5]}
+  - at: '2026-12-24T11:55:04Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -122,4 +126,24 @@ Ticked:
 Still open: AC4 (bench), AC5 (otgw-architect).
 
 2026-12-24 otgw-architect: AC5 is met by ADR-367, which amends ADR-302 decision 8 and ADR-312. It follows the decode: the Classic part is closed by the run on a unit (GW=1 found 0 times in 189 events and 439 debug lines, its answer 2 times; relayed in the note of 2026-12-07, I did not open the decode myself). The OT-Direct part is named as muted in code and not run on a unit; that run is TASK-3393. Robert accepted ADR-367 interactive, 2026-12-23 19:29: 'Ja, accepteren (Recommended)'. ADR-312 itself was accepted earlier, so the text 'it stays Proposed until Robert accepts' is out of date.
+
+2026-12-24 otgw-dev: no stored copy found of the decode of 2026-12-07, window 10:19:00Z to 10:20:30Z (looked at the unit's folder in remote-telemetry, bench-63 and the names in _comms; not a search of the whole disk). The counts in the note of 2026-12-07 were relayed; I never opened the decode. What is stored: the two sent commands and their answers (bench-63/2026-12-07_3259_574_46af8c8/gw1_25238.txt) and the firmware of that build with SHA256SUMS (_builds/rel_574_46af8c8). The server keeps recordings for 30 days, so that window should be there until about 2027-01-06. First step: download and decode it again and store it. Only when that fails: repeat the run on the Classic.
+
+2026-12-24 11:13 (otgw-bench-63): Classic .63, 2.0.0-beta.823+5d0cbb4, telemetry stream not touched. (1) telnet shows every line typed on port 25238: 12 of 12 with SAT on, 13 of 13 with SAT off, each once with its exact text and length; a CS=0 refused with SAT on has its own refusal line. (2) With SAT off the typed text reaches the PIC unchanged: normal, one byte at a time, with CR LF, two commands in one packet, and PR=A with a trailing space (the PIC answers SE, so the space arrived). Control: CS=0 is refused with SAT on and answered "CS: 0.00" with SAT off. A REST PR=V at the same time was sent and answered in both rounds. Not shown: bytes that are not text (not sent, for the safety of the PIC) and the telemetry decode. Evidence: _builds/2.0.0-beta.823+5d0cbb4.md, line of otgw-bench-63 with TASK-3210; bench-63/3210/bridge3210.out.
+
+Waiver AC4, remaining part (Robert, interactive 12:52 on 2026-12-24, coordinator session): "Ja, genoeg (Recommended)" for "Bench decode (otgw-bench-tester, one Classic unit; the OT-Direct half lapsed on 2026-12-24): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'.". The part that was not shown: bytes that are not text, sent to the PIC over port 25238. Risk that stays: such bytes were not sent to the real PIC, on purpose, for its safety. Follow-up task: none.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A command typed on port 25238 no longer shows up in the remote telemetry; only the answer of the PIC does, which is accepted (ADR-326).
+
+AC1, AC2, AC3 and AC5: ticked earlier, evidence in the notes.
+AC4, shown in two runs on the Classic (.63):
+1. Telemetry, 2026-12-07, build 574+831b2ae: PR=A typed twice on port 25238 gives 0 bridge lines, 0 lines with the command text and 0 command events; the answer is there 2 of 2, and the REST command PR=G of the same moment is recorded 2 of 2 (ledger 2.0.0-beta.574+831b2ae, 09:54, decode by otgw-poc-dev).
+2. Telnet and port 25238, 2026-12-24, build 823+5d0cbb4: telnet shows every typed line once, 12 of 12 with SAT on and 13 of 13 with SAT off; with SAT off the text reaches the PIC unchanged (ledger 2.0.0-beta.823+5d0cbb4, 11:13).
+
+Waived, AC4 stays unticked: "Bench decode (otgw-bench-tester, one Classic unit; the OT-Direct half lapsed on 2026-12-24): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'."
+Robert, interactive 12:52 on 2026-12-24: "Ja, genoeg (Recommended)", for the part about bytes that are not text. Risk that stays: such bytes were not sent to the real PIC, on purpose. The half for OT-Direct lapsed on 2026-12-24, see the notes. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

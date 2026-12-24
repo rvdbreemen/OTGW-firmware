@@ -107,8 +107,8 @@ GAP_MAIN = r"""
 // last frame to the gateway's first own frame.
 int main() {
   otCurrentMode = OTD_MODE_GATEWAY;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
-  otSchedule[0] = { 0, OT_STATUS_INTERVAL_MS, 0, false, false, false, 0 };
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
+  otSchedule[0] = schedEntry(0, OT_STATUS_INTERVAL_MS, false);
   state.otBus.bOnline = true;
   state.otd.bThermostatConnected = false;
   const uint32_t lastFrame = 20000;

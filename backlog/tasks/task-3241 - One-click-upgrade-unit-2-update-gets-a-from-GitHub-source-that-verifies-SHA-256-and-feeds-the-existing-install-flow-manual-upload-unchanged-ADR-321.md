@@ -3,13 +3,14 @@ id: TASK-3241
 title: >-
   One-click upgrade unit 2: /update gets a 'from GitHub' source that verifies
   SHA-256 and feeds the existing install flow; manual upload unchanged (ADR-321)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-24T08:22:17Z'
+updated_date: '2026-12-24T13:21:47Z'
 field_updated_at:
-  content: '2026-12-24T08:22:17.331Z'
+  content: '2026-12-24T13:21:47.337Z'
+  status: '2026-12-24T13:21:47.337Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -19,6 +20,9 @@ ordinal: 1239000
 workflow_history:
   - at: '2026-12-24T08:22:17Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T13:21:47Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -82,3 +86,23 @@ AC4 bench 2026-12-22 (otgw-bench-tester), .76 2.0.0-beta.721+7f05264: Playwright
 
 Bench (otgw-bench-tester, 2026-12-24, .76): the update from GitHub works end to end from 767 to 774: click, SHA-256 check, install, version check, 174 settings equal. One changed byte in the firmware file was refused before any request to the unit.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The page /update can fetch a 2.x release from GitHub Pages, check it and install it. The manual upload is unchanged. Public since 2.0.0-beta.535, also in 2.0.0-beta.835 (RC2).
+
+Evidence per criterion:
+- AC1: bench on an OTGW32, 2026-12-24, from 767 to 774: click, SHA-256 check, install, version check, 174 settings equal; one changed byte was refused before any request to the unit. Build ledger 2.0.0-beta.774+32c9fd5.
+- AC2 and AC5: update-manual-unchanged 5 of 5 and test_update_manual_guard OK on eab86695c.
+- AC3: update-github-source 18 of 18 and update-github-ui 11 of 11 on eab86695c.
+- AC4: the notes of this task: Firefox 153 on a real unit (2026-12-22), Chrome from a test page. The offer in Firefox was shown with a changed device/info answer.
+- AC6: N1 to N9 and N11, today: on the page from before the change 17 of 18 source tests and 9 of 11 page tests fail; on the page of RC2 all pass. N7 and N9 check that something does not happen, so they pass on the old page too; both fail on a page that was broken on purpose. N10 (the publish script) fails on the code before 1c61b587c and passes after it. N12 is waived, see below. Logs: OTGW-field-data/_comms/evidence-20261224/3241_*.log.
+- AC7: the page in headless Chrome against the real GitHub Pages site (notes of this task, 2026-12-10).
+- AC8, AC9 and AC10: update-github-ui, cases AC8, F4, N11 and N9.
+
+Waiver AC6 (Robert, interactive 14:30): "B: N12 laten vervallen" for "New-path tests N1-N12 from the same document, red before the change and green after"
+Given on 2026-12-11. Risk that stays: when somebody changes the manifest and the firmware files on GitHub Pages together, the page does not see it. Follow-up task: none.
+
+Not tested: the installation from GitHub with Firefox on a real unit.
+<!-- SECTION:FINAL_SUMMARY:END -->

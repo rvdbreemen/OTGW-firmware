@@ -255,7 +255,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 - **Geen automatisch herstel na een veiligheidsafsluiting:** SAT blijft uitgeschakeld totdat de gebruiker het expliciet opnieuw inschakelt. Een verloren OpenTherm-verbinding is geen veiligheidsafsluiting; zie "OpenTherm weg" hieronder.
 - **Onafhankelijke lagen:** een bug in een laag raakt de andere lagen niet.
 
-**Laag 1: Opstart.** Na een opstart, herstart of stroomuitval stuurt SAT de eerste 60 s geen stuurcommando (CS, MM, CH); de eigen opstart-uitlezingen van de gateway (MsgID 3, 15 en 48) lopen wel. De vroegere `CS=0` bij het opstarten bestaat niet meer; zie "Herstart" hieronder voor wat daarna gebeurt.
+**Laag 1: Opstart.** Na een opstart, herstart of stroomuitval stuurt SAT de eerste 60 s geen stuurcommando (CS, MM, CH). Op een OTGW32 zonder thermostaat tellen die 60 s vanaf het eerste bericht aan de ketel, zodat een trage start ze niet langer maakt. De eigen opstart-uitlezingen van de gateway (MsgID 3, 15 en 48) lopen in die tijd wel. De vroegere `CS=0` bij het opstarten bestaat niet meer; zie "Herstart" hieronder voor wat daarna gebeurt.
 
 **Laag 2: Uitschakel-veiligheid.** Wanneer SAT wordt uitgeschakeld (via instellingen, MQTT of REST API), wordt onmiddellijk `CS=0` gestuurd, de PID wordt gereset en alle toestandsvariabelen worden gewist.
 

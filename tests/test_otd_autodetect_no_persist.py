@@ -49,7 +49,7 @@ class AutoDetectDoesNotPersist(unittest.TestCase):
 
     def test_user_path_still_persists(self):
         b = body(self.src, "static void setOTDirectMode(")
-        self.assertIn("applyOTDirectMode(newMode)", b)
+        self.assertRegex(b, r"\b(applyOTDirectMode|otdApplyChosenMode)\((newMode|run)\);")   # run: the mode TASK-1728 lets run
         self.assertIn('updateSetting("OTDmode"', b)
 
 

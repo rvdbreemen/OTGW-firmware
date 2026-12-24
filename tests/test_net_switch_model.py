@@ -209,6 +209,7 @@ void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
 void startMDNS(const char *hostname);
 void wifiRadioOff();
 void wifiStartFreshAttempt();
+bool wifiStartPortalInstead();
 bool wifiRadioOn();
 bool linkLwipSlow();
 void applyWifiStaticIp();
@@ -270,7 +271,7 @@ def program():
     st = one(st, "static FakeWiFi WiFi;\n", MODEL)
     st = one(st, "void ethLeaveLostWire() {}\n", "")   # TASK-3740: the real one below; the chip reset stays off here
     for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
-                 "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static bool wifiBootConnectPending"):
+                 "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static uint8_t wifiBootConnectPending", "enum : uint8_t { WIFI_PENDING_NONE"):
         st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)
         if n != 1:
             raise AssertionError(head)
@@ -280,9 +281,9 @@ def program():
     eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {")
     eth += func(ETH, "void ethLeaveLostWire() {", optional=True) + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
-    net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
+    net += line(NET, r"enum : uint8_t \{ WIFI_PENDING_NONE", optional=True) + line(NET, r"static (?:bool|uint8_t) wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
     net += line(NET, r"static bool s_wifiRadioStopped", optional=True)   # TASK-3718
-    for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
+    for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {", "bool wifiStartPortalInstead() {"):   # not in the old code
         net += func(NET, head, optional=True)
     net += func(NET, "bool wifiRadioOn() {", optional=True) or "bool wifiRadioOn() { return false; }\n"   # TASK-3718
     net += func(NET, "bool resetWiFiSettings(void)\n", optional=True) or func(NET, "void resetWiFiSettings(void)\n")   # TASK-3759
@@ -292,7 +293,7 @@ def program():
         net += func(NET, head)
     net += NET[NET.index("enum WifiState_t {"):NET.index("void loopWifi() {")] + func(NET, "void loopWifi() {")
     net += func(NET, "void startMDNS(const char *hostname)\n")
-    return '#define _VERSION_PRERELEASE "beta.1"\n#define TASK1450 1\n' + st + eth + net + MAIN
+    return '#define _VERSION_PRERELEASE "beta.1"\n#define TASK1450 1\n#define OWN_START_WIFI 1\n' + st + eth + net + MAIN
 
 
 class NetSwitch(unittest.TestCase):
@@ -376,10 +377,13 @@ class WifiStartsFreshAfterTheCable(NetSwitch):
 
     def test_access_point_opens_in_every_long_outage(self):
         got = self.ap_after("stored=0 boot=1 cable=1 run=60" + " cable=0 run=90 cable=1 run=120" * 3)
-        self.assertEqual(got, [60, 60, 60], self.out)
+        self.assertEqual(len(got), 3, self.out)
+        for seconds in got:   # TASK-3485: the setup portal, right after the switch, not our own access point after 60 s
+            self.assertIsNotNone(seconds, self.out)
+            self.assertLessEqual(seconds, 1, self.out)
 
     def test_access_point_never_opens_early_after_short_outages(self):
-        got = self.ap_after("stored=0 boot=1 cable=1 run=60" + " cable=0 run=25 cable=1 run=120" * 4 + " cable=0 run=90")
+        got = self.ap_after("stored=1 router=0 boot=1 cable=1 run=60" + " cable=0 run=25 cable=1 run=120" * 4 + " cable=0 run=90")
         self.assertEqual(got, [None, None, None, None, 60], self.out)
 
     def test_same_with_a_stored_network_that_is_away(self):

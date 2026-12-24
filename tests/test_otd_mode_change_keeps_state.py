@@ -86,6 +86,8 @@ struct State { OtdState otd; }; static State state = {};
 struct OtdSettings { bool bEnableSlave; bool bSummerMode; };
 struct Settings { OtdSettings otd; }; static Settings settings = { { true, false } };
 static void otdPushEnd() {}
+static bool otdThermostatServed() { return false; }   // TASK-1728: with a thermostat, tests/test_otd_late_thermostat_1728.py
+static bool otSlaveFramePending = false;   // TASK-1728
 static uint16_t otBoilerCache[128]; static bool otBoilerCacheValid[128];   // TASK-1807
 static bool otdMsgId3FromBoiler = false;
 #define IS_LOOPBACK_MODE() (otCurrentMode == OTD_MODE_LOOPBACK)
@@ -131,7 +133,8 @@ class ModeChangeKeepsState(unittest.TestCase):
     def setUpClass(cls):
         names = ("static inline bool otIsVentSlave() {", "bool otDirectBoilerPresent() {",
                  "static void otdFlushCmdQueue() {", "static void resetTransientState() {",
-                 "static void applyOTDirectMode(OTDirectMode newMode) {", "static void setOTDirectMode(OTDirectMode newMode) {")
+                 "static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {",
+                 "static void setOTDirectMode(OTDirectMode newMode) {")
         parts = [func(SRC, h) for h in names]
         if not all(parts[:2] + parts[3:]):
             cls.err = "resetTransientState / applyOTDirectMode / setOTDirectMode not found"
@@ -139,7 +142,7 @@ class ModeChangeKeepsState(unittest.TestCase):
         remote = struct(TYPES, "OTRemoteOverrideState")
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE.replace("@REMOTE@", remote) + "\n".join(p for p in parts if p) + MAIN, encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE.replace("@REMOTE@", remote) + func(SRC, "static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(p for p in parts if p).replace("bool keepState) {", "bool keepState = false) {", 1) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"

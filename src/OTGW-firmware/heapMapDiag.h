@@ -8,7 +8,7 @@
 **  which allocation sits next to that block. This map gives the free blocks an address and the used block before and after each.
 **  The build has no heap tracing (CONFIG_HEAP_TRACING_OFF), so a block has an address and a size, no owner.
 **
-**  Everything in this file exists only when _VERSION_PRERELEASE is defined; a stable build compiles to nothing
+**  Everything in this file but one type name exists only when _VERSION_PRERELEASE is defined; a stable build compiles to nothing
 **  (host test tests/test_heap_map_diag.py). Pure helpers only: the collector the heap_caps_walk callback feeds, and the line
 **  formatters. The firmware side is heapMapTick() / heapMapRequestDump() in helperStuff.ino and the telnet key 'M' in handleDebug.ino.
 **
@@ -22,6 +22,8 @@
 ***************************************************************************
 */
 #pragma once
+
+struct HeapMap;   // in every build: the Arduino build writes the prototype of heapMapWalkInternal() (helperStuff.ino) outside the #if
 
 #if defined(_VERSION_PRERELEASE)
 

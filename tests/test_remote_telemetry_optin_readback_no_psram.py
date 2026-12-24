@@ -61,10 +61,13 @@ class ReadbackNoPsram(unittest.TestCase):
 
     def test_2_get_settings_reads_back_the_effective_value(self):
         rest = (SRC / "restAPI.ino").read_text(encoding="utf-8")
-        m = re.search(r'addBool\(F\("remotetelemetry"\),[^\n]*', rest)
-        self.assertIsNotNone(m, "the remotetelemetry read-back line is gone")
-        self.assertIn("rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram()) == 1", m.group(0))
-        self.assertIn('addBool(F("remotetelemetryasked"), remoteTelemetryOptIn() != 2, "b");', rest)
+        # Since TASK-3698 the answer reads each value once, into DeviceSettingsLive, so the check follows the value from there.
+        for name, value in (("telemetryOn", "rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram()) == 1"),
+                            ("telemetryAsked", "remoteTelemetryOptIn() != 2")):
+            got = re.findall(r"\b%s\s*=\s*([^;\n]+);" % name, rest)
+            self.assertEqual(got, [value], name)
+        self.assertIn('addBool(F("remotetelemetry"), live->telemetryOn, "b");', rest)
+        self.assertIn('addBool(F("remotetelemetryasked"), live->telemetryAsked, "b");', rest)
         self.assertIn('addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");', rest)
 
     def test_3_health_reports_the_effective_value(self):

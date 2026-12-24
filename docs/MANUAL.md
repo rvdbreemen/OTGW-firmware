@@ -2286,6 +2286,8 @@ You do not need Wi-Fi to run the gateway.
 2. Find the address: in your router's list of devices, look for the device that appeared when you connected the gateway, or open the Network page on the gateway's display if one is fitted.
 3. Open `http://<IP-address>/`.
 
+**When the cable is lost.** With a saved Wi-Fi network the gateway goes on over Wi-Fi. Without one it opens the setup network of section 6.1.1 after 5 to 10 seconds, and closes it again when the cable is back. If the network chip of the gateway has stopped working, the gateway can restart up to three times to repair it. It does that also while the setup network is open, but not while a device is connected to it or was connected in the last 60 seconds.
+
 **Updating the firmware needs Wi-Fi or USB.** The updater cannot use the cable. Over the network it takes two passes:
 
 1. Open `http://<IP-address>/update`, choose the release zip and press **Update**. The cable stops working for now.
@@ -2833,7 +2835,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 
 - **Check what it is running as.** `GET /api/v2/device/info` should show `hardware_type` `otgw32` and the hardware mode `OT-Direct`. If it shows something else, say so in your report.
 - **The PIC firmware tab is missing and PIC commands do nothing.** That is expected: there is no PIC on this board.
-- **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If the thermostat was not powered or connected at that moment, the unit runs as master for that start. Restart it with the thermostat connected.
+- **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs as master. As soon as the thermostat sends its first valid message, the unit changes to gateway mode by itself; no restart is needed. If it stays in master mode, the unit does not hear the thermostat: check the wiring and the power of the thermostat, and check that **Enable slave (thermostat) passthrough** is on.
 - **Dallas sensors do not start.** The default pin (GPIO 10) is used by the board itself and is refused. Choose a free pin in the settings. The same goes for the S0 counter and the GPIO output, whose defaults clash with pins the board uses.
 - **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
@@ -5478,7 +5480,6 @@ Pinned versions are defined in `platformio.ini`. Bundled libraries live in `src/
 | AceTime | 2.0.1 (pinned via GitHub tag) | NTP and timezone-aware timestamps | [bxparks/AceTime](https://github.com/bxparks/AceTime) |
 | AceCommon | 1.6.2 | AceTime support library | [bxparks/AceCommon](https://github.com/bxparks/AceCommon) |
 | AceSorting | 1.0.0 | AceTime support library | [bxparks/AceSorting](https://github.com/bxparks/AceSorting) |
-| NetApiHelpers | 1.0.2 | Patched at build time for Arduino Core 3.x compatibility | registry |
 | OneWire | 2.3.8 | 1-Wire bus transport for DS18B20 | registry |
 | DallasTemperature | 4.0.6 | DS18B20 temperature sensor driver | [milesburton/Arduino-Temperature-Control-Library](https://github.com/milesburton/Arduino-Temperature-Control-Library) |
 | EthernetESP32 | 1.0.2 | W5500 SPI Ethernet driver, only used with Ethernet hardware | [Networking-for-Arduino/EthernetESP32](https://github.com/Networking-for-Arduino/EthernetESP32) |
@@ -5910,7 +5911,7 @@ OT-Direct has these modes. Choose one in the web UI (Settings, OT-Direct mode; t
 |---|---|---|
 | **Gateway** (default) | Sits between the thermostat and the boiler like the PIC does: it forwards the thermostat's messages, answers some itself and applies the overrides (SAT, `CS=`, `TT=` and so on). | `GW=1` |
 | **Monitor** | Forwards every message unchanged and logs everything. Nothing is overridden. | `GW=0` or `GW=M` |
-| **Master** | The unit is the OpenTherm master and polls the boiler itself. A thermostat is optional: if one stays connected, the unit answers it from its cache and passes its settings to the boiler. | `GW=2` or `GW=S` |
+| **Master** | The unit is the OpenTherm master and polls the boiler itself. This mode is for a boiler without a thermostat: when a thermostat sends its first valid message, the unit changes to gateway mode. | `GW=2` or `GW=S` |
 | **Loopback** | A test mode with simulated boiler answers. No hardware is needed. | `GW=L` |
 
 A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release does not offer it (the firmware drives the relay only to keep the thermostat connected through the gateway, never to bypass it): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
@@ -5918,6 +5919,10 @@ A fifth mode, **bypass** (the thermostat wired straight to the boiler through a 
 **When the OTGW32 has no power,** the thermostat is connected directly to the boiler only if the optional bypass relay is fitted. Without that relay the thermostat cannot reach the boiler while the OTGW32 is off. Board version 1.0 has no option for the relay, on 1.1 it is a modification afterwards, and newer boards support it as an option. We have not tested this on a board.
 
 The mode is stored in the setting `OTDmode` and kept across restarts. In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs in master mode for that start only; the next start looks again.
+
+When a thermostat appears later, the unit changes from master mode to gateway mode by itself and keeps the commands you gave (`CS=`, `HW=`, `TT=` and so on). This also happens when you chose master mode yourself. The stored mode does not change. When the thermostat goes away again, the unit stays in gateway mode and polls the boiler itself after about 3 seconds.
+
+If you choose master mode while a thermostat is connected, the choice is stored and gateway mode keeps running. To run master mode with a thermostat wired, first switch off **Enable slave (thermostat) passthrough** and then choose master mode. The thermostat then gets no answer. If master mode is already running, switching the option off takes effect at once.
 
 ### 11.3 First install and updating
 

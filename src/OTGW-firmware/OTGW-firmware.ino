@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -36,6 +36,8 @@
 // the image valid at startup as before. Overrides the weak core hook
 // (esp32-hal-misc.c, initArduino()).
 extern "C" bool verifyRollbackLater() { return safebootPartition() != nullptr; }
+// ADR-373: false = the Arduino core gives the BLE data areas to the heap before setup(). BLE needs PSRAM (ADR-257).
+extern "C" bool btInUse() { return platformHasPsram(); }
 
 #define SetupDebugTln(...) ({  DebugTln(__VA_ARGS__);    })
 #define SetupDebugln(...)  ({  Debugln(__VA_ARGS__);    })
@@ -460,6 +462,10 @@ void setup() {
 #endif
   (void)*(volatile uint8_t *)g_rtcSafebootGuard;   // TASK-1918: one reference keeps the guard through --gc-sections
   platformMarkLoopTask();  // TASK-1761: setup() runs on the loop task (before WiFi starts async_tcp); off-loop OT-Direct commands go via a ring
+  {
+    const esp_err_t bleErr = platformReleaseBleMemory();   // ADR-373: before anything can start BLE; does nothing with PSRAM
+    if (bleErr != ESP_OK && bleErr != ESP_ERR_NOT_SUPPORTED) SetupDebugf(PSTR("BLE memory not released to the heap (%d)\r\n"), (int)bleErr);
+  }
   bootHeapPhase(PSTR("setup-early"));  // TASK-1339 diagnostics: windowed heap minimum over the boot path
   // TASK-1763 (b): GPIO ISR service now, before startWiFi() and before the first attachInterrupt()
   // (initOTDirect -> OpenTherm::begin): the install runs on the ipc1 stack (platform_esp32.h).

@@ -135,7 +135,12 @@ struct FakePortal { int unused; };
 static FakePortal *s_wifiPortal = nullptr;
 static int g_portalTicks = 0;
 static void loopWifiPortal() { g_portalTicks++; }
-static bool wifiBootConnectPending = false;
+enum : uint8_t { WIFI_PENDING_NONE = 0, WIFI_PENDING_ATTEMPT = 1, WIFI_PENDING_START = 2 };   // networkStuff.ino, TASK-3485
+static uint8_t wifiBootConnectPending = WIFI_PENDING_NONE;
+enum { LISTEN = 1 }; struct FakeWebServer { void end() {} int state() { return 0; } }; static FakeWebServer server;   // port 80: test_wire_lost_opens_portal_3485.py
+#ifndef OWN_START_WIFI
+static void startWiFi(const char *, int) { ev("start_wifi"); }
+#endif
 // TASK-3628 recovery: startWiFi() sets the first; the rest is Ethernet.ino, which test_eth_dead_recovery_3628.py compiles in
 static bool wifiCredsStored = false;
 #ifndef REAL_ETHERNET
@@ -454,7 +459,7 @@ int main(int argc, char **argv) {
 
 
 # TASK-3718: loopWifi() starts a radio that stayed off; here the radio always runs (test_wifi_radio_stop_3718.py has the model)
-RADIO_ON = "static bool wifiRadioOn() { return false; }\n"
+RADIO_ON = "static bool s_wifiRadioStopped = false;\nstatic bool wifiRadioOn() { return false; }\n"
 
 
 def cut_state_machine(src):

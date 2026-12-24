@@ -3,15 +3,15 @@ id: TASK-3783
 title: >-
   SAT setup wizard: boiler power step (maximum and minimum kW, 'I don't know'),
   ported from PR 748 to the beta.774 names
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-23T23:17:12Z'
-updated_date: '2026-12-24T08:22:31Z'
+updated_date: '2026-12-24T09:16:28Z'
 field_updated_at:
-  status: '2026-12-24T02:16:58.663Z'
+  status: '2026-12-24T09:16:28.110Z'
   assignee: '2026-12-24T02:16:58.663Z'
-  content: '2026-12-24T08:22:31.184Z'
+  content: '2026-12-24T09:16:28.110Z'
 labels:
   - sat
   - webui
@@ -28,6 +28,11 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T08:22:31Z'
     checked: {ac: [1, 2, 3, 4, 6]}
+  - at: '2026-12-24T09:16:26Z'
+    checked: {ac: [5]}
+  - at: '2026-12-24T09:16:28Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -42,7 +47,7 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 - [x] #2 Finish writes satboilercapacity and satboilerminpower one request at a time. A value that the boiler reports with MsgID 15 is not written. 'I don't know' for the maximum writes 24 (not set); for the minimum see AC6. Validation: maximum 1 to 100 kW, minimum 0.1 to 100 kW, with a warning when the minimum is higher than the maximum.
 - [x] #3 Browser test red on the current web UI, green on the fix; the existing wizard tests pass through the new step
 - [x] #4 Texts in en, nl, de, it, el; i18n tests pass
-- [ ] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
+- [x] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
 - [x] #6 'I don't know' for the minimum writes 20 % of the maximum (entered or reported) to satboilerminpower, not 0; browser test covers it
 <!-- AC:END -->
 
@@ -72,4 +77,20 @@ beta.796 (otgw-webui, 2026-12-24): repair. When the first report of the boiler a
 2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
 
 AC1, AC2 and AC6: sat-boiler-power-3730.test.mjs 15 of 15 (run again by otgw-docs at 09:19 on 9366793ea code) and sat-boiler-power-page-3730.test.mjs 3 of 3 in headless Chrome. AC3: red on the page before (1c868ff68), 4 of 15 logic tests and 2 of 3 page tests; onboarding-sat-optin-3282 9 of 9. AC4: texts in en, nl, de, it and el, language tests green; no native speaker has read them. Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-807/ and tests-3783/. AC5 stays open: the build of beta.807 is in its ledger (06:08), otgw-webui sends the tick.
+
+AC5 (otgw-docs, 2026-12-24): build 2.0.0-beta.813+55ce1c4 green, ledger 06:51 and 06:52; evaluate.py --quick rc 0 on 55ce1c423 at 06:36; own version numbers 795 and 796; on dev since 08:41 on 24 December, after RC1 (beta.767).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The SAT setup wizard has a step for the maximum and the minimum power of the boiler, each with "I don't know". A value that the boiler reports is shown read-only and is never written. Public in 2.0.0-beta.813.
+
+AC1, AC2, AC6: tests/webui/sat-boiler-power-3730.test.mjs 15 of 15 (run again 2026-12-24 09:19) and sat-boiler-power-page-3730.test.mjs 3 of 3 in headless Chrome. An unknown minimum is written as 20 % of the maximum.
+AC3: red on the page before (1c868ff68), 4 of 15 and 2 of 3; the wizard test onboarding-sat-optin-3282 is 9 of 9 green.
+AC4: texts in en, nl, de, it and el; language tests green.
+AC5: build 813 (55ce1c423) and evaluate.py --quick green, ledger 2.0.0-beta.813+55ce1c4, lines 06:51 and 06:52.
+On a unit: the boiler minimum was saved from the SAT Settings page and read back on an OTGW Classic with an S3 module (same ledger, 07:23).
+
+Not verified: the wizard step itself on a unit, and a real boiler that reports MsgID 15. No native speaker has read the translations. The order in which SAT uses the values is TASK-3784. No waiver.
+<!-- SECTION:FINAL_SUMMARY:END -->

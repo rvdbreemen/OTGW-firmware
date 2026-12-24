@@ -81,6 +81,8 @@ U hebt geen WiFi nodig om de gateway te gebruiken.
 2. Zoek het adres op: kijk in de apparatenlijst van uw router naar het apparaat dat erbij kwam toen u de gateway aansloot, of open de netwerkpagina op het display van de gateway als dat er is.
 3. Open `http://<IP-adres>/`.
 
+**Als de kabel wegvalt.** Met een opgeslagen WiFi-netwerk gaat de gateway verder via WiFi. Zonder opgeslagen netwerk opent hij na 5 tot 10 seconden het installatienetwerk uit paragraaf 6.1.1, en hij sluit dat weer zodra de kabel terug is. Werkt de netwerkchip van de gateway niet meer, dan kan de gateway tot drie keer herstarten om dat te herstellen. Dat gebeurt ook terwijl het installatienetwerk open is, maar niet zolang er een apparaat mee verbonden is of dat in de laatste 60 seconden was.
+
 **Voor een firmware-update is WiFi of USB nodig.** De updater kan de kabel niet gebruiken. Via het netwerk gaat het in twee rondes:
 
 1. Open `http://<IP-adres>/update`, kies het zip-bestand van de release en klik op **Update**. De kabel werkt nu even niet.

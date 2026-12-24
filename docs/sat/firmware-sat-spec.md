@@ -188,7 +188,7 @@ Order as written in `SATcontrol.ino:3681-3737`:
 1. **Reset the PID** (`SATcontrol.ino:3683`, `SATpid.ino:94-114`): errors, integral, raw derivative, last room temperature and all P, I, D, output and gain fields to 0; the update and derivative timestamps to now; `_pid_initialized` false.
 2. **Restore the PID state** from the file (`SATcontrol.ino:3684`, details in Phase D).
 3. **Restore energy totals and the curve recommendation ring** (`SATcontrol.ino:3685-3687`).
-4. **Initialise the cycle tracker** (`SATcontrol.ino:3688`, `SATcycles.ino:188-219`): flame recorded as off, flame-on start 0, **flame-off start = now**, cycle history and the per-hour cycle counter emptied.
+4. **Initialise the cycle tracker** (`SATcontrol.ino:3688`, `SATcycles.ino:188-219`): flame recorded as off, flame-on start 0, **flame-off start = now**, 4 h cycle window and the per-hour cycle counter emptied.
 5. **Reset PWM** (`SATcontrol.ino:3689`, `SATcontrol.ino:923-931`): no flame requested, not waiting for flame, no hold setpoint.
 6. **Set SAT inactive, mode OFF, safety trip cleared**, skip and PIC-fail counters 0, boot `CS=0` marker false, previous OT-online false (`SATcontrol.ino:3690-3696`).
 7. **Invalidate the command cache**, so the first CS, MM, CH and TC are always sent (`SATcontrol.ino:3700`, `SATcontrol.ino:356-362`).
@@ -1617,7 +1617,7 @@ There is no SHORT for a continuous cycle and no rule that a short cycle is UNCER
 
 **Hot-water burns (current behaviour, matches thermo-nova; Sergeant D entry 416, supersedes entry 415).** Short hot-water burns right after a heating run (1-16 s on indigo_light's Vitodens) are counted as cycles: they stay in the cycle list and the 4 h window and count in the 4 h and 24 h duty (entry 268). A cycle with more than 80 % hot-water samples and under 20 % space-heating samples gets the kind DHW (`_cycleDetectKind()`, SATcycles.ino:792; thermo-nova `cycles/tracker.py:315-316`), and a hot-water sample in the tail makes it UNCERTAIN (SATcycles.ino:899, rule 3 above; `cycles/classifier.py:25-26`). An UNCERTAIN cycle changes no control mode: `satCycleApplyEndOfCycle()` acts only on OVERSHOOT in continuous mode and UNDERHEAT_PWM in PWM (SATcycles.ino:1006-1021), so these burns do not change the PWM or overshoot decisions. A flame with fewer than `SAT_CYCLE_MIN_SAMPLES` (3) 1 Hz samples is not a cycle and is not recorded at all (SATcycles.ino:1110-1114, SATcycles.ino:30; thermo-nova `cycles/tracker.py:98-100`), so a 1 s burn drops out. TASK-1998 closed as works-as-designed.
 
-**No cycle class changes the control mode.** The result goes to the history, the EMA fractions and the 4 h / 24 h windows only (SATcycles.ino:792-835, SATcycles.ino:551-602); the full list of `satSetControlMode` callers above contains no call from the flame-off path.
+**No cycle class changes the control mode.** The result goes to the EMA fractions and the 4 h / 24 h windows only (SATcycles.ino:792-835, SATcycles.ino:551-602); the full list of `satSetControlMode` callers above contains no call from the flame-off path.
 
 #### 4. The PWM state machine (`satPwmSchedule`, once per tick in PWM mode)
 
@@ -1989,7 +1989,7 @@ Source: OTGW-firmware, branch `dev`, git HEAD 51df6b486. Paths are relative to `
 
 The firmware watches the boiler through four separate pieces of code, not one shared snapshot:
 
-1. **Cycle tracker (SATcycles.ino)**: a "cycle" is one flame-on period, from a flame OFF->ON edge to the next ON->OFF edge (SATcycles.ino:697-757). At flame-off it classifies the cycle (GOOD, OVERSHOOT, UNDERHEAT, UNDERHEAT_PWM, SHORT, UNCERTAIN, INSUFFICIENT, SATtypes.h:62-73), stores it in a 16-entry history, a rolling 4 h window, a 24 h hourly-bucket window and a set of moving averages (SATcycles.ino:551-602, SATcycles.ino:815-835). It also keeps a rolling per-hour flame-on counter (SATcycles.ino:260-301) and a "cycle phase" label (SATcycles.ino:922-937, SATcycles.ino:1043-1051).
+1. **Cycle tracker (SATcycles.ino)**: a "cycle" is one flame-on period, from a flame OFF->ON edge to the next ON->OFF edge (SATcycles.ino:697-757). At flame-off it classifies the cycle (GOOD, OVERSHOOT, UNDERHEAT, UNDERHEAT_PWM, SHORT, UNCERTAIN, INSUFFICIENT, SATtypes.h:62-73), stores it in a rolling 4 h window, a 24 h hourly-bucket window and a set of moving averages (SATcycles.ino:551-602, SATcycles.ino:815-835). It also keeps a rolling per-hour flame-on counter (SATcycles.ino:260-301) and a "cycle phase" label (SATcycles.ino:922-937, SATcycles.ino:1043-1051).
 2. **Boiler status evaluator (`satUpdateBoilerStatus`, SATcontrol.ino:516-647)**: keeps its own previous flame, modulation and flow values and its own flame on/off timestamps (SATcontrol.ino:464-470), and derives one `SATBoilerStatus` label (SATtypes.h:103-109).
 3. **Modulation reliability tracker (`satUpdateModulationReliability`, SATcontrol.ino:3562-3585)**: an 8-value ring of flame-on modulation readings.
 4. **Flame status tracker (`satUpdateFlameStatus`, SATcontrol.ino:3622-3676)**, firmware only: a health label (SATtypes.h:99-102) with no counterpart in the thermo-nova section.
@@ -2060,7 +2060,7 @@ In the order the code runs:
 3. `satCycleInit()` (SATcycles.ino:188-258):
    - cycle flame state off, flame-on time 0, flame-off time = `millis()` now (SATcycles.ino:190-192);
    - sustained-condition timers zero, last check time = now (SATcycles.ino:196-199);
-   - cycle history, per-hour counter, flow ring, tail ring, 4 h window and 24 h window emptied, and their `state.sat` outputs zeroed (SATcycles.ino:200-240);
+   - per-hour counter, flow ring, tail ring, 4 h window and 24 h window emptied, and their `state.sat` outputs zeroed (SATcycles.ino:200-240);
    - shape accumulators reset, `_cycle_lastFlameOffMs` = now, off-with-demand = 0 (SATcycles.ino:242-253);
    - the intra-day heating-curve sample buffer is emptied (SATcycles.ino:255-257).
 4. `initSAT()` then resets PWM, sets SAT inactive with mode OFF (SATcontrol.ino:3689-3691), sends `CS=0` when a command interface is ready (SATcontrol.ino:3706-3710), and when SAT is enabled sets mode CONTINUOUS and queues `PM=3`, `PM=15`, `PM=48` and, for boilers with the MI quirk, `MI=500` (SATcontrol.ino:3721-3734).
@@ -2215,7 +2215,7 @@ Host test: `tests/test_sat_cycle_classifier.py` (cases T1 to T5: setpoint raised
 
 #### 8. Recording into history (`_cycleRecord`, SATcycles.ino:551-602, plus the window block SATcycles.ino:815-835)
 
-1. Write class, kind, duration, maximum flow, overshoot seconds and (maximum flow - start setpoint) into the 16-entry ring (SATcycles.ino:553-563, SATcycles.ino:26).
+1. Take the cycle kind (`_cycleRecord()` in SATcycles.ino). The 16-entry history that was written here is gone since TASK-3741: nothing read it.
 2. `iCycleCount`++, and last class, maximum flow, overshoot seconds, duration and kind into `state.sat` (SATcycles.ino:565-570).
 3. Hot water and CH fractions of the last cycle (SATcycles.ino:572-579).
 4. Moving averages (EMA, alpha 0.15) of overshoot, underheat (both kinds) and long-cycle (> 600 s) shares, and of the duty ratio (SATcycles.ino:582-601).
@@ -2312,7 +2312,7 @@ reqErrP90  = p90 over the tail seconds of (flow - requested setpoint)   # per sa
 reqSpP50   = p50 over the tail seconds of the requested setpoint         # effective setpoint of the cold check
 fCycleReqSetpointError = reqErrP90 (0 when missing)
 ```
-The control-setpoint errors are flow percentiles shifted by a setpoint that is constant for the cycle (`controlSp`, plus the per-sample control-setpoint ring). The requested setpoint is recorded per tail sample (TASK-1585, Sergeant D entry 245, Q-PARITY-5 A), as thermo-nova does (`cycles/tracker.py:273-277`, `:279-283`; `classifier.py:45`, `:48-49`, `:81-86`): `_tail_reqSp` is an `int16` ring of hundredths of a degree beside the tail flow ring, 180 slots = 360 B static, same indices, so the warm-up trim (TASK-1584) applies to it. A second with `_sat_requestedSetpoint <= 0` has no requested setpoint and is left out of both percentiles; a non-finite flow is left out of `reqErrP90` only. Percentiles are interpolated, as the control-error ring's are (TASK-1586). PWM underheat uses `reqErrP90 <= -3` and then the cold check against `reqSpP50`; `reqErrP90` missing (no second with a requested setpoint and a finite flow) gives `UNCERTAIN`. The continuous underheat cold check uses `reqSpP50` too; when no tail second has a requested setpoint it falls back to `controlSp`, the control setpoint at flame-on (thermo-nova's fallback `device_state.setpoint` is the refuted Q-PARITY-6 and is not ported).
+The control-setpoint errors are flow percentiles shifted by a setpoint that is constant for the cycle (`controlSp`, plus the per-sample control-setpoint ring). The requested setpoint is recorded per tail sample (TASK-1585, Sergeant D entry 245, Q-PARITY-5 A), as thermo-nova does (`cycles/tracker.py:273-277`, `:279-283`; `classifier.py:45`, `:48-49`, `:81-86`): `_tail_reqSp` is an `int16` ring of hundredths of a degree with 180 slots = 360 B static. The flow of the same seconds is the newest part of the per-cycle flow ring `_flow_samples` (`_tailFlow()`, TASK-3741), so the warm-up trim (TASK-1584) applies to both. A second with `_sat_requestedSetpoint <= 0` has no requested setpoint and is left out of both percentiles; a non-finite flow is left out of `reqErrP90` only. Percentiles are interpolated, as the control-error ring's are (TASK-1586). PWM underheat uses `reqErrP90 <= -3` and then the cold check against `reqSpP50`; `reqErrP90` missing (no second with a requested setpoint and a finite flow) gives `UNCERTAIN`. The continuous underheat cold check uses `reqSpP50` too; when no tail second has a requested setpoint it falls back to `controlSp`, the control setpoint at flame-on (thermo-nova's fallback `device_state.setpoint` is the refuted Q-PARITY-6 and is not ported).
 
 **Percentiles** (`_percentilePos()`, `_tailPercentile()`, `_tailCtrlErrPercentiles()`, `_tailReqMetrics()` in SATcycles.ino), interpolated since TASK-1586 (Sergeant D entry 248, Q-PARITY-1 A), as thermo-nova `percentile_interpolated` (helpers.py:185-202). The per-cycle flow ring (`_flowPercentile()`, the full-cycle p90 and p10 of the 4 h window) is not a tail percentile and still takes the lower neighbour:
 ```
@@ -2360,11 +2360,11 @@ duty sample      = durationSec / totalTime, capped at 1  (see section 8: always 
 ```
 i4hCycles            = number of such records (all classes)
 f4hAvgOnSec          = sum(onDurationMs) / n / 1000
-f4hAvgOffSec         = sum(offDurationMs of the records with a known gap) / nGaps / 1000   # entry 266: nGaps counts the real gaps only; a cycle whose flame already burned when SAT started stores SAT_OFF_GAP_UNKNOWN (0xFFFFFFFF) and is left out; 0 when nGaps = 0
+f4hAvgOffSec         = sum(offDurationMs of the records with a known gap) / nGaps / 1000   # entry 266: nGaps counts the real gaps only; a cycle whose flame already burned when SAT started stores SAT_OFF_GAP_UNKNOWN (0x1FFFFFFF) and is left out; 0 when nGaps = 0. A known gap is stored in 29 bits and capped at 536 870 910 ms, 6.2 days: a longer gap counts as 6.2 days (TASK-3741)
 f4hAvgFlow           = mean of the per-cycle full p90 flow
 f4hOvershootFraction = count(OVERSHOOT) / n
 f4hUnderheatFraction = count(UNDERHEAT or UNDERHEAT_PWM) / n
-f4hDutyRatio         = min(1, sum(onDurationMs of every record in the window) / 14 400 000 ms)   # entry 268, thermo-nova cycles/history.py:209-216: flame-on seconds / window length, hot-water flames included, also when the history is shorter than the window (the boot hours read low)
+f4hDutyRatio         = min(1, sum(onDurationMs of every record in the window) / 14 400 000 ms)   # entry 268, thermo-nova cycles/history.py:209-216: flame-on seconds / window length, hot-water flames included, also when the history is shorter than the window (the boot hours read low). With 240 or more cycles in 4 h the sum comes from the hourly buckets of the 24 h window, so cycles the ring lost still count; the oldest hour counts in proportion to the part inside the window, so the duty is then an approximation: within one cycle when the burns are spread evenly over that hour, further off when they are not. A bucket holds the full length of every burn that ended in that hour, also the part burned before it, so one long burn just outside the window can count too much. After a flush the hourly buckets keep the older cycles, so once 240 new cycles have filled the ring the duty counts those older cycles again while they are inside the 4 h. The larger of the bucket sum and the ring sum is used (TASK-3741)
 f4hFlowRetDeltaP50/P90 = percentile (index method above) of per-cycle mean deltas >= 0
 ```
 
@@ -2385,7 +2385,6 @@ f24hLongCycleFraction = sum(nLong) / sum(nCycles)     # nLong: durationSec >= 60
 
 | Name | Value | Unit | Citation |
 |---|---|---|---|
-| `SAT_CYCLE_HISTORY_SIZE` | 16 | cycles | SATcycles.ino:26 |
 | PWM short ratio | 0.8 | x PWM on-time | SATcycles.ino:688 |
 | Minimum samples for a class | 3 | `loop()` passes | SATcycles.ino:641 |
 | Overshoot timer confirmation | > 10 | s | SATcycles.ino:673 |
@@ -2400,8 +2399,8 @@ f24hLongCycleFraction = sum(nLong) / sum(nCycles)     # nLong: durationSec >= 60
 | `SAT_LONG_CYCLE_SEC` | 600 | s | SATcycles.ino:61 |
 | `EMA_ALPHA` | 0.15 | per cycle | SATcycles.ino:143 |
 | `SAT_MAX_CYCLES_PER_HOUR` (ring size) | 6 | PWM ON-phase starts (TASK-1401) | SATcycles.ino:37 |
-| `SAT_WIN4H_SPAN_MS` | 14400000 (4 h) | ms | SATcycles.ino:45 |
-| `SAT_WIN4H_SIZE` | 360 | records | src/libraries/Platform/src/boards.h:120 |
+| `SAT_WIN4H_SPAN_MS` | 14400000 (4 h) | ms | SATcycles.ino:64 |
+| `SAT_WIN4H_SIZE` | 240 (TASK-3741) | records of 16 bytes; with more than 240 cycles in 4 h the figures cover the newest 240, except the duty, which covers all | src/libraries/Platform/src/boards.h:132 |
 | `SAT_FLOW_SAMPLE_SIZE` | 256 | samples (1 Hz) | src/libraries/Platform/src/boards.h:121 |
 | `SAT_TAIL_SAMPLE_SIZE` | 180 | samples (1 Hz) | src/libraries/Platform/src/boards.h:122 |
 | Ring sample gate | 1000 | ms | SATcycles.ino:869 |
@@ -2445,7 +2444,7 @@ The buffer sizes are the same for the OTGW32, Classic-S3 and combo builds: the c
 - Shape metrics and last flame-off: SATcycles.ino:121-126. Flow-return delta sum: SATcycles.ino:87-88.
 - Flow ring (256) and tail ring (180) with heads and counts (SATcycles.ino:92-103).
 - Sustained-condition timers and the hot water end time (SATcycles.ino:129-136).
-- EMAs (SATcycles.ino:139-142), 16-entry history (SATcycles.ino:146-157), per-hour ring (SATcycles.ino:38-40), 4 h window (SATcycles.ino:47-49), 24 h buckets (SATcycles.ino:63-74).
+- EMAs (SATcycles.ino:139-142), per-hour ring (SATcycles.ino:38-40), 4 h window (SATcycles.ino:47-49), 24 h buckets (SATcycles.ino:63-74).
 - Edge-detection memory `_sat_prevFlameState` (SATcontrol.ino:473).
 
 **Boiler status evaluator:** `_bs_prevFlame`, `_bs_prevModulation`, `_bs_prevBoilerTemp`, `_bs_stateEntryMs`, `_bs_flameOnMs`, `_bs_flameOffMs` (SATcontrol.ino:465-470), plus `state.sat.eBoilerStatus`.
@@ -2499,7 +2498,7 @@ The buffer sizes are the same for the OTGW32, Classic-S3 and combo builds: the c
 - **Low setpoint.** Underheat with `requestedSp` below the cold setpoint (28.2 °C radiators, 22 °C underfloor) gives `UNCERTAIN` (SATcycles.ino:654, SATcycles.ino:684, SATcontrol.ino:135-136).
 - **`HEATING_HOT_WATER` and `OFF`** are never produced by the evaluator after the first tick (section 4 notes).
 - **Window time base.** Both windows count back from `millis()` at statistics time (SATcycles.ino:310, SATcycles.ino:328, SATcycles.ino:440-447), so old cycles leave the window even without new cycles. The 24 h buckets are uptime hours, not clock hours (SATcycles.ino:405).
-- **4 h counter width.** `i4hCycles` is `uint8_t` (SATtypes.h:179) while the window holds up to 360 records (src/libraries/Platform/src/boards.h:120) and the count variable is `uint16_t` (SATcycles.ino:317, SATcycles.ino:342). More than 255 cycles in 4 h would wrap the published count.
+- **4 h counter width.** `i4hCycles` is `uint8_t` (SATtypes.h). Since TASK-3741 the window holds at most 240 records, so the published count no longer wraps; before that it held 360 and 300 cycles were published as 44.
 - **Auto-switch gaps.** None since TASK-1420: the underheat and saturation timers have no `dt` and no 60 s gap bail-out, a gap between two ticks counts in full, and a skipped tick clears all three starts (SATcycles.ino:179-196).
 - **Long-cycle threshold.** The EMA uses `> 600` (SATcycles.ino:586), the 24 h window `>= 600` (SATcycles.ino:431).
 - **Heating-curve samples at boot (outside this area).** `initSAT()` loads intra-day samples (SATcontrol.ino:3687, SATcycles.ino:1166-1182) and then `satCycleInit()` empties them (SATcontrol.ino:3688, SATcycles.ino:255-256).
@@ -2517,8 +2516,8 @@ The buffer sizes are the same for the OTGW32, Classic-S3 and combo builds: the c
 7. **Rate of `loop()` passes.** Closed by TASK-1387: the 3-sample test (TASK-1588: a drop) and the kind fractions now count 1 Hz samples (SATcycles.ino:897-929).
 8. **OTDirect boards.** Whether the OTDirect path fills `OTcurrentSystemState.Statusflags` through the same `print_status` route (OTGW-Core.ino:4548) was not traced; OTDirect.ino:1622 only reads it.
 9. **No counterparts found** for: the cycle start/end events; (the cycle verdict switching PWM on or off is now ported, TASK-1331); `max_modulation_level` and its >= 3 gate in the reliability tracker; the 50-value modulation history; persistence of the reliability verdict; the 6 h expiry of the last cycle; the separate requested-setpoint and control-setpoint per sample (the firmware uses one constant per cycle for each); interpolated percentiles; warm-up as 25 % of the duration. Searches over `src/OTGW-firmware` (`*.ino`, `*.h`, `*.cpp`): `on_cycle_end|OnCycleEnd` and `cycle_start|cycle_end|CycleStart|CycleEnd|cycle_started|cycle_ended` found nothing; `max_modulation|MaxRelMod` found `MaxRelModLevelSetting` read only outside this area (for example SATcontrol.ino:3098-3099), not in SATcycles.ino or in `satUpdateModulationReliability` (SATcontrol.ino:3562-3585).
-10. **Firmware-only parts** with no thermo-nova counterpart in this area: the flame status tracker (SATcontrol.ino:3622-3676), the cycle phase (SATcycles.ino:922-937), the per-hour counter (SATcycles.ino:260-301), the EMAs (SATcycles.ino:139-143), the 16-entry history (SATcycles.ino:146-157), the overshoot-seconds timer (diagnostic only since TASK-1387; it no longer gates OVERSHOOT), and the `UNDERHEAT_PWM` class (SATtypes.h:72). The continuous `SHORT` and "under 120 s" `UNCERTAIN` rules were removed in TASK-1387.
-11. **History readers.** `satCycleCountClass()` (SATcycles.ino:1027-1036) reads the 16-entry history; a search for `satCycleCountClass` outside SATcycles.ino found no caller, so the history is written but not read by other code.
+10. **Firmware-only parts** with no thermo-nova counterpart in this area: the flame status tracker (SATcontrol.ino:3622-3676), the cycle phase (SATcycles.ino:922-937), the per-hour counter (SATcycles.ino:260-301), the EMAs (SATcycles.ino:139-143), the overshoot-seconds timer (diagnostic only since TASK-1387; it no longer gates OVERSHOOT), and the `UNDERHEAT_PWM` class (SATtypes.h:72). The continuous `SHORT` and "under 120 s" `UNCERTAIN` rules were removed in TASK-1387.
+11. **History readers.** The 16-entry cycle history had no reader and is gone since TASK-3741. The class and the kind of the last cycle stay in `state.sat`, and every cycle, hot water included, still goes into the 4 h window.
 
 ---
 

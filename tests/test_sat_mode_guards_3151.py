@@ -94,7 +94,7 @@ def _fn(src, head):
 def extract(src):
     consts = re.findall(r"^static const \w+\s+SAT_(?:OVERSHOOT|UNDERSHOOT|UNDERHEAT|SATURATION|DHW)\w*\s*=[^;]*;", src, re.M)
     a = src.index("// --- Sustained State Detection ---")
-    b = src.index("// --- Cycle History ---", a)
+    b = src.index("\n// --- ", src.index("// --- EMA Fractions", a)) + 1   # the section after it (TASK-3741)
     return "\n".join(consts) + "\n" + src[a:b] + "\n" + _fn(src, "bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)") \
         + "\n" + _fn(src, "bool satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs)") + "\n"
 

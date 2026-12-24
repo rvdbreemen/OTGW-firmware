@@ -481,7 +481,7 @@ flowchart TD
 | `SAT_CYCLE_SHORT` | PWM only, ON phase still running at flame-off | `SC:905-906` |
 | `SAT_CYCLE_UNCERTAIN` | data does not allow a verdict | `SC:881`, `:884`, `:887`, `:895`, `:900`, `:913`, `:920` |
 | `SAT_CYCLE_INSUFFICIENT` | `durationSec <= 0` | `SC:878` |
-| record | `eLastCycleClass`, `iLastCycleEndMs`, `iCycleCount++`, history ring of 16 | `SC:784-804` |
+| record | `eLastCycleClass`, `iLastCycleEndMs`, `iCycleCount++` | `SC:784-804` |
 
 ### Decisions
 
@@ -588,7 +588,7 @@ Rules are tested in that order; the first match wins.
 | `SAT_CK_CH` | mostly CH enable without DHW | `SC:778` |
 | `SAT_CK_DHW` | mostly DHW active | `SC:777` |
 | `SAT_CK_MIXED` | both above 10 % | `SC:779` |
-| history | `_cycleHistory[].eKind`, ring of 16 | `SC:29`, `:246-257`, `:790` |
+| last cycle | `state.sat.eLastCycleKind`; the ring of 16 that nobody read is gone since TASK-3741 | `_cycleRecord()` in SATcycles.ino |
 
 | Input | Real boiler | Simulation | Cite | Refs |
 |---|---|---|---|---|

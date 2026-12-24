@@ -468,7 +468,7 @@ int main() {
     if (sscanf(line, "%15s %lu", cmd, &a) < 1) continue;
     if (!strcmp(cmd, "run")) { while (g_ms < a) { g_ms += 10; scheduleMasterRequest(); } }
     else if (!strcmp(cmd, "pm")) { char v[8]; snprintf(v, sizeof v, "%lu", a); char b[8]; handlePM(v, b); }
-    else if (!strcmp(cmd, "disableslow")) { for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) if (otSchedule[i].intervalMs == OT_SLOW_INTERVAL_MS) otSchedule[i].disabled = true; }
+    else if (!strcmp(cmd, "disableslow")) { for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) if (otSchedule[i].intervalMs() == OT_SLOW_INTERVAL_MS) otSchedule[i].disabled = true; }
   }
   return 0;
 }

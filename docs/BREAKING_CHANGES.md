@@ -23,6 +23,38 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Changed: a whole-number setting refuses other text (TASK-3782)
+
+`POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` answer with status 400 when a whole-number setting gets a value that is not a whole number. `5.0` is accepted as 5. `5.7`, which was read as 5, and `1.000` are refused. Before, an empty value or letters were stored as 0 or as the lowest allowed value. Over MQTT such a value is ignored without an answer, and the old value stays.
+
+**Who is affected:** scripts and automations that send an empty value, a unit or a number with decimals to a whole-number setting.
+
+**Migration:** send only the whole number.
+
+### Changed: SAT temperatures and the PV surplus over REST refuse a decimal comma (TASK-3782)
+
+The SAT routes for the target, the room, outdoor and area temperature and the PV surplus answer with status 400 for a quoted value with a comma. Before, `"20,5"` for the target was stored as 20.
+
+**Who is affected:** scripts that send these values with a comma.
+
+**Migration:** send a decimal point: `20.5`.
+
+### Changed: OTGW32 `room_temp` and `room_setpoint` over MQTT take only a number (TASK-3808)
+
+`otgw32/room_temp` and `otgw32/room_setpoint` ignore a message that is not one number. Before, a text such as `unavailable` was read as 0 and sent to the boiler, `20,5` was read as 20 and `21.5 °C` as 21.5. The value that was sent before stays in force.
+
+**Who is affected:** users of an OTGW32 with automations that send these values with a comma, a unit or a text.
+
+**Migration:** send only the number, with a decimal point.
+
+### Behaviour change: OTGW32 master mode is only for a boiler without a thermostat (TASK-1728)
+
+When a thermostat sends its first valid message, an OTGW32 in master mode changes to gateway mode, also when you chose master mode yourself. Choosing master mode while a thermostat is connected stores the choice and does not start it.
+
+**Who is affected:** users of an OTGW32 who run master mode with a thermostat on the wires.
+
+**Migration:** none needed when the thermostat may be in control. To keep master mode, first switch off "Enable slave (thermostat) passthrough" (`OTDenableslave`). Then choose master mode, or press "Switch to master" when master mode is already chosen, and save. The thermostat then gets no answer.
+
 ### Behaviour change: the power that the boiler reports replaces "Boiler capacity" and "Boiler minimum power" (TASK-3784)
 
 When the boiler reports its maximum power and its lowest level (MsgID 15), SAT uses those values before your own settings, and the gateway saves them in `SATboilercapacity` and `SATboilerminpower`, at most once an hour, also while SAT is off. On the web page these fields are read-only while the boiler reports them. This changes the figures for power, energy and gas, not how SAT controls the heating.

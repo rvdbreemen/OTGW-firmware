@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-24T00:13:25Z'
+updated_date: '2026-12-24T10:22:40Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-24T00:13:25.653Z'
+  content: '2026-12-24T10:22:40.368Z'
 labels:
   - firmware
   - sat
@@ -49,4 +49,6 @@ Robert, interactive, 2026-12-23 19:12: "Ja, in 2.0.0". SAT hands control back wh
 Code is written in lane/flow-slot, not committed, not tested, not built (2026-12-24 00:58). The slot of ADR-224 also reads MsgID 25, before 28, each with its own 30 s; for 25 the condition is SAT enabled and no simulation, so it goes on during a hand-back. Follows from the rule that 25 goes first: when the replaced read of the thermostat repeats only every 15 s, 25 takes every slot and 28 gets none; SAT has a fallback for 28. The text on the web page for a PIC board is not written yet.
 
 2026-12-24: AC2 has a new text because of ADR-383. Robert, interactive in the coordinator session, read back 01:04: "Ja, nieuwe tekst (Recommended)". Old text: With SAT on and a thermostat that never asks MsgID 25, SAT keeps control on both boards; red on the old code, green on the fix
+
+2026-12-24 11:22 otgw-dev-2, where it happens (read in the code at 6c75e7383, not seen on a gateway and not tested): on both boards, the OTGW Classic and the OTGW32 in gateway mode, when the thermostat never asks MsgID 25 and asks only values that the boiler supports, so the gateway gets no free slot to ask itself (OTDirect.ino:3002; SATcontrol.ino:2111-2113). In master mode the OTGW32 asks MsgID 25 itself. The 60 s of the description counts only when a value came before; without any flow temperature since the start SAT waits 360 s (SATcontrol.ino:3333 and 4892-4896). The repair for the OTGW32 is written, not tested, and is not in RC2.
 <!-- SECTION:NOTES:END -->

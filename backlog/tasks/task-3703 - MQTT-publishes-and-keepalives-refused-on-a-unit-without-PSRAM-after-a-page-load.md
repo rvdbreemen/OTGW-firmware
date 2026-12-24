@@ -7,12 +7,17 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-22T10:07:45Z'
+updated_date: '2026-12-24T12:43:10Z'
+field_updated_at:
+  content: '2026-12-24T12:43:10.450Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3679000
+workflow_history:
+  - at: '2026-12-24T11:53:46Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -36,7 +41,7 @@ Not covered: the network outage of .76 after a page load (1 to 4 minutes without
 - [ ] #3 Bench .76: lowest free heap and the number of HTTP 503 answers per boot are reported next to the beta.723 boots with the same load; no crash and no restart
 - [ ] #4 Bench .76, broker stops reading for longer than the keepalive: free heap does not fall further because of queued MQTT packets once the floor is reached, no restart, and MQTT works again when the broker reads
 - [x] #5 device/info shows the refused publishes since boot (hd_mqtt_drops); openapi and MQTT.md describe it, and a test counts every kind of refusal once
-- [ ] #6 Fixed RAM of the build is not above the limit of check_static_ram.py
+- [x] #6 Fixed RAM of the build is not above the limit of check_static_ram.py
 - [ ] #7 Field signal of a named public beta that carries the fix: hd_mqtt_drops or a tester report from a unit without PSRAM, read back and quoted here
 <!-- AC:END -->
 
@@ -64,4 +69,16 @@ The comparison with beta.706 above rests on one assumption: the RTC memory regio
 How to recognise that: hd_mqtt_drops rises while the reported largest block is 17396 B or more, and the telnet key M no longer shows the RTC region as one free block of 7764 B.
 
 2026-12-22, otgw-dev. v4 had a gap: a dip in free heap between two discovery configs of one id made the drip skip the rest and mark the id done, where beta.706 with a small block kept it pending. Found by the architect, confirmed in the code. Fix: discovery-retry-v2 on ab2e692ef for beta.731, read and approved by the architect. test_net_link_loss_services_3617 was red on v4 and beta.730 (1 of 24, a name missing in the test program, not a firmware fault); the same patch repairs it, 24 of 24. The limits of the fix are in TASK-3705.
+
+2026-12-24 11:10 otgw-dev-2, what is measured of the repair so far, all on .76 with the same load on 2026-12-22 (raw telnet files in OTGW-field-data/bench-76/gate726). beta.723 (35c7628), old rule, five restarts: 1710, 1697, 1696, 1690 and 172 packets refused, median 1696. beta.731 (98877f7), new rule, five restarts: 8, 5, 5, 2 and 4 refused, median 5. Failed command subscriptions: seen in all five restarts of beta.723, none in the five of beta.731.
+
+The code that decides about a publish is the same in beta.731 and beta.829: mqttHasRoom(), mqttPublishRaw() and EMC_MIN_FREE_MEMORY=2048 were compared between 98877f750 and 8f5be5e75 and do not differ. Other code did change between the two builds, so this is no measurement of beta.829 itself.
+
+Five restarts of beta.823 (old rule, without this change) on .76 on 2026-12-24, 10:37 to 11:02, did not show the fault: hd_mqtt_drops was 0 in all five. Lowest free heap 5580, 16008, 13932, 18288 and 19496 B, median 16008 B. A comparison with that build therefore only shows whether the change makes the memory worse, not that it repairs the fault.
+
+Not explained: in one repeat with beta.731 on 2026-12-22 (D731r_b1, not counted because the laptop was too busy) one packet was refused with 31908 B free and a largest block of 10228 B. That is above the limit of 23808 B plus the size of a short message.
+
+AC6 (2026-12-24): the RC2 candidate 2.0.0-beta.835+eab8669 holds this change (beta.829). Static internal RAM 224136 B, limit 233563 B, check_static_ram.py rc 0. Ledger 2.0.0-beta.835+eab8669, lines of 11:32 and 11:33.
+
+2026-12-24, 2.0.0-beta.835+eab8669 on an OTGW32 without PSRAM, five loaded starts with the page open (ledger line of 13:32): no line "packet not queued" (beta.823: 12), 0 MQTT drops, 0 HTTP 503, no crash, no extra restart; lowest free heap 46272 to 57660 B, median 50252 B (beta.823: 5580 to 19496 B, median 16008 B). The free heap never came down to the new limit of beta.829, so the new behaviour at that limit was not seen on a gateway, only in the host test. AC2, AC3 and AC4 stay open.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3743",
+  "bytes": 768,
+  "reason": "ADR-373: the release of the BLE memory on boards without PSRAM links the ESP-IDF functions for it. The trial build 2b63b2b89 grew 432 B; the heap integrity line on telnet key M (prerelease only) comes on top. bytes is an upper limit, not a measurement.",
+  "agreed": "otgw-heap; The Boss agreed to a file for 432 B on 2026-12-24"
+}

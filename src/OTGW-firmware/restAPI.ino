@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -76,6 +76,10 @@ static inline uint8_t restCapBase() {
 static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
 #endif
 
+// TASK-3285: connections the patched ESPAsyncWebServer request parse refused on a low heap (defined in the patched WebRequest.cpp).
+// In every build: device/info reads it (TASK-3698).
+extern uint32_t otgw_asyncws_parse_refused;
+
 #if defined(_VERSION_PRERELEASE)
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
@@ -90,8 +94,6 @@ static uint32_t      g_restAdmFree = 0;          // free internal heap at admiss
 static uint32_t      g_restAdmMs = 0;
 static int8_t        g_restPendingRow = -1;      // the endpoint row of the request in flight, set when its handler returned
 static uint16_t      g_restRmaxN1Last = 0;
-// TASK-3285: connections the patched ESPAsyncWebServer request parse refused on a low heap (defined in the patched WebRequest.cpp).
-extern uint32_t otgw_asyncws_parse_refused;
 static void restGateReleaseNote();               // defined below (restSlotRelease() calls it)
 #endif
 
@@ -309,7 +311,6 @@ void webNoteCut(size_t stored, const WebHeapNow& heap) {
           (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
 }
 
-#if defined(_VERSION_PRERELEASE)
 // jsonChunked.h, RestPieces::fill(): an answer in pieces was broken off, because a value in the part already sent had changed. Expected
 // around a save of the settings; at any other time a closure reads a value live that belongs in its snapshot. Its own counter:
 // iWebCutCount means that memory ran out. The route comes from the request itself, uriCompat() is another request by now.
@@ -318,6 +319,7 @@ void webNoteShift(const char* route) {
   DebugTf(PSTR("Web answer broken off, a value changed while it was sent: %s count=%u\r\n"), route, (unsigned)state.heapdiag.iWebShiftCount);
 }
 
+#if defined(_VERSION_PRERELEASE)
 // Debug flag "restcut" (POST /api/v2/debug/flags {"name":"restcut","value":N}): the first answer above N bytes is cut, once, so the
 // repeat succeeds. The debug routes are left out, or the answer to that POST would use it up.
 bool webForcedCut(size_t total) {
@@ -757,6 +759,9 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       }
       restFinalize();
     } else if (method == HTTP_POST || method == HTTP_PUT) {
+      // TASK-3782: check both numbers first, so a refused request changes nothing
+      if (hasArgCompat("setbacktemp") && refuseSettingValue("OTDsetbacktemp", argCompat("setbacktemp"))) return;
+      if (hasArgCompat("ventsetpoint") && refuseSettingValue("OTDventsetpoint", argCompat("ventsetpoint"))) return;
       if (hasArgCompat("setbacktemp"))    updateSetting("OTDsetbacktemp", argCompat("setbacktemp"));
       // TASK-584: ventilation override persistence settings
       if (hasArgCompat("ventenable"))    updateSetting("OTDventenable", argCompat("ventenable"));
@@ -1146,15 +1151,18 @@ static const char* satExtractPostValue(const char* body, char* buf, size_t bufSi
   // Try to find "value" key in JSON: crude but avoids pulling in a JSON library
   const char* vp = strstr_P(body, PSTR("\"value\""));
   if (vp) {
-    // Skip past "value" and any : and whitespace/quotes
+    // Skip past "value" and any : and whitespace, and the opening quote of a string
     vp += 7; // strlen("\"value\"")
-    while (*vp == ':' || *vp == ' ' || *vp == '"') vp++;
-    // Copy until quote, comma, brace, or end
+    while (*vp == ':' || isspace((unsigned char)*vp)) vp++;
+    const bool quoted = (*vp == '"');
+    if (quoted) { vp++; while (isspace((unsigned char)*vp)) vp++; }
+    // Copy until quote or end; only outside a string do a comma and a brace end the value too ("0,69" was read as 0, TASK-3782)
     size_t i = 0;
-    while (vp[i] && vp[i] != '"' && vp[i] != ',' && vp[i] != '}' && i < bufSize - 1) {
+    while (vp[i] && vp[i] != '"' && (quoted || (vp[i] != ',' && vp[i] != '}')) && i < bufSize - 1) {
       buf[i] = vp[i];
       i++;
     }
+    if (quoted && vp[i] == '\0') return nullptr;   // no closing quote: "1} is not a value, and /sat/enable would read it as off
     buf[i] = '\0';
     return buf;
   }
@@ -1773,7 +1781,12 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     if (!val) { sendApiError(400, F("Missing value")); return; }
     // TASK-3733: the names here are those of the MQTT table, which knows the setting behind each name
     const char* const settingKey = satMqttSettingKey(settingName);
-    if (settingKey != nullptr && settingRefusesText(settingKey, val)) { sendApiError(400, F("value must be a number")); return; }
+    if (settingKey != nullptr && refuseSettingValue(settingKey, val)) return;
+    if (strcasecmp_P(settingName, PSTR("heating_mode")) == 0 && strcasecmp_P(val, PSTR("eco")) != 0 &&
+        strcasecmp_P(val, PSTR("comfort")) != 0 && !isWholeNumberText(val)) {   // TASK-3782: has its own handler, so no setting key
+      sendApiError(400, F("value must be eco, comfort, 0 or 1"));
+      return;
+    }
     // Special handlers
     if (strcasecmp_P(settingName, PSTR("control_mode")) == 0) {
       satHandleControlMode(val);
@@ -5403,9 +5416,18 @@ static bool isFloatSetting(const char* field) {
   return false;
 }
 
-// True when the setting is a decimal one and the text is not one number. clampSettingFloat() returns NAN only then.
-static bool settingRefusesText(const char* field, const char* value) {
-  return isFloatSetting(field) && isnan(clampSettingFloat(value, NAN, -INFINITY, INFINITY));
+// Answers 400 and returns true when the setting is a number and the text is not: a decimal one (clampSettingFloat() returns NAN only
+// then, TASK-3733) or a whole one (settingStuff.ino, TASK-3782). The answer does not repeat the value: a location comes here too (ADR-302).
+static bool refuseSettingValue(const char* field, const char* value) {
+  if (isFloatSetting(field) && isnan(clampSettingFloat(value, NAN, -INFINITY, INFINITY))) {
+    sendApiError(400, F("value must be a number"));
+    return true;
+  }
+  if (isIntSetting(field) && !isWholeNumberText(value)) {
+    sendApiError(400, F("value must be a whole number, such as 30; 5.7 and 1.000 are refused"));
+    return true;
+  }
+  return false;
 }
 
 //=======================================================================
@@ -5454,12 +5476,8 @@ void postSettings()
     return;
   }
 
-  // TASK-3733: "abc", "" or "1.234,5" for a number is refused; a decimal comma is accepted (clampSettingFloat). The answer
-  // does not repeat the value: a location is posted here too (ADR-302).
-  if (settingRefusesText(field, newValue)) {
-    sendApiError(400, F("value must be a number"));
-    return;
-  }
+  // "abc", "" or "1.234,5" for a number is refused; a decimal comma is accepted (TASK-3733, TASK-3782)
+  if (refuseSettingValue(field, newValue)) return;
 
   // Mask password fields in REST debug log (TASK-930: + per-slot MiBeacon bindkey secret)
   if (strcasecmp_P(field, PSTR("httppasswd")) == 0 ||

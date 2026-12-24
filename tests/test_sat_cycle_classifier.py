@@ -12,7 +12,7 @@ thermo-nova cycles/classifier.py (pin 7beaaf5) exactly, with these firmware devi
     DHW = slave DHW bit (Statusflags & 0x04).
 
 Nothing is re-implemented. The real code is cut out of src/OTGW-firmware/SATcycles.ino with regexes:
-every SAT_* constant, every _cycle_/_flow_/_tail_/_sustain_/_ema_/_win4h globals, SATCycleRecord, and the
+every SAT_* constant, every _cycle_/_flow_/_tail_/_sustain_/_ema_/_win4h globals, the window record helpers, and the
 contiguous block from _flowPercentile() to the end of satCycleSample() (so _cycleDetectKind, _cycleRecord,
 _cycleClassify, satCycleOnFlameChange and any helper the fix adds in that block come along). The real
 SAT enums/structs (SATRuntimeSection, SATSection) come from SATtypes.h. Compiled with a host C++ compiler
@@ -61,6 +61,15 @@ FW = REPO / "src" / "OTGW-firmware"
 CYCLES_INO = Path(os.environ.get("OTGW_SATCYCLES_INO", FW / "SATcycles.ino"))
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", FW / "SATcontrol.ino"))
 SATTYPES_H = Path(os.environ.get("OTGW_SATTYPES_H", FW / "SATtypes.h"))
+BOARDS_H = Path(os.environ.get("OTGW_BOARDS_H", REPO / "src" / "libraries" / "Platform" / "src" / "boards.h"))
+
+
+def win4h_size() -> int:
+    """The one SAT_WIN4H_SIZE of boards.h: every board block must carry the same value (TASK-3741)."""
+    vals = set(re.findall(r"^#define SAT_WIN4H_SIZE\s+(\d+)", BOARDS_H.read_text(encoding="utf-8"), re.M))
+    assert len(vals) == 1, "SAT_WIN4H_SIZE differs per board: %s" % sorted(vals)
+    return int(vals.pop())
+
 
 # --- status flags ---------------------------------------------------------------------------------------
 CH = 0x0100 | 0x02 | 0x08          # master CH enable + slave CH mode + flame
@@ -89,13 +98,13 @@ using std::isnan; using std::isfinite; using std::isinf;
 #define PGM_P const char*
 #define SAT_TAIL_SAMPLE_SIZE 180
 #define SAT_FLOW_SAMPLE_SIZE 256
-#define SAT_WIN4H_SIZE 360
+#define SAT_WIN4H_SIZE @WIN4H@
 #define HCR_DAYS 30
 #define HCR_INTRADAY_SIZE 1440
 #define SAT_BLE_MAX_ROSTER 8
 #define SAT_MAX_ZONES 4
 typedef uint16_t SAT_RING_IDX_T;
-"""
+""".replace("@WIN4H@", str(win4h_size()))
 
 STUBS = r"""
 struct SatDebug { bool bSAT = false; };
@@ -126,6 +135,7 @@ static size_t strlcpy_P(char* d, const char* s, size_t n) { snprintf(d, n, "%s",
 static void _hourCountRecord(uint32_t) {}
 static uint8_t _hourCountGet(uint32_t) { return 1; }
 static int g_dailyCalls = 0;
+static uint32_t _win4hOnMsFromBuckets(uint32_t) { return 0; }   // the hourly buckets are not in this harness; the wire harness has them
 static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }
 #define SATDebugTln(x) ((void)0)
 #define SATDebugTf(...) ((void)0)
@@ -178,8 +188,8 @@ static int twoCycle() {
 // after the first cycle (a) and after the flickers (b); the real satCycleOnFlameChange()/satCycleSample() drive it.
 static void snap(const char* tag) {
   satGetWindow4hStats();
-  printf("%s count=%lu hist=%d win4h=%d daily=%d cls=%d dur=%.9g end=%lu ema_os=%.9g ema_uh=%.9g duty=%.9g n4h=%d avgon=%.9g\n", tag,
-         (unsigned long)state.sat.iCycleCount, (int)_cycleHistoryCount, (int)_win4hCount, g_dailyCalls, (int)state.sat.eLastCycleClass,
+  printf("%s count=%lu win4h=%d daily=%d cls=%d dur=%.9g end=%lu ema_os=%.9g ema_uh=%.9g duty=%.9g n4h=%d avgon=%.9g\n", tag,
+         (unsigned long)state.sat.iCycleCount, (int)_win4hCount, g_dailyCalls, (int)state.sat.eLastCycleClass,
          (double)state.sat.fLastCycleDuration, (unsigned long)state.sat.iLastCycleEndMs, (double)state.sat.fOvershootFraction,
          (double)state.sat.fUnderheatFraction, (double)state.sat.fDutyRatio, (int)state.sat.i4hCycles, (double)state.sat.f4hAvgOnSec);
 }
@@ -254,6 +264,7 @@ def extract_types(src: str, real_settings: bool) -> str:
     out = src[a:b] + "\n"
     if "SatTuneProgress" in out:   # TASK-1881: state.sat holds the self-tune progress, its type lives in SATcurveTune.h
         hdr = SATTYPES_H.with_name("SATcurveTune.h").read_text(encoding="utf-8").replace("#pragma once", "")
+        hdr = hdr.replace("platformOnLoopTask()", "true")   # TASK-3741: the text buffer guard is not under test here
         out = hdr + "\n" + out
     if real_settings:
         sec = _grab(r"^struct SATSection\b.*?^\};", src, "struct SATSection").group(0)
@@ -268,18 +279,21 @@ def extract_types(src: str, real_settings: bool) -> str:
 def extract_cycles(src: str) -> str:
     src = src.replace("\r\n", "\n")
     consts = re.findall(r"^static const \w+\s+(?:SAT_\w+|EMA_ALPHA)\s*=[^;\n]*;", src, re.M)
-    globs = re.findall(r"^static (?:const )?\w+\s+(?:_cycle|_flow|_tail|_sustain|_ema|_win4h)\w*(?:\[[^\]]*\])?[^;\n(]*;",
+    globs = re.findall(r"^static (?:const |volatile )?\w+\s+(?:_cycle|_flow|_tail|_sustain|_ema|_win4h)\w*(?:\[[^\]]*\])?[^;\n(]*;",
                        src, re.M)
-    rec = _grab(r"^struct SATCycleRecord\s*\{.*?^\};", src, "struct SATCycleRecord").group(0)
+    # the 16-entry cycle history is gone since TASK-3741; an older copy still has its struct
+    rec = "\n".join(m.group(0) for m in re.finditer(r"^struct SATCycleRecord\s*\{.*?^\};", src, re.S | re.M))
     guards = _grab(r"^void satCycleResetSustainGuards\(\)\s*\{.*?^\}", src, "satCycleResetSustainGuards").group(0)
-    win = _grab(r"^void satGetWindow4hStats\(\)\s*\{.*?^\}", src, "satGetWindow4hStats").group(0)   # TASK-1409
+    # TASK-3741: the helpers of the 16-byte window record (absent in older copies)
+    help4h = "\n".join(m.group(0) for m in re.finditer(r"^static (?:int16_t|float|void) _win4h\w+\([^)]*\)\s*\{.*?^\}", src, re.S | re.M))
+    win = help4h + "\n" + _grab(r"^void satGetWindow4hStats\(\)\s*\{.*?^\}", src, "satGetWindow4hStats").group(0)   # TASK-1409
     a = _grab(r"^static float _flowPercentile\(", src, "_flowPercentile").start()
     b = _grab(r"^void satCycleSample\(\)\s*\{.*?^\}", src, "satCycleSample").end()
     # Entries 428/429: the per-flame helpers that satCycleOnFlameChange() calls (absent in older copies)
     burn = "\n".join(m.group(0) for m in re.finditer(
         r"^(?:void satCycleNoteBurnEnd\(\)|bool satCycleCountPwmStartThisFlame\(bool flameOn\))\s*\{.*?^\}", src, re.S | re.M))
-    return ("\n".join(consts) + "\n" + rec + "\n" + "\n".join(globs) + "\n" + burn + "\n" + guards + "\n" + src[a:b] + "\n"
-            + win + "\n")
+    return ("\n".join(consts) + "\n" + rec + "\n" + "\n".join(globs) + "\n" + burn + "\n" + guards + "\n" + win + "\n"
+            + src[a:b] + "\n")
 
 
 def idle_return_type(sat_src: str) -> str:
@@ -730,7 +744,7 @@ class CycleClassifier(unittest.TestCase):
         alpha, duty0 = float(v["init_ema_alpha"]), float(v["init_duty"])
         # Cycle 1 is the first one after init and the flame was never seen off: its off gap is unknown (entry 266, thermo-nova
         # None, tracker.py:144-145), stored as SAT_OFF_GAP_UNKNOWN and left out of the duty EMA, which keeps its start value.
-        self.assertEqual(int(v["c1_off_ms"]), 0xFFFFFFFF, "cycle 1 (first after init) off gap is unknown")
+        self.assertEqual(int(v["c1_off_ms"]), 0x1FFFFFFF, "cycle 1 (first after init) off gap is unknown")
         self.assertAlmostEqual(float(v["c1_duty"]), duty0, places=5, msg="cycle 1 is not in the duty EMA (unknown gap)")
         # Cycle 2
         self.assertEqual(int(v["c2_on_ms"]), 300000, "cycle 2 on time")

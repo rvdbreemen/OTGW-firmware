@@ -31,7 +31,7 @@ OT-Direct has these modes. Choose one in the web UI (Settings, OT-Direct mode; t
 |---|---|---|
 | **Gateway** (default) | Sits between the thermostat and the boiler like the PIC does: it forwards the thermostat's messages, answers some itself and applies the overrides (SAT, `CS=`, `TT=` and so on). | `GW=1` |
 | **Monitor** | Forwards every message unchanged and logs everything. Nothing is overridden. | `GW=0` or `GW=M` |
-| **Master** | The unit is the OpenTherm master and polls the boiler itself. A thermostat is optional: if one stays connected, the unit answers it from its cache and passes its settings to the boiler. | `GW=2` or `GW=S` |
+| **Master** | The unit is the OpenTherm master and polls the boiler itself. This mode is for a boiler without a thermostat: when a thermostat sends its first valid message, the unit changes to gateway mode. | `GW=2` or `GW=S` |
 | **Loopback** | A test mode with simulated boiler answers. No hardware is needed. | `GW=L` |
 
 A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release does not offer it (the firmware drives the relay only to keep the thermostat connected through the gateway, never to bypass it): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
@@ -39,6 +39,10 @@ A fifth mode, **bypass** (the thermostat wired straight to the boiler through a 
 **When the OTGW32 has no power,** the thermostat is connected directly to the boiler only if the optional bypass relay is fitted. Without that relay the thermostat cannot reach the boiler while the OTGW32 is off. Board version 1.0 has no option for the relay, on 1.1 it is a modification afterwards, and newer boards support it as an option. We have not tested this on a board.
 
 The mode is stored in the setting `OTDmode` and kept across restarts. In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs in master mode for that start only; the next start looks again.
+
+When a thermostat appears later, the unit changes from master mode to gateway mode by itself and keeps the commands you gave (`CS=`, `HW=`, `TT=` and so on). This also happens when you chose master mode yourself. The stored mode does not change. When the thermostat goes away again, the unit stays in gateway mode and polls the boiler itself after about 3 seconds.
+
+If you choose master mode while a thermostat is connected, the choice is stored and gateway mode keeps running. To run master mode with a thermostat wired, first switch off **Enable slave (thermostat) passthrough** and then choose master mode. The thermostat then gets no answer. If master mode is already running, switching the option off takes effect at once.
 
 ### 11.3 First install and updating
 

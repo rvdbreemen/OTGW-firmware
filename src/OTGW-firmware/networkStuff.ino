@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.813
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -277,6 +277,9 @@ static void configModeCallback(WiFiManager *myWiFiManager)
   oledShowConfigMode(myWiFiManager->getConfigPortalSSID().c_str(), nullptr, oledUrl);
 } // configModeCallback()
 
+// TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
+static bool wifiCredsStored = false;
+
 // Erases the stored WiFi network, on WiFi, with the own access point open and on the cable. True when it is erased.
 // TASK-3759: WiFi stays on. Switching it off destroys the station object while received data still points to it: that
 // was the crash after "clear WiFi". The erase is refused while the station connects and on a stopped radio (TASK-3718).
@@ -288,7 +291,10 @@ bool resetWiFiSettings(void)
   if (!(WiFi.getMode() & WIFI_STA)) WiFi.enableSTA(true);
   delay(500);                     // the start event of the radio, and the last answer to the browser
   for (uint8_t i = 0; i < 5; i++) {
-    if (WiFi.disconnect(false, true)) return true;
+    if (WiFi.disconnect(false, true)) {
+      wifiCredsStored = false;   // TASK-3485: not every board restarts after this; at a lost cable the setup portal has to open
+      return true;
+    }
     delay(200);
   }
   DebugTln(F("WiFi: the stored network was NOT erased"));
@@ -300,9 +306,9 @@ static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forceP
 
 // TASK-3618: boot hand-over to loopWifi(). startWiFi() starts the association with the saved network and returns at
 // once; loopWifi() picks it up in WIFI_CONNECTING with a fresh 30 s attempt timer.
-static bool wifiBootConnectPending = false;
-// TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
-static bool wifiCredsStored = false;
+// TASK-3485: WIFI_PENDING_START asks loopWifi() to run startWiFi() itself first.
+enum : uint8_t { WIFI_PENDING_NONE = 0, WIFI_PENDING_ATTEMPT = 1, WIFI_PENDING_START = 2 };
+static uint8_t wifiBootConnectPending = WIFI_PENDING_NONE;
 // TASK-3618: the non-blocking WiFiManager config portal (no saved credentials). Created in startWiFi(), serviced
 // and ended by loopWifiPortal(); nullptr while no portal runs.
 static WiFiManager* s_wifiPortal = nullptr;
@@ -311,7 +317,17 @@ static WiFiManager* s_wifiPortal = nullptr;
 // attempt timer and retry counter. Without this it went on in the state it had before the cable took over: after an
 // earlier outage that is AP_FALLBACK, and then the access point never opened again.
 void wifiStartFreshAttempt() {
-  wifiBootConnectPending = true;
+  wifiBootConnectPending = WIFI_PENDING_ATTEMPT;
+}
+
+// TASK-3485 (ADR-363 point 2): the cable is gone and no WiFi is stored, so there is nothing to connect to: loopWifi() opens the
+// setup portal. Not from here: one pass later MQTT and the WebSockets have ended (netLinkEdgeTick()) and the dead-link check
+// has left the wire. Returns false when a network is stored; the caller then connects to it.
+bool wifiStartPortalInstead() {
+  if (wifiCredsStored) return false;
+  wifiRadioOn();   // now, not at the 5 s timer of loopWifi(): that one only repeats a start that failed
+  wifiBootConnectPending = WIFI_PENDING_START;
+  return true;
 }
 
 // TASK-3725: closes the setup portal and leaves the radio alone. Deleting the object closes its web server and its DNS
@@ -391,7 +407,7 @@ static void loopWifiPortal() {
       applyWifiStaticIp();   // the portal switched the station off, which drops the static IP: it joined with DHCP
       WiFi.setAutoReconnect(true);   // startWiFi() returned before these two when it started the portal
       WiFi.persistent(true);
-      wifiBootConnectPending = true;
+      wifiBootConnectPending = WIFI_PENDING_ATTEMPT;
       DebugTln(F("WiFi: configured through the config portal, going on without a restart"));
       return;
     }
@@ -511,7 +527,7 @@ void startWiFi(const char* hostname, int timeOut, bool forcePortal)
     platformSetHostname(hostname);  // set before begin() so DHCP sends the correct hostname
     platformWifiPreferStrongestAp();
     WiFi.begin(); // use stored credentials
-    wifiBootConnectPending = true;
+    wifiBootConnectPending = WIFI_PENDING_ATTEMPT;
   }
   else
   {
@@ -1480,9 +1496,12 @@ void ethAwayPoll(bool linkUp, bool hasAddress)
   EthReset &r = *ethReset;
   const uint32_t now = millis();
   const bool mayRead = ethChipMayRead();
-  // The restart that is due waits for a device on our access point and for an open portal: somebody may be typing the WiFi
-  // password. The registers are read again first; a driver that does not run counts as bad whatever they say.
-  if (r.away.restart && mayRead && s_wifiPortal == nullptr && WiFi.softAPgetStationNum() == 0) {
+  // ADR-386: the restart that is due waits for a device on our access point or the setup portal, now or in the last 60 s:
+  // somebody may be typing the WiFi password. An open portal without a device does not hold it: without stored WiFi it stays
+  // open as long as the cable is away. The registers are read again first; a driver that does not run counts as bad whatever
+  // they say.
+  const bool deviceNear = ethAwayDeviceNear(r.away, now, WiFi.softAPgetStationNum() != 0);
+  if (r.away.restart && mayRead && !deviceNear) {
     r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);
     if (r.away.restart) ethDeadRestart();
   }
@@ -1752,9 +1771,20 @@ void loopWifi() {
   // TASK-3718: a radio that did not start when the cable went (switchToWiFi()) is started here; without it neither the
   // station nor the fallback access point can come up. Costs one flag test when the radio runs.
   DECLARE_TIMER_SEC(timerRadioStart, 5, SKIP_MISSED_TICKS);
-  if (DUE(timerRadioStart) && wifiRadioOn()) {   // the begin() of switchToWiFi() did nothing on the stopped radio
+  if (DUE(timerRadioStart) && wifiRadioOn() && wifiBootConnectPending != WIFI_PENDING_START) {   // the begin() of switchToWiFi() did nothing on the stopped radio
     platformWifiPreferStrongestAp();
     WiFi.begin();
+  }
+  if (wifiBootConnectPending == WIFI_PENDING_START) {   // TASK-3485: wifiStartPortalInstead()
+    if (s_wifiRadioStopped) return;   // tried again every 5 s above; nothing starts the radio once the portal is open
+    wifiBootConnectPending = WIFI_PENDING_NONE;
+    DebugTln(F("WiFi: cable lost and no network stored, opening the setup portal"));
+    server.end();   // the portal needs port 80 and says nothing when it cannot have it; handleWebserverListener() takes it back
+    DebugTf(PSTR("WiFi: our web server is %s, port 80 is for the portal\r\n"), server.state() == LISTEN ? "STILL LISTENING" : "closed");
+    const uint32_t t0 = millis();
+    startWiFi(CSTR(settings.sHostname), 240);
+    DebugTf(PSTR("WiFi: start after the cable held the loop for %lu ms\r\n"), (unsigned long)(millis() - t0));
+    return;
   }
   DECLARE_TIMER_SEC(timerWifiRetry,  30, CATCH_UP_MISSED_TICKS);
   DECLARE_TIMER_SEC(timerAPRetry,   300, CATCH_UP_MISSED_TICKS);  // 5 min between AP→WiFi retries
@@ -1762,7 +1792,7 @@ void loopWifi() {
 
   // TASK-3618: startWiFi() started the association with the saved network and did not wait for it.
   if (wifiBootConnectPending) {
-    wifiBootConnectPending = false;
+    wifiBootConnectPending = WIFI_PENDING_NONE;
     wifiRetryCount = 0;
     RESTART_TIMER(timerWifiRetry);
     wifiState = (WiFi.status() == WL_CONNECTED) ? WIFI_RECONNECTED : WIFI_CONNECTING;

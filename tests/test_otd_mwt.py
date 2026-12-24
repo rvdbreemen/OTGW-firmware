@@ -34,9 +34,9 @@ int main(int argc, char** argv) {
   const bool timeoutCase = argc > 2 && argv[2][0] == 't';   // no answer: the library's 1 s TIMEOUT, no end stamp
   uint32_t maxStartGap = 0, lastStart = 0;
   otCurrentMode = OTD_MODE_MASTER;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
-  otSchedule[0] = { 0, OT_STATUS_INTERVAL_MS, 0, false, false, false, 0 };
-  otSchedule[1] = { 25, 100, 0, false, false, false, 0 };      // always due: the scheduler sends as soon as it may
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
+  otSchedule[0] = schedEntry(0, OT_STATUS_INTERVAL_MS, false);
+  otSchedule[1] = schedEntry(25, OT_TEMP_INTERVAL_MS, false);   // kept due below: the scheduler sends as soon as it may
   state.otBus.bOnline = true;
   uint32_t reqAt = 0, endAt = 0, minGap = 0xFFFFFFFFu;
   bool haveEnd = false;
@@ -48,6 +48,7 @@ int main(int argc, char** argv) {
       }
       continue;
     }
+    otSchedule[1].lastSentMs = g_now - OT_TEMP_INTERVAL_MS;
     const int before = g_sent;
     scheduleMasterRequest();
     if (g_sent != before) {
