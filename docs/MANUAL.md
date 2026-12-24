@@ -1668,7 +1668,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 - No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
-**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s; the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
+**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s. On an OTGW32 without a thermostat the 60 s count from the first message to the boiler, so a slow start does not make them longer. In that time the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 

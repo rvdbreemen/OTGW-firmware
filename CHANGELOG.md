@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - SAT: the maximum and minimum power that the boiler reports (MsgID 15) win over the typed values, the other way around than in 2.0.0-beta.774. The gateway also saves them in Boiler capacity and Boiler minimum power, at most once an hour. An unknown minimum stays 20 % of the maximum. This is for power, energy and the gas estimate only, not for the heating control. If your boiler reports a minimum and gives its modulation as a percentage of its maximum, these figures read too high at low fire; a typed minimum of 0.1 no longer corrects that (TASK-3784)
+- SAT on an OTGW32 without a thermostat: the 60 seconds after a start in which SAT sends no command now count from the first message to the boiler. A slow start therefore no longer makes them longer (TASK-3339)
 
 ### Fixed
 

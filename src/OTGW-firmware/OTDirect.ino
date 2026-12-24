@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.812
+**  Version  : v2.0.0-beta.813
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4114,6 +4114,12 @@ static void setOTDirectMode(OTDirectMode newMode) {
   snprintf_P(modeBuf, sizeof(modeBuf), PSTR("%d"), (int)newMode);
   updateSetting("OTDmode", modeBuf);
 }
+
+// --- otdOwnFirstFrameMs begin
+// When the gateway itself first spoke to the boiler since the boot, in ms on the clock of millis(); 0 = not yet, or a thermostat is served.
+// Always 0 on a PIC board: OT-Direct sends nothing there.
+uint32_t otdOwnFirstFrameMs() { return otdThermostatServed() ? 0 : otdTiming.firstFrameUs / 1000UL; }
+// --- otdOwnFirstFrameMs end
 
 // ---------------------------------------------------------------------------
 // checkThermostatTimeout — detect thermostat disconnect and apply setback

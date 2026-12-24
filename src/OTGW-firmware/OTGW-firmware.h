@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.812
+**  Version  : v2.0.0-beta.813
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -118,6 +118,7 @@ void otdCmdTextDrain();                                        // TASK-1761: run
 bool otdCmdTextMustWait();                                     // TASK-1761: queued commands wait for the frame in flight
 void sendOTDirectOverridesJSON();
 bool sendPICSerial(const char* buf, int len);
+uint32_t otdOwnFirstFrameMs();   // TASK-3339: our first message to the boiler, ms; 0 = none yet, or a thermostat is served
 bool otDirectBoilerPresent();  // TASK-795 §4.2: real boiler answered MsgID 3 (excludes loopback)
 // TASK-184: flame ratio metrics
 uint8_t getFlameRatioDuty();

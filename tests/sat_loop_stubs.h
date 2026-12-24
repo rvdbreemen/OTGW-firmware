@@ -119,6 +119,7 @@ static bool g_ntp = true;       static bool isNTPtimeSet() { return g_ntp; }    
 static bool isFlashing() { return false; }                                            // STUB: no flash update ever runs
 static bool g_pic = true;       static bool isPICEnabled() { return g_pic; }          // PIC transport; the test can switch it
 static bool isOTDirectEnabled() { return !g_pic; }   // STUB: OT-Direct is never selected by the driver
+static uint32_t otdOwnFirstFrameMs() { return 0; }   // STUB: OT-Direct never sends; tests/test_sat_boot_first_frame_3339.py uses the real one
 static bool hasOTCommandInterface() { return true; }   // STUB: a command interface is always present (the PIC); the no-interface 5-tick trip is not run
 static bool otDirectBoilerPresent() { return false; }                                 // STUB: SAT simulation is off, no loopback boiler
 static bool otRealBoilerSeenRecently() { return false; }   // STUB: only SAT simulation reads it

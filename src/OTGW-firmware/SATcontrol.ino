@@ -4764,7 +4764,7 @@ static bool     _sat_quietHandedBack  = false;   // the boot hand-back is on the
 static uint32_t _sat_bootStartMs      = 0;
 
 // Entry 388 (Sergeant D 2026-11-16, Q-357a: "Wait 60 seconds ( don't send any commands ) and then B"): after a boot SAT sends
-// nothing of its own for 60 s, counted from initSAT(). The gate sits in satControlLoopRun() before satOtLinkStep() and
+// nothing of its own for 60 s, counted from satBootCountStartMs(). The gate sits in satControlLoopRun() before satOtLinkStep() and
 // satRestartStep(), so the OpenTherm-loss hand-back, the restart hand-back, the TC= push, the mode logic and every sender wait
 // too. It changes no SAT state: when it opens, satRestartStep() decides the boot as before, and until the first room
 // temperature the output is the heating curve only (satPidCurveOnly(), option B; entry 357's curve + P + I + D is for 2.1.0).
@@ -4772,11 +4772,23 @@ static uint32_t _sat_bootStartMs      = 0;
 static const uint32_t SAT_BOOT_SILENCE_MS = 60000UL;
 static bool _sat_bootSilenceDone = false;
 
+// Entry 703 (TASK-3339): without a thermostat the 60 s count from our first message to the boiler. The gateway may wait up to 15 s for the
+// network cable before initSAT() (ADR-369) and already talks to the boiler then. The earlier of the two moments counts, so the silence is never
+// longer than 60 s from initSAT(). Milliseconds, because the 32 bit us clock wraps after 71.6 minutes.
+static uint32_t satBootCountStartMs()
+{
+#if HAS_DIRECT_OT
+  const uint32_t frameMs = otdOwnFirstFrameMs();
+  if (frameMs != 0 && (int32_t)(frameMs - _sat_bootStartMs) < 0) return frameMs;
+#endif
+  return _sat_bootStartMs;
+}
+
 static bool satBootSilenceStep()
 {
   if (_sat_bootSilenceDone) return false;
   const uint32_t nowMs = millis();
-  if ((uint32_t)(nowMs - _sat_bootStartMs) < SAT_BOOT_SILENCE_MS) return true;
+  if ((uint32_t)(nowMs - satBootCountStartMs()) < SAT_BOOT_SILENCE_MS) return true;
   _sat_bootSilenceDone = true;
   SATDebugTf(PSTR("SATBOOT phase=silence_end ms=%lu\r\n"), (unsigned long)nowMs);
   return false;
@@ -4803,7 +4815,7 @@ static bool satRestartStep()
   const uint32_t nowMs = millis();
   if (!_sat_bootDecided) {
     const bool waitNtp = (_sat_bootPidLoad == SAT_PIDLOAD_WAIT_NTP) &&
-                         (uint32_t)(nowMs - _sat_bootStartMs) < SAT_BOOT_DECIDE_MS;
+                         (uint32_t)(nowMs - satBootCountStartMs()) < SAT_BOOT_DECIDE_MS;
     if (waitNtp) return true;
     const bool valid = (_sat_bootPidLoad == SAT_PIDLOAD_RESTORED) && satOutsideTempFresh();
     if (!valid && !hasOTCommandInterface()) return true;   // the hand-back goes out once an interface is ready
