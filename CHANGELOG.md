@@ -28,6 +28,7 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 - **The flash tools always take the newest stable 1.x release.** `flash_otgw.bat`, `flash_otgw.sh` and `flash_esp.py` downloaded the release that GitHub marks as "Latest". Once 2.0.0 is out that is a 2.x release, which is for another board. They now look for the newest stable `v1` release, and stop with a clear message when GitHub cannot be reached or refuses the request. The two scripts also ignore 2.x files that lie next to them. Use the tools of this release or later: older copies still follow "Latest". (TASK-3117)
 - **`flash_otgw.sh` can download the firmware itself.** Without firmware files next to it, the script stopped without a message, and it could not read the answer from GitHub. (TASK-3117)
 - **`flash_otgw.bat` picks the newest of several local versions.** With more than one 1.x version next to it, it could combine the firmware of one version with the filesystem of another. (TASK-3117)
+- **`flash_otgw.bat` no longer reports success after a crash.** When `esptool` crashed while writing, the script still said "Flash complete". When PowerShell crashed during the SHA256 check, a damaged download could still be flashed. The script now stops with an error in both cases. (TASK-3825)
 - **A damaged download is never flashed.** `flash_esp.py` now checks SHA256 too. The scripts give a file its name only after that check; before, a second run used the damaged file without a check. (TASK-3117)
 
 ## [1.7.11] - 2026-12-04

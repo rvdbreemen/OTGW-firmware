@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""flash_otgw.bat (TASK-3715): hash check from PowerShell 7, port choice, erase warning.
+"""flash_otgw.bat (TASK-3715, TASK-3825): hash check, crashes, port choice, erase warning.
 
 Runs the real script in a temporary folder. A small stub takes the place of
 esptool.exe (writes down its arguments) and of powershell.exe (serves the
@@ -31,7 +31,8 @@ public static class Stub {
   static string E(string n) { return Environment.GetEnvironmentVariable(n) ?? ""; }
   public static int Main(string[] a) {
     string me = Path.GetFileNameWithoutExtension(Assembly.GetExecutingAssembly().Location).ToLower();
-    if (me == "esptool") { File.WriteAllLines(E("T_ARGS"), a); return 0; }
+    if (me == "esptool") { File.WriteAllLines(E("T_ARGS"), a); return int.Parse(E("T_ESPTOOL_RC")); }
+    if (E("T_PS_CRASH") != "" && Environment.CommandLine.Contains(E("T_PS_CRASH"))) return -1073741819;
     string raw = Environment.CommandLine;
     raw = raw.StartsWith("\"") ? raw.Substring(raw.IndexOf('"', 1) + 1) : raw.Substring(raw.IndexOf(' ') + 1);
     if (raw.Contains("OTGW_DP_LIST") && E("T_PORT_SET") == "1") { Console.WriteLine(E("T_PORT")); return 0; }
@@ -69,7 +70,8 @@ class FlashBat(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.base, ignore_errors=True)
 
-    def run_bat(self, *args, port=None, download=False, corrupt=False, nohash=False, via_pwsh=False, stdin="", devices=()):
+    def run_bat(self, *args, port=None, download=False, corrupt=False, nohash=False, via_pwsh=False, stdin="", devices=(),
+                esptool_rc=0, ps_crash=""):
         d = Path(tempfile.mkdtemp(dir=self.base))
         rel = d / "release"
         rel.mkdir()
@@ -93,6 +95,7 @@ class FlashBat(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
         env.update(T_ARGS=str(d / "args.txt"), T_RELEASE=str(rel), T_ZIP=str(self.base / "esptool.zip"),
                    T_WINPS=str(WINPS), T_NOHASH="1" if nohash else "0",
+                   T_ESPTOOL_RC=str(esptool_rc), T_PS_CRASH=ps_crash,
                    T_PORT_SET="0" if port is None else "1", T_PORT=port or "",
                    T_DEVICES="; ".join("[pscustomobject]@{FriendlyName='Serial (%s)';InstanceId='%s\\VID_%s%sPID_%s\\1'}"
                                        % ((d[0], "FTDIBUS", d[1], "+", d[2]) if d[1] == "0403" else (d[0], "USB", d[1], "&", d[2]))
@@ -112,6 +115,7 @@ class FlashBat(unittest.TestCase):
     def assert_flashed(self, res, port):
         rc, out, esptool = res
         self.assertEqual(rc, 0, out)
+        self.assertIn("Flash complete", out)
         self.assertIsNotNone(esptool, out)
         self.assertEqual(esptool[esptool.index("--port") + 1], port, out)
 
@@ -137,6 +141,34 @@ class FlashBat(unittest.TestCase):
         self.assertIn("Could not calculate", out)
         self.assertNotIn("mismatch", out)
         self.assertIsNone(esptool)
+
+    # --- crashes: Windows gives a negative exit code ------------------------
+    def test_failed_write_is_reported(self):
+        codes = (1, 2, -1, -1073741819)
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(lambda c: self.run_bat("--yes", "--port", "COM3", esptool_rc=c), codes))
+        for code, (rc, out, esptool) in zip(codes, results):
+            with self.subTest(code=code):
+                self.assertIsNotNone(esptool, out)
+                self.assertEqual(rc, 1, out)
+                self.assertIn("Flash failed", out)
+                self.assertNotIn("Flash complete", out)
+
+    def test_powershell_crash_stops_before_esptool(self):
+        # Each text is in the command line of one PowerShell step of the script.
+        steps = {"esptool download": "OTGW_DL_URL", "esptool hash": "OTGW_DL_EXPECTED", "esptool unzip": "Expand-Archive",
+                 "release download": "OTGW_DL_DIR", "release hash": "OTGW_VAS_SUMS"}
+        with ThreadPoolExecutor(5) as pool:
+            results = list(pool.map(lambda text: self.run_bat("--yes", "--port", "COM3", download=True, corrupt=True,
+                                                              ps_crash=text), steps.values()))
+        for step, (rc, out, esptool) in zip(steps, results):
+            with self.subTest(step=step):
+                self.assertNotEqual(rc, 0, out)
+                self.assertIsNone(esptool, out)
+                self.assertNotIn("Flash complete", out)
+                if step in ("esptool download", "esptool unzip", "release download"):
+                    self.assertIn({"esptool download": "Could not download esptool", "esptool unzip": "Could not extract esptool",
+                                   "release download": "Auto-download failed"}[step], out)
 
     # --- port choice --------------------------------------------------------
     def test_detected_port_is_used(self):

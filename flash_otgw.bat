@@ -33,6 +33,9 @@ REM
 REM  Supported hardware: Nodoshop OTGW with Wemos D1 mini / NodeMCU (ESP8266)
 REM ============================================================================
 
+REM After esptool or PowerShell, test for "!ERRORLEVEL! NEQ 0". "if errorlevel 1"
+REM means 1 or higher and misses a crash, which gives a negative code.
+
 REM ---- Pinned versions / hashes ---------------------------------------------
 REM Keep ESPTOOL_VERSION in sync with flash_otgw.sh
 REM (enforced by .github/workflows/flash-scripts-lint.yml).
@@ -109,7 +112,7 @@ if exist "%ESPTOOL_EXE%" (
         "catch { Write-Host '[ERROR] Download failed:' $_.Exception.Message; exit 1 }"
     set "OTGW_DL_URL="
     set "OTGW_DL_OUT="
-    if errorlevel 1 (
+    if !ERRORLEVEL! NEQ 0 (
         echo [ERROR] Could not download esptool. Check internet connection.
         goto fail_generic
     )
@@ -139,7 +142,7 @@ if exist "%ESPTOOL_EXE%" (
         "Expand-Archive -LiteralPath $env:OTGW_DL_ZIP -DestinationPath $env:OTGW_DL_DEST -Force"
     set "OTGW_DL_ZIP="
     set "OTGW_DL_DEST="
-    if errorlevel 1 (
+    if !ERRORLEVEL! NEQ 0 (
         echo [ERROR] Could not extract esptool zip.
         goto fail_generic
     )
@@ -169,7 +172,7 @@ goto after_download
 :try_download
 echo [INFO] Release binaries not found locally - attempting auto-download.
 call :download_release_binaries "%SCRIPT_DIR%"
-if errorlevel 1 (
+if !ERRORLEVEL! NEQ 0 (
     echo [ERROR] Auto-download failed. Download the two .bin files of the newest v1
     echo         release from %GITHUB_RELEASES%
     echo         and place them in the same directory as this script. Do not use a
@@ -202,9 +205,9 @@ if "%VERIFIED_FROM_RELEASE%"=="1" (
     set "SUMS_FILE=%SCRIPT_DIR%SHA256SUMS"
     echo [INFO] Verifying release binaries against SHA256SUMS...
     call :verify_against_sums "%FW_FILE%.part" "!SUMS_FILE!"
-    if errorlevel 1 goto fail_sha
+    if !ERRORLEVEL! NEQ 0 goto fail_sha
     call :verify_against_sums "%FS_FILE%.part" "!SUMS_FILE!"
-    if errorlevel 1 goto fail_sha
+    if !ERRORLEVEL! NEQ 0 goto fail_sha
     move /Y "%FW_FILE%.part" "%FW_FILE%" >nul
     move /Y "%FS_FILE%.part" "%FS_FILE%" >nul
 ) else (
@@ -279,7 +282,7 @@ echo [STEP] Flashing firmware and filesystem...
 
 "%ESPTOOL_EXE%" --chip esp8266 --port %ARG_PORT% --baud %ARG_BAUD% --before default_reset --after hard_reset write_flash --flash_mode dio -z --erase-all 0x0 "%FW_FILE%" 0x200000 "%FS_FILE%"
 
-if errorlevel 1 (
+if !ERRORLEVEL! NEQ 0 (
     echo.
     echo [ERROR] Flash failed.
     echo         Troubleshooting tips:
