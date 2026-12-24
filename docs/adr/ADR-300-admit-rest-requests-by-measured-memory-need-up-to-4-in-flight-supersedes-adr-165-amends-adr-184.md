@@ -16,6 +16,7 @@ related:
   - "ADR-188"
   - "ADR-325"
   - "ADR-354"
+  - "ADR-393"
 topics:
   - "rest-api"
   - "concurrency"

@@ -77,6 +77,19 @@ Maintainer decision (Robert, 2026-11-29): per build one file is the single truth
 - **Second copy** (Robert, 2026-12-22, TASK-3683): `beta_publish.py` runs `python scripts/ledger_backup.py` after every publish; it copies every new or changed ledger to the NAS and compares the sha256. `--verify` checks without copying, `--restore <build>` reads one back. The folder is named in `_backup_dir.txt` next to the ledgers, not in this repository. A publish by hand runs it by hand.
 - **Retention:** a ledger is kept for 7 days after its `PUBLISHED` line; then `archive` moves it to `OTGW-field-data/_builds/archive/<year>/`. The nightly cleanup runs `python scripts/buildledger.py archive --days 7` after the cleanup.
 
+## Find the source line of a crash address
+
+Use `gdb`, with the `.elf` of exactly the same build (same githash):
+
+```bash
+GDB=/d/DevData/platformio/packages/tool-xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb.exe
+"$GDB" -batch -ex "info line *0x42032470" firmware.elf
+```
+
+Do not use `addr2line` for this. For our own functions, such as `setup()` and `loop()`, it answers `??:?` although the line is in the file. **An empty answer from `addr2line` does not mean that the ELF is wrong.** Seen in ELF files from beta.574 to beta.802 (2026-12-24, TASK-3798 measurement); the cause is not known.
+
+`gdb` does not find a line for every address either: in a sample of 354 function addresses, 68 had none.
+
 ## Field proof
 
 Robert, 2026-12-17 (quoted in TASK-3480): when the code has landed, the bench results stay away and the beta is published, the code proves itself in the field and the task can be closed; "Bench test = Host test"; the hard stop is that there must be a red/green test. On 2026-12-22 he chose the version with conditions (TASK-3665, "Voer uit zoals jij voorstelt").

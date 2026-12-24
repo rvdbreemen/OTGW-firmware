@@ -367,3 +367,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-388 | Accepted | - | include/sdkconfig.h may also set four named values of the library itself. |
 | ADR-389 | Accepted | - | The normal image is built with COREDEBUGLEVEL=0, and our own two lines are printed with espromprintf(). |
 | ADR-390 | Accepted | - | Every build of the normal image compares its size with a recorded size, the baseline, and fails when it grew without... |
+| ADR-391 | Accepted | - | The queue becomes a ring of 2,048 B in which every line takes only the room it needs. |
+| ADR-392 | Accepted | - | The linker leaves these parts out or places them in flash. |
+| ADR-393 | Accepted | - | We give the firmware its own new (std::nothrow) that asks for memory and returns null when there is none, and the web... |
