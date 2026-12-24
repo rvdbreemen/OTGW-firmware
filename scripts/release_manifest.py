@@ -95,6 +95,9 @@ def validate_manifest(m):
     return m
 
 
+LABEL_RE = re.compile(r"RC[0-9]{1,2}")      # TASK-3824: the web UI shows nothing else (updLabel in v2.js, chanEntry in update.html)
+
+
 def validate_channels(c):
     _need(isinstance(c, dict), "channels.json is not an object")
     _need(c.get("schema") == SCHEMA and type(c.get("schema")) is int, f"channels schema is not {SCHEMA}")
@@ -108,6 +111,7 @@ def validate_channels(c):
             _need(isinstance(e.get(k), str) and e[k], f"channels.{ch}.{k} is missing")
         _need(e["tag"] == "v" + e["version"], f"channels.{ch}: tag is not v + version")
         _need(e["manifest"] == f"releases/{e['tag']}/manifest.json", f"channels.{ch}: manifest path is not releases/<tag>/manifest.json")
+        _need("label" not in e or (isinstance(e["label"], str) and LABEL_RE.fullmatch(e["label"])), f"channels.{ch}.label is not RC and one or two digits")
     return c
 
 
@@ -168,10 +172,11 @@ def read_remote_packs(repo_dir, commit):
 
 
 def publish(pages_dir, version, githash, channel, release_url, partition_layout, needs_usb_from, app_path, fs_path,
-            i18n_packs=None):
+            i18n_packs=None, label=None):
     """Write the images, the manifest and channels.json under pages_dir, keep only the newest release of the channel, and
     re-read everything (verify_published). Nothing is written when the sources are missing or the manifest is invalid.
     i18n_packs ({lang: bytes}, TASK-3566) are the language packs that are not on LittleFS; they go to releases/<tag>/i18n/."""
+    _need(label is None or LABEL_RE.fullmatch(label), "label is not RC and one or two digits")
     pages = Path(pages_dir)
     m = build_manifest(version, githash, channel, release_url, partition_layout, needs_usb_from, app_path, fs_path)
     packs = dict(i18n_packs or {})
@@ -190,6 +195,8 @@ def publish(pages_dir, version, githash, channel, release_url, partition_layout,
     ch = _read_json(ch_path, "channels.json") if ch_path.is_file() else {"schema": SCHEMA, "stable": None, "beta": None}
     old = ch.get(channel)
     ch[channel] = {"version": version, "tag": m["tag"], "manifest": f"releases/{m['tag']}/manifest.json"}
+    if label:                       # a new entry each time, so the next release without a label has none
+        ch[channel]["label"] = label
     ch_path.write_text(json.dumps(ch, indent=2) + "\n", encoding="utf-8", newline="\n")
     if old and old.get("tag") and old["tag"] != m["tag"]:
         shutil.rmtree(pages / "releases" / old["tag"], ignore_errors=True)

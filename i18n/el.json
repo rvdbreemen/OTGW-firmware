@@ -596,6 +596,7 @@
     "about_libs": "Και στους δημιουργούς των βιβλιοθηκών ανοιχτού κώδικα πάνω στις οποίες βασίζεται το firmware, μεταξύ αυτών AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting και EthernetESP32.",
     "contrib_full": "Πλήρης λίστα συνεισφερόντων",
     "search_ph": "Αναζήτηση ρυθμίσεων… (π.χ. broker, ntp, pin)",
+    "load_failed": "Δεν ήταν δυνατή η φόρτωση των ρυθμίσεων.",
     "unsaved_suffix_one": "αλλαγή χωρίς αποθήκευση",
     "unsaved_suffix_other": "αλλαγές χωρίς αποθήκευση",
     "tab_pic": "Firmware PIC",

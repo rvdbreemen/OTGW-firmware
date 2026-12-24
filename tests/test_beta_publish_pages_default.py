@@ -53,6 +53,23 @@ class DefaultStep(Base):
         by = {f["role"]: f for f in m["files"]}
         self.assertEqual(by["app"]["sha256"], w.soaked, "the pushed app image is the soaked binary")
 
+    def test_label_goes_to_channels_json_and_to_the_release_title(self):      # TASK-3824
+        for label, title in (("RC3", f"{tb.TAG} (RC3, web UI polish)"), (None, f"{tb.TAG} (web UI polish)")):
+            with self.subTest(label):
+                w = PagesWorld(self)
+                calls, real = [], bp.Tools.gh
+                with mock.patch.object(bp.Tools, "gh", lambda t, *a, **k: (calls.append(a), real(t, *a, **k))[1]):
+                    rc, out, err, _ = go(w, "--dry-run", *(("--label", label) if label else ()))
+                self.assertEqual(rc, 0, out + err)
+                self.assertEqual(json.loads((w.clones()[-1] / "channels.json").read_text())["beta"].get("label"), label)
+                create = [c for c in calls if c[:2] == ("release", "create")][0]
+                self.assertTrue(create[create.index("--title") + 1].endswith(title[len(tb.TAG):]), create)
+
+    def test_a_wrong_label_or_a_name_typed_in_the_theme_is_refused(self):      # TASK-3824
+        w = PagesWorld(self)
+        self.assertEqual(go(w, "--dry-run", "--label", "RC3<b>")[0], 2)
+        self.assertEqual(go(w, "--dry-run", theme="RC3, more free memory")[0], 2)
+
     def test_explicit_layout_and_usb_floor_win(self):
         w = PagesWorld(self)
         rc, out, err, _ = go(w, "--dry-run", "--partition-layout", "safeboot4", "--needs-usb-from", "2.0.0-beta.430")

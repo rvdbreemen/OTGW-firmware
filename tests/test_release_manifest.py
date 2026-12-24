@@ -190,6 +190,20 @@ class Publish(unittest.TestCase):
         self.assertEqual(ch["stable"]["tag"], "v2.0.0")
         self.assertEqual(ch["beta"]["tag"], "v2.0.0-beta.532")
 
+    def test_label_is_written_and_gone_at_the_next_release_without_one(self):      # TASK-3824
+        def beta():
+            return json.loads((self.pages / "channels.json").read_text(encoding="utf-8"))["beta"]
+        self.pub(version="2.0.0-beta.531", label="RC3")
+        self.assertEqual(beta()["label"], "RC3")
+        self.pub(version="2.0.0-beta.532")
+        self.assertNotIn("label", beta())
+
+    def test_a_wrong_label_is_refused_before_writing(self):      # TASK-3824
+        for bad in ("RC", "RC123", "rc3", "<b>RC3</b>", "RC3\n"):
+            with self.subTest(bad), self.assertRaises(rm.ManifestError):
+                self.pub(label=bad)
+        self.assertEqual(list(self.pages.iterdir()), [])
+
     def test_publish_files_are_only_images_and_manifests(self):
         self.pub()
         found = sorted(str(p.relative_to(self.pages)).replace("\\", "/") for p in self.pages.rglob("*") if p.is_file())

@@ -596,6 +596,7 @@
     "about_libs": "En de auteurs van de open-source bibliotheken waarop de firmware is gebouwd, waaronder AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting en EthernetESP32.",
     "contrib_full": "Volledige lijst van bijdragers",
     "search_ph": "Instellingen zoeken… (bijv. broker, ntp, pin)",
+    "load_failed": "De instellingen konden niet worden geladen.",
     "unsaved_suffix_one": "niet-opgeslagen wijziging",
     "unsaved_suffix_other": "niet-opgeslagen wijzigingen",
     "tab_pic": "PIC-firmware",

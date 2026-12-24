@@ -70,6 +70,10 @@ A manifest with an unknown extra field is still valid (readers ignore what they 
 `stable` and `beta` are each an object or `null` (no release in that channel yet). `manifest` is the path of that release's
 `manifest.json`; its `version` and `tag` must equal the ones in the manifest it points to.
 
+An entry may also have `"label": "RC3"`, the name of a release candidate: `RC` and one or two digits. `beta_publish.py --label RC3`
+writes it, and puts it in front of the theme in the GitHub release title, where the notice in the header reads it. The next release
+without `--label` has none. The update page ignores a label in any other form; firmware before beta.867 ignores the field.
+
 ## What the publish step guarantees (TASK-3240)
 
 1. Every `sha256` and `size` in a manifest is that of the file next to it, re-read from the published location after the write.

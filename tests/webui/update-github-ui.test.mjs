@@ -233,3 +233,29 @@ test('N9: the /update page stays English only (no translation hooks, no pack loa
   assert.ok(!/data-i18n/.test(text));
   assert.ok(!/i18n\//.test(text) && !/\bt\(['"]/.test(text) && !/setLang|otgw\.lang/.test(text));
 });
+
+// TASK-3824. The second test must also pass on the update page of beta.835 (OTGW_UPDATE_HTML): older firmware still accepts the file.
+const labelled = (label) => ({ channels: { schema: 1, stable: null, beta: { version: '2.0.0-beta.532', tag: TAG, manifest: 'releases/' + TAG + '/manifest.json', label } } });
+const offer = async (o) => {
+  const { h, close } = await open(o);
+  try {
+    assert.ok(await h.until(`document.getElementById('ghInstall').offsetParent !== null`, 30000), 'the release is offered');
+    if (process.env.OTGW_SHOT && o.channels.beta.label === 'RC2') await h.shot(process.env.OTGW_SHOT + '-update-rc.png');
+    return await h.evalJs(`[document.getElementById('ghResult').textContent, document.getElementById('ghInstall').value]`);
+  } finally { await close(); }
+};
+
+test('TASK-3824: the update page names a release candidate, in the text and on the button', { timeout: 90000 }, async () => {
+  const [text, button] = await offer(labelled('RC2'));
+  assert.match(text, /^Release RC2 \(2\.0\.0-beta\.532\) is available/);
+  assert.equal(button, 'Install RC2 (2.0.0-beta.532)');
+});
+
+test('TASK-3824: a channels.json with a label is accepted, also a wrong one, and a wrong one is not shown', { timeout: 180000 }, async () => {
+  if (process.env.OTGW_UPDATE_HTML) await offer(labelled('RC2'));   // an older page: offered, that is all it has to do
+  for (const bad of ['<b>RC2</b>', 'RC123', 7]) {
+    const [text, button] = await offer(labelled(bad));
+    assert.match(text, /^Release 2\.0\.0-beta\.532 \(beta\) is available/);
+    assert.equal(button, 'Install 2.0.0-beta.532');
+  }
+});

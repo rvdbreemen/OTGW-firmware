@@ -596,6 +596,7 @@
     "about_libs": "E gli autori delle librerie open source su cui si basa il firmware, tra cui AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting ed EthernetESP32.",
     "contrib_full": "Elenco completo dei contributori",
     "search_ph": "Cerca impostazioni… (es. broker, ntp, pin)",
+    "load_failed": "Impossibile caricare le impostazioni.",
     "unsaved_suffix_one": "modifica non salvata",
     "unsaved_suffix_other": "modifiche non salvate",
     "tab_pic": "Firmware PIC",

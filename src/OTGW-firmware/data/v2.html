@@ -503,6 +503,7 @@
       <p class="sat-hint" id="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup_hint">Starts the setup wizard again. Your current settings stay until you finish it.</p>
       <button id="satRerunSetup" class="fs-btn" aria-describedby="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup">Re-run setup</button>
     </div>
+    <div class="cat-desc set-loaderr" role="alert" data-rail="satSetRail" hidden><span data-i18n="h_set.load_failed">The settings could not be loaded.</span> <button type="button" class="tbtn" data-i18n="loc.retry">Try again</button></div>
     <div class="set-layout">
       <nav id="satSetRail" class="set-rail set-rail--wrap" data-i18n-aria-label="h_mon.sat_rail_aria" aria-label="SAT settings sections" hidden></nav>
       <div id="satSetL4"></div>
@@ -805,6 +806,7 @@
   <div class="set-layout">
     <nav class="set-rail hscroll" id="setRail" aria-label="Settings sections" data-i18n-aria-label="core.nav_settings_sections"></nav>
     <div>
+      <div class="cat-desc set-loaderr" role="alert" data-rail="setRail" hidden><span data-i18n="h_set.load_failed">The settings could not be loaded.</span> <button type="button" class="tbtn" data-i18n="loc.retry">Try again</button></div>
       <div class="set-cols" id="setCols"></div>
       <div class="savebar" id="saveBar">
         <span class="msg"><b id="dirtyCount">0</b> <span id="dirtyCountSfx" data-i18n-skip>unsaved changes</span></span>
