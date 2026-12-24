@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:15Z'
-updated_date: '2026-12-23T13:39:19Z'
+updated_date: '2026-12-24T01:28:42Z'
+field_updated_at:
+  content: '2026-12-24T01:28:42.694Z'
 labels:
   - heap
   - firmware
@@ -25,7 +27,7 @@ RAM 2. All boards. (a) tzProcessor (OTGW-firmware.h:1237) is never used and the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/test_dallas_labels_ram_copy.py stays green, including the POST during the flash write, and a failed allocation loses no labels
+- [ ] #1 tests/test_dallas_labels_ram_copy.py and tests/test_sat_markers_ram_copy.py stay green, including the POST during the flash write, and a failed open of the temp file loses no labels and no markers; the change makes no allocation
 - [ ] #2 The ADR-185 amendment is accepted by Robert before part (d) is pushed
 - [ ] #3 A BLE scan on a PSRAM board still finds the sensors
 - [ ] #4 Schedule intervals and values are identical before and after for every otSchedule entry (host test)
@@ -39,4 +41,8 @@ RAM 2. All boards. (a) tzProcessor (OTGW-firmware.h:1237) is never used and the 
 otSchedule: every writer runs on the loop task or in setup() (checked with scripts/graph.py and grep at 28c0929c6: addCommandToQueue() and sendPICSerial() queue a command from another task, OTGW-Core.ino:4083 and :4637), so bit fields are safe and the part saves 1365 B. The comment at OTDirect.ino:836 that names the async_tcp task dates from before TASK-1761.
 
 Added to this task: the second SAT marker buffer (2561 B, boards without PSRAM), in one change with the Dallas buffer. NimBLE pools: try -D MYNEWT_VAL_* build flags first (936 B); only when that does not work is a change of ADR-185 needed.
+
+2026-12-23 otgw-dev-2, two answers of Robert (interactive, 16:28). Question 1: "TASK-3742 (geheugen opruimen), NimBLE-deel: mag een aanvulling op ADR-185 erin, zodat twee BLE-limieten via een bouwvlag kleiner worden? Dat spaart 936 B vast RAM op elk bord (berekend). Waarom nodig: ADR-185 zegt dat BLE-limieten op één plek staan, include/sdkconfig.h. Deze twee zijn vanaf die plek niet te bereiken. De gateway scant alleen en gebruikt ze niet. Huidige regel (ADR-185, blijft staan): "Must not: Put CONFIG_BT_NIMBLE_* overrides back into platformio.ini build_flags; the framework sdkconfig.h overrides them." Nieuwe zin, in een korte nieuwe ADR die ADR-185 aanvult: "A NimBLE host limit that include/sdkconfig.h cannot reach may be set with a -D MYNEWT_VAL_* flag in the shared [env] build_flags of platformio.ini, with the reason next to it and its value checked by scripts/check_nimble_overrides.py."" Answer: "Ja, aanvulling accepteren (Recommended)". Question 2: "TASK-3742, acceptatiecriterium 1 (sensorlabels): mag de tekst worden aangepast? In het nieuwe ontwerp wordt nergens meer geheugen aangevraagd, dus "een mislukte geheugenaanvraag" kan niet meer voorkomen en is niet te testen. Oud: "tests/test_dallas_labels_ram_copy.py stays green, including the POST during the flash write, and a failed allocation loses no labels" Nieuw: "tests/test_dallas_labels_ram_copy.py and tests/test_sat_markers_ram_copy.py stay green, including the POST during the flash write, and a failed open of the temp file loses no labels and no markers; the change makes no allocation"" Answer: "Ja, nieuwe tekst (Recommended)". AC 1 above has the new text; the other criteria are unchanged.
+
+2026-12-23 otgw-dev-2: the plan is approved by the coordinator, two builds (AceTime, otSchedule, TelnetStream and the NimBLE pools first; the Dallas and SAT marker buffers second), after TASK-3710, TASK-3741 and TASK-3743. No code yet. Calculated gain 6226 B static on every board and 2561 B heap on boards without PSRAM. NetApiHelpers leaves together with TelnetStream. A third time zone within 300 s still gives the right time, only a slower lookup: AceTime binds the slot to its zone again at each use (TimeZone.h:566).
 <!-- SECTION:NOTES:END -->

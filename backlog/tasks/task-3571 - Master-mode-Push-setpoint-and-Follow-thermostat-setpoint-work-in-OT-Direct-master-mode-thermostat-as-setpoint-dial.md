@@ -7,12 +7,15 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-23T01:28:20Z'
+updated_date: '2026-12-24T00:01:48Z'
+field_updated_at:
+  content: '2026-12-24T00:01:48.329Z'
 labels:
   - ot-direct
   - sat
 milestone: 2.0.0
-dependencies: []
+dependencies:
+  - TASK-1728
 priority: high
 ordinal: 1465000
 ---
@@ -25,17 +28,14 @@ In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In OT-Direct master mode a thermostat READ of MsgID 9 (TrOverride) and 100 (flags) is answered through otdRemoteOverrideReply with the same state arguments as in gateway mode, so Push setpoint shows the SAT setpoint on the thermostat (host test red first on the current code, where the answer comes from the boiler cache or is Unknown-DataID)
-- [ ] #2 A TC= or TT= override in master mode is answer state only while a thermostat is served (signal and timeout as decided in the ADR of AC7); with no thermostat served it keeps today's write of MsgID 16 and 100 to the boiler (TASK-500). A pending write is handled as the ADR says when a thermostat appears or disappears
-- [ ] #3 The release and accept rule onThermostatMsgID16 (PIC roomsetptdiff parity) also runs in the master mode WRITE 16 branch, so the thermostat's own write of MsgID 16 releases or accepts the override as in gateway mode and the two writers no longer share one write-cache slot (host test red first; the 21.0/16.0 alternation of the berserker capture is the case)
-- [ ] #4 Follow thermostat setpoint adopts the setpoint dialled on the thermostat in master mode: a host test on the existing path (the master handler logs the thermostat frame as T, OTGW-Core.ino feeds satOnThermostatSetpoint) shows it; no firmware change is expected for this AC
-- [ ] #5 The gateway keeps control of the boiler: with Push and Follow on in master mode the control setpoint and CH state that SAT sends to the boiler are unchanged compared with today (host test), and a master mode unit without a thermostat behaves as today
-- [ ] #6 The grey-out code of TASK-3567 (satThermostatServed gate in SAT, disabled toggles in the web UI) is not shipped: branch lane/poc-3567-master-thermostat stays local and unpushed, and Push and Follow stay switchable in master mode
-- [ ] #7 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
-- [ ] #8 Host tests are red on the current code and green on the fix, and the same tests show PIC and OT-Direct gateway mode unchanged; python evaluate.py --quick shows no new FAIL
-- [ ] #9 One Opus refute review of the firmware change; findings fixed or accepted with a reason
-- [x] #10 Bench by otgw-bench-tester on .76 (OT-Direct, master mode, no thermostat, at most 60 minutes): TT= and TC= still write MsgID 16 and 100 to the boiler side and TT=0 ends it, so a unit without a thermostat behaves as before; evidence line in the build ledger
-- [ ] #11 Field: a unit with a thermostat in OT-Direct master mode on a named public beta that carries this code: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, and MsgID 16 on the boiler no longer alternates between two values (21.0/16.0 in the berserker capture); read back from remote telemetry or a tester's capture and quoted in the notes. No complaint is not a signal. Field row in TASK-3482
+- [ ] #1 Without a thermostat, in OT-Direct master mode, TT= and TC= write MsgID 16 and 100 to the boiler and TT=0 or TC=0 ends that (TASK-500, ADR-360 point 2).
+- [ ] #2 After the switch of ADR-376 (a thermostat appears while master mode runs) Push setpoint shows the SAT setpoint on the thermostat and Follow thermostat setpoint adopts a dialled setpoint, both without a new command from SAT or the user. Host test on the real code of TASK-1728, red on the code before it.
+- [ ] #3 After that switch the control setpoint and CH state that SAT set stay in force, and an override that was written to the boiler is released, so that the thermostat's own MsgID 16 reaches the boiler unchanged. Shown by the host tests of TASK-1728, named in the notes.
+- [ ] #4 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
+- [ ] #5 Host tests are red on the current code and green on the fix, and the same tests show PIC and OT-Direct gateway mode unchanged; python evaluate.py --quick shows no new FAIL
+- [ ] #6 One Opus refute review of the firmware change; findings fixed or accepted with a reason
+- [x] #7 Bench by otgw-bench-tester on .76 (OT-Direct, master mode, no thermostat, at most 60 minutes): TT= and TC= still write MsgID 16 and 100 to the boiler side and TT=0 ends it, so a unit without a thermostat behaves as before; evidence line in the build ledger
+- [ ] #8 Field: on a named public beta that carries TASK-1728 a unit without a thermostat at the start gets one later. It runs gateway mode after that, Push shows the SAT setpoint, Follow adopts a dialled setpoint, and MsgID 16 on the boiler does not alternate between two values. Read back from remote telemetry or a capture and quoted in the notes. No complaint is not a signal. Field row in TASK-3482.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -80,4 +80,20 @@ NOT verified: no build and no hardware run yet; part (c) test only proves the ca
 2026-12-22 otgw-dev: AC10 met, ticked on the coordinator's order after the bench-tester confirmed the ledger line (OTGW-field-data/_builds/2.0.0-beta.721+7f05264.md line 59, 06:49). Unit .76, 2.0.0-beta.721+7f05264, OT-Direct in master mode, no thermostat and no boiler, 06:30 to 06:40, SAT off during the commands. TT=20.5 gave R90101480 and R10640303; TC=20.5 gave R90101480 and R10640101; TT=0 and TC=0 each gave R10640000, no new R90101480, and slot 16 was cleared. SAT on again, settings diff empty, no crashlog. Raw logs: OTGW-field-data/bench-76/b2/ac10/telnet_ac10.raw and telnet_ac10_b.raw. Limits: without a boiler the unit repeats no writes (OTDirect.ino:2863), so the absence of R90101480 after TT=0 is no proof by itself. The overrides list never shows MsgID 100, because it is not in that table (OTDirect.ino:947-957). 'Behaves as before' rests on the control cases b1 and b4 of tests/test_otd_master_override_write_3571.py, not on a bench run of an older build. AC11 (field) stays open.
 
 2026-12-23 (otgw-heap): test/host/test_override_reply.py did not compile since 3d29236ce of this task: loopOTDirect() now calls otdRemoteWriteStep() and this harness had no stand-in for it (error C3861: identifier not found; all 4 suites red). OTDirect.ino on origin/dev 1043831e7 differs from the tested tree only in its version stamp. Green with a one-line stand-in in test/host/test_override_reply.cpp: 4 of 4 suites. Tests only, no change to the firmware.
+
+2026-12-24: new criteria after ADR-376 (always gateway mode as soon as there is a thermostat). Robert, interactive in the otgw-docs session, answer read 01:00: "Ja, herschrijven (Recommended)". Numbers, old to new: 2 to 1, 4 to 2, 5 to 3, 7 to 4, 8 to 5, 9 to 6, 10 to 7 (ticked, bench without a thermostat), 11 to 8. Removed: 1 and 3 (ADR-376 point 10 removes that master mode code) and 6 (that code is not on dev). Older notes and ledger lines use the old numbers. The task now depends on TASK-1728.
+
+Old text of AC1: In OT-Direct master mode a thermostat READ of MsgID 9 (TrOverride) and 100 (flags) is answered through otdRemoteOverrideReply with the same state arguments as in gateway mode, so Push setpoint shows the SAT setpoint on the thermostat (host test red first on the current code, where the answer comes from the boiler cache or is Unknown-DataID)
+
+Old text of AC2: A TC= or TT= override in master mode is answer state only while a thermostat is served (signal and timeout as decided in the ADR of AC7); with no thermostat served it keeps today's write of MsgID 16 and 100 to the boiler (TASK-500). A pending write is handled as the ADR says when a thermostat appears or disappears
+
+Old text of AC3: The release and accept rule onThermostatMsgID16 (PIC roomsetptdiff parity) also runs in the master mode WRITE 16 branch, so the thermostat's own write of MsgID 16 releases or accepts the override as in gateway mode and the two writers no longer share one write-cache slot (host test red first; the 21.0/16.0 alternation of the berserker capture is the case)
+
+Old text of AC4: Follow thermostat setpoint adopts the setpoint dialled on the thermostat in master mode: a host test on the existing path (the master handler logs the thermostat frame as T, OTGW-Core.ino feeds satOnThermostatSetpoint) shows it; no firmware change is expected for this AC
+
+Old text of AC5: The gateway keeps control of the boiler: with Push and Follow on in master mode the control setpoint and CH state that SAT sends to the boiler are unchanged compared with today (host test), and a master mode unit without a thermostat behaves as today
+
+Old text of AC6: The grey-out code of TASK-3567 (satThermostatServed gate in SAT, disabled toggles in the web UI) is not shipped: branch lane/poc-3567-master-thermostat stays local and unpushed, and Push and Follow stay switchable in master mode
+
+Old text of AC11: Field: a unit with a thermostat in OT-Direct master mode on a named public beta that carries this code: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, and MsgID 16 on the boiler no longer alternates between two values (21.0/16.0 in the berserker capture); read back from remote telemetry or a tester's capture and quoted in the notes. No complaint is not a signal. Field row in TASK-3482
 <!-- SECTION:NOTES:END -->

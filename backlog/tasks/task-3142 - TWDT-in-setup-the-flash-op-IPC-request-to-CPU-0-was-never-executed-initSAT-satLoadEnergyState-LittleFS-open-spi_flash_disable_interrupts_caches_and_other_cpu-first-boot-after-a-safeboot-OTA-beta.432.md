@@ -9,10 +9,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:11:00Z'
-updated_date: '2026-12-10T19:39:25Z'
+updated_date: '2026-12-23T23:39:09Z'
+field_updated_at:
+  content: '2026-12-23T23:39:09.573Z'
 labels:
   - crash
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 1181000
@@ -47,4 +49,6 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (17a649012, scripts/gdb_ipc_state.gdb), first in beta.535; AC1 ticked. Open AC2 (fix or upstream report) and AC3 (second dump decoded) wait for a result we do not control (a second TWDT dump from the field).
 
 2026-12-10 correction of the 2026-12-03 21:0x note: the landing hash 8e9d26b52 is wrong, the gdb script landed on origin/dev as 17a649012 (git log origin/dev -1 17a649012: 'tooling: gdb script that prints the IPC / flash-stall state from a core dump (TASK-3142 AC...)'). The old line stays as written.
+
+Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged. It becomes a known issue in the release notes of 2.0.0.
 <!-- SECTION:NOTES:END -->

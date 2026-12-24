@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-389"
 ---
 # ADR-158 Combo board: add the LOLIN S3 Mini Pro as a third boot-detected Classic variant
 

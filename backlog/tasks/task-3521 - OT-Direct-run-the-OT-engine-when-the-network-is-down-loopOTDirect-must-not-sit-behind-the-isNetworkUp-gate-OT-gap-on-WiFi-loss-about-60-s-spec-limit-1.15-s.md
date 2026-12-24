@@ -8,7 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-22T01:36:19Z'
+updated_date: '2026-12-24T01:23:57Z'
+field_updated_at:
+  content: '2026-12-24T01:23:57.257Z'
 labels:
   - bug
   - opentherm
@@ -65,4 +67,8 @@ Not covered by reading: heap trend with a stale WebSocket client during a long o
 Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench order and the builds to use for this task.
 
 2026-12-22 otgw-docs: AC4 ticked on the inventory of 2026-12-20 in these notes; its line numbers are old, the sinks were not traced again, and the heap trend with a stale WebSocket client stays with AC5. AC6 ticked on the code read on origin/dev c0e1f5017: the engine runs only outside the ESP and PIC flash branches, or behind !isFlashing() when the network is down, and handleOTDirectBridgeStream() is inside isNetworkUp(). AC7 ticked: tests/test_otd_engine_network_down.py ran 6 OK on 2026-12-22; its red on the old code is in commit 2269806c4. To In Review. Open: AC1, AC2, AC3, AC5 (bench runs on an OTGW32 with the network off; the /ottiming gap counter stays 0 on the RMT transmit path, so another gap measurement is needed) and AC8 (field WiFi-loss event or a waiver by Robert).
+
+2026-12-24: the measurement on the old build (AC1) lapses; the measurement on the new build stays. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, laten vervallen (Recommended)". Known when he answered: the host test shows the old fault.
+
+Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for "RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note"
 <!-- SECTION:NOTES:END -->

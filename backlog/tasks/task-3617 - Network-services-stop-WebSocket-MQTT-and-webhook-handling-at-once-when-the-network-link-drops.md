@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-22T08:53:31Z'
+updated_date: '2026-12-24T01:27:06Z'
+field_updated_at:
+  content: '2026-12-24T01:27:06.100Z'
 labels:
   - bug
   - network
@@ -18,6 +20,9 @@ dependencies:
   - TASK-3521
 priority: high
 ordinal: 3610000
+workflow_history:
+  - at: '2026-12-24T01:27:06Z'
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -28,8 +33,8 @@ Robert, 2026-12-20 (cloud session, interactive, 17:02 UTC): "Als de netwerk verb
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On the up->down edge of isNetworkUp() MQTT is force-disconnected and every /ws connection is aborted in the same doBackgroundTasks() pass
-- [ ] #2 While the network is down sendMQTTData()/mqttPublishRaw() return false without touching the outbox, the WebSocket broadcast funnel sends nothing and evalWebhook() enqueues nothing
+- [x] #1 On the up->down edge of isNetworkUp() MQTT is force-disconnected and every /ws connection is aborted in the same doBackgroundTasks() pass
+- [x] #2 While the network is down sendMQTTData()/mqttPublishRaw() return false without touching the outbox, the WebSocket broadcast funnel sends nothing and evalWebhook() enqueues nothing
 - [ ] #3 A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)
 - [x] #4 Host test on the real code: red on the old code, green on the fix
 - [ ] #5 Bench: WiFi off 120 s on an OTGW32 with MQTT, an open web UI and a webhook configured: MQTT outbox/heap does not grow, no WS sends, no webhook attempt; after WiFi returns MQTT reconnects, the UI reconnects and the webhook converges on the current state
@@ -74,4 +79,12 @@ AC3 stays open: a send that is already running when the link drops ends at its o
 Waiver AC3 (Robert, interactive 09:35): "A. Ja, eis ruimer (Recommended)" for "a webhook send in flight stops within 1 s of the link loss (option A: no new attempt starts, the running one stops at its own timeout, the state is kept and sent later)"
 
 2026-12-22 otgw-dev: the code does what Robert approved for AC3 (read at 35c76280a, src/OTGW-firmware/webhook.ino). No new attempt: the link is checked before every attempt (:301), after a failed one (:306), and the 30 s wait between attempts stops within a second (:310). The running attempt ends by itself: connect limit HTTPCLIENT_DEFAULT_TCP_TIMEOUT (:242), HTTP timeout 1000 ms (:232). The state is kept: the task sets webhookRedeliver (:319), evalWebhook() does nothing while the link is down (:430) and sends the then current state when it is back (:443). Limits: the state is kept in RAM, so a restart during the outage drops it; a send that arrived but whose answer was lost is sent again. Host evidence: tests/test_net_link_loss_services_3617.py, 24 tests OK on 2026-12-22 (MSVC, tree 35c76280a plus the MQTT gate patch, webhook.ino unchanged). Not on a unit. Open: AC1, AC2, AC5.
+
+AC1 judged met by otgw-dev-2 on 2026-12-24 (host test plus reading, not on a unit). doBackgroundTasks() calls netLinkEdgeTick() on every pass, before the network gate (OTGW-firmware.ino:1292). That one call stops MQTT and aborts /ws (:1230-1238). Test test_edge_stops_once runs the real netLinkEdgeTick(): both are called once on the edge, not at boot, not again while the link stays down, again at a second outage. The two functions behind it are stubs in that test: that mqttStopOnLinkLoss() calls disconnect(true) is a check on the source text, that webSocketStopOnLinkLoss() calls webSocketAbortAll() was read (webSocketStuff.ino:475-478). Wording: the edge follows isUplinkUp(), not isNetworkUp(), by Robert's decision of 2026-12-20 (17:45 UTC) that the AP fallback counts as no connection. Limit: only IPv4 /ws clients are aborted (comment above wsAbortMatch(), webSocketStuff.ino); the firmware source has no enableIPv6 call. That the connections really close on a unit is AC5.
+
+AC2 judged met by otgw-dev-2 on 2026-12-24 (host test plus reading, not on a unit). Test test_ap_fallback_sends_nothing runs the real isUplinkUp(), mqttPublishRaw(), wsTextAllNoThrow(), hasWebSocketClients() and evalWebhook() whole, and handleMQTT() and sendMQTTData() up to just behind their gate: in 5 passes without an uplink there is no publish, no WebSocket send and no webhook; with an uplink everything is sent. Test test_webhook_quiet_while_down covers evalWebhook() on its own. The return value false is read in the code (MQTTstuff.ino:354 and :2203), the test counts the publishes. The only publish outside mqttPublishRaw() is the 'offline' message at a reboot (MQTTstuff.ino:593), and it needs a live MQTT connection. That the outbox and the heap do not grow on a unit is AC5.
+
+AC3 not ticked, its literal text is not met; it is covered by the waiver of Robert (interactive, 09:35 on 2026-12-22): 'A. Ja, eis ruimer (Recommended)', for 'no new attempt starts, the running one stops at its own timeout, the state is kept and sent later'. Judged by otgw-dev-2 on 2026-12-24: the link is checked before each attempt and after a failed one, the 30 s wait stops within 1 s, and the current state goes out when the link is back (webhook.ino:300-320). Tests: the class WebhookTaskLinkLoss and test_webhook_redelivery_after_stopped_send. Risk that stays: the state is kept in RAM, so a restart during the outage loses it; a send that arrived while its answer was lost is sent again. Follow-up task: none.
+
+Waiver AC3 (Robert, interactive 09:35 on 2026-12-22): "A. Ja, eis ruimer (Recommended)" for "A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)"
 <!-- SECTION:NOTES:END -->

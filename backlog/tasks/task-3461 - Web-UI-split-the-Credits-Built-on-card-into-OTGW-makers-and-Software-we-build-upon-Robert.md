@@ -3,16 +3,26 @@ id: TASK-3461
 title: >-
   Web UI: split the Credits 'Built on' card into OTGW makers and Software we
   build upon (Robert)
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-16T12:19:18Z'
-updated_date: '2026-12-16T12:31:41Z'
+updated_date: '2026-12-24T01:23:48Z'
+field_updated_at:
+  content: '2026-12-24T01:23:48.448Z'
+  status: '2026-12-24T01:23:48.448Z'
+  assignee: '2026-12-24T01:23:48.448Z'
 labels:
   - webui
 milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1371000
+workflow_history:
+  - at: '2026-12-24T01:23:48Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -23,9 +33,9 @@ Robert (via the coordinator, 2026-12-16, with a screenshot of the Credits tab): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Open fact answered by Robert: who Tim is (name, one-line role, link) and recorded in the task notes with his words; nothing invented
-- [ ] #2 Credits page shows the OTGW makers card (Schelte Bron, George Ntellas, Alex Wijn, Tim, Nodo Shop, Ihor Melnyk, in that order) and the Software we build upon card (Bert Melis, Jens Fleischer, RobR, closing libraries line); before and after screenshots from headless Chrome
-- [ ] #3 Built-in English and the nl, de and el packs carry the new keys and not the dropped one; credits-page, i18n-lang and i18n-no-hardcoded webui tests green (one file per run), credits-page test updated and red on the old markup
+- [x] #1 Open fact answered by Robert: who Tim is (name and one-line role; no link) and recorded in the task notes with his words; nothing invented
+- [x] #2 Credits page shows the OTGW makers card (Schelte Bron, Tim Steele (tjfs), George Ntellas, Alex Wijn, Nodo Shop, Ihor Melnyk, in that order) and the Software we build upon card (Bert Melis, Jens Fleischer, RobR, closing libraries line); before and after screenshots from headless Chrome
+- [x] #3 Built-in English and the nl, de and el packs carry the new keys and not the dropped one; credits-page, i18n-lang and i18n-no-hardcoded webui tests green (one file per run), credits-page test updated and red on the old markup
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -49,4 +59,21 @@ ADR check: ADR-318 (browser may call two named HTTPS services) and ADR-221 (i18n
 Robert via the coordinator, 2026-12-16: Tim = Tim Steele (aka tsjf), the Nodoshop hardware PCB designer of the OTGW Classic board and the OTGW32 PCB; he ranks high on the OTGW maker card, along Schelte, Nodoshop, George and others. Built order for Robert's check on the screenshot: Schelte Bron, Tim Steele (tjfs), George Ntellas, Alex Wijn, Nodo Shop, Ihor Melnyk (Tim moved directly under Schelte; his earlier list had him fourth). Handle spelled tjfs as in README, CONTRIBUTORS.md and Discord; his message says tsjf, to confirm. No link: none in the repo.
 
 Route (Robert via the coordinator, 2026-12-16, interactive): 'Deze credit fix moet met prioriteit geimplementeerd worden.' and 'Eigen snelle beta direct na 635 (Recommended)'. So TASK-3461 is top priority and rides its own small beta right after beta.635, soak 15 min (web UI data files only), nothing else rides along. Order: commit prepared in the lane with the prerelease bump, held until the coordinator gives the push slot; after the 635 push the lane is rebased onto origin/dev and re-bumped above the final tip; then build and bench request through the coordinator. Chrome screenshot pass after the Chrome slot.
+
+2026-12-24: AC2 has a new text, the order that is shipped. Robert, interactive in the coordinator session, asked 01:01, on this order: "Ja, zo laten (Recommended)". The handle tjfs equals the Discord account name (read back 2026-12-24). Old text: Credits page shows the OTGW makers card (Schelte Bron, George Ntellas, Alex Wijn, Tim, Nodo Shop, Ihor Melnyk, in that order) and the Software we build upon card (Bert Melis, Jens Fleischer, RobR, closing libraries line); before and after screenshots from headless Chrome
+
+2026-12-24: AC1 no longer asks for a link. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, geen link (Recommended)". Old text of AC1: Open fact answered by Robert: who Tim is (name, one-line role, link) and recorded in the task notes with his words; nothing invented
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The Credits page has two cards instead of one "Built on" card: "OTGW makers" and "Software we build upon". Tim Steele (tjfs) is on it. Built in abcfb3783, in public betas since beta.636.
+
+Evidence per criterion, checked again on the current page on 2026-12-24:
+- AC1: Robert's words about Tim Steele are in the notes of 2026-12-16. The handle tjfs equals the Discord account name.
+- AC2: screenshots from headless Chrome, before (page of abcfb3783^) and after (current page): OTGW-field-data/_builds/artifacts-b2b/tests-3778/credits-old.png and credits-new.png. The page shows both cards with the names in the order of AC2. Robert on that order, interactive, 2026-12-24 01:01: "Ja, zo laten (Recommended)".
+- AC3: credits-page 14 of 14, i18n-lang 6 of 6 and i18n-no-hardcoded 3 of 3 green. The credits-page test on the old markup: 4 tests red.
+
+Not verified: the page on a real phone. The Italian texts were not read by a native speaker.
+<!-- SECTION:FINAL_SUMMARY:END -->

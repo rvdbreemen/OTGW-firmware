@@ -5,7 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-23T06:44:41Z'
+updated_date: '2026-12-24T01:31:15Z'
+field_updated_at:
+  content: '2026-12-24T01:31:15.373Z'
 labels:
   - firmware
   - heap
@@ -13,6 +15,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3676000
+workflow_history:
+  - at: '2026-12-24T01:28:47Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -24,7 +29,7 @@ The webhook task (8192 B stack plus its queue, 9486 B payload, about 10 kB with 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test on the real functions: no task when both are off; created at boot when one is on; created once when one is switched on later; mutants go red
-- [ ] #2 POST /api/v2/webhook/test never creates the task itself and answers with an error when there is no task, instead of 200
+- [x] #2 POST /api/v2/webhook/test never creates the task itself and answers with an error when there is no task, instead of 200
 - [ ] #3 A failed creation is retried and visible to the user
 - [ ] #4 Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm
 - [ ] #5 Bench Classic: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
@@ -47,4 +52,20 @@ Also in this change: a webhook change during a failed start is delivered once th
 Gate area (2026-12-22): tests/test_webhook_task_when_used.py belonged to no gate area, so tests/test_gate.py was red (15 tests, 1 failure, on 2960171a8). The family webhook is now in FULL_ONLY_FAMILIES of scripts/gate.py; 15 of 15 green.
 
 2026-12-23: public in 2.0.0-beta.750, 2026-12-23 07:03. No acceptance criterion ticked from this.
+
+2026-12-24, judged by otgw-webui.
+Whose: the web message (370c3dc57) is mine. The firmware part (8382571d0, 4984436b4) is from another session, the one that also made the six heap tasks (e930eb162); I think "Heap druk in 2.0 dev branch", please check with it. I read and ran the firmware test, but its owner should confirm AC1.
+Run today on 355426523: python tests/test_webhook_task_when_used.py, 10 tests OK (compiles the real functions of webhook.ino).
+Tick:
+- AC2 "POST /api/v2/webhook/test never creates the task itself": case bare_test_route_starts_nothing (test=0 tasks=0 sent=0), test_only_loop_side_code_starts_the_task, and test_the_rest_route_reports_a_missing_task (503 or 409 instead of 200; this last one reads the source, no HTTP request on a unit).
+Nearly:
+- AC3 "A failed creation is retried and visible to the user": the retry after 60 s is tested (bare_late_fail_retry). The notice in the page was 11 of 11 green on 2026-12-22 (note of that day, beta.738); I run it again on the current page after 03:15 and then send the tick.
+- AC6 "python evaluate.py --quick": evaluate on the 776 merge 112 passed, 0 failed, and the host test above is green. Tick together with AC3.
+Text and code differ, needs a decision:
+- AC1 "Host test on the real functions: no task when both are off": true only on a board without PSRAM. With PSRAM the task is always made at boot (variant B, chosen by the coordinator on 2026-12-22 14:11, in the notes). The test proves that behaviour, with 3 mutants red. The criterion needs the words "on a board without PSRAM", with Robert's OK.
+- AC5 "Bench Classic: weather switched on while the largest block is under 8192 B": for the same reason this can only happen on a unit without PSRAM. The criterion should name such a unit.
+Open, bench:
+- AC4 (OTGW32, no PSRAM, 3 boots per arm) and AC5. I found no ledger line for either.
+
+2026-12-24, from the heap session, owner of the firmware part. AC1: tests/test_webhook_task_when_used.py expects no task on a board without PSRAM and one task at boot with PSRAM (webhook.ino:355); two mutants cover it. AC4: there is a run, ledger 2.0.0-beta.745+4984436.md, 2026-12-22 20:51, bench-tester, OTGW32 without PSRAM, both off, 6 minutes after boot: new (745) 48384, 44968 and 45004 B, old (736) 34344 and 34360 B, median difference 10652 B, needed 9000 B. The criterion asks for 3 boots per arm and the old arm has 2, so it is not ticked. Raw files: OTGW-field-data/bench-76/c3690. AC5: no run is known.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-11T20:35:05Z'
-updated_date: '2026-12-17T07:54:20Z'
+updated_date: '2026-12-24T01:27:47Z'
+field_updated_at:
+  content: '2026-12-24T01:27:47.684Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -18,6 +20,9 @@ references:
   - src/OTGW-firmware/SATcontrol.ino
 priority: medium
 ordinal: 1356000
+workflow_history:
+  - at: '2026-12-24T01:27:47Z'
+    checked: {ac: [3, 5]}
 ---
 
 ## Description
@@ -30,9 +35,9 @@ A tolerance band stop takes effect only after the running CH burn has lasted 180
 <!-- AC:BEGIN -->
 - [x] #1 satBandWaitsForMinBurn() (SATcontrol.ino:1447) holds a band stop for max(satGetMinOnTimeSec(), 180 s) of CH burn in both branches, PWM and continuous: heat pump 600 s, gas boiler, hybrid and AUTO 180 s (ADR-343, register entries 650, 188, 197); a host test on the real function and the real band block, red on the old code and green on the fix, shows in PWM and in continuous mode: a heat pump keeps CH=1 at 179 s and at 599 s after its anchor and sends CH=0 at 600 s; a gas boiler, a hybrid and SAT_SRC_AUTO send CH=0 at 180 s, as today; for a heat pump the 600 s minimum CH-off of ADR-253 starts at the CH-off after the 600 s burn, not at the stop decision; the existing check that only the band calls the two helpers (tests/test_sat_cold_cut_min_burn.py:267-273) still passes; and a mutant that drops the heat pump figure turns it red
 - [x] #2 The stale comments are fixed: SATcontrol.ino:1537 ("180 s for every source (pwm.py:53)") and the comment above satBandWaitsForMinBurn() (:1444-1446, "lasted 180 s") say 180 s for gas boiler, hybrid and AUTO and 600 s for a heat pump; comment text only
-- [ ] #3 python evaluate.py --quick shows no new FAIL; the commit carries its own prerelease bump (bin/bump-prerelease.sh); an esp32-combo build through build.bat succeeds (log checked, not only the exit code)
+- [x] #3 python evaluate.py --quick shows no new FAIL; the commit carries its own prerelease bump (bin/bump-prerelease.sh); an esp32-combo build through build.bat succeeds (log checked, not only the exit code)
 - [ ] #4 Bench run by otgw-bench-tester on that esp32-combo build: it flashes, checks the unit reports the githash, chooses and runs the tests, records the result as a line in the build ledger and ticks this AC itself
-- [ ] #5 ADR-343 is accepted by the coordinator through adr accept after Robert's release call and the AC1 host test; the guideline-level sentence in its Status line goes away only through that accept
+- [x] #5 ADR-343 is accepted by the coordinator through adr accept after Robert's release call and the AC1 host test; the guideline-level sentence in its Status line goes away only through that accept
 - [x] #6 The minimum-burn wait of the band (180 s, 600 s for a heat pump, ADR-343) is checked at the stop edge only: a lit flame younger than the minimum burn never ends a running band pause (register entry 659, Robert, Q-BAND5 option A; ADR-343 Proposed): a host test on the real band block, without hot water and with the room at target + 0.1 or above, red on the old code (the pause ends) and green on the fix; the 600 s minimum CH-off of entries 402 and 403 and the counts-as-passed case after a stop that began with CH off stay as they are
 - [x] #7 The narration at SATcontrol.ino:8876 ('Heating pause waits for the 180 s minimum burn'), which reaches telnet and the web UI live log, names the minimum burn that applies: 180 s for a gas boiler, hybrid and AUTO, 600 s for a heat pump (ADR-343; ADR-250 Verification: the narration names the value the band decided on). A host test on the real band block reads the line for both sources.
 <!-- AC:END -->
@@ -73,4 +78,10 @@ Restack evidence on the stacked tree: tests/test_sat_cold_cut_min_burn.py Ran 25
 2026-12-12 otgw-dev, RESTACK again, now onto the TASK-3340 commit cb8f48d47 on origin/dev eec7aa60b (register entry 663, option B of TASK-3340, landed on dev; the 3340 commit cites it and was restacked for that, 3422 follows it). The commit hash 558525d47 named in the restack note above is superseded. Banner beta.611 unchanged, the real changed lines are the same as before this second restack. Old tip of the first restack is not kept as a branch; the pre-restack tip is bak/task-3422-pre-restack-31828be24. Re-run on this tip: see the report to the coordinator and the next note. Not pushed, not built, not benched.
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 569cf1a7c (band stop waits 600 s of burn for a heat pump; test_sat_cold_cut_min_burn); open ACs wait for: AC3 the gates and the esp32-combo build log, AC4 the bench by the bench-tester, AC5 ADR-343 accepted by the coordinator after Robert's release call. Not re-run today.
+
+2026-12-24, judged by otgw-dev by reading code, logs, ledgers and notes; no test was run again for this.
+Ticked:
+- AC3 "evaluate, bump, build": commit 569cf1a7c carries beta.611. It is in build 767 (6b7404298): build.log says "esp32-combo SUCCESS" and "Build completed successfully!", evaluate-quick.log says 0 failed. Both in OTGW-field-data/_builds/artifacts-767-6b7404298/. The log of the first build (628) is gone; its ledger line says exit 0.
+- AC5 "ADR-343 is accepted": Accepted 2026-12-17, Robert's words in its status history: "Ja, accepteer na Opus-lezer".
+Still open: AC4, bench.
 <!-- SECTION:NOTES:END -->

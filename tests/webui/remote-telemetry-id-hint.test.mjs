@@ -68,7 +68,7 @@ function sandbox(responses) {
   const body = [extractLine(SRC, "  var telId = '';"), asked,
     extractLine(SRC, '  var TEL_BADGE = '), extractFunction(SRC, 'showTelId'), extractFunction(SRC, 'telBadgeState'),
     extractFunction(SRC, 'applyTelBadge')].join('\n') + '\nreturn { showTelId: showTelId, applyTelBadge: applyTelBadge };';
-  const api = new Function('document', 'fetch', 'APIGW', 't', body)(doc, fetchStub, '/api/', t);
+  const api = new Function('document', 'fetch', 'APIGW', 't', 'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' + body)(doc, fetchStub, '/api/', t);
   return { api, span, calls };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));

@@ -113,7 +113,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Documents the maintainer-authorized decision to retire ADR-089's tier machine and ADR-121's per-consumer WS/MQTT gating on `dev` (ESP32-S3-only), backed by TASK-956 soak evidence: a 6.7h synthetic-extreme run (alpha.286) and a 10h representative-load run (alpha.331+a82bfda) with `hd_min_max_block` never below 10,740 bytes and zero tier-entry/drop events in either run. Accepted 2026-07-31 on the maintainer's own accept-readiness review; the disclosed evidence limitations (10h vs the 24-72h originally scoped; no MQTT discovery republish traffic in the representative leg) stand as stated and were judged sufficient. The removal, and the retirement of the four `evaluate.py` gates, landed under TASK-1036.
 
 - **[ADR-185: Make the NimBLE observer-only host trims effective through a project sdkconfig.h wrapper](ADR-185-make-the-nimble-observer-only-host-trims-effective-through-a-project-sdkconfig-h-wrapper.md)** 🆕 *(Accepted)*  
-  A project-owned `include/sdkconfig.h`, found first via `-Iinclude`, includes the framework file with `#include_next` and redefines only host-side NimBLE values for the passive scan: peripheral and broadcaster roles off, one connection, one bond, no CCCDs, a 23-byte ATT MTU and smaller ACL and MSYS pools. The central role stays on because the host does not link without it; controller settings stay untouched.
+  A project-owned `include/sdkconfig.h`, found first via `-Iinclude`, includes the framework file with `#include_next` and redefines only host-side NimBLE values for the passive scan: peripheral and broadcaster roles off, one connection, one bond, no CCCDs, a 23-byte ATT MTU and smaller ACL and MSYS pools. The central role stays on because the host does not link without it; controller settings stay untouched.  
+  **Amended by ADR-388**
+- **[ADR-388: The BLE library is built without pairing and with the smallest write queue (amends ADR-185)](ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md)** 🆕 *(Accepted)*  
+  Allows three `MYNEWT_VAL_*` values in `include/sdkconfig.h`: pairing off, the write queue and the GATT places at 1.
 
 - **[ADR-141: Adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line](ADR-141-adopt-arduinojson-v7-esp32s3.md)** *(Superseded by ADR-146)*  
   Short-lived decision to adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line (reversing ADR-042); reverted to a hand-rolled streaming writer in ADR-146.
@@ -371,6 +374,9 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-129: OT-Frame Queue and OTGWState Mutex Foundation (ADR-123 Phase 1)](ADR-129-ot-frame-queue-and-state-mutex-foundation.md)** 🆕  
   Accepted (2026-06-14). Phase 1 foundation: an OT-frame queue plus an OTGWState mutex so the PIC task and loop can share state safely. First primitive the later phases build on.
+  **Amended by ADR-391**
+- **[ADR-391: OpenTherm lines wait in a 2 KB ring instead of 16 slots of 520 bytes (amends ADR-129)](ADR-391-opentherm-lines-wait-in-a-2-kb-ring-instead-of-16-slots-of-520-bytes-amends-adr-129.md)** 🆕 *(Accepted)*  
+  Every line takes only the room it needs, so the queue takes 2 KB instead of 8 KB, and lost lines are shown in the device information.
 
 - **[ADR-131: MQTT Engine on espMqttClient: Async Connect, Single Publish Chokepoint (ADR-123 Phase 2)](ADR-131-mqtt-engine-espmqttclient-async.md)** 🆕 *(Supersedes ADR-108)*  
   Accepted (2026-06-14). Phase 2: moves the MQTT engine to espMqttClient with async connect and a single publish chokepoint. Supersedes ADR-108 (sync connect blocker) on the ESP32 side.
@@ -424,6 +430,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-301: Patch ESPAsyncWebServer 3.11.2 so its mutex is a static FreeRTOS recursive mutex that cannot fail to be created, through patch_pio_libs like ADR-232](ADR-301-patch-espasyncwebserver-3-11-2-so-its-mutex-is-a-static-freertos-recursive-mutex-that-cannot-fail-to-be-created-through-patch-pio-libs-like-adr-232.md)** 🆕 *(Accepted 2026-11-27)*  
   At low heap a new /ws client's `std::recursive_mutex` can stay uncreated (libstdc++ ignores the failed `pthread_mutex_init`, IDF leaves the mutex word unset) and its first lock faults (K bench, TASK-3025). The patch swaps `asyncsrv::mutex_type` for a FreeRTOS recursive mutex in a static buffer, which needs no heap. Robert approved it (question 31, A) and the upstream PR; the red/green K bench is its Verification; the TASK-3119 handshake gate stays.
+- **[ADR-393: A failed nothrow allocation really returns null, and the web server then refuses the connection](ADR-393-a-failed-nothrow-allocation-really-returns-null-and-the-web-server-then-refuses-the-connection.md)** 🆕 *(Accepted)*  
+  Two small functions of our own replace the version of the compiler, which can restart the gateway when less than 100 B is left; one line in the web server library then refuses the connection.
 
 - **[ADR-189: Abort a web connection on the ack timeout instead of closing it gracefully](ADR-189-abort-a-web-connection-on-the-ack-timeout-instead-of-closing-it-gracefully.md)** 🆕 *(Accepted)*  
   `webBeginRequest()` installs an ack-timeout handler that calls `AsyncClient::abort()`, which frees the queued send data at once and sends a RST the client sees immediately. Each abort is counted in `hd_weback_abort`. The timeout value and the AsyncTCP and ESPAsyncWebServer libraries stay unchanged.
@@ -635,10 +643,12 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   **Superseded by ADR-127** (2026-06-12). Dropped runtime detection for three fixed compile-time builds; established the field-verified Classic-on-S3 pin map (`BOARD_NODOSHOP_ESP32_CLASSIC`) and the WiFi-portal-first boot order, both retained by ADR-127.
 
 - **[ADR-127: Combo ESP32-S3 Single Binary Revived: Runtime PIC/OTDirect Boot Detection](ADR-127-combo-esp32-s3-single-binary-revived-runtime-boot-detection.md)** 🆕  
-  Accepted (2026-06-12). **Supersedes ADR-126**, revives the ADR-125 design with all four field objections root-caused and fixed (portal-first boot order, OTGWSerial constructor pin fix TASK-862/bug-119, dual-path 0x26+TWDT watchdog, bounded runtime indirection). Transitional fourth build target `esp32-combo`; fixed S3 targets remain until field validation. Amends ADR-113 §1 (runtime `hardware_type` slug on the combo class only). Guideline-level per ADR-080.
+  Accepted (2026-06-12). **Supersedes ADR-126**, revives the ADR-125 design with all four field objections root-caused and fixed (portal-first boot order, OTGWSerial constructor pin fix TASK-862/bug-119, dual-path 0x26+TWDT watchdog, bounded runtime indirection). Transitional fourth build target `esp32-combo`; fixed S3 targets remain until field validation. Amends ADR-113 §1 (runtime `hardware_type` slug on the combo class only). Guideline-level per ADR-080.  
+  **Amended by ADR-389**
 
 - **[ADR-158: Combo board: add the LOLIN S3 Mini Pro as a third boot-detected Classic variant](ADR-158-combo-s3-mini-pro-classic-variant-boot-detection.md)** 🆕 *(Accepted)*  
-  Accepted (2026-06-29). Adds the LOLIN S3 Mini Pro as a third boot-detected Classic variant on the combo board. Amends ADR-127; field verification on real hardware pending.
+  Accepted (2026-06-29). Adds the LOLIN S3 Mini Pro as a third boot-detected Classic variant on the combo board. Amends ADR-127; field verification on real hardware pending.  
+  **Amended by ADR-389**
 
 - **[ADR-160: Combo board: AUTO hardware detection re-probes every boot and never persists its verdict](ADR-160-combo-auto-board-detect-per-boot-no-persist.md)** *(Superseded by ADR-164)*  
   Superseded by ADR-164. Combo-board AUTO detection was specified to re-probe every boot and never persist its verdict; that never-persist rule was reverted to persist-once in shipped code (see ADR-164). Amends ADR-127.
@@ -647,7 +657,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Superseded by ADR-201. Accepted (2026-07-04). Combo AUTO detection persists its PIC verdict once (with a 3x `detectPIC` retry) instead of re-probing every boot; supersedes ADR-160's never-persist rule after it hung boot on-device and was reverted to persist-once. Related to ADR-126, ADR-127, ADR-158.
 
 - **[ADR-201: Combo board detection persists only a positive PIC verdict and re-probes every boot (supersedes ADR-164)](ADR-201-combo-board-detection-persists-only-a-positive-pic-verdict-and-re-probes-every-boot-supersedes-adr-164.md)** 🆕 *(Accepted)*  
-  Supersedes ADR-164. On the combo board only a found PIC is persisted (Classic); a miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so every boot that is not a persisted Classic board probes again. Forced OT-Direct still probes once as a recovery check.
+  Supersedes ADR-164. On the combo board only a found PIC is persisted (Classic); a miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so every boot that is not a persisted Classic board probes again. Forced OT-Direct still probes once as a recovery check.  
+  **Amended by ADR-389**
+- **[ADR-389: The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)](ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md)** 🆕 *(Accepted)*  
+  `CORE_DEBUG_LEVEL=0`; the board detection line goes to USB with `esp_rom_printf()` instead of `log_e`.
 
 - **[ADR-113: Hardware-Type as Codepath-Selection Contract](ADR-113-hardware-type-codepath-selection-contract.md)** 🆕  
   Guideline-level (ADR-080). `hardware_type` selects code paths (deprecating `picavailable`); amended by ADR-125 so the combo board resolves it at boot detection (runtime).
@@ -837,6 +850,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Robert's single buffer (DM 1578017820548145245): the PSRAM send queue goes, the uploader reads the RecRing through its own cursor and sends a copy, a hand-off staging area of at most 4 records keeps the 10 ms capture rule, the LAN route serves the ring only when local recording ran this boot, and ADR-302's "no ring" means the upload buffer. Gate: tests/test_rec_ring_upload_cursor.py (TASK-3217).
 - **[ADR-316: Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)](ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md)** *(Accepted 2026-12-06)*  
   Robert's B (DM 1578018197066481676) and rebuild-before-the-beta (DM 1578018406031032405): one more 64K step from LittleFS to app0. The bridge guards published since beta.496 refuse safeboot3 over WiFi, so there is no new bridge; public units migrate once over USB. Every ADR-298 guard and mirror carries over (TASK-3218).
+- **[ADR-390: Every build compares the size of the image with a recorded size, and growth needs a reason](ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md)** 🆕 *(Accepted)*  
+  Growth over 1 KB needs the coordinator, over 4 KB an equal saving or Robert; the baseline goes down after every clean-up.
 - **[ADR-317: A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)](ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md)** 🆕 *(Proposed)*  
   Part A: a paused or blocked gateway probes with the normal backoff capped at 15 minutes, so a lifted block is noticed within 15 minutes. Part B (Robert, 2026-12-03): the maintainer can stop and resume one gateway from the collection point; the user's opt-in, the consent text and consent_ver do not change (TASK-3213 P4/P5). Amended by ADR-326: second residual point 5 holds until the whitelist, which also covers `EV_RESPONSE`; the response direction is decided.
 
@@ -984,6 +999,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-225: Raise the ESP32-S3 IPC task stack to at least 1280 B by rebuilding the Arduino framework libs with a custom sdkconfig](ADR-225-raise-the-esp32-s3-ipc-task-stack-to-at-least-1280-b-by-rebuilding-the-arduino-framework-libs-with-a-custom-sdkconfig.md)** 🆕 *(Proposed)*  
   Rebuild the Arduino framework libraries with a custom sdkconfig so the ipc0/ipc1 task stacks are at least 1280 B, the fix for the rare boot panic (TASK-1763).
+- **[ADR-387: Unused parts of libraries are left out of the image with small stubs or checked patches](ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md)** 🆕 *(Accepted)*  
+  Stubs for prebuilt libraries and checked patches for the others take out PPP, NAPT, the I2C slave driver, hidden setup pages and more.
+- **[ADR-392: The ring buffer code runs from flash and unused flash chip drivers are left out by linker options](ADR-392-the-ring-buffer-code-runs-from-flash-and-unused-flash-chip-drivers-are-left-out-by-linker-options.md)** 🆕 *(Accepted)*  
+  Frees about 8.5 KB of internal memory without copying framework code: one object file is linked by itself, and ten linker options leave out drivers for flash chips that no board has.
 - **[ADR-373: Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM](ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md)**: the build makes its own copy of the framework's linker script, so that a board without PSRAM can add the unused BLE code memory (about 16 KB, calculated) to the heap at boot; a framework update stops the build until somebody has looked at the change.
 
 - **[ADR-226: Use acorn and eslint-scope as test-only dependencies for a parser-based undefined-name gate on the web UI](ADR-226-use-acorn-and-eslint-scope-as-test-only-dependencies-for-a-parser-based-undefined-name-gate-on-the-web-ui.md)** 🆕 *(Accepted)*  
@@ -1398,8 +1417,8 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 357 |
-| Accepted | 293 |
+| Total ADRs | 364 |
+| Accepted | 300 |
 | Amended | 2 |
 | Proposed | 4 |
 | Rejected | 5 |
@@ -1758,7 +1777,7 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-373 | Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM | Accepted | 2026-12-23 | - | ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md |
 | ADR-374 | A user setting decides how SAT continues after a stop, in PWM or in continuous (amends ADR-323, ADR-338, ADR-347 and ADR-371) | Accepted | 2026-12-23 | - | ADR-374-a-user-setting-decides-how-sat-continues-after-a-stop-in-pwm-or-in-continuous-amends-adr-323-adr-338-adr-347-and-adr-371.md |
 | ADR-376 | OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241) | Accepted | 2026-12-23 | Supersedes ADR-241 | ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md |
-| ADR-378 | OT-Direct as master sends about one frame per second, in fair turns with longer intervals (amends ADR-068) | Accepted | 2026-12-23 | - | ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md |
+| ADR-378 | OT-Direct as master sends about one frame per second, in fair turns with longer intervals (amends ADR-068) | Accepted | 2026-12-24 | - | ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md |
 | ADR-379 | The frost guard also acts while a connected thermostat asks for no heat (amends ADR-294 and ADR-334) | Accepted | 2026-12-23 | - | ADR-379-the-frost-guard-also-acts-while-a-connected-thermostat-asks-for-no-heat-amends-adr-294-and-adr-334.md |
 | ADR-380 | While SAT is enabled it refuses every outside heating command, hot water stays free (amends ADR-179) | Accepted | 2026-12-23 | - | ADR-380-while-sat-is-enabled-it-refuses-every-outside-heating-command-hot-water-stays-free-amends-adr-179.md |
 | ADR-381 | The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379) | Accepted | 2026-12-23 | - | ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md |
@@ -1767,4 +1786,11 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-384 | The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111) | Accepted | 2026-12-24 | - | ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md |
 | ADR-385 | The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312) | Accepted | 2026-12-24 | - | ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md |
 | ADR-386 | Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382) | Accepted | 2026-12-24 | - | ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md |
+| ADR-387 | Unused parts of libraries are left out of the image with small stubs or checked patches | Accepted | 2026-12-24 | - | ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md |
+| ADR-388 | The BLE library is built without pairing and with the smallest write queue (amends ADR-185) | Accepted | 2026-12-24 | - | ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md |
+| ADR-389 | The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201) | Accepted | 2026-12-24 | - | ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md |
+| ADR-390 | Every build compares the size of the image with a recorded size, and growth needs a reason | Accepted | 2026-12-24 | - | ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md |
+| ADR-391 | OpenTherm lines wait in a 2 KB ring instead of 16 slots of 520 bytes (amends ADR-129) | Accepted | 2026-12-24 | - | ADR-391-opentherm-lines-wait-in-a-2-kb-ring-instead-of-16-slots-of-520-bytes-amends-adr-129.md |
+| ADR-392 | The ring buffer code runs from flash and unused flash chip drivers are left out by linker options | Accepted | 2026-12-24 | - | ADR-392-the-ring-buffer-code-runs-from-flash-and-unused-flash-chip-drivers-are-left-out-by-linker-options.md |
+| ADR-393 | A failed nothrow allocation really returns null, and the web server then refuses the connection | Accepted | 2026-12-24 | - | ADR-393-a-failed-nothrow-allocation-really-returns-null-and-the-web-server-then-refuses-the-connection.md |
 <!-- adr-kit-index:end -->

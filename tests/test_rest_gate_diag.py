@@ -172,6 +172,9 @@ int main() {
               restKnobSet(k, "TXCAP", "10"), restKnobSet(k, "txcap", "11"), restKnobSet(k, "restrmax", "4095"),
               restKnobSet(k, "restrmax", "20480"), restKnobSet(k, "restlog", "x"), restKnobSet(k, "unknown", "1"));
   std::printf("kv %u %u %u %u\n", k.rule, k.txcap, k.rmax, k.log);
+  std::printf("cut %u ", k.cut);
+  std::printf("%d ", restKnobSet(k, "restcut", "20001")); std::printf("%u ", k.cut);
+  std::printf("%d ", restKnobSet(k, "restcut", "20000")); std::printf("%u\n", k.cut);
   return 0;
 }
 """, "pre")
@@ -188,6 +191,7 @@ int main() {
         self.assertEqual(lines["p"], ["64", "32"])
         self.assertEqual(lines["k"], ["1", "-1", "1", "-1", "-1", "1", "-1", "0"])
         self.assertEqual(lines["kv"], ["1", "10", "20480", "0"])
+        self.assertEqual(lines["cut"], ["0", "-1", "0", "1", "20000"])       # TASK-3710: 0..20000, off by default
 
 
 class Gate(unittest.TestCase):
@@ -295,7 +299,7 @@ int main() {
 
 class Guard(unittest.TestCase):
     TOKENS = re.compile(r"restrule|restlog|restrmax|txcap|restgate|cbufprobe|restGate\w*|g_restKnobs|g_restRows|g_restRefused|"
-                        r"RestGate\w*|restRowFor|REST_ROWS|psramhold|PsramHold|[rR]estHold\w*|g_holdPsram|g_holdInt|REST_HOLD_\w*")   # TASK-3429 adds the hold route
+                        r"RestGate\w*|webForcedCut\(size_t total\)|restRowFor|REST_ROWS|psramhold|PsramHold|[rR]estHold\w*|g_holdPsram|g_holdInt|REST_HOLD_\w*")   # TASK-3429 adds the hold route
 
     def guarded_violations(self, path):
         stack = []   # True when the region is the prerelease branch of an '#if defined(_VERSION_PRERELEASE)'

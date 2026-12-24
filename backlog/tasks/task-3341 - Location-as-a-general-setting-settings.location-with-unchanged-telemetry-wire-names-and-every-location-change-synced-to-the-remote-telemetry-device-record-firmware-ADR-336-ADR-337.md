@@ -8,7 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-22T10:59:54Z'
+updated_date: '2026-12-24T01:27:49Z'
+field_updated_at:
+  content: '2026-12-24T01:27:49.596Z'
 labels:
   - remote-telemetry
   - settings
@@ -22,6 +24,9 @@ references:
     docs/adr/ADR-337-the-remote-telemetry-device-record-carries-the-location-at-0-1-degree-and-every-location-change-reaches-it-amends-adr-302-and-adr-318.md
 priority: high
 ordinal: 1301000
+workflow_history:
+  - at: '2026-12-24T01:27:49Z'
+    checked: {ac: [9]}
 ---
 
 ## Description
@@ -40,7 +45,7 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [x] #6 Setting ui_locationoptout to true clears the location to 0,0 inside updateSetting(), on every path (host test); the device record then gets null
 - [x] #7 consent_ver is unchanged (a test pins it); tests/remote_telemetry_privacy_sample.cpp, test_sat_static_echo_3129.py, test_location_optout_setting.py and test_sat_sun_elevation.py stay green; docs/telemetry/field-list.md lists devices lat/lon and its version line moves
 - [ ] #8 Bench by otgw-bench-tester with telemetry on: a location change through the web UI, REST and MQTT each shows in the device record within 120 s; a reboot keeps it; with telemetry off no request leaves the unit (telnet log); ledger line
-- [ ] #9 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump
+- [x] #9 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump
 - [x] #10 Robert's sixth requirement, every path (host test calling the real updateSetting(), snapshot and sync code): web UI dialog POST, REST POST with new and alias keys, MQTT sat/weather_lat|lon command, settings.ini upload plus reboot, opt-out (location cleared: null), boot with a changed ini; with telemetry on each yields the EV_SETTING item under the old wire name AND bumps remoteTelemetryLocGen, and the next upload sends a separate PATCH ?fields=id,lat,lon with 1 decimal or null; red on origin/dev e737f1596 for the device-record part
 - [x] #11 Sync state is a generation pair (remoteTelemetryLocGen, remoteTelemetryLocSyncedGen), not a bool: the task reads the generation before the coordinates and marks only that generation synced; host test: a location change during a running PATCH is sent afterwards (a bool mutant goes red)
 - [x] #12 Failure and offline (host test): no answer, 5xx or 401 keep it unsynced and the PATCH rides on the next upload under the existing backoff; a non-auth 4xx, or a 200 whose echo lacks the sent lat/lon, counts loc_sync_fail and waits for the next token refresh (at most 4 tries an hour); every login and token refresh compares the record's lat/lon (remoteTelemetryTakeAuth) and marks synced when equal, unsynced when different; offline the change goes out with the first upload after the return; after a reboot the first upload sends the current value unless the login reply already holds it; no NVS write
@@ -184,4 +189,12 @@ Limits of AC10: the old code e737f1596 has no device-record sync, so the test ca
 AC4 ticked 2026-12-22 on the host evidence of 2026-12-20: test_location_otrec_3341.py Ran 6 OK (real encoder, decoded with otrec.py, every spelling under SATweatherlat or SATweatherlon at 0.1 degree, the mutant without the translation shows locationlat), and the one pair in the snapshot from test_location_chain_3341.py. AC6 ticked: test_location_setting_3341.py (opt-out clears through the new name, the old name and the file load, in either line order; mutants for each) and test_location_chain_3341.py test_opt_out_after_a_place_sends_null for the null in the device record, with a scripted transport. Not re-run on 2026-12-22.
 
 AC5 and AC10 judged 2026-12-22 and left OPEN. AC5 asks for a host test on the task loop that shows no connection with telemetry off; the tests prove that the real sync function sends nothing and that switching on later sends the current place, but the task loop and the connection were not run. AC10 asks for a settings.ini upload plus reboot and a boot with a changed ini, and for a red run on e737f1596; the note of 2026-12-20 says that these could not be done on the host (file load was run, upload and reboot were not; old code has no such program, a mutant stands in). The missing parts match bench AC8 and AC14: either that run also covers them, or Robert decides on a new text.
+
+AC8 bench, partly (otgw-bench-tester, 2026-12-23, .63, 2.0.0-beta.774+32c9fd5): a location change was in the device record after about 1 s (web page), 10 s (REST) and 8 s (MQTT), limit 120 s, one measurement each. With telemetry off the record kept the old place and the server got 0 uploads in 3 minutes. The old place was put back; after the restarts of two later updates (776, 777) all 161 settings are unchanged, the location included. AC8 stays open: the telnet log of the period with telemetry off was not made. AC14 not done. Ledger 2.0.0-beta.774+32c9fd5, evidence OTGW-field-data/bench-location/.
+
+2026-12-24, judged by otgw-dev by reading code, logs, ledgers and notes; no test was run again for this.
+Ticked:
+- AC9 "evaluate, run_tests, bump": full run of 2026-12-17 on base 9139d5d14: 571 files, 569 passed, 0 failed, 0 time-outs, 2 skipped; evaluate 106 passed, 0 failed (notes of TASK-3269). The firmware commits 82548e1b9, 7a6ab8ae3, a13266551 and a4c124eaf are in that base and carry beta.619, 620, 621 and 625.
+NOT met:
+- AC5 "Telemetry off: nothing leaves the unit": the tests show that the real sync function sends nothing and that switching on later sends the current place. The criterion asks for a host test on the task loop that shows no connection. That test does not exist. It needs that test, or a new text from Robert.
 <!-- SECTION:NOTES:END -->

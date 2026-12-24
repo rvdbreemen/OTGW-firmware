@@ -3,10 +3,15 @@ id: TASK-3485
 title: >-
   Wire supervisor: unstable-link counter on ETH events, 5 s wire loss, 30 s
   auto-return, portal when no WiFi is stored (2.0.0, ADR-335 amendment)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-23T07:52:40Z'
+updated_date: '2026-12-24T00:01:45Z'
+field_updated_at:
+  status: '2026-12-24T00:01:45.226Z'
+  assignee: '2026-12-24T00:01:45.226Z'
+  content: '2026-12-24T00:01:45.226Z'
 labels:
   - network
   - otdirect
@@ -14,6 +19,10 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1394000
+workflow_history:
+  - at: '2026-12-24T00:01:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -36,4 +45,8 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23: the first release candidate does not wait for this task, 2.0.0 stable does. Robert, interactive, 2026-12-23 08:34, answered "Ja" to "Mag RC1 uitkomen zonder het instelportaal van TASK-3485, als dat daarna wel in 2.0.0 stable komt?" (relayed by the coordinator).
+
+Pickup 2026-12-24, otgw-dev (order of the coordinator, 00:11): only AC3 in this step, the setup portal when the cable is lost and no WiFi is stored. The exact 5 s, the flap rule and the 30 s return (ADR-363 points 2 to 4) are not part of it and stay open under AC1 and AC2. Design: switchToWiFi() no longer connects when no network is stored; loopWifi() ends our own web server one pass later, because the portal needs port 80, and calls startWiFi(). With a stored network nothing changes. The code is written in lane/task-3485-3339 but was never compiled or run, and it is not committed. It lands only after Robert has accepted the ADR text that otgw-architect writes.
+
+The counted restart of ADR-382 while the setup portal is open. Robert, interactive, 00:43 on 2026-12-24 (relayed by the coordinator): "Alleen bij verbonden apparaat (Recommended)". So only a device that is connected to the portal holds the restart back; the limit of 3 restarts stays.
 <!-- SECTION:NOTES:END -->

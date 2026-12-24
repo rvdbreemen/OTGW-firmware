@@ -3,14 +3,14 @@ id: TASK-3732
 title: >-
   GH-747: the connection map shows a connected thermostat on OT-Direct when none
   is connected
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:13:50Z'
-updated_date: '2026-12-23T19:18:44Z'
+updated_date: '2026-12-24T01:23:46Z'
 field_updated_at:
-  content: '2026-12-23T19:18:44.473Z'
-  status: '2026-12-23T19:18:44.473Z'
+  status: '2026-12-24T01:23:46.495Z'
+  content: '2026-12-24T01:23:46.495Z'
 labels:
   - github
   - rc2-blocker
@@ -24,6 +24,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [6]}
+  - at: '2026-12-24T01:23:46Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -59,3 +62,21 @@ AC6: reply posted 2026-12-23 with the public beta.774, read back: https://github
 
 In Review, not Done: two small display fixes from the UX review (the Dutch text for an absent thermostat and the round legend icon) are in beta.776, which is not on dev yet. All six criteria have their evidence. The GitHub issue stays open until the reporter answers.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The connection map shows the real state of the thermostat on OT-Direct. Before, it stayed green without a thermostat.
+
+Evidence per criterion:
+- AC1: Robert, interactive 2026-12-23 14:42: "Ja, ADR 155 aanvulling is akkoord. Bouw #747".
+- AC2 and AC5: tests/webui/otd-thermostat-link-3732.test.mjs, 8 of 10 red on the old page (the other two are guards), 10 of 10 green after; the OTGW Classic with PIC is one of the guards.
+- AC3: screenshots before and after with synthetic data, OTGW-field-data/_builds/artifacts-772-8eac85405/shots/3732-*.png.
+- AC4: evaluate.py --quick, 0 failed.
+- AC6: reply in GitHub #747, issuecomment-8005461967, with public beta.774.
+- Bench, beta.772 on OT-Direct: grey without a thermostat in master mode, red in gateway mode, green with replayed thermostat frames, red 35 s after they stopped and green 14 s after they started again.
+
+Follow-up in beta.776 (0cb36fcca): Dutch calls an absent thermostat "niet verwacht", and the legend icon keeps its round shape. The bench run was on beta.772; beta.776 changed only this word and this icon.
+
+Not verified: a real thermostat on the bus. The reporter of #747 has not answered yet, and the issue stays open until then.
+<!-- SECTION:FINAL_SUMMARY:END -->

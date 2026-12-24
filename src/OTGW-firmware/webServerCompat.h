@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.777
+**  Version  : v2.0.0-beta.783
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -58,7 +58,8 @@ extern AsyncWebServer server;
 // g_restSlotHeld records the current request's REST slot for webArmSlotRelease().
 // Static-file slots belong to their response, not the disconnect callback.
 extern AsyncWebServerRequest* currentRequest;
-extern AsyncResponseStream*   g_restStream;
+class RestBufferedResponse;                     // the buffered answer, further down (TASK-3710)
+extern RestBufferedResponse*  g_restStream;
 extern uint8_t                g_restSizeClass;   // TASK-1736: RestSizeClass of g_restStream
 extern uint16_t               g_restSizeCap;     // TASK-1736: initial buffer g_restStream asked for
 extern bool                   g_responseSent;
@@ -208,6 +209,7 @@ inline void webPushHeader(const __FlashStringHelper* name, const char* value) {
 inline void webAbortCurrentRequest() {
   g_pendingHeaders.count = 0;
   if (!currentRequest) return;
+  g_responseSent = true;   // TASK-3710: a later send in the same handler must not build an answer for a closed connection
   currentRequest->abort();
   if (currentRequest->client() && currentRequest->client()->pcb()) currentRequest->client()->abort();
 }
@@ -342,42 +344,76 @@ inline bool authenticateCompat(const char* user, const char* pass) {
   return currentRequest ? currentRequest->authenticate(user, pass) : false;
 }
 
+// TASK-3710: the heap at the moment an answer ran out of memory, and the note of it.
+struct WebHeapNow {
+  uint32_t freeHeap  = 0;
+  uint32_t block     = 0;   // largest free block, any memory
+  uint32_t dramBlock = 0;   // largest free block in DRAM: the one above can be the 7668 B RTC region (platformMaxFreeDramBlock)
+};
+inline WebHeapNow webHeapNow() {
+  WebHeapNow h;
+  h.freeHeap  = platformFreeHeap();
+  h.block     = platformMaxFreeBlock();
+  h.dramBlock = platformMaxFreeDramBlock();
+  return h;
+}
+// Defined in restAPI.ino: counts a web answer that did not fit in memory and logs its route, size and heap. stored = bytes that did fit.
+void webNoteCut(size_t stored, const WebHeapNow& heap);
+// Defined in restAPI.ino: true once for the answer that debug flag "restcut" picks (total = its size so far). Always false in a stable build.
+#if defined(_VERSION_PRERELEASE)
+bool webForcedCut(size_t total);
+#else
+inline bool webForcedCut(size_t) { return false; }
+#endif
+
 //=====[ WRITE side — send EXACTLY ONCE ]======================================
 
-// Trivial one-shot send (bounded body). Drains pending headers, sends once.
-inline void webSend(int code, const __FlashStringHelper* contentType, const char* body) {
+// TASK-3710: a small answer. The library keeps its own copy of the body in a String, and a String that gets no memory is empty: the
+// browser then got a 200 without content, which the web UI read as "no sensor labels" and its next save dropped the others. So the
+// stored length is compared with the body.
+class WebSmallResponse : public AsyncBasicResponse {
+public:
+  using AsyncBasicResponse::AsyncBasicResponse;
+  size_t bodyLength() const { return _contentLength; }
+};
+
+// Trivial one-shot send (bounded body). Drains pending headers, sends once. An answer that gets no memory is not sent and the connection
+// is closed: a 503 would be another small answer, and the request may already have done its work. The browser sees a failed request; the
+// web UI asks a read again and sends an action once (fetchWithRetry() in data/v2.js). Flash strings are read in place (the ESP32 maps the flash), so there is one copy, not two.
+inline void webSendSmall(int code, const char* contentType, const char* body) {
   if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code, String(contentType), body);
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
   g_responseSent = true;
+  WebSmallResponse* resp = nullptr;
+  bool complete = false;
+  try {
+    resp = new WebSmallResponse(code, contentType, body);
+    complete = resp->bodyLength() == strlen(body) && !webForcedCut(strlen(body));
+    if (complete) webApplyHeaders(resp);
+  } catch (const std::bad_alloc&) {
+    complete = false;
+  }
+  if (complete) {
+    currentRequest->send(resp);
+    return;
+  }
+  const WebHeapNow heap = webHeapNow();
+  delete resp;
+  webNoteCut(0, heap);
+  webAbortCurrentRequest();
+}
+inline void webSend(int code, const __FlashStringHelper* contentType, const char* body) {
+  webSendSmall(code, reinterpret_cast<const char*>(contentType), body ? body : "");
 }
 inline void webSend(int code, const __FlashStringHelper* contentType, const __FlashStringHelper* body) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code, String(contentType), String(body));
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
+  webSendSmall(code, reinterpret_cast<const char*>(contentType), reinterpret_cast<const char*>(body));
 }
 // Status-only send (e.g. 204, 304, 414).
-inline void webSendStatus(int code) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(code);
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
-}
+inline void webSendStatus(int code) { webSendSmall(code, "", ""); }
 // PROGMEM body send.
-inline void webSendP(int code, PGM_P contentType, PGM_P body) {
-  if (!currentRequest || g_responseSent) return;
-  AsyncWebServerResponse* resp =
-      currentRequest->beginResponse(code, String(FPSTR(contentType)), String(FPSTR(body)));
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
-}
-// PROGMEM body send without a heap copy. webSendP() builds a String of the body and the
-// basic response keeps a second one, so a 47 KB page needs about 94 KB of contiguous heap.
+inline void webSendP(int code, PGM_P contentType, PGM_P body) { webSendSmall(code, contentType, body); }
+
+// PROGMEM body send without a heap copy. webSendP() keeps a copy of the body, so a 47 KB page needs
+// 47 KB of contiguous heap.
 // This overload streams the body straight from flash (AsyncProgmemResponse). For large
 // static pages such as the /update page.
 inline void webSendPStream(int code, PGM_P contentType, PGM_P body) {
@@ -689,13 +725,56 @@ inline void webRequestAuth() {
 // restBeginStream() lazily opens the AsyncResponseStream the restSend* helpers
 // write into; restFinalize() sends it exactly once. Both are no-ops if already
 // done, so an early-return handler that already sent (auth fail etc.) is safe.
+
+// TASK-3710: a buffered answer that remembers that something did not fit. The library's write() stores what fits and returns the smaller
+// number, which nobody reads (JsonEmit prints and goes on); Content-Length then counts only the stored bytes, so the browser got a 200
+// that looks complete with broken JSON in it. After the first short write nothing more is taken: a later, smaller piece can fit again and
+// would leave a hole in the middle. restFinalize() throws such an answer away.
+class RestBufferedResponse : public AsyncResponseStream {
+public:
+  using AsyncResponseStream::AsyncResponseStream;
+  using AsyncResponseStream::write;
+  size_t write(const uint8_t* data, size_t len) override {   // the library's one-byte write() comes here too
+    if (_cut) return 0;
+    const size_t stored = webForcedCut(available() + len) ? 0 : AsyncResponseStream::write(data, len);
+    if (stored < len) {
+      _cut  = true;
+      _heap = webHeapNow();
+    }
+    return stored;
+  }
+  bool cut() const { return _cut; }
+  const WebHeapNow& heapAtCut() const { return _heap; }
+
+private:
+  bool       _cut = false;
+  WebHeapNow _heap;
+};
+
+// Defined in restAPI.ino: answers instead of a buffered answer that was cut. acted = the request did something, so it must not be repeated.
+void restAnswerCut(int code, bool acted);
+
+// Opens g_restStream. Without memory for the answer object itself, operator new throws and nothing catches it, which ends the firmware:
+// the connection is closed instead. The caller gets nullptr then, and restFinalize() has nothing left to do.
+inline bool restOpenStream(const char* contentType, size_t bufferSize) {
+  try {
+    g_restStream = new RestBufferedResponse(contentType, bufferSize);
+    webApplyHeaders(g_restStream);
+    return true;
+  } catch (const std::bad_alloc&) {   // the exception itself needs about 150 B: with less than that left the firmware still restarts
+    const WebHeapNow heap = webHeapNow();
+    delete g_restStream;
+    g_restStream = nullptr;
+    webNoteCut(0, heap);
+    webAbortCurrentRequest();
+    return false;
+  }
+}
+
 inline AsyncResponseStream* restBeginStream(const char* contentType,
                                            size_t bufferSize = RESPONSE_STREAM_BUFFER_SIZE) {
   if (!currentRequest || g_responseSent) return nullptr;
-  if (!g_restStream) {
-    g_restStream = currentRequest->beginResponseStream(contentType, bufferSize);
-    webApplyHeaders(g_restStream);
-  }
+  if (!g_restStream && !restOpenStream(contentType, bufferSize)) return nullptr;
   return g_restStream;
 }
 //=====[ TASK-1736: presized response streams for the polled endpoints ]========
@@ -757,28 +836,37 @@ inline AsyncResponseStream* restBeginStreamSized(const char* contentType, RestSi
     const uint8_t idx = (cls < REST_SIZE_COUNT) ? (uint8_t)cls : (uint8_t)REST_SIZE_NONE;
     const size_t  cap = restChooseStreamSize(kRestPresize[idx], platformMaxFreeBlock(),
                                              RESPONSE_STREAM_BUFFER_SIZE);
-    g_restStream = currentRequest->beginResponseStream(contentType, cap);
-    if (g_restStream) {
-      g_restSizeClass = idx;
-      g_restSizeCap   = (uint16_t)cap;
-    }
-    webApplyHeaders(g_restStream);
+    if (!restOpenStream(contentType, cap)) return nullptr;
+    g_restSizeClass = idx;
+    g_restSizeCap   = (uint16_t)cap;
   }
   return g_restStream;
 }
 
-inline void restFinalize() {
+// acted = this request did something (a reboot), whatever its method: a cut answer then never invites the browser to ask again.
+inline void restFinalize(bool acted = false) {
   if (!currentRequest || g_responseSent) return;
   if (g_restStream) {
+    RestBufferedResponse* const answer = g_restStream;
     const uint8_t cls = g_restSizeClass;
-    if (cls != REST_SIZE_NONE && cls < REST_SIZE_COUNT) {
-      // available() is the whole body here: nothing has been sent yet.
-      restStreamSizeReport(cls, g_restSizeCap, g_restStream->available());
-    }
+    const size_t  cap = g_restSizeCap;
+    g_restStream    = nullptr;
     g_restSizeClass = REST_SIZE_NONE;
     g_restSizeCap   = 0;
-    currentRequest->send(g_restStream);
-    g_restStream  = nullptr;
+    if (answer->cut()) {
+      const int        code   = answer->code();
+      const size_t     stored = answer->available();
+      const WebHeapNow heap   = answer->heapAtCut();
+      delete answer;                 // gives its buffer back first: the note and the answer below need memory too
+      webNoteCut(stored, heap);
+      restAnswerCut(code, acted);
+      return;
+    }
+    if (cls != REST_SIZE_NONE && cls < REST_SIZE_COUNT) {
+      // available() is the whole body here: nothing has been sent yet.
+      restStreamSizeReport(cls, cap, answer->available());
+    }
+    currentRequest->send(answer);
     g_responseSent = true;
   }
 }

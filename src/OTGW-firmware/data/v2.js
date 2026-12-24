@@ -103,22 +103,34 @@
   var BASE = location.pathname.replace(/[^/]*$/, '');
   var APIGW = location.protocol + '//' + location.host + BASE + 'api/';
 
-  // ---------- fetch with 503-retry (TASK-1033) ----------
-  // The REST backpressure gate (ADR-165) 503s transiently during load bursts.
-  // Retry only on HTTP 503 and network errors, with doubling backoff, and return
-  // the final Response (or rethrow the final network error). Retries are strictly
-  // sequential — the next attempt fires only after the previous one failed — so
-  // this never adds request concurrency (the N<=2 cap stays intact).
+  // ---------- fetch with retry for reads (TASK-1033, TASK-3710) ----------
+  // The REST backpressure gate (ADR-165) 503s transiently during load bursts, and a
+  // unit short of heap can send an answer that breaks off, arrives cut or is empty.
+  // A read (GET) is asked again, with doubling backoff, on a 503, a network error, a
+  // body that cannot be read, or a JSON body that does not parse. Anything else is an
+  // action and is sent exactly once. After the last try the final Response (or network
+  // error) goes to the caller. Retries are strictly sequential, so this never adds
+  // request concurrency (the N<=2 cap stays intact).
   function fetchWithRetry(url, opts, tries, delayMs) {
     tries = (tries === undefined) ? 3 : tries;
     delayMs = (delayMs === undefined) ? 400 : delayMs;
+    if (opts && opts.method && String(opts.method).toUpperCase() !== 'GET') tries = 1;
+    function aborted() { return !!(opts && opts.signal && opts.signal.aborted); }
     function again() {
       return new Promise(function (res) { setTimeout(res, delayMs); })
         .then(function () { return fetchWithRetry(url, opts, tries - 1, delayMs * 2); });
     }
     return fetch(url, opts).then(
-      function (r) { return (r.status === 503 && tries > 1) ? again() : r; },
-      function (err) { if (tries > 1) return again(); throw err; }
+      function (r) {
+        if (tries <= 1) return r;
+        if (r.status === 503) return again();
+        if (!r.ok || typeof r.clone !== 'function') return r;
+        var json = /json/i.test((r.headers && r.headers.get('content-type')) || '');
+        return r.clone().text().then(function (body) { if (json) JSON.parse(body); }).then(
+          function () { return r; },
+          function (err) { if (aborted()) throw err; return again(); });
+      },
+      function (err) { if (tries > 1 && !aborted()) return again(); throw err; }
     );
   }
 
@@ -1747,6 +1759,7 @@
       "sup_tonly": "Thermostat only",
       "sup_bonly": "Boiler only",
       "sup_off": "Not seen",
+      "sup_load_failed": "Could not load the stored support data. The grid shows only what arrived since this page opened.",
       "sup_concl_unsup": "The thermostat asks for this, and the boiler answers that it does not support it.",
       "sup_concl_both": "Both the thermostat and the boiler use this message.",
       "sup_concl_tonly": "The thermostat asks for this, but the boiler never answers. Your boiler may not implement it.",
@@ -2755,7 +2768,7 @@
     b.hidden = false;
   }
   function checkFsMismatch() {
-    fetch(APIGW + 'v2/filesystem/hash-check').then(function (r) { return r.ok ? r.json() : null; })
+    fetchWithRetry(APIGW + 'v2/filesystem/hash-check', undefined, 2).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var fc = j && j.filesystem_check;
         if (!fc || fc.match !== false) return;
@@ -3398,6 +3411,7 @@
         c.addEventListener('mouseleave', hideSupTip);
         grid.appendChild(c);
       }
+      var again = document.getElementById('supRetry'); if (again) again.addEventListener('click', fetchOtSupport);
       // Pin a default cell so the detail panel is never blank (mockup pins one on load).
       showSupportDetail(supPinned == null ? 0 : supPinned);
     }
@@ -3419,15 +3433,18 @@
   function fetchOtSupport() {
     if (otSupInflight || (otSupLastMs && Date.now() - otSupLastMs < 60000)) return;
     otSupInflight = true; otSupLastMs = Date.now();
+    // TASK-3710: asked once, never by itself again (TASK-3489 AC9): each request costs the device main loop time.
+    function failed() { otSupInflight = false; otSupLastMs = 0; var e = document.getElementById('supLoadErr'); if (e) e.hidden = false; }
     fetch(APIGW + 'v2/otgw/ot-support').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         otSupInflight = false;
-        if (!j || !Array.isArray(j.msgids)) { otSupLastMs = 0; return; }
+        if (!j || !Array.isArray(j.msgids)) { failed(); return; }
+        var note = document.getElementById('supLoadErr'); if (note) note.hidden = true;
         var o = {};
         j.msgids.forEach(function (r) { if (r && r.id >= 0 && r.id < 128) o[r.id] = r; });
         otSup = o; otSupLoaded = true;
         if (isMonitorVisible('msupport')) renderSupport();
-      }).catch(function () { otSupInflight = false; otSupLastMs = 0; });
+      }).catch(failed);
   }
   // Support state of a msgID: live traffic this session OR the persisted bitmaps.
   // A boiler that rejected the ID (Unknown-DataId) and never acked it is 'unsup'.
@@ -4874,7 +4891,7 @@
   // ---------- Monitor > Connection > OT-Direct manual overrides (TASK-964) ----------
   function otdHex(v) { return '0x' + ('0000' + ((v >>> 0)).toString(16)).slice(-4).toUpperCase(); }
   function fetchOtdOvr() {
-    fetch(APIGW + 'v2/otdirect/overrides').then(function (r) { return r.ok ? r.json() : null; })
+    fetchWithRetry(APIGW + 'v2/otdirect/overrides', undefined, 2).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && j.overrides) renderOtdOvr(j.overrides); }).catch(function () { });
   }
   function otdOvrRow(label, msgid, valueTxt, clearAction) {
@@ -6658,7 +6675,7 @@
   function populateAreaSensorChoices() {
     var opts = [['', t('values.none_option')]];
     loadDallasLabels()
-      .then(function () { return fetch(APIGW + 'v2/sensors'); })
+      .then(function () { return fetchWithRetry(APIGW + 'v2/sensors', undefined, 2); })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; })
       .then(function (statusJson) {
@@ -6670,7 +6687,7 @@
             opts.push([up, (lbl ? lbl + ' (' + up + ')' : up) + ' [DS18B20]']);
           });
         }
-        return fetch(APIGW + 'v2/sat/ble/discovery')
+        return fetchWithRetry(APIGW + 'v2/sat/ble/discovery', undefined, 2)
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
       })
@@ -7139,7 +7156,7 @@
     if (sat.owns === null) {
       if (dialAsk) { dialAsk.delta += delta; return; }
       dialAsk = { delta: delta };
-      fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      fetchWithRetry(APIGW + 'v2/sat/status', undefined, satLowHeap ? 1 : 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         var st = j && (j.sat || j), d = dialAsk.delta; dialAsk = null;
         sat.owns = !!(st && (st.enabled || st.fallback_active)); applyDialMode(); stepTarget(d);
       }).catch(function () { dialAsk = null; txt('bCmd', t('sensors.dial_set_failed_unknown')); });
@@ -7356,7 +7373,7 @@
     row.appendChild(nm); return row;
   }
   function fetchStatsPanels() {
-    fetch(APIGW + 'v2/otgw/overrides').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/otgw/overrides', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('ovStatList'); if (!el) return; el.textContent = '';
       var rows = (j && Array.isArray(j.overrides)) ? j.overrides : [];
       if (!rows.length) { el.appendChild(statMuted(t('sensors.overrides_none'))); return; }
@@ -7367,7 +7384,7 @@
         el.appendChild(statRow(t('sensors.msgid_title', { id: r.id, name: name }), t('sensors.override_meta', { kind: kind, value: val, age: r.age_s })));
       });
     }).catch(function () { });
-    fetch(APIGW + 'v2/otgw/boiler-support').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/otgw/boiler-support', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('boilerUnsupList'); if (!el) return; el.textContent = '';
       var rd = (j && Array.isArray(j.unsupported_read)) ? j.unsupported_read : [];
       var wr = (j && Array.isArray(j.unsupported_write)) ? j.unsupported_write : [];
@@ -7415,7 +7432,7 @@
     // Grouped device info (mockup devinfo-groups), from the cached device/info snapshot.
     withDeviceInfo(function (d) { renderDebugGroups(d || {}); });
     // Crashlog: green ok-banner when clean; the detail <pre> only when a crash exists.
-    fetch(APIGW + 'v2/device/crashlog').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/device/crashlog', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var c = (j && j.crashlog) || {};
       var ok = document.getElementById('dbgCrashOk'), pre = document.getElementById('dbgCrash');
       if (!c.available) { if (ok) ok.style.display = ''; if (pre) pre.style.display = 'none'; }
@@ -7425,7 +7442,7 @@
       if (ok) ok.style.display = 'none'; if (pre) { pre.style.display = ''; pre.textContent = '—'; }
     });
     // Raw /api/v2/debug dump preserved behind the collapsible (nothing lost from the old tab).
-    fetch(APIGW + 'v2/debug').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/debug', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var el = document.getElementById('dbgInfo'); if (!el) return;
       var d = (j && j.debug) || j || {};
       var keys = Object.keys(d);
@@ -7476,7 +7493,7 @@
     if (diagRecBusy) return;
     diagRecBusy = true;
     var opts = method === 'POST' ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } : undefined;
-    fetch(APIGW + 'v2/diag/recording' + path, opts).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetchWithRetry(APIGW + 'v2/diag/recording' + path, opts, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       diagRecBusy = false;
       var note = (j && j.ok === false && j.result === 'refused') ? '' : (j && j.ok === false ? (j.result || t('sensors.rec_not_done')) : '');
       renderDiagRec((j && j.recording) || null, note);
@@ -7604,7 +7621,7 @@
   }
   function fetchPicFiles(done) {
     var fin = function () { if (typeof done === 'function') done(); };
-    fetch(APIGW + 'v2/firmware/files').then(function (r) { return r.ok ? r.json() : null; }).then(function (files) {
+    fetchWithRetry(APIGW + 'v2/firmware/files', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (files) {
       renderPicFiles(Array.isArray(files) ? files : ((files && files.files) || []));   // firmware/files is a bare array
       fin();
     }).catch(function () { fin(); });
@@ -8574,7 +8591,7 @@
   }
 
   function fetchSatPageWeather() {
-    fetch(APIGW + 'v2/sat/weather')
+    fetchWithRetry(APIGW + 'v2/sat/weather', undefined, 2)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (w) { if (w) renderSatWeather(w); })
       .catch(function () { });
@@ -8585,7 +8602,7 @@
   // 2879-2906); without a valid range the slider keeps 30-60 (TASK-1279). The setpoint itself
   // stays the persistent sat/settings/dhw_setpoint (maintainer decision, not SW=).
   function fetchDhwBounds() {
-    return fetch(APIGW + 'v2/otgw/messages/48')
+    return fetchWithRetry(APIGW + 'v2/otgw/messages/48', undefined, 2)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var s = document.getElementById('satDhwSlider'); if (!s || !j) return;
@@ -8670,7 +8687,7 @@
   // TASK-1373: Max flow slider bounds from boiler MsgID 49 (value = UB<<8 | LB, 0 = never reported).
   // Same validity rule as the firmware (satMaxTSetBounds): raw != 0, UB > LB, UB <= 100; otherwise 20-80.
   function fetchMaxTSetBounds() {
-    return fetch(APIGW + 'v2/otgw/messages/49')
+    return fetchWithRetry(APIGW + 'v2/otgw/messages/49', undefined, 2)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var s = document.getElementById('satMaxSlider'); if (!s || !j) return;
@@ -8748,7 +8765,7 @@
   }
 
   function fetchSatMarkers() {
-    return fetch(APIGW + 'v2/sat/markers')
+    return fetchWithRetry(APIGW + 'v2/sat/markers', undefined, 2)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         satMarkers = Array.isArray(data) ? data : (data && Array.isArray(data.markers) ? data.markers : []);
@@ -9828,7 +9845,7 @@
       .then(function (r) { if (!r.ok) throw { http: r.status }; return r; });
   }
   function locReadBack() {
-    return fetch(APIGW + 'v2/settings').then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
+    return fetchWithRetry(APIGW + 'v2/settings', undefined, 2).then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
       var src = j.settings || j;
       ['locationlat', 'locationlon', 'satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
       return src;
@@ -10552,9 +10569,9 @@
       health = null; healthErr = false;
       // One request at a time -- fetch /health, then /sat/status only after it
       // resolves. No concurrent burst (see the REST backpressure gate, TASK-884).
-      fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetchWithRetry(APIGW + 'v2/health', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         .then(function (h0) {
-          return fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          return fetchWithRetry(APIGW + 'v2/sat/status', undefined, satLowHeap ? 1 : 2).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
             .then(function (s0) { return [h0, s0]; });
         }).then(function (res) {
         var h = (res[0] && res[0].health) || res[0] || {}, s = res[1] || {};
@@ -10612,7 +10629,7 @@
       return satH('sat.onb_boiler_row_value', { min: Number(d.power_min_kw).toFixed(1), max: Number(d.power_max_kw).toFixed(1) });
     }
     function satStatusOnce() {
-      return fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      return fetchWithRetry(APIGW + 'v2/sat/status', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     }
     function loadBoiler() {
       satStatusOnce().then(function (d) {
@@ -11082,7 +11099,7 @@
     var e = document.getElementById('telIdHint'); if (!e) return;
     if (!telId && !telIdAsked) {
       telIdAsked = true;
-      fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      fetchWithRetry(APIGW + 'v2/health', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         var rt = j && j.health && j.health.remote_telemetry;
         if (!rt) { telIdAsked = false; return; }   // a 503 (low heap) or an old firmware: the next call may ask again
         if (typeof rt.id === 'string' && rt.id && rt.id !== telId) { telId = rt.id; showTelId(); }

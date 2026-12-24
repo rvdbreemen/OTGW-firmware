@@ -11,6 +11,8 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-373"
+  - "ADR-387"
+  - "ADR-392"
 topics:
   - "build"
   - "sdkconfig"

@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-23T10:47:20Z'
+updated_date: '2026-12-24T01:23:58Z'
+field_updated_at:
+  content: '2026-12-24T01:23:58.169Z'
 labels:
   - bug
   - wifi
@@ -60,4 +62,8 @@ AC2 and AC3 as written do not pass on this build. First frame: one PIC try inste
 Side finding: a board without a W5500 waits the full 1.0 s for a cable although the Ethernet driver install failed at once (startEthernet(1000), Ethernet.ino:312, wait loop :141).
 
 2026-12-23 otgw-docs: AC2 and AC3 new text, Robert, interactive 11:38: "Eis versoepelen (Recommended)", described as first message within 15 seconds and one gap of at most 7 seconds during the start. Old AC2: "GREEN: same boot, first master frame within 10 s of boot and no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns". Old AC3: "Boot without saved WiFi credentials: the engine runs within 10 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined". No criterion ticked by this change.
+
+2026-12-24: the measurement on the old build (AC1) lapses; the measurement on the new build stays. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, laten vervallen (Recommended)". Known when he answered: the difference between the old and the new build is not measured on real hardware.
+
+Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for "RED on the old build: OTGW32 boots with the saved AP switched off; time from boot to the first master frame is measured and recorded (expected about 120 s or more)"
 <!-- SECTION:NOTES:END -->

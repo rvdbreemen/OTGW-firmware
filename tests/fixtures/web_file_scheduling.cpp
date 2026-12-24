@@ -77,6 +77,7 @@ uint32_t platformHeapWindowMin() { return winMin; }
 void platformTcpCapSendBuffer(tcp_pcb* pcb, uint16_t cap) { ++sendCapCalls; if (pcb && !pcb->unsent && !pcb->unacked && pcb->snd_buf > cap) pcb->snd_buf = cap; }
 uint32_t millis() { return clockMs; }
 uint32_t platformMaxFreeBlock() { return maxBlock; }
+uint32_t platformMaxFreeDramBlock() { return maxBlock; }  // webHeapNow() (TASK-3710)
 uint32_t platformFreeHeap() { return freeHeap; }
 #include "tcp_gate.inc"
 // TASK-1947: the refusal-line breakdown shim walks lwIP segments this fixture does not fake; the
@@ -186,9 +187,17 @@ public:
   void _respond(AsyncWebServerRequest*) override;
   size_t _ack(AsyncWebServerRequest*, size_t, uint32_t) override { _state = RESPONSE_END; return 0; }
 };
+class AsyncBasicResponse : public BoundaryResponse {  // webSendSmall() compares the stored length (TASK-3710)
+protected:
+  size_t _contentLength;
+public:
+  explicit AsyncBasicResponse(int code, const char* type = "", const char* body = "")
+      : BoundaryResponse(code, type), _contentLength(strlen(body)) {}
+};
 class AsyncResponseStream : public BoundaryResponse {
 public:
-  AsyncResponseStream() : BoundaryResponse(200, "application/json") {}
+  AsyncResponseStream(const char* type, size_t) : BoundaryResponse(200, type) {}
+  virtual size_t write(const uint8_t*, size_t len) { return len; }  // RestBufferedResponse overrides it (TASK-3710)
   size_t available() const { return 0; }  // restFinalize() reports the body length (TASK-1736)
 };
 #define RESPONSE_STREAM_BUFFER_SIZE 1460
@@ -252,7 +261,7 @@ public:
     if (!content) return nullptr;
     return beginResponse(LittleFS, path, type);
   }
-  AsyncResponseStream* beginResponseStream(const char*, size_t) { return new AsyncResponseStream; }
+  AsyncResponseStream* beginResponseStream(const char* type, size_t size) { return new AsyncResponseStream(type, size); }
   const AsyncWebParameter* getParam(const char*, bool) const { return nullptr; }
   bool hasParam(const char*, bool) const { return false; }
   const AsyncWebHeader* getHeader(const char* name) const {
@@ -278,9 +287,11 @@ void BoundaryResponse::_respond(AsyncWebServerRequest* req) {
 }
 
 #include "webServerCompat.h"
+void webNoteCut(size_t, const WebHeapNow&) {}  // restAPI.ino counts them there; no answer is cut in this test (TASK-3710)
+bool webForcedCut(size_t) { return false; }
 AsyncWebServer server;
 AsyncWebServerRequest* currentRequest = nullptr;
-AsyncResponseStream* g_restStream = nullptr;
+decltype(g_restStream) g_restStream = nullptr;  // the type the header declares (TASK-3710)
 uint8_t  g_restSizeClass = 0;  // TASK-1736 globals (restAPI.ino in the firmware)
 uint16_t g_restSizeCap   = 0;
 bool g_responseSent = false, g_restSlotHeld = false;

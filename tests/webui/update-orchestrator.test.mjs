@@ -143,8 +143,10 @@ async function appWithPage(L, quiet, pageSrc = header) {
   const out = [];
   for (const c of cands) {
     out.push(L.classify(bytes(c)).kind === 'app');
-    // the same image with the page's complete text appended, as a rebuilt main image carries it
-    const withPage = new Uint8Array(Buffer.concat([fs.readFileSync(c), pageText]));
+    // the same image with the page's complete text in it, as a rebuilt main image carries it. Written over the end and not
+    // appended: the image has the page already, and with a second copy it can get larger than APP_MAX, a 'usb' image.
+    const withPage = new Uint8Array(fs.readFileSync(c));
+    withPage.set(pageText, withPage.length - pageText.length);
     out.push(L.classify(withPage).kind === 'app');
   }
   if (quiet) return out.length > 0 && out.every(Boolean);

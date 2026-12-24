@@ -7,12 +7,12 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-23T19:11:14Z'
+updated_date: '2026-12-23T23:39:25Z'
 field_updated_at:
-  content: '2026-12-23T19:11:14.707Z'
+  content: '2026-12-23T23:39:25.529Z'
 labels:
   - tooling
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3636000
@@ -66,4 +66,6 @@ New fact (coordinator, 2026-12-21), no change yet: tests/test_boot_early_etherne
 Follow-up filed as TASK-3646 (2.0.0, low): the 21 files with their own compiler loop and test_sat_published_curve under g++. AC2 stays open here on that basis.
 
 2026-12-23, page test harness: a page start that failed (no Chrome slot, or no DevTools endpoint) left the test server and Chrome running, so node --test never ended and held the machine-wide test queue. startPage() now stops what was started and then reports the error. New test harness-start-fail.test.mjs with a real Chrome: 2 of 2 green with the repair (exit after 1.0 s and 22.7 s), 2 of 2 red on the old harness (process still alive after the failed start); harness-stall 1 of 1 green. Evidence: OTGW-field-data/_builds/artifacts-b2b/3645-harness/.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

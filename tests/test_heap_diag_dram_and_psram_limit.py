@@ -44,11 +44,17 @@ class Dram(unittest.TestCase):
         uses = []
         for p in sorted(FW.glob("*.ino")) + sorted(FW.glob("*.h")):
             for ln in text(p).splitlines():
-                if re.search(r"platform(MaxFreeDramBlock|FreeDram)\(|dramFree", ln):
+                if re.search(r"platform(MaxFreeDramBlock|FreeDram)\(|dramFree|dramBlock|iWebCutLastDramBlock", ln):
                     uses.append(ln.strip())
         self.assertTrue(uses, "the DRAM figure is not reported")
+        # TASK-3710 adds the note of a web answer that did not fit: the figure is read once, stored, logged and reported
+        allowed = (r'je\.field\(F\("(dram_|hd_web_cut_last_dram_block")', r"snap->dramFree\s*=", r"uint32_t\s+dramFree;",
+                   r"uint32_t\s+dramBlock = 0;", r"h\.dramBlock = platformMaxFreeDramBlock\(\);", r"uint16_t\s+iWebCutLastDramBlock\s*= 0;",
+                   r"state\.heapdiag\.iWebCutLastDramBlock\s*= (0|cap16\(heap\.dramBlock\));",
+                   r"\(unsigned long\)heap\.block, \(unsigned long\)heap\.dramBlock, \(unsigned\)state\.heapdiag\.iWebCutCount\);",
+                   r"\(unsigned\)state\.heapdiag\.iWebCutLastFree, \(unsigned\)state\.heapdiag\.iWebCutLastDramBlock\);")
         for u in uses:
-            self.assertRegex(u, r"^(je\.field\(F\(\"dram_|snap->dramFree\s*=|uint32_t\s+dramFree;)", u)
+            self.assertRegex(u, "^(" + "|".join(allowed) + ")", u)
 
     def test_the_present_fields_keep_their_source(self):
         s = text(PLATFORM)

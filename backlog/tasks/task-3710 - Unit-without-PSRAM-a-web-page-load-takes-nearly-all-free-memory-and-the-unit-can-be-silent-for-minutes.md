@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-23T15:30:07Z'
+updated_date: '2026-12-24T01:23:49Z'
 field_updated_at:
-  content: '2026-12-23T15:30:07.971Z'
+  content: '2026-12-24T01:23:49.241Z'
 labels:
   - bug
   - heap
@@ -21,6 +21,9 @@ dependencies: []
 priority: high
 type: bug
 ordinal: 3681000
+workflow_history:
+  - at: '2026-12-24T01:23:49Z'
+    checked: {ac: [5, 6]}
 ---
 
 ## Description
@@ -72,8 +75,8 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 - [ ] #2 The notes compare at least two ways to limit it, with the measured gain and what the user notices. The choice is recorded. A change of ADR-300 gets its own ADR.
 - [ ] #3 With the chosen limit, three loads (S: one page load right after a restart; A: page loads repeated for more than a minute; T: one page load while the MQTT broker stands still) each keep the lowest free heap at or above a limit that is written down before the first run. The old build goes below that limit in the same series.
 - [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. For files and answers sent in pieces this also holds when the browser can see that the answer is broken and tries again until the page is complete; short answers keep the text above. A test shows this red on the old code and green on the new.
-- [ ] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
-- [ ] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
+- [x] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
+- [x] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
 - [ ] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
 <!-- AC:END -->
 
@@ -134,4 +137,20 @@ Not in RC1: a known issue there. The bench measurements come before the stable r
 2026-12-23, otgw-heap, audit finding heap-peaks-1: ot-support builds its answer in the growing buffer. For the 91 rows of a tester capture the body is 10167 B and the peak about 30.5 KB (old ring, new ring and a copy together), against about 3.1 KB when sent in pieces: 27.4 KB less on a board without PSRAM. Sending in pieces needs a copy of the six 32 B bitmaps in the closure first. Bench unit .76 has a small answer, so measure with a filled message list. Source: memory audit of build 767, OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Calculated, not measured.
 
 2026-12-23, otgw-heap, audit finding heap-peaks-2: boiler-support has the same growing buffer, about 12 KB less peak when sent in pieces (freeze both bitmaps, 64 B). It is asked when the Statistics tab opens, not on a page load. The file list only needs a size up front, not pieces, because a directory can change between two pieces. Source: memory audit of build 767, OTGW-field-data/_builds/audit-767/audit-767-verdicts.txt (local). Calculated, not measured.
+
+AC5 bench (otgw-bench-tester, 2026-12-24, 2.0.0-beta.783+43f9f58, .76 without PSRAM and .63 with PSRAM): forced cut with the debug flag restcut, 6 of 6 on each unit. Each time hd_web_cut went up by 1, hd_web_cut_last_free and hd_web_cut_last_dram_block were filled, and telnet showed one line with route, free heap and largest block. The limit was 5 bytes for /otgw/ot-support, because that answer is 13 bytes without a thermostat and boiler, and 1000 bytes for /filesystem/files.
+
+AC6 bench (otgw-bench-tester, 2026-12-24, .63, 13 loads each): complete page load on 783 median 1.17 s, spread 0.99 to 3.12 s; on 750 (22 December) median 1.44 s, spread 1.11 to 2.77 s. Not slower by the limit written down before (median not above 2.77 s). Between 750 and 783 lie more changes than this task.
+
+AC4 bench part (otgw-bench-tester, 2026-12-24): the forced cut gave 503 with Retry-After and then a 200 with valid JSON, 12 of 12 on two units; the page asked again and filled without a reload, one run per unit. The page itself arrived complete in 96 of 96 requests on .76 (3 boots) and 13 of 13 on .63; on 774 it was 108 of 108, so this shows no difference between the builds. Not tested on a unit: large answers in pieces (settings, device/info, sat/status, debug, graph history) when memory runs out.
+
+AC4 host test (otgw-dev-2, 2026-12-24), tests/test_rest_cut_answer_3710.py: red on the old code (13d4f4bae and the RC1 sources; for example 2292 of 2422 runs of a 6 kB answer ended as a cut 200), green 14 of 14 on bb47fbc27. The files in src/ of bb47fbc27 are identical to those of the benched build 43f9f584f. This test covers the answers that are built whole in memory.
+
+AC4 web page (otgw-webui, 2026-12-23, entered again by otgw-dev-2): the page asks a GET again after a 503, a network error or a body that cannot be read or parsed; other methods go out once. 8 of 16 cases red on origin/dev of that day, 16 of 16 green with the change. The ot-support list is not asked again by itself; it has a Try again button (18 of 18 green). Not covered: valid JSON with a hole in it, the page file itself breaking off, FSexplorer.html, static files, a real browser.
+
+AC4 stays open for one part: answers sent in pieces (settings, device/info, sat/status, debug, graph history) when memory runs out halfway. That the browser then sees a broken answer is known from reading the library only; there is no test and no bench run for it. The host test of TASK-3788 runs the library code with memory that runs out during an answer in pieces; it is the next evidence for this part.
+
+2026-12-24 (otgw-dev-2): that the web page asks a cut or refused answer again is tested on the host and in one bench load per unit with a forced cut. How it behaves while memory is really short is only read in the code (data/v2.js, fetchWithRetry: one after the other, after 0.4 and 0.8 s, never more requests at the same time); no bench run covers it.
+
+2026-12-24 (otgw-dev-2), low heap of 4428 B on .76 in the third restart with 783, from the logs: two low points within one second while the page file (181,854 B) was being sent, no cut answer, all requests around it answered with 200. What held the last 8 to 10 KB is not known. Earlier restarts on the same unit with the same requests: 723 716 to 11,096 B (39 restarts), 731 1160 to 8476 B (33 restarts), 774 9232 to 14,004 B (3 restarts).
 <!-- SECTION:NOTES:END -->

@@ -16,6 +16,7 @@ related:
   - "ADR-158"
   - "ADR-201"
   - "ADR-335"
+  - "ADR-392"
 topics:
   - "combo-board"
   - "board-detection"

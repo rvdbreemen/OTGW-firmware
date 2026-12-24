@@ -8,10 +8,12 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-22T05:10:22Z'
+updated_date: '2026-12-23T23:39:15Z'
+field_updated_at:
+  content: '2026-12-23T23:39:15.025Z'
 labels:
   - ci
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1372000
@@ -47,4 +49,6 @@ PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactiv
 AC5, the gap of 2026-12-16 on the real files: gate.py sat with --only test_sat_restart_quiet.py and --only test_sat_ot_loss.py exits 1 on b9a916933 (both files fail, 21 and 7 tests) and exits 0 on the test-only fix e4df4c755 (45 tests OK). This shows that the gate sees red files, not that somebody runs it before a push.
 
 Still open: AC1, because the run of tests/test_gate.py after the last family change is not recorded here yet. AC2, because no ledger line of a real run per area exists: the gate.py runs on the final tip of the integrated build give those. AC6: the summary text exists in 8cb249799 and is written here when AC1 and AC2 are done.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

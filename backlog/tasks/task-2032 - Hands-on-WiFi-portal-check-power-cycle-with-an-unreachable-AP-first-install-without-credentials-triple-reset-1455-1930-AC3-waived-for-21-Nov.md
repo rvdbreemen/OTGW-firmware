@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-18T15:40:00Z'
-updated_date: '2026-12-22T09:36:24Z'
+updated_date: '2026-12-24T01:23:54Z'
+field_updated_at:
+  content: '2026-12-24T01:23:54.612Z'
 labels:
   - needs-maintainer-ok
   - wifi
@@ -27,7 +29,7 @@ Follow-up of TASK-1455 AC3 and TASK-1930 AC3, waived by Robert for the 21 Nov st
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A power cycle with the saved AP unreachable opens the WiFi config portal (TASK-1455 AC3)
+- [ ] #1 A power cycle with the saved AP unreachable starts the fallback access point, not the setup portal; the saved WiFi settings stay.
 - [ ] #2 A first install without saved credentials opens the config portal (TASK-1455 AC3)
 - [ ] #3 Three reset-button presses or plug pulls, each within 10 s of boot, open the config portal; a single power cut does not (TASK-1930 AC3, ADR-238)
 <!-- AC:END -->
@@ -48,4 +50,6 @@ Step 3 (AC2): without entering anything, pull the plug, wait 10 seconds, power u
 AC1 as written says a power cycle with the saved AP unreachable opens the config portal. Since TASK-3618 (Robert, 2026-12-20) a saved network never opens the portal at boot; the fallback access point is the designed behaviour. The AC text needs Robert's decision before it can be ticked.
 
 2026-12-22 otgw-docs, correction of the steps (coordinator): before step 1, save the settings (Settings page), because step 2 clears the WiFi settings. Step 1 must take away only the gateway's WiFi, not the router: first connect the unit to a guest network or a second access point that can be switched off on its own, and switch that one off.
+
+2026-12-24: AC1 follows TASK-3618. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, tekst volgen (Recommended)". Old text of AC1: A power cycle with the saved AP unreachable opens the WiFi config portal (TASK-1455 AC3)
 <!-- SECTION:NOTES:END -->

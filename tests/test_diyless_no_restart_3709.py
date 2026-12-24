@@ -504,9 +504,11 @@ class Callers(unittest.TestCase):
     # TASK-3628, the 4th in networkStuff.ino: ethDeadRestart(), for a dead wire. It does not ask, because a board that needs
     # the power cut never starts Ethernet: that board has the LOLIN module by eFuse (isDiylessModulePossible()), and
     # initEthernet() runs only when that same eFuse says no LOLIN (class PowerCutBoardHasNoWire).
+    # TASK-3710, the 2nd in FSexplorer.ino: doRedirect() without memory for its page still restarts. Both of its callers, /ReBoot
+    # and /ResetWireless, have answered 409 or returned before that when restartNeedsPowerCut() is true.
     KNOWN = {
         "doRestart": {"OTGW-firmware.ino": 2, "networkStuff.ino": 4, "helperStuff.ino": 1},
-        "requestDeferredReboot": {"FSexplorer.ino": 1, "OTGW-ModUpdateServer-esp32.h": 2},
+        "requestDeferredReboot": {"FSexplorer.ino": 2, "OTGW-ModUpdateServer-esp32.h": 2},
         "platformRestart": {"helperStuff.ino": 1},
         r"ESP\.restart|esp_restart|ESP\.reset": {"platform_esp32.h": 1},
     }

@@ -12,6 +12,8 @@ superseded_by: null
 related:
   - "ADR-232"
   - "ADR-295"
+  - "ADR-387"
+  - "ADR-393"
 topics:
   - "websocket"
   - "heap"

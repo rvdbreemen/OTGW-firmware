@@ -3,9 +3,14 @@ id: TASK-3775
 title: >-
   OT-Direct: a mode switch by the user drops the stored HW=, SW=, SH= and UI=
   until the next boot
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T18:15:47Z'
+updated_date: '2026-12-24T01:28:39Z'
+field_updated_at:
+  status: '2026-12-24T01:28:39.737Z'
+  assignee: '2026-12-24T01:28:39.737Z'
 labels:
   - firmware
   - ot-direct
@@ -17,6 +22,9 @@ ordinal: 3734000
 workflow_history:
   - at: '2026-12-23T18:18:57Z'
     status: To Do
+  - at: '2026-12-24T01:28:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

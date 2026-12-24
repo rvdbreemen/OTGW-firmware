@@ -45,7 +45,7 @@ function extractFunction(src, name) {
 
 const NAMES = ['locNum', 'locKey', 'locOptedOut', 'locPost', 'locReadBack', 'locSave', 'locOptOut'];
 const CODE = NAMES.map(n => extractFunction(SRC, n)).join('\n') + '\nreturn { locSave: locSave, locOptOut: locOptOut };';
-const make = new Function('setData', 'APIGW', 'fetch', CODE);
+const make = new Function('setData', 'APIGW', 'fetch', 'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' + CODE);
 
 const OLD = { lat: 52.37, lon: 4.90 };     // synthetic place already stored
 const NEW = { lat: 52.09, lon: 5.12 };     // synthetic place the user saves

@@ -7,10 +7,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-15T14:48:00Z'
-updated_date: '2026-12-20T14:28:16Z'
+updated_date: '2026-12-23T23:39:32Z'
+field_updated_at:
+  content: '2026-12-23T23:39:32.012Z'
 labels:
   - cloud-recording
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1007000
@@ -51,4 +53,6 @@ Host-test close-out 2026-12-20 (otgw-dev), AC1 (not ticked, see end). New tests/
 AC1 ticked 2026-12-20 on the coordinator's YES (checked git grep SATTickTf v2.0.0-beta.642 -- SATcontrol.ino: 3 hits; beta.642 is a published GitHub prerelease of 2026-12-17). Robert's hard rule, verbatim (interactive 2026-12-17 09:37): 'Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Bench test = Host test.' Evidence: tests/test_sat_tick_recorder_route_2905.py Ran 5 OK (push 10f942b02), red on 3 mutants of the real SATcontrol.ino. Honest limits: no old code to run red against (the macro is the feature); the real recorder function and its ring are not compiled on the host.
 
 AC2 stays open: not self-verifiable here (the shipped build has no ticket path), carried by TASK-3324; the task stays open until 3324 decides. Correction of my earlier note: the phrase 'twice-free' was changed to 'exactly once' by a direct file edit, which breaks the CLI-only rule; this note records that, no further edit.
+
+Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:10 on 2026-12-24 by the coordinator: "Ja, naar 2.1.0 (Recommended)", for TASK-3324 and TASK-2905. This replaces for these two tasks his earlier words "Alles in 2.0.0 opnemen. Niet uitstellen tot 2.1.0". Status and criteria unchanged.
 <!-- SECTION:NOTES:END -->

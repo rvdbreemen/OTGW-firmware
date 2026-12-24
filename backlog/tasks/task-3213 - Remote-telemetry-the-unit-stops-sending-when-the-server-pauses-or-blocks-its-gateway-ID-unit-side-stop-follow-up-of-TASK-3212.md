@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-20T12:51:04Z'
+updated_date: '2026-12-24T01:28:43Z'
+field_updated_at:
+  content: '2026-12-24T01:28:43.675Z'
 labels:
   - telemetry
   - firmware
@@ -130,4 +132,10 @@ AC2 evidence: red on dev 7430fe199 (wt-dev2-evidence/red_on_dev_7430fe199.txt): 
 AC4 evidence: tools/remote-telemetry/pocketbase/README.md documents the stopped flag and the 15 min poll; docs/guides/remote-telemetry.md:100 (stop/resume behaviour), :107 (health fields stopped, blocked, poll_minutes), :129 (ADR-317 both parts in firmware). The consent text in v2.js is unchanged by design (ADR-317 part B: the user's choice and the consent text do not change, nobody is asked again), so it stays consistent.
 
 Open: AC3 (bench: a pause set on the server stops sending within the re-read interval and resume restarts it) needs the bench-tester or a remote telemetry field row; the PocketBase migration devices_stopped is NOT live and needs Robert's separate yes before anyone runs it, so the server side of AC3 cannot be exercised yet. In Review per the landed-code rule.
+
+2026-12-24, from dashboard-builder: the PocketBase migration devices_stopped is live since 2026-12-06 20:33 (read back 2026-12-24). The earlier note that says it is not live is out of date. A stop and resume on a real unit has not been shown by this check.
+
+2026-12-17 otgw-dev: written check list for the one bench check still open (check 2, stop and resume with unsent records), on the C1 build, one unit, 50 minutes at most, needs Robert a new yes for the collection point actions (stop and start the PocketBase container for about 6 minutes, set and clear the stopped flag on this one device record). Source of the pass lines: ADR-317 Part B and RecRing.h upSkipped (ring_unsent counts only entries not skipped). PREREQUISITES: unit opted in, health state connected, stopped false, blocked false, poll_minutes 15; settings saved; note ring_entries, ring_unsent, ring_refused and the highest seq at the collection point. STEP 1 (T+0): stop the collection point for 6 minutes. STEP 2 (T+6): health shows ring_unsent U of at least 100 (if smaller, extend the outage by 3 minutes, max 9); start the collection point and within 60 seconds set stopped true on the device record. STEP 3: wait until health shows stopped true (the unit learns it at its next login or 15 minute refresh, so 15 minutes at most; the backoff wait is at most 15 minutes). PASS 3: stopped true, blocked false, state unchanged. STEP 4 (stop window, 6 minutes from the moment stopped shows true): PASS 4: ring_unsent stays at U (not drained, not growing), the number of batch rows created for this device at the collection point does not change, ring_refused unchanged, no crashlog. STEP 5: clear stopped on the device record; wait until health shows stopped false (15 minutes at most). STEP 6 (drain): ring_unsent goes from U to 0 at no more than 20 records a minute (about U divided by 20 minutes). PASS 6 at the collection point for this device: the pre-stop records arrive in order without duplicates; no record with a seq captured during the stop window exists; the seq hole is exactly one range; exactly one stop and resume marker (EV_PAUSE) names that skipped seq range; the first record after the marker is the first one captured after the resume; ring_refused and the lost counters unchanged; ring_unsent 0; no crashlog; bootcount unchanged. Total worst case: 6 + 15 + 6 + 15 + 8 = 50 minutes. NOT covered by this check: blocked beats stopped (host test only), the web UI status line. Evidence to keep: health JSON before step 1, after step 2, at the end of step 4, at the end of step 6; the collection point row counts and seq list for the window.
+
+2026-12-23 otgw-dev-2, correction: the PocketBase migration devices_stopped is live since 2026-12-06, with the explicit yes of Robert at that time (OTGW-dashboard repository, docs/HANDOFF.md, section 18). The sentence above that calls it "NOT live" is out of date. The bench check of stop and resume stays open.
 <!-- SECTION:NOTES:END -->

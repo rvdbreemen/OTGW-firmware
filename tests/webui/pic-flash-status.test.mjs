@@ -93,7 +93,7 @@ function load(statuses) {
     (outcome || '') + '\n' + (after || '') + '\n' + poll + '\n' +
     'return { poll: pollPicFlash, outcome: ' + (outcome ? 'picFlashOutcome' : 'null') + ', busy: function () { return picBusy; } };';
   const { t, setT } = i18nEn(src);
-  const api = new Function('document', 'fetch', 'setTimeout', 'clearTimeout', 'log', 't', 'setT', body)(
+  const api = new Function('document', 'fetch', 'setTimeout', 'clearTimeout', 'log', 't', 'setT', 'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' + body)(
     env.document, env.fetch, env.setTimeout, env.clearTimeout, env.log, t, setT);
   // Drive the poll loop: settle the promise chain, fire due timers, repeat.
   async function run(rounds = 120) {
@@ -228,6 +228,7 @@ test('picAfterFlash() runs the real refresh functions one request at a time', as
     'function withDeviceInfo(cb) { log.push("device/info devInfoTs=" + devInfoTs); cb({ otcommandinterface: "PIC", picfwversion: "6.8" }); }\n' +
     'function txt() {} function renderPicFiles() { log.push("renderPicFiles"); } function renderPicBanner(u) { log.push("banner " + u.current); }\n' +
     'function fetchPicSettings(full) { log.push("fetchPicSettings full=" + (full === true)); }\n' +
+    'var fetchWithRetry = function (u, o) { return fetch(u, o); };\n' +   // TASK-3710: the reads go through it
     'function applyPicTabGate() {}\n' +   // TASK-1843 added this call to fetchPic(); TASK-1892
     parts.join('\n') + '\nreturn picAfterFlash;';
   const doc = { getElementById: () => null };

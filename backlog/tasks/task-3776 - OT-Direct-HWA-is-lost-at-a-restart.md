@@ -1,9 +1,14 @@
 ---
 id: TASK-3776
 title: 'OT-Direct: HW=A is lost at a restart'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T18:18:59Z'
+updated_date: '2026-12-24T01:28:41Z'
+field_updated_at:
+  status: '2026-12-24T01:28:41.002Z'
+  assignee: '2026-12-24T01:28:41.002Z'
 labels:
   - firmware
   - ot-direct
@@ -15,6 +20,9 @@ ordinal: 3735000
 workflow_history:
   - at: '2026-12-23T18:21:30Z'
     status: To Do
+  - at: '2026-12-24T01:28:41Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
