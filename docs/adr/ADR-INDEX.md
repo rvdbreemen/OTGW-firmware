@@ -364,6 +364,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-385 | Accepted | - | Stable 2.x releases may ship with the present filter. |
 | ADR-386 | Accepted | - | An open setup portal no longer holds back the counted restart. |
 | ADR-387 | Accepted | - | Library code that the firmware never uses may be left out of the image, in one of two ways. |
-| ADR-388 | Accepted | - | include/sdkconfig.h may also set three named values of the library itself. |
+| ADR-388 | Accepted | - | include/sdkconfig.h may also set four named values of the library itself. |
 | ADR-389 | Accepted | - | The normal image is built with COREDEBUGLEVEL=0, and our own two lines are printed with espromprintf(). |
 | ADR-390 | Accepted | - | Every build of the normal image compares its size with a recorded size, the baseline, and fails when it grew without... |

@@ -17302,7 +17302,7 @@
       "format": "canonical",
       "status": "Accepted",
       "date": "2026-12-24",
-      "decision_summary": "include/sdkconfig.h may also set three named values of the library itself.",
+      "decision_summary": "include/sdkconfig.h may also set four named values of the library itself.",
       "topics": [
         "bluetooth",
         "firmware size",
@@ -17314,18 +17314,21 @@
       ],
       "symbols": [
         "MYNEWT_VAL_BLE_ATT_SVR_MAX_PREP_ENTRIES",
+        "MYNEWT_VAL_BLE_GATT_MAX_PROCS",
         "MYNEWT_VAL_BLE_SM_LEGACY",
         "MYNEWT_VAL_BLE_SM_SC"
       ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Keep the three names in one block with a comment that names this ADR.",
-          "Let scripts/checknimbleoverrides.py check the three values.",
+          "Land the queue and the GATT places only after a good build and a BLE scan on a board with PSRAM (extra memory outside the chip).",
+          "Keep the four names in one block with a comment that names this ADR.",
+          "Let scripts/checknimbleoverrides.py check the four values, and refuse every other MYNEWTVAL name.",
           "Show in the linker map that bt.c.obj is still the only part taken from the prebuilt libbt.a."
         ],
         "must_not": [
           "Set any other MYNEWTVAL value without a new decision.",
+          "Set these values with build flags in platformio.ini: one place for all settings of the library.",
           "Edit the NimBLE library."
         ],
         "exceptions": [
@@ -17334,6 +17337,7 @@
         "verification": [
           "The check script is red without the new values and green with them.",
           "A scan on the bench finds the same sensors as before, one with encrypted messages among them.",
+          "nm on the new program file: 12 B for bleattsvrprepentrymem (was 768) and 60 B for blegattcprocmem (was 240).",
           "WiFi with WPA2 still connects. Its login shares a small cipher function (920 B) with the removed code; that function stays."
         ]
       },

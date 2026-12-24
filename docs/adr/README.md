@@ -116,7 +116,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   A project-owned `include/sdkconfig.h`, found first via `-Iinclude`, includes the framework file with `#include_next` and redefines only host-side NimBLE values for the passive scan: peripheral and broadcaster roles off, one connection, one bond, no CCCDs, a 23-byte ATT MTU and smaller ACL and MSYS pools. The central role stays on because the host does not link without it; controller settings stay untouched.  
   **Amended by ADR-388**
 - **[ADR-388: The BLE library is built without pairing and with the smallest write queue (amends ADR-185)](ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md)** 🆕 *(Accepted)*  
-  Allows three `MYNEWT_VAL_*` values in `include/sdkconfig.h`: pairing off and the write queue at 1.
+  Allows three `MYNEWT_VAL_*` values in `include/sdkconfig.h`: pairing off, the write queue and the GATT places at 1.
 
 - **[ADR-141: Adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line](ADR-141-adopt-arduinojson-v7-esp32s3.md)** *(Superseded by ADR-146)*  
   Short-lived decision to adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line (reversing ADR-042); reverted to a hand-rolled streaming writer in ADR-146.
