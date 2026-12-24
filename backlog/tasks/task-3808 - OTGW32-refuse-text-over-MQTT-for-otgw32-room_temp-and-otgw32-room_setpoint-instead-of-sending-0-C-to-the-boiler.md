@@ -7,10 +7,10 @@ status: Done
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:29Z'
-updated_date: '2026-12-24T12:42:53Z'
+updated_date: '2026-12-24T12:44:49Z'
 field_updated_at:
-  content: '2026-12-24T12:42:53.777Z'
   status: '2026-12-24T12:42:53.777Z'
+  content: '2026-12-24T12:44:49.919Z'
 labels:
   - otdirect
   - mqtt
@@ -54,6 +54,8 @@ Robert, interactive in the coordinator session, answer received 08:49 on 2026-12
 beta.835 (lane-1x, 2026-12-24): mqttPayloadNumber() in MQTTstuff.ino accepts the message for otgw32/room_temp and otgw32/room_setpoint only when the whole text is one finite number; white space around it is allowed. Anything else is ignored with the debug line 'OTGW32: <command> ignored, not one number'. The value that was sent before stays in force, for the room setpoint shown by the test. Behaviour change: '20,5' was read as 20 and '21.5 °C' as 21.5, both are ignored now. Test tests/test_otgw32_room_text_3808.py on the real code: on beta.813 3 of 5 tests fail ('unavailable' queues 0 for MsgID 24 and MsgID 16), with the change 5 of 5 pass. Logs: OTGW-field-data/test-logs/task-3808-beta835. docs/api/MQTT.md and CHANGELOG.md changed. Not done: a build for the ESP32 and a run on a unit. The 5 minute limit for the room temperature is not part of this change, it goes with TASK-3771.
 
 Bench on an OTGW32, 2.0.0-beta.835+eab8669 (2026-12-24, ledger line of 13:06): for otgw32/room_temp and otgw32/room_setpoint the message 20.5 is written to the boiler as MsgID 24 and MsgID 16 with 20.50; the message "unavailable" is refused with the debug line, and no MsgID 24 or 16 with value 0 followed in 40 s. No restart, no crash log.
+
+AC1, room temperature (otgw-docs, read in the code of beta.835): the host test looks at the queue for the boiler only, not at the value that was sent before. By reading: MQTTstuff.ino:1070 refuses the message before otdMqttSetRoomTemp() is called, and that call is the only way from this MQTT command to the queue and to the value the gateway keeps passing on. So a refused message cannot change it.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -3,12 +3,15 @@ id: TASK-3771
 title: >-
   SAT: an external room temperature (MQTT or REST) is valid for 5 minutes, was 6
   hours
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@lane-1x'
 created_date: '2026-12-23T17:43:24Z'
-updated_date: '2026-12-24T09:18:50Z'
+updated_date: '2026-12-24T12:44:51Z'
 field_updated_at:
-  content: '2026-12-24T09:18:50.166Z'
+  content: '2026-12-24T12:44:51.719Z'
+  status: '2026-12-24T12:44:51.719Z'
+  assignee: '2026-12-24T12:44:51.719Z'
 labels:
   - sat
   - firmware
@@ -21,6 +24,9 @@ ordinal: 3730000
 workflow_history:
   - at: '2026-12-23T17:44:14Z'
     status: To Do
+  - at: '2026-12-24T12:44:51Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -49,4 +55,6 @@ Robert, interactive, 2026-12-23 19:10, on converting the stored 6 hours and on t
 2026-12-24: AC8 is new. Robert, interactive in the coordinator session between 10:05 and 10:13 on 2026-12-24: "Ja, ook 5 minuten (Recommended)". Today there is no time limit on this path (read by lane-1x: OTDirect.ino:3610-3612 and 660-661). Open question to Robert: what the boiler gets after the 5 minutes.
 
 2026-12-24: AC8 has a new text; it replaces the one of earlier this morning and answers the open question of that note. Robert, interactive in the coordinator session between 10:15 and 10:17: "A: stoppen (Recommended)" and "Ja, tot RT=0 (Recommended)". There is no REST route of its own for MsgID 24 (reading of lane-1x at 5e07b5a9e: otdMqttSetRoomTemp() is called only from MQTT). Without a thermostat the boiler probably goes on with the last value; that is an assumption and belongs in docs/api/MQTT.md. Sending INVALID-DATA to the boiler (option B) is not built now. Old text: On the OTGW32 a room temperature that came over MQTT or REST is no longer passed on to the boiler (MsgID 24) as a current value when it is older than 5 minutes; the room setpoint (MsgID 16) is not changed; a host test is red on the old code and green on the fix
+
+Picked up by lane-1x as beta.842, on dev b5e5f3d4a. Order: failing host tests for AC1, AC2, AC7 and AC8, then code, web text and docs. No build before the notice to Sergeant D is out (AC6); the coordinator arranges it.
 <!-- SECTION:NOTES:END -->
