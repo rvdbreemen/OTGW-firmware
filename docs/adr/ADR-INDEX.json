@@ -17646,6 +17646,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-394",
+      "title": "A new request on a port that was just closed opens at once instead of waiting two minutes",
+      "path": "ADR-394-a-new-request-on-a-port-that-was-just-closed-opens-at-once-instead-of-waiting-two-minutes.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new...",
+      "topics": [
+        "network",
+        "web-server"
+      ],
+      "aliases": [
+        "page request hangs",
+        "reused source port",
+        "TIME-WAIT"
+      ],
+      "components": [
+        "Platform library",
+        "web server accept path"
+      ],
+      "symbols": [
+        "raw_new_ip_type",
+        "tcp_next_iss",
+        "tcp_tw_pcbs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Remove a finished connection only when all of these are true:",
+          "The packet asks for a new connection: the flag SYN (synchronise) is set, and the flags ACK (acknowledge), RST (reset) and FIN (finish) are not.",
+          "A connection in tcptwpcbs has the same two addresses and the same two ports.",
+          "The gateway listens on that local port.",
+          "The sequence number of the packet is above the last one received (rcvnxt), compared with TCPSEQGT so that wrapping goes well.",
+          "Our own next start number (tcpnextiss()) is above the last one we sent (sndnxt).",
+          "In every other case change nothing, so lwIP does what it does today.",
+          "Check that the first buffer holds the whole IP header and TCP header before reading them.",
+          "Return 0, so that lwIP always handles the packet itself.",
+          "Remove with tcpabort(). For a finished connection it only takes the entry off the list and frees it. lwIP does the same when it needs room (tcpkilltimewait()).",
+          "Register the listener once, after the network has started, under the lwIP core lock. When that fails, the gateway works as it does today.",
+          "Count three things: opened again, refused because of the number of the client, and refused because of our own number."
+        ],
+        "must_not": [
+          "Take the lwIP core lock in the function. It runs in the lwIP task, which already holds that lock.",
+          "Write a log line or ask for memory in the function.",
+          "Move p->payload or change the packet.",
+          "Shorten the wait for connections that get no new request."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test on the real function. A higher number opens; a lower number, a packet without SYN, a SYN with ACK, a port without a listener and an own number that is too low all change nothing. Also a header split over two buffers, numbers th...",
+          "Test bench with the port chosen on purpose, waits from 0.3 to 90 s, and 0 to 12 connections in between: red without the change. With it, every reuse with a higher number connects.",
+          "In that run at most 5 % of the reuses may have a lower number. Above that the work stops, and this decision is looked at again.",
+          "During that run the connection to MQTT (Message Queuing Telemetry Transport) and the one on port 25238 stay up."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -22120,6 +22190,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-149",
+      "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-150",
       "target": "ADR-085",
       "type": "related",
@@ -23164,6 +23240,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-188",
+      "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-189",
       "target": "ADR-184",
       "type": "related",
@@ -23172,6 +23254,12 @@
     {
       "source": "ADR-189",
       "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-189",
+      "target": "ADR-394",
       "type": "related",
       "resolved": true
     },
@@ -24604,6 +24692,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-225",
+      "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-226",
       "target": "ADR-146",
       "type": "related",
@@ -24936,6 +25030,12 @@
     {
       "source": "ADR-240",
       "target": "ADR-212",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-240",
+      "target": "ADR-394",
       "type": "related",
       "resolved": true
     },
@@ -29352,6 +29452,36 @@
     {
       "source": "ADR-393",
       "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-149",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-189",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-240",
       "type": "related",
       "resolved": true
     }
