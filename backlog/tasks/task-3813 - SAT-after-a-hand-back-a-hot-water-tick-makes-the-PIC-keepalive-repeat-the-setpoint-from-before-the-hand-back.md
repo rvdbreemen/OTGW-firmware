@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:40Z'
-updated_date: '2026-12-24T18:37:26Z'
+updated_date: '2026-12-24T19:30:35Z'
 field_updated_at:
   status: '2026-12-24T18:37:26.640Z'
   assignee: '2026-12-24T18:37:26.640Z'
-  content: '2026-12-24T18:37:26.640Z'
+  content: '2026-12-24T19:30:35.256Z'
 labels:
   - sat
   - bug
@@ -26,6 +26,8 @@ workflow_history:
   - at: '2026-12-24T18:37:26Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T19:30:35Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -44,15 +46,23 @@ Robert, interactive in the coordinator session, answer received about 09:07 on 2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 First step: a host test on the real control loop is red on the old code, for a missing flow temperature and a missing outside temperature, each with fault and hot water after a hand-back from heating.
-- [ ] #2 The case without a fault, the temperature comes back during a draw, is tested. If it cannot happen, the notes say why, with file:line.
-- [ ] #3 After the fix SAT sends no CS from before the hand-back in these cases.
-- [ ] #4 A draw without a hand-back keeps its CS keepalive (entry 232), also after a PIC restart.
-- [ ] #5 The fix is checked against the recorded SAT decisions; the notes name the entries by number, at least 220, 221, 232, 643 and 656.
+- [x] #1 First step: a host test on the real control loop is red on the old code, for a missing flow temperature and a missing outside temperature, each with fault and hot water after a hand-back from heating.
+- [x] #2 The case without a fault, the temperature comes back during a draw, is tested. If it cannot happen, the notes say why, with file:line.
+- [x] #3 After the fix SAT sends no CS from before the hand-back in these cases.
+- [x] #4 A draw without a hand-back keeps its CS keepalive (entry 232), also after a PIC restart.
+- [x] #5 The fix is checked against the recorded SAT decisions; the notes name the entries by number, at least 220, 221, 232, 643 and 656.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-24 16:29: the coordinator gave this task to lane-1x (it was with the SAT session, which waits on an open dialog).
+
+Change: satDisable() in SATcontrol.ino sets state.sat.fLastSentCS to 0, so the keepalive has no old CS= to repeat after a hand-back. It is not in satResetCmdCache(), because that also runs after a PIC restart, where the keepalive of a draw must go on (AC4).
+
+AC5, compared with the register: entries 220 (maximum modulation during a draw), 221 (no resend during a draw), 232 (the CS= keepalive goes on during a draw), 643 (a draw goes before the fault stop) and 656 (the fault stop after a hand-back). No conflict found: only the CS= from before a hand-back is forgotten; a draw without a hand-back keeps its keepalive.
+
+lane-1x, 2026-12-24 20:30: tested on the host, not on a unit, and not built for a unit. AC1 to AC4: tests/test_sat_old_cs_after_handback_3813.py, 6 tests green. Its class OldCodeGoesRed compiles the same source without this change and there the old CS= is on the wire again, with fault and hot water and with the value coming back during a draw. The keepalive of a draw without a hand-back goes on, also after a PIC restart. The list of 78 SAT test files is green on this change together with TASK-3807.
+
+One of those files, tests/test_sat_loop_integration.py, was red in the first run and green on the repeat with the same firmware code: a compile stopped without an error line, no check on a SAT value failed. Memory pressure is likely, not proven. Logs: OTGW-field-data/_evidence/task-3813-3807_2026-12-24/.
 <!-- SECTION:NOTES:END -->

@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
+- OTGW Classic, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

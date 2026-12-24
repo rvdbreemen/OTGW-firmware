@@ -4629,6 +4629,10 @@ void satDisable(bool persistPid, bool keepPwm)
   // physical thermostat resumes authority -- OTGW is a gateway between thermostat and boiler.
   // (This is the disabled-handover only; while SAT is ENABLED it implements a per-heating-system
   // COLD_SETPOINT cold-cutoff that commands the boiler off on low demand -- see ADR-150 / TASK-891.2.)
+  // TASK-3813 (ADR-344 Verification 6): the CS= from before the hand-back is forgotten here. A hot-water tick after it sends MM= (entry 220), which
+  // makes the shared cache valid again, and satPicCSKeepalive() then repeated the old CS=. Not in satResetCmdCache(): that also runs after a PIC
+  // restart, where the keepalive of a draw must go on (entry 232).
+  state.sat.fLastSentCS = 0.0f;
   if (handedBack) {
     satResetCmdCache();
     SATDebugTln(F("SAT: disabled during an OpenTherm loss, hand-back already sent"));
