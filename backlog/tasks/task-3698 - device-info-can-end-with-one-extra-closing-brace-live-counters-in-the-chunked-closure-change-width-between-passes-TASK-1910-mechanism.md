@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-24T09:25:30Z'
+updated_date: '2026-12-24T09:30:30Z'
 field_updated_at:
   status: '2026-12-24T03:25:19.717Z'
-  content: '2026-12-24T09:25:30.914Z'
+  content: '2026-12-24T09:30:30.061Z'
 labels:
   - bug
   - rest
@@ -21,6 +21,8 @@ workflow_history:
   - at: '2026-12-24T03:25:19Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T09:30:30Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -31,10 +33,10 @@ GET /api/v2/device/info can return a complete JSON object followed by one extra 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/test_rest_chunked_determinism.py uses an allow list instead of a list of forbidden calls: in every restSendChunked closure, in all firmware source files, only snapshot values, settings, literals and a short named list of constants and pure helpers are allowed; red on the present code (it names the 13 device/info reads and pid_curve_only), green on the fix
-- [ ] #2 The 13 live reads of device/info are read once per answer into a small snapshot of their own and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged
-- [ ] #3 The build is green with the static_assert on the device/info heap floor (limit 7168 B) unchanged, and the static RAM gate is green
-- [ ] #4 Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while counters gain a digit (every digit step counts) gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix, with at least as many digit steps on the fix as on the old code
+- [x] #1 tests/test_rest_chunked_determinism.py uses an allow list instead of a list of forbidden calls: in every restSendChunked closure, in all firmware source files, only snapshot values, settings, literals and a short named list of constants and pure helpers are allowed; red on the present code (it names the 13 device/info reads and pid_curve_only), green on the fix
+- [x] #2 The 13 live reads of device/info are read once per answer into a small snapshot of their own and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged
+- [x] #3 The build is green with the static_assert on the device/info heap floor (limit 7168 B) unchanged, and the static RAM gate is green
+- [x] #4 Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while counters gain a digit (every digit step counts) gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix, with at least as many digit steps on the fix as on the old code
 - [ ] #5 The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too; for the settings answer it is enough that the answer is broken off when a value changes its length between two pieces
 <!-- AC:END -->
 
@@ -98,4 +100,20 @@ Still open in this task: the settings and SAT status answers read some values li
 2026-12-24: priority high, milestone 2.0.0, new texts for AC2, AC4 and AC5. Robert, interactive in the coordinator session between 08:49 and 08:57: "Ja, alles (Recommended)". The texts are written by otgw-docs after the advice in the question that he answered; otgw-dev-2 checks them. Old texts: AC2: The 13 live reads of device/info are read once into DeviceInfoSnap and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged; AC4: Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while hd_pace_sat_no passes 100000 gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix; AC5: The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too
 
 2026-12-24 otgw-docs: beta.808 is on dev since 08:41 (9366793ea, beta.813) and beta.823 since 10:23 (b02d4eb15). Bench of beta.808, ledger 2.0.0-beta.813+55ce1c4, 07:23 on .63 and 07:25 on .76: the settings answer is broken off by the gateway in 8 of 8 forced cases on both units and is never complete and wrong; sat/status is complete and right in 8 of 8. On beta.797 the same recipe went red. No criterion ticked, otgw-dev-2 judges them.
+
+AC 1, "tests/test_rest_chunked_determinism.py uses an allow list": the test reads every restSendChunked call in src/ (5 answers, test_all_calls_are_seen) and refuses each name that is not on its lists. On d3835bb90 it is red and names 15 live reads of device/info and satPidCurveOnlyActive (the source of pid_curve_only); on 5d0cbb4da it is green. Run by otgw-dev-2 on 2026-12-24 at 10:28.
+
+AC 2, "The 13 live reads of device/info are read once per answer": struct DeviceInfoLive (restAPI.ino:3773) holds the 13 and two more; pid_curve_only is snap->pidCurveOnly (SATcontrol.ino:5335). The JSON keys and their order in the source are the same on d3835bb90 and 5d0cbb4da: device/info 264 and sat/status 216. On .63 the keys of device/info are the same as on beta.787 (ledger 2.0.0-beta.797+c8dc31b, 05:38).
+
+AC 3, "The build is green with the static_assert on the device/info heap floor": beta.797, 05:15 in its ledger: build exit 0, static RAM 241827 B with a limit of 241843 B. The limit of 7168 B in the static_assert is the same on d3835bb90 and 5d0cbb4da.
+
+AC 4, "Bench, same recipe on old code and on the fix": .63, ledger 2.0.0-beta.797+c8dc31b, 06:02. beta.787: 4 broken in 12665 answers, each a complete object plus one closing brace, 15 digit steps. beta.797: 0 in 12699, also 15 digit steps. Repeated on beta.813: 0 broken in 13569 good answers, 15 digit steps (ledger 2.0.0-beta.813+55ce1c4, 09:03). Raw answers in bench-63/787 and bench-63/797.
+
+2026-12-24 10:29 otgw-dev-2, the trace for AC 5, read at 5d0cbb4da (beta.823). History, graphHistoryStuff.ino:119: head, count and age are copied once under the lock; the slots themselves are read from the live ring, and the answer stops some slots short of the ring size so that it does not read slots that are being written again. A reader that stays open for minutes can still meet such a slot; then the check in jsonChunked.h breaks the answer off. Debug dump, restAPI.ino:2740: all of state.*, the heap, WiFi and SAT values are copied once, and so are the settings that the firmware changes by itself; the other settings are read live.
+
+Settings, restAPI.ino:4933: the 14 values that the firmware changes by itself are read once into DeviceSettingsLive (WiFi name, remote telemetry, OT-Direct page, Ethernet, and the SAT and ventilation values); the other settings are read live, and only a save changes them. A save during the answer makes the gateway break the answer off: 8 of 8 forced cases on .63 and on .76, never complete and wrong (ledger 2.0.0-beta.813+55ce1c4, 07:23 and 07:25). The check compares a checksum over all bytes sent before, so it also sees a change that keeps the same length, which is more than AC 5 asks.
+
+Not proven: hd_pace_sat_no passing 100000 was not seen on a unit. The leftover risk that otgw-architect named on 2026-12-24 (a failed allocation in AsyncTCP after a broken-off answer) is not repaired here.
+
+2026-12-24 10:31 otgw-docs: AC1 to AC4 ticked; the ledger lines were read back and tests/test_rest_chunked_determinism.py ran green on dev (11 of 11). AC5 is not ticked yet. The trace is complete, but the history answer reads its slots from the live ring and is broken off when a slot is written again during a long read (graphHistoryStuff.ino, comment above sendGraphHistory). The text of AC5 allows breaking off instead of freezing only for the settings answer.
 <!-- SECTION:NOTES:END -->
