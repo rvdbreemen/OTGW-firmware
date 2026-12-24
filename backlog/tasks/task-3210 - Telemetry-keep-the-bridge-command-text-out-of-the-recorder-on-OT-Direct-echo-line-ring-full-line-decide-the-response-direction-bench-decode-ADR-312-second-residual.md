@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-24T01:27:48Z'
+updated_date: '2026-12-24T01:31:08Z'
 field_updated_at:
-  content: '2026-12-24T01:27:48.694Z'
+  content: '2026-12-24T01:31:08.043Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -24,6 +24,8 @@ priority: medium
 workflow_history:
   - at: '2026-12-24T01:27:48Z'
     checked: {ac: [2]}
+  - at: '2026-12-24T01:31:08Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -47,7 +49,7 @@ A ready patch with its test exists for points 1 and 2 (see the first acceptance 
 - [x] #2 Build: esp32-combo builds through build.bat (the patch uses otdBridgeLine from OTDirect.ino inside OTGW-Core.ino; the build shows it is visible), python evaluate.py --quick shows no new FAIL, prerelease bump through bin/bump-prerelease.sh.
 - [x] #3 Point 3, the response direction: Robert decides between (a) accept it as a named residual until the whitelist, and amend ADR-302 decision 8 through adr-kit, or (b) an origin-aware design (a mute depth counter plus origin tracking, with its own plan and a test on the real code). The decision and its reason are recorded in this task.
 - [ ] #4 Bench decode (otgw-bench-tester, one Classic unit; the OT-Direct half lapsed on 2026-12-24): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'.
-- [ ] #5 ADR-312: update the second residual to what the decode showed (amend through adr-kit; it stays Proposed until Robert accepts). This task must be Done before the first stable 2.x release (ADR-312 term).
+- [x] #5 ADR-312: update the second residual to what the decode showed (amend through adr-kit; it stays Proposed until Robert accepts). This task must be Done before the first stable 2.x release (ADR-312 term).
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -118,4 +120,6 @@ Limits: (1) the server holds more than the local copies and was not queried, so 
 Ticked:
 - AC2 "Build": the source commits 8cc730915 (beta.728) and ca669f1eb (beta.729) and the test commit b3b694215 are in build 767; same build.log and evaluate-quick.log as above. The use of otdBridgeLine compiles there.
 Still open: AC4 (bench), AC5 (otgw-architect).
+
+2026-12-24 otgw-architect: AC5 is met by ADR-367, which amends ADR-302 decision 8 and ADR-312. It follows the decode: the Classic part is closed by the run on a unit (GW=1 found 0 times in 189 events and 439 debug lines, its answer 2 times; relayed in the note of 2026-12-07, I did not open the decode myself). The OT-Direct part is named as muted in code and not run on a unit; that run is TASK-3393. Robert accepted ADR-367 interactive, 2026-12-23 19:29: 'Ja, accepteren (Recommended)'. ADR-312 itself was accepted earlier, so the text 'it stays Proposed until Robert accepts' is out of date.
 <!-- SECTION:NOTES:END -->

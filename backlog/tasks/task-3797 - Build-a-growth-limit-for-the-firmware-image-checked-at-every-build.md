@@ -4,6 +4,9 @@ title: 'Build: a growth limit for the firmware image, checked at every build'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:08Z'
+updated_date: '2026-12-24T01:31:10Z'
+field_updated_at:
+  content: '2026-12-24T01:31:10.250Z'
 labels:
   - flash-size
   - build
@@ -18,12 +21,16 @@ ordinal: 3753000
 workflow_history:
   - at: '2026-12-24T01:23:09Z'
     status: To Do
+  - at: '2026-12-24T01:31:10Z'
+    checked: {ac: [9]}
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Today the build only warns when the image is almost full, so 59.9 KB came in between beta.521 and beta.777 without anybody noticing. New: scripts/check_flash_growth.py with scripts/flash_growth_baseline.json, built like scripts/check_static_ram.py, and called by build.py after check_app_size.py. A task that needs room adds one small file scripts/flash_allowances/TASK-NNNN.json (bytes, reason, who agreed). One file per task avoids merge conflicts. At each public beta the files are folded into the baseline. First task of the image clean-up: no firmware source changes. TASK-3749 comes soon after it, because build paths are in the image and make its size differ a little per worktree. Source: OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md. The sizes are calculated from the 777 image, nothing was built. Not before RC2 is out. Robert, interactive in the coordinator session, read back in the transcript (2026-12-24 02:05, 2026-12-24T01:05:36Z): "Ja, zo invoeren (Recommended)". The question said: every build compares with the previous one; over 1 KB the coordinator must agree; over 4 KB an equal saving or Robert's OK is needed; after every clean-up the limit goes down.
+
+Starting situation: Robert agreed to growth for all RC2 work that was already running, as long as the image stays under 97.5 % (2,364,211 B). Robert, interactive in the coordinator session, 2026-12-24 02:25 (2026-12-24T01:25:15Z): 'Ja, voor heel RC2 tot 97,5% (Recommended)'. Every RC2 task writes down its growth. Above 97.5 % he is asked again. The agreement ends with RC2; the text of ADR-390 does not change.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -36,6 +43,13 @@ Today the build only warns when the image is almost full, so 59.9 KB came in bet
 - [ ] #6 Tests show red and green for each rule: 256 B, 1 KB, 4 KB, a raised baseline, a forbidden symbol.
 - [ ] #7 The first baseline is the .ino.bin size of the dev build it lands on, with its githash. check_app_size.py keeps FAIL at 98 %.
 - [ ] #8 The ledger line of a build names the bytes and the difference.
-- [ ] #9 ADR-390 is accepted by Robert before the push.
+- [x] #9 ADR-390 is accepted by Robert before the push.
 - [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
+- [ ] #11 Every RC2 task that let the image grow stands in the first commit with its measured bytes, as an allowance file or in the note of the first baseline, with Robert's words of 2026-12-24 02:25. The first baseline is a build that contains this RC2 work, so the growth is not counted twice.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC9: ADR-390 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+<!-- SECTION:NOTES:END -->

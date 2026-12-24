@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-24T01:28:47Z'
+updated_date: '2026-12-24T01:31:15Z'
 field_updated_at:
-  content: '2026-12-24T01:28:47.155Z'
+  content: '2026-12-24T01:31:15.373Z'
 labels:
   - firmware
   - heap
@@ -66,4 +66,6 @@ Text and code differ, needs a decision:
 - AC5 "Bench Classic: weather switched on while the largest block is under 8192 B": for the same reason this can only happen on a unit without PSRAM. The criterion should name such a unit.
 Open, bench:
 - AC4 (OTGW32, no PSRAM, 3 boots per arm) and AC5. I found no ledger line for either.
+
+2026-12-24, from the heap session, owner of the firmware part. AC1: tests/test_webhook_task_when_used.py expects no task on a board without PSRAM and one task at boot with PSRAM (webhook.ino:355); two mutants cover it. AC4: there is a run, ledger 2.0.0-beta.745+4984436.md, 2026-12-22 20:51, bench-tester, OTGW32 without PSRAM, both off, 6 minutes after boot: new (745) 48384, 44968 and 45004 B, old (736) 34344 and 34360 B, median difference 10652 B, needed 9000 B. The criterion asks for 3 boots per arm and the old arm has 2, so it is not ticked. Raw files: OTGW-field-data/bench-76/c3690. AC5: no run is known.
 <!-- SECTION:NOTES:END -->

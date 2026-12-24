@@ -4,6 +4,9 @@ title: 'Flash: own C++ throw helpers and no I2C slave driver, about 12 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:16Z'
+updated_date: '2026-12-24T01:31:13Z'
+field_updated_at:
+  content: '2026-12-24T01:31:13.519Z'
 labels:
   - flash-size
   - build
@@ -19,6 +22,8 @@ ordinal: 3758000
 workflow_history:
   - at: '2026-12-24T01:23:17Z'
     status: To Do
+  - at: '2026-12-24T01:31:13Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -34,8 +39,14 @@ Items A4 and A7: two linked parts that the firmware never uses. Two commits. (a)
 - [ ] #3 A thrown bad_alloc in the WebSocket broadcast is still caught (test_ws_send_nothrow.py or a new test).
 - [ ] #4 Host or bench test: a forced out_of_range prints our line and restarts the unit.
 - [ ] #5 Bench on a Classic with S3 module and on an OTGW32: display, external watchdog at 0x26 and board detection work as before.
-- [ ] #6 ADR-387 is accepted by Robert before the push.
+- [x] #6 ADR-387 is accepted by Robert before the push.
 - [ ] #7 The baseline of TASK-3797 is lowered in the same change, and the removed parts are on its list of forbidden symbols.
 - [ ] #8 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #9 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC6: ADR-387 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+<!-- SECTION:NOTES:END -->

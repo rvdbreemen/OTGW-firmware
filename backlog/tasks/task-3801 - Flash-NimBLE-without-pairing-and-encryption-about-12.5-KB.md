@@ -4,6 +4,9 @@ title: 'Flash: NimBLE without pairing and encryption, about 12.5 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:14Z'
+updated_date: '2026-12-24T01:31:12Z'
+field_updated_at:
+  content: '2026-12-24T01:31:12.419Z'
 labels:
   - flash-size
   - ble
@@ -18,6 +21,8 @@ ordinal: 3757000
 workflow_history:
   - at: '2026-12-24T01:23:16Z'
     status: To Do
+  - at: '2026-12-24T01:31:12Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -33,8 +38,14 @@ Item A3. The gateway only listens to BLE advertisements and never connects, so i
 - [ ] #3 scripts/check_nimble_overrides.py also checks the two new values, and is red without them.
 - [ ] #4 BLE scan on the bench: the same sensors as before, with at least one that sends encrypted advertisements. When the bench has none, a tester shows it.
 - [ ] #5 WiFi with WPA2 connects and reconnects (it shares a cipher function with the removed code).
-- [ ] #6 ADR-388 is accepted by Robert before the push.
+- [x] #6 ADR-388 is accepted by Robert before the push.
 - [ ] #7 The baseline of TASK-3797 is lowered in the same change, and the removed parts are on its list of forbidden symbols.
 - [ ] #8 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #9 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC6: ADR-388 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+<!-- SECTION:NOTES:END -->

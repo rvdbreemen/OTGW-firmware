@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:11Z'
+updated_date: '2026-12-24T01:31:11Z'
+field_updated_at:
+  content: '2026-12-24T01:31:11.329Z'
 labels:
   - flash-size
   - build
@@ -21,6 +24,8 @@ ordinal: 3755000
 workflow_history:
   - at: '2026-12-24T01:23:12Z'
     status: To Do
+  - at: '2026-12-24T01:31:11Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -37,9 +42,15 @@ Two of our own lines go through the same Arduino log call and would disappear to
 - [ ] #4 The image holds no "[%6u][E]" text any more.
 - [ ] #5 IDF error lines (esp_log) and a panic text still show on USB.
 - [ ] #6 docs/hardware/combo-esp32-s3-pinout.md and the manual say what USB still shows.
-- [ ] #7 ADR-389 is accepted by Robert before the push.
+- [x] #7 ADR-389 is accepted by Robert before the push.
 - [ ] #8 The baseline of TASK-3797 is lowered in the same change.
 - [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 - [ ] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC7: ADR-389 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+<!-- SECTION:NOTES:END -->

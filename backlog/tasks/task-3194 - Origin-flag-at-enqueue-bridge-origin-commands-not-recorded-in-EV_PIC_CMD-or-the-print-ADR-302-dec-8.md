@@ -7,14 +7,17 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-24T01:23:56Z'
+updated_date: '2026-12-24T01:31:07Z'
 field_updated_at:
-  content: '2026-12-24T01:23:56.341Z'
+  content: '2026-12-24T01:31:07.074Z'
 labels:
   - telemetry
 milestone: 2.0.0
 dependencies: []
 ordinal: 1214000
+workflow_history:
+  - at: '2026-12-24T01:31:07Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -26,7 +29,7 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A host test with a bridge-origin command through the enqueue path is red on the old code and green on the fix: no EV_PIC_CMD event and no recorded debug line carry the command text
-- [ ] #2 Architect confirms in the task notes whether ADR-302 decision 8 covers queued commands and the unmuted checkCommandResponse raw PIC line (OTGW-Core.ino 4306-4312)
+- [x] #2 Architect confirms in the task notes whether ADR-302 decision 8 covers queued commands and the unmuted checkCommandResponse raw PIC line (OTGW-Core.ino 4306-4312)
 - [ ] #3 Bench check by otgw-bench-tester on a Classic unit (the OT-Direct half lapsed on 2026-12-24): a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only
 <!-- AC:END -->
 
@@ -48,4 +51,9 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (d26a9c5c9), first in beta.535; AC1 ticked. Open AC2 (architect confirms ADR-302 decision 8 coverage) and AC3 (bench on a Classic and an OT-Direct unit: a port 25238 command does not appear in the telemetry stream) are bench-tester and architect evidence.
 
 2026-12-24: the OT-Direct half of AC3 lapses. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, die helft vervalt (Recommended)". The risk he accepted: on an OTGW32 with PSRAM this is only shown by host tests. An OTGW32 without PSRAM has no remote telemetry. Old text of AC3: Bench check by otgw-bench-tester on a Classic unit and an OT-Direct unit: a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only
+
+2026-12-24 otgw-architect, answer to AC2, read in the source at dev 52bbcdcb4.
+1. Queued commands: no. ADR-302 decision 8 keeps the text of a bridge command (port 25238) out of the recording. A queued command never holds that text. On a Classic the bridge bytes go only to enqueuePICTx(), not to the queue (OTGW-Core.ino:7095, :7108, :7140; tests/test_bridge_line_never_queued_3194.py, 6 of 6 green today). On OT-Direct the bridge line is muted and carries an origin flag (ADR-312, ADR-367). The PR= read-back that a bridge settings command starts, and the 'Removing ... from queue' line, hold our own text and may be recorded.
+2. The raw PIC line in checkCommandResponse() (now OTGW-Core.ino:4374-4380): not a breach. It is an answer of the PIC, not bridge input, and ADR-326 accepts answers in the recording. In practice the line is not printed: the only caller, processOTnonFrameLine() (:6824-6830), calls the function only when the third character is a colon, and the line is for the other case.
+No code change is needed.
 <!-- SECTION:NOTES:END -->
