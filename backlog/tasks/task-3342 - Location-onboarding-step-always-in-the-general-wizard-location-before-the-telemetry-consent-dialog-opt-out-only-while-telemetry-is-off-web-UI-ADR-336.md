@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-24T01:28:46Z'
+updated_date: '2026-12-24T08:21:55Z'
 field_updated_at:
-  content: '2026-12-24T01:28:46.368Z'
+  content: '2026-12-24T08:21:55.383Z'
 labels:
   - webui
   - remote-telemetry
@@ -27,6 +27,8 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-24T01:28:46Z'
     checked: {ac: [3, 7]}
+  - at: '2026-12-24T08:21:55Z'
+    checked: {ac: [2, 4, 6]}
 ---
 
 ## Description
@@ -38,11 +40,11 @@ Web UI part of ADR-336 (Proposed). Robert 2026-12-09: the location is a general 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The copy and the step are designed by otgw-ux-designer first; the agreed copy is quoted in the task notes before the first code commit
-- [ ] #2 A unit that runs telemetry without a location gets the location dialog at the next web UI visit, and telemetry keeps running meanwhile
+- [x] #2 A unit that runs telemetry without a location gets the location dialog at the next web UI visit, and telemetry keeps running meanwhile
 - [x] #3 The web UI posts locationlat/locationlon; the old keys returned by REST GET are in SET_HIDE_ROW, so no row shows twice; opt-out shows the location as not set
-- [ ] #4 Every new string goes through the language packs; the web UI tests run one file at a time and are green; screenshots before and after at 375 px and on desktop with synthetic coordinates; python evaluate.py --quick shows no new FAIL
+- [x] #4 Every new string goes through the language packs; the web UI tests run one file at a time and are green; screenshots before and after at 375 px and on desktop with synthetic coordinates; python evaluate.py --quick shows no new FAIL
 - [x] #5 Bench by otgw-bench-tester: the wizard step, the telemetry switch-on order and the opt-out rule on a real unit; with telemetry on, a location set in the wizard shows in the device record within 120 s; ledger line
-- [ ] #6 The general wizard always shows a location step (confirm or change), with SAT on or off; the location gets its own card in Settings category system (no new rail item), outside the SAT lock (satChangeLoc leaves SAT_LOCK_IDS); SAT Weather keeps its toggle and the Set up a source path and gets an Open in Settings pointer row through selectSettingsCat/consumeReveal; the card ships before the SAT page drops its Location row (ADR-336 Decision 4, otgw-ux-designer PROPOSAL.md section 13)
+- [x] #6 The general wizard always shows a location step (confirm or change), with SAT on or off; the location gets its own card in Settings category system (no new rail item), outside the SAT lock (satChangeLoc leaves SAT_LOCK_IDS); SAT Weather keeps its toggle and the Set up a source path and gets an Open in Settings pointer row through selectSettingsCat/consumeReveal; the card ships before the SAT page drops its Location row (ADR-336 Decision 4, otgw-ux-designer PROPOSAL.md section 13)
 - [x] #7 Switching remote telemetry on shows the location dialog before the ADR-299 consent dialog; without a location telemetry stays off and the consent dialog is not shown; cancelling the location dialog means 'not now' (no final ADR-299 No; architect's reading, open question to Robert in ADR-336, follow his answer); 'Do not use a location' is not offered while telemetry is on
 <!-- AC:END -->
 
@@ -95,4 +97,8 @@ Not yet, a browser run after 03:15 decides:
 - AC6 "The general wizard always shows a location step": tested with SAT on, not with SAT off. Test added, not run yet. The other parts are met.
 Not met as written:
 - AC1 "The copy and the step are designed by otgw-ux-designer first": the design came first (COPY-location-ux.md, 2026-12-09, named in the note of 2026-12-22, before the first code commit 804e631b2 of 2026-12-23 16:09). But the notes name the file and do not quote the copy, and I found no record of an agreement: the file itself says "EN is my proposal for Robert's OK". I compared the English table with the page on dev by script: 21 of 32 texts are the same, 7 differ and 4 were not found under their key. Six of the 7 differ only in the shorter path "Settings › Location" or button "Settings" (TASK-3346); the 7th (loc.card_title) may be a matching error of the script, not checked. A quote added now does not make "before the first code commit" true, so this needs Robert: accept the English texts as they are on the page and change or waive AC1.
+
+Waiver AC1 (Robert, interactive 09:11 on 2026-12-24): "Ja, zo goed (Recommended)" for "The copy and the step are designed by otgw-ux-designer first; the agreed copy is quoted in the task notes before the first code commit". The English texts stay as they are on the page.
+
+AC2, AC4 and AC6 (otgw-webui, 2026-12-24 04:54): location-gate-3342 25 of 25 in headless Chrome, with new checks: nothing is posted and telemetry stays on while the location dialog is shown (M10), and the wizard has the location step with SAT on and with SAT off (M5). Language tests green, 12 screenshots (6 before, 6 after, 375 px and 1280 px, no real location), evaluate.py --quick 112 passed, 0 failed on cd110d539. Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-3342/.
 <!-- SECTION:NOTES:END -->

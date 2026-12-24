@@ -5,6 +5,9 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
+updated_date: '2026-12-24T08:22:29Z'
+field_updated_at:
+  content: '2026-12-24T08:22:29.819Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -41,3 +44,9 @@ Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-3778/lost-save.log (browse
 - [ ] #4 python evaluate.py --quick shows no new FAIL, and the other settings tests are green.
 - [ ] #5 The bench-tester saves a setting on a test unit with the new page, and the value is read back.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a boiler power row in SAT Settings can show an old setting. When the row "Boiler capacity" or "Boiler minimum power" is not on the screen at the moment the boiler stops reporting its power, satPwrLock() in v2.js does not take over the value that the firmware saved meanwhile. When the row is drawn later, it shows the setting as the page first read it, until the page is loaded again. Nothing wrong is saved, because the page sends only fields that the user edited. Source: found by otgw-architect, confirmed by otgw-webui by reading the code at cd110d539 (beta.796). NOT tested: there is no reproduction yet. The work starts with a test that shows it. When the test does not show it, nothing changes.
+<!-- SECTION:NOTES:END -->

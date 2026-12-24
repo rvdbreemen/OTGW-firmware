@@ -3,13 +3,14 @@ id: TASK-3759
 title: >-
   Clearing the stored WiFi must not crash the gateway (received packets still
   point to the removed WiFi interface)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T14:10:34Z'
-updated_date: '2026-12-24T00:01:42Z'
+updated_date: '2026-12-24T08:22:34Z'
 field_updated_at:
-  content: '2026-12-24T00:01:42.076Z'
+  content: '2026-12-24T08:22:34.002Z'
+  status: '2026-12-24T08:22:34.002Z'
 labels:
   - bug
   - wifi
@@ -21,10 +22,13 @@ ordinal: 3718000
 workflow_history:
   - at: '2026-12-24T00:01:42Z'
     checked: {ac: [3, 4]}
-
   - at: '2026-12-23T20:38:09Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T08:22:34Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -41,8 +45,8 @@ A board that needs a power cut (FSexplorer.ino:868) uses the same call and keeps
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real resetWiFiSettings(): on the old code received data points to a destroyed station object after the clear (red); with the fix that object stays (green), on WiFi, with the own access point open and on the cable
-- [ ] #2 The stored network is really erased in every one of these cases, also when the automatic reconnect runs at that moment; a failed erase gives one clear log line
+- [x] #1 Host test on the real resetWiFiSettings(): on the old code received data points to a destroyed station object after the clear (red); with the fix that object stays (green), on WiFi, with the own access point open and on the cable
+- [x] #2 The stored network is really erased in every one of these cases, also when the automatic reconnect runs at that moment; a failed erase gives one clear log line
 - [x] #3 Bench on WiFi: at least 10 clears in a row, with open web, telnet and MQTT connections, without a panic; the number of runs, the reset reason and the crash log are in the notes
 - [x] #4 Bench: after one real clear from the page the unit starts without a stored network and the setup network comes up
 - [ ] #5 Field signal of a named public beta that carries the fix, read back and quoted in the notes
@@ -75,4 +79,14 @@ Host tests, tests/test_wifi_clear_3759.py, 2026-12-23 18:26 to 18:51. With the f
 Memory, 2026-12-23 20:45, map file and elf of a measuring build of 711108ea4 (TASK-3740 and this task, no bench code): static RAM 241,843 B, +0 against beta.767. RTC slow memory: 7,592 of 7,680 B used, 88 B free. Data with RTC_NOINIT_ATTR or RTC_DATA_ATTR counts there, and only the linker reports an overflow: the first link of bench build 803 failed with "region rtc_slow_seg overflowed by 16 bytes".
 
 Bench, 2026-12-23, bench-only build 803 (b68a1c983) on an OTGW32 without PSRAM, results of the bench-tester, build ledger of 803. Old code path: a panic at the first clear, 20:34:32, with the same four frames as the crash on beta.767 (AsyncClient::_recv, pbuf_free, esp_pbuf_free). Fix: 20:41 to 20:45, 10 of 10 clears without a restart, boot count unchanged, 10 erased, 0 refused, 10 restored. Web, WebSocket and telnet delivered data in the seconds before each clear; MQTT is the own link of the unit. An earlier series of 10 without a restart does not count, because the test script did not open WebSocket and telnet again after the first clear. Limit: the bench code puts the WiFi back after 8 s, so the start without a stored network (AC4) is not shown by this run.
+
+On dev since 2026-12-24 05:05: merge 5767d0732, build commit d3835bb90, beta.787. Flash zip posted in #alpha-testing, message 1585509039700447413. An alpha build is not the named public beta that the field criterion asks for.
+
+The bench runs of #3 and #4 were made on the bench-only build 803 with the same repair, not on 787.
+
+#1 "Host test on the real resetWiFiSettings() ...": 9 of 9 on the fix; 6 of 9 red on the old code (2026-12-23, 18:26 to 18:51). The two cases with the own access point open pass on the old code too: there the core keeps the station object.
+
+#2 "The stored network is really erased ...": in the same 9 tests: on WiFi, access point open, cable, automatic reconnect during the clear (test_automatic_reconnect_does_not_write_the_old_network_back), and one log line when the erase keeps failing (test_an_erase_that_keeps_failing_is_reported).
+
+#5 stays open: field signal of a public beta.
 <!-- SECTION:NOTES:END -->

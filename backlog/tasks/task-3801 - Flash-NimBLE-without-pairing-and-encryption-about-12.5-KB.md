@@ -4,9 +4,9 @@ title: 'Flash: NimBLE without pairing and encryption, about 12.5 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:14Z'
-updated_date: '2026-12-24T01:31:12Z'
+updated_date: '2026-12-24T08:22:04Z'
 field_updated_at:
-  content: '2026-12-24T01:31:12.419Z'
+  content: '2026-12-24T08:22:04.376Z'
 labels:
   - flash-size
   - ble
@@ -48,4 +48,6 @@ Item A3. The gateway only listens to BLE advertisements and never connects, so i
 
 <!-- SECTION:NOTES:BEGIN -->
 AC6: ADR-388 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+
+2026-12-24, otgw-architect: scripts/check_nimble_overrides.py (now line 323-324) also gets the four names of TASK-3742. AC3 stays as it is.
 <!-- SECTION:NOTES:END -->

@@ -3,15 +3,15 @@ id: TASK-3733
 title: >-
   A setting typed with a decimal comma is stored as another value without any
   message
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T10:39:20Z'
-updated_date: '2026-12-24T05:14:14Z'
+updated_date: '2026-12-24T08:22:28Z'
 field_updated_at:
-  status: '2026-12-23T17:02:47.748Z'
+  status: '2026-12-24T08:22:28.532Z'
   assignee: '2026-12-23T17:02:47.748Z'
-  content: '2026-12-24T05:14:14.711Z'
+  content: '2026-12-24T08:22:28.532Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2026-12-23T17:02:47Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T08:22:28Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -36,7 +40,7 @@ Start after RC1, done before rc2. Robert, interactive 2026-12-23 11:35: "Ja, vó
 <!-- AC:BEGIN -->
 - [ ] #1 A test on the real code with a comma as input is red on the old code and green on the fix: "0,69" is kept as 0.69
 - [ ] #2 The same holds for every numeric field the reading names
-- [ ] #3 A value with a decimal point still works
+- [x] #3 A value with a decimal point still works
 - [ ] #4 A wrong value (not a number) gives a visible message and does not change the stored setting
 <!-- AC:END -->
 
@@ -48,4 +52,8 @@ beta.809 (lane/task-3733-decimal-comma, on 914e28fa8): clampSettingFloat() reads
 Tests at the time of this commit: tests/test_settings_decimal_comma_3733.py 12 of 12 (old code: 8 fail), tests/webui/settings-decimal-comma-3733.test.mjs 4 of 4 (old page: 3 fail), 7 more test files green, evaluate.py --quick 0 failed. On beta.783 the same change was green in 35 Python and 36 page test files; the wide run on beta.809 is still running. Not compiled for the ESP32 and not on a unit yet.
 
 Stays as it was: whole-number settings still go through atoi in the firmware (TASK-3782), a value out of range is limited without a message, and a refused value over MQTT gets no answer. New for users: a cleared decimal field is refused, before it was stored as 0.
+
+2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
+
+Tests on fdd556fc7 (beta.809): 83 of 83 test files green, no skipped cases, evaluate.py --quick 0 failed and 0 warnings, 2026-12-24. AC1 to AC3: tests/test_settings_decimal_comma_3733.py, 12 of 12; 8 of 12 fail on the old code. AC4: tests/webui/settings-decimal-comma-3733.test.mjs, 4 of 4; 3 of 4 fail on the old page. Both benches confirmed it in 813 ("0,69" reads back 0.69, "55abc" is refused; ledger 2.0.0-beta.813+55ce1c4.md). Known gap: a JSON body with a comma on POST /api/v2/sat/settings/<name>, fixed in beta.821 (TASK-3782).
 <!-- SECTION:NOTES:END -->

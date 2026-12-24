@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-23T23:17:12Z'
-updated_date: '2026-12-24T03:32:33Z'
+updated_date: '2026-12-24T08:22:31Z'
 field_updated_at:
   status: '2026-12-24T02:16:58.663Z'
   assignee: '2026-12-24T02:16:58.663Z'
-  content: '2026-12-24T03:32:33.241Z'
+  content: '2026-12-24T08:22:31.184Z'
 labels:
   - sat
   - webui
@@ -26,6 +26,8 @@ workflow_history:
   - at: '2026-12-24T02:16:58Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T08:22:31Z'
+    checked: {ac: [1, 2, 3, 4, 6]}
 ---
 
 ## Description
@@ -36,12 +38,12 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Wizard step between make and tuning with maximum and minimum heat output in kW, each with 'I don't know', prefilled from power_max_boiler_kw / power_min_boiler_kw when the boiler reports them
-- [ ] #2 Finish writes satboilercapacity and satboilerminpower one request at a time. A value that the boiler reports with MsgID 15 is not written. 'I don't know' for the maximum writes 24 (not set); for the minimum see AC6. Validation: maximum 1 to 100 kW, minimum 0.1 to 100 kW, with a warning when the minimum is higher than the maximum.
-- [ ] #3 Browser test red on the current web UI, green on the fix; the existing wizard tests pass through the new step
-- [ ] #4 Texts in en, nl, de, it, el; i18n tests pass
+- [x] #1 Wizard step between make and tuning with maximum and minimum heat output in kW, each with 'I don't know', prefilled from power_max_boiler_kw / power_min_boiler_kw when the boiler reports them
+- [x] #2 Finish writes satboilercapacity and satboilerminpower one request at a time. A value that the boiler reports with MsgID 15 is not written. 'I don't know' for the maximum writes 24 (not set); for the minimum see AC6. Validation: maximum 1 to 100 kW, minimum 0.1 to 100 kW, with a warning when the minimum is higher than the maximum.
+- [x] #3 Browser test red on the current web UI, green on the fix; the existing wizard tests pass through the new step
+- [x] #4 Texts in en, nl, de, it, el; i18n tests pass
 - [ ] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
-- [ ] #6 'I don't know' for the minimum writes 20 % of the maximum (entered or reported) to satboilerminpower, not 0; browser test covers it
+- [x] #6 'I don't know' for the minimum writes 20 % of the maximum (entered or reported) to satboilerminpower, not 0; browser test covers it
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -66,4 +68,8 @@ Owner of the rest of this task: otgw-webui, landing together with TASK-3784 (SAT
 2026-12-24 otgw-webui, beta.795 on the TASK-3784 commit 1c868ff68: the rest of this task. A value that the boiler reports is read-only in the wizard and in SAT Settings, per value, and never written; an unknown minimum is written as 20 % of the maximum (reported, else typed, else 24 kW). Texts and help in nl, de, it, el; the English help came with TASK-3784. sat-boiler-power-3730 15 of 15 (4 red on the page before), web tests without a browser green, evaluate.py --quick 0 failed. Browser tests, build and bench: not run at the time of this commit.
 
 beta.796 (otgw-webui, 2026-12-24): repair. When the first report of the boiler arrived while the page was saving, the power field was sent without a value (400) and the fields after it were not saved. saveSettings() now leaves that field out and sends the rest. Browser tests: sat-boiler-rows-reported-3783 case 4 red on 6a5c4ce8a, 5 of 5 green on the repair; sat-boiler-power-page-3730 3 of 3 green.
+
+2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
+
+AC1, AC2 and AC6: sat-boiler-power-3730.test.mjs 15 of 15 (run again by otgw-docs at 09:19 on 9366793ea code) and sat-boiler-power-page-3730.test.mjs 3 of 3 in headless Chrome. AC3: red on the page before (1c868ff68), 4 of 15 logic tests and 2 of 3 page tests; onboarding-sat-optin-3282 9 of 9. AC4: texts in en, nl, de, it and el, language tests green; no native speaker has read them. Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-807/ and tests-3783/. AC5 stays open: the build of beta.807 is in its ledger (06:08), otgw-webui sends the tick.
 <!-- SECTION:NOTES:END -->

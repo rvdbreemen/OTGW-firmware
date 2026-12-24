@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-22T14:42:44Z'
+updated_date: '2026-12-24T08:22:35Z'
+field_updated_at:
+  content: '2026-12-24T08:22:35.329Z'
 labels:
   - github
   - 1.x
@@ -60,4 +62,8 @@ Review 2026-12-22: GH #715 reopened, only partly solved in v1.8.0-beta.1. Reprod
 2026-12-22: remaining gap of GH #715 fixed in ca2fa5a6e with SimpleTelnet 289220d (both local, not pushed): a serial line that arrives in pieces goes out as one write. test_simpletelnet_whole_lines: red on 742f5b19a (1880 writes for 200 lines, cut lines glued), 11/11 on the fix. AC6 and AC7 were ticked for the beta.1 code; the full 1.x suite, evaluate and the esp8266 build with this change have not run yet. Limit: a line over 128 bytes can still be cut for a slow client. AC1 and AC2 (pyotgw) stay open.
 
 2026-12-22 bench .16, ca2fa5a: 10 min with one normal and one stopped client, 1237 lines, 0 malformed, stopped client closed, no restart. beta.1 gave the same (1238 lines, 0 malformed), so no regression but no proof of the fix; that is the host test. pyotgw: 0 times 'Unknown message in command queue' on 1.7.11, beta.1 and ca2fa5a, so AC1 is not reproduced and AC2 has no failing side. Full suite, evaluate and build green on ca2fa5a6e.
+
+2026-12-24: new report on GitHub #715 (https://github.com/rvdbreemen/OTGW-firmware/issues/715#issuecomment-8006733510, gxjansen, 23 Dec 19:55 UTC): Home Assistant opentherm_gw integration on port 25238, OTGW-firmware 1.7.9, PIC 6.8, gateway mode. Over 11 days: 484 times "Command PR failed", 59 timeouts, 18 times "not responding". Glued line "BC00500FM=G" and "Unknown message in command queue: PR: M=G". Ping during 4 drops: 0 of 421 lost. So the fault exists in 1.7.9. The reporter waits for 1.8.0 stable and offers to test it. This may help AC1 (the reproduction): PR=M polling every 60 s on 1.7.9.
+
+2026-12-24: the answer is posted at 08:17:55 UTC (https://github.com/rvdbreemen/OTGW-firmware/issues/715#issuecomment-8026292275): what 1.8.0 changes, that we could not reproduce the error ourselves, that the fix is proven in tests on a computer only, and that we do not know yet if 1.8.0 solves all timeouts of the reporter. It asks for the same counts on 1.8.0 stable and names no date.
 <!-- SECTION:NOTES:END -->

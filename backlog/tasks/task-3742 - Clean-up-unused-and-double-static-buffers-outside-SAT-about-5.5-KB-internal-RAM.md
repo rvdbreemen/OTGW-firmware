@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:15Z'
-updated_date: '2026-12-24T01:28:42Z'
+updated_date: '2026-12-24T08:22:02Z'
 field_updated_at:
-  content: '2026-12-24T01:28:42.694Z'
+  content: '2026-12-24T08:22:02.422Z'
 labels:
   - heap
   - firmware
@@ -17,6 +17,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3701000
+workflow_history:
+  - at: '2026-12-24T08:22:02Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -28,11 +31,12 @@ RAM 2. All boards. (a) tzProcessor (OTGW-firmware.h:1237) is never used and the 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 tests/test_dallas_labels_ram_copy.py and tests/test_sat_markers_ram_copy.py stay green, including the POST during the flash write, and a failed open of the temp file loses no labels and no markers; the change makes no allocation
-- [ ] #2 The ADR-185 amendment is accepted by Robert before part (d) is pushed
-- [ ] #3 A BLE scan on a PSRAM board still finds the sensors
+- [x] #2 ADR-388 is accepted by Robert before part (d) is pushed
+- [ ] #3 A BLE scan on a PSRAM board still finds the sensors. The four BLE values apply after a good build and a BLE scan on a board with PSRAM (ADR-388).
 - [ ] #4 Schedule intervals and values are identical before and after for every otSchedule entry (host test)
 - [ ] #5 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #7 scripts/check_nimble_overrides.py also checks the four names of ADR-388 and is red without them.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +49,10 @@ Added to this task: the second SAT marker buffer (2561 B, boards without PSRAM),
 2026-12-23 otgw-dev-2, two answers of Robert (interactive, 16:28). Question 1: "TASK-3742 (geheugen opruimen), NimBLE-deel: mag een aanvulling op ADR-185 erin, zodat twee BLE-limieten via een bouwvlag kleiner worden? Dat spaart 936 B vast RAM op elk bord (berekend). Waarom nodig: ADR-185 zegt dat BLE-limieten op één plek staan, include/sdkconfig.h. Deze twee zijn vanaf die plek niet te bereiken. De gateway scant alleen en gebruikt ze niet. Huidige regel (ADR-185, blijft staan): "Must not: Put CONFIG_BT_NIMBLE_* overrides back into platformio.ini build_flags; the framework sdkconfig.h overrides them." Nieuwe zin, in een korte nieuwe ADR die ADR-185 aanvult: "A NimBLE host limit that include/sdkconfig.h cannot reach may be set with a -D MYNEWT_VAL_* flag in the shared [env] build_flags of platformio.ini, with the reason next to it and its value checked by scripts/check_nimble_overrides.py."" Answer: "Ja, aanvulling accepteren (Recommended)". Question 2: "TASK-3742, acceptatiecriterium 1 (sensorlabels): mag de tekst worden aangepast? In het nieuwe ontwerp wordt nergens meer geheugen aangevraagd, dus "een mislukte geheugenaanvraag" kan niet meer voorkomen en is niet te testen. Oud: "tests/test_dallas_labels_ram_copy.py stays green, including the POST during the flash write, and a failed allocation loses no labels" Nieuw: "tests/test_dallas_labels_ram_copy.py and tests/test_sat_markers_ram_copy.py stay green, including the POST during the flash write, and a failed open of the temp file loses no labels and no markers; the change makes no allocation"" Answer: "Ja, nieuwe tekst (Recommended)". AC 1 above has the new text; the other criteria are unchanged.
 
 2026-12-23 otgw-dev-2: the plan is approved by the coordinator, two builds (AceTime, otSchedule, TelnetStream and the NimBLE pools first; the Dallas and SAT marker buffers second), after TASK-3710, TASK-3741 and TASK-3743. No code yet. Calculated gain 6226 B static on every board and 2561 B heap on boards without PSRAM. NetApiHelpers leaves together with TelnetStream. A third time zone within 300 s still gives the right time, only a slower lookup: AceTime binds the slot to its zone again at each use (TimeZone.h:566).
+
+2026-12-24, otgw-architect: ADR-388 replaces the planned amendment of ADR-185. It is Accepted (cc715527e); Robert, 02:34: "Samenvoegen in ADR-388 (Recommended)". TASK-3801 AC3 names the same script for its two values: the task that lands second extends the list.
+
+Old text of AC2: The ADR-185 amendment is accepted by Robert before part (d) is pushed
+
+Old text of AC3: A BLE scan on a PSRAM board still finds the sensors
 <!-- SECTION:NOTES:END -->

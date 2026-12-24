@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-24T01:31:15Z'
+updated_date: '2026-12-24T08:21:58Z'
 field_updated_at:
-  content: '2026-12-24T01:31:15.373Z'
+  content: '2026-12-24T08:21:58.869Z'
 labels:
   - firmware
   - heap
@@ -18,6 +18,8 @@ ordinal: 3676000
 workflow_history:
   - at: '2026-12-24T01:28:47Z'
     checked: {ac: [2]}
+  - at: '2026-12-24T08:21:58Z'
+    checked: {ac: [1, 3, 6]}
 ---
 
 ## Description
@@ -28,12 +30,12 @@ The webhook task (8192 B stack plus its queue, 9486 B payload, about 10 kB with 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real functions: no task when both are off; created at boot when one is on; created once when one is switched on later; mutants go red
+- [x] #1 Host test on the real functions, on a board without PSRAM: no task when both are off; created at boot when one is on; created once when one is switched on later; mutants go red
 - [x] #2 POST /api/v2/webhook/test never creates the task itself and answers with an error when there is no task, instead of 200
-- [ ] #3 A failed creation is retried and visible to the user
+- [x] #3 A failed creation is retried and visible to the user
 - [ ] #4 Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm
-- [ ] #5 Bench Classic: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
-- [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #5 Bench Classic, on a board without PSRAM: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
+- [x] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -68,4 +70,14 @@ Open, bench:
 - AC4 (OTGW32, no PSRAM, 3 boots per arm) and AC5. I found no ledger line for either.
 
 2026-12-24, from the heap session, owner of the firmware part. AC1: tests/test_webhook_task_when_used.py expects no task on a board without PSRAM and one task at boot with PSRAM (webhook.ino:355); two mutants cover it. AC4: there is a run, ledger 2.0.0-beta.745+4984436.md, 2026-12-22 20:51, bench-tester, OTGW32 without PSRAM, both off, 6 minutes after boot: new (745) 48384, 44968 and 45004 B, old (736) 34344 and 34360 B, median difference 10652 B, needed 9000 B. The criterion asks for 3 boots per arm and the old arm has 2, so it is not ticked. Raw files: OTGW-field-data/bench-76/c3690. AC5: no run is known.
+
+2026-12-24: AC1 and AC5 name the board without PSRAM. Robert, interactive in the otgw-docs session, answer read 09:11 on 2026-12-24: "Ja, toevoegen (Recommended)".
+
+Waiver AC4, only the third start of the old build (Robert, interactive 09:11 on 2026-12-24): "Ja, 2 starts genoeg (Recommended)" for "Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm". Measured on an OTGW32, 2026-12-22 (ledger 2.0.0-beta.745+4984436, 20:51): new build 48384, 44968 and 45004 B, old build 34344 and 34360 B, median difference 10652 B (9000 asked).
+
+AC1, AC3 and AC6 (otgw-webui, 2026-12-24): tests/test_webhook_task_when_used.py 10 of 10 at 04:40, 3 mutants red, a failed creation is tried again after 60 s; the message on the page: tests/webui/webhook-task-failed-3690.test.mjs 11 of 11 in headless Chrome; evaluate.py --quick 112 passed, 0 failed on cd110d539.
+
+Old text of AC1: Host test on the real functions: no task when both are off; created at boot when one is on; created once when one is switched on later; mutants go red
+
+Old text of AC5: Bench Classic: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
 <!-- SECTION:NOTES:END -->

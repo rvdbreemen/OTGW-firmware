@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:25:42Z'
-updated_date: '2026-12-24T05:30:20Z'
+updated_date: '2026-12-24T08:22:25Z'
 field_updated_at:
   status: '2026-12-23T23:50:15.523Z'
   assignee: '2026-12-23T23:50:15.523Z'
-  content: '2026-12-24T05:30:20.595Z'
+  content: '2026-12-24T08:22:25.570Z'
 labels:
   - sat
   - bug
@@ -33,6 +33,13 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 DUE() in safeTimers.h compares through a signed 32-bit difference, which is right only when a timer is looked at at least every 24.8 days. With SAT off satControlLoopRun() returns before DUE(timerSATControl) (SATcontrol.ino:9014 at eb5d05b31), and switching SAT on does not restart that timer (settingStuff.ino:1321 and further; the restart at SATcontrol.ino:4909 happens once per boot). Calculated first control tick after switching on: 24.7 days after 25 days off, 19.7 after 30, 9.7 after 40; normal up to 24.8 days and at 50 days. Until then SAT is on in the settings but does not control. A restart of the gateway ends it. Found by reading; no field report known. Analysis: OTGW-field-data/_comms/timers-static-ram-20261224/judgement.md. Robert, interactive in the otgw-heap session, read back 2026-12-24 00:13: chose "Vóór stable, na RC3 (Recommended)".
+
+The same kind of fault in hand-written time checks is repaired in this task as well (found by a complete search of the source and by a second reader on 2026-12-24):
+1. SATcontrol.ino, satUpdatePvBoost(): the end of the 30 minute cooldown was compared as an absolute millis() value. The rule stays 30 minutes; only the comparison changes.
+2. SATcontrol.ino, satCsNotDeliveredDecide(): after 24.8 days of unbroken watching the status said that the control setpoint does not reach the boiler, although it did. Status only.
+3. RemoteTelemetryDevice.h, remoteTelemetryTask(): after 25 to 49 days without a network or without a valid clock the uploads could stay paused up to 24.8 days more. The waits of ADR-353 do not change.
+4. SATcontrol.ino, satFrostGuardService(): a running frost guard paused for 60 s each time millis() starts again (every 49.7 days), because millis() was used as the time since boot. The 60 s after a real boot stay.
+5. SATcontrol.ino and SATpm25Poll.h, the PM=25 and PM=28 polls: a reply or a fault of weeks ago counted as the answer to a new request, and the asking could stop when millis() starts again.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -61,4 +68,8 @@ Host tests, old code d3835bb90 (beta.787) red, 03:52 to 03:54: test_sat_switch_o
 AC2, timers that can still go unread for weeks, accepted as minor: the start gate of the weather read (SATweather.ino), the weather wizard (restAPI.ino), and the setpoint warning, which can drop 120 s after 49.7 days. The random start offset of ADR-353 rule 6 is not in the code and belongs to TASK-3516. Not verified: any run on a unit. The bench must show that the frost guard starts 60 s after a real boot and not earlier.
 
 2026-12-24: put on top of TASK-3787 (d01f8eac7, beta.811) on the source of beta.807, because 807 stands at the static RAM limit. By reading, this change adds no static or state variable, so 0 B static RAM; the build must show it. Host tests around it: 54 files green on beta.787 (d3835bb90); 30 files green on this commit, among them the 17 that were left, the 4 tests of this task and the changed tests. evaluate.py --quick: 0 failed. Not run on it: test_sat_lowload_contract.py (30 minutes).
+
+2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
+
+The extra places in the description rest on the words of Robert of 24 December: 00:28 "Los het timer issue goed op!!", 01:14 "Repareer ook de vorstbeveiliging en de PM=25/PM=28-telling" (both typed in the otgw-heap session) and 01:24 "Kan je dat punt van de telemetry upload nog oplossen?" (typed in the coordinator session).
 <!-- SECTION:NOTES:END -->

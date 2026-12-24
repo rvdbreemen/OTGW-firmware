@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:09Z'
+updated_date: '2026-12-24T08:22:23Z'
+field_updated_at:
+  content: '2026-12-24T08:22:23.792Z'
 labels:
   - flash-size
   - build
@@ -38,3 +41,13 @@ Item A1 of the ranked list. The link step gets no debug format, uses DWARF 5, an
 - [ ] #7 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #8 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Measured 2026-12-24, two builds in one worktree on 98274a528, nothing flashed, nothing pushed. Without the flag: 2342640 B, sha256 22538cca837e8a524426f963e8b915341ce9edeaf53dc4955feab1533d2e7bca. With -gdwarf-4 on the link step: 2328960 B, sha256 2d5c2edd96c4b98ad6a92e04b2aa893acbd3152d4691add0a7d02dd1792c2d30. Difference: 13680 B smaller (calculated: about 14500 B). nop+call8 instructions: 16431 without, 11510 with.
+
+Source lines: addr2line finds the lines in both ELF files, for example setup() at OTGW-firmware.ino line 453. It often misses the first address of a call, so give the address twice and read the last answer: xtensa-esp32s3-elf-addr2line -e firmware.elf 0xADDRESS 0xADDRESS. otgw-architect compared all 9537 functions: addr2line and gdb find a line for the same 7643, in both builds. otgw-heap repeated it for setup() in both builds. Why the first address is missed is not known.
+
+Evidence: OTGW-field-data/_builds/audit-777-flash/measure-3798, and the ledgers beta.783+98274a5 and beta.783+0d9967b. AC4 stays open: its second half needs a core dump of a build with this flag, after RC2.
+<!-- SECTION:NOTES:END -->
