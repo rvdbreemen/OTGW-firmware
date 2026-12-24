@@ -187,7 +187,7 @@ class BuildLedger(unittest.TestCase):
         missing, _ = BL.check_for_publish("1.0.0-b1", self.dir)
         self.assertEqual(len(missing), 3)
         BL.add("1.0.0-b1", "dev", "build", BUILD_FACT, "", self.dir)
-        BL.add("1.0.0-b1", "bench", "soak", "soak 60 min clean on .63", "", self.dir)
+        BL.add("1.0.0-b1", "bench", "soak", "soak 60 min PASS, clean on .63", "", self.dir)
         BL.add("1.0.0-b1", "dev", "test", "run_tests 127 pass 0 fail", "", self.dir)
         BL.add("1.0.0-b1", "architect", "review", "second read, read only", "", self.dir)
         self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 1)   # a host test and a review are not the hardware leg
@@ -212,7 +212,7 @@ class BuildLedger(unittest.TestCase):
         BL.add(led, "dev", "build", "CANDIDATE b4467c7e8: .ino.bin 2169520 B sha256 c20774409452", "", self.dir)
         BL.add(led, "dev", "build", "RELEASE BUILD 1d0c5e459: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
         BL.add(led, "bench", "bench", "OTA of b4467c7 on .63 ok", "", self.dir)
-        BL.add(led, "bench", "soak", ".63 soak 60 min clean on b4467c7", "", self.dir)
+        BL.add(led, "bench", "soak", ".63 soak 60 min PASS, clean on b4467c7", "", self.dir)
         BL.add(led, "robert", "waiver", "Er is reeds een soak gedaan voor 504.", "", self.dir)
         self.assertEqual(BL.check_for_publish(led, self.dir)[0], [])                                   # unbound: passes (old behaviour)
         bound = BL.check_for_publish(led, self.dir, "1d0c5e459", "d62621202604")[0]
@@ -418,7 +418,7 @@ class SameBinaryRule(unittest.TestCase):
         BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir,
                range_diff="evidence/range-diff.txt")
         BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .63 ok", "", self.dir)
-        BL.add(led, "bench-tester", "soak", f".63 soak 60 min clean on {benched}", "", self.dir)
+        BL.add(led, "bench-tester", "soak", f".63 soak 60 min PASS, clean on {benched}", "", self.dir)
         if note:
             BL.add(led, "bench-tester", "note", note_text or (self.CMD.format(old=benched, new=release) + " exit 0: same binary as the benched " + benched), "", self.dir)
         return BL.check_for_publish(led, self.dir, release, "d62621202604", repo=repo or self.repo)[0]
@@ -481,7 +481,7 @@ class SameBinaryRule(unittest.TestCase):
         BL.open_ledger(led, self.dir)
         BL.add(led, "dev", "build", f"RELEASE BUILD {self.docs}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
         BL.add(led, "bench-tester", "bench", "OTA on .63 ok, md5 2b6d42299cd029568bba3d8bef4c4d92", "", self.dir)
-        BL.add(led, "bench-tester", "soak", ".63 soak 60 min clean, md5 2b6d42299cd029568bba3d8bef4c4d92", "", self.dir)
+        BL.add(led, "bench-tester", "soak", ".63 soak 60 min PASS, clean, md5 2b6d42299cd029568bba3d8bef4c4d92", "", self.dir)
         missing = BL.check_for_publish(led, self.dir, self.docs, "d62621202604", repo=self.repo)[0]
         self.assertEqual(len(missing), 2)
         self.assertNotIn("2b6d422", " ".join(missing))
@@ -499,14 +499,14 @@ class SameBinaryRule(unittest.TestCase):
             BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir,
                    range_diff="evidence/range-diff.txt")
             BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .76 ok", "", self.dir)
-            BL.add(led, "bench-tester", "soak", f".76 soak 60 min clean on {benched}", "", self.dir)
+            BL.add(led, "bench-tester", "soak", f".76 soak 60 min PASS, clean on {benched}", "", self.dir)
             BL.add(led, "bench-tester", "note", self.CMD.format(old=benched, new=release) + " exit 0", "", self.dir)
             self.assertEqual(BL.check_for_publish(led, self.dir, release, "d62621202604", repo=REPO)[0], [], (benched, release))
         led = "2.0.0-beta.99"
         BL.open_ledger(led, self.dir)
         BL.add(led, "dev", "build", f"RELEASE BUILD {probe[1]}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
         BL.add(led, "bench-tester", "bench", f"OTA of {probe[0]} on .76 ok", "", self.dir)
-        BL.add(led, "bench-tester", "soak", f".76 soak 60 min clean on {probe[0]}", "", self.dir)
+        BL.add(led, "bench-tester", "soak", f".76 soak 60 min PASS, clean on {probe[0]}", "", self.dir)
         BL.add(led, "bench-tester", "note", self.CMD.format(old=probe[0], new=probe[1]) + " exit 0", "", self.dir)
         missing = BL.check_for_publish(led, self.dir, probe[1], "d62621202604", repo=REPO)[0]
         self.assertEqual(len(missing), 2)
@@ -582,7 +582,7 @@ class RangeDiff(unittest.TestCase):
         BL.open_ledger(self.led, self.dir)
         BL.add(self.led, "dev", "build", self.BUILD, "", self.dir)
         BL.add(self.led, "bench-tester", "bench", f"OTA of {self.OLD} on .63 ok", "", self.dir)
-        BL.add(self.led, "bench-tester", "soak", f".63 soak 60 min clean on {self.OLD}", "", self.dir)
+        BL.add(self.led, "bench-tester", "soak", f".63 soak 60 min PASS, clean on {self.OLD}", "", self.dir)
         BL.add(self.led, "bench-tester", "note", f"same binary {self.OLD} {self.NEW} git diff --quiet exit 0", "", self.dir)
 
     def tearDown(self):
@@ -621,20 +621,139 @@ class SoakLength(unittest.TestCase):
     def test_prereleases_need_15_min(self):
         for build in ("2.0.0-beta.9", "2.0.0-rc.1", "2.0.0-beta.9+1d0c5e4"):
             with self.subTest(build=build):
-                m = self.missing(build, ".63 soak 14 min clean on 1d0c5e4")
+                m = self.missing(build, ".63 soak 14 min PASS, clean on 1d0c5e4")
                 self.assertTrue(any("14 min is under the 15 min of a beta" in x for x in m), m)
-                self.assertEqual(self.missing(build, ".63 soak 15 min clean on 1d0c5e4"), [])
+                self.assertEqual(self.missing(build, ".63 soak 15 min PASS, clean on 1d0c5e4"), [])
 
     def test_a_stable_release_needs_75_min(self):
         for build in ("2.0.0", "2.0.0+1d0c5e4"):
             with self.subTest(build=build):
                 for minutes in (15, 60, 74):
-                    m = self.missing(build, f".63 soak {minutes} min clean on 1d0c5e4")
+                    m = self.missing(build, f".63 soak {minutes} min PASS, clean on 1d0c5e4")
                     self.assertTrue(any(f"{minutes} min is under the 75 min of a stable release" in x for x in m), m)
-                self.assertEqual(self.missing(build, ".63 soak 75 min clean on 1d0c5e4"), [])
+                self.assertEqual(self.missing(build, ".63 soak 75 min PASS, clean on 1d0c5e4"), [])
 
     def test_an_old_class_small_line_still_counts_for_a_beta(self):
-        self.assertEqual(self.missing("2.0.0-beta.9", ".63 soak 15 min clean on 1d0c5e4, class small, reason: web UI only, ref abcdef1"), [])
+        self.assertEqual(self.missing("2.0.0-beta.9", ".63 soak 15 min PASS, clean on 1d0c5e4, class small, reason: web UI only, ref abcdef1"), [])
+
+
+class SoakNeedsAResult(unittest.TestCase):
+    """TASK-3717: a soak that only started, was interrupted or failed is no evidence, and the last result of a unit decides. The two START lines are those
+    of the beta.736 ledger; the 855 lines are copied from the ledger of beta.855 (shortened after the result)."""
+
+    START1 = "aed94ad (ino.bin sha 7bc47a827171) op .63: SOAK START 16:09, expected END 17:12 (61 min), no restart or flash of .63 until then"
+    START2 = "aed94ad (ino.bin sha 7bc47a827171) op .63: SOAK 2 START 17:04, expected END 18:06, same binary, no flash or restart"
+    PASS = ".63 soak PASS, 15 min on 1d0c5e4: 30/30 samples, boot 42 start and end, 0 failed"
+    FAIL = ".63 soak FAIL, 9 min on 1d0c5e4: restart"
+
+    def check(self, *rows, bench="OTA of 1d0c5e4 on .63 PASS", build="2.0.0-beta.9"):
+        """The missing lines, unbound and bound to the published binary; both must agree on ready or not."""
+        with tempfile.TemporaryDirectory() as d:
+            led = Path(d)
+            BL.open_ledger(build, led)
+            BL.add(build, "dev", "build", "BUILD 1d0c5e4: .ino.bin 2169520 B sha256 d62621202604", "", led)
+            if bench:
+                BL.add(build, "bench-tester", "bench", bench, "", led)
+            for typ, fact in rows:
+                BL.add(build, "bench-tester", typ, fact, "", led)
+            unbound = BL.check_for_publish(build, led)[0]
+            bound = BL.check_for_publish(build, led, "1d0c5e4", "d62621202604")[0]
+            self.assertEqual(bool(unbound), bool(bound), (unbound, bound))
+            return unbound
+
+    def refused(self, *rows, why, line, **kw):
+        m = " ".join(self.check(*rows, **kw))
+        self.assertIn(why, m)
+        self.assertIn(line[:60], m)          # the refusal quotes the line it read
+
+    def test_a_soak_that_only_started_is_refused(self):
+        for fact in (self.START1, self.START2, ".63 soak INTERRUPTED, 12 min on 1d0c5e4", ".63 SOAK START 16:09, PASS needs 15 min on 1d0c5e4"):
+            with self.subTest(fact=fact):
+                self.refused(("soak", fact), why="only started or was interrupted", line=fact)
+
+    def test_a_failed_soak_is_refused(self):
+        self.refused(("soak", self.FAIL), why="its result is FAIL", line=self.FAIL)
+
+    def test_a_pass_followed_by_a_fail_is_refused(self):
+        self.refused(("soak", self.PASS), ("soak", self.FAIL), why="is the last soak result there and says FAIL", line=self.FAIL)
+
+    def test_a_fail_that_names_no_unit_or_binary_also_blocks(self):
+        self.refused(("soak", self.PASS), ("soak", "SOAK FAIL, restart"), why="says FAIL", line="SOAK FAIL, restart")
+
+    def test_a_pass_after_the_fail_counts_again(self):
+        self.assertEqual(self.check(("soak", self.FAIL), ("soak", self.PASS)), [])
+
+    def test_a_pass_on_another_unit_does_not_repair_a_fail(self):
+        other = self.PASS.replace(".63", ".76")
+        self.refused(("soak", self.FAIL), ("soak", other), why="on the same unit", line=self.FAIL)
+
+    def test_a_too_short_pass_does_not_repair_a_fail(self):
+        self.refused(("soak", self.PASS), ("soak", self.FAIL), ("soak", ".63 soak PASS, 5 min on 1d0c5e4"), why="says FAIL", line=self.FAIL)
+
+    def test_a_bench_line_that_failed_or_only_started_is_refused(self):
+        for fact in ("OTA of 1d0c5e4 on .63 FAIL, the unit does not start", "BENCH START of 1d0c5e4 on .63", "bench of 1d0c5e4 on .63 INTERRUPTED"):
+            with self.subTest(fact=fact):
+                self.refused(("soak", self.PASS), why="does not count: it says", line=fact, bench=fact)
+
+    def test_a_failed_bench_of_one_feature_does_not_block_next_to_a_good_one(self):
+        self.assertEqual(self.check(("bench", ".63 port reuse on 1d0c5e4: FAIL as known"), ("soak", self.PASS)), [])
+
+    def test_no_fail_is_not_a_failure_and_no_pass_is_not_a_pass(self):
+        self.assertEqual(self.check(("soak", ".63 soak PASS, 15 min on 1d0c5e4, no FAIL, 0 FAILED"), bench=".63 part B of 1d0c5e4, no FAIL: 25 of 25"), [])
+        fact = ".63 soak 15 min on 1d0c5e4, no PASS"
+        self.refused(("soak", fact), why="it has no result", line=fact)
+
+    def test_a_line_without_result_or_without_minutes_is_refused(self):
+        for fact, why in ((".63 soak 15 min clean on 1d0c5e4", "it has no result"), (".63 soak PASS on 1d0c5e4", "does not name its length")):
+            with self.subTest(fact=fact):
+                self.refused(("soak", fact), why=why, line=fact)
+
+    def test_minutes_written_in_full_are_read(self):
+        self.refused(("soak", "Soak of 5 minutes PASS on .63, 1d0c5e4"), why="5 min is under the 15 min", line="Soak of 5 minutes")
+        self.assertEqual(self.check(("soak", "Soak of 15 minutes PASS on .63, 1d0c5e4")), [])
+
+    def test_a_waiver_lifts_what_was_written_before_it(self):
+        waiver = ("waiver", "Robert: no extra soak of 1d0c5e4")
+        self.assertEqual(self.check(("soak", self.START1), waiver), [])
+        self.assertEqual(self.check(("soak", self.FAIL), waiver), [])
+        self.refused(waiver, ("soak", self.FAIL), why="says FAIL", line=self.FAIL)
+
+    # the waiver of RC2 (ledger of beta.835, shortened): about a red test, not about the soak
+    RC2_WAIVER = ('Robert, interactive 13:30: "Ja, RC2 mag uit (Recommended)" for the condition "all tests green". 901 test files: 898 green on 1d0c5e4, '
+                  "1 red: test_loadtest_restcap_sweep.py. Follow-up TASK-3806")
+
+    def test_a_waiver_about_something_else_is_no_soak_waiver(self):
+        for rows in ((), (("soak", self.START1),), (("soak", self.FAIL),)):
+            with self.subTest(rows=rows):
+                self.refused(*rows, ("waiver", self.RC2_WAIVER), why="does not replace the soak: it does not name it" if not rows or rows[0][1] != self.FAIL else "says FAIL",
+                             line=self.RC2_WAIVER if not rows or rows[0][1] != self.FAIL else self.FAIL)
+
+    def test_a_waiver_that_names_the_soak_replaces_it(self):
+        self.assertEqual(self.check(("waiver", "Robert, interactive 13:30: \"geen Soak voor deze\" (1d0c5e4)")), [])
+        self.assertEqual(self.check(("waiver", self.RC2_WAIVER), ("soak", self.PASS)), [])
+
+    B855 = "2.0.0-beta.855+3ede088"
+    SHA855 = "ddc43cf82dabde0f2ee14dc9ae65b91dc46cc8154f79aac5b802210b14e2b1a6"
+    ROWS855 = (
+        ("build", f"BUILD {B855}: .ino.bin sha256 {SHA855}"),
+        ("bench", f"Flash PASS on .63 (Classic with S3 module), app sha256 {SHA855}"),
+        ("soak", f".76 (OTGW32 without PSRAM), {B855}, app sha256 {SHA855}: soak 15 min, 16:08:24-16:23:27, page closed, PASS: 30/30 samples, 0 failed, no restart"),
+        ("soak", f"Soak of 15 minutes PASS on .63 (Classic S3 with PSRAM), {B855}, app sha256 {SHA855}, 16:24:03 to 16:39:36 (15.55 minutes): 31 of 31 good"),
+        ("bench", ".76, app sha256 ddc43cf82dab, TASK-3788 AC5 part B, no FAIL: hd_min_free_heap before/after 2 min Monitor > Values 77108/77020"),
+    )
+
+    def test_the_lines_of_beta_855_pass(self):
+        with tempfile.TemporaryDirectory() as d:
+            BL.open_ledger(self.B855, Path(d))
+            for typ, fact in self.ROWS855:
+                BL.add(self.B855, "bench-tester", typ, fact, "", Path(d))
+            self.assertEqual(BL.check_for_publish(self.B855, Path(d))[0], [])
+            self.assertEqual(BL.check_for_publish(self.B855, Path(d), "3ede088df", self.SHA855)[0], [])
+
+    def test_beta_publish_takes_the_minutes_from_here(self):
+        spec = importlib.util.spec_from_file_location("beta_publish_3717", REPO / "scripts" / "beta_publish.py")
+        text = Path(spec.origin).read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^MIN_SOAK_MINUTES = _build_ledger\(\)\.BETA_SOAK_MIN\b")
 
 
 if __name__ == "__main__":

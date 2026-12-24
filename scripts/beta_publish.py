@@ -74,7 +74,6 @@ from pathlib import Path
 
 REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
-MIN_SOAK_MINUTES = 15                  # a beta; a stable release takes 75 (STABLE_SOAK_MIN in buildledger.py)
 EM_DASH = "—"
 # The publish window (Robert, 2026-12-24, typed: "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds."
 # "mails" is read as builds). The spacing: Robert, 2026-12-24 11:13, typed: "Breng publieke beta tempo terug naar elke 2uur. Ipv elk uur."
@@ -126,6 +125,9 @@ def _build_ledger():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+MIN_SOAK_MINUTES = _build_ledger().BETA_SOAK_MIN    # written once, in buildledger.py; a stable release takes STABLE_SOAK_MIN there
 
 
 def _release_manifest():
