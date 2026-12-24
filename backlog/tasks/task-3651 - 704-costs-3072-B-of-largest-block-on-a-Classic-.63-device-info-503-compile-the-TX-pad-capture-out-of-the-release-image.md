@@ -3,11 +3,14 @@ id: TASK-3651
 title: >-
   704 costs 3072 B of largest block on a Classic: .63 device/info 503; compile
   the TX pad capture out of the release image
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:58:24Z'
-updated_date: '2026-12-22T08:54:09Z'
+updated_date: '2026-12-24T00:17:16Z'
+field_updated_at:
+  status: '2026-12-24T00:16:53.813Z'
+  content: '2026-12-24T00:17:16.538Z'
 labels:
   - bug
   - memory
@@ -15,6 +18,10 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3637000
+workflow_history:
+  - at: '2026-12-24T00:16:53Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -48,5 +55,14 @@ Waiver AC3 (Robert, interactive 09:31): "A. Antwoord is genoeg (Recommended)" fo
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-DRAFT (bench pending). AC1 DONE: scripts/check_static_ram.py on the 704 elf exit 1 (total 248683, pad symbols), on the 705 elf exit 0 (total 247111 = recorded baseline, ratchet: no 702 elf on the machine). AC2 DONE for the default image: nm on 705 has no otdPadSym, rmt_isr_handle_rx_done, rmt_rx_default_isr and still has the RMT TX path (onRmtTxDone, handBackPad, sendFrameRmt, txIsr); tests/test_pad_capture_gate_3651.py Ran 7 OK incl. 704 image red and 705 green; source gate 4 problems on the 704 source, 0 on 84239ef68. The bench-flag half (a build with -DOTGW_PAD_CAPTURE has the symbols back) is NOT built yet. AC3 PENDING: bench .63, three device/info reads with maxblock. AC4 PENDING: bench .76, tx.master.rmt and RMT TX counters; the pad capture evidence of 704 does not carry over (pad.compiled false in 705). Other gates: test_ot_timing_stats_3522 Ran 62 OK (red once on the moved guard, widened), area tests boot_frames 6, gateway_alt_slots 14, gw_bad_value 4, refresh_storm 39, override_reply 4 OK, evaluate --quick 0 failed.
+The code that records pulse times for the bench is no longer in the normal firmware, which frees internal memory. Code 84239ef68.
+
+- AC1: scripts/check_static_ram.py: the 704 elf fails (248683 B), the 705 elf passes (247111 B, the baseline). Ledger 2.0.0-beta.705+84239ef line 34. The gate test ran again on 2026-12-24 on the 777 elf: 7 of 7.
+- AC2, half met: nm on the 705 image shows none of the three symbols. The other half is waived.
+- AC3, half met, half waived: device/info answered 200 at 8 of 8 boots of beta.706; the largest block was 7668 B at 5 of 8 boots.
+- AC4: ledger 2.0.0-beta.705+84239ef line 37: tx.master.rmt true, frames_done 71 to 870, all error counters 0. The pad capture evidence of 704 does not carry over.
+
+Waiver AC2 (Robert, interactive 01:16): "Ja, laten vervallen (Recommended)" for "a build with the bench flag has them". Date 2026-12-24, in the otgw-docs session. Risk that stays: if the build option OTGW_PAD_CAPTURE is broken, we see that only when somebody needs the recording again. Follow-up task: none.
+Waiver AC3 (Robert, interactive 09:31): "A. Antwoord is genoeg (Recommended)" for "maxblock >= 8192 both times". Date 2026-12-22. Risk that stays: a function that needs a larger block can still fail after such a boot. Follow-up: TASK-3329 and TASK-3375.
+Not shown: that sent frames are correct on the wire, with a boiler and under load.
 <!-- SECTION:FINAL_SUMMARY:END -->
