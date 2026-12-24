@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_sat_pwm_override import _vcvars  # noqa: E402
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE_H = ROOT / "src" / "OTGW-firmware" / "RemoteTelemetryDevice.h"
@@ -94,23 +94,13 @@ def identity_source(text):
 
 def run(device_text):
     """Two boots of the given RemoteTelemetryDevice.h's remoteTelemetryIdentity(); returns the printed fields, None
-    without a host compiler (MSVC on Windows, else g++ or clang++)."""
-    bat = _vcvars()
-    gxx = None if bat else (shutil.which("g++") or shutil.which("clang++"))
-    if not bat and not gxx:
-        return None
+    without a host compiler."""
     work = Path(tempfile.mkdtemp(prefix="crid_"))
     try:
         (work / "main.cpp").write_text(PRELUDE + policy_source() + identity_source(device_text) + MAIN, encoding="utf-8")
-        exe = work / "t.exe"
-        if bat:
-            cmd = f'call "{bat}" >nul && cl /nologo /std:c++20 /EHsc /Fe:"{exe}" /Fo:"{work}\\\\" "{work / "main.cpp"}"'
-            r = subprocess.run(cmd, shell=True, cwd=work, capture_output=True, text=True)
-        else:
-            r = subprocess.run([gxx, "-std=c++20", "-o", str(exe), str(work / "main.cpp")], cwd=work,
-                               capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
+        exe = hostcc.compile_cpp(work / "main.cpp", work / "t.exe", std="c++20")
+        if exe is None:
+            return None
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60).stdout.split()
         return dict(zip(out[0::2], out[1::2]))
     finally:

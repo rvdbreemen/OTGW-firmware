@@ -28,6 +28,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
+
 TESTS = Path(__file__).resolve().parent
 REPO = TESTS.parent
 SRC = Path(os.environ.get("OTGW_SRC_DIR", REPO / "src" / "OTGW-firmware"))
@@ -109,9 +111,6 @@ def build_part1_source():
 class TestPinBinding(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cc = shutil.which("g++") or shutil.which("clang++")
-        if not cc:
-            raise unittest.SkipTest("no host C++ compiler")
         cls.tmp = tempfile.mkdtemp()
         cls.err = None
         try:
@@ -121,8 +120,9 @@ class TestPinBinding(unittest.TestCase):
             return
         cpp = Path(cls.tmp) / "pinmap.cpp"
         cpp.write_text(src, encoding="utf-8")
-        cls.exe = Path(cls.tmp) / "pinmap"
-        subprocess.run([cc, "-std=c++17", "-o", str(cls.exe), str(cpp)], check=True)
+        cls.exe = hostcc.compile_cpp(cpp, Path(cls.tmp) / "pinmap")
+        if cls.exe is None:
+            raise unittest.SkipTest("no host C++ compiler")
 
     @classmethod
     def tearDownClass(cls):

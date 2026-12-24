@@ -22,7 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from test_sat_pwm_override import _vcvars  # noqa: E402  (finds the MSVC environment when there is no g++/clang++)
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = HERE.parent
 LIB_SRC = Path(os.environ.get("OTGW_ESPMQTT_SRC", REPO / "src" / "libraries" / "espMqttClient" / "src"))
@@ -87,21 +87,8 @@ def build(workdir: Path, flag: str):
     cpp = workdir / f"nodelay_{flag or 'default'}.cpp"
     cpp.write_text(MAIN, encoding="utf-8")
     exe = workdir / f"nodelay_{flag or 'default'}.exe"
-    defs = ["-DARDUINO", "-DARDUINO_ARCH_ESP32"] + ([f"-DEMC_TCP_NODELAY={flag}"] if flag != "" else [])
-    inc = [str(workdir / "stubs"), str(LIB_SRC)]
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", *defs, *[f"-I{i}" for i in inc], "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if not bat:
-        return None
-    cmd = (f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc {" ".join("/D" + d[2:] for d in defs)} '
-           f'{" ".join("/I" + chr(34) + i + chr(34) for i in inc)} /Fe:"{exe}" /Fo:"{workdir}\\\\" "{cpp}"')
-    r = subprocess.run(cmd, shell=True, cwd=workdir, capture_output=True, text=True)
-    if r.returncode:
-        raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
-    return exe
+    return hostcc.compile_cpp(cpp, exe, defines=["ARDUINO", "ARDUINO_ARCH_ESP32"] + ([f"EMC_TCP_NODELAY={flag}"] if flag != "" else []),
+                              includes=(workdir / "stubs", LIB_SRC))
 
 
 class NoDelayOption(unittest.TestCase):

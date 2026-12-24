@@ -23,6 +23,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
+
 REPO = Path(__file__).resolve().parent.parent
 FW = REPO / "src" / "OTGW-firmware"
 INO = Path(os.environ.get("OTGW_SATCONTROL_INO", FW / "SATcontrol.ino"))
@@ -30,16 +32,6 @@ INO = Path(os.environ.get("OTGW_SATCONTROL_INO", FW / "SATcontrol.ino"))
 
 def read(p):
     return Path(p).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
-
-
-def find_compiler():
-    for exe in ("g++", "clang++"):
-        if shutil.which(exe):
-            return ("gnu", exe)
-    vc = r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-    if os.name == "nt" and os.path.exists(vc):
-        return ("msvc", vc)
-    return None
 
 
 HARNESS = r"""
@@ -129,9 +121,6 @@ class RealFunctionNeverRewritesCoefficient(unittest.TestCase):
         m = re.search(r"^// Tracking state \(static", src, re.M)
         if not m:
             self.skipTest("satAutoTuneUpdate() no longer exists in " + str(INO))
-        cc = find_compiler()
-        if not cc:
-            self.skipTest("no host C++ compiler found")
         end = src.index("\n}\n", src.index("static void satAutoTuneUpdate()")) + 3
         consts = re.search(r"^// Gain clamp ranges.*?(?=^// Tracking state)", src, re.M | re.S)
         funcs = (consts.group(0) if consts else "") + src[m.start():end]
@@ -140,14 +129,9 @@ class RealFunctionNeverRewritesCoefficient(unittest.TestCase):
         try:
             cpp = tmp / "h.cpp"
             cpp.write_text(code)
-            exe = tmp / "h.exe"
-            if cc[0] == "gnu":
-                r = subprocess.run([cc[1], "-std=c++17", str(cpp), "-o", str(exe)], capture_output=True, text=True)
-            else:
-                bat = tmp / "b.bat"
-                bat.write_text('@call "%s" >nul 2>&1\r\ncl /nologo /std:c++17 /EHsc /Fe:h.exe h.cpp\r\n' % cc[1])
-                r = subprocess.run(["cmd", "/c", str(bat)], capture_output=True, text=True, cwd=tmp)
-            self.assertTrue(exe.exists(), "harness build failed:\n" + r.stdout + r.stderr)
+            exe = hostcc.compile_cpp(cpp, tmp / "h.exe")
+            if exe is None:
+                self.skipTest("no host C++ compiler found")
             out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.split()
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

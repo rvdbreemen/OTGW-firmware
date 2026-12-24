@@ -12,7 +12,9 @@ src/OTGW-firmware/RemoteTelemetryPolicy.h is compiled into a small program; noth
   5. Text pins on the device code, which cannot be compiled on the host: a duplicate is counted in its own
      counter and not as sent, a refused 400 is counted as failed, and the health output names the counter.
 """
-import os, re, shutil, subprocess, tempfile, unittest
+import os, re, subprocess, tempfile, unittest
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FW = os.path.join(ROOT, "src", "OTGW-firmware")
@@ -41,6 +43,11 @@ def cstr(s):
 
 SRC = r'''
 #include <cstdio>
+#ifdef _MSC_VER   // MSVC has no __builtin_ string functions
+#include <cstring>
+#define __builtin_strncmp strncmp
+#define __builtin_strstr strstr
+#endif
 #include "@HDR@"
 int main() {
 @LINES@
@@ -61,14 +68,11 @@ def build():
 
 
 def run():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     d = tempfile.mkdtemp(prefix="crdup-")
-    src, exe = os.path.join(d, "p.cpp"), os.path.join(d, "p")
+    src = os.path.join(d, "p.cpp")
     open(src, "w").write(build())
-    subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
-    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split("\n")
+    exe = hostcc.compile_cpp(src, os.path.join(d, "p"), gcc_flags=("-Wall", "-Wextra", "-Werror"))
+    return subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.split("\n") if exe else None
 
 
 OUT = run()
@@ -110,6 +114,11 @@ def read(name):
 COUNT_SRC = r'''
 #include <cstdio>
 #include <cstdint>
+#ifdef _MSC_VER   // MSVC has no __builtin_ string functions
+#include <cstring>
+#define __builtin_strncmp strncmp
+#define __builtin_strstr strstr
+#endif
 #include "@HDR@"
 static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTelemetryDuplicates = 0;
 static char remoteTelemetryResp[1536];
@@ -156,17 +165,14 @@ def count_lines():
 
 
 def run_count():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     hdr = os.path.join(FW, "RemoteTelemetryPolicy.h").replace("\\", "/")
     code = (COUNT_SRC.replace("@HDR@", hdr).replace("@LINES@", count_lines())
             .replace("@DUP@", cstr(BODIES["dup"])).replace("@TOOBIG@", cstr(BODIES["toobig"])))
     d = tempfile.mkdtemp(prefix="crcnt-")
-    src, exe = os.path.join(d, "c.cpp"), os.path.join(d, "c")
+    src = os.path.join(d, "c.cpp")
     open(src, "w").write(code)
-    subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-o", exe, src], check=True)
-    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split(chr(10))
+    exe = hostcc.compile_cpp(src, os.path.join(d, "c"), gcc_flags=("-Wall", "-Wextra"))
+    return subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.split(chr(10)) if exe else None
 
 
 class DeviceWiringTextPin(unittest.TestCase):
@@ -185,7 +191,7 @@ class DeviceWiringTextPin(unittest.TestCase):
         self.assertIn('F("duplicates")', read("restAPI.ino"))
 
 
-@unittest.skipIf(shutil.which("g++") is None and shutil.which("c++") is None and shutil.which("clang++") is None, "no C++ compiler")
+@unittest.skipIf(OUT is None, "no C++ compiler")
 class UploadCountingTest(unittest.TestCase):
     """The counting lines of remoteTelemetryUpload(), cut from the real source and compiled with the real policy header."""
     @classmethod

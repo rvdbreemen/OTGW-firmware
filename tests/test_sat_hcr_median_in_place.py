@@ -13,7 +13,6 @@ Run: python tests/test_sat_hcr_median_in_place.py
 import os
 import random
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +20,6 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_sat_pwm_override import _vcvars  # noqa: E402
 from test_sat_tail_percentile import compile_cpp  # noqa: E402  (shared compiler discovery)
 
 REPO = Path(__file__).resolve().parent.parent
@@ -111,12 +109,10 @@ def run_raw(code, text=""):
     with tempfile.TemporaryDirectory() as d:
         cpp, exe = Path(d) / "t.cpp", Path(d) / "t.exe"
         cpp.write_text(code, encoding="utf-8")
-        res = compile_cpp(cpp, exe, False)
+        res = compile_cpp(cpp, exe, False)   # hostcc raises when the harness does not compile; None: no compiler
         if res is None:
-            if shutil.which("g++") or shutil.which("clang++") or _vcvars():
-                raise AssertionError("the harness does not compile")
             raise unittest.SkipTest("no host compiler")
-        r = subprocess.run([str(exe)], input=text, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([str(res)], input=text, capture_output=True, text=True, timeout=60)
         return r.stdout
 
 
