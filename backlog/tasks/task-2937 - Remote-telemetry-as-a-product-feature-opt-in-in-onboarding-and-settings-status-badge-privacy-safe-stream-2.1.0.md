@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T13:02:58Z'
+updated_date: '2026-12-24T13:26:44Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T13:02:58.850Z'
+  content: '2026-12-24T13:26:44.052Z'
 labels:
   - telemetry
   - privacy
@@ -35,12 +35,12 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Onboarding has a remote telemetry opt-in question, default off; enabling needs an explicit user action; text: what it is, stored in the Netherlands, 30-day retention, no personal data, firmware improvement and validation, encrypted to the maker's NAS
-- [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last onboarding question
-- [ ] #3 Settings > General has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
+- [ ] #1 Onboarding asks for remote telemetry, default off; it is switched on only by an explicit choice of the user. The text is the text that Robert approved (telemetry_optin_text.md, draft 2 of 2026-11-26 and its later approved versions).
+- [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last question of the first setup. The SAT setup, when chosen, comes after it.
+- [ ] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
 - [x] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry
 - [x] #5 Server side: 30-day retention verified on the PocketBase collection (TASK-2903), not only configured
-- [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only (no PSRAM: the switch is shown disabled with a reason)
+- [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only: without PSRAM the settings page shows no telemetry card and asks nothing
 - [x] #7 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
 - [ ] #8 Evidence: web UI screenshots of the onboarding question, the settings switch and the three badge states; bench run on a PSRAM unit
 - [ ] #9 Release prep: the PoC and bench data in PocketBase is wiped before the release (Robert 2026-11-21: only real data at release; Robert 'B' 2026-11-22, DM 1573973554545037363: the .63/464a188 records with MAC and hostname stay until this wipe): every batch and device record from before the release cutoff, incl. the .63 bench device, deleted by Robert (admin); afterwards a check over all remaining records (device uid, label and decoded batch payloads) shows 0 hits for any MAC12 (both cases, with and without colons), the old otgw-<MAC12> uid form and any known bench hostname
@@ -105,4 +105,18 @@ AC5 is met: on the collection server itself, 2026-11-18 (notes of TASK-1938): a 
 AC7 is met: ADR-218, ADR-263 (partly supersedes ADR-053) and ADR-302 (consent with a version, 30 days) are Accepted.
 
 Open. AC1, AC3, AC6 and AC9 no longer match later decisions of Robert; new texts are proposed to the coordinator. AC2: the questions are tested, but with SAT chosen the SAT setup comes after the telemetry step, so "the last question" does not hold there (v2.js, finish-tel). AC3 also needs a bench run: a settings reset and a filesystem flash, then the choice read back. AC6 needs a run on a unit with telemetry off: no connection. AC8 needs the pictures. AC10: a real download holds no IP address, MAC, Wi-Fi name, hostname or e-mail address (ledgers 2.0.0-beta.508 and 2.0.0-beta.574+46af8c8); passwords and tokens were not searched there.
+
+2026-12-24 otgw-docs: AC1, AC2, AC3 and AC6 have a new text, because later decisions and the present screens differ from the old one. Robert, interactive in the coordinator session, read back 14:24 on 2026-12-24: "Ja, tekst bijwerken (Recommended)". Nothing is ticked by this.
+
+AC9 lapses: Robert, interactive in the coordinator session, read back 14:24 on 2026-12-24: "Ja, laten vervallen (Recommended)". The PoC data is kept; records are deleted 30 days after they arrive. Risk that stays: nobody checked on the server that the records of November are gone.
+
+Old text of AC1: Onboarding has a remote telemetry opt-in question, default off; enabling needs an explicit user action; text: what it is, stored in the Netherlands, 30-day retention, no personal data, firmware improvement and validation, encrypted to the maker's NAS
+
+Old text of AC2: No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last onboarding question
+
+Old text of AC3: Settings > General has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
+
+Old text of AC6: Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only (no PSRAM: the switch is shown disabled with a reason)
+
+Waiver AC9 (Robert, interactive 14:24): "Ja, laten vervallen (Recommended)" for "Release prep: the PoC and bench data in PocketBase is wiped before the release (Robert 2026-11-21: only real data at release; Robert 'B' 2026-11-22, DM 1573973554545037363: the .63/464a188 records with MAC and hostname stay until this wipe): every batch and device record from before the release cutoff, incl. the .63 bench device, deleted by Robert (admin); afterwards a check over all remaining records (device uid, label and decoded batch payloads) shows 0 hits for any MAC12 (both cases, with and without colons), the old otgw-<MAC12> uid form and any known bench hostname"
 <!-- SECTION:NOTES:END -->
