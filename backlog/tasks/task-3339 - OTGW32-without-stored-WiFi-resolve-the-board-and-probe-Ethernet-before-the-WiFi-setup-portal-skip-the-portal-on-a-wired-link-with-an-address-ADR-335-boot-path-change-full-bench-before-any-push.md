@@ -8,7 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-23T00:11:43Z'
+updated_date: '2026-12-24T00:01:44Z'
+field_updated_at:
+  content: '2026-12-24T00:01:44.060Z'
 labels:
   - network
   - otdirect
@@ -151,4 +153,6 @@ AC3 has one added sentence since 2026-12-22: while the guard is closed the W5500
 Guard timer and the wait (architect, read in BootEarlyPath.h, not run): the 120 s of the guard is uptime since the start of the boot (bootGuardStableDue(), BOOT_STABLE_MS), so the wait of at most 15 s counts inside it and does not make it longer. The guard must be armed before the wait starts, and a crash during the wait counts. After the longest wait at least 105 s of the 120 s are left to see a crash. Test this: a crash during the wait counts, and the record is cleared at 120 s of uptime, not at 120 s after the wait.
 
 2026-12-23 (otgw-heap): test/host/test_mqtt_broker_address.py did not compile since a502b19a4 of this task: startMQTT now calls platformGetMacAddress() and the test had no stand-in for it (error C3861: identifier not found). Red on origin/dev 1043831e7, on 4984436b4 and on 5b9005d93; green with a two-line stand-in in test/host/test_mqtt_broker_address.cpp (ALL CASES PASSED). Tests only, no change to the firmware.
+
+2026-12-24, otgw-dev owns U3 to U6 now (coordinator, 2026-12-23 20:49; before that otgw-dev-2). Plan and a test for the wait at boot and the boot-loop guard are written (tests/test_boot_wire_first_3339.py in lane/task-3485-3339, not committed, never run). No code yet: the wait makes the time "heating enabled, no setpoint" after a restart up to 15 s longer, so the code waits for the SAT question Q-BOOT60 or the 24 hour rule. Conflicts with ADR-363, 364, 369, 372 and 382 are listed in the plan; ADR-369 against ADR-363 (5 s wait without link) is settled by ADR-369 itself.
 <!-- SECTION:NOTES:END -->

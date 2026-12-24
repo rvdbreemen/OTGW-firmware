@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-23T15:43:50Z'
+updated_date: '2026-12-24T00:01:41Z'
 field_updated_at:
-  content: '2026-12-23T15:43:50.932Z'
+  content: '2026-12-24T00:01:41.055Z'
 labels:
   - webui
   - remote-telemetry
@@ -22,6 +22,9 @@ references:
     docs/adr/ADR-336-the-location-becomes-a-general-setting-asked-in-onboarding-and-required-for-remote-telemetry-with-unchanged-telemetry-wire-names-amends-adr-318-and-adr-299.md
 priority: high
 ordinal: 1302000
+workflow_history:
+  - at: '2026-12-24T00:01:41Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -36,7 +39,7 @@ Web UI part of ADR-336 (Proposed). Robert 2026-12-09: the location is a general 
 - [ ] #2 A unit that runs telemetry without a location gets the location dialog at the next web UI visit, and telemetry keeps running meanwhile
 - [ ] #3 The web UI posts locationlat/locationlon; the old keys returned by REST GET are in SET_HIDE_ROW, so no row shows twice; opt-out shows the location as not set
 - [ ] #4 Every new string goes through the language packs; the web UI tests run one file at a time and are green; screenshots before and after at 375 px and on desktop with synthetic coordinates; python evaluate.py --quick shows no new FAIL
-- [ ] #5 Bench by otgw-bench-tester: the wizard step, the telemetry switch-on order and the opt-out rule on a real unit; with telemetry on, a location set in the wizard shows in the device record within 120 s; ledger line
+- [x] #5 Bench by otgw-bench-tester: the wizard step, the telemetry switch-on order and the opt-out rule on a real unit; with telemetry on, a location set in the wizard shows in the device record within 120 s; ledger line
 - [ ] #6 The general wizard always shows a location step (confirm or change), with SAT on or off; the location gets its own card in Settings category system (no new rail item), outside the SAT lock (satChangeLoc leaves SAT_LOCK_IDS); SAT Weather keeps its toggle and the Set up a source path and gets an Open in Settings pointer row through selectSettingsCat/consumeReveal; the card ships before the SAT page drops its Location row (ADR-336 Decision 4, otgw-ux-designer PROPOSAL.md section 13)
 - [ ] #7 Switching remote telemetry on shows the location dialog before the ADR-299 consent dialog; without a location telemetry stays off and the consent dialog is not shown; cancelling the location dialog means 'not now' (no final ADR-299 No; architect's reading, open question to Robert in ADR-336, follow his answer); 'Do not use a location' is not offered while telemetry is on
 <!-- AC:END -->
@@ -77,4 +80,6 @@ otgw-webui 2026-12-19, backlog cleanup, reconcile with TASK-3484/3346/3227: by r
 2026-12-22 otgw-webui: ux diff-read of 60860a3d0 found that consent was possible before the settings arrived (location unknown counted as set; the firmware checks only the consent version). Fix: no header question until the location keys are there. Red on 60860a3d0: location-gate-3342 19/1, remote-telemetry-optin 16/1. Green on the fix: gate 20/20, optin 17/17, ui 11/11, dialog-3227, onboarding-sat-optin-3282, no-hardcoded. The other area files ran green on 60860a3d0 and were not rerun after this change.
 
 Review fixes of 2026-12-23 are in beta.769 (804e631b2): F1 to F4 taken, checked by otgw-ux-designer by reading. F5 (Escape while the location is being saved) not taken, agreed with the coordinator: the save has no time limit, so ignoring Escape would lock the user in the dialog when the gateway hangs. Chrome: location-gate-3342 24/24 over two runs, 4 of 4 selected tests red on the code before the fixes (OTGW-field-data/_builds/artifacts-772-8eac85405/chrome/).
+
+AC5 bench (otgw-bench-tester, 2026-12-23, .63 OTGW Classic with ESP32-S3, 2.0.0-beta.774+32c9fd5): the wizard step, the order when telemetry is switched on, Not now, and the opt-out rule all behave as the task describes; with telemetry on, a location set in the wizard was in the device record after about 3 s (limit 120 s). One measurement. Ledger 2.0.0-beta.774+32c9fd5, evidence OTGW-field-data/bench-location/.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-23T23:39:12Z'
+updated_date: '2026-12-24T00:01:49Z'
 field_updated_at:
-  content: '2026-12-23T23:39:12.234Z'
+  content: '2026-12-24T00:01:49.103Z'
 labels:
   - firmware
 milestone: 2.0.1
@@ -31,6 +31,7 @@ Bench finding of 10 Dec 21:0x on beta.593 (test unit .76, no PSRAM): after a fil
 - [ ] #3 Host test that runs the real _restoreRuntimeFiles() and fsOtaRtc* code with a stub LittleFS and platformMaxFreeBlock() forced below 8208 B: the old code ends with no counter and no log (red), the fix restores both byte-identical (green); a heap copy that WAS made is not overwritten; a counter written after the restore is not replaced; and the case where writeSettings() succeeds first, so fsOtaRtcDropSettings() has already moved counter and log down and zeroed len[0]: the fill reads slots 1 and 2 at their shifted offsets
 - [ ] #4 Bench by otgw-bench-tester on .76: app and filesystem via ota_flash.py: the boot count continues (+1 per reboot) and the log keeps its earlier lines including the '[OTA] handover to safeboot' line; .63 unchanged. The heap state at upload start is not deterministic: if the old build does not reproduce the loss on the bench, the host test of AC3 is the red/green proof and the bench shows no regression
 - [ ] #5 python evaluate.py --quick shows no new FAIL
+- [ ] #6 A failed settings save keeps the snapshot for the next boot, shown by the host test (taken over from TASK-3699 AC3)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +56,6 @@ Code, read on origin/dev in src/OTGW-firmware/OTGW-ModUpdateServer-esp32.h: KEEP
 Answers to the coordinator's two open questions, from the capture and the code above (read, not run): (1) The RTC snapshot did hold the counter (line 414), and :896 wiped it after the settings write succeeded, before anything copied the counter back; this is the gap AC2 closes. (2) settings.ini survived through the RAM copy, writeSettings() at :890 (capture lines 883-889), not through the heap copy and not through the RTC snapshot. The settings survived this time; AC1 asks for the line on the unit without PSRAM, so this capture from the PSRAM unit does not tick it. Observation by otgw-dev-2, labelled as such: the 8192 B reserve is the same for a 16 B file as for a 4780 B one. Not verified: the fix; nothing was built or run for this note.
 
 Milestone 2.0.0 to 2.0.1. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
+
+Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "Ja, 3385 houden (Recommended)". TASK-3699 described the same fault and the same repair and is archived; its one extra requirement is the new AC here.
 <!-- SECTION:NOTES:END -->

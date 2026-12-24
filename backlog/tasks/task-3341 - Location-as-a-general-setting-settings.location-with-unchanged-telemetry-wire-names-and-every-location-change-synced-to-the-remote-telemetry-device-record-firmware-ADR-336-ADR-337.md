@@ -8,7 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-22T10:59:54Z'
+updated_date: '2026-12-24T00:01:40Z'
+field_updated_at:
+  content: '2026-12-24T00:01:40.290Z'
 labels:
   - remote-telemetry
   - settings
@@ -184,4 +186,6 @@ Limits of AC10: the old code e737f1596 has no device-record sync, so the test ca
 AC4 ticked 2026-12-22 on the host evidence of 2026-12-20: test_location_otrec_3341.py Ran 6 OK (real encoder, decoded with otrec.py, every spelling under SATweatherlat or SATweatherlon at 0.1 degree, the mutant without the translation shows locationlat), and the one pair in the snapshot from test_location_chain_3341.py. AC6 ticked: test_location_setting_3341.py (opt-out clears through the new name, the old name and the file load, in either line order; mutants for each) and test_location_chain_3341.py test_opt_out_after_a_place_sends_null for the null in the device record, with a scripted transport. Not re-run on 2026-12-22.
 
 AC5 and AC10 judged 2026-12-22 and left OPEN. AC5 asks for a host test on the task loop that shows no connection with telemetry off; the tests prove that the real sync function sends nothing and that switching on later sends the current place, but the task loop and the connection were not run. AC10 asks for a settings.ini upload plus reboot and a boot with a changed ini, and for a red run on e737f1596; the note of 2026-12-20 says that these could not be done on the host (file load was run, upload and reboot were not; old code has no such program, a mutant stands in). The missing parts match bench AC8 and AC14: either that run also covers them, or Robert decides on a new text.
+
+AC8 bench, partly (otgw-bench-tester, 2026-12-23, .63, 2.0.0-beta.774+32c9fd5): a location change was in the device record after about 1 s (web page), 10 s (REST) and 8 s (MQTT), limit 120 s, one measurement each. With telemetry off the record kept the old place and the server got 0 uploads in 3 minutes. The old place was put back; after the restarts of two later updates (776, 777) all 161 settings are unchanged, the location included. AC8 stays open: the telnet log of the period with telemetry off was not made. AC14 not done. Ledger 2.0.0-beta.774+32c9fd5, evidence OTGW-field-data/bench-location/.
 <!-- SECTION:NOTES:END -->

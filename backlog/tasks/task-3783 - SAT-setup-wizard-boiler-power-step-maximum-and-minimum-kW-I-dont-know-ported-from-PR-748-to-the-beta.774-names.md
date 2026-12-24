@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:17:12Z'
-updated_date: '2026-12-23T23:20:22Z'
+updated_date: '2026-12-24T00:01:46Z'
 field_updated_at:
-  content: '2026-12-23T23:20:22.764Z'
+  content: '2026-12-24T00:01:46.108Z'
 labels:
   - sat
   - webui
@@ -31,7 +31,7 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Wizard step between make and tuning with maximum and minimum heat output in kW, each with 'I don't know', prefilled from power_max_boiler_kw / power_min_boiler_kw when the boiler reports them
-- [ ] #2 Finish writes satboilercapacity and satboilerminpower one request at a time; 'I don't know' for the minimum writes 0; validation max 1-100, 0 < min < max
+- [ ] #2 Finish writes satboilercapacity and satboilerminpower one request at a time. A value that the boiler reports with MsgID 15 is not written. 'I don't know' for the maximum writes 24 (not set); for the minimum see AC6. Validation: maximum 1 to 100 kW, minimum 0.1 to 100 kW, with a warning when the minimum is higher than the maximum.
 - [ ] #3 Browser test red on the current web UI, green on the fix; the existing wizard tests pass through the new step
 - [ ] #4 Texts in en, nl, de, it, el; i18n tests pass
 - [ ] #5 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped; landed after RC1
@@ -44,4 +44,16 @@ Robert, interactive 23:16 UTC 2026-12-23: "Dev houden, stap porten". TASK-3730 l
 Robert 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." (TASK-3784). The wizard step follows that order: when the boiler reports MsgID 15 the value is shown read-only (as in PR 748), otherwise the inputs. The note 'fields always editable (typed wins)' in the description no longer holds.
 
 Robert, 23:20 UTC 2026-12-23: "Dus bij onboarding aangeven dat je het niet weet stelt het minimum in, niet 0". 'I don't know' for the minimum writes 20 % of the entered or reported maximum to satboilerminpower, not 0. Known effect, told to Robert: a later change of the maximum does not move that stored minimum; a MsgID 15 minimum always wins over it (TASK-3784).
+
+2026-12-24, otgw-webui: AC6 is newer than AC2 and counts where the two differ. AC2 says that "I don't know" for the minimum writes 0; AC6 says that it writes 20 % of the maximum, from Robert's words of 23:20 UTC on 2026-12-23, quoted above. A new text for AC2 is with Robert; until his answer AC2 stays as it is.
+
+2026-12-24, otgw-webui: most of this task is already in beta.776 (0cb36fcca, TASK-3730; not on dev yet when this was written). startSatOnboarding() has step 3 of 5 with maximum and minimum in kW, each with "I don't know". What is left: AC6, read-only values when the boiler reports MsgID 15, and the texts. Nobody needs to port the step from PR 748 again.
+
+2026-12-24, agreed between otgw-webui and the SAT session (TASK-3784): the sat/status field names stay as they are. A value that the boiler reports is shown read-only, from power_max_boiler_kw or power_min_boiler_kw, and the wizard writes nothing for it; the firmware stores it. The same goes for the two rows on the SAT Settings tab, per row and only while the boiler reports that value. "I don't know" for the maximum still writes 24, which means "not set"; the 20 % is taken of the reported maximum, else the typed one, else 24 kW. No text promises a time for the automatic save.
+
+2026-12-24, otgw-webui: owner of the rest is otgw-webui, after beta.776. It lands together with TASK-3784.
+
+2026-12-24: AC2 has a new text. Robert, interactive in the coordinator session, asked 00:58: "Ja, aanpassen (Recommended)". This settles the first note of today on AC2. Old text: Finish writes satboilercapacity and satboilerminpower one request at a time; 'I don't know' for the minimum writes 0; validation max 1-100, 0 < min < max
+
+Owner of the rest of this task: otgw-webui, landing together with TASK-3784 (SAT session).
 <!-- SECTION:NOTES:END -->

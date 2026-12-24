@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T04:25:51Z'
+updated_date: '2026-12-24T00:01:49Z'
+field_updated_at:
+  content: '2026-12-24T00:01:49.848Z'
 labels:
   - bug
   - ota
@@ -27,3 +30,9 @@ Found by reading in the refute review of 7b16dae28 (TASK-3508), not reproduced o
 - [ ] #3 The snapshot is still wiped after a successful restore (it holds the cleartext settings), and a failed settings save still keeps it for the next boot, shown by the host test
 - [ ] #4 Bench on a board without PSRAM with the largest free block below 8192 B just before the upload: after a filesystem update the counter goes on from its old value and the log keeps its earlier lines
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the otgw-docs session, answer read 01:00 on 2026-12-24: "Ja, 3385 houden (Recommended)". Archived as a duplicate of TASK-3385; the requirement that a failed settings save keeps the snapshot moved to that task. Nothing here was built or tested.
+<!-- SECTION:NOTES:END -->

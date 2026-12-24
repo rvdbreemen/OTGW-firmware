@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-23T23:39:35Z'
+updated_date: '2026-12-24T00:01:47Z'
 field_updated_at:
-  content: '2026-12-23T23:39:35.088Z'
+  content: '2026-12-24T00:01:47.073Z'
 labels:
   - field-test
   - review
@@ -29,7 +29,7 @@ The 2026-12-16 In Progress cleanup closes or parks tasks whose last proof needs 
 <!-- AC:BEGIN -->
 - [ ] #1 A table in the task notes lists every row with: the waived or field-only proof, the signal that would show it in field data, the data source, the window checked, the result.
 - [ ] #2 After each public beta the coordinator (or otgw-docs on his request) pulls the field data of that beta (captures, remote telemetry, reports) and updates the table; date, build and window are recorded per row.
-- [ ] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is either confirmed by field data (the row says so with the data reference) or becomes a bug task (reproducer from the capture, milestone chosen by Robert). A row with no field data after the stable window is reported to Robert as no evidence, not as passed.
+- [ ] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is confirmed by field data (the row names the data reference), or becomes a bug task (reproducer from the capture, milestone chosen by Robert), or ends as "no data". A row ends as "no data" only when Robert has seen that row with its risk and approved it; his words stand in the row. Row F1 (24 h without a restart and without refused requests) cannot end as "no data".
 - [ ] #4 Each new bug task links back to the waived AC and to the build ledger line of the build that showed it.
 - [ ] #5 The ledger line of each reviewed build in OTGW-field-data/_builds/<build>.md names the review-task result (a result without a ledger line is not evidence).
 - [ ] #6 TASK-3182 is closed by reference to this task once the table exists.
@@ -71,4 +71,6 @@ Field rows from the waivers of 2026-12-22 (Robert, interactive 02:11, relayed by
 F6 (TASK-3366 AC1 and AC2): signal and decision line as in those two AC texts (a unit with a real thermostat on the bus, on a named public beta: the SAT target equals the thermostat setpoint within seconds after follow is switched on; a reboot with follow and SAT on keeps the stored target, records only the first reading, and a later change needs two equal readings); window = 14 days from the first public beta that carries 16e6e0871 (14 days: coordinator's choice of technique), then a report to Robert, also when nothing was seen. Nothing seen is not a pass: TASK-3366 stays In Review. F7 (TASK-3410): the recount as its note of 2026-12-22 says (remote telemetry of units with a real boiler; per pause the burn before it, burns of 180 s or more kept, whether the pause ends in continuous); window = 14 days from the first public beta that carries 16e6e0871 (14 days: coordinator's choice of technique), then a report to Robert, also when nothing was seen; the report gives unit-hours and the number of pauses; decision line as AC2 of TASK-3410.
 
 Exit rule, Robert, interactive, read back 00:10 on 2026-12-24 by the coordinator: "Geen gegevens mag (Recommended)" = a row may end as "no data" if Robert sees and approves that row, with the risk per row; row F1 (24 h without restart and without refused requests) stays a hard requirement. The text of AC3 is not changed yet; a proposed new text goes to Robert first.
+
+2026-12-24: AC3 has a new text. Robert, interactive in the otgw-docs session, answer read 01:00: "Ja, nieuwe tekst (Recommended)". Old text: Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is either confirmed by field data (the row says so with the data reference) or becomes a bug task (reproducer from the capture, milestone chosen by Robert). A row with no field data after the stable window is reported to Robert as no evidence, not as passed.
 <!-- SECTION:NOTES:END -->
