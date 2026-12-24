@@ -17864,10 +17864,11 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Count at most once a minute, only at the moment of the normal check. An answered extra probe and the end of a chip reset add nothing and clear nothing.",
+          "Judge this in one place, once per minute that is due, before wifiLinkProbeTick() takes one of its exits (network thread slow, no router address, memory too low for a ping, normal ping). An answered extra probe and the end of a chip reset...",
           "Set the count to 0 when the active network changes and when the check is disarmed.",
           "Use the same test for \"almost no memory\" and \"nothing finished\" as WiFi, so there is one rule for both.",
-          "Write the record before the restart."
+          "Write the record before the restart.",
+          "Change the text of step in docs/api/openapi.yaml: 4 is new, and 0 also covers point 5."
         ],
         "must_not": [
           "Restart because of this rule when no web request came in during the last 120 s.",
@@ -17877,7 +17878,9 @@
         ],
         "exceptions": [
           "A router that never answered ping or ARP does not arm the check. Such a gateway does nothing, as today.",
-          "A gateway without memory that gets only MQTT is not covered, as in ADR-330."
+          "A gateway without memory that gets only MQTT is not covered, as in ADR-330.",
+          "When MQTT messages are still handled, or bytes come in on port 25238, at least every 2 minutes, there is no restart, although the page stays dead. Also as in ADR-330: the gateway still does part of its work.",
+          "A request that is refused too early is not seen. The time of a request is noted in processAPI(). With even less memory the web server refuses the connection before that (ADR-393), or the request breaks off while it is read. When that hap..."
         ],
         "verification": [
           "8 stuck checks: one restart, no chip reset, no WiFi, with and without stored WiFi. 7 checks: nothing.",
@@ -17888,7 +17891,8 @@
           "The third restart is the last. After it: one record, no chip reset, no WiFi. The hour does not run during stuck checks.",
           "Without requests, silent cable and low memory: the steps of ADR-364 and ADR-372 as today. With enough memory: nothing changes.",
           "WiFi: the tests of TASK-2038 stay green.",
-          "Bench: a unit with a network cable, the key H that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not."
+          "At the limit, and on a board that may not restart: one record with step 0.",
+          "Bench: a unit with a network cable, the key H that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not. Write down whether the requests still reach proc..."
         ]
       },
       "scope": {

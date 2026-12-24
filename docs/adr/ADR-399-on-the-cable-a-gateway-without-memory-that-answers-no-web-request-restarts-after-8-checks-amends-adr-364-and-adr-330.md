@@ -77,22 +77,23 @@ When the cable is in use, the gateway has almost no memory and 8 checks in a row
 2. **What counts as an answer.** The answer must have been sent and not be cut off by the time limit for its confirmation. Each connection keeps that for itself, so two connections that time out together both count as unanswered.
 3. **A count of its own.** Every stuck check adds 1. Any other check sets the count to 0: a request was answered, there is memory again, or no request came in. So the count stops when the user closes the page. It is not the count of missed pings, because with little memory that one also rises while requests are answered.
 4. **At 8: restart.** First the record of ADR-364 point 4 is written, with a step number of its own (4). Then the gateway restarts with the text "Ethernet: app starved, no progress".
-5. **At most 3 times.** The restart counts in the existing count of the cable. That count goes back to 0 after an hour of a working cable, and a stuck check starts that hour again. After the third restart the gateway writes the record once and does nothing more for this fault. A board that hangs after a software restart (`restartNeedsPowerCut()`) never restarts by this rule.
-6. **The ping rules wait.** While memory is that low and web requests come in, the check does not judge the cable by ping. So no chip reset or WiFi switch starts from the 8 missed pings, also not after the third restart. The count of missed pings is then 0. When the requests stop, the rules of ADR-364 and ADR-372 start again from 0. The reset for wrong chip registers (ADR-372) stays as it is.
+5. **At most 3 times.** The restart counts in the existing count of the cable. That count goes back to 0 after an hour of a working cable, and a stuck check starts that hour again. After the third restart the gateway writes the record once, with step 0 (nothing), and does nothing more for this fault. A board that hangs after a software restart (`restartNeedsPowerCut()`) does the same from the first time: it never restarts by this rule.
+6. **The ping rules wait.** While memory is that low and web requests come in, the check does not judge the cable by ping. So no chip reset or WiFi switch starts from the 8 missed pings, also not after the third restart. The count of missed pings is then 0. When the requests stop, the rules of ADR-364 and ADR-372 start again from 0. The two fast triggers of ADR-372 stay as they are: wrong chip registers, and a cable on which nothing comes in. The second does not fit this fault, because web requests are coming in.
 7. **WiFi does not change.** There ADR-330 holds: connect again first, then a restart.
 
 **When it happens.** The first stuck check comes 2 to 3 minutes after the last answer, and the eighth 7 minutes later. So the restart comes about 9 to 10 minutes after the last answer, and 8 checks after the first sign.
 
-**What a user notices.** The page does not react for about 10 minutes and then works again. During the restart there is no gateway for about half a minute, and the thermostat and boiler do not talk through it. SAT (Smart Autotune Thermostat) sends nothing in the first 60 s after a start. A gateway that nobody asks for a page never restarts by this rule.
+**What a user notices.** The page does not react for about 10 minutes and then works again (not in the cases under Exceptions). During the restart there is no gateway for about half a minute, and the thermostat and boiler do not talk through it. SAT (Smart Autotune Thermostat) sends nothing in the first 60 s after a start. A gateway that nobody asks for a page never restarts by this rule.
 
 ## Decision Contract
 
 ### Must
 
-- Count at most once a minute, only at the moment of the normal check. An answered extra probe and the end of a chip reset add nothing and clear nothing.
+- Judge this in one place, once per minute that is due, before `wifiLinkProbeTick()` takes one of its exits (network thread slow, no router address, memory too low for a ping, normal ping). An answered extra probe and the end of a chip reset add nothing and clear nothing.
 - Set the count to 0 when the active network changes and when the check is disarmed.
 - Use the same test for "almost no memory" and "nothing finished" as WiFi, so there is one rule for both.
 - Write the record before the restart.
+- Change the text of `step` in `docs/api/openapi.yaml`: 4 is new, and 0 also covers point 5.
 
 ### Must Not
 
@@ -105,6 +106,8 @@ When the cable is in use, the gateway has almost no memory and 8 checks in a row
 
 - A router that never answered ping or ARP does not arm the check. Such a gateway does nothing, as today.
 - A gateway without memory that gets only MQTT is not covered, as in ADR-330.
+- When MQTT messages are still handled, or bytes come in on port 25238, at least every 2 minutes, there is no restart, although the page stays dead. Also as in ADR-330: the gateway still does part of its work.
+- **A request that is refused too early is not seen.** The time of a request is noted in `processAPI()`. With even less memory the web server refuses the connection before that (ADR-393), or the request breaks off while it is read. When that happens to every request for 2 minutes, this rule sees no requests and the count goes to 0. The ping rules then decide, so a reset of the chip and its repeat are still possible there. WiFi has the same gap in TASK-2038. The bench must show whether requests still get through at that point; this record does not widen what counts as a request.
 
 ### Verification
 
@@ -118,7 +121,8 @@ None of this has been built or run yet. The host tests use the real code, and ea
 - The third restart is the last. After it: one record, no chip reset, no WiFi. The hour does not run during stuck checks.
 - Without requests, silent cable and low memory: the steps of ADR-364 and ADR-372 as today. With enough memory: nothing changes.
 - WiFi: the tests of TASK-2038 stay green.
-- Bench: a unit with a network cable, the key `H` that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not.
+- At the limit, and on a board that may not restart: one record with step 0.
+- Bench: a unit with a network cable, the key `H` that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not. Write down whether the requests still reach `processAPI()` with the memory held.
 
 ## Alternatives Considered
 
