@@ -9196,6 +9196,7 @@ static void satControlLoopRun()
     // clears the overshoot, underheat and saturation starts (:268-270, :313-315; entry 108).
     satCycleNoteDhwTick(_sat_tickMs);
     if (hasOTCommandInterface()) satSendMMDuringDhw();   // MM to the maximum for the draw (entry 220, TASK-1539); CS/CH stay as they were, no resend (entry 221)
+    if (hasOTCommandInterface()) _sat_quietHandedBack = false;   // TASK-3807 (entry 656): SAT sent something of its own, so the next hand-back must go out
     satPublishMQTT();   // sat/power carries the DHW-capacity value while DHW runs (TASK-1258)
     return;
   }
