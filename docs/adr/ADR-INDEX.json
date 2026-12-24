@@ -17940,7 +17940,7 @@
         "must": [
           "Ask the conditions of point 1 in one function, used by both places that open the emergency network and by the restart. When they differ, the gateway can wait for a restart that never comes.",
           "Remember in working memory that the cable has had an address. A restart must clear it: point 5 depends on that.",
-          "Count the 3 minutes from the moment the link came back. A link that is down at one check does not start them again; at two checks in a row the cable is out.",
+          "Count the 2 and the 3 minutes from the moment the link came back. A link that is down at one check, or by our own reset, does not start them again.",
           "Look again right before the restart whether there is an address or WiFi.",
           "Write the record of ADR-364 before the restart, inside its limit of writes per start.",
           "Write one log line when the emergency network waits, and one with the reason when it opens."
@@ -17961,8 +17961,10 @@
           "Cable out 40 s and back, no address, stored WiFi out of reach: no access point, a chip reset after 60 s, one restart, and the access point after that restart.",
           "Cable out 20 s and back, nothing stored: the portal opens while the cable is out, and the restart comes about 2 minutes after its return.",
           "The cable is judged unstable (three losses in 30 s) with the link up and no address: no portal before the restart.",
-          "Low memory, so no chip reset: the restart comes at 3 minutes.",
+          "Low memory, so no chip reset: the restart comes at 3 minutes. Memory back at 2.5 minutes: no late reset, the same restart.",
           "After the restart no address for 24 simulated hours: no further restart.",
+          "WiFi attempts run out while the chip reset runs, and after a reset that left the driver stopped: no access point before the restart. Red on a version that takes the link as it reads.",
+          "The address comes back while the emergency network waits: it does not open, and the gateway is back on the cable. With a link that keeps dropping: it opens after 3 minutes.",
           "Cable stays out: emergency network at the times of today, no restart.",
           "Address or WiFi comes back during the wait, also just before the restart: no restart.",
           "Count at 3, or a board that may not restart: the emergency network opens at once.",
@@ -29945,6 +29947,12 @@
     {
       "source": "ADR-399",
       "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-211",
       "type": "related",
       "resolved": true
     },
