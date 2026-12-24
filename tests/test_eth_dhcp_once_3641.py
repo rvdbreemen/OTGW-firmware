@@ -216,6 +216,7 @@ static uint8_t ethMac[6] = {0};
 static bool ethInitialized = false;
 static bool ethModePubPending = false;
 static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
+static bool wifiStartPortalInstead() { return false; }   // TASK-3485: a network is stored here
 static void deriveEthMAC() {}
 static void deriveEthMAC(uint8_t *) {}
 // TASK-3740: no chip reset here (test_eth_chip_reset_3740.py)

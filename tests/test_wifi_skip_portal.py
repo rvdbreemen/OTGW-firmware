@@ -151,7 +151,8 @@ struct WiFiManager {
   }
 };
 // TASK-3618 state (defined next to loopWifi() in networkStuff.ino, outside the cut)
-static bool wifiBootConnectPending = false;
+enum : uint8_t { WIFI_PENDING_NONE = 0, WIFI_PENDING_ATTEMPT = 1, WIFI_PENDING_START = 2 };   // networkStuff.ino, TASK-3485
+static uint8_t wifiBootConnectPending = WIFI_PENDING_NONE;
 static bool wifiCredsStored = false;   // TASK-3628
 static WiFiManager* s_wifiPortal = nullptr;
 static void configModeCallback(WiFiManager *) {}

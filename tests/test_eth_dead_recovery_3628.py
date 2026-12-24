@@ -72,7 +72,7 @@ struct FakeWiFi {
     s = swap(s, "struct FakePortal { int unused; };",
              "struct FakePortal { bool process() { return false; } bool getConfigPortalActive() { return true; }\n"
              "  ~FakePortal() { ev(\"portal_stopped\"); } };")
-    s = swap(s, "static void loopWifiPortal() { g_portalTicks++; }\n", "static void loopWifiPortal();\n")
+    s = swap(s, "static void loopWifiPortal() { g_portalTicks++; }\n", "static void loopWifiPortal();\n#define OWN_START_WIFI 1\n")
     s = swap(s, "    if (g_ethTraffic) g_probeMask |=", "    if (wireArp()) g_probeMask |= 0x80;\n    if (wireEcho()) g_probeMask |=")
     s = swap(s, "static FakeWiFi WiFi;\n", "static FakeWiFi WiFi;\nstatic bool wireEcho();\nstatic bool wireArp();\n")
     s = swap(s, "static void startMQTT() {}\n", "static int g_mqttStarts = 0;\nstatic void startMQTT() { g_mqttStarts++; }\n")
@@ -309,7 +309,12 @@ static bool platformDhcpRenew(esp_netif_t *) { return false; }
 static void startMDNS(const char *) {}
 static struct { void end() {} } MDNS;
 static void applyWifiStaticIp() {}               // tested in test_eth_to_wifi_static_ip_3713.py
-static void startWiFi(const char *, int) {}      // only after "Exit" on the portal page, which no scenario does
+// "Exit" on the portal page (no scenario does that), and after a lost cable without a stored network (TASK-3485)
+static void onSwitchToWifi();
+static void startWiFi(const char *, int) {
+  ev("start_wifi");
+  if (!wifiCredsStored) { s_wifiPortal = new FakePortal; onSwitchToWifi(); }   // the wire is left; with a stored network WiFi.begin() counts it
+}
 static void sendMQTTData(const char *topic, const char *value, bool) { printf("PUB|%u|%s|%s\n", (unsigned)(g_ms / 1000), topic, value); }
 static uint8_t ethMac[6] = {2, 1, 2, 3, 4, 5};      // code before TASK-3740
 static void deriveEthMAC() {}
@@ -518,11 +523,13 @@ def program(eth, net, hdr=HDR):
     c, d = eth.find("uint32_t linkProbeWiredGateway() {"), eth.find("// TASK-3628: the part of the dead-link record")
     portal = braced(net, r"^static void loopWifiPortal\(\) \{")
     # the real helpers of the switch between the wire and WiFi (TASK-3723, TASK-3724, TASK-3725)
-    helpers = [braced(net, p) for p in (r"^void wifiStartFreshAttempt\(\) \{", r"^static void closeWifiPortal\(\) \{",
+    helpers = [braced(net, p) for p in (r"^void wifiStartFreshAttempt\(\) \{", r"^bool wifiStartPortalInstead\(\) \{", r"^static void closeWifiPortal\(\) \{",
                                         r"^void wifiRadioOff\(\) \{", r"^bool wifiRadioOn\(\) \{")]
+    if helpers[1] is None and "wifiStartPortalInstead" not in eth:
+        helpers[1] = ""   # code from before TASK-3485
     if min(a, b, c, d) < 0 or portal is None or None in helpers:
         raise AssertionError("the wired code, loopWifiPortal() or a switch helper was not found")
-    return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
+    return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\nbool wifiRadioOn();\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
             + swap(dl.cut_state_machine(net), dl.RADIO_ON, "") + uplink(hdr) + MAIN)
 
 

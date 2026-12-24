@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.815
+**  Version  : v2.0.0-beta.816
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -315,6 +315,8 @@ static void switchToWiFi() {
   state.net.bEthernetLink = false;
   ethInitialized = false;
   ethDnsKnown = 0;             // TASK-3629: another network may hand out another DNS server; the next lease brings its own
+  ethModePubPending = true;    // published by loopEthernet() once MQTT is back (TASK-3724)
+  if (wifiStartPortalInstead()) return;   // TASK-3485: no WiFi stored
   // Symmetric undo of switchToEthernet()'s WIFI_OFF: power the station radio
   // back up and restore SDK auto-reconnect before begin(), otherwise begin()
   // does nothing while the radio is still off.
@@ -326,9 +328,7 @@ static void switchToWiFi() {
   WiFi.begin();
   wifiStartFreshAttempt();     // TASK-3724
   // Note: MQTT/WebSocket restart happens in loopWifi()/WIFI_RECONNECTED once
-  // the WiFi association is confirmed. Nothing can be published before that,
-  // so loopEthernet() publishes the mode once MQTT is back (TASK-3724).
-  ethModePubPending = true;
+  // the WiFi association is confirmed.
 }
 
 // TASK-3628 (ADR-364 point 5.2): leave a wire that was judged dead and hold it. The same switch as for a pulled cable.

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-24T00:01:45Z'
+updated_date: '2026-12-24T07:08:47Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-24T00:01:45.226Z'
+  content: '2026-12-24T07:08:47.155Z'
 labels:
   - network
   - otdirect
@@ -49,4 +49,10 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 Pickup 2026-12-24, otgw-dev (order of the coordinator, 00:11): only AC3 in this step, the setup portal when the cable is lost and no WiFi is stored. The exact 5 s, the flap rule and the 30 s return (ADR-363 points 2 to 4) are not part of it and stay open under AC1 and AC2. Design: switchToWiFi() no longer connects when no network is stored; loopWifi() ends our own web server one pass later, because the portal needs port 80, and calls startWiFi(). With a stored network nothing changes. The code is written in lane/task-3485-3339 but was never compiled or run, and it is not committed. It lands only after Robert has accepted the ADR text that otgw-architect writes.
 
 The counted restart of ADR-382 while the setup portal is open. Robert, interactive, 00:43 on 2026-12-24 (relayed by the coordinator): "Alleen bij verbonden apparaat (Recommended)". So only a device that is connected to the portal holds the restart back; the limit of 3 restarts stays.
+
+2026-12-24, otgw-dev, beta.816 (AC3 in part): a cable that is lost without a stored WiFi network now opens the setup portal after 5 to 10 s, and a stable cable closes it again. Our own web server is closed first, because the portal needs port 80; the log says whether that worked. The radio is switched on again before the portal opens. An open portal no longer holds back the counted restart of ADR-382; a device that is connected to it, or was in the last 60 s, does (ADR-386), checked every 5 s.
+
+Evidence 2026-12-24, host tests on the real code, beta.816 tree on 55ce1c423: 35 test files green, 9 in the main group (07:51 to 08:02) and 26 other files that name the touched sources (08:02 to 08:08). New: tests/test_wire_lost_opens_portal_3485.py, 10 cases. Red by assertion at 07:38 on the two earlier versions of this change: a radio that is never switched on again, and one that is switched on 5 s late. Read by otgw-architect.
+
+Not shown and still open: no unit of ours has the W5500 chip, so nothing here has run on hardware with a cable; a tester with a cable has to show the portal and its closing. The portal opens within 5 to 10 s, not at 5 s. The flap counter and the 30 s before the return to the cable (ADR-363 points 3 and 4, AC1 and AC2) are not built. Bench units can only show that WiFi works as before (AC5).
 <!-- SECTION:NOTES:END -->

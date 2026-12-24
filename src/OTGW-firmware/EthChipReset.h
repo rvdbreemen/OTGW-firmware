@@ -355,6 +355,7 @@ static inline uint8_t ethResetNext(const EthResetMachine &m, bool linkDown, bool
 // WiFi or the access point is in use, the link of the wire is up, and it gets no address: nothing else looks at the chip then.
 #define ETH_RESET_BY_NO_ADDRESS   4          // outside the limits above: the 15 minutes are its limit
 #define ETH_AWAY_NO_ADDRESS_MS    60000UL
+#define ETH_AWAY_DEVICE_MS        60000UL      // ADR-386: a device that was on our access point this recently still counts
 
 struct EthAwayWatch {
   uint32_t sinceMs;                          // start of the 60 s
@@ -364,7 +365,18 @@ struct EthAwayWatch {
   bool     stopped;                          // the driver did not start again: its link reads down for ever, so do not wait for it
   bool     restart;                          // the last reset failed, the chip is bad and no WiFi is stored: a restart is due
   bool     stored;                           // the record of this boot has one of these resets
+  bool     device;                           // deviceMs is valid
+  uint32_t deviceMs;                         // last time a device was connected to our access point or the portal
 };
+
+// Every 5 s. True: a device is connected or was in the last 60 s, so the restart waits. One that comes and goes between two
+// calls is not seen.
+static inline bool ethAwayDeviceNear(EthAwayWatch &w, uint32_t nowMs, bool connected)
+{
+  if (connected) { w.device = true; w.deviceMs = nowMs; }
+  else if (w.device && (uint32_t)(nowMs - w.deviceMs) >= ETH_AWAY_DEVICE_MS) w.device = false;
+  return w.device;
+}
 
 // Every 5 s. True: reset the chip now. A closed gate only delays: the 60 s go on.
 static inline bool ethAwayWantsReset(EthAwayWatch &w, uint32_t nowMs, bool linkUp, bool hasAddress, bool held,

@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- OTGW32 on a cable without a saved WiFi network: when the cable is lost, the WiFi setup page opens after 5 to 10 seconds. Before, the gateway opened its own access point after about a minute. An open setup page no longer holds back the restart that repairs a dead network chip (at most three); a device that is connected to it, or was in the last 60 seconds, does (TASK-3485)
 - Clearing the stored WiFi no longer crashes a gateway that runs on WiFi. WiFi stays on until the restart, and a busy connection attempt cannot keep the old network stored: the gateway tries the erase up to five times and logs one line when it fails (TASK-3759).
 - OTGW32 on a cable: when the network chip stops working while the link still shows as up, the gateway now resets that chip and goes on over the cable, without a restart. A chip that lost its setup is found within about 15 seconds; a chip that stops receiving is found by extra pings to the router. Before, the gateway waited 8 minutes and then moved to WiFi or restarted (TASK-3740). Tested with the real code on a computer, not yet with a real cable
 - OTGW32: when the cable has a link but the gateway gets no address, while it runs on WiFi or on its own access point, it now resets the network chip after a minute, at most once in 15 minutes. If that does not help, the chip is bad and WiFi is not connected, the gateway restarts, at most three times (TASK-3740)
