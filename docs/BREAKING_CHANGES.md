@@ -23,6 +23,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Behaviour change: OTGW32 master mode is only for a boiler without a thermostat (TASK-1728)
+
+When a thermostat sends its first valid message, an OTGW32 in master mode changes to gateway mode, also when you chose master mode yourself. Choosing master mode while a thermostat is connected stores the choice and does not start it.
+
+**Who is affected:** users of an OTGW32 who run master mode with a thermostat on the wires.
+
+**Migration:** none needed when the thermostat may be in control. To keep master mode, first switch off "Enable slave (thermostat) passthrough" (`OTDenableslave`) and then choose master mode. The thermostat then gets no answer.
+
 ### Behaviour change: the power that the boiler reports replaces "Boiler capacity" and "Boiler minimum power" (TASK-3784)
 
 When the boiler reports its maximum power and its lowest level (MsgID 15), SAT uses those values before your own settings, and the gateway saves them in `SATboilercapacity` and `SATboilerminpower`, at most once an hour, also while SAT is off. On the web page these fields are read-only while the boiler reports them. This changes the figures for power, energy and gas, not how SAT controls the heating.

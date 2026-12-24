@@ -5,15 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.823] - 2026-12-24
+
 ### Changed
 
 - OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
+- SAT: the figures over the last 4 hours use at most the newest 240 cycles; the duty ratio still counts all. The firmware uses about 7 kB less fixed memory (TASK-3741)
 
 ### Fixed
 
-- OpenTherm Gateway OTGW32: a thermostat that is powered or connected after the gateway has started is now followed at its first message. Before, the gateway kept sending its own messages to the boiler and answered the thermostat itself until a restart. Commands you gave before that moment stay in force (TASK-1728)
+- OpenTherm Gateway OTGW32: a thermostat that is powered or connected after the gateway has started is now followed at its first message. Before, the gateway kept sending its own messages to the boiler and answered the thermostat itself until a restart. Commands you gave before that moment stay in force; a room setpoint from `TT=` or `TC=` is from then on passed to the thermostat and no longer written to the boiler (TASK-1728)
 - OpenTherm Gateway OTGW32: after a reset command (`GW=R`) or a change of mode at the moment the thermostat went away, the gateway could stay silent towards the boiler. It now sends its own messages again after about 3 seconds (TASK-1728)
 - OTGW32 on a cable without a saved WiFi network: when the cable is lost, the WiFi setup page opens after 5 to 10 seconds. Before, the gateway opened its own access point after about a minute. An open setup page no longer holds back the restart that repairs a dead network chip (at most three); a device that is connected to it, or was in the last 60 seconds, does (TASK-3485)
+- SAT on an OTGW32: the 60 seconds without commands after a start count only from a message of the gateway itself. In 2.0.0-beta.813 they could end too early when a thermostat sent a message first and went away within that minute (TASK-3339)
+- `sat/4h_cycles` no longer starts again at 0 after 255 (TASK-3741)
 
 ## [2.0.0-beta.813] - 2026-12-24
 
@@ -1837,7 +1842,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...HEAD
+[2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
 [2.0.0-beta.813]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...v2.0.0-beta.813
 [2.0.0-beta.777]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...v2.0.0-beta.777
 [2.0.0-beta.774]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.767...v2.0.0-beta.774
