@@ -3,18 +3,25 @@ id: TASK-3235
 title: >-
   ESPAsyncWebServer accept lambda: nothrow new, bad_alloc reboots async_tcp on
   an exhausted heap
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-24T08:22:11Z'
+updated_date: '2026-12-24T18:37:34Z'
 field_updated_at:
   content: '2026-12-24T08:22:11.907Z'
+  status: '2026-12-24T18:37:34.961Z'
+  assignee: '2026-12-24T18:37:34.961Z'
 labels:
   - firmware
   - heap
 milestone: 2.0.0
 dependencies: []
 priority: high
+workflow_history:
+  - at: '2026-12-24T18:37:34Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

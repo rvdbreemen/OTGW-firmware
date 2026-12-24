@@ -3,12 +3,15 @@ id: TASK-3772
 title: >-
   Frost guard: also with a thermostat connected, with a clear message on the web
   page
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@lane-1x'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-23T18:27:11Z'
+updated_date: '2026-12-24T18:36:48Z'
 field_updated_at:
-  content: '2026-12-23T18:27:11.681Z'
+  content: '2026-12-24T18:36:48.202Z'
+  status: '2026-12-24T18:36:48.202Z'
+  assignee: '2026-12-24T18:36:48.202Z'
 labels:
   - sat
   - firmware
@@ -21,6 +24,9 @@ ordinal: 3731000
 workflow_history:
   - at: '2026-12-23T17:44:57Z'
     status: To Do
+  - at: '2026-12-24T18:36:48Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -47,4 +53,8 @@ Robert, interactive, 2026-12-23. 18:35: no room temperature from any source mean
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive, 2026-12-23 19:06: "Ja, neem beide voorstellen over in adr 379 en taak 3772." Read in SATcontrol.ino at deb2301e3: satFrostGuardStep returns false on NaN (:3029), so the guard stops when the reading gets too old; SAT_FROST_REPEAT sends only CS=30.0 (:3134), CH=1 is sent once at the start (:3126). Neither was reproduced on a unit.
+
+From the coordinator, 2026-12-24 15:51: the time part of criterion 8 comes with TASK-3771. The warning on the page and the rest stay here. Criterion 8 is ticked only when both parts have their evidence.
+
+From the coordinator, 2026-12-24 15:54: for the frost guard an external room temperature counts for 5 minutes, also when SATsensormaxage is longer (ADR-379 point 4). TASK-3771 builds this together with the 6 hours of point 8. The code is written, not compiled and not tested.
 <!-- SECTION:NOTES:END -->

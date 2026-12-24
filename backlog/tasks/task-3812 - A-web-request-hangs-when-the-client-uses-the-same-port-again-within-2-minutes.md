@@ -1,13 +1,14 @@
 ---
 id: TASK-3812
 title: A web request hangs when the client uses the same port again within 2 minutes
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-24T08:21:24Z'
+updated_date: '2026-12-24T18:37:02Z'
 field_updated_at:
-  content: '2026-12-24T08:21:24.065Z'
+  content: '2026-12-24T18:37:02.819Z'
+  status: '2026-12-24T18:37:02.819Z'
 labels:
   - network
   - rest-api
@@ -23,6 +24,9 @@ ordinal: 3768000
 workflow_history:
   - at: '2026-12-24T08:18:39Z'
     status: To Do
+  - at: '2026-12-24T18:37:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -47,3 +51,11 @@ Robert, interactive in the coordinator session, answer received about 09:04 on 2
 - [ ] #2 A request from a really new connection is answered
 - [ ] #3 An old packet does not open a connection, shown by a test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24, otgw-dev-2: source and host test written on lane/task-3812, on top of 0cc592a32, not committed and not run yet. The way is that of ADR-394. The test compiles the real lwIP source of the framework, so the same packets run with and without the repair. It runs after the full test run of RC3; then otgw-architect reads the source.
+
+2026-12-24, from The Boss (16:28): the 7.1 s without an answer on the OTGW Classic test unit this afternoon fits one unanswered request of the old script, which uses random Windows ports. With only new ports, 240 of 240 requests were answered on beta.855. Not proven, because the port of that request was not recorded.
+<!-- SECTION:NOTES:END -->

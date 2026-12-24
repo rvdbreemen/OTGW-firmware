@@ -3,13 +3,14 @@ id: TASK-3810
 title: >-
   Build ledger: buildledger.py add refuses a build line without a githash or the
   sha256 of the .ino.bin
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T08:18:33Z'
-updated_date: '2026-12-24T08:21:25Z'
+updated_date: '2026-12-24T14:47:08Z'
 field_updated_at:
-  content: '2026-12-24T08:21:25.662Z'
+  content: '2026-12-24T14:47:08.734Z'
+  status: '2026-12-24T14:47:08.734Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -21,6 +22,9 @@ ordinal: 3766000
 workflow_history:
   - at: '2026-12-24T08:18:34Z'
     status: To Do
+  - at: '2026-12-24T14:47:08Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -39,3 +43,9 @@ Robert, interactive in the coordinator session, answer received about 08:57 on 2
 - [ ] #4 A test in tests/test_buildledger.py is red on the old script and green on the new one, one case per missing part
 - [ ] #5 A guide or skill that shows a build line shows a complete one
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. One rule build_line_problems() in scripts/buildledger.py, used by add() and check_for_publish(). 2. Tests per missing part, red on the old script, green on the new one. 3. Complete example line in docs/guides/agent-build-and-bench.md. No open source search: a few lines of project rule.
+<!-- SECTION:PLAN:END -->

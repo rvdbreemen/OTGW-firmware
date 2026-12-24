@@ -3,10 +3,15 @@ id: TASK-3813
 title: >-
   SAT: after a hand-back a hot-water tick makes the PIC keepalive repeat the
   setpoint from before the hand-back
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-sat'
+  - '@lane-1x'
 created_date: '2026-12-24T08:18:40Z'
+updated_date: '2026-12-24T18:37:26Z'
+field_updated_at:
+  status: '2026-12-24T18:37:26.640Z'
+  assignee: '2026-12-24T18:37:26.640Z'
+  content: '2026-12-24T18:37:26.640Z'
 labels:
   - sat
   - bug
@@ -18,6 +23,9 @@ ordinal: 3769000
 workflow_history:
   - at: '2026-12-24T08:18:41Z'
     status: To Do
+  - at: '2026-12-24T18:37:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,3 +50,9 @@ Robert, interactive in the coordinator session, answer received about 09:07 on 2
 - [ ] #4 A draw without a hand-back keeps its CS keepalive (entry 232), also after a PIC restart.
 - [ ] #5 The fix is checked against the recorded SAT decisions; the notes name the entries by number, at least 220, 221, 232, 643 and 656.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24 16:29: the coordinator gave this task to lane-1x (it was with the SAT session, which waits on an open dialog).
+<!-- SECTION:NOTES:END -->

@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-11T13:47:56Z'
+updated_date: '2026-12-24T18:36:03Z'
+field_updated_at:
+  content: '2026-12-24T18:36:03.356Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -25,7 +27,7 @@ On .61 (OTGW32, no PSRAM, beta.403 loopback, SAT on) hd_min_free_heap fell to 14
 <!-- AC:BEGIN -->
 - [ ] #1 Host or bench reproduction (slow /ws reader, hd_min) red on today's code, green on the fix
 - [ ] #2 Log latency on /ws stays below 250 ms with the fix
-- [ ] #3 Bench .61 discriminator with /ws: hd_min stays above 10 KB
+- [ ] #3 Bench on an OTGW32 without PSRAM, with a slow /ws reader: hd_min stays above 10 KB
 - [ ] #4 ADR via otgw-architect once the measurement is in
 <!-- AC:END -->
 
@@ -100,4 +102,6 @@ ADR-165 (N*=2 parallelism): untouched; this concerns the long-lived /ws stream, 
 3. Count-based WS backpressure only as a fallback, with the WS_MAX_QUEUED_MESSAGES flag the cheapest form.
 
 2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-07 00:01 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'A: accepteren na de .61-meting (Aanbevolen)'. Coordinator's reading: ADR-265 and ADR-266 are accepted after the .61 measurement shows hd_min > 10 KB and /ws log latency < 250 ms; the acceptance itself is still his explicit yes once the numbers are in. Nothing accepted yet.
+
+AC3 has a new text. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24: "Ja, tekst aanpassen (Recommended)". Old text: Bench .61 discriminator with /ws: hd_min stays above 10 KB
 <!-- SECTION:NOTES:END -->

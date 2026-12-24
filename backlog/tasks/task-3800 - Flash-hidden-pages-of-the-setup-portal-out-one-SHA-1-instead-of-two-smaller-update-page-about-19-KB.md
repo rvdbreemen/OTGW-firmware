@@ -6,11 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:13Z'
+updated_date: '2026-12-24T18:35:52Z'
+field_updated_at:
+  content: '2026-12-24T18:35:52.781Z'
 labels:
   - flash-size
   - wifi
   - webui
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
   - TASK-3749
@@ -44,3 +47,9 @@ Items A2, A6 and A20: three parts that a browser test proves. (a) WiFiManager.cp
 - [ ] #10 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #11 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+<!-- SECTION:NOTES:END -->

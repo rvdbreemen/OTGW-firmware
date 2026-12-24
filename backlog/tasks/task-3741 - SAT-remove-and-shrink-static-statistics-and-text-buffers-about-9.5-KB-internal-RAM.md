@@ -3,13 +3,14 @@ id: TASK-3741
 title: >-
   SAT: remove and shrink static statistics and text buffers, about 9.5 KB
   internal RAM
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T13:18:59Z'
+updated_date: '2026-12-24T18:36:54Z'
 field_updated_at:
-  content: '2026-12-24T13:18:59.151Z'
+  status: '2026-12-24T14:38:17.361Z'
+  content: '2026-12-24T18:36:54.977Z'
 labels:
   - heap
   - sat
@@ -27,6 +28,11 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-24T13:18:59Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T14:38:14Z'
+    checked: {ac: [4]}
+  - at: '2026-12-24T14:38:17Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -40,7 +46,7 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 - [x] #1 Host tests compare the old and the new statistics and tail values on the same random, equal, empty and wrapped rings: identical results, except two stated differences: the rounding of the packed temperatures, and a pause of more than about 6 days between two cycles, which is stored as the largest value
 - [x] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
 - [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
-- [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
+- [x] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
 - [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
@@ -96,4 +102,24 @@ AC4, measured but not ticked yet (OTGW32 at rest, no page open, ledger 2.0.0-bet
 AC1 stays open. The tests compare old and new on random, equal, empty and wrapped rings and are green, but there is a second difference that the text does not name: a gap of more than about 6 days between two cycles is stored as its largest value (test_a_gap_of_more_than_six_days_stays_a_known_gap). The text names only the rounding of the temperatures.
 
 2026-12-24 otgw-docs: AC1 has a new text and is met. Robert, interactive in the coordinator session, 14:13: "Ja, in de tekst noemen (Recommended)". Old text: "... identical results, except a stated rounding of the packed temperatures". Both differences have their own test in tests/test_sat_static_buffers_3741.py (17 OK on eab86695c): test_temperatures_between_the_steps_are_rounded_to_a_256th and test_a_gap_of_more_than_six_days_stays_a_known_gap. AC4 stays open until the extra start is in the build ledger.
+
+2026-12-24 otgw-docs: AC4 is met. OTGW32 without PSRAM, idle, no page open, same settings, free internal heap: beta.813 (before this task) 59608, 59640 and 59636 B; beta.823 (with the first part) 66872, 66868 and 66864 B; beta.835 (with both parts) 96976, 96976, 96948, 96932 and 96968 B, five starts that the tool accepted. The start that was read by hand (96944 B) is not counted. Ledgers 2.0.0-beta.823+5d0cbb4 (10:18) and 2.0.0-beta.835+eab8669 (12:38 and 15:23). The step from 823 to 835 holds other changes too, mainly TASK-3743.
+
+2026-12-24, otgw-bench-tester, AC4: Free heap at rest, no page open: 96948, 96932, 96968 B on beta.835 (15:23), no start refused by the bench tool. Together with 96976 and 96976 B that is five valid starts; the start that was read by hand (96944 B) is no longer needed. Old side unchanged: 59608, 59640, 59636 B on beta.813; beta.823 in between 66872, 66868, 66864 B.
+The step from 823 to 835 is that of the whole build, not of this task alone.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The static statistics and text buffers of SAT are smaller. Parts a, b, d and e are in 2.0.0-beta.814, part c in 2.0.0-beta.833 (11bda3ef7); both are public in 2.0.0-beta.835 (RC2, eab86695c).
+
+Evidence per criterion:
+- AC1: tests/test_sat_static_buffers_3741.py 17 OK and test_sat_tail_percentile.py 9 OK on eab86695c; each of the two stated differences has its own test. The text follows Robert's answer, interactive 14:13 on 2026-12-24: "Ja, in de tekst noemen (Recommended)".
+- AC2: tests/test_sat_shared_text_buffer_3741.py 12 OK on eab86695c; three mutants of the guard go red.
+- AC3: scripts/static_ram_baseline.json went from 241843 to 233563 B (6b5a63e6d) and to 224136 B (cfccdafe9). There is no build before and after on one commit base; Robert accepted that, interactive 12:33 on 2026-12-24: "Ja, dit is genoeg (Recommended)".
+- AC4: bench on an OTGW32 at rest, free heap about 59.6 kB on beta.813, 66.9 kB on beta.823 and 97.0 kB on beta.835; three, three and five starts. Ledgers 2.0.0-beta.823+5d0cbb4 (10:18) and 2.0.0-beta.835+eab8669 (12:38 and 15:23).
+- AC5: evaluate.py --quick 111 passed, 0 failed (6feaa496c, same firmware source as eab86695c).
+
+Risk that stays: the effect of this task alone is not measured apart from the other changes. By the sizes in the ELF part c gives 3264 B. Not tested: a run with SAT that controls a real boiler. No field signal was read back. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

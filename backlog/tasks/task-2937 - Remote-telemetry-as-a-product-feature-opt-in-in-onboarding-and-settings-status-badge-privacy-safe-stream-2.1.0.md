@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T14:31:19Z'
+updated_date: '2026-12-24T18:36:26Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T14:31:19.102Z'
+  content: '2026-12-24T18:36:26.824Z'
 labels:
   - telemetry
   - privacy
@@ -27,6 +27,8 @@ workflow_history:
     checked: {ac: [4, 5, 7]}
   - at: '2026-12-24T14:31:19Z'
     unchecked: {ac: [4]}
+  - at: '2026-12-24T18:36:26Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -40,7 +42,7 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 - [ ] #1 Onboarding asks for remote telemetry, default off; it is switched on only by an explicit choice of the user. The text is the text that Robert approved (telemetry_optin_text.md, draft 2 of 2026-11-26 and its later approved versions).
 - [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last question of the first setup. The SAT setup, when chosen, comes after it.
 - [ ] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
-- [ ] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry
+- [x] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = grey, fed by /api/v2/health remote_telemetry
 - [x] #5 Server side: 30-day retention verified on the PocketBase collection (TASK-2903), not only configured
 - [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only: without PSRAM the settings page shows no telemetry card and asks nothing
 - [x] #7 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
@@ -125,4 +127,6 @@ Waiver AC9 (Robert, interactive 14:24): "Ja, laten vervallen (Recommended)" for 
 Correction, 2026-12-24 15:31 otgw-docs: AC4 is open again. I ticked it this afternoon on remote-telemetry-optin.test.mjs, which checks the class of the badge and not its colour. The picture shows that "Telemetry offline" is grey, not red. It is grey since aae28b8f6 (2026-11-27), on advice of the UX review: telemetry is optional, so offline is no alarm. No words of Robert about this colour were found. A new text (offline = grey) is proposed to him. Online = green and paused = yellow are right.
 
 AC8, the pictures: the question and the three badge states with the settings switch, made with the real page of RC2 in headless Chrome, a stand-in gateway and made-up data, no page errors: OTGW-field-data/_comms/evidence-20261224/2937_question.png, 2937_green.png, 2937_yellow.png and 2937_red.png (the last one is the offline state, drawn grey). AC8 stays open for the bench run on a unit with PSRAM.
+
+AC4 has a new text and is met. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24: "Ja, grijs (Recommended)". Old text: A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry. Evidence: tests/webui/remote-telemetry-optin.test.mjs, 17 of 17 on eab86695c (RC2), for the three states and the health poll; the colours on the real page of RC2 with a simulated gateway: OTGW-field-data/_comms/evidence-20261224/2937_green.png (online), 2937_yellow.png (paused) and 2937_red.png (offline, drawn grey). Not seen on a real gateway; that is part of AC8.
 <!-- SECTION:NOTES:END -->

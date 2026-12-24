@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T14:20:30Z'
+updated_date: '2026-12-24T18:36:56Z'
 field_updated_at:
-  content: '2026-12-24T14:20:30.614Z'
+  content: '2026-12-24T18:36:56.841Z'
 labels:
   - firmware
   - heap
@@ -61,4 +61,6 @@ AC5, OTGW32 half, measured on .76 on 2026-12-24 (trial build 2.0.0-beta.840+0a6d
 Unexplained: the measured gain is about 1000 B more than the calculated 9400 B. Not shown on .76: that the log line 'PIC serial task started' is gone, because telnet opens 20 s after a restart and the line is missing on 835 too; the host test on the real source covers it. AC5 stays open until 'PIC found' on .63 is in the ledger.
 
 AC5, Classic half, .63 on 2026-12-24 with 2.0.0-beta.840+0a6d7da: PIC 6.8 found in all six starts, PR=A through the queue answered in the three starts with BLE on, crash log empty, 161 settings equal. The missed PIC at the start is not tested on a unit; the host test on the real source covers it, and Robert accepted that for this criterion (interactive, 12:52, see the note above).
+
+2026-12-24, otgw-bench-tester, OTGW32 half of AC5: Free heap at rest, 3 starts each: 96976, 96976, 96944 B on beta.835; 107396, 107396, 107404 B on beta.840. At least 10420 B more, limit 9000 B, no overlap. Ledger 840, 14:43.
 <!-- SECTION:NOTES:END -->

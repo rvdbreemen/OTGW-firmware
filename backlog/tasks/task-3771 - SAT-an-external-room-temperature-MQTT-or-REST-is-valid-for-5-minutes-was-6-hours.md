@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:43:24Z'
-updated_date: '2026-12-24T12:44:51Z'
+updated_date: '2026-12-24T18:36:45Z'
 field_updated_at:
-  content: '2026-12-24T12:44:51.719Z'
   status: '2026-12-24T12:44:51.719Z'
   assignee: '2026-12-24T12:44:51.719Z'
+  content: '2026-12-24T18:36:45.638Z'
 labels:
   - sat
   - firmware
@@ -57,4 +57,28 @@ Robert, interactive, 2026-12-23 19:10, on converting the stored 6 hours and on t
 2026-12-24: AC8 has a new text; it replaces the one of earlier this morning and answers the open question of that note. Robert, interactive in the coordinator session between 10:15 and 10:17: "A: stoppen (Recommended)" and "Ja, tot RT=0 (Recommended)". There is no REST route of its own for MsgID 24 (reading of lane-1x at 5e07b5a9e: otdMqttSetRoomTemp() is called only from MQTT). Without a thermostat the boiler probably goes on with the last value; that is an assumption and belongs in docs/api/MQTT.md. Sending INVALID-DATA to the boiler (option B) is not built now. Old text: On the OTGW32 a room temperature that came over MQTT or REST is no longer passed on to the boiler (MsgID 24) as a current value when it is older than 5 minutes; the room setpoint (MsgID 16) is not changed; a host test is red on the old code and green on the fix
 
 Picked up by lane-1x as beta.842, on dev b5e5f3d4a. Order: failing host tests for AC1, AC2, AC7 and AC8, then code, web text and docs. No build before the notice to Sergeant D is out (AC6); the coordinator arranges it.
+
+From the coordinator, 2026-12-24 15:51: this task also builds the rule of ADR-379 point 8 (the first part of criterion 8 of TASK-3772): a frost guard that is on goes on for at most 6 hours after the last valid room temperature. Reason: with a room temperature valid for 5 minutes, the present code would end the guard after 5 minutes in the cold (found by lane-1x in satFrostGuardStep). Order of work, chosen by the coordinator; the behaviour is Robert's decision of 2026-12-23 (ADR-379, accepted 19:18).
+
+From the coordinator, 2026-12-24 15:54: for the frost guard an external room temperature counts for 5 minutes, also when SATsensormaxage is longer (ADR-379 point 4). TASK-3771 builds this together with the 6 hours of point 8. The code is written, not compiled and not tested.
+
+From lane-1x, 2026-12-24 16:58. Home Assistant example, question of the coordinator: a room that keeps the same temperature for an hour stops the repeat when the sensor has no `force_update`.
+
+1. What SAT does then. Five minutes after the last message the external value ends. SAT takes the next source with a valid reading, in the order chosen BLE sensor, areas, thermostat (MsgID 24). With no source left it heats on the heating curve alone; it does not stop. The frost guard does not start without a valid reading; a guard that is already on goes on for at most 6 hours after the last message. Source: satGetRoomTemp() and satFrostRoomTemp() in SATcontrol.ino, read, not measured.
+
+2. The totals for a dead sensor of which Home Assistant keeps the last number, counted from the last real reading. The repeat adds up to one minute.
+
+| Limit in the example | SAT uses the old value until | Frost guard can start on it until | A guard that is on ends at the latest after |
+|---|---|---|---|
+| 1 hour | 1 h 05 min | 1 h 05 min | 7 hours |
+| 3 hours | 3 h 05 min | 3 h 05 min | 9 hours |
+| 6 hours | 6 h 05 min | 6 h 05 min | 12 hours |
+
+With 3 hours the guard still always ends. The price is for SAT: more than 3 hours on an old value.
+
+3. `force_update: true` can stand in the sensor. Home Assistant documents it for the MQTT sensor, default false. That helps people who define the sensor themselves. A sensor that another program announces to Home Assistant has it only when that program sends it.
+
+Advice: keep 1 hour in the example, with `force_update: true` as the first remedy and 3 hours named as the choice for people who cannot set it. Reason: Robert chose 5 minutes because hours on an old value was too long, and a lost value has a mild effect (point 1). The manuals (English and Dutch) and the feature page say this now. The example was not run in Home Assistant.
+
+Sources: home-assistant.io, state_object, mqtt ("The last reported state attribute") and sensor.mqtt (`force_update`), read through Context7 on 2026-12-24.
 <!-- SECTION:NOTES:END -->

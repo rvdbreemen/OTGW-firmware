@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-24T14:31:21Z'
+updated_date: '2026-12-24T18:36:52Z'
 field_updated_at:
   status: '2026-12-23T23:51:13.890Z'
-  content: '2026-12-24T14:31:21.563Z'
+  content: '2026-12-24T18:36:52.989Z'
 labels:
   - firmware
   - web-ui
@@ -24,6 +24,8 @@ workflow_history:
   - at: '2026-12-23T23:51:13Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T18:36:52Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -40,7 +42,7 @@ GET /api/v2/otgw/otmonitor (and its alias telegraf) builds the whole answer in a
 - [ ] #2 Readers get the same JSON: same keys, order and types, with 0 and with 16 Dallas sensors, S0 on and off; an entry never comes from a second pass over the answer
 - [ ] #3 The state lock is taken per window with the bounded wait and never held between two windows
 - [ ] #4 When memory runs out halfway the answer does not look complete to the browser, shown by a test
-- [ ] #5 On .76 the lowest free heap with the page open is measured on the old and the new build, with the limits written down before the first run
+- [x] #5 On .76 the lowest free heap with the page open is measured on the old and the new build, with the limits written down before the first run
 - [ ] #6 A host test on the real function is red on the old code for the memory peak and green on the new; the JSON is valid at every window size from the longest entry up, also with values and the Dallas list changing halfway; a smaller window ends in a broken connection, never in a loop or an answer that looks complete
 <!-- AC:END -->
 
@@ -62,4 +64,13 @@ Effect on the REST slots, found by otgw-architect in the second read: when memor
 A test limit that was wrong and is repaired: the test asked for more than 10 cases in which the answer changed halfway. The largest window grew by only 73 B per case, and only about one case in four was longer than one piece of 2864 B, so 40 cases could not reach that. The limit stayed, the number of cases went from 40 to 120.
 
 Evidence: the logs above, OTGW-field-data/_comms/second-read-843-3788_2026-12-24.md and OTGW-field-data/_comms/bench-request-843-3788.md.
+
+Static RAM for AC1, compared by otgw-dev-2 on 2026-12-24: build 2.0.0-beta.855+3ede088 (holds this change) uses 122932 B, trial build 2.0.0-beta.840+0a6d7da (does not) 122940 B, both from "RAM:" in the build log. Compared name by name with nm: the RAM variables that differ belong to the Ethernet and WiFi changes in the same build. This change adds none. It adds two tables of 32 B each (vtable for RestEntryWindow and RestEntryComma), and those are in flash.
+
+2026-12-24, otgw-bench-tester, AC5 is met on .76, limits written before the first run.
+Old build 2.0.0-beta.840+0a6d7da, new build 2.0.0-beta.855+3ede088, 3 starts each; limits in _comms/bench-limits-3788.md, fixed before the first run.
+- Part A, memory per otmonitor request (median per start, 25 of 25 samples): 7792, 7796, 7792 B old; 5360, 5352, 5356 B new. At least 2432 B less, limit 1000 B: confirmed.
+- Part B, page open 2 minutes, hd_min_free_heap before/after: 88852/77536, 78436/78436, 84572/82604 B old; 77108/77020, 85956/70820, 87880/80832 B new. No FAIL. Only a big loss would show.
+- Limit of this result: it is the gain of the whole build 855. It also holds TASK-3688, 3691, 3485 and 3819; beta.843 alone was not measured.
+Ledgers of 2.0.0-beta.840+0a6d7da (14:43) and 2.0.0-beta.855+3ede088 (16:59 and 17:00).
 <!-- SECTION:NOTES:END -->

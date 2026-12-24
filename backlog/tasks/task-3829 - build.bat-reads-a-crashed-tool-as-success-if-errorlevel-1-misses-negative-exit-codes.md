@@ -1,0 +1,36 @@
+---
+id: TASK-3829
+title: >-
+  build.bat reads a crashed tool as success: "if errorlevel 1" misses negative
+  exit codes
+status: To Do
+assignee: []
+created_date: '2026-12-24T18:36:29Z'
+labels:
+  - tooling
+  - build
+milestone: 2.0.1
+dependencies: []
+priority: low
+ordinal: 3785000
+workflow_history:
+  - at: '2026-12-24T18:36:31Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, chose this task for 2.0.1.
+
+In cmd "if errorlevel 1" is true for exit codes of 1 and higher. A program that crashes ends with a negative code, for example -1073741819 (0xC0000005), and build.bat then goes on as if it had worked. The same fault was repaired in flash_otgw.bat with TASK-3789 (2.x) and TASK-3825 (1.x).
+
+The checks on dev 4f4699563 are in build.bat lines 43, 46, 57, 109, 123, 128, 153, 160, 166, 176, 182 and 188. Line 57 is of another kind (it ends with code 0), so look at what it means before you change it. Found by reading the code; the build log and the check of the output files already catch a failed build, so no wrong release is known.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Every check of an exit code in build.bat treats a negative code as a failure, and code 0 still as success; a check that must stay as it is has its reason in the notes
+- [ ] #2 A test runs the real build.bat with stand-in tools that end with -1, -1073741819, 1 and 0; it is red on the old script for the negative codes and green on the new one
+- [ ] #3 A normal build with build.bat still succeeds
+<!-- AC:END -->

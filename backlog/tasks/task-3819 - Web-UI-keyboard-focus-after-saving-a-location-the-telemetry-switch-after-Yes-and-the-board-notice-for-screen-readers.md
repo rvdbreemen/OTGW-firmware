@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
-updated_date: '2026-12-24T12:06:13Z'
+updated_date: '2026-12-24T18:36:50Z'
 field_updated_at:
   status: '2026-12-24T12:06:13.258Z'
   assignee: '2026-12-24T12:06:13.258Z'
-  content: '2026-12-24T12:06:13.259Z'
+  content: '2026-12-24T18:36:50.698Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -41,10 +41,14 @@ Robert, interactive in the coordinator session, 12:58 on 2026-12-24: "Ja, in 2.0
 - [ ] #3 After Yes in the consent dialog the visible Remote telemetry switch is on and disabled at once, also when a health answer redrew the card while the dialog was open (v2.js:11453, the old switch is the one that changes).
 - [ ] #4 When the board notice is shown, the Hardware board select names it in aria-describedby (v2.js:2598, :6287).
 - [ ] #5 Each of 1 to 4 has a page test that is red on the code before the change.
+- [ ] #6 After Yes in the consent dialog and after switching remote telemetry off, the keyboard focus is on a visible control, with a page test that is red on the code before the change.
+- [ ] #7 On the Location card, after save, Cancel and opt-out, the keyboard focus is on a visible control, with a page test that is red on the code before the change.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-24 otgw-webui: code and page test (tests/webui/focus-switch-notice-3819.test.mjs) are in beta.841 on lane/webui-841. Written, NOT RUN yet: only node --check. The runs on the new and the old page follow after RC2.
+
+AC6 and AC7 are new. Robert, interactive in the coordinator session, 14:16 on 2026-12-24: "Ja, in 2.0.0 (Recommended)", for two extra criteria about the lost keyboard focus, only if a measurement shows the fault. otgw-ux-designer measured it on a simulated gateway (OTGW-field-data/_comms/ux/review_3819_634dae971_2026-12-24.md, F1 and F2); it is also in beta.835. The setup wizard (F3) is TASK-3830.
 <!-- SECTION:NOTES:END -->

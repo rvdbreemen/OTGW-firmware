@@ -3,13 +3,15 @@ id: TASK-2038
 title: >-
   WiFi supervisor: count app-level progress (REST response / MQTT ack) under a
   starved heap; the ICMP probe alone is a link check
-status: To Do
+status: In Progress
 assignee:
-  - '@claude'
+  - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-24T08:22:14Z'
+updated_date: '2026-12-24T18:37:58Z'
 field_updated_at:
   content: '2026-12-24T08:22:14.467Z'
+  status: '2026-12-24T18:37:58.294Z'
+  assignee: '2026-12-24T18:37:58.294Z'
 labels:
   - wifi
   - watchdog
@@ -18,6 +20,10 @@ milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1045000
+workflow_history:
+  - at: '2026-12-24T18:37:58Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

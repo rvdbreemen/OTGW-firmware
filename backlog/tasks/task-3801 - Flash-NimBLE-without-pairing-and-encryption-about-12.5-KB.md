@@ -4,13 +4,13 @@ title: 'Flash: NimBLE without pairing and encryption, about 12.5 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:14Z'
-updated_date: '2026-12-24T08:22:04Z'
+updated_date: '2026-12-24T18:35:54Z'
 field_updated_at:
-  content: '2026-12-24T08:22:04.376Z'
+  content: '2026-12-24T18:35:54.692Z'
 labels:
   - flash-size
   - ble
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
 references:
@@ -50,4 +50,6 @@ Item A3. The gateway only listens to BLE advertisements and never connects, so i
 AC6: ADR-388 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
 
 2026-12-24, otgw-architect: scripts/check_nimble_overrides.py (now line 323-324) also gets the four names of TASK-3742. AC3 stays as it is.
+
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
 <!-- SECTION:NOTES:END -->

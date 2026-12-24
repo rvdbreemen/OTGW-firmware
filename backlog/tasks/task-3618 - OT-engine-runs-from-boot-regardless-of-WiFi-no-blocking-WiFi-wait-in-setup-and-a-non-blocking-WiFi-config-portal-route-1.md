@@ -7,9 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-24T11:53:45Z'
+updated_date: '2026-12-24T18:37:00Z'
 field_updated_at:
-  content: '2026-12-24T11:53:45.543Z'
+  content: '2026-12-24T18:37:00.864Z'
 labels:
   - bug
   - wifi
@@ -20,6 +20,9 @@ dependencies:
   - TASK-3521
 priority: high
 ordinal: 3611000
+workflow_history:
+  - at: '2026-12-24T18:37:00Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -31,7 +34,7 @@ Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "Het hele doel was d
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 RED on the old build: OTGW32 boots with the saved AP switched off; time from boot to the first master frame is measured and recorded (expected about 120 s or more)
-- [ ] #2 GREEN: same boot, first master frame within 15 s of boot and one gap of at most 7 s during the start, further no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
+- [x] #2 GREEN: same boot, first master frame within 15 s of boot and one gap of at most 7 s during the start, further no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
 - [ ] #3 Boot without saved WiFi credentials: the engine runs within 15 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined
 - [ ] #4 Boot with the saved AP present: WiFi connects as before (no AP fallback at a normal boot) and MQTT, web UI and webhook come up
 - [ ] #5 setting wifinoportal and the WiFi-supervisor-restart boot (ADR-211) keep their documented behaviour
@@ -70,4 +73,15 @@ Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for 
 2026-12-24 10:34: a router block of the unit counts as "access point switched off" for AC2. Robert, interactive in the coordinator session between 10:33 and 10:34: "Ja, blokkade telt (Recommended)". Difference: with a block the unit still sees the network name and is refused; our code only looks whether there is a connection. Risk that stays: the Espressif WiFi part may react differently when the access point is really off; not investigated. Follow-up task: none. Robert allowed the block on this day only, for .76 only ("Ja, vandaag, alleen .76 (Recommended)", 10:26), at most 15 minutes per block and one hour in total. The runs are not done yet, nothing is ticked.
 
 2026-12-24 otgw-bench-tester, .76, 2.0.0-beta.823+5d0cbb4: the attempt for AC2 was not valid. The USB reset at 12:09:43 did not restart the unit (the boot counter stayed 358), so no start without WiFi was measured. The method was not tried beforehand. Next attempt only after a USB reset has been seen to raise the boot counter. AC5 was not tested. Ledger 2.0.0-beta.823+5d0cbb4, 12:15.
+
+2026-12-24, otgw-bench-tester, AC2 is met on 2.0.0-beta.855+3ede088. Unit .76 (OTGW32, no thermostat, no boiler), app sha256 ddc43cf82dab.
+Method: block on the router, not the access point itself switched off (Robert, 10:34: "Ja, blokkade telt (Recommended)").
+
+- Router closed 19:02:08 (The Boss), one USB reset 19:02:38 (boot counter 392 to 393), router open 19:06:16.
+- First master frame 11.781 s after the boot (limit 15 s).
+- One gap above 1150 ms: 4.962 s (limit 7 s). Counter read 228 s after the boot: 191 frames, 1 gap in total.
+- Own setup network seen by the laptop at 19:05:06, so the unit reached its AP fallback.
+- Back on the saved network 19:06:19, MQTT connected at the first check after that (19:06:38 at the latest). 174 settings equal, no crash, web page 200.
+- Not proven by the counter: at which second the one gap fell. It stores no time. The gap is as long as the one in a start with WiFi on this build (4.823 s, inside the first 17 s), so it is most likely the same start gap.
+- Not tested: a real switched-off access point, and a unit with a thermostat or boiler.
 <!-- SECTION:NOTES:END -->
