@@ -5,6 +5,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
+updated_date: '2026-12-24T15:48:18Z'
+field_updated_at:
+  content: '2026-12-24T15:48:18.737Z'
 labels:
   - remote-telemetry
   - privacy
@@ -40,3 +43,29 @@ The consent text does not change, so its version stays 1 and nobody is asked aga
 - [ ] #5 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wired sensors: 16 digits are removed when the first byte is a sensor family code (10, 22, 28, 3B, 42) and the last byte is the Dallas CRC8 of the first seven. DallasTemperature::getAddress returns only addresses with a right CRC (validAddress). No list is used, so a sensor that is no longer connected is covered too.
+
+Bluetooth sensors: 12 digits have no checksum. They are removed when the address is in the settings (the pinned sensor and the 8 list slots), also without colons.
+
+A Bluetooth sensor that was seen earlier and is gone from the list: written with colons its address is always removed. Without colons and with only digits it stays readable. The gateway writes that form in its own topics and discovery messages, built from a list slot, and satBLERosterForget() sends the clean-up messages before it empties the slot. So by reading I found no message of the gateway itself with that form after the removal; text that somebody else sends to the gateway can still hold it. A test records this limit.
+
+Text already recorded is not changed later: the filter runs when a line is recorded.
+
+A 16 digit number that is no sensor is removed by chance when it starts with a family code and has the right last two digits, about 1 in 256 of the numbers that start that way.
+
+No new static RAM by design (the filter reads the settings, no copies). To be measured at the build. Stack: 9 more pointers (36 B) in each of the three functions that hold the word list.
+
+Library search: no library was looked for; the CRC8 is 8 lines, and OneWire::crc8 cannot be used in this header because the host tests compile it without Arduino.
+
+Tests of the filter change, 2026-12-24: 17 test files are green. 7 of them ran on the base of the RC3 train (among them test_remote_telemetry_digit_serials_3793.py, 9 tests, and test_remote_telemetry_location_leak.py, 44 tests), the other 10 on the older base b5e5f3d4a. evaluate.py --quick 0 failed on beta.856. Two files, location_leak and ram_text_real, first did not compile: their stubs did not know the Bluetooth settings that the filter reads now. The full test run has to follow with the build.
+
+Second read by otgw-architect: the settings SATsensorarea0 to 3 hold the serial number of a room sensor. With only digits it passed as a plain number and was sent, on every change and in the daily copy of the settings. Now the word sensorarea is in the list of secret setting names, so these four send only set or empty. SATblemac and SATblemac0 to 7 were already covered.
+
+Test of the repair, 2026-12-24: test_remote_telemetry_digit_serials_3793.py, 11 tests, green. It runs the real remoteTelemetryEvSetting(); the variant without the new word sends the number again. The other filter tests have not run again after the repair; they follow after the RC3 test run.
+
+Known limits, in docs/telemetry/field-list.md: the short sensor name of 8 or 9 characters of the legacy topic format, and a name of only digits that a user gives to a Bluetooth sensor.
+<!-- SECTION:NOTES:END -->

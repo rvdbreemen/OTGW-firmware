@@ -424,9 +424,13 @@ static size_t remoteTelemetryScrubWords(const char **w) {
   w[n++] = remoteTelemetryUniqueId;      w[n++] = remoteTelemetryNtpHost;
   w[n++] = remoteTelemetryHaPrefix;      w[n++] = remoteTelemetryPresetTopic;
   w[n++] = remoteTelemetryApName;
+  // TASK-3793: the known BLE sensors, straight from the settings (no copy, no RAM). The BLE task fills a slot without this lock, but the last
+  // byte of a slot is always 0, so a half-written address only fails to match; its topics are published after the slot is complete.
+  w[n++] = settings.sat.sBleMAC;
+  for (size_t i = 0; i < SAT_BLE_MAX_ROSTER; i++) w[n++] = settings.sat.sBleMac[i];
   return n;
 }
-static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 13;
+static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 14 + SAT_BLE_MAX_ROSTER;
 static void remoteTelemetryRefreshSettingWords();
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];

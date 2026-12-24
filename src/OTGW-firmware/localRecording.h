@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.855
+**  Version  : v2.0.0-beta.856
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -67,9 +67,10 @@ static inline bool diagContainsNoCase(const char* hay, size_t hayLen, const char
 }
 
 // A setting or key name whose value must never enter the ring: passwords, keys, tokens, MQTT
-// credentials, webhook URLs (they carry tokens) and BLE MAC addresses.
+// credentials, webhook URLs (they carry tokens), BLE MAC addresses and the serial number of a room sensor (SATsensorarea0..3, TASK-3793:
+// with only digits it would pass as a plain number).
 static inline bool diagNameIsSecret(const char* name, size_t len) {
-  static const char* const kWords[] = { "pass", "key", "token", "secret", "user", "mac", "url", "psk", "auth" };
+  static const char* const kWords[] = { "pass", "key", "token", "secret", "user", "mac", "url", "psk", "auth", "sensorarea" };
   for (size_t i = 0; i < sizeof(kWords) / sizeof(kWords[0]); i++)
     if (diagContainsNoCase(name, len, kWords[i])) return true;
   return false;
@@ -217,13 +218,37 @@ static inline size_t diagScrubIPv6(char* buf, size_t len, bool mask) {
   return found;
 }
 
+// TASK-3793: a word that is a MAC with colons (a known BLE sensor) is also masked in its form without separators, as the MQTT topics carry
+// it: diagScrubBareHex() leaves 12 digits without a letter alone, because a MAC has no checksum that tells it from a counter.
+static inline bool diagIsAlnumChar(char c) { return diagIsDigit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+static inline char diagHexUpper(char c) { return (c >= 'a' && c <= 'f') ? (char)(c - 'a' + 'A') : c; }
+static inline size_t diagScrubCompactMac(char* buf, size_t len, const char* mac, bool mask) {   // mac: exactly 17 characters
+  char hex[12];
+  for (size_t i = 0, n = 0; i < 17; i++) {
+    if (i % 3 == 2) { if (mac[i] != ':') return 0; }
+    else if (!diagIsHex(mac[i])) return 0;
+    else hex[n++] = diagHexUpper(mac[i]);
+  }
+  size_t found = 0;
+  for (size_t i = 0; i + 12 <= len; i++) {
+    if ((i > 0 && diagIsAlnumChar(buf[i - 1])) || (i + 12 < len && diagIsAlnumChar(buf[i + 12]))) continue;   // part of a longer word
+    size_t k = 0;
+    while (k < 12 && diagHexUpper(buf[i + k]) == hex[k]) k++;
+    if (k < 12) continue;
+    found++;
+    if (mask) memset(buf + i, '*', 12);
+    i += 11;
+  }
+  return found;
+}
 // TASK-2937 (AC: no WiFi SSID in the stream): overwrite every exact occurrence of a known value (the SSID the unit
 // is joined to, the fallback AP's default password) with '*' of the same length. A value shorter than 3 characters
 // is left alone: masking it would wipe ordinary words. Returns how many were found.
 static inline size_t diagScrubWord(char* buf, size_t len, const char* word, bool mask) {
   const size_t wl = word ? strlen(word) : 0;
-  if (wl < 3 || len < wl) return 0;
-  size_t found = 0;
+  if (wl < 3) return 0;
+  size_t found = wl == 17 ? diagScrubCompactMac(buf, len, word, mask) : 0;   // before the length check: this form is shorter than the word
+  if (len < wl) return found;
   for (size_t i = 0; i + wl <= len;) {
     if (memcmp(buf + i, word, wl) == 0) {
       found++;
@@ -260,8 +285,22 @@ static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
 // Telemetry privacy review 2026-11-27 (coordinator, grep of the recorder's paths): a MAC without separators (the BLE sensors' topics
 // sat/ble/<12 hex>/..., MQTT unique ids) and a 1-wire ROM address (16 hex, in the sensor debug lines) are not caught by the ':' / '-'
 // MAC pattern. A token of exactly 12 or 16 hex digits with at least one letter a-f, not part of a longer word, is overwritten with
-// '*'. A plain decimal number of that length (a counter, a time stamp in ms has 13 digits) is left alone. Returns how many.
-static inline bool diagIsAlnumChar(char c) { return diagIsHex(c) || (c >= 'g' && c <= 'z') || (c >= 'G' && c <= 'Z'); }
+// '*'. A plain decimal number of that length (a counter, a time stamp in ms has 13 digits) is left alone, unless its 16 digits are a
+// 1-wire ROM address: 16 characters are the ROM address of a 1-wire temperature sensor when the first byte is a family code that DallasTemperature
+// accepts and the last byte is the Dallas CRC8 of the seven before it. The library returns only addresses with a right CRC, so this
+// recognises a sensor without a list of known ones, also one that is no longer connected. An ordinary 16 digit number passes only when it
+// starts with such a code and has the right last byte by chance (about 1 in 256 of those). Returns how many.
+static inline uint8_t diagHexNibble(char c) { return (uint8_t)(diagIsDigit(c) ? c - '0' : (c | 0x20) - 'a' + 10); }
+static inline bool diagIsRomAddress(const char* s) {   // s: 16 hex characters
+  uint8_t crc = 0;
+  for (size_t i = 0; i < 8; i++) {
+    uint8_t b = (uint8_t)((diagHexNibble(s[2 * i]) << 4) | diagHexNibble(s[2 * i + 1]));
+    if (i == 0 && b != 0x10 && b != 0x22 && b != 0x28 && b != 0x3B && b != 0x42) return false;
+    if (i == 7) return b == crc;
+    for (uint8_t k = 0; k < 8; k++, b >>= 1) crc = (uint8_t)((crc >> 1) ^ (((crc ^ b) & 1) ? 0x8C : 0));
+  }
+  return false;
+}
 static inline size_t diagScrubBareHex(char* buf, size_t len, bool mask) {
   size_t found = 0, i = 0;
   while (i < len) {
@@ -271,7 +310,7 @@ static inline size_t diagScrubBareHex(char* buf, size_t len, bool mask) {
     while (j < len && diagIsHex(buf[j])) { if (!diagIsDigit(buf[j])) letter = true; j++; }
     const size_t n = j - i;
     const bool bounded = !(j < len && diagIsAlnumChar(buf[j]));
-    if ((n == 12 || n == 16) && letter && bounded) {
+    if (bounded && (((n == 12 || n == 16) && letter) || (n == 16 && diagIsRomAddress(buf + i)))) {
       found++;
       if (mask) memset(buf + i, '*', n);
     }
