@@ -45,7 +45,7 @@ static uint32_t millis() { return g_ms; }
 struct Sat { bool bPvBoostActive = false, bExternalPvSurplusValid = true, bSafetyTripped = false, bWindowOpen = false, bDhwActive = false;
   float fPvBoostAppliedC = 0, fExternalPvSurplusW = 5000; uint32_t iPvBoostStartedMs = 0, iPvBoostCooldownMs = 0, iExternalPvSurplusLastMs = 0; };
 static struct { Sat sat; } state;
-static struct { struct { bool bPvBoostEnabled = true; uint32_t iSensorMaxAgeS = 21600; uint16_t iPvBoostThresholdW = 1500, iPvBoostHoldS = 120,
+static struct { struct { bool bPvBoostEnabled = true; uint32_t iPvSurplusMaxAgeS = 21600; uint16_t iPvBoostThresholdW = 1500, iPvBoostHoldS = 120,
   iPvBoostMaxDurationMin = 240; float fPvBoostDeltaC = 1.5f, fPvBoostMaxIndoorC = 23.0f; } sat; } settings;
 static float satGetRoomTemp() { return 20.0f; }
 static bool satRoomTempUsable(float) { return true; }

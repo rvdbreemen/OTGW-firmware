@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.859
+**  Version  : v2.0.0-beta.871
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -183,6 +183,7 @@ struct SatFrostIn {
   bool     thermostat;    // a thermostat frame within the bus window (state.otBus.bThermostatState)
   bool     otherOwner;    // SAT controls the setpoint or a user CS= is in force
   uint32_t sinceSendMs;   // time since the guard's last CS=30
+  uint32_t sinceRoomMs;   // time since the last evaluation with a valid room temperature; counts only while active
 };
 // --- satFrostTypes end
 
@@ -647,7 +648,8 @@ struct SATSection {
   float    fAreaWeight[4]     = {1.0f, 1.0f, 1.0f, 1.0f};  // Weight per area
   // SAT Python parity settings (Task #82)
   float    fMaxSetpoint        = 65.0f; // Global safety ceiling for all heating systems (Python MAXIMUM_SETPOINT)
-  uint32_t iSensorMaxAgeS     = 21600; // Max age of sensor reading before considered stale (seconds, 6h default)
+  uint32_t iSensorMaxAgeS     = 300;   // TASK-3771: max age of the external (MQTT/REST) room temperature in seconds; was 21600
+  uint32_t iPvSurplusMaxAgeS  = 21600; // TASK-3771: max age of the PV surplus in seconds (6 h), its own limit
   bool     bErrorMonitoring   = false; // Enable detailed error stats tracking
   uint8_t  iHeatingMode       = 0;     // 0=COMFORT, 1=ECO
   uint8_t  iCyclesPerHour     = 3;     // Target cycles per hour (3 or 4)

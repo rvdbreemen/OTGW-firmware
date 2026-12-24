@@ -33,7 +33,7 @@ With SAT, every control loop cycle (default 30 seconds):
 ### 5.2 Prerequisites and Compatibility
 
 - An OpenTherm-compatible boiler. SAT includes a manufacturer table with quirk flags for Atag, Baxi, Ferroli, Geminox, Ideal, Immergas, Intergas, Itho, Nefit, Radiant, Remeha, Sime, Vaillant, Viessmann, Worcester, and others. Auto-detection is the default.
-- A room temperature source. SAT uses the first one that has a usable value, in this order: a BLE sensor (stale after 5 minutes without an update), the multi-area weighted average (when multi-area is on and at least one area is valid), an external push over MQTT (`sat/indoor_temp`) or the REST API (only with `satexternaltemp` on; stale after `satsensormaxage`, default 21600 s = 6 hours), and last the thermostat's room temperature on the OT bus (MsgID 24; stale after 5 minutes without a refresh).
+- A room temperature source. SAT uses the first one that has a usable value, in this order: a BLE sensor (stale after 5 minutes without an update), the multi-area weighted average (when multi-area is on and at least one area is valid), an external push over MQTT (`sat/indoor_temp`) or the REST API (only with `satexternaltemp` on; stale after `satsensormaxage`, default 300 s = 5 minutes), and last the thermostat's room temperature on the OT bus (MsgID 24; stale after 5 minutes without a refresh).
 - An outdoor temperature source: OT bus (MsgID 27), external MQTT push, or the built-in Open-Meteo weather API fetch.
 - You do not need to remove your wall thermostat. SAT intercepts the setpoint; your thermostat's away mode and schedule still work.
 - The OTGW must be in gateway mode (GW=1), not bypass or monitor mode.
@@ -260,7 +260,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 The hand-back resets the PID. It also saves the zeros to flash, except when the loss comes before the first room temperature reading since boot, or before the clock is set by NTP. In those cases the saved PID state stays on flash, so a boiler that is slow to answer right after a boot does not wipe the warm-start state (d06005d7d).
 
-**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the OTGW Classic (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. Without a room temperature the guard does nothing, and with a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
+**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the OTGW Classic (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. The guard does not start without a room temperature of at most 5 minutes old, also when you chose a longer time for the external one. When the temperature falls away while the guard is heating, it goes on until 6 hours after the last reading; a new reading of 7 C or more stops it. When you switch that sensor off in the settings, the guard stops at once, unless the other sensor still gives a valid temperature. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not count for the guard. With a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
 
 ---
 
@@ -708,12 +708,19 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.living_room_temperature
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.living_room_temperature.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/indoor_temp"
           payload: "{{ states('sensor.living_room_temperature') }}"
 ```
+
+The room temperature is valid for 5 minutes. The second trigger repeats it every minute, also when it did not change; without it SAT loses the room temperature while the room is steady. After 5 minutes without a value SAT takes the next room source, and the SAT page says that the temperature is too old. You can choose a longer time with `satsensormaxage` (seconds). The condition stops the repeat when the sensor itself has reported nothing for an hour. Without it Home Assistant can repeat the last value of a dead sensor without end, and the gateway cannot see that. Choose a time that is longer than the longest pause of your sensor. For an MQTT sensor Home Assistant counts an unchanged value as a report only with `force_update: true`; put that line in the sensor when you define it yourself. Without it a room that stays exactly the same for an hour also stops the repeat, and SAT then takes the next room source, or heats on the heating curve alone when there is none. A longer time, for example 3 hours (10800), prevents most of that, but SAT can then go on that much longer with the last value of a dead sensor. Do not send the value retained: the broker would deliver an old value again after a reconnect. The solar surplus has its own limit, `satpvsurplusmaxage`, 6 hours by default.
 
 **Using an external outdoor temperature source**:
 

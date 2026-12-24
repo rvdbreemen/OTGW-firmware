@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.859
+**  Version  : v2.0.0-beta.871
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1911,6 +1911,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       updateSetting("SATwindowdetect", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("sensor_max_age")) == 0) {
       updateSetting("SATsensormaxage", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("pv_surplus_max_age")) == 0) {   // TASK-3771
+      updateSetting("SATpvsurplusmaxage", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("error_monitoring")) == 0) {
       updateSetting("SATerrormon", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("cycles_per_hour")) == 0) {
@@ -2847,6 +2849,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.multi_area"), settings.sat.bMultiArea);
     je.field(F("settings.sat.max_setpoint"), settings.sat.fMaxSetpoint);
     je.field(F("settings.sat.sensor_max_age"), (uint32_t)settings.sat.iSensorMaxAgeS);
+    je.field(F("settings.sat.pv_surplus_max_age"), (uint32_t)settings.sat.iPvSurplusMaxAgeS);
     je.field(F("settings.sat.error_monitoring"), settings.sat.bErrorMonitoring);
     je.field(F("settings.sat.heating_mode"), snap->heatingMode);
     je.field(F("settings.sat.cycles_per_hour"), (uint32_t)settings.sat.iCyclesPerHour);
@@ -5175,6 +5178,7 @@ void sendDeviceSettings()
     addNum(F("satpvboostmaxindoorc"), tmpBuf, "f", 18, 28);
   }
   addInt(F("satpvboostmaxdurationmin"), (int32_t)settings.sat.iPvBoostMaxDurationMin, "i", 30, 1440);
+  addInt(F("satpvsurplusmaxage"),       (int32_t)settings.sat.iPvSurplusMaxAgeS, "i", 60, 86400);   // TASK-3771
   // --- SAT settings newly exposed over REST (TASK-933 Phase 2) ---
   // updateSetting() dispatch + writeSettings persistence already exist for all of
   // these; these GET lines + the knownSettings[] tokens complete the round-trip.
@@ -5337,7 +5341,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satpresetsync", "satpresetsynctopic", "satpushsetpoint", "satpwmswitchmargin",  // TASK-1888
   // TASK-640: PV-surplus setpoint boost settings
   "satpvboostdeltac", "satpvboostenabled", "satpvboostholds",
-  "satpvboostmaxdurationmin", "satpvboostmaxindoorc", "satpvboostthresholdw",
+  "satpvboostmaxdurationmin", "satpvboostmaxindoorc", "satpvboostthresholdw", "satpvsurplusmaxage",
   "satsensorarea0", "satsensorarea1", "satsensorarea2", "satsensorarea3",
   "satsimcoolrate", "satsimheatrate", "satsimulation",
   "satsolargain", "satsolarminelev", "satsolarminrise", "satsolaroffset", "satsource",

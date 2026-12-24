@@ -44,15 +44,15 @@ def driver():
         assert d.count(old) == 1, "driver patch target must occur exactly once, found %d: %r" % (d.count(old), old)
         d = d.replace(old, new)
 
-    once("static bool g_dhw = false;", "static bool g_dhw = false;\nstatic bool g_fault = false;\nstatic uint8_t g_statusExtra = 0;")
+    once("static bool g_dhw = false;", "static bool g_dhw = false;\nstatic bool g_fault = false;\nstatic uint8_t g_statusExtra = 0;\nstatic float g_extRoom = NAN;")
+    once("  g_sent[0] = 0;\n  handleCommandQueue();\n", "  if (!isnan(g_extRoom)) { char b[16]; snprintf(b, sizeof b, \"%.2f\", g_extRoom); satHandleExternalTemp(b); }   // a sensor that repeats its value\n  g_sent[0] = 0;\n  handleCommandQueue();\n")
     once("| (g_dhw ? 0x04 : 0);\n", "| (g_dhw ? 0x04 : 0) | (g_fault ? 0x01 : 0) | g_statusExtra;\n")
     once("    else return 2;",
          '    else if (!strcmp(cmd, "fault")) g_fault = atoi(a) != 0;\n'
          '    else if (!strcmp(cmd, "statusbits")) g_statusExtra = (uint8_t)strtol(a, nullptr, 16);\n'
          '    else if (!strcmp(cmd, "f5")) { OTcurrentSystemState.ASFflags = (uint16_t)atoi(a); '
          'frame(5, OT_READ_ACK, 0, (OTcurrentSystemState.ASFflags >> 8) & 0xFF, OTcurrentSystemState.ASFflags & 0xFF); }\n'
-         '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; settings.sat.iSensorMaxAgeS = 1000000; '
-         'state.sat.bExternalTempValid = true; state.sat.fExternalTemp = (float)v; state.sat.iExternalTempLastMs = g_ms ? g_ms : 1; }\n'
+         '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; g_extRoom = (float)v; }\n'
          '    else if (!strcmp(cmd, "froststate")) ev("FROST", "active=%d otLost=%d outMissing=%d", (int)_sat_frostActive, '
          '(int)state.sat.bOtLinkLost, (int)state.sat.bOutsideTempMissing);\n'
          '    else if (!strcmp(cmd, "interval")) { settings.sat.iControlInterval = (uint16_t)atoi(a); '

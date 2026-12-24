@@ -852,7 +852,13 @@ void satBLEUpdateState()
     // (TASK-508: manual drop only via UI Forget) but data is not eligible
     // as a SAT input.
     if (snap.iLastSeenMs == 0) continue;
-    if ((now - snap.iLastSeenMs) > BLE_STALE_MS) continue;
+    if ((uint32_t)(millis() - snap.iLastSeenMs) > BLE_STALE_MS) {   // the time now, not `now`: an advert can come in after that was read
+      // TASK-3771: forget the time, or this old reading looks new again when millis() is back at it, 49.7 days later.
+      portENTER_CRITICAL(&_bleSensorsMux);
+      if (_bleRuntime[i].iLastSeenMs == snap.iLastSeenMs) _bleRuntime[i].iLastSeenMs = 0;   // not when a new advert came in meanwhile
+      portEXIT_CRITICAL(&_bleSensorsMux);
+      continue;
+    }
 
     sensorCount++;
     // TASK-1665: the loop-task side of the reader, slot number only (the MAC never enters the recorder)

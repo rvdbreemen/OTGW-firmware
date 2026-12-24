@@ -78,6 +78,7 @@ static const char* satGetPresetName(SATPreset) { return ""; }
 #define SATTraceTf(...) do {} while (0)
 static unsigned long millis() { return 1; }
 static struct { struct { float fExternalTemp; bool bExternalTempValid; unsigned long iExternalTempLastMs; } sat; } state;
+static bool _sat_frostExtSeen; static float _sat_frostExtTemp; static unsigned long _sat_frostExtMs;
 @@HANDLERS@@
 static void satHandleEnabled(const char* v) { g_updates++; g_val["satenabled"] = EVALBOOLEAN(v) ? 1.0f : 0.0f; }   // as SATcontrol.ino: anything else is off
 static const int HTTP_POST = 1, HTTP_PUT = 2;
@@ -152,7 +153,7 @@ class Harness(dec.Harness):
             b = code.index("\n}\n", a) + 3
         code = code[:a] + "static bool g_sawSatZoneCountKey = false;\n" + helpers + "static " + head + store + cut(setting, "static bool parseJsonKVLine(") + code[b:]
         sat = text(dec.FW / "SATcontrol.ino")
-        handlers = cut(sat, "bool satHandleTargetTemp(const char* value)") + cut(sat, "bool satHandleExternalTemp(const char* value)")
+        handlers = cut(sat, "bool satHandleTargetTemp(const char* value)") + cut(sat, "bool satHandleExternalTemp(const char* value, bool retained)").replace("bool retained)", "bool retained = false)", 1)
 
         def block(sub):
             a = rest.index("{\n", rest.index('strcasecmp_P(sub, PSTR("%s")) == 0' % sub))
@@ -199,7 +200,7 @@ class WholeNumber(unittest.TestCase):
         return got
 
     def test_the_scan_finds_the_setters(self):
-        self.assertEqual(len(self.keys), 40, self.keys)
+        self.assertEqual(len(self.keys), 41, self.keys)
 
     def test_every_setting_keeps_its_value_when_the_text_is_not_a_whole_number(self):
         rows = [("set", k, 42, t) for k in self.keys for t in BAD]
@@ -216,7 +217,7 @@ class WholeNumber(unittest.TestCase):
     def test_rest_answers_400_and_stores_nothing(self):
         known = no_comments(text(RESTAPI)); known = known[known.index("knownSettings[] = {"):]; known = known[:known.index("};")]
         keys = [k for k in self.keys if '"%s"' % k in known]
-        self.assertEqual(len(keys), 36, keys)
+        self.assertEqual(len(keys), 37, keys)
         rows = [("post", k, 42, t) for k in keys for t in ('""', '"abc"', '"5abc"', '"5.7"', "5.7", "true")]
         for g in self.check(rows, [lambda g: g[0] == 400 and g[1] == 42 and g[2] == 0] * len(rows)):
             self.assertEqual(g[4], "value must be a whole number, such as 30; 5.7 and 1.000 are refused")

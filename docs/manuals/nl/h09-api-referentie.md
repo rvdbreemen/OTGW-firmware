@@ -1084,7 +1084,7 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 |----------------|---------|-------------|
 | `sat/target` | `"21.0"` (5 tot 30) | Doeltemperatuur van de kamer instellen (°C) |
 | `sat/climate_target` | `"21.5"` (5 tot 30) | Doeltemperatuur van de Home Assistant-thermostaatkaart (°C). Met SAT aan stelt het SAT's doel in, zoals `sat/target` (en kiest een preset met dezelfde temperatuur); met SAT uit stuurt het `TT=<waarde>`, zoals voorheen (TASK-1979) |
-| `sat/indoor_temp` | `"20.8"` | Externe kamertemperatuur doorgeven (°C) |
+| `sat/indoor_temp` | `"20.8"` | Externe kamertemperatuur doorgeven (°C); 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | `"7.5"` | Externe buitentemperatuur doorgeven (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 tot 50000) | PV-overschot (W) doorgeven voor PV-boost |
 | `sat/enabled` | `"true"` / `"false"` (ook `"on"` / `"off"`, `"1"` / `"0"`) | SAT in- of uitschakelen |
@@ -1171,6 +1171,7 @@ De onderstaande commando's geven de payload ongewijzigd door aan de genoemde ins
 | `sat/pv_boost_delta_c` | `SATpvboostdeltac` |
 | `sat/pv_boost_max_indoor_c` | `SATpvboostmaxindoorc` |
 | `sat/pv_boost_max_duration_min` | `SATpvboostmaxdurationmin` |
+| `sat/pv_surplus_max_age` | `SATpvsurplusmaxage` |
 
 **Gateway-commando's (elk bord)**, onder `{TopTopic}/set/{UniqueId}/otgw/`:
 

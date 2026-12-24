@@ -396,6 +396,7 @@
           <div class="sat-hint" id="satOtLost" hidden data-i18n="h_mon.sat_ot_lost">SAT paused: no OpenTherm connection, the boiler is back under normal control</div>
           <div class="sat-hint" id="satOutsideMissing" hidden data-i18n="h_mon.sat_outside_missing">SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler</div>
           <div class="sat-hint" id="satRoomLost" hidden data-i18n="h_mon.sat_room_lost">Room temperature lost: heating on the curve only</div>
+          <div class="sat-hint" id="satRoomOld" hidden data-i18n="h_mon.sat_room_old">The room temperature sent over MQTT or REST is too old and is not used. Let your sensor repeat its value, for example every minute.</div>   <!-- TASK-3771 -->
           <div class="sat-hint" id="satCsNotDelivered" hidden data-i18n="h_mon.sat_cs_not_delivered">SAT's flow setpoint does not reach the boiler: the thermostat sends no control setpoint (OpenTherm MsgID 1) that the gateway can replace. SAT only switches the heating on and off.</div>   <!-- TASK-3601 -->
           <div class="sat-hint" id="satPushRefused" hidden data-i18n="h_mon.sat_push_refused">The thermostat refuses the pushed setpoint (it keeps its own value).</div>
           <div id="satMsgInfo"></div>

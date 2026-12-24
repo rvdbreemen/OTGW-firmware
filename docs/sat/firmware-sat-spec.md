@@ -527,7 +527,7 @@ else: min = Tboiler - fFlowOffset                            (fFlowOffset defaul
 | Boiler `MaxTSet` fallback | 75 | °C | `SATcontrol.ino:57`, `SATcontrol.ino:243` |
 | System caps radiators / underfloor / heat pump | 62 / 45 / 40 | °C | `SATcontrol.ino:231-233` |
 | Hard caps radiators / underfloor | 80 / 50 | °C | `SATcontrol.ino:62-63` |
-| `iSensorMaxAgeS` (MQTT external room sensor) | 21600 | s | `SATtypes.h:515`, `SATcontrol.ino:1225` |
+| `iSensorMaxAgeS` (MQTT external room sensor) | 300 | s | `SATtypes.h:515`, `SATcontrol.ino:1225` |
 | BLE / thermostat `Tr` / external outdoor stale after | 300 / 300 / 600 | s | `SATcontrol.ino:65-67` |
 | PWM ignition timeout | 180 | s | `SATcontrol.ino:696` |
 | PWM minimum on-time, gas boiler | 180 | s | `SATcontrol.ino:289` |
@@ -894,7 +894,7 @@ With a user coefficient of 1.5 (the firmware default is 2.0, SATtypes.h:553) and
 | `bSolarGainEnable` default | false | bool | SATtypes.h:494 |
 | `fSolarSetpointOffset` default | 2.0 | degrees | SATtypes.h:496 |
 | Solar gain on / off hold | 600 | s | SATcontrol.ino:4276, SATcontrol.ino:4289 |
-| `iSensorMaxAgeS` default (MQTT external room sensor only) | 21600 | s | SATtypes.h:515, SATcontrol.ino:1225 |
+| `iSensorMaxAgeS` default (MQTT external room sensor only) | 300 | s | SATtypes.h:515, SATcontrol.ino:1225 |
 | BLE / Tr room temperature stale limit | 300 | s | SATcontrol.ino:65-66 |
 | Invalid room temperature ticks before safety trip | none (TASK-1364: curve only, no trip) | | |
 | PID state file | `/sat_pid_state.json` | none | SATcontrol.ino:1988 |
@@ -1082,7 +1082,7 @@ This section covers layers 1 and 2 and the continuous-mode part of layer 3. The 
 | Source | Limit | Citation |
 |---|---|---|
 | BLE room sensor | 5 min | SATcontrol.ino:65, SATcontrol.ino:1210 |
-| External MQTT room temperature | `iSensorMaxAgeS`, default 21600 s (6 h), range 60 to 86400 s | SATtypes.h:515, settingStuff.ino:1101, SATcontrol.ino:1225 |
+| External MQTT room temperature | `iSensorMaxAgeS`, default 300 s (5 minutes, entry 698), range 60 to 86400 s | SATtypes.h:515, settingStuff.ino:1101, SATcontrol.ino:1225 |
 | OpenTherm `Tr` from a thermostat | 5 min after the last thermostat report | SATcontrol.ino:66, SATcontrol.ino:1242-1245 |
 | Multi-area sensors | 5 min | SATcontrol.ino:87, SATcontrol.ino:1707 |
 | External MQTT outside temperature | 10 min | SATcontrol.ino:67, SATcontrol.ino:1291 |
@@ -2560,7 +2560,7 @@ Main room temperature, chosen per control tick by `satGetRoomTemp()` in this ord
 1. Simulation mode: the simulated room temperature, or no value during a simulated sensor dropout (SATcontrol.ino:1195-1203).
 2. BLE sensor, if enabled and valid and updated within 5 min (SATcontrol.ino:1208-1216, SATcontrol.ino:65).
 3. Multi-area weighted average, if `bMultiArea` is on and `iMultiAreaCount > 0` and at least one area is valid (SATcontrol.ino:1217-1222).
-4. External indoor temperature pushed over MQTT or REST, if `bUseExternalTemp` is on and the value is younger than `iSensorMaxAgeS` (default 21600 s) (SATcontrol.ino:1223-1231, SATtypes.h:515).
+4. External indoor temperature pushed over MQTT or REST, if `bUseExternalTemp` is on and the value is younger than `iSensorMaxAgeS` (default 300 s, entry 698) (SATcontrol.ino:1223-1231, SATtypes.h:515).
 5. OpenTherm room temperature `Tr` (MsgID 24). A thermostat-reported `Tr` older than 5 min counts as missing (SATcontrol.ino:1236-1246, SATcontrol.ino:66). No humidity-based substitute is applied (thermal comfort removed in TASK-3180).
 
 Outside temperature: simulation, then an external outdoor value younger than 1 hour (`SAT_OUTSIDE_VALID_MS`, entry 139), then the boiler MsgID 27, then a weather API value when the OT outside temperature is 0 (SATcontrol.ino:1283-1299). In the control tick, a value outside -40 to 50 °C is replaced by 10 °C (SATcontrol.ino:4721-4723).
@@ -2885,7 +2885,7 @@ switch when (millis() - iWindowOpenSinceMs) / 1000 >= iWindowMinOpenSec
 | `iHeatingMode` default / range | 0 (comfort) / 0 to 1, no effect on control | | SATtypes.h:524, settingStuff.ino:1104 |
 | `fValveOffset` default / range | 0.0 / -1 to 1, no effect on control | °C | SATtypes.h:526, settingStuff.ino:1106 |
 | `bValvesOpen` default | true | | SATtypes.h:243 |
-| `iSensorMaxAgeS` default / range | 21600 / 60 to 86400 | s | SATtypes.h:515, settingStuff.ino:1101 |
+| `iSensorMaxAgeS` default / range | 300 / 60 to 86400 | s | SATtypes.h:515, settingStuff.ino:1101 |
 | `fTargetTempStep` default / range | 0.5 / 0.1 to 1.0 | °C | SATtypes.h:468, settingStuff.ino:1037 |
 | `iControlInterval` default / range | 30 / 10 to 300 | s | SATtypes.h:444, settingStuff.ino:1001 |
 | Heating curve base offset, underfloor / other | 20.0 / 27.2 | °C | SATcontrol.ino:49-50 |
@@ -3317,7 +3317,7 @@ The FIFO holds up to 121 samples taken at least 30 s apart and evicts samples ol
 | `iWindowMinOpenSec` default / range | 60 / 10 to 600 | s | SATtypes.h:464, settingStuff.ino:1036 |
 | `fPresetActivity` default / range | 10 / 5 to 20 | °C | SATtypes.h:450, settingStuff.ino:1009 |
 | BLE room temperature stale age | 300 | s | SATcontrol.ino:65 |
-| `iSensorMaxAgeS` default (MQTT external room temperature only) | 21600 | s | SATtypes.h:515, SATcontrol.ino:1223-1231 |
+| `iSensorMaxAgeS` default (MQTT external room temperature only) | 300 | s | SATtypes.h:515, SATcontrol.ino:1223-1231 |
 
 <a id="s7-state-kept-between-passes"></a>
 
@@ -3768,7 +3768,7 @@ Variable names are as in the code.
 | `bFireplaceMode` (`SATfireplace`) | false | - | bool; curve-only control while on (TASK-1374, entry 49) | `SATtypes.h:496` | `settingStuff.ino:1088` | `fireplace_mode` |
 | `iManufacturer` (`SATmanufacturer`) | AUTO | - | 0-18 | `SATtypes.h:472` | `settingStuff.ino:1044` | `manufacturer` |
 | `bSimulation` (`SATsimulation`) | false | - | bool, refused with a boiler present | `SATtypes.h:488` | `settingStuff.ino:1060-1077` | `simulation` |
-| `iSensorMaxAgeS` (`SATsensormaxage`) | 21600 | s | 60-86400 | `SATtypes.h:515` | `settingStuff.ino:1101` | `sensor_max_age` |
+| `iSensorMaxAgeS` (`SATsensormaxage`) | 300 | s | 60-86400 | `SATtypes.h:515` | `settingStuff.ino:1101` | `sensor_max_age` |
 | `bUseExternalTemp` (`SATexternaltemp`) | false | - | bool | `SATtypes.h:445` | `settingStuff.ino:1004` | `external_temp` |
 | `bErrorMonitoring` (`SATerrormon`) | false | - | bool | `SATtypes.h:516` | `settingStuff.ino:1102` | `error_monitoring` |
 | `fMinPressure` / `fMaxPressure` | 0.8 / 2.5 | bar | 0-3 / 1-4 | `SATtypes.h:469-470` | `settingStuff.ino:1041-1042` | `min_pressure`, `max_pressure` |
@@ -3844,8 +3844,8 @@ Behaviour, in time order, from `satFrostGuardService()` (`SATcontrol.ino`, calle
 
 1. Every 5 s (`SAT_FROST_EVAL_MS`) the guard evaluates. Nothing happens while a hand-back is pending, before 60 s after boot (`SAT_FROST_BOOT_GRACE_MS`, so a thermostat can show itself), in monitor mode, or while flashing.
 2. The guard drops out and sends nothing more when SAT owns the control setpoint or when a `CS=` from someone else is in force: a REST, MQTT or telnet value of 8 C or more counts for 130 s (`SAT_FROST_USER_CS_MS`, the PIC expiry is up to about 126 s). If the guard was active it just stops, without `CS=0`. A fault stop is not a hand-back: the fault clears the hand-back flags, both when both are set, so the guard counts SAT as the owner and does not act during the stop, also at a room of 6.0 C or lower; an active guard ends without `CS=0` (ADR-344, entry 658; `satFrostOwnerInput()`, `SATcontrol.ino:3049-3052`, called at `SATcontrol.ino:3120-3121`).
-3. The room temperature (`satFrostRoomTemp()`) comes only from the chosen BLE sensor or the external MQTT/REST room temperature, a measured value without simulation, fallback estimate or Summer Simmer, without changing the SAT room source that is reported. No averaged areas and no thermostat MsgID 24. No room temperature means the guard does nothing.
-4. The decision (`satFrostGuardDecide()`): not active and thermostat seen on the bus (`state.otBus.bThermostatState`): nothing. Not active and room at or below 6.0 C (`SAT_FROST_ON_C`): enter, send `CS=30.0` then `CH=1` through `addCommandToQueue()`, log `SAT: frost guard on`. Active and room at or above 7.0 C (`SAT_FROST_OFF_C`), or a thermostat appears, or the room temperature is lost: release with `CS=0`, log `SAT: frost guard off`. Active and still cold: repeat `CS=30.0` every `SAT_CS_REPEAT_MS`, because `CS=` expires on both boards unless repeated. Between 6.0 and 7.0 C the state is kept.
+3. The room temperature (`satFrostRoomTemp()`) comes only from the chosen BLE sensor or the external MQTT/REST room temperature, a measured value without simulation, fallback estimate or Summer Simmer, without changing the SAT room source that is reported. No averaged areas and no thermostat MsgID 24. A reading counts for 5 minutes, for the external one also when `iSensorMaxAgeS` is longer (`SAT_FROST_READING_MS`, ADR-379 point 4). The guard keeps its own copy of the external value and its time, which only a live message writes (REST, or MQTT without the retained flag); SAT itself also uses a retained value (ADR-396). Without a room temperature the guard does not start; an active guard goes on, see 4.
+4. The decision (`satFrostGuardDecide()`): not active and thermostat seen on the bus (`state.otBus.bThermostatState`): nothing. Not active and room at or below 6.0 C (`SAT_FROST_ON_C`): enter, send `CS=30.0` then `CH=1` through `addCommandToQueue()`, log `SAT: frost guard on`. Active and room at or above 7.0 C (`SAT_FROST_OFF_C`), or a thermostat appears, or 5 h 55 min have passed since the last evaluation with a valid room temperature (`SAT_FROST_HOLD_MS`, so at most 6 hours after the reading, ADR-379 point 8, TASK-3771), or no valid room temperature is left and the user has switched off the source of the last one (`satexternaltemp` or `satbleenable`, ADR-396): release with `CS=0`, log `SAT: frost guard off`. Active and still cold: repeat `CS=30.0` every `SAT_CS_REPEAT_MS`, because `CS=` expires on both boards unless repeated. Between 6.0 and 7.0 C the state is kept.
 5. One output for both boards: the PIC (gateway.asm 6.6 `readstatus`, CH enable only while a `CS=` is in force) and OT-Direct (`otdEffectiveMasterFlags`, the MsgID 1 override) both turn the two commands into CH enable on with a 30 C flow.
 6. State: `state.sat.bFrostGuardActive`, REST SAT state field `frost_guard_active`.
 

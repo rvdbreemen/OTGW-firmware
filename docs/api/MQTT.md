@@ -536,7 +536,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/manufacturer` | `"Remeha"` | Detected/configured boiler manufacturer name |
 | `sat/manufacturer_id` | `"5"` | Configured manufacturer setting as a number (`SATmanufacturer`) |
 | `sat/simulation` | `"ON"` / `"OFF"` | Simulation mode setting (same value as `sat/simulation_enable`, other payload) |
-| `sat/sensor_max_age` | `"300"` | Max age for external sensor readings (s) |
+| `sat/sensor_max_age` | `"300"` | Max age of the external room temperature (s) |
 | `sat/error_monitoring` | `"true"` / `"false"` | Error-monitoring setting. It has no other effect today |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Heating mode. Stored and published; the control loop does not use it today |
 | `sat/cycles_per_hour` | `"3"` | Target PWM cycles per hour |
@@ -602,6 +602,7 @@ All retained.
 | `sat/pv_boost_delta_c` | `"1.0"` | yes | Target raise during a boost (°C) |
 | `sat/pv_boost_max_indoor_c` | `"23.0"` | yes | No boost above this room temperature (°C) |
 | `sat/pv_boost_max_duration_min` | `"240"` | yes | Maximum boost duration (min) |
+| `sat/pv_surplus_max_age` | `"21600"` | yes | Max age of the pushed PV surplus (s) |
 | `sat/pv_surplus_w` | `"1800"` | yes | Last pushed PV surplus (W). Published only while PV boost is on |
 | `sat/pv_surplus_valid` | `"true"` / `"false"` | yes | Whether the pushed surplus is fresh. Published only while PV boost is on |
 | `sat/pv_boost_active` | `"true"` / `"false"` | yes | Boost active. Published only while PV boost is on |
@@ -1052,8 +1053,8 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | ------------ | ------- | ----------- |
 | `sat/target` | `"21.5"` | Set SAT target room temperature (5.0-30.0 °C, persisted to flash) |
 | `sat/climate_target` | `"21.5"` | The Home Assistant thermostat card's target (°C). While SAT is enabled it sets SAT's target like `sat/target` (and selects a preset with the same temperature); while SAT is off it sends `TT=<value>` as before (TASK-1979). The thermostat card in Home Assistant sends the bare number here |
-| `sat/indoor_temp` | `"20.8"` | Push external indoor temperature (expires after sensor max age) |
-| `sat/outdoor_temp` | `"8.0"` | Push external outdoor temperature (expires after sensor max age) |
+| `sat/indoor_temp` | `"20.8"` | Push external indoor temperature. Valid for 5 minutes (setting `SATsensormaxage`): repeat it, for example every minute, also when it did not change. Do not send it retained: the broker would deliver an old value again after a reconnect. Frost protection never uses a retained value |
+| `sat/outdoor_temp` | `"8.0"` | Push external outdoor temperature (expires after 1 hour) |
 | `sat/enabled` | `"true"` / `"false"` | Enable or disable SAT controller |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` or `"0"` / `"1"` / `"2"`, or `"off"` | Ignored since this version, except `"off"`: SAT chooses between continuous and PWM by itself and the command only writes a log line. `"off"` switches SAT off (same as `sat/enabled` 0) |
 | `sat/preset` | `"away"` / `"eco"` / `"comfort"` / `"sleep"` / `"activity"` / `"home"` | Activate a named preset |
@@ -1103,6 +1104,7 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | `sat/pv_boost_delta_c` | `"1.0"` | Target raise (°C), setting `SATpvboostdeltac` |
 | `sat/pv_boost_max_indoor_c` | `"23.0"` | Max room temperature for a boost (°C), setting `SATpvboostmaxindoorc` |
 | `sat/pv_boost_max_duration_min` | `"240"` | Max boost duration (min), setting `SATpvboostmaxdurationmin` |
+| `sat/pv_surplus_max_age` | `"21600"` | Max age of the pushed PV surplus (s, 60 to 86400), setting `SATpvsurplusmaxage` |
 
 The OPV calibration commands (`sat/ovp_start`, `sat/ovp_stop`, `sat/ovp_value`, `sat/ovp_enabled`) were removed in TASK-891.6 and are ignored.
 
@@ -1183,7 +1185,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/preset_sleep` | `SATpresetsleep` | Sleep preset temperature |
 | `sat/preset_activity` | `SATpresetactivity` | Activity preset temperature |
 | `sat/preset_home` | `SATpresethome` | Home preset temperature |
-| `sat/sensor_max_age` | `SATsensormaxage` | Max age for external sensor readings (s) |
+| `sat/sensor_max_age` | `SATsensormaxage` | Max age of the external room temperature (s, 60 to 86400), default 300 |
 | `sat/error_monitoring` | `SATerrormon` | Error-monitoring flag. Stored and published as `sat/error_monitoring`; it has no other effect today |
 | `sat/heating_mode` | `SATheatingmode` | Heating mode: `"eco"`, `"comfort"`, or numeric |
 | `sat/cycles_per_hour` | `SATcyclesperhour` | PWM cycles per hour for gas boilers and hybrids: 3 or 4, default 3 (2 and lower store 3, 5 and higher store 4) |
@@ -1221,7 +1223,10 @@ OTGW32-specific commands are nested under the `otgw32/` sub-topic. All commands 
 | `otgw32/room_temp` | `"20.8"` | Push room temperature to OT-direct engine |
 | `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine |
 
-Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808). The value you sent before stays in force: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sensor stays away.
+Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808) and the value you sent before stays in force.
+
+- `room_temp` is valid for 5 minutes (TASK-3771). Repeat it, for example every minute, also when it did not change. Send it without the retain flag: a retained `room_temp`, the copy the broker hands out after every reconnect, is ignored, because the broker does not say how old it is. So after a restart the boiler gets no room temperature over this topic until your next message. After 5 minutes without a new value the gateway stops, as with `RT=0`: the value of a connected thermostat goes to the boiler again, and without a thermostat the gateway sends no room temperature. OpenTherm has no message to take a value back, so the boiler may go on with the last one; we did not verify what boilers do. A value set with the command `RT=` has no time limit. The last one you send counts, over MQTT or with `RT=`.
+- `room_setpoint` has no time limit: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sender stays away.
 
 **Example** -- Push room temperature to OTGW32:
 ```bash

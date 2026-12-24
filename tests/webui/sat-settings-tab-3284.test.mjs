@@ -31,7 +31,7 @@ const CARDS = {
   'Heating curve & burner': {
     'Heating curve': ['satcoefficient', 'satcurveselftune'],
     'Burner cycling (PWM)': ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'satinterval', 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset'],
-    'PV boost': ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin'] },
+    'PV boost': ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage'] },
   'Extras': { 'Simulation': ['satsimulation', 'satsimheatrate', 'satsimcoolrate'] },
 };
 const TOPIC_IDS = ['system', 'rooms', 'thermostat', 'weather', 'heating', 'extras'];
@@ -97,7 +97,7 @@ test('six topics, 14 cards; every setting once; the four dead settings, Latitude
     assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids.join());
     for (const k of LEFT_OUT) assert.ok(!ids.includes(k), k + ' is not a row');
     assert.equal(Object.values(out).reduce((n, b) => n + Object.keys(b).length, 0), 14, '14 cards');
-    assert.equal(ids.length, 74, 'the 72 rows of the old page without the Location row (the Settings Location card since TASK-3346), plus the minimum start setpoint (TASK-3269) and the minimum boiler power (TASK-3730)');
+    assert.equal(ids.length, 75, 'the 72 rows of the old page without the Location row (the Settings Location card since TASK-3346), plus the minimum start setpoint (TASK-3269) and the minimum boiler power (TASK-3730)');
     // the old blocks are gone from Control and Technical
     assert.equal(await h.evalJs(`!!document.getElementById('satSetL2') || !!document.getElementById('satSetL3') || !!document.querySelector('.sat-l2 .set-cards, .sat-l3 .set-cards')`), false);
   } finally { await h.close(); }
