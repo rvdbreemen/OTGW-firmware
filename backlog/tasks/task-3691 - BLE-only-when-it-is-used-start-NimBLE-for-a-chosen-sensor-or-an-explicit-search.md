@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-24T14:20:24Z'
+updated_date: '2026-12-24T14:27:00Z'
 field_updated_at:
-  content: '2026-12-24T14:20:24.943Z'
+  content: '2026-12-24T14:27:00.393Z'
 labels:
   - firmware
   - heap
@@ -51,4 +51,6 @@ Measured on .63 on 2026-12-24 with 2.0.0-beta.840+0a6d7da (ledger of that build)
 Late start by Rescan, one time: 93952 B free and largest block 51188 B before, 47412 B and 31732 B just after, 46516 B and 31732 B after 2 minutes; lowest 35728 B, three sensors found, no restart. Calculated from this: a start at 72000 B leaves about 13800 B at the lowest moment, a start at 60000 B would leave about 1800 B.
 
 Open: the longest time between two answers after Rescan was 7.1 s. The first answer came in the same second and already said running, so the start itself is not the gap; the cause is not known. The start is repeated on the RC3 build with time, ping and telnet per request. A start with smaller free blocks is not tested.
+
+849 (c40e03ae5): own test 7 of 7 green, red on the limit of 60000 (15:24); evaluate.py --quick 113 passed, 0 warnings, 0 failed. For the release notes: a start close to 72000 B is calculated and not tested on a unit.
 <!-- SECTION:NOTES:END -->
