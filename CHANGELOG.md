@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
 - Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
+- Web page: a page or request no longer hangs when the browser uses the port of a connection that was closed less than two minutes ago. The gateway now opens a new connection at once, as long as the browser numbers its connections upwards, which Windows and Linux did in our test. This was one cause of a page that now and then did not load, not the only one (TASK-3812)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

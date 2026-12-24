@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.861
+**  Version  : v2.0.0-beta.863
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -230,6 +230,9 @@ void startWebserver(){
     webCaptureBody(request, data, len, index, total);
   });
 
+  // TASK-3812 (ADR-394): before the listener, so the first page already profits. Every boot path comes here with a running
+  // network stack.
+  if (!platformTcpReuseBegin()) DebugTln(F("HTTP Server: no memory to reopen finished connections at once"));
   server.begin();
   // TASK-1130: begin() is void and fails silently when lwIP refuses the bind.
   // After the WiFiManager config portal, its closed HTTP connections sit in
