@@ -648,9 +648,10 @@ static bool bleNeeded() {
 }
 
 // A start after boot needs room. NimBLEDevice::init() ignores a failed nimble_port_init() and then waits for the host
-// without a time limit, so a start without enough heap would hang the loop task. The floor is the measured cost (about
-// 48 kB, bench .63 on beta.706) plus 11 kB for the rest of the firmware; that unit has about 68 kB free without BLE.
-#define BLE_LATE_START_MIN_FREE  60000
+// without a time limit, so a start without enough heap would hang the loop task. The floor (ADR-395) is the measured cost
+// (46 to 48 kB, bench .63 on beta.706 and beta.840) plus 22528 B, what the REST rule asks for; that unit has about 92 kB free
+// without BLE.
+#define BLE_LATE_START_MIN_FREE  72000
 #define BLE_LATE_START_RETRY_MS  60000UL
 
 // Why the scanner runs or not, for scan_state in GET /api/v2/sat/ble/discovery: the web UI tells it to the user.

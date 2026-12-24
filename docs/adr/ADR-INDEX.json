@@ -17722,7 +17722,7 @@
       "title": "A search for Bluetooth sensors starts only with 72,000 B of free memory (amends ADR-365)",
       "path": "ADR-395-a-search-for-bluetooth-sensors-starts-only-with-72-000-b-of-free-memory-amends-adr-365.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B.",
       "topics": [

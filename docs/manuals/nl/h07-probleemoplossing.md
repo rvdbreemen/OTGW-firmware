@@ -519,7 +519,7 @@ De S3 Mini ondersteunt BLE (Bluetooth Low Energy) temperatuursensor-scanning. Al
 
 1. Controleer of BLE-scanning is ingeschakeld in Settings.
 2. Druk op **Rescan** op de pagina Sensoren en wacht een minuut. Zonder gekozen sensor draait de scanner pas als u dat doet.
-3. Bekijk de Telnet-debuglog. Een regel `SAT BLE: not started` betekent dat er minder dan 60 kB geheugen vrij was: herstart de gateway en druk kort daarna op **Rescan**.
+3. Bekijk de Telnet-debuglog. Een regel `SAT BLE: not started` betekent dat er minder dan 72 kB geheugen vrij was: herstart de gateway en druk kort daarna op **Rescan**.
 
 Loopt de gateway vast of wordt hij onbereikbaar nadat u BLE inschakelde? Zie paragraaf 7.12a.
 

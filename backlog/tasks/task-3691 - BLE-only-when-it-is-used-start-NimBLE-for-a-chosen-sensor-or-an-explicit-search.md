@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-24T11:47:29Z'
+updated_date: '2026-12-24T14:20:24Z'
 field_updated_at:
-  content: '2026-12-24T11:47:29.409Z'
+  content: '2026-12-24T14:20:24.943Z'
 labels:
   - firmware
   - heap
@@ -45,4 +45,10 @@ BLE scanning is on by default on boards with PSRAM and costs about 46 kB of inte
 2026-12-23: ADR-365 accepted. Robert, interactive, 19:29, in the coordinator session, passed on by the coordinator: "Ja, accepteren (Recommended)", in 2.0.0, with a clear line in the release notes. Still to do for that: the line in the release notes of the build that carries this change (new BLE sensors appear only after Rescan, the search stops at a restart, the BLE sensor count in Home Assistant is 0 without a chosen sensor). Tests, build and bench follow after TASK-3741, TASK-3742 and TASK-3743.
 
 2026-12-24, TASK-3691 put on 838 as beta.840: the code and tests of 4881e5cc4 and 8f6775f0f and the texts of the manuals. The start limit stays 60000 B, as accepted in ADR-365. The host test now takes the limit from the source and runs one byte below it (low_memory) and exactly on it (running). No test and no build has run on this base yet: both wait until RC2 is out. ADR-395 (Proposed) will ask for 72000 B; the bench rows for it are in OTGW-field-data/_comms/bench-request-838-rc3.md, part C.
+
+Measured on .63 on 2026-12-24 with 2.0.0-beta.840+0a6d7da (ledger of that build), no web page open, medians of 3 starts each about 10 minutes after the start: BLE on 46544 B free, largest block 31732 B; BLE off 92604 B free, largest block 47092 B. BLE costs 46060 B, under the limit of 49400 B that was fixed before the run, so the start limit becomes 72000 B (ADR-395, accepted by Robert, 12:49).
+
+Late start by Rescan, one time: 93952 B free and largest block 51188 B before, 47412 B and 31732 B just after, 46516 B and 31732 B after 2 minutes; lowest 35728 B, three sensors found, no restart. Calculated from this: a start at 72000 B leaves about 13800 B at the lowest moment, a start at 60000 B would leave about 1800 B.
+
+Open: the longest time between two answers after Rescan was 7.1 s. The first answer came in the same second and already said running, so the start itself is not the gap; the cause is not known. The start is repeated on the RC3 build with time, ping and telnet per request. A start with smaller free blocks is not tested.
 <!-- SECTION:NOTES:END -->

@@ -126,9 +126,9 @@ class OnlyWhenUsed(unittest.TestCase):
         self.assertIn('je.field(F("scan_state"),         bleScanState());', self.src)
 
     def test_the_limit_is_the_accepted_number(self):
-        # ADR-365 names it. test_each_installation runs one byte below it (low_memory) and exactly on it (running).
+        # ADR-395 names it. test_each_installation runs one byte below it (low_memory) and exactly on it (running).
         lines = [ln.split()[:3] for ln in self.src.splitlines() if ln.startswith("#define BLE_LATE_START_MIN_FREE")]
-        self.assertEqual(lines, [["#define", "BLE_LATE_START_MIN_FREE", "60000"]])
+        self.assertEqual(lines, [["#define", "BLE_LATE_START_MIN_FREE", "72000"]])
         checks = [ln.strip() for ln in self.src.splitlines() if "platformFreeHeap() <" in ln]
         self.assertEqual(checks, ["if (platformFreeHeap() < BLE_LATE_START_MIN_FREE) {"])
 

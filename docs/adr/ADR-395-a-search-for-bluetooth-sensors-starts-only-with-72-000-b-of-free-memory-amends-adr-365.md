@@ -1,7 +1,7 @@
 ---
 id: "ADR-395"
 title: "A search for Bluetooth sensors starts only with 72,000 B of free memory (amends ADR-365)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -34,9 +34,9 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24. The number is not final: point 1 under Verification comes first.
+Accepted, 2026-12-24.
 
-**Decision Maker:** User: Robert van den Breemen. Robert answered on 2026-12-24, interactive, 12:49, passed on by the coordinator: "Ja, 72.000 na meting (Recommended)". So this record becomes Accepted after that measurement, when BLE costs 49,400 B or less. Until then the code keeps 60,000 B.
+**Decision Maker:** User: Robert van den Breemen. Robert answered on 2026-12-24, interactive, 12:49, passed on by the coordinator: "Ja, 72.000 na meting (Recommended)". The measurement was done the same day on beta.840: BLE costs 46,060 B, less than the 49,400 B that was set as the limit before the run. So the condition in the answer is met.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-heap)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-24 12:49 in the coordinator session: 'Ja, 72.000 na meting (Recommended)'. The measurement was done the same day: BLE costs 46,060 B on beta.840, under the limit of 49,400 B that was fixed before the run"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -55,9 +60,27 @@ ADR-365 starts the BLE scanner (Bluetooth Low Energy, for wireless room sensors)
 
 Two things are different now.
 
-**The rest is smaller than it looked.** BLE costs 48,448 B (test unit .63, beta.706, on against off, medians of 3 starts each). A start at 60,000 B leaves about 11,550 B. Of that, 7,760 B is RTC memory, a slow area that the allocator uses last. On beta.835 the difference between all free memory and free memory without that area was exactly 7,760 B in 92 of 92 samples, so nothing used it. About 3,800 B of normal memory is left. One web request can need 14,336 B (`REST_RMAX`, `restGateDiag.h`). So a search could start and then make the web page fail.
+**The rest is smaller than it looked.** BLE costs 48,448 B (test unit .63, beta.706, on against off, medians of 3 starts each). A start at 60,000 B leaves about 11,550 B. Of that, 7,760 B is RTC (real-time clock) memory, a slow area that the allocator uses last. On beta.835 the difference between all free memory and free memory without that area was exactly 7,760 B in 92 of 92 samples, so nothing used it. About 3,800 B of normal memory is left. One web request can need 14,336 B (`REST_RMAX`, `restGateDiag.h`). So a search could start and then make the web page fail.
 
 **There is more memory.** On beta.835 the same unit had 45,028 B free with BLE on (median of 92 samples in 46 minutes) and 30,588 B at its lowest moment. Without BLE that is about 93,500 B, and 79,000 B at the lowest moment. These two are calculated, not measured.
+
+**Measured afterwards on beta.840, .63, no web page open.** Medians of 3 starts each, about 10 minutes after the start, on and off in turn:
+
+| | Free memory | Free without the RTC area | Largest free block |
+| --- | --- | --- | --- |
+| BLE on | 46,544 B | 38,784 B | 31,732 B |
+| BLE off | 92,604 B | 84,844 B | 47,092 B |
+| Cost of BLE | 46,060 B | 46,060 B | 15,360 B |
+
+A search started by the user, one time:
+
+| | Free memory | Largest free block |
+| --- | --- | --- |
+| Just before | 93,952 B | 51,188 B |
+| Just after | 47,412 B | 31,732 B |
+| 2 minutes later | 46,516 B | 31,732 B |
+
+The lowest free memory in those 2 minutes was 35,728 B, which is 58,224 B below the value just before the search.
 
 ## Decision
 
@@ -109,26 +132,29 @@ BLE also needs some large pieces. Not chosen now: we do not know the largest pie
 
 **Benefits**
 
-- About 23,500 B is left after a start at the limit, about 15,800 B of it normal memory.
+- About 24,000 to 26,000 B is left after a start at the limit, calculated from the measured cost. At the lowest moment it is about 13,800 B; with 60,000 B that would be about 1,800 B.
 
 **Trade-offs**
 
-- A search is refused more often than with 60,000 B. On the test unit there is about 7,000 B between the limit and the calculated lowest moment.
+- A search is refused more often than with 60,000 B. On the test unit there is about 7,000 B between the limit and the calculated lowest moment with a web page open.
+- At the limit, the lowest moment (about 13,800 B) is below what the firmware asks for before a second web request. So a request can be refused for a moment, and the page asks again.
 
 **Risks and mitigations**
 
 - *Risk*: on a busy unit the search never starts. *Mitigation*: it tries every 60 s, the page says why, and a restart gives the most free memory.
-- *Risk*: a start hangs because the memory is split in small pieces. This limit looks at the total, as in ADR-365, so the risk is smaller and not gone. *Mitigation*: measurement 2.
+- *Risk*: a start hangs because the memory is split in small pieces. This limit looks at the total, as in ADR-365, so the risk is smaller and not gone. *Mitigation*: measurement 2 went well one time, with 51,188 B as the largest block before the start. A start with smaller blocks is not tested.
 
 ## Related Decisions
 
 - **ADR-365 (the BLE scanner starts only when it is used)**: amended, only the number in point 3 of its decision.
-- **ADR-300 (REST requests admitted by measured memory need)**: gives the 22,528 B. Not changed.
-- **ADR-257 (no BLE without PSRAM)**: not changed.
+- **ADR-300 (REST (Representational State Transfer, the web API) requests admitted by measured memory need)**: gives the 22,528 B. Not changed.
+- **ADR-257 (no BLE without PSRAM (pseudo-static RAM, extra and slower memory))**: not changed.
 
 ## References
 
 - TASK-3691. `src/OTGW-firmware/SATble.ino`: `BLE_LATE_START_MIN_FREE`, `satBLELoop()`.
 - Cost of BLE: build ledger `OTGW-field-data/_builds/2.0.0-beta.706+b190fb2.md`.
 - Free memory on beta.835: `OTGW-field-data/bench-63/rc2/soak_63_835w.jsonl`, 2026-12-24, 11:58 to 12:43.
+- Cost of BLE and the search on beta.840: build ledger `OTGW-field-data/_builds/2.0.0-beta.840+0a6d7da.md`, `bench-63/840/c1.out` and `c2.out`.
+- Robert's answer of 12:49: `OTGW-field-data/_comms/robert_dm_answers_2026-12-22.md`.
 - Bench rows: `OTGW-field-data/_comms/bench-request-838-rc3.md`, part C.

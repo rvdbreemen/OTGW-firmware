@@ -1973,7 +1973,7 @@ Open the **Sensors** category in the web UI to see the discovered roster, an 8-s
 
 The Sensors card offers three controls:
 
-- **Rescan**: search for sensors. When you have not chosen a sensor yet, this starts the scanner, which then runs until the next restart. The BLE scanner uses about 48 kB of memory, so after a restart it runs only when you chose a sensor: a selected sensor, a sensor on a SAT area, or a sensor with a name or a key. The search needs 60 kB of free memory; with less the gateway tries again every minute and says so in the debug log.
+- **Rescan**: search for sensors. When you have not chosen a sensor yet, this starts the scanner, which then runs until the next restart. The BLE scanner uses about 48 kB of memory, so after a restart it runs only when you chose a sensor: a selected sensor, a sensor on a SAT area, or a sensor with a name or a key. The search needs 72 kB of free memory; with less the gateway tries again every minute and says so in the debug log.
 - **Clear roster**: wipe all eight slots (a two-press confirm guards against accidents).
 - **Name-prefix filter**: type a case-insensitive prefix to narrow the roster by the sensor's advertised BLE name. By default this only filters the display. Enable the **restrict roster** toggle to promote it to an ingestion gate: sensors whose known name does not match the prefix are then kept out of the roster entirely. Sensors with an empty or unknown name are always admitted.
 
@@ -2805,7 +2805,7 @@ The S3 Mini supports BLE (Bluetooth Low Energy) temperature sensor scanning. If 
 
 1. Confirm BLE scanning is enabled in Settings.
 2. Press **Rescan** on the Sensors page and wait a minute. Without a chosen sensor the scanner does not run until you do.
-3. Check the Telnet debug log. A line `SAT BLE: not started` means that less than 60 kB of memory was free: restart the gateway and press **Rescan** soon after.
+3. Check the Telnet debug log. A line `SAT BLE: not started` means that less than 72 kB of memory was free: restart the gateway and press **Rescan** soon after.
 
 Does the gateway hang or become unreachable after you switched BLE on? See section 7.12a.
 

@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T13:48:10Z'
+updated_date: '2026-12-24T14:20:30Z'
 field_updated_at:
-  content: '2026-12-24T13:48:10.731Z'
+  content: '2026-12-24T14:20:30.614Z'
 labels:
   - firmware
   - heap
@@ -18,6 +18,8 @@ ordinal: 3675000
 workflow_history:
   - at: '2026-12-23T18:35:37Z'
     checked: {ac: [4]}
+  - at: '2026-12-24T14:20:30Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -32,7 +34,7 @@ On a unit that runs OT-Direct the firmware still creates the picSerial task (409
 - [ ] #2 Every producer and consumer of the queues and the task handle is listed in the notes with its null path
 - [ ] #3 The queues exist before the first producer runs on a Classic
 - [x] #4 ADR-130 is amended through adr-kit and put to Robert for acceptance
-- [ ] #5 Bench OTGW32, same base and settings, 3 boots per arm: free internal heap at the same uptime at least 9000 B higher; bench Classic: PIC found, and recovery after a missed boot probe still works
+- [x] #5 Bench OTGW32, same base and settings, 3 boots per arm: free internal heap at the same uptime at least 9000 B higher; bench Classic: PIC found, and recovery after a missed boot probe still works
 - [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 - [ ] #7 Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, MQTT debug on, same settings and same clients: the telnet lines 'packet not queued' and 'Subscribe ... FAILED' and the largest free block are counted per boot for both images. The verdict quotes those counts next to hd_mqtt_drops, which does not count refusals by the client. The build carries TASK-3687 as well, so the result is reported for both changes together
 <!-- AC:END -->
@@ -57,4 +59,6 @@ Part of AC5 waived (Robert, 2026-12-24, interactive 12:52, passed on by the coor
 AC5, OTGW32 half, measured on .76 on 2026-12-24 (trial build 2.0.0-beta.840+0a6d7da with TASK-3688 and TASK-3691; ledger line of 14:43): free internal heap at rest without a web page 107396, 107396 and 107404 B over three starts, against 96976, 96976 and 96944 B on beta.835. That is 10420 B or more above 835, over the limit of 9000 B, without overlap. TASK-3691 does nothing on this board, because bleActive() needs PSRAM; that is read in the code, not measured apart.
 
 Unexplained: the measured gain is about 1000 B more than the calculated 9400 B. Not shown on .76: that the log line 'PIC serial task started' is gone, because telnet opens 20 s after a restart and the line is missing on 835 too; the host test on the real source covers it. AC5 stays open until 'PIC found' on .63 is in the ledger.
+
+AC5, Classic half, .63 on 2026-12-24 with 2.0.0-beta.840+0a6d7da: PIC 6.8 found in all six starts, PR=A through the queue answered in the three starts with BLE on, crash log empty, 161 settings equal. The missed PIC at the start is not tested on a unit; the host test on the real source covers it, and Robert accepted that for this criterion (interactive, 12:52, see the note above).
 <!-- SECTION:NOTES:END -->
