@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.852
+**  Version  : v2.0.0-beta.855
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3574,7 +3574,7 @@ void restStreamSizeReport(uint8_t cls, size_t cap, size_t len)
 }
 
 // One value of the otmonitor answer: "name":{"value":V,"unit":"U","epoch":E}. V keeps its own type (CONOFF() text, number, bool).
-template <typename V>
+template<typename V>
 static void otmonValue(JsonEmit& je, const __FlashStringHelper* name, V value, const __FlashStringHelper* unit, uint32_t epoch)
 {
   je.beginObject(name);

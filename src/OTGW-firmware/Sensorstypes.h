@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Sensorstypes.h
-**  Version  : v2.0.0-beta.852
+**  Version  : v2.0.0-beta.855
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
