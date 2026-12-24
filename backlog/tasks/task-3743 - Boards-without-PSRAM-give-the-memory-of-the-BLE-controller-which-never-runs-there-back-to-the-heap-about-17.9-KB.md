@@ -3,12 +3,15 @@ id: TASK-3743
 title: >-
   Boards without PSRAM: give the memory of the BLE controller, which never runs
   there, back to the heap, about 17.9 KB
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T12:52:56Z'
-updated_date: '2026-12-24T08:21:08Z'
+updated_date: '2026-12-24T12:56:52Z'
 field_updated_at:
-  content: '2026-12-24T08:21:08.096Z'
+  content: '2026-12-24T12:56:52.276Z'
+  status: '2026-12-24T12:56:52.276Z'
+  assignee: '2026-12-24T12:56:52.276Z'
 labels:
   - heap
   - ble
@@ -18,6 +21,11 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3702000
+workflow_history:
+  - at: '2026-12-24T12:56:52Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [2, 3, 5]}
 ---
 
 ## Description
@@ -29,10 +37,10 @@ RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; a
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A new ADR for the linker script and the memory release is accepted by Robert before the push
-- [ ] #2 A build gate goes red when code outside the BLE libraries is placed in, or calls into, the released range
-- [ ] #3 The release runs only when PSRAM is absent; BLE on a PSRAM board works as before (bench)
+- [x] #2 A build gate goes red when code outside the BLE libraries is placed in, or calls into, the released range
+- [x] #3 The release runs only when PSRAM is absent; BLE on a PSRAM board works as before (bench)
 - [ ] #4 Bench OTGW32: free heap and largest free block before and after, 3 boots per arm, plus a run of at most 60 minutes with WiFi, web UI and MQTT without a restart
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -43,4 +51,12 @@ Text for the linker script ADR (number 373, Proposed) is written and reviewed by
 ADR-373 accepted by Robert on 2026-12-23: interactive, 15:04, in the coordinator session ("3. ja") and interactive, 15:05, in the otgw-heap session. The gain is calculated; the bench decides. The ring buffer code is not in it and gets its own ADR with TASK-3745. Work starts after the TASK-3741 parts.
 
 2026-12-24, beta.828 (otgw-heap), on top of beta.823. A board without PSRAM gives the BLE controller memory back to the heap at the start of setup(), as ADR-373 decides. About 16.3 KB on the OTGW32 is calculated, not measured. The build gate and its red cases are in tests/test_ble_iram_3743.py. Still open: the build itself, the size of the image, the rest of the host tests, and the bench on an OTGW32 and on a board with PSRAM.
+
+2026-12-24 otgw-docs, commit 720553bd5 (beta.828), in RC2. AC2: scripts/check_ble_iram.py runs in the build and was OK for beta.835 (11:32); tests/test_ble_iram_3743.py, 18 OK on eab86695c, makes it red on images with other code inside the range and with a call from another library.
+
+AC3: ledger 2.0.0-beta.835+eab8669. Classic with PSRAM: nothing released (heap.ble_released 0, err 262, 11:58) and the same three Bluetooth sensors as before (11:40). OTGW32 without PSRAM: 17096 B released.
+
+AC5: evaluate.py --quick on 6feaa496c, 2026-12-24 13:52: 111 passed, 0 failed, 1 warning (the SAT reference is not checked out in that tree); src, platformio.ini, build.py and evaluate.py are the same there as in eab86695c (RC2). Log: OTGW-field-data/_comms/evidence-20261224/evaluate_quick_6feaa496c.log. test_ble_iram_3743.py is green on eab86695c.
+
+AC4 stays open. OTGW32, free heap after a start: beta.823 66872, 66868 and 66864 B, beta.835 96976 and 96976 B; the third start of beta.835 was read by hand and does not count (The Boss, 13:45). The difference is of all changes between 823 and 835 together. The run of 15 minutes with the web page and MQTT had no restart (12:55). The extra start follows this afternoon.
 <!-- SECTION:NOTES:END -->

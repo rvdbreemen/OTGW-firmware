@@ -3,13 +3,14 @@ id: TASK-3194
 title: >-
   Origin flag at enqueue: bridge-origin commands not recorded in EV_PIC_CMD or
   the print (ADR-302 dec 8)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-24T10:16:12Z'
+updated_date: '2026-12-24T12:57:36Z'
 field_updated_at:
-  content: '2026-12-24T10:16:12.992Z'
+  status: '2026-12-24T12:56:43.774Z'
+  content: '2026-12-24T12:57:36.811Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -20,6 +21,11 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-24T10:16:12Z'
     checked: {ac: [3]}
+  - at: '2026-12-24T12:56:43Z'
+    checked: {ac: [1]}
+  - at: '2026-12-24T12:56:43Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -30,7 +36,7 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 A host test with a bridge-origin command through the enqueue path is red on the old code and green on the fix: no EV_PIC_CMD event and no recorded debug line carry the command text
+- [x] #1 The test is red as soon as a bridge line is put in the queue, and green on the real code
 - [x] #2 Architect confirms in the task notes whether ADR-302 decision 8 covers queued commands and the unmuted checkCommandResponse raw PIC line (OTGW-Core.ino 4306-4312)
 - [x] #3 Bench check by otgw-bench-tester on a Classic unit (the OT-Direct half lapsed on 2026-12-24): a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only
 <!-- AC:END -->
@@ -64,4 +70,18 @@ No code change is needed.
 2026-12-24 otgw-dev: AC3 read from stored data. dashboard-builder downloaded the window 2026-12-07 10:19:00Z to 10:20:30Z of .63 again, after Robert's yes (interactive, 10:23: 'Ja, door dashboard-builder (Recommended)', relayed by the coordinator). GW=1, typed twice on port 25238 by the bench-tester, appears 0 times in 173 events and 0 times in 495 debug lines. The answer GW: 1 appears 2 times in each. The PR= read-back that follows has 16 commands and 16 answers. No decode errors, no gaps. The note of 2026-12-07 counted 189 events and 439 debug lines; that decode was not stored, so the difference stays unexplained. Ledger: 2.0.0-beta.574+46af8c8, last line.
 
 2026-12-24 11:15 otgw-bench-tester: AC3 is met. Checked in decoded/events.log of the new download: "GW=1" 0 times, the answer "GW: 1" as a response 2 times (10:19:15.217Z and 10:19:40.271Z). otgw-docs counted the same files: "GW=" 0 times in the 173 events and 0 times in the 495 debug lines. The unit ran 2.0.0-beta.574+46af8c8.
+
+2026-12-24: AC1 has a new text. Robert, interactive in the coordinator session, 13:50 on 2026-12-24: "Ja, tekst aanpassen (Recommended)". Old text of AC1: A host test with a bridge-origin command through the enqueue path is red on the old code and green on the fix: no EV_PIC_CMD event and no recorded debug line carry the command text
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A line that comes in over the bridge port 25238 is never put in the command queue, so its text cannot reach the PIC command event or a recorded debug line. A test now guards this. No firmware change was needed.
+
+AC1: tests/test_bridge_line_never_queued_3194.py, 6 of 6 green on eab86695c (RC2, 12:09). Run again on 2026-12-24: a copy of the source that puts the bridge line in the queue fails 2 of the 6 tests, the real code passes all 6 (OTGW-field-data/_comms/evidence-20261224/3194_red_green.log). The test reads the source text; it does not run the code. The text of AC1 follows Robert's answer of 13:50 on 2026-12-24: "Ja, tekst aanpassen (Recommended)".
+AC2: answer of otgw-architect, 2026-12-24, at 52bbcdcb4.
+AC3: recording of 2026-12-07 of a unit with 2.0.0-beta.574+46af8c8: "GW=" 0 times in 173 events and 495 debug lines, the answer "GW: 1" twice.
+
+Risk that stays: on an OTGW32 with extra memory this is shown by host tests only (test_otd_ring_bridge_flag_3135.py). Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T12:43:09Z'
+updated_date: '2026-12-24T12:56:53Z'
 field_updated_at:
-  content: '2026-12-24T12:43:09.374Z'
+  content: '2026-12-24T12:56:53.437Z'
 labels:
   - heap
   - sat
@@ -23,6 +23,8 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-24T12:43:09Z'
     checked: {ac: [3]}
+  - at: '2026-12-24T12:56:53Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -37,7 +39,7 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 - [x] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
 - [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -86,4 +88,8 @@ AC2, run again on the RC2 commit (2026-12-24): tests/test_sat_shared_text_buffer
 AC3 (2026-12-24): scripts/static_ram_baseline.json went from 233563 to 224136 (commit cfccdafe9, on dev with b5e5f3d4a). There is no measurement before and after on one commit base; what exists is the figure per buffer (part c 3264 B) and beta.823 against beta.835 with other changes in between. Accepted by Robert, interactive in the coordinator session, 12:33 on 2026-12-24: "Ja, dit is genoeg (Recommended)". Remaining risk: the effect of this task alone is not measured apart from the other changes.
 
 AC4, measured but not ticked yet (OTGW32 at rest, no page open, ledger 2.0.0-beta.835+eab8669, 12:38 and 12:42): free heap 66872, 66868 and 66864 B on beta.823 against 96976, 96976 and 96944 B on beta.835. The bench tool refused the third start of beta.835 (one part of 5 s was 1992 B lower); its value was read by hand. The gain is that of the whole build, not of this task alone.
+
+2026-12-24 otgw-docs: AC5 is met. evaluate.py --quick on 6feaa496c, 2026-12-24 13:52: 111 passed, 0 failed, 1 warning (the SAT reference is not checked out in that tree); src, platformio.ini, build.py and evaluate.py are the same there as in eab86695c (RC2). Log: OTGW-field-data/_comms/evidence-20261224/evaluate_quick_6feaa496c.log. On eab86695c test_sat_static_buffers_3741.py 17 OK and test_sat_tail_percentile.py 9 OK.
+
+AC1 stays open. The tests compare old and new on random, equal, empty and wrapped rings and are green, but there is a second difference that the text does not name: a gap of more than about 6 days between two cycles is stored as its largest value (test_a_gap_of_more_than_six_days_stays_a_known_gap). The text names only the rounding of the temperatures.
 <!-- SECTION:NOTES:END -->

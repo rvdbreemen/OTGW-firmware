@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-24T08:55:08Z'
+updated_date: '2026-12-24T12:56:49Z'
 field_updated_at:
   status: '2026-12-24T08:52:05.151Z'
-  content: '2026-12-24T08:55:08.862Z'
+  content: '2026-12-24T12:56:49.965Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-24T08:52:05Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T12:56:49Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -42,11 +44,11 @@ Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-3778/lost-save.log (browse
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A field changed during a save keeps its unsaved mark and its value, and the next save writes it. A test on the real page is red on the old page and green after.
-- [ ] #2 A save without an answer ends with "Save failed" within 15 s, and all changes that were not confirmed stay unsaved. The test is red on the old page and green after.
-- [ ] #3 Of several settings in one save, those that the gateway confirmed lose their unsaved mark when a later one fails.
-- [ ] #4 python evaluate.py --quick shows no new FAIL, and the other settings tests are green.
-- [ ] #5 The bench-tester saves a setting on a test unit with the new page, and the value is read back.
+- [x] #1 A field changed during a save keeps its unsaved mark and its value, and the next save writes it. A test on the real page is red on the old page and green after.
+- [x] #2 A save without an answer ends with "Save failed" within 15 s, and all changes that were not confirmed stay unsaved. The test is red on the old page and green after.
+- [x] #3 Of several settings in one save, those that the gateway confirmed lose their unsaved mark when a later one fails.
+- [x] #4 python evaluate.py --quick shows no new FAIL, and the other settings tests are green.
+- [x] #5 The bench-tester saves a setting on a test unit with the new page, and the value is read back.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -59,4 +61,8 @@ One save at a time; each write has a 12 s limit; a value stays unsaved until the
 
 <!-- SECTION:NOTES:BEGIN -->
 Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a boiler power row in SAT Settings can show an old setting. When the row "Boiler capacity" or "Boiler minimum power" is not on the screen at the moment the boiler stops reporting its power, satPwrLock() in v2.js does not take over the value that the firmware saved meanwhile. When the row is drawn later, it shows the setting as the page first read it, until the page is loaded again. Nothing wrong is saved, because the page sends only fields that the user edited. Source: found by otgw-architect, confirmed by otgw-webui by reading the code at cd110d539 (beta.796). NOT tested: there is no reproduction yet. The work starts with a test that shows it. When the test does not show it, nothing changes.
+
+2026-12-24 otgw-docs: AC1 to AC5 are met, commit 5e07b5a9e (beta.832), in RC2. tests/webui/settings-save-lost-3795.test.mjs on the real page: 0 of 6 on the old page, 6 of 6 on the new one (_builds/artifacts-b2b/tests-3795r), 6 of 6 on eab86695c. AC1: the cases "another value typed during the save", "the old value typed back" and "Save pressed again during the save". AC2: the case "no answer: Save failed within 15 s and the change stays unsaved". AC3: the case "of two settings only the refused one stays unsaved". AC4: evaluate.py --quick on 6feaa496c, 2026-12-24 13:52: 111 passed, 0 failed, 1 warning (the SAT reference is not checked out in that tree); src, platformio.ini, build.py and evaluate.py are the same there as in eab86695c (RC2). Log: OTGW-field-data/_comms/evidence-20261224/evaluate_quick_6feaa496c.log. The other settings tests are green on eab86695c. AC5: ledger 2.0.0-beta.835+eab8669, 13:40: 5,5 typed in Boiler minimum power on the page of the OTGW32 is saved and read back as 5.5, then put back to 0, no page errors.
+
+2026-12-24 otgw-docs: still open, so not Done: the boiler power row of the first note (satPwrLock). It has no reproduction yet; beta.832 changed only a comment there.
 <!-- SECTION:NOTES:END -->

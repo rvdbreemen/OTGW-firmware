@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-24T00:01:48Z'
+updated_date: '2026-12-24T12:56:54Z'
 field_updated_at:
-  content: '2026-12-24T00:01:48.329Z'
+  content: '2026-12-24T12:56:54.354Z'
 labels:
   - ot-direct
   - sat
@@ -18,6 +18,9 @@ dependencies:
   - TASK-1728
 priority: high
 ordinal: 1465000
+workflow_history:
+  - at: '2026-12-24T12:56:54Z'
+    checked: {ac: [1, 3, 4]}
 ---
 
 ## Description
@@ -28,10 +31,10 @@ In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Without a thermostat, in OT-Direct master mode, TT= and TC= write MsgID 16 and 100 to the boiler and TT=0 or TC=0 ends that (TASK-500, ADR-360 point 2).
+- [x] #1 Without a thermostat, in OT-Direct master mode, TT= and TC= write MsgID 16 and 100 to the boiler and TT=0 or TC=0 ends that (TASK-500, ADR-360 point 2).
 - [ ] #2 After the switch of ADR-376 (a thermostat appears while master mode runs) Push setpoint shows the SAT setpoint on the thermostat and Follow thermostat setpoint adopts a dialled setpoint, both without a new command from SAT or the user. Host test on the real code of TASK-1728, red on the code before it.
-- [ ] #3 After that switch the control setpoint and CH state that SAT set stay in force, and an override that was written to the boiler is released, so that the thermostat's own MsgID 16 reaches the boiler unchanged. Shown by the host tests of TASK-1728, named in the notes.
-- [ ] #4 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
+- [x] #3 After that switch the control setpoint and CH state that SAT set stay in force, and an override that was written to the boiler is released, so that the thermostat's own MsgID 16 reaches the boiler unchanged. Shown by the host tests of TASK-1728, named in the notes.
+- [x] #4 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
 - [ ] #5 Host tests are red on the current code and green on the fix, and the same tests show PIC and OT-Direct gateway mode unchanged; python evaluate.py --quick shows no new FAIL
 - [ ] #6 One Opus refute review of the firmware change; findings fixed or accepted with a reason
 - [x] #7 Bench by otgw-bench-tester on .76 (OT-Direct, master mode, no thermostat, at most 60 minutes): TT= and TC= still write MsgID 16 and 100 to the boiler side and TT=0 ends it, so a unit without a thermostat behaves as before; evidence line in the build ledger
@@ -96,4 +99,12 @@ Old text of AC5: The gateway keeps control of the boiler: with Push and Follow o
 Old text of AC6: The grey-out code of TASK-3567 (satThermostatServed gate in SAT, disabled toggles in the web UI) is not shipped: branch lane/poc-3567-master-thermostat stays local and unpushed, and Push and Follow stay switchable in master mode
 
 Old text of AC11: Field: a unit with a thermostat in OT-Direct master mode on a named public beta that carries this code: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, and MsgID 16 on the boiler no longer alternates between two values (21.0/16.0 in the berserker capture); read back from remote telemetry or a tester's capture and quoted in the notes. No complaint is not a signal. Field row in TASK-3482
+
+2026-12-24 otgw-docs: AC1 is met: tests/test_otd_master_override_write_3571.py 16 OK on eab86695c (b1 writes MsgID 16 and 100, b4 ends it), and the bench of AC7 on an OTGW32 (ledger 2.0.0-beta.721+7f05264, 06:49).
+
+AC3 is met by tests/test_otd_late_thermostat_1728.py, 37 OK on eab86695c, red on beta.813 (23 of 37 failed, _evidence/task-1728/red_base813.log). The control setpoint and CH state of SAT stay: test_sat_values_and_the_stored_sw_hold_from_the_first_frame_without_a_resend and test_sat_ch0_holds_against_a_thermostat_that_asks_for_heat. The written override is released and MsgID 16 of the thermostat reaches the boiler: test_a_tc_written_to_the_boiler_becomes_the_answer_to_msgid_9 and test_ac2_the_writes_of_msgid_1_16_and_24_reach_the_boiler_unchanged. All four are red on beta.813.
+
+AC4 is met: ADR-360, Accepted by Robert on 2026-12-19 after two second readers (2026-12-18), before the code of 3d29236ce (2026-12-22). It amends ADR-223 and ADR-241 and touches ADR-066, and defines "served".
+
+AC2 stays open: after the switch the answer on MsgID 9 is tested, but no test shows that Follow adopts a dialled setpoint after the switch. AC5 waits for that. AC6 stays open: the review in the notes was before the changes of 2026-12-22 and does not name them.
 <!-- SECTION:NOTES:END -->

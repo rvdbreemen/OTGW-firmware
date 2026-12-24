@@ -3,11 +3,14 @@ id: TASK-3634
 title: >-
   Ethernet hot-plug DHCP attempt may block a loop pass for up to 2 s and stall
   the OT engine (startEthernet in loopEthernet)
-status: To Do
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-21T10:17:33Z'
-updated_date: '2026-12-21T14:11:29Z'
+updated_date: '2026-12-24T12:56:56Z'
+field_updated_at:
+  status: '2026-12-24T12:56:56.136Z'
+  content: '2026-12-24T12:56:56.136Z'
 labels:
   - bug
   - ethernet
@@ -17,6 +20,10 @@ milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 3626000
+workflow_history:
+  - at: '2026-12-24T12:56:56Z'
+    from: To Do
+    status: In Review
 ---
 
 ## Description
@@ -41,4 +48,6 @@ Source facts (otgw-dev-2, 2026-12-21, read in EthernetESP32 1.0.2 as fetched by 
 AC1 reading, opened by me 2026-12-21 (EthernetESP32 1.0.2, .pio/libdeps/esp32-combo/EthernetESP32/src/Ethernet.cpp:50-63): begin(mac, timeout) calls beginETH(mac) and then, only inside 'if (timeout)', loops 'while (!hasIP() && ((millis() - start) < timeout)) { delay(10); }'. So startEthernet(2000) in loopEthernet() can block the loop task for up to the timeout, and begin(mac, 0) returns right after beginETH(). end() (:104 onward) waits 'while (getStatusBits() & ESP_NETIF_STARTED_BIT) { delay(10); }' at :113-115 with no time limit. NOT read: what beginETH() itself can wait on, and whether DHCP keeps running after begin() returns with timeout 0 (to be read for TASK-3339 U3c).
 
 TASK-3641 part A (2026-12-21) removes the wait this task is about. AC1: begin(mac, timeout) waits up to the timeout in a delay(10) loop (EthernetESP32 Ethernet.cpp:56-60) and the DHCP client keeps running after it returns (it is started by the driver at link-up, esp_netif_handlers.c:48-49). AC2: tests/test_eth_dhcp_once_3641.py test_no_loop_pass_waits_on_dhcp on the old code: the longest pass inside loopEthernet() is 1700 ms and 2000 ms (above 1150). AC3: on the fix 0 ms in four scenarios and the cable is still taken. AC4 (bench or field on a cabled OTGW32) stays open. The host test models the library; it does not prove the chip.
+
+2026-12-24 otgw-docs: state set to In Review. The code (0ca8236e1, TASK-3641) is in the public betas and AC1 to AC3 are met; AC4 waits for an OTGW32 with a cable or for the words of Robert.
 <!-- SECTION:NOTES:END -->

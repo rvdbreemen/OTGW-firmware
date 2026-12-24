@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-24T01:27:06Z'
+updated_date: '2026-12-24T12:56:57Z'
 field_updated_at:
-  content: '2026-12-24T01:27:06.100Z'
+  content: '2026-12-24T12:56:57.014Z'
 labels:
   - bug
   - network
@@ -87,4 +87,8 @@ AC2 judged met by otgw-dev-2 on 2026-12-24 (host test plus reading, not on a uni
 AC3 not ticked, its literal text is not met; it is covered by the waiver of Robert (interactive, 09:35 on 2026-12-22): 'A. Ja, eis ruimer (Recommended)', for 'no new attempt starts, the running one stops at its own timeout, the state is kept and sent later'. Judged by otgw-dev-2 on 2026-12-24: the link is checked before each attempt and after a failed one, the 30 s wait stops within 1 s, and the current state goes out when the link is back (webhook.ino:300-320). Tests: the class WebhookTaskLinkLoss and test_webhook_redelivery_after_stopped_send. Risk that stays: the state is kept in RAM, so a restart during the outage loses it; a send that arrived while its answer was lost is sent again. Follow-up task: none.
 
 Waiver AC3 (Robert, interactive 09:35 on 2026-12-22): "A. Ja, eis ruimer (Recommended)" for "A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)"
+
+Waiver AC3 (Robert, interactive 09:35): "A. Ja, eis ruimer (Recommended)" for "A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)"
+
+This line repeats the waiver of 2026-12-22 in the form that the Done gate reads. AC3 stays unticked.
 <!-- SECTION:NOTES:END -->
