@@ -5480,7 +5480,6 @@ Pinned versions are defined in `platformio.ini`. Bundled libraries live in `src/
 | AceTime | 2.0.1 (pinned via GitHub tag) | NTP and timezone-aware timestamps | [bxparks/AceTime](https://github.com/bxparks/AceTime) |
 | AceCommon | 1.6.2 | AceTime support library | [bxparks/AceCommon](https://github.com/bxparks/AceCommon) |
 | AceSorting | 1.0.0 | AceTime support library | [bxparks/AceSorting](https://github.com/bxparks/AceSorting) |
-| NetApiHelpers | 1.0.2 | Patched at build time for Arduino Core 3.x compatibility | registry |
 | OneWire | 2.3.8 | 1-Wire bus transport for DS18B20 | registry |
 | DallasTemperature | 4.0.6 | DS18B20 temperature sensor driver | [milesburton/Arduino-Temperature-Control-Library](https://github.com/milesburton/Arduino-Temperature-Control-Library) |
 | EthernetESP32 | 1.0.2 | W5500 SPI Ethernet driver, only used with Ethernet hardware | [Networking-for-Arduino/EthernetESP32](https://github.com/Networking-for-Arduino/EthernetESP32) |

@@ -26,6 +26,9 @@ command with -E -dM (preprocess only, dump the macros) and checks:
    Points 1-3 are end-of-TU values; only this order proves that every include of
    sdkconfig.h, quoted or angled, reaches the wrapper first.
 
+ADR-388 allows a few MYNEWT_VAL_* names of the library itself in the wrapper. LIBRARY_VALUES below holds them with their
+values, so a name that is missing, has another value or is not in the list is a failure too.
+
 It also checks the link map (.pio/build/<env>/firmware.map, or --map): the link
 must take nothing from libbt.a but bt.c.obj, the controller glue. Any other member
 is a piece of the prebuilt IDF NimBLE host mixed into NimBLE-Arduino's own host,
@@ -66,6 +69,13 @@ DERIVED = {
     "MYNEWT_VAL_MSYS_2_BLOCK_COUNT": "CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT",
     "MYNEWT_VAL_BLE_TRANSPORT_EVT_COUNT": "CONFIG_BT_NIMBLE_TRANSPORT_EVT_COUNT",
     "MYNEWT_VAL_BLE_TRANSPORT_EVT_DISCARDABLE_COUNT": "CONFIG_BT_NIMBLE_TRANSPORT_EVT_DISCARD_COUNT",
+}
+
+# ADR-388: values of the library itself that the wrapper must set. The value stands here too, on purpose: a wrapper that
+# loses or changes one makes this script fail.
+LIBRARY_VALUES = {
+    "MYNEWT_VAL_BLE_ATT_SVR_MAX_PREP_ENTRIES": 1,
+    "MYNEWT_VAL_BLE_GATT_MAX_PROCS": 1,
 }
 
 # ADR-185 "Must Not": these keep the framework value.
@@ -280,7 +290,7 @@ def main():
     ap.add_argument("--env", required=True, help="PlatformIO env the database was made for, e.g. esp32-combo")
     ap.add_argument("--db", default=str(ROOT / "compile_commands.json"), help="compile_commands.json path")
     ap.add_argument("--overrides", default=str(ROOT / "include" / "sdkconfig.h"),
-                    help="header whose CONFIG_BT_NIMBLE_* defines are the intended values")
+                    help="header whose CONFIG_BT_NIMBLE_* and ADR-388 defines are the intended values")
     ap.add_argument("--tu", action="append", default=None,
                     help="NimBLE-Arduino source to check, relative to the library root (repeatable; "
                          "default: src/NimBLEDevice.cpp and src/nimble/nimble/host/src/ble_hs.c)")
@@ -320,10 +330,14 @@ def main():
     problems = []
     print(f"env {args.env}, database {db_path}, overrides {ovr_path}")
     for name in overrides:
-        if not name.startswith("CONFIG_BT_NIMBLE_"):
-            problems.append(f"wrapper defines {name}; ADR-185 allows only CONFIG_BT_NIMBLE_* host values")
+        if not name.startswith("CONFIG_BT_NIMBLE_") and name not in LIBRARY_VALUES:
+            problems.append(f"wrapper defines {name}; ADR-185 and ADR-388 allow only CONFIG_BT_NIMBLE_* host values "
+                            f"and {', '.join(LIBRARY_VALUES)}")
         if name in GUARDED_EXACT or name.startswith(GUARDED_PREFIX):
             problems.append(f"wrapper overrides {name}, which ADR-185 says must keep the framework value")
+    for name, want in LIBRARY_VALUES.items():
+        if overrides.get(name) != want:
+            problems.append(f"wrapper sets {name} to {overrides.get(name, 'nothing')}; ADR-388 says {want}")
     for p in problems:
         print(f"  FAIL {p}")
 

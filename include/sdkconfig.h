@@ -48,3 +48,12 @@
 #define CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT 6
 #undef  CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT
 #define CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT 6
+
+// ADR-388: values of the library itself that have no CONFIG_BT_NIMBLE_* name. Only the names in that ADR may stand
+// here; scripts/check_nimble_overrides.py holds the list and the values.
+// The queue for long writes serves a GATT server. The firmware only scans, so 1 slot in place of 64 (756 B of RAM).
+#define MYNEWT_VAL_BLE_ATT_SVR_MAX_PREP_ENTRIES 1
+// Requests of a GATT client that run at the same time. No client either: 1 in place of 4 (180 B). The library name
+// CONFIG_BT_NIMBLE_GATT_MAX_PROCS does not work here: nimconfig.h sets it to 4 after it has read this file.
+// Not 0: the library then skips the set-up of the pool.
+#define MYNEWT_VAL_BLE_GATT_MAX_PROCS 1

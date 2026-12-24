@@ -535,8 +535,6 @@ def install_dependencies(project_dir, config_file, target_names):
     libraries = [
         "WiFiManager@2.0.17",
         "pubsubclient@2.8.0",
-        "TelnetStream@1.3.0",
-        "NetApiHelpers@1.0.2",
         "AceCommon@1.6.2",
         "AceSorting@1.0.0",
         "AceTime@2.0.1",

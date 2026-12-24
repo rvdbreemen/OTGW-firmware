@@ -886,7 +886,7 @@
       "about_bert": "Wrote espMqttClient, the MQTT client.",
       "about_jens": "Wrote FSexplorer, the file explorer.",
       "about_robr": "Wrote the S0 pulse counter.",
-      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream and EthernetESP32.",
+      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting and EthernetESP32.",
       "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
       "unsaved_suffix_one": "unsaved change",

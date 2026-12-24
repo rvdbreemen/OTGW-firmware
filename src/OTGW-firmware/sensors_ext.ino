@@ -1,6 +1,6 @@
 /*
 **  Program  : output_ext.ino
-**  Version  : v2.0.0-beta.833
+**  Version  : v2.0.0-beta.834
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Contributed by Sjorsjuhmaniac
@@ -32,12 +32,13 @@ const uint8_t DallasSimDeviceAddresses[SIM_SENSOR_COUNT][8] = {
 // the web UI's read-merge-write (v2.js saveDallasLabel) always reads the last write: before, a POST wrote the file on
 // async_tcp and a second edit could merge onto a stale read. The loop task writes the file when the copy changed (temp
 // file + rename, so a power cut keeps the old file), never while flashing, and doRestart() flushes it like the
-// settings. ensureSensorDefaultLabels() (loop task) works on the file under the same lock and reloads the copy.
+// settings. ensureSensorDefaultLabels() (setup, or async_tcp for telnet key d and REST) works on the file under the same lock and reloads the copy.
 // The mutex guards the copy; REST takes it with a short wait and answers 503 when busy (fetchWithRetry retries).
-// The flush holds it only to copy the labels into s_dlFlushBuf: the flash write (up to ~1 s) runs without it, so REST
-// never waits on flash. A generation counter tells the flush whether a POST arrived during the write; then the copy
-// stays dirty and the next pass writes it. Every flush runs on the loop task (loopDallasLabels, doRestart), so
-// s_dlFlushBuf has one writer.
+// The loop flush holds it only to copy the next piece of the labels to the stack: the flash write (up to ~1 s) runs
+// without it, so REST never waits on flash (TASK-3742: no second buffer of 2 KB). A generation counter tells the flush
+// whether a POST arrived during the write; then the copy stays dirty and the next pass writes it. Only doRestart(), the
+// default labels and the reload of a changed file hold the lock across a file access. The loop task logs only after
+// the unlock: a log line takes the telnet lock, and telnet key d takes that lock first and this one second.
 // FSexplorer can upload or delete the file directly (async_tcp). It calls dallasLabelsFileChanged(), which only
 // records a reload request and the generation at that moment; the loop task reads the file and takes it over unless
 // a POST came after the request (the last action wins). The reload runs before the flush in the same pass, so an
@@ -46,7 +47,7 @@ static const size_t   DALLAS_LABELS_MAX = 2048;              // = the POST body 
 static const char     kDallasLabelsFile[] = "/dallas_labels.ini";
 static const char     kDallasLabelsTmp[]  = "/dallas_labels.tmp";
 static char           s_dlBuf[DALLAS_LABELS_MAX + 1] = "{}";
-static char           s_dlFlushBuf[DALLAS_LABELS_MAX + 1];   // snapshot the flush writes outside the lock
+static const size_t   DL_CHUNK = 128;                        // bytes the loop flush copies to the stack per piece
 static uint32_t       s_dlGen = 0;                           // counts replacements of the copy
 static bool           s_dlReloadReq = false;                 // FSexplorer changed the file: reload on the loop task
 static uint32_t       s_dlReloadGen = 0;                     // s_dlGen when that request was made
@@ -69,36 +70,43 @@ void dallasLabelsReplaceLocked(const char* json, size_t len) {
 }
 
 // Read /dallas_labels.ini into buf (DALLAS_LABELS_MAX + 1 bytes); "{}" when it is missing, empty, too large or not
-// an object.
-static void readDallasLabelsFile(char* buf) {
+// an object. Returns the size of a file that was not loaded because it is empty or too large, else -1; the caller logs
+// that after the unlock.
+static int32_t readDallasLabelsFile(char* buf) {
   strlcpy(buf, "{}", DALLAS_LABELS_MAX + 1);
-  if (!LittleFSmounted) return;
+  if (!LittleFSmounted) return -1;
   File f = LittleFS.open(kDallasLabelsFile, "r");
-  if (!f) return;
+  if (!f) return -1;
   const size_t size = f.size();
   if (size == 0 || size > DALLAS_LABELS_MAX) {
-    DebugTf(PSTR("Dallas labels: %s has %u bytes, not loaded (max %u)\r\n"), kDallasLabelsFile, (unsigned)size,
-            (unsigned)DALLAS_LABELS_MAX);
     f.close();
-    return;
+    return (int32_t)size;
   }
   const size_t n = f.read(reinterpret_cast<uint8_t*>(buf), DALLAS_LABELS_MAX);
   f.close();
   buf[n] = '\0';
   if (n != size || buf[0] != '{' || buf[n - 1] != '}') strlcpy(buf, "{}", DALLAS_LABELS_MAX + 1);
+  return -1;
 }
 
-static void loadDallasLabelsLocked() {
-  readDallasLabelsFile(s_dlBuf);
+static int32_t loadDallasLabelsLocked() {
+  const int32_t skipped = readDallasLabelsFile(s_dlBuf);
   s_dlDirty = false;
+  return skipped;
+}
+
+static void logDallasLabelsSkipped(int32_t size) {            // without the lock
+  if (size >= 0) DebugTf(PSTR("Dallas labels: %s has %u bytes, not loaded (max %u)\r\n"), kDallasLabelsFile, (unsigned)size,
+                         (unsigned)DALLAS_LABELS_MAX);
 }
 
 // Setup, loop task: read the file once, before the web server starts.
 void loadDallasLabels() {
   if (s_dlMutex == nullptr) s_dlMutex = platformMutexCreate();
   platformMutexLock(s_dlMutex);
-  loadDallasLabelsLocked();
+  const int32_t skipped = loadDallasLabelsLocked();
   platformMutexUnlock(s_dlMutex);
+  logDallasLabelsSkipped(skipped);
 }
 
 // Write json to /dallas_labels.ini through the temp file; fsCommitTempFile() (TASK-1913) checks the size and renames,
@@ -110,12 +118,10 @@ static bool writeDallasLabelsFile(const char* json, size_t len) {
     f.write(reinterpret_cast<const uint8_t*>(json), len);
     f.close();
   }
-  const bool ok = fsCommitTempFile(kDallasLabelsTmp, kDallasLabelsFile, len);
-  if (!ok) DebugTln(F("Dallas labels: write failed, the old file stays; retry in 30 s"));
-  return ok;
+  return fsCommitTempFile(kDallasLabelsTmp, kDallasLabelsFile, len);
 }
 
-// Caller holds the lock (ensureSensorDefaultLabels only).
+// Caller holds the lock (ensureSensorDefaultLabels and flushDallasLabels).
 static bool flushDallasLabelsLocked() {
   if (!s_dlDirty) return true;
   if (!writeDallasLabelsFile(s_dlBuf, strlen(s_dlBuf))) return false;
@@ -123,22 +129,46 @@ static bool flushDallasLabelsLocked() {
   return true;
 }
 
-// Loop task (and doRestart()): write the copy when it changed. The lock is held for the snapshot and the bookkeeping,
-// not across the flash write.
-void flushDallasLabels() {
-  platformMutexLock(s_dlMutex);
-  if (!s_dlDirty) { platformMutexUnlock(s_dlMutex); return; }
-  const size_t len = strlen(s_dlBuf);
-  memcpy(s_dlFlushBuf, s_dlBuf, len + 1);
-  const uint32_t gen = s_dlGen;
-  platformMutexUnlock(s_dlMutex);
-
-  const bool ok = writeDallasLabelsFile(s_dlFlushBuf, len);
+// Loop task: write the copy when it changed, in pieces of DL_CHUNK bytes. The lock is held to copy one
+// piece, never across a flash write. A POST between two pieces would make the file a mix of two versions: then the temp
+// file goes and the next pass writes, without the 30 s wait of a failed write.
+static void writeChangedDallasLabels() {
+  if (!LittleFSmounted) return;
+  uint8_t chunk[DL_CHUNK];
+  uint32_t gen = 0;
+  size_t len = 0, off = 0;
+  bool changed = false;
+  File f = LittleFS.open(kDallasLabelsTmp, "w");
+  while (f) {
+    platformMutexLock(s_dlMutex);
+    if (off == 0) { gen = s_dlGen; len = strlen(s_dlBuf); }
+    else changed = s_dlGen != gen;
+    const size_t n = len - off < sizeof(chunk) ? len - off : sizeof(chunk);
+    if (!changed) memcpy(chunk, s_dlBuf + off, n);
+    platformMutexUnlock(s_dlMutex);
+    if (changed) break;
+    f.write(chunk, n);
+    off += n;
+    if (off >= len) break;
+  }
+  if (f) f.close();
+  const bool ok = fsCommitTempFile(kDallasLabelsTmp, kDallasLabelsFile, changed ? 0 : len);   // 0: only remove the temp file
+  if (changed) return;
+  if (!ok) DebugTln(F("Dallas labels: write failed, the old file stays; retry in 30 s"));
 
   platformMutexLock(s_dlMutex);
   if (!ok) s_dlRetryMs = millis();
-  else if (s_dlGen == gen) s_dlDirty = false;   // a POST during the write keeps the copy dirty for the next pass
+  else if (s_dlGen == gen) s_dlDirty = false;   // an edit after the last piece keeps the copy dirty for the next pass
   platformMutexUnlock(s_dlMutex);
+}
+
+// Loop task, doRestart(): write a pending edit now. The lock stays taken during the write: there is no next pass, and an
+// edit that arrives meanwhile gets a 503 in place of a lost write.
+void flushDallasLabels() {
+  platformMutexLock(s_dlMutex);
+  const bool ok = flushDallasLabelsLocked();
+  platformMutexUnlock(s_dlMutex);
+  if (!ok) DebugTln(F("Dallas labels: write failed, the old file stays"));
 }
 
 // Any task (FSexplorer runs on async_tcp): path was uploaded or deleted. Only the labels file asks for a reload.
@@ -150,17 +180,18 @@ void dallasLabelsFileChanged(const char* path) {
   __atomic_store_n(&s_dlReloadReq, true, __ATOMIC_RELEASE);
 }
 
-// Loop task: take the file over, read outside the lock, unless a POST came after the request.
+// Loop task: take the file over, unless a POST came after the request. The file is read into the copy itself, so the lock
+// is held for that read: a REST call in that moment can get a 503 (only after an upload or delete of this file).
 static void reloadDallasLabels() {
   const uint32_t gen = __atomic_load_n(&s_dlReloadGen, __ATOMIC_RELAXED);
-  readDallasLabelsFile(s_dlFlushBuf);
+  int32_t skipped = -1;
   platformMutexLock(s_dlMutex);
   if (s_dlGen == gen) {
-    memcpy(s_dlBuf, s_dlFlushBuf, strlen(s_dlFlushBuf) + 1);
-    s_dlDirty = false;
+    skipped = loadDallasLabelsLocked();
     s_dlRetryMs = 0;
   }
   platformMutexUnlock(s_dlMutex);
+  logDallasLabelsSkipped(skipped);
 }
 
 // Loop task, from loopLittleFSStatus() (so never while flashing).
@@ -168,7 +199,7 @@ void loopDallasLabels() {
   if (__atomic_exchange_n(&s_dlReloadReq, false, __ATOMIC_ACQ_REL)) reloadDallasLabels();
   if (!__atomic_load_n(&s_dlDirty, __ATOMIC_ACQUIRE)) return;   // a hint only; the flush checks again under the lock
   if (s_dlRetryMs != 0 && (uint32_t)(millis() - s_dlRetryMs) < 30000UL) return;
-  flushDallasLabels();
+  writeChangedDallasLabels();
 }
 // --- dallasLabels end
 
@@ -255,6 +286,7 @@ void ensureSensorDefaultLabels()
   if (flushDallasLabelsLocked()) {
     ensureSensorDefaultLabelsFile();
     loadDallasLabelsLocked();
+    s_dlGen++;   // the copy is new: a loop flush that is between two pieces stops (TASK-3742)
   }
   platformMutexUnlock(s_dlMutex);
 }

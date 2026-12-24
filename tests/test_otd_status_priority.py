@@ -31,11 +31,11 @@ MAIN = r"""
 int main(int argc, char** argv) {
   const bool burst = argv[1][0] == 'b';
   otCurrentMode = OTD_MODE_MASTER;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, 60000, true);
   int n = 0;
-  otSchedule[n++] = { 0, OT_STATUS_INTERVAL_MS, 0, false, false, false, 0 };
-  for (int k = 0; k < 13 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = { (uint8_t)(20 + k), 10000, 0, false, false, false, 0 };
-  if (burst) for (int k = 0; k < 81 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = { (uint8_t)(100 + k), 60000, 0, false, false, false, 0 };
+  otSchedule[n++] = schedEntry(0, OT_STATUS_INTERVAL_MS, false);
+  for (int k = 0; k < 13 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = schedEntry((uint8_t)(20 + k), 10000, false);
+  if (burst) for (int k = 0; k < 81 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = schedEntry((uint8_t)(100 + k), 60000, false);
   state.otBus.bOnline = true;
   uint32_t reqAt = 0, readyAt = 0, lastStatus = 0, maxStatusGap = 0, statusSends = 0;
   for (g_now = 1000; g_now < 181000; g_now += 1) {

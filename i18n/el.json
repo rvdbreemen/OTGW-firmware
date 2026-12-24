@@ -592,7 +592,7 @@
     "about_bert": "Έγραψε το espMqttClient, τον πελάτη MQTT.",
     "about_jens": "Έγραψε το FSexplorer, την εξερεύνηση αρχείων.",
     "about_robr": "Έγραψε τον μετρητή παλμών S0.",
-    "about_libs": "Και στους δημιουργούς των βιβλιοθηκών ανοιχτού κώδικα πάνω στις οποίες βασίζεται το firmware, μεταξύ αυτών AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream και EthernetESP32.",
+    "about_libs": "Και στους δημιουργούς των βιβλιοθηκών ανοιχτού κώδικα πάνω στις οποίες βασίζεται το firmware, μεταξύ αυτών AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting και EthernetESP32.",
     "contrib_full": "Πλήρης λίστα συνεισφερόντων",
     "search_ph": "Αναζήτηση ρυθμίσεων… (π.χ. broker, ntp, pin)",
     "unsaved_suffix_one": "αλλαγή χωρίς αποθήκευση",

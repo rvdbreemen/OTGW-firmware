@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.833
+**  Version  : v2.0.0-beta.834
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1255,8 +1255,9 @@ inline bool isFlashing() {
 
 //Use acetime
 using namespace ace_time;
-static ExtendedZoneProcessor tzProcessor;
-static const int CACHE_SIZE = 3;
+// TASK-3742: one zone (the setting) is in use at a time. Two callers keep theirs for up to 300 s, so after a change of the
+// setting the old and the new zone are both needed: 2 is the least.
+static const int CACHE_SIZE = 2;
 static ExtendedZoneProcessorCache<CACHE_SIZE> zoneProcessorCache;
 static ExtendedZoneManager timezoneManager(
   zonedbx::kZoneAndLinkRegistrySize,

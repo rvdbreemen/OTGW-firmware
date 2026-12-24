@@ -592,7 +592,7 @@
     "about_bert": "Schreef espMqttClient, de MQTT-client.",
     "about_jens": "Schreef FSexplorer, de bestandsverkenner.",
     "about_robr": "Schreef de S0-pulsteller.",
-    "about_libs": "En de auteurs van de open-source bibliotheken waarop de firmware is gebouwd, waaronder AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream en EthernetESP32.",
+    "about_libs": "En de auteurs van de open-source bibliotheken waarop de firmware is gebouwd, waaronder AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting en EthernetESP32.",
     "contrib_full": "Volledige lijst van bijdragers",
     "search_ph": "Instellingen zoeken… (bijv. broker, ntp, pin)",
     "unsaved_suffix_one": "niet-opgeslagen wijziging",

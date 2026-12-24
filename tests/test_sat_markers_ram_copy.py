@@ -54,8 +54,10 @@ struct __FlashStringHelper;
 #define PROGMEM
 #define snprintf_P snprintf
 #define strcasecmp_P strcmp
-#define DebugTf(...) do { } while (0)
-#define DebugTln(x) do { } while (0)
+// a log line takes the telnet lock, so none may come while the markers lock is held
+static int g_logs = 0, g_logsUnderLock = 0, g_held = 0;
+#define DebugTf(...) do { g_logs++; if (g_held > 0) g_logsUnderLock++; } while (0)
+#define DebugTln(x) do { g_logs++; if (g_held > 0) g_logsUnderLock++; } while (0)
 #ifndef __GNUC__
 #define __atomic_load_n(p, o) (*(p))
 #define __atomic_store_n(p, v, o) (*(p) = (v))
@@ -72,7 +74,8 @@ static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); 
 static uint32_t g_ms = 100000;
 static uint32_t millis() { return g_ms; }
 static bool LittleFSmounted = true;
-static void* platformPsramAllocOnce(size_t) { return nullptr; }   // no PSRAM: the internal fallback
+static int g_allocs = 0, g_allocBytes = 0;   // buffers the module asked for, and their size
+static void* platformPsramAllocOnce(size_t n) { g_allocs++; g_allocBytes += (int)n; return nullptr; }   // no PSRAM: the internal fallback
 
 // ---- in-memory LittleFS
 static std::map<std::string, std::string> g_fs;
@@ -107,7 +110,7 @@ static bool fsCommitTempFile(const char* tmp, const char* path, size_t expected)
 
 // ---- mutex stub: g_busy makes a timed lock fail; a holder makes a timed lock fail too
 typedef int* PlatformMutex;
-static int g_mutexObj; static bool g_busy = false; static int g_held = 0;
+static int g_mutexObj; static bool g_busy = false;
 static PlatformMutex platformMutexCreate() { return &g_mutexObj; }
 static bool platformMutexLock(PlatformMutex, uint32_t waitMs = 0) { if ((g_busy || g_held > 0) && waitMs != 0) return false; g_held++; return true; }
 static void platformMutexUnlock(PlatformMutex) { g_held--; }
@@ -153,6 +156,7 @@ static int g_fsDuringHandlers = 0;
 static int H(HTTPMethod m, const char* body = "", int delId = 0) { int n = call(m, body, delId); g_fsDuringHandlers += n; return g_code; }
 static int g_duringCode = 0;
 static void postDuringWrite() { g_duringCode = H(HTTP_POST, "{\"outside_temp\":3.0,\"flow_temp\":50.0,\"label\":\"during\"}"); }
+static void deleteDuringWrite() { g_duringCode = H(HTTP_DELETE, "", 1); }
 #define P(k, v) printf("%s=%s\n", k, std::string(v).c_str())
 #define N(k, v) printf("%s=%d\n", k, (int)(v))
 int main() {
@@ -189,6 +193,12 @@ int main() {
   N("during_in_copy", (H(HTTP_GET), g_body.find("during") != std::string::npos));
   N("during_file_before", g_fs["/sat_markers.json"].find("during") != std::string::npos);
   loopSatMarkers(); N("during_file_after", g_fs["/sat_markers.json"].find("during") != std::string::npos);
+  // the first of many markers goes away while the first piece is written: the file is one whole version, never a mix
+  H(HTTP_DELETE, "", 4); H(HTTP_GET); const std::string prev = g_fs["/sat_markers.json"], mine = g_body;
+  g_onWrite = deleteDuringWrite; loopSatMarkers();
+  N("piece_long", mine.size() > 1000); N("piece_code", g_duringCode);
+  N("piece_not_mixed", g_fs["/sat_markers.json"] == prev || g_fs["/sat_markers.json"] == mine); N("piece_no_tmp", g_fs.count("/sat_markers.tmp") == 0);
+  loopSatMarkers(); H(HTTP_GET); N("piece_next_pass", g_fs["/sat_markers.json"] == g_body && g_body != mine);
   // FSexplorer upload: reload on the loop task; a POST after the request wins
   g_fs["/sat_markers.json"] = std::string("[") + M1 + "]";
   satMarkersFileChanged("/sat_markers.json"); satMarkersFileChanged("/other.json");
@@ -197,6 +207,23 @@ int main() {
   satMarkersFileChanged("sat_markers.json");
   H(HTTP_POST, "{\"outside_temp\":2.0,\"flow_temp\":45.0,\"label\":\"late\"}");
   loopSatMarkers(); H(HTTP_GET); N("late_post_wins", g_body.find("late") != std::string::npos && g_body.find("\"id\":1,") != std::string::npos);
+  // TASK-3742: a failed open, and the restart flush with a POST during its write
+  std::string old = g_fs["/sat_markers.json"];
+  N("open_failed_post", H(HTTP_POST, "{\"outside_temp\":2.0,\"flow_temp\":45.0,\"label\":\"open\"}"));
+  g_failOpenW = true; loopSatMarkers(); g_failOpenW = false; N("open_failed_keeps_file", g_fs["/sat_markers.json"] == old);
+  ops = g_fsOps; g_ms += 10000; loopSatMarkers(); N("open_failed_waits", g_fsOps - ops);
+  g_ms += 21000; loopSatMarkers(); H(HTTP_GET); N("open_failed_retry", g_fs["/sat_markers.json"] == g_body);
+  H(HTTP_POST, "{\"outside_temp\":2.0,\"flow_temp\":45.0,\"label\":\"restart\"}");
+  g_onWrite = postDuringWrite; flushSatMarkers(); H(HTTP_GET);
+  N("restart_kept", g_fs["/sat_markers.json"].find("restart") != std::string::npos && (g_duringCode == 503 || g_fs["/sat_markers.json"] == g_body));
+  // every log line of a reload and of the restart write comes after the unlock
+  g_logs = 0; g_logsUnderLock = 0;
+  g_fs["/sat_markers.json"] = "[" + std::string(3000, ' ') + "]"; satMarkersFileChanged("/sat_markers.json"); loopSatMarkers();
+  N("oversize_reload_logged", g_logs); H(HTTP_GET); P("oversize_reload_get", g_body);
+  H(HTTP_POST, "{\"outside_temp\":2.0,\"flow_temp\":45.0,\"label\":\"log\"}");
+  g_logs = 0; g_failRename = true; flushSatMarkers(); g_failRename = false;
+  N("restart_fail_logged", g_logs); N("logs_under_lock", g_logsUnderLock);
+  N("buffers", g_allocs); N("buffer_bytes", g_allocBytes); N("mutex_balanced", g_held == 0);
   N("handler_fs_ops", g_fsDuringHandlers);
   return 0;
 }
@@ -206,7 +233,7 @@ int main() {
 class SatMarkersRamCopy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        mod = (SRC / "satMarkers.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+        mod = Path(os.environ.get("OTGW_MARKERS_INO", SRC / "satMarkers.ino")).read_text(encoding="utf-8").replace("\r\n", "\n")
         a, b = mod.find("// --- satMarkers begin"), mod.find("// --- satMarkers end")
         if a < 0 or b < 0:
             raise AssertionError("satMarkers block not found in satMarkers.ino")
@@ -265,12 +292,33 @@ class SatMarkersRamCopy(unittest.TestCase):
         self.assertEqual(r["retry_waits_ops"], "0")
         self.assertEqual(r["retry_written"], "1")
 
+    def test_a_long_file_is_never_a_mix_of_two_versions(self):
+        r = self.r
+        self.assertEqual([r[k] for k in ("piece_long", "piece_code", "piece_not_mixed", "piece_no_tmp", "piece_next_pass")],
+                         ["1", "200", "1", "1", "1"])
+
     def test_post_during_flash_write_is_not_blocked_or_lost(self):
         r = self.r
         self.assertEqual(r["during_code"], "201")
         self.assertEqual(r["during_in_copy"], "1")
         self.assertEqual(r["during_file_before"], "0")
         self.assertEqual(r["during_file_after"], "1")
+
+    def test_failed_open_keeps_the_file_and_the_edit(self):
+        r = self.r
+        self.assertEqual((r["open_failed_post"], r["open_failed_keeps_file"]), ("201", "1"))
+        self.assertEqual((r["open_failed_waits"], r["open_failed_retry"]), ("0", "1"))
+
+    def test_restart_loses_no_edit(self):
+        self.assertEqual((self.r["restart_kept"], self.r["mutex_balanced"]), ("1", "1"))
+
+    def test_no_log_line_while_the_lock_is_held(self):
+        r = self.r
+        self.assertEqual((r["oversize_reload_logged"], r["oversize_reload_get"], r["restart_fail_logged"]), ("1", "[]", "1"))
+        self.assertEqual(r["logs_under_lock"], "0", "a log line under the markers lock waits for the telnet lock")
+
+    def test_one_buffer_only(self):
+        self.assertEqual((self.r["buffers"], self.r["buffer_bytes"]), ("1", "2561"), "a second buffer of 2.5 KB is back")
 
     def test_fsexplorer_change_reloads_and_a_later_post_wins(self):
         self.assertTrue(self.r["after_upload"].startswith('[{"id":1,') and '"id":4' not in self.r["after_upload"])

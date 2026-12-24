@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : satMarkers.ino
-**  Version  : v2.0.0-beta.833
+**  Version  : v2.0.0-beta.834
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -16,18 +16,18 @@
 // TASK-1911: the RAM copy of /sat_markers.json (TASK-586 heating-curve calibration markers), the TASK-1912 dallasLabels
 // pattern. GET/POST/DELETE /api/v2/sat/markers work on the copy under a mutex (503 when busy, fetchWithRetry retries),
 // so no LittleFS call runs on async_tcp. The loop task writes the file when the copy changed (temp file +
-// fsCommitTempFile, so a power cut keeps the old file), never while flashing, and doRestart() flushes it. The flush
-// holds the lock only to snapshot the copy; the flash write runs without it, and a generation counter keeps the copy
-// dirty when an edit arrives during the write. FSexplorer upload/delete of the file asks the loop task to reload it;
-// the last action wins. The copy is the file's own text, "[{...},{...}]", at most SAT_MARKERS_MAX_BYTES: 20 markers of
-// at most ~110 B. Both buffers come from PSRAM when the board has it, otherwise from the internal heap (2 x 2561 B,
-// allocated once at boot).
+// fsCommitTempFile, so a power cut keeps the old file), never while flashing, and doRestart() flushes it. The loop
+// flush holds the lock only to copy the next piece to the stack; the flash write runs without it, and a generation
+// counter keeps the copy dirty when an edit arrives during the write (TASK-3742: no second buffer). FSexplorer
+// upload/delete of the file asks the loop task to reload it; the last action wins. The copy is the file's own text,
+// "[{...},{...}]", at most SAT_MARKERS_MAX_BYTES: 20 markers of at most ~110 B. It comes from PSRAM when the board has it,
+// otherwise from the internal heap (2561 B, allocated once at boot).
 static const size_t  SAT_MARKERS_MAX_BYTES = 2560;           // = the FS-OTA keep-list cap of /sat_markers.json
 static const int     SAT_MARKERS_MAX       = 20;
 static const char    kSatMarkersFile[]     = "/sat_markers.json";
 static const char    kSatMarkersTmp[]      = "/sat_markers.tmp";
 static char*         s_smBuf      = nullptr;                 // the copy
-static char*         s_smFlushBuf = nullptr;                 // snapshot the flush writes outside the lock
+static const size_t  SM_CHUNK = 128;                         // bytes the loop flush copies to the stack per piece
 static uint32_t      s_smGen = 0;                            // counts changes of the copy
 static bool          s_smReloadReq = false;                  // FSexplorer changed the file: reload on the loop task
 static uint32_t      s_smReloadGen = 0;                      // s_smGen when that request was made
@@ -116,68 +116,96 @@ bool satMarkersDeleteLocked(int id) {
 }
 
 // Read the file into buf (SAT_MARKERS_MAX_BYTES + 1); "[]" when it is missing, empty, too large or not an array.
-static void readSatMarkersFile(char* buf) {
+// Returns the size of a file that was not loaded because it is empty or too large, else -1; the caller logs that after
+// the unlock, because a log line takes the telnet lock.
+static int32_t readSatMarkersFile(char* buf) {
   strlcpy(buf, "[]", SAT_MARKERS_MAX_BYTES + 1);
-  if (!LittleFSmounted) return;
+  if (!LittleFSmounted) return -1;
   File f = LittleFS.open(kSatMarkersFile, "r");
-  if (!f) return;
+  if (!f) return -1;
   const size_t size = f.size();
   if (size == 0 || size > SAT_MARKERS_MAX_BYTES) {
-    DebugTf(PSTR("SAT markers: %s has %u bytes, not loaded (max %u)\r\n"), kSatMarkersFile, (unsigned)size,
-            (unsigned)SAT_MARKERS_MAX_BYTES);
     f.close();
-    return;
+    return (int32_t)size;
   }
   const size_t n = f.read(reinterpret_cast<uint8_t*>(buf), SAT_MARKERS_MAX_BYTES);
   f.close();
   buf[n] = '\0';
   if (n != size || buf[0] != '[' || buf[n - 1] != ']') strlcpy(buf, "[]", SAT_MARKERS_MAX_BYTES + 1);
+  return -1;
+}
+
+static void logSatMarkersSkipped(int32_t size) {              // without the lock
+  if (size >= 0) DebugTf(PSTR("SAT markers: %s has %u bytes, not loaded (max %u)\r\n"), kSatMarkersFile, (unsigned)size,
+                         (unsigned)SAT_MARKERS_MAX_BYTES);
 }
 
 // Setup, loop task: allocate the copy and read the file once, before the web server starts.
 void loadSatMarkers() {
   if (s_smMutex == nullptr) s_smMutex = platformMutexCreate();
   if (s_smBuf == nullptr) s_smBuf = satMarkersAllocBuf();
-  if (s_smFlushBuf == nullptr) s_smFlushBuf = satMarkersAllocBuf();
-  if (s_smBuf == nullptr || s_smFlushBuf == nullptr) {
+  if (s_smBuf == nullptr) {
     DebugTln(F("SAT markers: no memory for the RAM copy, the markers API answers 503"));
-    s_smBuf = nullptr;                                        // satMarkersLock() refuses without a copy
-    return;
+    return;                                                   // satMarkersLock() refuses without a copy
   }
   platformMutexLock(s_smMutex);
-  readSatMarkersFile(s_smBuf);
+  const int32_t skipped = readSatMarkersFile(s_smBuf);
   s_smDirty = false;
   platformMutexUnlock(s_smMutex);
+  logSatMarkersSkipped(skipped);
 }
 
-static bool writeSatMarkersFile(const char* json, size_t len) {
-  if (!LittleFSmounted) return false;
+// Loop task: write the copy when it changed, in pieces of SM_CHUNK bytes. The lock is held to copy one
+// piece, never across a flash write. An edit between two pieces would make the file a mix of two versions: then the temp
+// file goes and the next pass writes, without the 30 s wait of a failed write.
+static void writeChangedSatMarkers() {
+  if (!LittleFSmounted) return;
+  uint8_t chunk[SM_CHUNK];
+  uint32_t gen = 0;
+  size_t len = 0, off = 0;
+  bool changed = false;
   File f = LittleFS.open(kSatMarkersTmp, "w");
-  if (f) {
-    f.write(reinterpret_cast<const uint8_t*>(json), len);
-    f.close();
+  while (f) {
+    platformMutexLock(s_smMutex);
+    if (off == 0) { gen = s_smGen; len = strlen(s_smBuf); }
+    else changed = s_smGen != gen;
+    const size_t n = len - off < sizeof(chunk) ? len - off : sizeof(chunk);
+    if (!changed) memcpy(chunk, s_smBuf + off, n);
+    platformMutexUnlock(s_smMutex);
+    if (changed) break;
+    f.write(chunk, n);
+    off += n;
+    if (off >= len) break;
   }
-  const bool ok = fsCommitTempFile(kSatMarkersTmp, kSatMarkersFile, len);
+  if (f) f.close();
+  const bool ok = fsCommitTempFile(kSatMarkersTmp, kSatMarkersFile, changed ? 0 : len);   // 0: only remove the temp file
+  if (changed) return;
   if (!ok) DebugTln(F("SAT markers: write failed, the old file stays; retry in 30 s"));
-  return ok;
-}
-
-// Loop task (and doRestart()): write the copy when it changed; the lock covers the snapshot, not the flash write.
-void flushSatMarkers() {
-  if (s_smBuf == nullptr) return;
-  platformMutexLock(s_smMutex);
-  if (!s_smDirty) { platformMutexUnlock(s_smMutex); return; }
-  const size_t len = strlen(s_smBuf);
-  memcpy(s_smFlushBuf, s_smBuf, len + 1);
-  const uint32_t gen = s_smGen;
-  platformMutexUnlock(s_smMutex);
-
-  const bool ok = writeSatMarkersFile(s_smFlushBuf, len);
 
   platformMutexLock(s_smMutex);
   if (!ok) s_smRetryMs = millis();
-  else if (s_smGen == gen) s_smDirty = false;               // an edit during the write keeps the copy dirty
+  else if (s_smGen == gen) s_smDirty = false;   // an edit after the last piece keeps the copy dirty for the next pass
   platformMutexUnlock(s_smMutex);
+}
+
+// Loop task, doRestart(): write a pending edit now. The lock stays taken during the write: there is no next pass, and an
+// edit that arrives meanwhile gets a 503 in place of a lost write.
+void flushSatMarkers() {
+  if (s_smBuf == nullptr) return;
+  bool failed = false;
+  platformMutexLock(s_smMutex);
+  if (s_smDirty && LittleFSmounted) {
+    const size_t len = strlen(s_smBuf);
+    File f = LittleFS.open(kSatMarkersTmp, "w");
+    if (f) {
+      f.write(reinterpret_cast<const uint8_t*>(s_smBuf), len);
+      f.close();
+    }
+    if (fsCommitTempFile(kSatMarkersTmp, kSatMarkersFile, len)) s_smDirty = false;
+    else failed = true;
+  }
+  platformMutexUnlock(s_smMutex);
+  if (failed) DebugTln(F("SAT markers: write failed, the old file stays"));
 }
 
 // Any task (FSexplorer runs on async_tcp): path was uploaded or deleted. Only the markers file asks for a reload.
@@ -189,17 +217,19 @@ void satMarkersFileChanged(const char* path) {
   __atomic_store_n(&s_smReloadReq, true, __ATOMIC_RELEASE);
 }
 
-// Loop task: take the file over, read outside the lock, unless an edit came after the request.
+// Loop task: take the file over, unless an edit came after the request. The file is read into the copy itself, so the
+// lock is held for that read: a REST call in that moment can get a 503 (only after an upload or delete of this file).
 static void reloadSatMarkers() {
   const uint32_t gen = __atomic_load_n(&s_smReloadGen, __ATOMIC_RELAXED);
-  readSatMarkersFile(s_smFlushBuf);
+  int32_t skipped = -1;
   platformMutexLock(s_smMutex);
   if (s_smGen == gen) {
-    memcpy(s_smBuf, s_smFlushBuf, strlen(s_smFlushBuf) + 1);
+    skipped = readSatMarkersFile(s_smBuf);
     s_smDirty = false;
     s_smRetryMs = 0;
   }
   platformMutexUnlock(s_smMutex);
+  logSatMarkersSkipped(skipped);
 }
 
 // Loop task, from loopLittleFSStatus() (so never while flashing).
@@ -208,7 +238,7 @@ void loopSatMarkers() {
   if (__atomic_exchange_n(&s_smReloadReq, false, __ATOMIC_ACQ_REL)) reloadSatMarkers();
   if (!__atomic_load_n(&s_smDirty, __ATOMIC_ACQUIRE)) return;   // a hint only; the flush checks again under the lock
   if (s_smRetryMs != 0 && (uint32_t)(millis() - s_smRetryMs) < 30000UL) return;
-  flushSatMarkers();
+  writeChangedSatMarkers();
 }
 // --- satMarkers end
 

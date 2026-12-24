@@ -592,7 +592,7 @@
     "about_bert": "Schrieb espMqttClient, den MQTT-Client.",
     "about_jens": "Schrieb FSexplorer, den Datei-Explorer.",
     "about_robr": "Schrieb den S0-Impulszähler.",
-    "about_libs": "Und den Autoren der Open-Source-Bibliotheken, auf denen die Firmware aufbaut, darunter AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream und EthernetESP32.",
+    "about_libs": "Und den Autoren der Open-Source-Bibliotheken, auf denen die Firmware aufbaut, darunter AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting und EthernetESP32.",
     "contrib_full": "Vollständige Liste der Mitwirkenden",
     "search_ph": "Einstellungen durchsuchen… (z. B. Broker, NTP, Pin)",
     "unsaved_suffix_one": "ungespeicherte Änderung",
