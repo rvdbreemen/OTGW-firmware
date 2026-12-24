@@ -7,17 +7,20 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-24T02:34:53Z'
+updated_date: '2026-12-24T08:41:37Z'
 field_updated_at:
   status: '2026-12-24T01:37:17.104Z'
   assignee: '2026-12-24T01:37:17.104Z'
-  content: '2026-12-24T02:34:53.193Z'
+  content: '2026-12-24T08:41:37.605Z'
 labels:
   - tooling
 milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 3637000
+workflow_history:
+  - at: '2026-12-24T08:41:37Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -37,7 +40,7 @@ Order: point 2 first (one line, proves the method), then point 1 in batches, eac
 - [ ] #1 test_sat_published_curve compiles and passes under g++ (WSL) and MSVC with the same test count
 - [ ] #2 The 21 test files with their own compiler loop call tests/hostcc.py; each has the same test count on MSVC and on g++ before and after
 - [ ] #3 The seven tests that import _vcvars from test_sat_pwm_override use hostcc instead
-- [ ] #4 python evaluate.py --quick shows no new FAIL
+- [x] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -68,4 +71,10 @@ Commit 6, can be reverted alone: host_cxx_build uses the hostcc pick and returns
 2026-12-24 03:34, MSVC pinned by hostcc, old (98274a528, dev) against new: test_sat_hcr_median_in_place 6 of 6 and 6 of 6; test_ot_timing_stable_route_3522 7 of 7 and 7 of 7; test_diyless_review_fixes 18 with 14 skipped and 18 with none skipped; test_remote_telemetry_duplicate_reply 10 with 8 skipped and 10 with none skipped. test_hostcc 14 of 14. test_ot_timing_stable_route_3522 was not in the list of this task; the guard in test_hostcc found it. test_sat_hcr_median_in_place had its own compiler check and now uses hostcc too.
 
 2026-12-24, still open: the comparison of test counts with g++ for all files (AC2). A missing compiler still gives skipped tests; making that a failure is a separate commit.
+
+2026-12-24 08:43: the work is on dev, merge 7b4a9826f. Before the push: push gate 7 commits 0 findings, evaluate.py --quick 112 passed and 0 failed on that commit, upload guard 2 OK. The 21 changed test files were green on 532e3e58b; that tree differs from the landed one only in one README line and the register pointer.
+
+Still open: the count comparison between MSVC and g++ for all files (AC "The 21 test files with their own compiler loop"), the same for test_sat_published_curve, and the separate commit that turns a missing compiler into a failure. They wait until RC2 is on its way.
+
+AC4: evaluate.py --quick 112 passed, 0 failed on 7b4a9826f, 2026-12-24, before the push of 08:43 (otgw-dev-2).
 <!-- SECTION:NOTES:END -->
