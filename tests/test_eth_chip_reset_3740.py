@@ -649,6 +649,55 @@ class ShortDropWithoutALease(Base):
                                  ([], [], None, 0, 0, 1, 0), r["OUT"][-2500:])
 
 
+class RecordOfAnEarlierBoot(Base):
+    """The off-wire chip reset of ADR-382 may not erase a dead verdict in flash; a new dead verdict always goes in.
+    Flash holds a record of boot 7, this is boot 9."""
+    NO_ADDRESS = "bootnr=9,%straffic=0,boot=0,run=%d"
+
+    def rec(self, script, **kw):
+        r = er.run(self.exe, script, **kw)
+        self.assertEqual((r["PANIC"], r["BAD"]), (None, []), r["OUT"][-2500:])
+        return r, r.get("REC")
+
+    def test_the_dead_verdict_of_an_earlier_boot_stays(self):
+        for stored, up in ((0, 0), (1, 1), (1, 0)):
+            with self.subTest(stored=stored, up=up):
+                r, rec = self.rec(self.NO_ADDRESS % ("old=8,", 1200), stored=stored, up=up, soft=1, count=1)
+                self.assertGreaterEqual(r["CHIP"]["resets"], 1, "the reset itself still runs")
+                self.assertEqual(rec, {"first": 7, "first_probes": 8, "latest": 7, "latest_probes": 8})
+                self.assertEqual(r["CHIP"]["writes"], 0)
+
+    def test_without_an_older_verdict_the_reset_is_stored_once(self):
+        for old in ("", "old=0,", "old=3,"):   # nothing, or a chip reset without a verdict
+            with self.subTest(old=old):
+                r, rec = self.rec(self.NO_ADDRESS % (old, 2400), stored=0, up=0)
+                self.assertGreaterEqual(r["CHIP"]["resets"], 2)
+                self.assertEqual(rec, {"first": 9, "first_probes": 0, "latest": 9, "latest_probes": 0})
+                self.assertEqual(r["CHIP"]["writes"], 2, "the record and the chip state")
+
+    def test_a_new_dead_verdict_replaces_an_old_one(self):
+        for stored, up in ((0, 0), (1, 1)):
+            with self.subTest(stored=stored, up=up):
+                _, rec = self.rec("bootnr=9,old=8," + ALIVE + "traffic=0,run=900", stored=stored, up=up)
+                self.assertEqual((rec["first"], rec["latest"], rec["latest_probes"]), (9, 9, 8), rec)
+
+    def test_a_new_dead_verdict_after_the_reset_that_gave_way(self):
+        # The same boot: no address at first, the reset leaves the old record alone; then the wire works and dies.
+        _, rec = self.rec("bootnr=9,old=8,traffic=0,boot=0,run=120,traffic=1,run=600,traffic=0,run=900", stored=1, up=1)
+        self.assertEqual((rec["first"], rec["latest"], rec["latest_probes"]), (9, 9, 8), rec)
+
+    def test_the_verdict_of_this_boot_stays_the_latest(self):
+        r, rec = self.rec("bootnr=9," + ALIVE + "traffic=0,run=900,cable=0,run=60,cable=1,run=300", stored=1, up=1)
+        self.assertEqual(r["CHIP"]["last"], 4, "no off-wire reset in this run")
+        self.assertEqual((rec["first"], rec["latest"], rec["latest_probes"]), (9, 9, 8), rec)
+
+    def test_no_entry_without_a_cable_or_with_an_address_in_time(self):
+        for script in ("bootnr=9,cable=0,boot=0,run=900", "bootnr=9,cable=0,boot=0,run=20,traffic=0,cable=1,run=50,traffic=1,run=900"):
+            with self.subTest(script=script):
+                r, rec = self.rec(script, stored=0, up=0)
+                self.assertEqual((rec, r["CHIP"]["resets"], r["CHIP"]["writes"]), (None, 0, 0), r["OUT"][-2500:])
+
+
 class LimitsAndGates(Base):
     def test_three_failed_resets_and_free_again_after_an_hour(self):
         r = self.go(ALIVE + ",".join(["traffic=0,run=150,traffic=1,run=120"] * 4))
