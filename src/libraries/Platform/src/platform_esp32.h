@@ -46,7 +46,7 @@
 #include <freertos/task.h>       // xTaskGetHandle, vTaskGetInfo (platformTaskRunTime, TASK-3628)
 #include <lwip/tcpip.h>          // LOCK_TCPIP_CORE/UNLOCK_TCPIP_CORE (platformTcpActivePcbCount)
 #include <lwip/netdb.h>          // lwip_getaddrinfo (platformResolveHost, TASK-1605)
-#include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450)
+#include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450), raw TCP pcb (platformTcpReuse*, TASK-3812)
 #include <lwip/etharp.h>         // etharp_request (platformGatewayProbeSend on the wire, TASK-3740)
 #include <lwip/prot/icmp.h>      // icmp_echo_hdr, ICMP_ECHO/ICMP_ER (platformGatewayProbe*)
 #include <lwip/inet_chksum.h>    // inet_chksum (platformGatewayProbeSend)
@@ -950,6 +950,81 @@ inline bool platformGatewayProbeBindTo(esp_netif_t *espNetif) {
   return ok;
 }
 // [eth-probe-bind:end]
+
+// [tcp-reuse:start]
+// TASK-3812 (ADR-394): a client that uses the port of a finished connection again gets a connection at once.
+// The gateway closes a web connection first, so lwIP remembers that pair of addresses and ports for 2 x 60 s (TIME-WAIT).
+// It answers a new request (SYN) on the same pair with a bare ACK and opens nothing (tcp_in.c, tcp_timewait_input), and the
+// client waits until its own time limit. RFC 9293 section 3.6.1 (MAY-2) lets a really new SYN open the connection again.
+//
+// lwIP hands every TCP packet to this raw pcb just before tcp_input(), for IPv4 and for IPv6. The callback removes the
+// finished connection when the SYN is new and returns 0, so lwIP then handles the packet as any other SYN. In every other
+// case it changes nothing. It runs on the tcpip task, which holds the core lock: no lock, no log, no memory request here,
+// and p->payload stays where it is (raw.c asserts that).
+struct PlatformTcpReuse {
+  struct raw_pcb   *pcb;
+  volatile uint32_t opened;      // finished connections that made room for a new one
+  volatile uint32_t clientLow;   // SYN packets not above the last number we received; a client repeats its SYN, so not clients
+  volatile uint32_t ownLow;      // SYN packets for which our own next start number is not above the last one we sent
+};
+
+// Function-local static: one instance across every translation unit that includes this header.
+inline PlatformTcpReuse &platformTcpReuseState() {
+  static PlatformTcpReuse s = { nullptr, 0, 0, 0 };
+  return s;
+}
+
+// Would tcp_input() find a listener for the packet it gets next? The same rules as its own search (tcp_in.c).
+inline bool platformTcpReuseHasListener(uint16_t localPort) {
+  for (struct tcp_pcb_listen *l = tcp_listen_pcbs.listen_pcbs; l != nullptr; l = l->next) {
+    if (l->netif_idx != NETIF_NO_INDEX && l->netif_idx != netif_get_index(ip_current_input_netif())) continue;
+    if (l->local_port != localPort) continue;
+    if (IP_IS_ANY_TYPE_VAL(l->local_ip)) return true;
+    if (!IP_ADDR_PCB_VERSION_MATCH_EXACT(l, ip_current_dest_addr())) continue;
+    if (ip_addr_eq(&l->local_ip, ip_current_dest_addr()) || ip_addr_isany(&l->local_ip)) return true;
+  }
+  return false;
+}
+
+inline u8_t platformTcpReuseRecv(void *arg, struct raw_pcb *pcb, struct pbuf *p, const ip_addr_t *addr) {
+  (void)pcb;
+  (void)addr;
+  PlatformTcpReuse *s = static_cast<PlatformTcpReuse *>(arg);
+  if (s == nullptr || p == nullptr) return 0;
+  const uint16_t ipLen = ip_current_header_tot_len();
+  if (p->len < ipLen + TCP_HLEN) return 0;   // both headers must be in the first buffer
+  const struct tcp_hdr *h = reinterpret_cast<const struct tcp_hdr *>(static_cast<const uint8_t *>(p->payload) + ipLen);
+  if ((TCPH_FLAGS(h) & (TCP_SYN | TCP_ACK | TCP_RST | TCP_FIN)) != TCP_SYN) return 0;
+  const uint16_t remotePort = lwip_ntohs(h->src);    // still in network order: tcp_input() has not seen the packet yet
+  const uint16_t localPort  = lwip_ntohs(h->dest);
+  struct tcp_pcb *tw = tcp_tw_pcbs;
+  for (; tw != nullptr; tw = tw->next) {
+    if (tw->netif_idx != NETIF_NO_INDEX && tw->netif_idx != netif_get_index(ip_current_input_netif())) continue;
+    if (tw->remote_port == remotePort && tw->local_port == localPort &&
+        ip_addr_eq(&tw->remote_ip, ip_current_src_addr()) && ip_addr_eq(&tw->local_ip, ip_current_dest_addr())) break;
+  }
+  if (tw == nullptr || !platformTcpReuseHasListener(localPort)) return 0;
+  if (!TCP_SEQ_GT(lwip_ntohl(h->seqno), tw->rcv_nxt)) { s->clientLow = s->clientLow + 1; return 0; }
+  if (!TCP_SEQ_GT(tcp_next_iss(tw), tw->snd_nxt))     { s->ownLow = s->ownLow + 1;       return 0; }
+  s->opened = s->opened + 1;
+  tcp_abort(tw);   // a connection in TIME-WAIT is only taken off the list and freed, nothing is sent
+  return 0;
+}
+
+// Call it once the network stack runs; a second call changes nothing. False when there was no memory for the raw pcb: the
+// gateway then works as it did before. startWebserver() calls this once, so the next try is after a restart.
+inline bool platformTcpReuseBegin() {
+  PlatformTcpReuse &s = platformTcpReuseState();
+  LOCK_TCPIP_CORE();
+  if (s.pcb == nullptr) {
+    s.pcb = raw_new_ip_type(IPADDR_TYPE_ANY, IP_PROTO_TCP);
+    if (s.pcb != nullptr) raw_recv(s.pcb, platformTcpReuseRecv, &s);
+  }
+  const bool ok = s.pcb != nullptr;
+  UNLOCK_TCPIP_CORE();
+  return ok;
+}
+// [tcp-reuse:end]
 
 // [link-stamps:start]
 // TASK-3628: two signs of life for the record of a dead wired link. Neither waits.

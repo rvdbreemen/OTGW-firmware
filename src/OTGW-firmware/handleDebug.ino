@@ -197,6 +197,11 @@ static void dumpDebugInfo() {
     Debugf(PSTR("webfile_pending: %u\r\n"), (unsigned)state.heapdiag.iWebfilePending);
     Debugf(PSTR("webfile_pending_hwm: %u\r\n"), (unsigned)state.heapdiag.iWebfilePendingHwm);
     Debugf(PSTR("tcp_active_pcbs: %u\r\n"), (unsigned)state.heapdiag.iTcpActivePcbs);
+    {
+      const PlatformTcpReuse &r = platformTcpReuseState();   // TASK-3812: since boot, the telnet reset does not clear them
+      Debugf(PSTR("tcp_reopened: %lu (syn refused: client number %lu, own number %lu)\r\n"), (unsigned long)r.opened,
+             (unsigned long)r.clientLow, (unsigned long)r.ownLow);
+    }
     Debugf(PSTR("rest_503: %lu\r\n"), (unsigned long)state.heapdiag.iRest503Count);
     Debugf(PSTR("rest_lowheap: %lu (block min %u last %u)\r\n"), (unsigned long)state.heapdiag.iRestLowHeapCount,
            (unsigned)(state.heapdiag.iRestLowHeapCount ? state.heapdiag.iRestLowHeapMinBlock : 0), (unsigned)state.heapdiag.iRestLowHeapLastBlock);
