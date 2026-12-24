@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-24T01:23:57Z'
+updated_date: '2026-12-24T10:11:18Z'
 field_updated_at:
-  content: '2026-12-24T01:23:57.257Z'
+  content: '2026-12-24T10:11:18.448Z'
 labels:
   - bug
   - opentherm
@@ -71,4 +71,6 @@ Part of epic TASK-3622 (bench handover, 2026-12-20): its plan gives the bench or
 2026-12-24: the measurement on the old build (AC1) lapses; the measurement on the new build stays. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, laten vervallen (Recommended)". Known when he answered: the host test shows the old fault.
 
 Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for "RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note"
+
+2026-12-24 10:34: a router block of the unit counts as "access point switched off" for AC2 and AC3. Robert, interactive in the coordinator session between 10:33 and 10:34: "Ja, blokkade telt (Recommended)". Difference: with a block the unit still sees the network name and is refused; our code only looks whether there is a connection. Risk that stays: the Espressif WiFi part may react differently when the access point is really off; not investigated. Follow-up task: none. Robert allowed the block on this day only, for .76 only ("Ja, vandaag, alleen .76 (Recommended)", 10:26), at most 15 minutes per block and one hour in total. The runs are not done yet, nothing is ticked.
 <!-- SECTION:NOTES:END -->
