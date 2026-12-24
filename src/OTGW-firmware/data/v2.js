@@ -6412,14 +6412,17 @@
     var chain = Promise.resolve();
     keys.forEach(function (k) {
       chain = chain.then(function () {
+        // TASK-3783: a row that became read-only during this save has lost its edit (satPwrLock): leave it out, send the rest
+        if (!(k in setDirty)) return;
+        var sent = setDirty[k];
         return fetch(APIGW + 'v2/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: k, value: setDirty[k] })
+          body: JSON.stringify({ name: k, value: sent })
         }).then(function (r) {
           // audit fix: only treat as saved when the HTTP status is OK; a 401/403
           // (auth/CSRF) or 4xx/5xx must NOT report success or clear the dirty mark.
           if (!r.ok) throw new Error('save ' + k + ' -> HTTP ' + r.status);
-          if (setData[k]) setData[k].value = setDirty[k];
+          if (setData[k]) setData[k].value = sent;
           if (k === 'boardmode') dropDeviceInfo();   // TASK-3709: the flag follows the stored board
         });
       });

@@ -5,24 +5,32 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startPage, CHROME } from './lib/page-harness.mjs';
 
-const MIN = 'satboilerminpower', MAX = 'satboilercapacity';
+const MIN = 'satboilerminpower', MAX = 'satboilercapacity', DHW = 'satdhwcapacity';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const row = (k) => `document.querySelector('#satSetL4 .srow[data-key="${k}"]')`;
 const skip = CHROME ? false : 'no Chrome found';
 const B = (value) => ({ value, type: 'b' });
 
-test('SAT Settings: a reported boiler value is read-only, the other row stays open', { skip, timeout: 170000 }, async (tc) => {
+// window.__slow = ms: the page gets the answer of its next settings write that much later (the device has it at once)
+const BEFORE = `(function(){ var f = window.fetch; window.fetch = function (u, o) { var p = f.apply(this, arguments), ms = window.__slow;
+  if (!ms || !o || o.method !== 'POST' || !/v2\\/settings$/.test(u)) return p;
+  window.__slow = 0; return p.then(function (r) { return new Promise(function (k) { setTimeout(function () { k(r); }, ms); }); }); }; })()`;
+
+test('SAT Settings: a reported boiler value is read-only, the other row stays open', { skip, timeout: 190000 }, async (tc) => {
   const rep = { max: 0, min: 0 }, posts = [];
   let stored = 28;   // the firmware saves a reported value in the setting
-  const h = await startPage({ api: (m, p, s, body) => {
+  const h = await startPage({ beforeScript: BEFORE, api: (m, p, s, body) => {
     if (p.endsWith('/v2/settings')) {
-      if (m === 'POST') { posts.push(JSON.parse(body).name); return { ok: true }; }
+      if (m === 'POST') {   // like the firmware: no value is a 400
+        const j = JSON.parse(body); posts.push([j.name, j.value]);
+        return j.value === undefined ? { __status: 400 } : { ok: true };
+      }
       return { satenabled: B(true), ui_onboarded: B(true), sat_onboarded: B(true),
-        [MIN]: { value: 5, type: 'f', min: 0, max: 100 }, [MAX]: { value: 28, type: 'f', min: 1, max: 100 } };
+        [MIN]: { value: 5, type: 'f', min: 0, max: 100 }, [MAX]: { value: 28, type: 'f', min: 1, max: 100 }, [DHW]: { value: 0, type: 'f', min: 0, max: 100 } };
     }
-    if (p.endsWith('/v2/sat/status')) return { sat: { enabled: true, boiler_capacity: stored, boiler_min_power: 5,
+    if (p.endsWith('/v2/sat/status')) return { enabled: true, boiler_capacity: stored, boiler_min_power: 5,
       power_max_kw: rep.max || stored, power_max_source: rep.max ? 'boiler' : 'setting', power_min_kw: rep.min || 5, power_min_source: rep.min ? 'boiler' : 'setting',
-      power_max_boiler_kw: rep.max, power_min_boiler_kw: rep.min } };
+      power_max_boiler_kw: rep.max, power_min_boiler_kw: rep.min };
     return undefined;
   } });
   const st = async () => JSON.parse(await h.evalJs(`JSON.stringify([${row(MAX)}, ${row(MIN)}].map(function (r) { var i = r.querySelector('input'); return [i.value, i.readOnly]; }))`));
@@ -52,7 +60,18 @@ test('SAT Settings: a reported boiler value is read-only, the other row stays op
       rep.max = 0; stored = 35;
       assert.ok(await until(MAX, '35', false), JSON.stringify(await st()));
     });
-    assert.deepEqual(posts.filter((n) => /^satboiler/.test(n)), [], 'the page wrote no boiler value');
+    assert.deepEqual(posts.filter((w) => /^satboiler/.test(w[0])), [], 'the page wrote no boiler value');
+    await tc.test('the first report arrives while the page saves: that field is left out, the fields after it are still saved', async () => {
+      posts.length = 0;
+      for (const [k, v] of [[MIN, '6'], [MAX, '30'], [DHW, '20']]) await h.evalJs(`(function(){ var i = ${row(k)}.querySelector('input'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      await h.evalJs(`window.__slow = 14000; document.getElementById('satBtnSave').click()`);
+      await sleep(300); rep.max = 35;   // the next status poll (every 5 s) comes before the answer to the first write
+      assert.ok(await until(MAX, '35.0', true), JSON.stringify(await st()));
+      assert.deepEqual(posts.map((w) => w[0]), [MIN], 'the save is still busy with the first field');
+      await h.until(`!document.getElementById('satSaveBar').classList.contains('show')`, 25000);
+      assert.deepEqual(posts.map((w) => [w[0], '' + w[1]]), [[MIN, '6'], [DHW, '20']]);
+      assert.equal(await h.evalJs(`document.getElementById('satDirtyCount').textContent`), '0', 'nothing is left unsaved');
+    });
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
 });
