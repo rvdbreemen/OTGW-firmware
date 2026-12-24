@@ -1,0 +1,50 @@
+---
+id: TASK-3792
+title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static RAM'
+status: To Do
+assignee: []
+created_date: '2026-12-23T23:50:51Z'
+labels:
+  - heap
+  - mqtt
+  - sat
+milestone: 2.0.0
+dependencies: []
+references:
+  - TASK-3765
+  - TASK-3705
+  - TASK-3741
+  - ADR-111
+priority: low
+ordinal: 3748000
+workflow_history:
+  - at: '2026-12-23T23:50:52Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Each SAT value on MQTT has a small record with its last value and the time of its next repeat. That time takes 32 bits; the repeat is at most 11 minutes away, so whole seconds in 16 bits are enough. 225 records go from 2872 B to 1972 B: 900 B less. Number and present size were measured in the elf of beta.777 by the SAT session; the size after is calculated, not built.
+
+Robert, interactive 2026-12-23, answered 23:37 (coordinator session): "Ja, na RC2 (Recommended)". Built after RC2; earlier only if TASK-3741 slips. Interactive 2026-12-24, between 00:12 and 00:14 (SAT session), on whether it goes ahead when TASK-3741 fails or slips: "Ja, sowieso doen", so also when TASK-3741 succeeds. ADR-384 holds the rule; Robert accepted it interactive on 2026-12-24 (2026-12-23 23:15 UTC): "Accepteren (Recommended)".
+
+Source: OTGW-field-data/_comms/plan-mqtt-repeat-16bit_2026-12-23.md (local). Owner: the SAT session.
+
+Overlap: TASK-3765 names smaller publish records of SAT topics too (1296 B). The time in the SAT records is done here and not there; do not count the saving twice. TASK-3705 changes the same functions: do this before or after it, never next to it.
+
+For the user nothing changes: an unchanged value is still repeated after 7 to 11 minutes and a changed value goes out at once. No topic, payload or setting changes, and nothing in how SAT controls the boiler.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The code follows ADR-384 (Accepted), which amends ADR-111; where a measurement shows something else, a new ADR says so before the push.
+- [ ] #2 Host test with the real helpers: an unchanged value repeats after 7 to 11 minutes, also across the wrap of the 16-bit time after 18.2 hours.
+- [ ] #3 Host test: a record that was not looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes after it is looked at again. The same test is red with a signed 16-bit difference.
+- [ ] #4 Host test: a computed time of 0 does not count as never published.
+- [ ] #5 static_assert on the size of the four records: 8, 8, 4 and 28 B.
+- [ ] #6 scripts/check_static_ram.py before and after on the same commit base shows the saving, and the baseline is lowered in the same change.
+- [ ] #7 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
+- [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
+- [ ] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
+<!-- AC:END -->

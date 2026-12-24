@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-379"
 topics:
   - "sat"
   - "room temperature source"
@@ -31,6 +32,7 @@ symbols:
   - "bBlePinNotice"
   - "SAT_ROOMSRC_AUTO"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->

@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-335"
   - "ADR-363"
+  - "ADR-386"
 topics:
   - "ethernet"
   - "boot-order"

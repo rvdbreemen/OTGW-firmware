@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-366"
 ---
 # ADR-060: PIC Availability Guard Pattern
 

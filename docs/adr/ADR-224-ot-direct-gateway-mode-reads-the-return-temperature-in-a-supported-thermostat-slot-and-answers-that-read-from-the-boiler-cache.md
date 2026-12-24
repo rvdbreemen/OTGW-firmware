@@ -11,6 +11,9 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-358"
+  - "ADR-376"
+  - "ADR-378"
+  - "ADR-383"
 topics:
   - "otdirect"
   - "opentherm"

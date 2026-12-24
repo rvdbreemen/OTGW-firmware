@@ -9640,8 +9640,8 @@
       "title": "OT-Direct master mode relays the thermostat's writes to the boiler in the next free master slot and returns the boiler's answer (amends ADR-066)",
       "path": "ADR-241-ot-direct-master-mode-relays-the-thermostat-s-writes-to-the-boiler-in-the-next-free-master-slot-and-returns-the-boiler-s-answer-amends-adr-066.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-15",
+      "status": "Superseded",
+      "date": "2026-12-23",
       "decision_summary": "In master mode a thermostat WRITEDATA of any ID except 1, 16 and 24 is sent to the boiler as a relay in the next free...",
       "topics": [
         "master-mode",
@@ -9667,27 +9667,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Send a thermostat WRITEDATA of an ID other than 1, 16 and 24 to the boiler with the thermostat's data, or with the data of an active write override for that ID.",
-          "Return the boiler's reply to the thermostat (WRITEACK, Data-Invalid, Unknown-DataID), never a local echo, for a forwarded write.",
-          "Send the forwarded write before any queued command or scheduled frame, once the frame in flight has ended and the 100 ms MWT after it has passed.",
-          "Return an answer only for the current thermostat request and only within OTDREPLYDEADLINEMS of the relay's send.",
-          "Keep MsgID 1, 16 and 24 on today's local WRITEACK and write-cache path (TASK-1150, TASK-1811).",
-          "Keep MsgID 1, 8 and 14 on the local echo while SAT owns the setpoint."
-        ],
-        "must_not": [
-          "Answer a forwarded write locally before or instead of the boiler.",
-          "Abort or delay a frame already on the wire.",
-          "Forward or answer anything while the boiler is offline.",
-          "Change the handling of thermostat READs (ADR-066: answered from the cache)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "tests/testotdmasterwriterelay.py on the real otdMasterRelaysWrite(), applyOverrides(), the master-mode relay branch of loopOTDirect(), the reply check of handleMasterResponse() and scheduleMasterRequest(), with a fake bus and fake time:...",
-          "Bench where the hardware allows: a thermostat on the slave port of an OTGW32 in master mode with a boiler (or a boiler simulator); none on the current bench, so this is field-only until then."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -9698,7 +9681,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-376"
       }
     },
     {
@@ -15425,7 +15408,8 @@
           "Before ship (not before the first host test): the hardware owner confirms on the schematic and on the bench that the relay exists on GPIO 47, what an unpowered relay connects, the level compatibility of the two sides, the relay switching...",
           "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
           "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
-          "Boot, reset and crash end in the released (bypass) state, as today."
+          "Boot, reset and crash end in the released (bypass) state, as today, on a unit with the relay fitted.",
+          "Release the relay only on a unit whose owner has said that it is fitted; the default is \"not fitted\". The firmware has no way to see it. A setting for this exists in the code (OTDhasbypassrelay, settingStuff.ino:1631), but the path that..."
         ],
         "must_not": [
           "Run on a PIC board or in master mode with no thermostat.",
@@ -15954,12 +15938,126 @@
       }
     },
     {
+      "id": "ADR-365",
+      "title": "The BLE scanner starts only when it is used (amends ADR-257)",
+      "path": "ADR-365-the-ble-scanner-starts-only-when-it-is-used-amends-adr-257.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "On a board with PSRAM the BLE scanner starts only when BLE is enabled and there is a reason to scan: the user chose a...",
+      "topics": [
+        "ble",
+        "heap",
+        "psram"
+      ],
+      "aliases": [
+        "bleNeeded",
+        "start BLE on use"
+      ],
+      "components": [
+        "BLE scanner activation gate (SATble)"
+      ],
+      "symbols": [
+        "bleNeeded",
+        "satBLEInit",
+        "satBLELoop",
+        "satBLERescanRequest"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start the scanner at boot when BLE is allowed and a sensor was chosen as in point 1.",
+          "Check the heap floor before every start after boot."
+        ],
+        "must_not": [
+          "Start the scanner because of a roster entry the user never named, selected or gave a key.",
+          "Stop a running scanner to win memory: nothing is freed before a restart.",
+          "Weaken ADR-257 on boards without PSRAM."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testbleonlywhenused.py compiles the real bleNeeded() and the start path.",
+          "Bench on .63, three boots per arm: free heap at least 40,000 B higher without a chosen sensor and a largest block of at least 20,480 B; a chosen sensor is read after a restart; Rescan on a running unit finds a sensor.",
+          "That unit has a pinned sensor, so as it stands it gains nothing. For the run the pin, the BLE addresses on areas and the sensor names and keys are cleared, and put back afterwards.",
+          "The same unit with a browser open and remote telemetry on, at least 10 minutes after boot: free heap and largest block before Rescan, scanstate and both figures after it. This shows whether the 60,000 B floor leaves room for a start in n..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-366",
+      "title": "A board in OT-Direct mode gets no PIC serial task and no PIC queues (amends ADR-130)",
+      "path": "ADR-366-a-board-in-ot-direct-mode-gets-no-pic-serial-task-and-no-pic-queues-amends-adr-130.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "A board in OT-Direct mode creates neither the PIC serial task nor the two PIC queues; every other board creates them...",
+      "topics": [
+        "heap",
+        "ot-direct",
+        "pic-serial"
+      ],
+      "aliases": [
+        "no picSerial task on OTGW32"
+      ],
+      "components": [
+        "Boot order (OTGW-firmware)",
+        "PIC serial task and queues (OTGW-Core)"
+      ],
+      "symbols": [
+        "setupOTConcurrency",
+        "setupPICQueues",
+        "startPICSerialTask"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Create the queues before anything can call enqueuePICTx() on a board with a PIC link.",
+          "Keep the task and queues on a Classic without a PIC answer."
+        ],
+        "must_not": [
+          "Gate the task or the queues on isPICEnabled().",
+          "Change who may touch the UART (ADR-130, sole owner)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testpictasksnotinotdirect.py compiles the real functions and the real boot block for each board kind, and runs the real reportPendingPICRxErrors() with a late banner in OT-Direct, degraded and PIC mode.",
+          "Bench: .76 (OTGW32) shows no picSerial task and at least 9,000 B more idle heap than a build of the parent commit, so that the other heap changes do not count; .63 (Classic) finds its PIC, passes a command, and finds a PIC that answers l..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-367",
       "title": "What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)",
       "path": "ADR-367-what-remote-telemetry-still-records-of-a-port-25238-command-on-ot-direct-is-accepted-and-the-run-on-a-unit-moves-after-the-first-stable-2-x-amends-adr-302-decision-8-and-adr-312.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-22",
+      "status": "Accepted",
+      "date": "2026-12-23",
       "decision_summary": "What remote telemetry still records of a bridge command on OT-Direct is accepted as a named residual, and the decode...",
       "topics": [
         "port 25238 bridge",
@@ -16460,6 +16558,672 @@
           "Default: for each of the seven stops the commands and mode changes are the same as before the change.",
           "Continuous: after each of the seven stops the first heating tick runs in continuous, and the hourly start counter is kept.",
           "Both settings: a tolerance-band pause, a hot-water draw and a gateway restart behave the same."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-376",
+      "title": "OT-Direct switches from master mode to gateway mode at the first valid thermostat frame (amends ADR-066, supersedes ADR-241)",
+      "path": "ADR-376-ot-direct-switches-from-master-mode-to-gateway-mode-at-the-first-valid-thermostat-frame-amends-adr-066-supersedes-adr-241.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "In master mode, chosen by boot auto-detect or by the user, the first valid thermostat frame switches OT-Direct to gat...",
+      "topics": [
+        "gateway-mode",
+        "master-mode",
+        "ot-direct",
+        "thermostat-detection"
+      ],
+      "aliases": [
+        "late thermostat",
+        "thermostat connected after boot"
+      ],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "applyOTDirectMode",
+        "loopOTDirect",
+        "otdModeFromSetting",
+        "otdOwnFramesAllowed",
+        "otdReleaseRemoteWrites",
+        "resetTransientState"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Switch before master mode handles the frame, so that a first WRITE of MsgID 1 does not become a CS override (:4246-4255).",
+          "Set state.otd.bThermostatConnected at the switch.",
+          "Go through applyOTDirectMode() with the state kept, and store nothing.",
+          "Release a TT=/TC= that was written to the boiler, then drop the queued writes of MsgID 16 and 100, before gateway mode handles the first frame.",
+          "Store a choice for master mode while a thermostat is connected, and do not apply it, unless OTDenableslave is off; then apply it at once.",
+          "Close the thermostat port at once when OTDenableslave is switched off while master mode runs.",
+          "Leave the stored mode as the user set it."
+        ],
+        "must_not": [
+          "Enter master mode, or clear command state for it, while a thermostat is connected and OTDenableslave is on.",
+          "Flush the whole command queue at this switch (as ADR-360 already says for a presence change).",
+          "Switch back to master mode when the thermostat goes away.",
+          "Write MsgID 16 or 100 to the boiler for a TT=/TC= after the switch.",
+          "Change what a switch chosen by the user (GW=, settings) keeps or clears."
+        ],
+        "exceptions": [
+          "OTDenableslave off: master mode closes the thermostat port (:4083-4089), so a thermostat is not seen and the unit stays in master mode. The default is on (ADR-243). A user who wants master mode with a thermostat wired can use it: switch..."
+        ],
+        "verification": [
+          "Host test tests/testotdlatethermostat1728.py (in the lane of TASK-1728), red on the present code and green on the fix: gateway mode at the first valid frame; that frame relayed; no own frame after it except one in flight; every state ite...",
+          "With SAT on: its CS=, MM= and CH=0 are in force on the first thermostat frames that carry MsgID 0, 1 and 14 after the switch, without SAT sending them again.",
+          "The same with the thermostat frame already pending at the first pass of loopOTDirect(), so with the stored SW= and SH= still queued from boot (:4575-4576).",
+          "The same with master mode stored, at boot with the thermostat connected and with a thermostat that appears later.",
+          "GW=2 and a saved master mode while a thermostat is connected: the setting is stored, gateway mode keeps running, and CS=, HW= and SW= are still in force. From monitor mode: gateway mode runs.",
+          "OTDenableslave off, thermostat connected, gateway mode running: GW=2 and a saved master mode both start master mode at once, and it stays, also with a thermostat frame pending at that moment.",
+          "OTDenableslave switched off while master mode runs: the port closes at once, a thermostat frame that arrives or is pending does not switch, and CS=, HW= and SW= are still in force.",
+          "Controls that must not switch: no thermostat, a frame with wrong parity, OTDenableslave off.",
+          "Loss and return: gateway mode stays; thermostat gaps just under and just over 3 s.",
+          "Bench, by the bench-tester on an OTGW32: gateway powered first, thermostat later, boiler last."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-241"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-378",
+      "title": "OT-Direct as master sends about one frame per second, in fair turns with longer intervals (amends ADR-068)",
+      "path": "ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share...",
+      "topics": [
+        "message-interval",
+        "ot-direct",
+        "scheduler"
+      ],
+      "aliases": [
+        "MI= default",
+        "slow sending"
+      ],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "OT_STATUS_INTERVAL_MS",
+        "otdAltScheduleIndex",
+        "otMinIntervalMs",
+        "scheduleMasterRequest"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Put the slower status on dev only after the question to Sergeant D about the later flame status, or after 24 hours without an answer.",
+          "Land fair turns before the larger default gap, or in the same build.",
+          "Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.",
+          "Reach every active entry at any accepted MI=.",
+          "Send MsgID 25 often enough for SAT's limit of 60 s, with a boiler that answers every ID as well.",
+          "Send a changed master status bit in the next free turn.",
+          "Keep the 100 ms wait after a conversation."
+        ],
+        "must_not": [
+          "Change the frames in gateway mode with a thermostat, except which value gets a free slot.",
+          "Give one entry or the command queue fixed priority over all others.",
+          "Change the three-answer rule, the table sizes, the queue size, the merging of queued commands or the peek before dequeue of ADR-068."
+        ],
+        "exceptions": [
+          "The boot handshake (:1800-1875) is not touched."
+        ],
+        "verification": [
+          "Red today, green after the precondition: at MI=800, 1000 and 1275 MsgID 25 keeps coming.",
+          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the table under Consequences, also when the boiler answers every ID.",
+          "A change of CH enable reaches the boiler in the next free turn, with a full command queue as well.",
+          "tests/testotdstatuspriority.py now demands MsgID 0 within 1150 ms; it becomes \"any frame within 1150 ms\". tests/testotdofflineretry.py stays green.",
+          "Settings: a stored 100 becomes 1000 once; 250 stays; 100 chosen after the update is still 100 after the next boot.",
+          "Bench, after the build, at most 60 minutes on an OTGW32: the longest time between two frame starts and how often it passes 1150 ms, also during file system writes, web page loads and MQTT (Message Queuing Telemetry Transport) traffic; fr..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-379",
+      "title": "The frost guard also acts while a connected thermostat asks for no heat (amends ADR-294 and ADR-334)",
+      "path": "ADR-379-the-frost-guard-also-acts-while-a-connected-thermostat-asks-for-no-heat-amends-adr-294-and-adr-334.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "The frost guard acts when the room is at 6.0 C or lower and no request for heat reaches the boiler: SAT is off or has...",
+      "topics": [
+        "frost protection",
+        "room temperature",
+        "thermostat connected"
+      ],
+      "aliases": [
+        "frost guard",
+        "vorstbeveiliging"
+      ],
+      "components": [
+        "SAT frost guard"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostGuardService",
+        "satFrostRoomTemp",
+        "satFrostUserCsInForce"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the thermostat's request and room temperature from its own frames, never from the stored bus values.",
+          "Release with CS=0 in the first pass after the thermostat starts asking for heat, unless a user CS= below 8 is in force.",
+          "Put a user CS= below 8 back at the release.",
+          "Keep one pure decision function, satFrostGuardDecide(), for both boards.",
+          "Have Robert's decision in the register, and tell Sergeant D, before the code is built.",
+          "Show on the web page that the guard is on."
+        ],
+        "must_not": [
+          "Act while the thermostat asks for heat, or while its request is not known, unless a user CS= below 8 overrules it.",
+          "Start without a room temperature of at most 5 minutes old, or go on for more than 6 hours after the last reading.",
+          "Add a setting, an MQTT (Message Queuing Telemetry Transport) topic or a Home Assistant entity (ADR-294)."
+        ],
+        "exceptions": [
+          "On/off thermostat on a PIC board. It sends no frames, so the firmware sees no thermostat. The PIC then uses CS=30 instead of the maximum setpoint that the closed contact asks for (:2802-2820). That is so today; this decision does not cha...",
+          "PS=1 (summary mode) on a PIC board. There are no T frames, so after 30 s the thermostat counts as absent and the guard can act over a request for heat. Also so today.",
+          "Second circuit (MsgID 8, CH2 enable). Not counted; the guard works on the first circuit. None of the captures above uses it."
+        ],
+        "verification": [
+          "tests/testsatfrostguard.py, extended, red on the present code. Room 5.9 C with a thermostat: CH off and 40 C: on. CH on and 10 C: on. CH on and 45 C: off. Only one of the two frames seen: off.",
+          "The hook on the real parser: with CS=30 in force the T frame counts and the R frame does not, on lines of both boards; a parity error and a replayed line do not count.",
+          "Guard on, thermostat starts asking: CS=0 in the next pass, and one CS=0 only.",
+          "Rooms: BLE 8 C and thermostat 5 C: off. BLE older than 5 minutes: thermostat used, on. External value of 6 minutes old with a longer setting: not used. RT= in force: the thermostat's own value counts.",
+          "Guard on at 5.9 C, then no reading: still on after 5 h 50 min, CS=0 after 6 h, never later. A reading of 7.0 C in between: off. A reading of 6.5 C: on, and the time starts again. Guard off and no reading: stays off.",
+          "CH=0 from a user while the guard is on: CH=1 goes out with the next CS=30. Red on the present code.",
+          "SAT handed back with a thermostat that asks nothing: on. SAT in control, or a fault stop: off.",
+          "User CS=5, room 5.9 C: on. At 7.0 C: CS=5 is sent, not CS=0. CS=5 again while the guard is on: CS=30 at the next evaluation. CS=5 with a thermostat that asks for 45 C: the guard stays on. CS=0 from the user: the thermostat counts again a...",
+          "Bench, OTGW32 and Classic with S3: thermostat simulator with room 5 C and CH off, then CH on with 45 C. The boiler side shows 30 C and then 45 C. Screenshot of the page."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-380",
+      "title": "While SAT is enabled it refuses every outside heating command, hot water stays free (amends ADR-179)",
+      "path": "ADR-380-while-sat-is-enabled-it-refuses-every-outside-heating-command-hot-water-stays-free-amends-adr-179.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "While SAT is enabled, eight more commands from outside are refused, on every channel and on both boards: SH, SM, CE,...",
+      "topics": [
+        "external commands",
+        "sat",
+        "setpoint ownership"
+      ],
+      "aliases": [
+        "refused commands",
+        "SH= refused"
+      ],
+      "components": [
+        "command queue",
+        "SAT"
+      ],
+      "symbols": [
+        "satBlocksExternalCommand",
+        "satNoteExternalRefused",
+        "satOwnsControlSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep one predicate for all channels and both boards.",
+          "Refuse in upper and lower case, as today.",
+          "Update the REST 409 text in docs/api/openapi.yaml, the MQTT documentation, the manual and docs/BREAKINGCHANGES.md, with an example of an automation that stops working.",
+          "Put Robert's decision in the register. It does not go to Sergeant D (Robert, 19:10)."
+        ],
+        "must_not": [
+          "Refuse a hot water command.",
+          "Refuse a command that SAT sends itself.",
+          "Drop a command without counting it."
+        ],
+        "exceptions": [
+          "Settings are not commands. OTDsummermode and OTDmaxchsetpoint can still be saved while SAT is enabled. OT-Direct applies them at the next start (OTDirect.ino:1914, :4576); summer mode also at a gateway reset (:3979).",
+          "A connection on port 25238 that sent binary data while SAT was off stays unfiltered until it closes (ADR-217)."
+        ],
+        "verification": [
+          "tests/testsatcommanddelivery.py: the eight, from outside with SAT enabled, are refused on the queue and in the OT-Direct handler. Red on the present code. SH=70 moves from the free list to the refused list and stays in the list of SAT's...",
+          "tests/testbridge25238satfilter.py: SH=60 moves from the free lines (:199) to the dropped lines.",
+          "tests/testrestcommandsatrefusal.py: 409 for each of the eight.",
+          "The same tests with SAT off: all eight pass. HW, SW, BW, MW, OT, VS and SC pass in both cases.",
+          "Bench, one unit per board: SAT on, SH=60 over REST and over port 25238: refused, the counter goes up, the frame log shows no MsgID 57 with 60. SAT off: accepted."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-381",
+      "title": "The frost guard also acts while SAT is in control and asks for no heat (amends ADR-379)",
+      "path": "ADR-381-the-frost-guard-also-acts-while-sat-is-in-control-and-asks-for-no-heat-amends-adr-379.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "While SAT is in control, the frost guard is on and SAT asks for no heat, SAT sends CS=30 and CH=1 instead of its own...",
+      "topics": [
+        "frost protection",
+        "sat"
+      ],
+      "aliases": [
+        "frost guard with SAT on"
+      ],
+      "components": [
+        "frost guard",
+        "SAT"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostOwnerInput",
+        "satSendCH",
+        "satSendCS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep one guard state and one pure decision function for SAT on, SAT off and handed back.",
+          "Raise the value in one place that all SAT senders pass, except the fault stop.",
+          "Put Robert's decision in the register and give Sergeant D notice before the code is built.",
+          "Build it after, or together with, the work of ADR-379 (TASK-3772)."
+        ],
+        "must_not": [
+          "Send a CS= or CH= from the guard itself while SAT is in control.",
+          "Heat while the boiler reports a fault.",
+          "Start without a room temperature of at most 5 minutes old.",
+          "Count the heat of the guard in what SAT learns.",
+          "Add a setting, an MQTT (Message Queuing Telemetry Transport) topic or a Home Assistant entity."
+        ],
+        "exceptions": [
+          "SAT handed the boiler back: ADR-379 applies, not this decision.",
+          "The thermal-safe fallback (:9084) sends a fixed setpoint with CH=1. That is heat, so the guard does not change it."
+        ],
+        "verification": [
+          "tests/testsatfrostguard.py, extended, red on the present code. SAT on, target 5 C, room 5.9 C, outside 0 C: CS=30 and CH=1. At 7.0 C: CS=10 and CH=0.",
+          "Each of the four states of point 2 at 5.9 C: CS=30, CH=1. Each of them at 6.5 C without the guard on: SAT's own values.",
+          "PWM off phase with a request above the cold setpoint, room 5.9 C: SAT's own values.",
+          "Fault bit set at 5 C: CS=10, CH=0, also in the repeats. Fault gone: CS=30 at the next tick.",
+          "Hot water draw at 5 C: nothing sent. After it: CS=30.",
+          "Between two ticks no other CS or CH value goes out: record all commands for 10 minutes.",
+          "Guard on at 5.9 C, then SAT off, then SAT on: the boiler gets 30 C again within one control interval each time.",
+          "No room temperature at all: SAT's own values, state noroomtemp.",
+          "Bench, OTGW32 and Classic with S3: SAT on with target 5 C and an external room value of 5 C, then 7 C. The boiler side shows 30 C and then no request. Screenshot of the page."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-382",
+      "title": "The W5500 is also reset when a cable has a link but no address while WiFi is in use, and a low heap no longer stops the check of the wire (amends ADR-372)",
+      "path": "ADR-382-the-w5500-is-also-reset-when-a-cable-has-a-link-but-no-address-while-wifi-is-in-use-and-a-low-heap-no-longer-stops-the-check-of-the-wire-amends-adr-372.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "The firmware also resets the W5500 when the wire is not in use, its link is up and it has no address for 60 s; it rem...",
+      "topics": [
+        "ethernet",
+        "network recovery"
+      ],
+      "aliases": [
+        "link up without address"
+      ],
+      "components": [
+        "network",
+        "W5500"
+      ],
+      "symbols": [
+        "ethResetBegin",
+        "loopEthernet",
+        "wifiLinkProbeTick"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Run the sequence from a place in the loop that also runs while WiFi, the access point or the portal is in use.",
+          "Keep the clocks behind the gates (\"chip may be read\", \"network thread slow\") running from that same place. Today they run only on the wire (networkStuff.ino:1635-1636), so off the wire the gates would say no for ever.",
+          "Forget the kept DNS server when WiFi connects again, and take the new one.",
+          "Keep the 60 s, the 15 minutes and the three gates in one pure function that a host test can run.",
+          "Count in device info: these resets with a trigger value of their own.",
+          "Read the registers again right before a restart, and look again whether WiFi is connected.",
+          "Count only an ARP reply from the gateway address, addressed to the MAC (hardware address) and the IP address of this unit, and received during the probe.",
+          "Look at the received frame itself: for the length of a probe the input function of the wired interface looks at the frame and passes every frame on unchanged. Put the normal function back at the end of the probe, and before the interface..."
+        ],
+        "must_not": [
+          "No restart while the driver runs and the registers are good.",
+          "The ARP table is no evidence. An entry stays valid for 300 s without an answer, and an ARP broadcast of the gateway refreshes it and also completes an entry that still waits for its answer (etharp.c, etharpfindentry() and etharpupdatearp...",
+          "No arming by traffic of MQTT, the web page or port 25238.",
+          "No change of the WiFi connection, the access point or the portal by this reset.",
+          "No reset of a held wire by this rule.",
+          "No early (silent) trigger while memory is low: that one stays as ADR-372 has it.",
+          "No change of the WiFi rules of ADR-258, ADR-261 and ADR-330."
+        ],
+        "exceptions": [
+          "A chip that reads 0x00 everywhere also reads \"link down\", which looks like no cable. While the wire is not in use that is not covered. Before the firmware leaves the wire it is (ADR-372).",
+          "A board that hangs after a software restart (restartNeedsPowerCut()) never gets the restart; it tries again after 15 minutes."
+        ],
+        "verification": [
+          "Cable out, WiFi, cable in, no address: a reset at 60 to 65 s, the next at least 15 minutes later. Red on 685b23053.",
+          "The same with the link going down at 50 s; with an address at 50 s; with a held wire; with low memory: no reset.",
+          "WiFi in use, wire without DHCP: the DNS server of WiFi is back within 5 s after each reset and after a plain replug. Red on 685b23053.",
+          "During the reset: no MQTT restart, no WiFi call, the access point stays.",
+          "Registers bad after the reset, no WiFi stored: restart 1 to 3, then none. The same with a stored WiFi network that is not connected; red on a version that tests \"no WiFi stored\". With a connected device on the access point: no restart un...",
+          "Registers good after the reset: never a restart, over 24 simulated hours.",
+          "Fixed address: cable out and in, the gateway silent: the check is armed and the silent trigger fires. Red on 685b23053. Another gateway address: unarmed.",
+          "Wire, free heap 6000 B, largest block 4500 B: 8 unanswered pings and no witness give a verdict; an answered ping gives none; a witness gives none. Red on 685b23053. The same on WiFi: no verdict, as today.",
+          "Wire, a gateway that never answers ping but does answer ARP, then silence: a verdict after 8 failed probes. Ping dropped later while ARP still answers: no verdict. Red on 685b23053.",
+          "Wire, the chip receives ARP broadcasts of the gateway, also requests for our address, but sends nothing: still a verdict. Red on a version that reads the ARP table.",
+          "The input function is the normal one again after each probe, and after a reset that starts during a probe.",
+          "WiFi, a gateway that never answers ping: not armed, as today.",
+          "The driver does not start again while the registers read good, WiFi not connected: the counted restart; at the cap a new try after 15 minutes.",
+          "Not possible on our bench: any run with a cable. Field proof as in ADR-372."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-383",
+      "title": "OT-Direct gateway mode also reads the flow temperature in a supported thermostat slot while SAT is on (amends ADR-224)",
+      "path": "ADR-383-ot-direct-gateway-mode-also-reads-the-flow-temperature-in-a-supported-thermostat-slot-while-sat-is-on-amends-adr-224.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-23",
+      "decision_summary": "On OT-Direct in gateway mode the slot of ADR-224 also carries a read of MsgID 25, while SAT is on and no valid MsgID...",
+      "topics": [
+        "flow temperature",
+        "ot-direct",
+        "sat"
+      ],
+      "aliases": [
+        "MsgID 25 slot"
+      ],
+      "components": [
+        "OT-Direct",
+        "SAT"
+      ],
+      "symbols": [
+        "otdRetSlotTaken",
+        "otdRetWanted"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep exactly one frame to the boiler per thermostat frame.",
+          "Use one slot function for both values, with the value to read as its parameter.",
+          "Let a slot of an unsupported request go first, as today.",
+          "Show the text of point 6 on the web page (new; the API already has flowtempmissing and pm25noslot, no web page text uses them), on a PIC board only when SAT has handed back for a missing flow temperature and no slot was found."
+        ],
+        "must_not": [
+          "Replace MsgID 0, 9 or 100, a write, a value with an SR= or UI= rule, or the value that is being read.",
+          "Answer the thermostat with a value of 30 s or older.",
+          "Read MsgID 25 this way when SAT is off.",
+          "Send UI= from the firmware to make room."
+        ],
+        "exceptions": [
+          "No repeated read. A thermostat that asks nothing that may be replaced, or asks it less than once per 30 s, gives no slot. SAT then hands the boiler back, as on a PIC, and the page says so with the same text.",
+          "Master and monitor mode are not affected."
+        ],
+        "verification": [
+          "tests/testotdgatewayaltslots.py, extended, with a thermostat that asks only supported values and never 25. SAT on: MsgID 25 reaches the boiler every 30 to 35 s, and the number of boiler frames equals the number of thermostat frames. Red...",
+          "25 and 28 both missing: both are read, 25 first, and neither gets older than 60 s with a read that repeats every 3 s.",
+          "The replaced read repeats every 15 s: MsgID 25 never gets older than 60 s.",
+          "After a hand-back for a missing flow: the read goes on, a value comes, SAT resumes. Red on the present code.",
+          "SAT off, simulation, three times Unknown-DataID, a thermostat that asks 25 itself: no read of our own.",
+          "The replay with the recorded thermostat of ADR-224 gives the same frames as before.",
+          "Bench, OTGW32: only with a thermostat and boiler simulator. Otherwise field proof on a unit whose thermostat never asks MsgID 25."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-384",
+      "title": "The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111)",
+      "path": "ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "The four SAT publish records keep the time of the next repeat as the low 16 bits of the uptime in whole seconds.",
+      "topics": [
+        "mqtt publishing",
+        "sat",
+        "static ram"
+      ],
+      "aliases": [
+        "16-bit repeat time",
+        "nextRepublishS"
+      ],
+      "components": [
+        "MQTT",
+        "SAT"
+      ],
+      "symbols": [
+        "satHeartbeatDue",
+        "satNextDeadline",
+        "SATShadowB",
+        "SATShadowF",
+        "SATShadowI",
+        "SATShadowS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the check of point 3 in all four typed helpers, through one shared function.",
+          "Guard the four sizes with a staticassert each.",
+          "Keep the limit 661 derived from the longest repeat time, not as a number of its own."
+        ],
+        "must_not": [
+          "Compare the 16-bit times with a signed difference.",
+          "Change a topic, a payload, a setting or how SAT controls the boiler."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests with the real helpers: a repeat after 7 to 11 minutes, also across the wrap of 18.2 hours; a record that nobody looked at for 10, 18.3, 20 and 40 hours repeats within 11 minutes (18.3 hours is the worst case, just after the wr...",
+          "scripts/checkstaticram.py before and after on the same commit base.",
+          "On a unit: one hour of MQTT with the repeat times of a few unchanged topics."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-385",
+      "title": "The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312)",
+      "path": "ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "Stable 2.x releases may ship with the present filter.",
+      "topics": [
+        "consent text",
+        "debug text",
+        "privacy",
+        "remote telemetry"
+      ],
+      "aliases": [
+        "stable without the whitelist",
+        "telemetry whitelist term"
+      ],
+      "components": [
+        "diagScrubAll",
+        "telemetry consent text"
+      ],
+      "symbols": [
+        "CONSENT_VER_CURRENT",
+        "diagScrubAll",
+        "diagScrubHostnames",
+        "diagScrubWord"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Name the remaining risk in the known issues of the first stable 2.x release, with the rows marked \"stays\" above.",
+          "Name the same rows in docs/telemetry/field-list.md and docs/guides/remote-telemetry.md.",
+          "Raise the consent version when the consent text changes, or when a new kind of data is sent."
+        ],
+        "must_not": [
+          "Say in a release note, guide or support answer that all names are removed from the data.",
+          "Add a diagnostic line that prints text typed by a user, unless that text is removed first."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testremotetelemetryconsentscrubdrift.py and tests/testremotetelemetryscrubvectors.py keep guarding the present filter and text. They do not cover a sensor label or a serial number with only digits.",
+          "The known issues of the release are read against this ADR in /release-2x."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-386",
+      "title": "Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)",
+      "path": "ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "An open setup portal no longer holds back the counted restart.",
+      "topics": [
+        "ethernet",
+        "restart",
+        "setup portal"
+      ],
+      "aliases": [
+        "portal blocks restart"
+      ],
+      "components": [
+        "Network"
+      ],
+      "symbols": [
+        "ethAwayMayRestart",
+        "ethAwayPoll",
+        "loopWifiPortal",
+        "switchToWiFi"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask the number of connected devices, not whether the portal is open.",
+          "Start the 60 s again each time a connected device is seen.",
+          "Close our own web server before the portal opens while the gateway runs, and log whether our web server has closed. The web server of the portal does not report whether it got port 80.",
+          "Say in the manual that a gateway with a broken cable connection can restart up to three times while its portal is open and nobody uses it."
+        ],
+        "must_not": [
+          "Restart while a device is connected to the portal or the access point.",
+          "Restart for a pulled cable while the network chip is good (ADR-372, ADR-382).",
+          "Erase a stored WiFi network to open the portal."
+        ],
+        "exceptions": [
+          "A phone that joins the portal by itself and stays connected holds the restart back for as long as it stays. The gateway cannot see whether somebody is typing.",
+          "The gateway looks for connected devices every 5 s, and not during a reset of the network chip. A device that joins and leaves between two looks is not seen."
+        ],
+        "verification": [
+          "Host test on the real code: portal open and no device for 60 s gives the restart; with a device it waits; a device that leaves and comes back within 60 s still holds it back; after three restarts no further one. The first case is red on...",
+          "Host test: with a lost cable and no stored WiFi our web server closes before the portal opens.",
+          "On a unit with a cable: pull it, open the portal page, save a network. The test bench has no such unit, so this needs a tester."
         ]
       },
       "scope": {
@@ -18013,6 +18777,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-060",
+      "target": "ADR-366",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-061",
       "target": "ADR-001",
       "type": "supersedes",
@@ -18031,8 +18801,20 @@
       "resolved": true
     },
     {
+      "source": "ADR-064",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-066",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-066",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -18051,6 +18833,12 @@
     {
       "source": "ADR-067",
       "target": "ADR-063",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-068",
+      "target": "ADR-378",
       "type": "related",
       "resolved": true
     },
@@ -18357,6 +19145,12 @@
     {
       "source": "ADR-092",
       "target": "ADR-090",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-092",
+      "target": "ADR-365",
       "type": "related",
       "resolved": true
     },
@@ -19099,6 +19893,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-111",
+      "target": "ADR-384",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-112",
       "target": "ADR-073",
       "type": "related",
@@ -19669,6 +20469,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-127",
+      "target": "ADR-366",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-128",
       "target": "ADR-001",
       "type": "related",
@@ -19851,6 +20657,12 @@
     {
       "source": "ADR-130",
       "target": "ADR-129",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-130",
+      "target": "ADR-366",
       "type": "related",
       "resolved": true
     },
@@ -21631,6 +22443,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-174",
+      "target": "ADR-384",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-175",
       "target": "ADR-116",
       "type": "related",
@@ -21717,6 +22535,12 @@
     {
       "source": "ADR-179",
       "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-179",
+      "target": "ADR-380",
       "type": "related",
       "resolved": true
     },
@@ -23101,6 +23925,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-217",
+      "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-218",
       "target": "ADR-003",
       "type": "related",
@@ -23257,6 +24087,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-223",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-224",
       "target": "ADR-223",
       "type": "related",
@@ -23265,6 +24101,24 @@
     {
       "source": "ADR-224",
       "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-383",
       "type": "related",
       "resolved": true
     },
@@ -23653,6 +24507,24 @@
       "resolved": true
     },
     {
+      "source": "ADR-241",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-376",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-242",
       "target": "ADR-179",
       "type": "related",
@@ -23679,6 +24551,12 @@
     {
       "source": "ADR-243",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-243",
+      "target": "ADR-376",
       "type": "related",
       "resolved": true
     },
@@ -23769,6 +24647,12 @@
     {
       "source": "ADR-248",
       "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-248",
+      "target": "ADR-380",
       "type": "related",
       "resolved": true
     },
@@ -24026,6 +24910,12 @@
     },
     {
       "source": "ADR-257",
+      "target": "ADR-365",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-257",
       "target": "ADR-373",
       "type": "related",
       "resolved": true
@@ -24063,6 +24953,12 @@
     {
       "source": "ADR-258",
       "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-258",
+      "target": "ADR-382",
       "type": "related",
       "resolved": true
     },
@@ -24571,6 +25467,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-293",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-294",
       "target": "ADR-217",
       "type": "related",
@@ -24609,6 +25511,18 @@
     {
       "source": "ADR-294",
       "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-381",
       "type": "related",
       "resolved": true
     },
@@ -24933,6 +25847,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-385",
       "type": "related",
       "resolved": true
     },
@@ -25381,6 +26301,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-312",
+      "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-313",
       "target": "ADR-030",
       "type": "related",
@@ -25825,6 +26751,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-326",
+      "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-327",
       "target": "ADR-003",
       "type": "related",
@@ -26017,6 +26949,24 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-383",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -26037,6 +26987,24 @@
     {
       "source": "ADR-334",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-381",
       "type": "related",
       "resolved": true
     },
@@ -26329,6 +27297,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-344",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-345",
       "target": "ADR-302",
       "type": "related",
@@ -26611,6 +27591,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-354",
+      "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-355",
       "target": "ADR-123",
       "type": "related",
@@ -26785,6 +27771,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-360",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-361",
       "target": "ADR-190",
       "type": "related",
@@ -26917,6 +27909,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -26965,6 +27963,48 @@
       "resolved": true
     },
     {
+      "source": "ADR-364",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-365",
+      "target": "ADR-092",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-365",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-060",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-366",
+      "target": "ADR-130",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-367",
       "target": "ADR-302",
       "type": "related",
@@ -26979,6 +28019,12 @@
     {
       "source": "ADR-367",
       "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-367",
+      "target": "ADR-385",
       "type": "related",
       "resolved": true
     },
@@ -27063,6 +28109,12 @@
     {
       "source": "ADR-369",
       "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-369",
+      "target": "ADR-386",
       "type": "related",
       "resolved": true
     },
@@ -27175,6 +28227,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-372",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-373",
       "target": "ADR-053",
       "type": "related",
@@ -27214,7 +28278,7 @@
       "source": "ADR-373",
       "target": "ADR-365",
       "type": "related",
-      "resolved": false
+      "resolved": true
     },
     {
       "source": "ADR-374",
@@ -27243,6 +28307,324 @@
     {
       "source": "ADR-374",
       "target": "ADR-371",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-064",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-066",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-241",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-243",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-376",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-068",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-378",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-293",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-376",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-379",
+      "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-382",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-383",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-384",
+      "target": "ADR-111",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-384",
+      "target": "ADR-174",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-312",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-385",
+      "target": "ADR-367",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-382",
       "type": "related",
       "resolved": true
     }

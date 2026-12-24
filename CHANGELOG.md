@@ -5,14 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.777] - 2026-12-24
+
 ### Added
 
-- Web UI, SAT: Boiler capacity and Minimum boiler power have their own rows with unit and help text, and show the value in use and where it comes from. The SAT wizard has a step for both. A decimal comma in these two fields is saved as a decimal point (TASK-3730)
+- Web UI, SAT: Boiler capacity and Boiler minimum power show the value in use and where it comes from; the minimum now has its own row with a name, unit and help text. The SAT wizard has a step for both. A decimal comma in these two fields is saved as a decimal point (TASK-3730)
 
 ### Fixed
 
 - Web UI: the header stays at "checking…" until the first health answer. In 2.0.0-beta.774 it could show "1 connection issue" for a few seconds after the page loaded, although nothing was wrong (TASK-3731)
 - Web UI on the OTGW32: the Dutch page says "niet verwacht" for a thermostat that does not have to be there, and the icon in the legend of the connection diagram is round again (TASK-3732)
+- SAT heating curve self-tune: the parts of the day now follow the time zone of the gateway. Before, they followed UTC, so in the Netherlands every part started 1 hour late in winter and 2 hours late in summer. Hours that were already counted keep their old part and are replaced by the next 12 counted hours. In SAT simulation the coldest hour of the day moves in the same way (TASK-3694)
 
 ## [2.0.0-beta.774] - 2026-12-23
 
@@ -31,7 +34,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT: `sat/power` becomes 0 when SAT stops controlling. Before, it kept its last value. The time SAT stood still is no longer added to the energy counters, and neither is the heat of a simulation (TASK-3736)
 - Web UI: the live link reconnects as soon as the page is visible again, for example after unlocking a phone, and its status no longer waits for the next health poll (TASK-3731, GitHub #746)
 - Web UI on the OTGW32: the thermostat link in the connection diagram reads the thermostat's own state instead of the boiler's. A missing thermostat shows as disconnected in gateway and monitor mode, and grey in master, bypass and loopback mode (TASK-3732, GitHub #747, ADR-155 amendment)
-- SAT heating curve self-tune: the parts of the day now follow the time zone of the gateway. Before, they followed UTC, so in the Netherlands every part started 1 hour late in winter and 2 hours late in summer. Hours that were already counted keep their old part and are replaced by the next 12 counted hours. In SAT simulation the coldest hour of the day moves in the same way (TASK-3694)
 
 ## [2.0.0-beta.767] - 2026-12-23
 
@@ -1794,7 +1796,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...HEAD
+[2.0.0-beta.777]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...v2.0.0-beta.777
 [2.0.0-beta.774]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.767...v2.0.0-beta.774
 [2.0.0-beta.767]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.750...v2.0.0-beta.767
 [2.0.0-beta.750]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.736...v2.0.0-beta.750

@@ -418,7 +418,7 @@ flowchart TB
 | Term | Definitie | Vastgelegd in |
 |---|---|---|
 | **AGENT-CORE-blok** | Het blok kernregels tussen de markers `AGENT-CORE START` en `END`, woordelijk gelijk in `CLAUDE.md`, `AGENTS.md` en `.github/copilot-instructions.md`. Een test bewaakt de gelijkheid; wijzigen gebeurt in alle drie tegelijk. Sinds 2026-11-29 telt het 13 punten: "Build ledger" is nieuw. | `CLAUDE.md:12-30`; `tests/test_agent_core_block.py:1-11`; commit `af5b111a2` |
-| **Regelbestand** | Bestand onder `.claude/rules/`; er zijn er vijf (geteld met `ls .claude/rules/`). Drie zonder `paths:`-frontmatter laden in elke sessie (SAT ground truth, Discord, OpenWolf), twee alleen bij het lezen of bewerken van bestanden onder bepaalde paden (firmware-coding, navigation). `CLAUDE.md` noemt `openwolf.md` niet (S3.12). | `CLAUDE.md:87`; `.claude/rules/firmware-coding.md:1-6`; `.claude/rules/navigation.md:1-6` |
+| **Regelbestand** | Bestand onder `.claude/rules/`; er zijn er vijf (geteld met `ls .claude/rules/`). Drie zonder `paths:`-frontmatter laden in elke sessie (SAT ground truth, Discord, OpenWolf), twee alleen bij het lezen of bewerken van bestanden onder bepaalde paden (firmware-coding, navigation). `CLAUDE.md` noemt `openwolf.md` niet (S3.12). **Gewijzigd op 2026-12-22 (TASK-3464):** ook de regels voor SAT en Discord laden nu op pad; alleen OpenWolf laadt nog in elke sessie. | `CLAUDE.md:87`; `.claude/rules/firmware-coding.md:1-6`; `.claude/rules/navigation.md:1-6` |
 | **Directive** | Gedateerde uitspraak van de maintainer die een regel wordt. Het overzicht van geldende en vervangen directives is `docs/process/directive-changelog.md`: 24 rijen onder "Directives in force" en 12 onder "Replaced directives" (hoofdstuk 12). De changelog is niet volledig: onder meer de DM-standaard, het build-ledger, de releasetrein, de soakgrens en de bench-route hebben geen eigen rij (S3.17, → zie S8.1). | `CLAUDE.md:87`; `docs/process/directive-changelog.md:8-35`, `:37-52` |
 | **Binding ADR** | Architectuurbesluit op patroonniveau met een geautomatiseerde poort in `evaluate.py` of `tests/` (ADR-080). De frontmatter `binding: true` is de bron van waarheid en `gate:` noemt de poort. Sinds 2026-12-11 staat er geen lijst meer in `CLAUDE.md`, alleen een verwijzing naar dat veld; `tests/test_adr_governance.py` faalt juist als er weer nummers in het blok staan. Ongewijzigd: 12 ADR-bestanden dragen `binding: true`, waarvan ADR-122 en ADR-124 de status Superseded hebben, dus 10 gelden (`grep -l '^binding: true' docs/adr/ADR-*.md`). | `CLAUDE.md:57`; `tests/test_adr_governance.py:164-176`; `scripts/adr_governance.py:91-95` |
 | **Structurele ADR** | Architectuurbesluit dat bij review wordt gecontroleerd, zonder geautomatiseerde poort. De lijst in `CLAUDE.md` is op 2026-12-11 vervallen; de indeling staat in ADR-080. | `docs/adr/ADR-080-binding-adr-rules-must-have-a-ci-gate.md:66` |
@@ -2978,11 +2978,11 @@ flowchart TB
     AC["AGENT-CORE block<br/>13 rules, identical in three files"]:::gate
     CM["CLAUDE.md core<br/>87 lines, limit 230"]:::store
     OW["OPENWOLF.md<br/>via @ import"]:::store
-    RA["Always-loaded rules<br/>sat-ground-truth, discord, openwolf"]:::store
+    RA["Always-loaded rule<br/>openwolf"]:::store
   end
 
   subgraph LAZY["Loaded on demand"]
-    RP["Path-loaded rules<br/>firmware-coding, navigation"]:::store
+    RP["Path-loaded rules<br/>sat-ground-truth, discord, firmware-coding, navigation"]:::store
     SK["Skills and commands<br/>loaded when invoked"]:::agent
     GD["Guides in docs/guides<br/>read before the step"]:::store
   end
@@ -3022,7 +3022,7 @@ flowchart TB
 | AGENT-CORE-blok | Dertien kernregels: lijnen, rollen, DM-standaard, taken, bewijs, build ledger, flashen, firmwareregels, versies, lanes, poorten, Discord, statusberichten (was twaalf; "Build ledger" is nieuw. De bewijsregel zegt nu ook wat een waiver is: Roberts eigen woorden, de tekst van het AC, het restrisico en een vervolgtaak. De firmwareregel verbiedt inkomend HTTPS en WSS, staat uitgaand TLS alleen toe met PSRAM (ADR-218) en noemt UART0 de PIC-link) | Woord voor woord gelijk in `CLAUDE.md`, `AGENTS.md` en `.github/copilot-instructions.md`. Waar een ander bestand afwijkt, wint `CLAUDE.md` | `CLAUDE.md:12-30`, `CLAUDE.md:15`, `AGENTS.md:7-25`, `.github/copilot-instructions.md:3-21` |
 | Rest van `CLAUDE.md` | Taakdiscipline, vier ontwerpprincipes, verwijzing naar de bindende ADR's, build- en flashregels, bugfixregel, push-beleid, releaseflows, en één alinea met de verwijzingen naar rules, gidsen en changelog | Elke Claude-sessie, volledig geladen. 87 regels en 14 KB (was 193 regels; "instruction diet" van 2026-12-11), testlimiet 230 | `CLAUDE.md:32-87`, `tests/test_claude_md_core.py:3`, `tests/test_claude_md_core.py:15`, commit 94b5584a8 |
 | `.wolf/OPENWOLF.md` | OpenWolf-protocol: `.wolf/do-not-repeat.md` lezen vóór code, `cerebrum.md` op aanvraag, verplichte buglog. De hooks houden `anatomy.md` en `memory.md` bij; lezen van `anatomy.md` is sinds 2026-12-11 niet meer verplicht | Geïmporteerd met `@.wolf/OPENWOLF.md`; alleen voor Claude | `CLAUDE.md:3`, `.wolf/OPENWOLF.md:5-17`, `.wolf/OPENWOLF.md:49-65` |
-| Altijd-geladen rules | `sat-ground-truth.md` (29 regels), `discord.md` (39 regels, geen `paths:`), `openwolf.md` (alleen `description` en `globs: **/*`) | Elke Claude-sessie | `.claude/rules/sat-ground-truth.md:3`, `.claude/rules/discord.md:3`, `.claude/rules/openwolf.md:1-4` |
+| Altijd-geladen rules | `sat-ground-truth.md` (29 regels), `discord.md` (39 regels, geen `paths:`), `openwolf.md` (alleen `description` en `globs: **/*`). **Gewijzigd op 2026-12-22 (TASK-3464):** alleen `openwolf.md` laadt nog altijd; de andere twee laden op pad, en de coördinator en de comms-sessie lezen ze bij de start | Elke Claude-sessie | `.claude/rules/sat-ground-truth.md:3`, `.claude/rules/discord.md:3`, `.claude/rules/openwolf.md:1-4` |
 | Pad-geladen rules | `firmware-coding.md` (`src/**`, `test/**`, `safeboot/**`) en `navigation.md` (`src/**`, `docs/c4/**`, `other-projects/**`). Voor SAT wijst `navigation.md` naar `other-projects/SAT-develop/` ("reference"), onze eigen `firmware-sat-spec.md` en de 5.1.0-delta; `thermo-nova-spec.md` staat er niet meer bij | Pas bij lezen of bewerken van een passend pad | `.claude/rules/firmware-coding.md:1-10`, `.claude/rules/navigation.md:1-6`, `.claude/rules/navigation.md:21`, `.claude/rules/navigation.md:49` |
 | Skills en commando's | 12 skills in `.claude/skills/`, 2 commando's in `.claude/commands/` | Laden bij aanroep. Zes skills dragen `disable-model-invocation: true` en zijn alleen door de mens te starten: `beta-prerelease`, `flash`, `release`, `release-2x`, `update-docs`, `update-docs-2x`. `beta-release-2x` hoort daar bewust niet bij; de nieuwe `dl-remote-telemetry` ook niet | `.claude/skills/release-2x/SKILL.md:4`, `.claude/skills/flash/SKILL.md:4`, `.claude/skills/beta-release-2x/SKILL.md:1-4` |
 | Bindende ADR's | ADR-088, 091, 097, 101, 146, 177, 201, 217, 239, 242, elk met de poort in het frontmatterveld `gate:`. Ongewijzigd: geen van de 48 nieuwe ADR's is bindend | Accepted is bindend; terugdraaien alleen met een vervangende ADR. De frontmatter `binding: true` is de enige lijst: `CLAUDE.md` en `AGENTS.md` noemen sinds 2026-12-11 geen nummers meer | `CLAUDE.md:57`, `CLAUDE.md:59`, `scripts/adr_governance.py:91-95`, `tests/test_adr_governance.py:164-176` |
@@ -5391,7 +5391,7 @@ De tabellen hierboven beschrijven de stand op 2026-12-21. Sindsdien heeft elke o
 | F33 | TASK-3657 | Opgelost op 2026-12-22 |
 | F34 | TASK-3683, na TASK-3472 | Opgelost op 2026-12-22 |
 | F35 | TASK-3661 | Opgelost op 2026-12-22 |
-| F36 | TASK-3684, TASK-3464 | Open: zie de epic |
+| F36 | TASK-3684, TASK-3464 | Opgelost op 2026-12-22 |
 
 ---
 

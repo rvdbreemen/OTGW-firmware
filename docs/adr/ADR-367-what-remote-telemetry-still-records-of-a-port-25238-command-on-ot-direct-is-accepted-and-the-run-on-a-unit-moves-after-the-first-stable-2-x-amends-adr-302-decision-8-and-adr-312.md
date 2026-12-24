@@ -1,8 +1,8 @@
 ---
 id: "ADR-367"
 title: "What remote telemetry still records of a port 25238 command on OT-Direct is accepted, and the run on a unit moves after the first stable 2.x (amends ADR-302 decision 8 and ADR-312)"
-status: "Proposed"
-date: "2026-12-22"
+status: "Accepted"
+date: "2026-12-23"
 binding: false
 gate: null
 documents_shipped: false
@@ -13,6 +13,7 @@ related:
   - "ADR-302"
   - "ADR-312"
   - "ADR-326"
+  - "ADR-385"
 topics:
   - "remote telemetry"
   - "privacy"
@@ -41,7 +42,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-22.
+Accepted, 2026-12-23.
 
 Guideline-level per ADR-080: it changes no code; it names what is still recorded and moves one proof on a unit. How far the
 host tests cover the code it relies on stands per line under Verification.
@@ -55,12 +56,19 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal for TASK-3210 AC5, on the coordinator's order of 2026-12-22"
     changed_via: adr-kit
+  - date: 2026-12-23
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 19:29 on 2026-12-23: 'Ja, accepteren (Recommended)'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Terms: OTGW (OpenTherm Gateway); OT-Direct (the gateway talks OpenTherm itself, without a PIC); PIC (the microcontroller
-of the Classic gateway); PSRAM (the extra memory of some ESP32-S3 modules, needed for the recorder); the bridge (TCP port
+Terms: OTGW (OpenTherm Gateway); OT-Direct (the gateway talks OpenTherm itself, without a PIC); PIC (programmable interface controller, the microcontroller
+of the Classic gateway); SAT (Smart Autotune Thermostat, the heating control in the firmware); MQTT (Message Queuing
+Telemetry Transport); RAM (random access memory); OTD (OT-Direct, in log lines and file names); DEBUG (the prefix of the
+macros that print a debug line); PSRAM (the extra memory of some ESP32-S3 modules, needed for the recorder); the bridge (TCP port
 25238, on which a user or a program types gateway commands); mute (the firmware shows a debug line on telnet and keeps it
 out of the recording).
 
@@ -114,16 +122,17 @@ commands of the handler save without such an event (`:4412`). Not searched furth
 
 ### Two bugs that are repaired first
 
-Both are on OT-Direct and break ADR-302 decision 8. This ADR does not accept them. The repair is on
-`lane/task-3210-refusal-mute` (792f12815 and 5288a0d39), proven on the host only, not built, benched or on dev yet.
+Both are on OT-Direct and break ADR-302 decision 8. This ADR does not accept them. The repair is on dev
+(8cc730915 in beta.728 and ca669f1eb in beta.729, both of 2026-12-22, contained in every tag from v2.0.0-beta.732 on). It is
+proven on the host only; no run on an OT-Direct unit with a recorder.
 
 1. The refusal line of SAT. While SAT is on, a refused heating command goes to `satNoteExternalRefused()`
-   (`OTDirect.ino:4522`), after the mute has ended, and up to 12 typed characters were recorded. After 792f12815 the call
+   (`OTDirect.ino:4522`), after the mute has ended, and up to 12 typed characters were recorded. After 8cc730915 the call
    is muted for a bridge line, as on the Classic. A command from REST or MQTT stays recorded.
 2. Three answers repeated the typed value unchanged: RM= (`:5445`), RS= (`:5508`) and DP= (`:5625`), at most 43
    characters (`:3537`). An answer is recorded as `EV_RESPONSE` (`OTGW-Core.ino:6828`) and as a debug line (`:6834`), and
    with MQTT on also as the MQTT message `event_report`. The recorder is in public betas since v2.0.0-beta.522.
-   After 5288a0d39 DP= takes 2 or 3 hex digits and answers 3; RS= takes only the 8 counter codes; RM= takes only 1 to 3
+   After ca669f1eb DP= takes 2 or 3 hex digits and answers 3; RS= takes only the 8 counter codes; RM= takes only 1 to 3
    decimal digits, a colon and 1 to 4 hex digits. DP= and RS= follow the PIC (`other-projects/otgw-6.8/gateway.asm:4311`,
    `:4984`); the PIC has no RM=. A valid RM= still repeats its argument: digits and a colon only.
 
@@ -150,7 +159,7 @@ gateway's network serial port)" (`dlg_sent`, quoted in ADR-326).
   They also say that the change of ADR-312 (AC5) is not covered.
 
 So the run was waived for the task, but the term in ADR-312 still stands and needs its own yes. No OT-Direct unit on the
-bench has PSRAM, so the run cannot be done there. The lines in the second table were never put to Robert.
+bench has PSRAM, so the run cannot be done there. The lines in the second table had not been put to Robert before 2026-12-23.
 
 ## Decision
 
@@ -200,8 +209,8 @@ What the host tests cover. They were read for this ADR, not re-run.
 | bridge flag in the ring | `tests/test_otd_ring_bridge_flag_3135.py` compiles the real ring | the command handler is a stand-in |
 | Classic | `tests/test_bridge_line_never_queued_3194.py` | the Classic half only, a check of the source text |
 | the lines in the second table | none | they are recorded on purpose under this ADR |
-| the SAT refusal | `tests/test_remote_telemetry_bridge_mute_real.py` as extended in 792f12815, with mutants | as the first row |
-| RM=, RS=, DP= | `tests/test_otd_answer_no_typed_text.py` (5288a0d39) compiles the real branches | compiled for the computer, with its `isdigit`, `isxdigit` and `strtoul` |
+| the SAT refusal | `tests/test_remote_telemetry_bridge_mute_real.py` as extended in 8cc730915, with mutants | as the first row |
+| RM=, RS=, DP= | `tests/test_otd_answer_no_typed_text.py` (ca669f1eb) compiles the real branches | compiled for the computer, with its `isdigit`, `isxdigit` and `strtoul` |
 
 The first test was red on the code before the fix, per the TASK-3210 note of 2026-12-05. That note names the commit
 5b58c9db8; the same change is on dev as 98d53bea0.
@@ -247,12 +256,14 @@ Rejected: it removes field data from this board for a small residual that the co
 
 ## Open Questions
 
-- [ ] 1. Robert: (A) accept this text; (B) mute the lines of the second table before the first stable 2.x, and move only
+- [x] 1. Robert: (A) accept this text; (B) mute the lines of the second table before the first stable 2.x, and move only
   the run; (C) keep ADR-312 as it is, so the release waits for the run. Recommendation: A, because the lines hold letters
   and numbers of gateway commands, the recorded answer shows most of them already, and the consent text names them.
+  - **Answered 2026-12-23 by User: Robert van den Breemen:** A, by Robert, interactive 19:29 on 2026-12-23 in the coordinator session: 'Ja, accepteren (Recommended)'. The question named the letters and numbers of commands, the consent text, and that the test on a unit comes after the stable.
 
-- [ ] 2. otgw-architect: replace the two lane commits by the commits on dev once the repair has landed. Acceptance waits for
+- [x] 2. otgw-architect: replace the two lane commits by the commits on dev once the repair has landed. Acceptance waits for
   that.
+  - **Answered 2026-12-23 by Agent: Claude (otgw-architect):** Done on 2026-12-23: 8cc730915 and ca669f1eb on dev. Apart from the version lines their source changes are the same as those of the two lane commits.
 
 ## Related Decisions
 

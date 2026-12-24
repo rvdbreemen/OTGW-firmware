@@ -22,7 +22,7 @@ half goes in the for-text, and the Final Summary says met in one half, waived in
 The gate checks the format, not the source: it cannot tell whether the quote is Robert's. Reviewers read the quote.
 Not checked (known gap): a Done task whose ACs are all ticked but that has no Final Summary.
 
-Mode: WARN (print the list, exit 0) until the coordinator switches it to refuse: set ENFORCE = True below. The environment
+Mode: WARN (print the list, exit 0). Robert decided on 2026-12-22 that it stays a warning (TASK-3416). The environment
 OTGW_DONE_GATE=enforce forces refusal (used by the tests); there is no bypass variable.
 
 Usage: check_done_gate.py [--root DIR]      (called from .githooks/pre-commit when a task file is staged)
@@ -36,7 +36,7 @@ import subprocess
 import sys
 
 TASK_DIRS = ("backlog/tasks", "backlog/completed", "backlog/archive/tasks")   # Backlog 2.x finishes into completed/ (TASK-3739)
-ENFORCE = False   # WARN since 2026-12-09; switching to True needs the coordinator's OK (same decision as TASK-3331)
+ENFORCE = False   # WARN since 2026-12-09; stays False by Robert's decision of 2026-12-22 (TASK-3416), True needs a new one
 
 STATUS_RE = re.compile(r"^status:\s*(.+?)\s*$", re.M)
 AC_BLOCK_RE = re.compile(r"<!--\s*AC:BEGIN\s*-->(.*?)<!--\s*AC:END\s*-->", re.S)
@@ -188,7 +188,7 @@ def check(root):
 
 
 def report(bad, enforce):
-    word = "commit refused" if enforce else "WARN, this will refuse the commit once the gate is switched on"
+    word = "commit refused" if enforce else "WARN, the commit goes through but needs a fix"
     print(f"[done-gate] {word}: these task files go to Done with an open acceptance criterion and no waiver line:",
           file=sys.stderr)
     for path, acs in bad:

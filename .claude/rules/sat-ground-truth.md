@@ -1,6 +1,16 @@
+---
+paths:
+  - "src/OTGW-firmware/SAT*"
+  - "docs/sat/**"
+  - "docs/adr/*sat*"
+  - "docs/adr/*SAT*"
+  - "tests/*sat*"
+  - "other-projects/SAT-develop/**"
+---
+
 # SAT ground truth
 
-This rule file is loaded in every session (no `paths:` frontmatter). It was split out of CLAUDE.md by TASK-1631.
+This rule file loads when a session opens a matching file; the coordinator and the comms session read it at the start (CLAUDE.md, last section). It was split out of CLAUDE.md by TASK-1631.
 
 <!-- SAT-GROUND-TRUTH START (identical in CLAUDE.md and AGENTS.md; tests/test_sat_ground_truth_block.py) -->
 ## SAT ground truth: our implementation is leading (maintainer directive, 2026-11-21; replaces the 2026-10-22 ranking)

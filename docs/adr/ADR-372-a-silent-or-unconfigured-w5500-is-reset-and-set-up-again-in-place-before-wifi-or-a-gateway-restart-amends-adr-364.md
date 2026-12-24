@@ -12,6 +12,8 @@ superseded_by: null
 related:
   - "ADR-363"
   - "ADR-364"
+  - "ADR-382"
+  - "ADR-386"
 topics:
   - "ethernet"
   - "w5500"
