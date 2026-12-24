@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-391"
 ---
 # ADR-129 OT-Frame Queue and OTGWState Mutex Foundation (ADR-123 Phase 1)
 

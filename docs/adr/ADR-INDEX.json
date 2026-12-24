@@ -17461,6 +17461,127 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-391",
+      "title": "OpenTherm lines wait in a 2 KB ring instead of 16 slots of 520 bytes (amends ADR-129)",
+      "path": "ADR-391-opentherm-lines-wait-in-a-2-kb-ring-instead-of-16-slots-of-520-bytes-amends-adr-129.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "The queue becomes a ring of 2,048 B in which every line takes only the room it needs.",
+      "topics": [
+        "memory",
+        "opentherm"
+      ],
+      "aliases": [],
+      "components": [
+        "OpenTherm frame queue"
+      ],
+      "symbols": [
+        "drainOTFrameQueue",
+        "enqueueOTFrame",
+        "OTFrameMsg",
+        "otFrameQueue",
+        "otFrameQueueDrops",
+        "setupOTConcurrency"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the order of the lines, and keep every line complete up to 511 characters.",
+          "Give the room back to the ring on every path, also when a line is skipped.",
+          "Count a line that does not fit, and show the count in the device information in the same change.",
+          "Reach the ring through functions of the Platform library (platformXxx()), as ADR-129 decision 4 asks, and create it once in setupOTConcurrency()."
+        ],
+        "must_not": [
+          "Handle a line directly when the ring is full: that changes the order.",
+          "Make the ring smaller than 2,048 B without a new measurement. The ring only accepts items up to half its size.",
+          "Put this ring in external memory: the OTGW32 has none, and both boards should behave the same."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test with the real functions: order, a full ring, the longest line, a line that ends exactly at the end of the ring, two longest lines from a start position near byte 1,000 (one before the end, one after it), and all room returned a...",
+          "tests/testreplaytiming.py adapted to the ring and green.",
+          "Bench on an OTGW Classic with PIC and on an OTGW32: hdotframedrops stays 0, and free memory before and after on the same base (about 6,240 B more expected, calculated)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-392",
+      "title": "The ring buffer code runs from flash and unused flash chip drivers are left out by linker options",
+      "path": "ADR-392-the-ring-buffer-code-runs-from-flash-and-unused-flash-chip-drivers-are-left-out-by-linker-options.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "The linker leaves these parts out or places them in flash.",
+      "topics": [
+        "build",
+        "dependencies",
+        "memory"
+      ],
+      "aliases": [],
+      "components": [
+        "Build",
+        "ESP-IDF libraries"
+      ],
+      "symbols": [
+        "CONFIG_UART_ISR_IN_IRAM",
+        "esp_flash_chip_mxic_opi",
+        "ESP_INTR_FLAG_IRAM",
+        "esp_opiflash_init",
+        "libesp_ringbuf.a",
+        "spi_flash_hal_gpspi_read"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the object file from the installed framework. If it is not there, or if the library holds more than one object file, the build stops.",
+          "Check the linker map after every build: the ring functions are at a flash address, and none of the three driver files is in the image.",
+          "Check that no user of the ring runs during a flash write: no ESPINTRFLAGIRAM in src/, no CONFIGUARTISRINIRAM in the framework settings, and only the known users of xRingbuffer in the map.",
+          "Keep the options out of the update program (safeboot). It is a separate project with its own options (safeboot/platformio.ini), so it does not change. If it ever uses them, the check of the map covers it too.",
+          "Stop at another version of the framework until both checks were read again (the same commit check as ADR-225).",
+          "Land the two parts as two commits, so that each can be taken back alone."
+        ],
+        "must_not": [
+          "Change files of the framework itself: they are shared by all projects on the computer.",
+          "Use a ring in an interrupt that runs during a flash write.",
+          "Give a name another target when the firmware can reach it on a board that we support."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The check of the map is red on a build of today and green after the change.",
+          "The check of the users is red when a test adds ESPINTRFLAGIRAM to a source file.",
+          "Bench on every supported kind of board: start, update over WiFi, and writing files while the serial link is busy, without a restart and without lost lines.",
+          "checkstaticram.py before and after on the same base; the recorded value goes down in the same change."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20825,6 +20946,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-129",
+      "target": "ADR-391",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-130",
       "target": "ADR-011",
       "type": "related",
@@ -20893,6 +21020,12 @@
     {
       "source": "ADR-130",
       "target": "ADR-366",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-130",
+      "target": "ADR-391",
       "type": "related",
       "resolved": true
     },
@@ -24397,6 +24530,12 @@
     {
       "source": "ADR-225",
       "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-225",
+      "target": "ADR-392",
       "type": "related",
       "resolved": true
     },
@@ -27977,6 +28116,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-357",
+      "target": "ADR-392",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-358",
       "target": "ADR-142",
       "type": "related",
@@ -28955,6 +29100,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-387",
+      "target": "ADR-392",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-388",
       "target": "ADR-185",
       "type": "related",
@@ -29017,6 +29168,48 @@
     {
       "source": "ADR-390",
       "target": "ADR-388",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-391",
+      "target": "ADR-129",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-391",
+      "target": "ADR-130",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-391",
+      "target": "ADR-392",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-392",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-392",
+      "target": "ADR-357",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-392",
+      "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-392",
+      "target": "ADR-391",
       "type": "related",
       "resolved": true
     }
