@@ -56,7 +56,20 @@ static float stored(float v, float lo) { v = roundf(v * 100.0f) / 100.0f; return
 static uint16_t hook(Frame OTdata) { state = State();
 @HOOK@
   return state.sat.iId15Boiler; }
+static void feed(uint16_t v) { Frame OTdata = {15, OTGW_BOILER, OT_READ_ACK, false, false, false, v};
+@HOOK@
+}
 int main(int argc, char** argv) {
+  if (!strcmp(argv[1], "badframe")) {   // argv: minute of the first right frame. Minute 0: one wrong frame (60 kW, 10 %); the right one is 35 kW, 25 %
+    const int right = atoi(argv[2]); int saves = 0;
+    for (int m = 0; m < 240; m++) {
+      if (m == 0) feed(0x3C0A);
+      if (m == right) feed(0x2319);     // one frame each, as on a board that sees MsgID 15 once
+      satSyncBoilerLimitsFromId15(state.sat.iId15Boiler, (uint32_t)m * 60000u);
+      if (g_dirty != saves) { saves = g_dirty; printf("%d:%.2f/%.2f ", m, settings.sat.fBoilerCapacity, settings.sat.fBoilerMinPower); }
+    }
+    printf("\n"); return 0;
+  }
   if (!strcmp(argv[1], "frame")) {   // one digit per frame: 1 = taken as the boiler's own value
     const Frame ok = {15, OTGW_BOILER, OT_READ_ACK, false, false, false, 0x2319};
     Frame f[9]; for (auto& x : f) x = ok;
@@ -229,6 +242,20 @@ class SatId15Sync(unittest.TestCase):
 
     def test_a_typed_value_is_replaced_once_after_the_hour(self):
         self.assertEqual(self.text("edit"), "12")
+
+    def bad_frame(self, right_minute):
+        """One wrong frame in minute 0, one right frame in right_minute; the saves as 'minute:maximum/minimum'."""
+        self.assertIn("iId15Boiler", hook(), "processOT() does not take MsgID 15 over")
+        return subprocess.run([str(self.exe), "badframe", str(right_minute)], capture_output=True, text=True, check=True).stdout.split()
+
+    def test_a_saved_wrong_value_is_replaced_when_the_boiler_reports_the_right_one(self):
+        # AC8: one wrong frame is saved in minute 2. Right frame in minute 10: saved after the hour (60 minutes) and three looks.
+        self.assertEqual(self.bad_frame(10), ["2:60.00/6.00", "65:35.00/8.75"])
+        # Right frame after the hour: the three looks only
+        self.assertEqual(self.bad_frame(120), ["2:60.00/6.00", "122:35.00/8.75"])
+
+    def test_a_wrong_value_is_not_saved_when_the_right_one_follows_in_time(self):
+        self.assertEqual(self.bad_frame(1), ["3:35.00/8.75"])
 
     def test_one_write_per_change(self):
         self.assertEqual(self.run_seq(24, 0, self.stable(35, 25, n=10)), (35.0, 8.75, 1))

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-24T02:11:07Z'
+updated_date: '2026-12-24T02:19:33Z'
 field_updated_at:
   status: '2026-12-23T23:19:27.357Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-24T02:11:07.692Z'
+  content: '2026-12-24T02:19:33.516Z'
 labels:
   - sat
   - energy
@@ -28,6 +28,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-23T23:34:18Z'
     checked: {ac: [1, 2, 3, 7, 8]}
+  - at: '2026-12-24T02:19:31Z'
+    unchecked: {ac: [8]}
 ---
 
 ## Description
@@ -45,7 +47,7 @@ Robert, 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." This replaces his ans
 - [ ] #5 Bench by the bench-tester: replay MsgID 15 = 35 kW / 25 % with satboilerminpower 5 kW gives 8.75 kW at MsgID 17 = 0 % (beta.774 gives 5 kW)
 - [ ] #6 Release note: the order changed against beta.774
 - [x] #7 Unknown minimum (no MsgID 15 low byte, satboilerminpower 0) gives 20 % of the active maximum (also the hot water maximum), never 0 kW; host test covers it
-- [x] #8 MsgID 15 that differs from the stored settings by >= 0.5 kW and is stable (3 equal readings) is written into satboilercapacity (high byte) and satboilerminpower (low byte % x maximum), per byte not 0; no write when equal; host or unit test red/green
+- [ ] #8 MsgID 15 that differs from the stored settings by >= 0.5 kW and is stable (3 equal readings) is written into satboilercapacity (high byte) and satboilerminpower (low byte % x maximum), per byte not 0; no write when equal; host or unit test red/green
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,4 +72,8 @@ Robert, interactive 23:35 UTC 2026-12-23: "Nieuwe lane-branch". Commit 359540319
 2026-12-24, otgw-sat, evidence so far: tests/test_sat_id15_sync_3784.py 19 of 19 on this code; on the SATcontrol.ino and OTGW-Core.ino of before the second read 13 of 19 fail. test_sat_power_energy.py 28, test_sat_static_echo_3129.py 9 and test_sat_mqtt_state.py 33, all green on the base before the rebase. Not done yet: the wide test round on this base, the build with the static RAM check, the bench.
 
 2026-12-24, otgw-sat: Robert gave the answer about the typed minimum of 0.1 kW at 00:40 local time, interactive in the SAT session. A search in docs/adr found no accepted ADR about the order of these values, so no amending ADR is needed.
+
+2026-12-24, otgw-sat, AC8 is open again: whether "3 equal readings" is met is Robert's word. The code looks three times, in three different minutes, at the last answer of the boiler; it does not ask for three separate answers, because a PIC board may see MsgID 15 only once per restart and the value might then never be saved. The coordinator agrees with the technique.
+
+2026-12-24, otgw-sat, limit of the repair: a wrong saved value is replaced when the boiler later reports the right one, after the hour between two saves and three looks. When the right answer has 0 in that byte (0 = not reported), a wrong saved value stays until the user corrects it. That needs a wrong frame that passes the parity check; how often it happens was not measured. The user sees and corrects it in the web page: SAT, tab SAT Settings, topic with the card "Boiler data", fields "Boiler capacity" (satboilercapacity) and "Boiler minimum power" (satboilerminpower). Read in the code of TASK-3783, not tried on a unit: a field is read-only while the last known MsgID 15 answer has a value for it, so while the wrong frame is the last answer it cannot be corrected there; it opens after a next answer with 0, or after a restart without an answer. As every SAT setting it is locked while SAT is off.
 <!-- SECTION:NOTES:END -->
