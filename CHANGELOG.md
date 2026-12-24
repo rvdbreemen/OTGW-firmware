@@ -10,6 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 on a cable: `/api/v2/device/info` shows how often the network chip was reset since the start (`eth_chip_resets`), how many of those resets worked (`eth_chip_resets_ok`), what started the last one (`eth_chip_reset_trigger`) and which chip registers were wrong (`eth_chip_bad`) (TASK-3740)
 - OTGW32 on a cable: `/api/v2/device/info` shows when the network router last answered over the cable, how low the memory got (`eth_link_log`) and which parts of the network chip still move (`eth_chip_log`). Useful in a report after the cable went silent (TASK-3740)
 
+### Changed
+
+- SAT: the maximum and minimum power that the boiler reports (MsgID 15) win over the typed values, the other way around than in 2.0.0-beta.774. The gateway also saves them in Boiler capacity and Boiler minimum power, at most once an hour. An unknown minimum stays 20 % of the maximum. This is for power, energy and the gas estimate only, not for the heating control. If your boiler reports a minimum and gives its modulation as a percentage of its maximum, these figures read too high at low fire; a typed minimum of 0.1 no longer corrects that (TASK-3784)
+
 ### Fixed
 
 - Clearing the stored WiFi no longer crashes a gateway that runs on WiFi. WiFi stays on until the restart, and a busy connection attempt cannot keep the old network stored: the gateway tries the erase up to five times and logs one line when it fails (TASK-3759).

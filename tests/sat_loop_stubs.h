@@ -91,6 +91,7 @@ static void feedWatchDog() {}                                // STUB: no watchdo
 // ---- settings persistence: STUB: nothing is written; settings live in RAM only (updateSetting() ignores the change)
 static int g_settingsDirty = 0;
 static void settingsMarkDirty() { g_settingsDirty++; }
+static void remoteTelemetryEvSetting(const char*, const char*) {}   // STUB: remote telemetry is off here (TASK-3784)
 static bool writeSettings(bool) { g_settingsDirty++; return true; }
 static void updateSetting(const char*, const char*) {}
 
