@@ -77,7 +77,7 @@ Library code that the firmware never uses may be left out of the image, in one o
 
 A later part needs its own task with the same proof, not a new ADR, as long as no user loses a function.
 
-**What a user notices.** Nothing, with one exception. The setup network has an upload page that is in no menu. It disappears. That also closes a way to upload firmware on an open network. Robert was told this before he approved.
+**What a user notices.** Nothing, with one exception. The setup network has an upload page that is in no menu. It disappears. Robert was told this before he approved. It also closes a way to upload firmware without a password: the setup network has none (`networkStuff.ino:540`). The access point that opens when the stored WiFi is out of reach is another network; it has a password (`networkStuff.ino:599`) and does not have these pages.
 
 ## Decision Contract
 
