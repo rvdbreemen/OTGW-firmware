@@ -4,13 +4,14 @@ title: >-
   Location onboarding step always in the general wizard, location before the
   telemetry consent dialog, opt-out only while telemetry is off (web UI;
   ADR-336)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-24T11:55:09Z'
+updated_date: '2026-12-24T12:43:12Z'
 field_updated_at:
-  content: '2026-12-24T11:55:09.527Z'
+  content: '2026-12-24T12:43:12.602Z'
+  status: '2026-12-24T12:43:12.602Z'
 labels:
   - webui
   - remote-telemetry
@@ -29,6 +30,9 @@ workflow_history:
     checked: {ac: [3, 7]}
   - at: '2026-12-24T08:21:55Z'
     checked: {ac: [2, 4, 6]}
+  - at: '2026-12-24T12:43:12Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -104,3 +108,21 @@ AC2, AC4 and AC6 (otgw-webui, 2026-12-24 04:54): location-gate-3342 25 of 25 in 
 
 Waiver AC1, completed (otgw-webui, 2026-12-24 12:55). Risk that stays: the designer's texts were written before the code (COPY-location-ux.md, 9 December), but the notes do not quote them and no agreement on them was recorded. The page differs from them in a few places, and nobody recorded a check of every text on the page against that file, so a small unintended difference in wording can remain. Follow-up task: none.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The location step is always in the setup wizard, the location comes before the telemetry question, and the opt-out is offered only while telemetry is off. Public in 2.0.0-beta.835 (RC2).
+
+AC2: tests/webui/location-gate-3342.test.mjs, M10: the dialog appears at the next visit, nothing is posted and telemetry stays on.
+AC3: location-keys-3484 6 of 6 and location-card-3346 7 of 7.
+AC4: language tests green, 12 screenshots (6 before, 6 after, 375 px and 1280 px, no real location), evaluate.py --quick 112 passed, 0 failed (OTGW-field-data/_builds/artifacts-b2b/tests-3342/).
+AC5: bench on the Classic with ESP32-S3, ledger 2.0.0-beta.774+32c9fd5: wizard step, order, Not now and opt-out rule; the location was in the device record after about 3 s (limit 120 s).
+AC6: M5 with SAT on and with SAT off, and location-card-3346.
+AC7: M1 and M2, and the bench of ledgers 2.0.0-beta.772+8eac854 and 2.0.0-beta.774+32c9fd5.
+location-gate-3342 is green on the RC2 commit eab86695c (_evidence/rc2-full/result.txt, 11:55), and that test file is on dev.
+
+Waived, AC1 stays unticked: "The copy and the step are designed by otgw-ux-designer first; the agreed copy is quoted in the task notes before the first code commit"
+Robert, interactive 09:11 on 2026-12-24: "Ja, zo goed (Recommended)". Risk that stays: the designer's texts were written before the code, but the notes do not quote them and no agreement on them was recorded; a small unintended difference in wording can remain. Follow-up task: none.
+Four small points of the later review (keyboard focus, the switch after Yes, the board notice) are in TASK-3819.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T10:06:09Z'
+updated_date: '2026-12-24T12:43:09Z'
 field_updated_at:
-  content: '2026-12-24T10:06:09.210Z'
+  content: '2026-12-24T12:43:09.374Z'
 labels:
   - heap
   - sat
@@ -21,6 +21,8 @@ ordinal: 3700000
 workflow_history:
   - at: '2026-12-24T10:06:07Z'
     checked: {ac: [2]}
+  - at: '2026-12-24T12:43:09Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -33,7 +35,7 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 <!-- AC:BEGIN -->
 - [ ] #1 Host tests compare the old and the new statistics and tail values on the same random, equal, empty and wrapped rings: identical results, except a stated rounding of the packed temperatures
 - [x] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
-- [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
+- [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
@@ -74,4 +76,14 @@ For AC 1, besides the rounding of the temperatures to 1/256 degree (at most 1/51
 2026-12-24, part (c), beta.833 (SAT session): one buffer of 1280 B (_sat_textBuf, SATcurveTune.h) replaces five static buffers, 4544 B together, measured per symbol in the ELF of beta.823 (5d0cbb4da). Expected 3264 B less static RAM, by calculation; the build with beta.834 has to confirm it. AC2: SatTextBufLock gives the buffer only on the loop task and to one user at a time; tests/test_sat_shared_text_buffer_3741.py proves it, with three mutants of the guard that go red.
 
 Tests of part (c), 2026-12-24, on f703d708d or 5e07b5a9e with the change on top (the SAT sources are the same in both): new test 12 of 12 (09:57), red on beta.823 and on the first version with a message per check; test_sat_sim_end_restore.py 7 of 7; trace of 8 scenarios, 7597 commands to the boiler, identical before and after (10:00; that program has no file system); 72 files that touch the changed names and 32 that reach SATtypes.h green (10:04 to 11:05). The red proof came after the source change, on copies of the old code. otgw-architect read the source. Evidence: OTGW-field-data/_evidence/task-3741c/. Not tested: a build, the linker map, a real unit.
+
+Part c (beta.833, commit 11bda3ef7), measured by otgw-heap in the ELF of 2.0.0-beta.835+eab8669 against beta.823: 3264 B less static RAM, equal to the calculation (4544 B gone, 1280 B new). Gone: the buffers of satTuneSaveWindow (1280 B), satTuneRestoreWindow (1280 B), satHCRLoadState (960 B), climAttrBuf (512 B) and _sat_tuneHistBuf (512 B). New: _sat_textBuf, once, 1280 B. Whole build: static internal RAM 224136 B, 9427 B less than beta.823 (parts 833 and 834 together, and smaller changes). App image 2350464 B against 2348960 B: 1504 B more for all seven betas in this build. Source: ledger 2.0.0-beta.835+eab8669, 11:32 and 11:33.
+
+otgw-architect approved part c on 2026-12-24 (source of 11bda3ef7, ELF of 823 against 835, the red and green logs); no separate build of 833 is needed. Flash (ADR-390): part c grew the app image by about 560 B, about 430 B of code and about 130 B of new log texts; an estimate from the two ELF files, because other betas may have changed the same functions. Reason: one shared buffer needs a guard and a log line for when it is in use. A file scripts/flash_allowances/TASK-3741.json is needed only if TASK-3797 takes a baseline older than RC2.
+
+AC2, run again on the RC2 commit (2026-12-24): tests/test_sat_shared_text_buffer_3741.py, 12 of 12 on eab86695c (_evidence/rc2-full/result.txt, 11:30).
+
+AC3 (2026-12-24): scripts/static_ram_baseline.json went from 233563 to 224136 (commit cfccdafe9, on dev with b5e5f3d4a). There is no measurement before and after on one commit base; what exists is the figure per buffer (part c 3264 B) and beta.823 against beta.835 with other changes in between. Accepted by Robert, interactive in the coordinator session, 12:33 on 2026-12-24: "Ja, dit is genoeg (Recommended)". Remaining risk: the effect of this task alone is not measured apart from the other changes.
+
+AC4, measured but not ticked yet (OTGW32 at rest, no page open, ledger 2.0.0-beta.835+eab8669, 12:38 and 12:42): free heap 66872, 66868 and 66864 B on beta.823 against 96976, 96976 and 96944 B on beta.835. The bench tool refused the third start of beta.835 (one part of 5 s was 1992 B lower); its value was read by hand. The gain is that of the whole build, not of this task alone.
 <!-- SECTION:NOTES:END -->

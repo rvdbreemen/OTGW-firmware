@@ -3,15 +3,15 @@ id: TASK-3784
 title: >-
   SAT power range: MsgID 15 wins over the typed boiler maximum and minimum
   (reverses the beta.774 order)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-24T09:16:29Z'
+updated_date: '2026-12-24T11:54:03Z'
 field_updated_at:
-  status: '2026-12-23T23:19:27.357Z'
+  status: '2026-12-24T11:53:47.482Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-24T09:16:29.326Z'
+  content: '2026-12-24T11:54:03.072Z'
 labels:
   - sat
   - energy
@@ -34,6 +34,9 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-24T09:16:29Z'
     checked: {ac: [4, 6]}
+  - at: '2026-12-24T11:53:47Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -102,4 +105,6 @@ What this does not show: 8.75 kW was held for 5 minutes, then SAT handed the boi
 AC8: three looks in three different minutes at the last answer is enough. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Ja, zo laten (Recommended)". The run with a real boiler stays open, so AC8 is not ticked.
 
 AC4 and AC6 (otgw-docs, 2026-12-24). AC4: build 2.0.0-beta.813+55ce1c4 green (ledger 06:51 and 06:52), evaluate.py --quick rc 0 on 55ce1c423. AC6: docs/releases/RELEASE_NOTES_2.0.0-beta.813.md, section "What is new since beta.777", first line under SAT: "The power that your boiler reports now wins over the value you typed." AC8 stays open.
+
+2026-12-24: In Review, approved by the coordinator. Only AC8 is open: the save of a MsgID 15 that a real boiler reports. A replayed value is never saved, so our bench units cannot show it. First public in 2.0.0-beta.813; needed is a reading back from a unit with a real boiler.
 <!-- SECTION:NOTES:END -->

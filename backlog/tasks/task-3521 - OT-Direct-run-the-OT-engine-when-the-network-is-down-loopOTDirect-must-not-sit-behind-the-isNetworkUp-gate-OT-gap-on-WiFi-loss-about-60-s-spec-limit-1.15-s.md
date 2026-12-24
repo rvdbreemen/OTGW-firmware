@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-24T12:01:56Z'
+updated_date: '2026-12-24T12:42:51Z'
 field_updated_at:
-  content: '2026-12-24T12:01:56.558Z'
+  content: '2026-12-24T12:42:51.346Z'
 labels:
   - bug
   - opentherm
@@ -23,6 +23,8 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-24T12:01:56Z'
     unchecked: {ac: [3]}
+  - at: '2026-12-24T12:42:51Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -35,7 +37,7 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 <!-- AC:BEGIN -->
 - [ ] #1 RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note
 - [ ] #2 GREEN on the fix: the same 120 s run shows a longest gap between master frames of 1150 ms or less; falsified, and the task stays open, if any gap above 1150 ms appears in the run
-- [ ] #3 Same run with the setting wifinoportal on: the longest gap is 1150 ms or less (the old build stays silent until WiFi returns)
+- [x] #3 Same run with the setting wifinoportal on: the longest gap is 1150 ms or less (the old build stays silent until WiFi returns)
 - [x] #4 Every call reachable from loopOTDirect() that needs the network (WebSocket JSON, MQTT publish, frame queue to consumers, REST state refresh) is listed with file:line and the result 'drops or queues without a network'; no new crash or heap growth path
 - [ ] #5 10 minutes with the network off: free heap and largest block show no downward trend and the loop gap watermark stays under 1000 ms (numbers in the build ledger)
 - [x] #6 Unchanged behaviour: the engine still does not run while ESP or PIC flashing is active, handleOTDirectBridgeStream() stays inside the network gate, the PIC path (combo build with a PIC) is not touched
@@ -80,4 +82,6 @@ Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for 
 2026-12-24 10:34: a router block of the unit counts as "access point switched off" for AC2 and AC3. Robert, interactive in the coordinator session between 10:33 and 10:34: "Ja, blokkade telt (Recommended)". Difference: with a block the unit still sees the network name and is refused; our code only looks whether there is a connection. Risk that stays: the Espressif WiFi part may react differently when the access point is really off; not investigated. Follow-up task: none. Robert allowed the block on this day only, for .76 only ("Ja, vandaag, alleen .76 (Recommended)", 10:26), at most 15 minutes per block and one hour in total. The runs are not done yet, nothing is ticked.
 
 2026-12-24 otgw-bench-tester, .76 (OTGW32), 2.0.0-beta.823+5d0cbb4, the router refused the unit; the unit counts its own frames and gaps, also without WiFi. Before the blocks, 3 minutes with WiFi: longest gap 1.138 s. AC3 met: wifinoportal on, 205 s without WiFi, longest gap 1.139 s, 0 gaps above 1.150 s, no restart. AC2 FAILED: default setting, page open, 695 s without WiFi, one gap of 1.193 s (limit 1.150 s); the counter keeps no time, so during the outage or at the return is not known. A later outage of 261 s without a page gave 0 new gaps; it does not cancel the failure. The run for AC2 is repeated on beta.835. AC5 not met: loop gap 407 ms, lowest free heap 19232 B (38476 before), smallest largest block 12276 B, free after the return 56904 B (59520 before); a trend during the outage cannot be read without a network. Risk that stays: an access point that is really off was not tested. Ledger 2.0.0-beta.823+5d0cbb4, 11:56 to 12:15.
+
+AC2 on 2.0.0-beta.835+eab8669, OTGW32 (2026-12-24, ledger line of 13:03): default setting, no page open, 183 s without WiFi, longest gap 1.135 s, 0 gaps above 1.150 s, no restart. AC2 stays open, decided by the coordinator: the run on beta.823 (695 s, page open) had one gap of 1.193 s, and its cause is not known. Rest risk: the router refused the unit; an access point that is really off was not tested.
 <!-- SECTION:NOTES:END -->
