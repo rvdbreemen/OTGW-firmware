@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The solar surplus keeps its 6 hours and has its own setting, "Surplus max age". At the update it takes the time your gateway had (TASK-3771)
 - **OTGW32: a room temperature sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most.** After that the thermostat's own value goes to the boiler again; without a thermostat the gateway sends none. A value set with `RT=` stays until `RT=0`, and `otgw32/room_setpoint` has no time limit, as before. A retained `otgw32/room_temp`, which the broker sends again after every reconnect, is ignored: after a restart the first new message counts (TASK-3771)
 - Every gateway now makes its gateway ID (the telemetry ID) at the first start, also a board without extra memory (PSRAM) and a gateway that does not use remote telemetry. Making the ID sends nothing and does not switch remote telemetry on. A gateway that already has an ID keeps it. **For API users:** it is the field `id` under `health.remote_telemetry` in `GET /api/v2/health` (TASK-3833)
+- Web page: the notice about a new version and the update page can name a release candidate, for example "RC3" next to the version number, for releases that are published with such a name. Before, they showed only the version number (TASK-3824)
 
 ### Removed
 
@@ -24,6 +25,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW Classic, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
 - SAT: after a restart with a missing temperature, a boiler fault during hot water no longer leaves SAT's limit on the burner power in force after the fault. The boiler goes back to the thermostat in full (TASK-3807)
 - Web page: a page or request no longer hangs when the browser uses the port of a connection that was closed less than two minutes ago. The gateway now opens a new connection at once, as long as the browser numbers its connections upwards, which Windows and Linux did in our test. This was one cause of a page that now and then did not load, not the only one (TASK-3812)
+- Settings page: when the settings could not be loaded, the page now says "The settings could not be loaded." with a **Try again** button. Values that were already shown and changes you did not save yet stay on the page (TASK-3822)
+- SAT Settings page: the same message and the same **Try again** button when the settings could not be loaded (TASK-3823)
+- Web page, for keyboard users: the focus goes back to the remote telemetry switch after your choice is saved, and to the button of the Location card after you save, cancel or choose not to give a location. Before, it could be lost (TASK-3819)
+- SAT Settings: when the boiler stops reporting its power while **Boiler capacity** or **Boiler minimum power** is not on the screen, that setting later shows the value that the gateway saved. Before, it could show the old value (TASK-3795)
 
 ## [2.0.0-beta.855] - 2026-12-24
 
