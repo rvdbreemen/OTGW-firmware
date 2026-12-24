@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T11:52:28Z'
+updated_date: '2026-12-24T12:02:57Z'
 field_updated_at:
-  content: '2026-12-24T11:52:28.609Z'
+  content: '2026-12-24T12:02:57.473Z'
 labels:
   - firmware
   - heap
@@ -51,4 +51,6 @@ Waiver AC7 (Robert, 2026-12-24, interactive, 12:49, passed on by the coordinator
 Addition to the waiver of AC7: the quote above leaves out the last sentences. The full waived text also says: "The verdict quotes those counts next to hd_mqtt_drops, which does not count refusals by the client. The build carries TASK-3687 as well, so the result is reported for both changes together".
 
 Waiver AC7 (Robert, interactive 12:49): "Ja, laten vervallen (Recommended)" for "Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, with counts per boot; full text and reason in the two notes above"
+
+Part of AC5 waived (Robert, 2026-12-24, interactive 12:52, passed on by the coordinator): "Ja, dit is genoeg (Recommended)". It covers only the bench half "recovery after a missed boot probe still works". He accepted the host test on the real source (tests/test_pic_tasks_not_in_otdirect.py, class LatePic) plus "PIC found" on .63. Risk that stays: a fault that only shows with a real PIC that answers late. Follow-up task: none. Still to be measured for AC5: three starts on .76 with at least 9000 B more, and PIC found on .63. The host test has not run yet. This is on purpose not a waiver line in the form of the done gate, because that would let the whole of AC5 pass.
 <!-- SECTION:NOTES:END -->
