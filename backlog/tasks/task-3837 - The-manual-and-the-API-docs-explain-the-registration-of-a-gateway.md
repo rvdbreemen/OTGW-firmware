@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T21:49:56Z'
-updated_date: '2026-12-24T21:59:03Z'
+updated_date: '2026-12-24T22:50:01Z'
 field_updated_at:
-  content: '2026-12-24T21:59:03.532Z'
+  content: '2026-12-24T22:50:01.019Z'
 labels:
   - docs
   - registration
@@ -55,4 +55,20 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 Lines that still describe the old way to ask for removal (a GitHub issue or the Discord support channel, or no way at all): docs/releases/RELEASE_NOTES_2.0.0.md line 94, docs/guides/remote-telemetry-faq.md line 19, docs/guides/remote-telemetry.md line 70. They follow the new rtel.delete_hint, part 9 of OTGW-field-data/_comms/ux/spec_task3835_registration_2026-12-24.md, and change together with the release that carries TASK-3835 (planned as beta.878), not before: the text names the registration. The text in the web page belongs to otgw-webui.
 
 ADR-302 decision 5 still names a GitHub issue. ADR-401 changes that way (the coordinator, 22:58 on 2026-12-24). Check every place in the docs that quotes ADR-302 on this point.
+
+Robert, interactive in the coordinator session, 22:59 on 2026-12-24. Question "Mag je Discord-naam 'number3nl' in de handleiding staan?": "Ja, in handleiding (Recommended)". So the manual names that account for removal requests. The screen keeps "the maintainer", and the release notes do not name the account.
+
+The same moment, on the three sentences added after the approval of the texts (24 months; switch off first, then a private message; 7 days, now also for registrations): "Ja, akkoord (Recommended)".
+
+What the manual can say about storage (the coordinator, 23:30 on 2026-12-24, from the log settings of the live server as read by dashboard-builder; source docs/PLAN-registrations.md on lane/registration in the OTGW-dashboard repo, local): "The server stores the listed values, the time and the id, for 24 months after the last report. The request log of the server keeps the time and the type of browser for 7 days. We do not store your internet address. It passes through Cloudflare."
+
+The manual must not say that only the eight values are kept, or that nobody sees the internet address. What Cloudflare itself keeps is not known.
+
+The order for a removal: switch the registration off first, then ask. A page that is still open can report again.
+
+Not decided: whether the own address of the page still reaches the server. Do not write about that before the coordinator says so. Read the log settings again before the manual is published.
+
+Correction by the coordinator, 23:49 on 2026-12-24. This replaces the sentence about the request log above: the log keeps the user agent, which names the browser, its version and the operating system. So the manual says: "The request log of the server keeps the time, the type and version of the browser and the operating system for 7 days."
+
+The own address of the page does not reach the server any more. Reported by the coordinator as measured on the real page in three browsers with a local receiver; otgw-docs has not seen that measurement. Read its evidence before the manual says it. The text on the screen follows after an answer of Robert, expected on 2026-12-25.
 <!-- SECTION:NOTES:END -->

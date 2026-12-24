@@ -35,7 +35,7 @@ De firmware is ontworpen voor een vertrouwd thuisnetwerk. Er is geen clouddienst
 
 OpenTherm is een open communicatieprotocol voor de verbinding tussen cv-thermostaten en cv-ketels. Het vervangt de eenvoudige aan/uit-schakelaar van oudere systemen door een bidirectionele digitale verbinding op twee draden, waarmee de thermostaat een gewenste ruimtetemperatuur of aanvoertemperatuur kan opgeven en de ketel zijn toestand, temperaturen, modulatieniveau en storingen kan melden.
 
-Een OpenTherm-bus werkt op 24 V gelijkspanning. De communicatie verloopt via Manchester-codering met 1 bit per milliseconde. De meeste moderne cv-ketels van merken als Intergas, Vaillant, Remeha, Worcester Bosch en Nefit ondersteunen OpenTherm.
+Een OpenTherm-bus heeft twee draden: de thermostaat stuurt met spanning (tot 8 V voor laag, 15 tot 18 V voor hoog) en de ketel antwoordt met stroom. De communicatie verloopt via Manchester-codering met 1 bit per milliseconde. De meeste moderne cv-ketels van merken als Intergas, Vaillant, Remeha, Worcester Bosch en Nefit ondersteunen OpenTherm.
 
 #### De PIC co-processor
 

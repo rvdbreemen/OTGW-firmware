@@ -113,7 +113,17 @@ The OTGW PCB has clearly labelled terminal blocks for the thermostat side (TT) a
 
 #### Power
 
-The OTGW derives operating power from the OpenTherm bus itself when wired to a boiler. No separate power supply is required once the device is in circuit. During initial flashing via USB, power is supplied through the USB cable.
+The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board:
+
+| Board | Power supply |
+|---|---|
+| OTGW Classic, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
+| OTGW Classic, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
+| OTGW32 | 5 V over USB-C |
+
+Nodo Shop asks for a USB supply of at least 500 mA. For the Classic a stronger one (1 A or more) gives some margin, because the WiFi module draws extra current. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+
+> **Classic: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
 ### ESP32-S3 Partition Table
 
@@ -195,7 +205,7 @@ The scripts need no Python: on the first run they download Espressif's standalon
 
 **Prerequisites:**
 
-- A USB cable between your computer and the USB port of the S3 Mini
+- A USB cable between your computer and the USB port of the S3 Mini. Take the S3 Mini out of the OTGW board first (see Power above)
 - The S3 Mini uses the built-in ESP32-S3 USB-Serial/JTAG interface (Espressif VID 0x303A, PID 0x1001), typically no extra driver needed. A fresh board that still runs its factory firmware can show up as PID 0x4001 until the first flash; `flash_otgw` finds both without `--port`
 - Linux: the script escalates with `sudo` when your user is not in the `dialout` group. To avoid that, add your user to the group (`sudo usermod -aG dialout $USER`, then log out and back in)
 
