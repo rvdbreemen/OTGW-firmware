@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-24T03:39:09Z'
+updated_date: '2026-12-24T04:07:41Z'
 field_updated_at:
   status: '2026-12-23T23:19:27.357Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-24T03:39:09.120Z'
+  content: '2026-12-24T04:07:41.972Z'
 labels:
   - sat
   - energy
@@ -86,4 +86,6 @@ Robert, interactive 23:35 UTC 2026-12-23: "Nieuwe lane-branch". Commit 359540319
 2026-12-24, otgw-sat, wide test round, first 20 files on 1c868ff68: 18 pass, 2 did not compile (test/host/test_boiler_unsupported_origin.py and test_local_frame_consumers.py). Cause: their own small copy of the firmware state had no iId15Boiler, the field that processOT() writes since this task. The field is added in both test files; no firmware change. Their new result was not known at the time of this commit.
 
 2026-12-24, otgw-sat, search for more tests with the same gap (reading and cutting the source, not compiling): four test files compile the function that writes iId15Boiler (printAndPublishOTframe(), called from processOT()) with their own small copy of the state. test_boiler_unsupported_origin and test_local_frame_consumers were repaired before; tests/test_ot_log_order.py is repaired now, and tests/test_ot_pairing_deferred_lines.py borrows its copy. The reading side, satControlLoop(), is compiled only through tests/sat_loop_build.py, which uses the real SATtypes.h. The four have not run again at the time of this commit.
+
+2026-12-24, otgw-sat, first run on 864f9775d: test_ot_log_order and test_ot_pairing_deferred_lines pass. test_boiler_unsupported_origin and test_local_frame_consumers compile now but do not link: their shared list of source parts had no OpenthermData_t::u16(). It is added in test_boiler_unsupported_origin.py, which both use. Their new result was not known at the time of this commit.
 <!-- SECTION:NOTES:END -->
