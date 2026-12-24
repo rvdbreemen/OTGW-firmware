@@ -127,7 +127,7 @@ static PlatformQueue otTxQueue, otRawQueue; static PlatformTask g_picSerialTask;
 static PlatformQueue platformQueueCreate(int, size_t) { return new std::deque<OTTxMsg>(); }
 static bool platformQueueSend(PlatformQueue q, const OTTxMsg* m) { q->push_back(*m); return true; }
 static bool platformQueueSendToFront(PlatformQueue q, const OTTxMsg* m) { q->push_front(*m); return true; }
-static bool platformQueueReceive(PlatformQueue q, OTTxMsg* m, int) { if (q->empty()) return false; *m = q->front(); q->pop_front(); return true; }
+static bool platformQueueReceive(PlatformQueue q, OTTxMsg* m, int) { if (!q || q->empty()) return false; *m = q->front(); q->pop_front(); return true; }
 static void picSerialTaskBody(void*) {}
 static PlatformTask platformTaskCreatePinned(void (*)(void*), const char*, int, void*, int) { return (void*)1; }
 enum { UNKNOWN, DEGRADED, PIC, OTDIRECT }; static int g_mode;

@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3691",
+  "bytes": 688,
+  "reason": "ADR-365: the check whether Bluetooth is needed, the start limit with its log line, and scan_state in the discovery answer. Measured with TASK-3688 in one build: 2351152 B against 2350464 B of beta.835, so 688 B for both tasks together.",
+  "agreed": "otgw-heap, 2026-12-24; between 256 B and 1 KB, so no separate question"
+}

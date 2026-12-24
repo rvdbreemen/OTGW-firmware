@@ -129,8 +129,8 @@ class OnlyWhenUsed(unittest.TestCase):
         # ADR-365 names it. test_each_installation runs one byte below it (low_memory) and exactly on it (running).
         lines = [ln.split()[:3] for ln in self.src.splitlines() if ln.startswith("#define BLE_LATE_START_MIN_FREE")]
         self.assertEqual(lines, [["#define", "BLE_LATE_START_MIN_FREE", "60000"]])
-        code = [ln.split("//")[0] for ln in self.src.splitlines()]
-        self.assertEqual([ln for ln in code if "60000" in ln and "#define BLE_LATE_START_" not in ln], [])
+        checks = [ln.strip() for ln in self.src.splitlines() if "platformFreeHeap() <" in ln]
+        self.assertEqual(checks, ["if (platformFreeHeap() < BLE_LATE_START_MIN_FREE) {"])
 
     def test_mutant_limit_one_byte_off_goes_red(self):
         old = "platformFreeHeap() < BLE_LATE_START_MIN_FREE"
