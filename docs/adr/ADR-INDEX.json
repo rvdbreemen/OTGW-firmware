@@ -17770,6 +17770,70 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-397",
+      "title": "Three repairs in AsyncTCP so a connection is always cleaned up (amends ADR-232 and ADR-393)",
+      "path": "ADR-397-three-repairs-in-asynctcp-so-a-connection-is-always-cleaned-up-amends-adr-232-and-adr-393.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec...",
+      "topics": [
+        "asynctcp",
+        "library-patch",
+        "memory",
+        "web-server"
+      ],
+      "aliases": [
+        "AsyncTCP use after free after abort",
+        "connection broken event",
+        "error event reserve"
+      ],
+      "components": [
+        "Build-time patch of the AsyncTCP library copy in .pio/libdeps (scripts/patch_pio_libs.py)"
+      ],
+      "symbols": [
+        "AsyncClient::~AsyncClient",
+        "AsyncTCP_detail::tcp_accept",
+        "AsyncTCP_detail::tcp_error"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Put this patch and the patch of ADR-393 in the same commit and the same build.",
+          "Check the content of AsyncTCP.cpp before and after each of the two patches. Another content stops the build.",
+          "Guard the list of reserved events with the lock of the event queue.",
+          "Keep the host test that compiles the real library file and lets each allocation fail in turn."
+        ],
+        "must_not": [
+          "Delete an AsyncClient in code that already holds the lock of lwIP. That lock cannot be taken twice by the same task, so the gateway would hang. This already held for a client with an open connection; now it holds for every client that wa...",
+          "Call the disconnect callback from the destructor. The web server deletes the client inside that callback.",
+          "Change another part of AsyncTCP under this record."
+        ],
+        "exceptions": [
+          "The outgoing connection of MQTT has no reserve. At that moment \"connection broken\" can still be lost. What the MQTT library then does was not examined."
+        ],
+        "verification": [
+          "Host test tests/testespasyncwsacceptpatch.py, on the whole real AsyncTCP.cpp. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that...",
+          "tests/testasynctcpacceptpatch.py: the steps of the patch and the check on the content.",
+          "The host test has no real tasks, so it cannot prove the order of the lwIP task and asynctcp. That part was read in the source; the bench is the check.",
+          "Bench, OTGW32 (OpenTherm Gateway with an ESP32-S3) without extra memory: the load of TASK-3230 and the recovery test of ADR-393.",
+          "Bench, early break: 80 connections that are broken at once (the script in report 128), before and after this change, with the free memory after a quiet period. First write down the normal spread of free memory. The old build must lose me...",
+          "Measure the size of the event and the free memory with the page and telnet open, before and after."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": "tests/test_asynctcp_accept_patch.py",
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24938,6 +25002,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-232",
+      "target": "ADR-397",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-232",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-233",
       "target": "ADR-056",
       "type": "related",
@@ -26198,6 +26274,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-295",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-296",
       "target": "ADR-236",
       "type": "related",
@@ -26446,6 +26528,12 @@
     {
       "source": "ADR-301",
       "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-397",
       "type": "related",
       "resolved": true
     },
@@ -29528,6 +29616,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-393",
+      "target": "ADR-397",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-393",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-394",
       "target": "ADR-149",
       "type": "related",
@@ -29558,6 +29658,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-394",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-395",
       "target": "ADR-257",
       "type": "related",
@@ -29572,6 +29678,36 @@
     {
       "source": "ADR-395",
       "target": "ADR-365",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-232",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-394",
       "type": "related",
       "resolved": true
     }

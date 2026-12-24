@@ -14,6 +14,7 @@ related:
   - "ADR-295"
   - "ADR-387"
   - "ADR-393"
+  - "ADR-397"
 topics:
   - "websocket"
   - "heap"

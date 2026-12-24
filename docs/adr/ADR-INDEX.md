@@ -372,3 +372,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-393 | Accepted | - | We give the firmware its own new (std::nothrow) that asks for memory and returns null when there is none, and the web... |
 | ADR-394 | Accepted | - | The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new... |
 | ADR-395 | Accepted | - | A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B. |
+| ADR-397 | Proposed | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |

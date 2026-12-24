@@ -16,6 +16,7 @@ related:
   - "ADR-301"
   - "ADR-330"
   - "ADR-387"
+  - "ADR-397"
 topics:
   - "memory"
   - "web-server"
@@ -100,11 +101,13 @@ We give the firmware its own `new (std::nothrow)` that asks for memory and retur
    void *operator new[](std::size_t n, const std::nothrow_t &) noexcept { return std::malloc(n ? n : 1); }
    ```
 
-2. **One changed line in ESPAsyncWebServer 3.11.2**, `src/WebServer.cpp:50`: `new` becomes `new (std::nothrow)`. The code of the library that refuses the connection then works. The change goes through `scripts/patch_pio_libs.py` as a checked patch, as in ADR-232 and as the patch of TASK-3285 in the same library.
+2. **One changed line in ESPAsyncWebServer 3.11.2**, `src/WebServer.cpp:50`: `new` becomes `new (std::nothrow)`. The code of the library that refuses the connection then runs. The change goes through `scripts/patch_pio_libs.py` as a checked patch, as in ADR-232 and as the patch of TASK-3285 in the same library.
 
 **What a user notices.** When the memory is nearly full, a new connection to the web page is refused instead of the gateway restarting. The browser may show an error, and loading the page again can help. Otherwise nothing changes.
 
 This does not make memory free, and it does not repair every restart at low memory. A normal `new` in other places still raises the error.
+
+**Amended by ADR-397 (2026-12-24): do not build this change alone.** The library code that refuses the connection calls `abort()` and then deletes the client. In AsyncTCP 3.4.10 `abort()` leaves an event in the queue that still points at that client, so the task later uses freed memory. ADR-397 repairs that, and it also makes sure that "connection broken" is no longer lost for an accepted connection. Both changes go into one build. This was found by reading the library, after this record was accepted.
 
 ## Decision Contract
 
@@ -184,7 +187,7 @@ Read in the code of AsyncTCP, of lwIP (the network code of the framework) and of
 | Data received, or the other side closed | lwIP keeps it and offers it again (`tcp_in.c`: `refused_data`, `TF_CLOSEPEND`). |
 | Regular check of a connection | The next check comes by itself. |
 | Data was sent | The confirmation is lost, so an answer can stop halfway. After 5 s without any confirmation the firmware breaks the connection off (ADR-189), and a WebSocket also has a limit of 70 s (`webSocketStuff.ino`, `WS_RX_TIMEOUT_S`). When a later confirmation does arrive, the loss is hidden and an answer can stay open. |
-| Connection broken | **Not repaired.** lwIP has already removed the connection, but its objects stay in memory until a restart. For a WebSocket this shows in `ws_clients` in the device information. The places that a REST request or a page file holds are not given back either. When all are taken (4 for REST, 2 for files), the firmware refuses new requests until a restart, also when memory is fine again. One broken connection at the front of the queue for files holds up the files after it. |
+| Connection broken | **Not repaired by this record; ADR-397 repairs it for accepted connections.** Without that: lwIP has already removed the connection, but its objects stay in memory until a restart. For a WebSocket this shows in `ws_clients` in the device information. The places that a REST request or a page file holds are not given back either. When all are taken (4 for REST, 2 for files), the firmware refuses new requests until a restart, also when memory is fine again. One broken connection at the front of the queue for files holds up the files after it. |
 | Change of the network (WiFi or cable) | Cable: little harm, because the firmware asks the interface directly. WiFi: "connection lost" is corrected after about 2 minutes, "got an address" after about 12 minutes without MQTT. No repair was found when "got an address" is dropped while `wifinoportal` is on, or when with DHCP (an address from the router) both "connection lost" and the "address lost" that follows are dropped. |
 
 **What the firmware does by itself today**

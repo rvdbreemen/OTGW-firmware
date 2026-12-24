@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-107"
   - "ADR-301"
+  - "ADR-397"
 topics:
   - "emergency heap recovery"
   - "websocket"

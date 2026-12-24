@@ -15,6 +15,7 @@ related:
   - "ADR-189"
   - "ADR-225"
   - "ADR-240"
+  - "ADR-397"
 topics:
   - "network"
   - "web-server"
