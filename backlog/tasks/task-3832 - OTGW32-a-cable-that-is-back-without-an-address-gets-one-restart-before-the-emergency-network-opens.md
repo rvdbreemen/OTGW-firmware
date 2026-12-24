@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:45:36Z'
-updated_date: '2026-12-24T19:12:54Z'
+updated_date: '2026-12-24T19:45:28Z'
 field_updated_at:
-  content: '2026-12-24T19:12:54.988Z'
+  content: '2026-12-24T19:45:28.460Z'
 labels:
   - network
   - otgw32
@@ -51,10 +51,24 @@ The host tests use the real code. AC1 to AC4 must be red on the code of beta.855
 - [ ] #10 Count at 3, or a board that may not restart: the emergency network opens at once
 - [ ] #11 A device on the portal: the restart waits until 60 s after it has left
 - [ ] #12 Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back and quoted in the notes. The test bench has no gateway with a cable
+- [ ] #13 A DHCP address that is lost while the link stays up counts as "no address" at the next check, also on the cable; a fixed address works as before; an address that is gone for one check only causes no chip reset and no restart. The first is red on the code of beta.855
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Repair the check "has an address" first. After a lost DHCP address with the link still up, the firmware can say "has an address" for up to 2 minutes (read in ESP-IDF 5.5 and Arduino by otgw-dev, not measured). TASK-3832 repairs this check for ADR-400 and for the 8-minute check of ADR-364. Effect: a lost address on a cable in use is seen up to 2 minutes earlier. A host test shows it red on the old check and green on the new one.
+2. Build the rule of ADR-400 on the repaired check, with the host tests of AC1 to AC11.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, 20:06 on 2026-12-24, on ADR-400: "Ja, zo bouwen (Recommended)". Both consequences were in the question: a cable that is really out gets no restart, and a router that takes longer than about 2 minutes to hand out addresses causes one restart of the gateway that is not needed; the heating control then stops for about half a minute.
+
+From the coordinator, 2026-12-24 20:17: After a lost DHCP address with the link still up, the firmware can say "has an address" for up to 2 minutes (read in ESP-IDF 5.5 and Arduino by otgw-dev, not measured). TASK-3832 repairs this check for ADR-400 and for the 8-minute check of ADR-364. Effect: a lost address on a cable in use is seen up to 2 minutes earlier. A host test shows it red on the old check and green on the new one. The criteria did not change.
+
+Test requirement of otgw-dev and otgw-architect, passed on by the coordinator on 2026-12-24, 20:18; not a criterion yet, Robert is asked about that: "A DHCP address that is lost while the link stays up counts as no address at the next check, also on the cable; a fixed address works as before; an address that is gone for one check only causes no chip reset and no restart. The first is red on the code of beta.855."
+
+AC13 is new; it replaces the test requirement in the note above. Robert, Discord DM 1585744993467760731, 2026-12-24 20:44: "Ja op alle drie". The same answer approves both additions to ADR-400. The proof on a real cable needs a field signal, because no bench unit has a cable.
 <!-- SECTION:NOTES:END -->
