@@ -55,6 +55,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert, interactive 19:10 on 2026-12-23: 'Ja, accepteren (Recommended)'"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "First Must changed, status unchanged: no wait for Sergeant D. Robert, typed in the otgw-dev-2 session at 02:20 (2026-12-24T01:20:08Z and 01:20:42Z): 'Ik heb dat rustiger zenden goedgekeurd, Sergeant D gaat niet over de techniek, maar over SAT.' and 'Dus ik kies ervoor om Sergeant D niet te vragen, implementeer het. En meld het bij hem, en als hij dan nog opmerkingen heeft, dan kunnen we dat alsnog verwerken.'"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -101,7 +106,7 @@ When OT-Direct is the master it sends one frame of its own per default gap of 10
 
 ### Must
 
-- Put the slower status on dev only after the question to Sergeant D about the later flame status, or after 24 hours without an answer.
+- Tell Sergeant D about the slower status and the later flame status. Robert decided it on 2026-12-24, so dev does not wait for an answer; remarks can still be worked in.
 - Land fair turns before the larger default gap, or in the same build.
 - Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.
 - Reach every active entry at any accepted MI=.
@@ -173,7 +178,7 @@ Average and longest time between two frames, in seconds. Calculated by otgw-dev-
 ## Open Questions
 
 - [x] Robert: accept the whole text. The release is 2.0.0 (19:00: "taak 3774 gelijk in 2.0.0"). - **Answered 2026-12-23 by User: Robert van den Breemen:** Accepted by Robert, interactive 19:10 in the coordinator session: 'Ja, accepteren (Recommended)'. The question named one message per second with fair turns, the later flame and fault status (1.6 s on average, 3 s at most, calculated) and the risk of more than 1.15 s between two frames.
-- [x] Sergeant D, not asked yet: SAT would see the flame and the boiler status every 1.6 s on average and 3 s at the longest instead of every 0.8 s, the return temperature after 16 to 17 s instead of 10 s, and the flow temperature up to 12 s old instead of 10 s. Is that acceptable, or does the start-up or a flame change need a faster status? For comparison: in tester captures of five households with a thermostat the median time between two status reads was 3.0 to 6.9 s. That does not prove that it is good enough for a start-up. Advice: accept, with the 500 ms of point 6. - **Answered 2026-12-23 by User: Robert van den Breemen:** Explicitly deferred to the code by the option Robert chose at 19:10: 'De code kan gemaakt worden. Naar dev gaat ze pas na de vraag aan Sergeant D over de tragere vlamstatus, of na 24 uur zonder antwoord.' See the first Must. A different answer by Sergeant D leads to an amendment.
+- [x] Sergeant D, not asked yet: SAT would see the flame and the boiler status every 1.6 s on average and 3 s at the longest instead of every 0.8 s, the return temperature after 16 to 17 s instead of 10 s, and the flow temperature up to 12 s old instead of 10 s. Is that acceptable, or does the start-up or a flame change need a faster status? For comparison: in tester captures of five households with a thermostat the median time between two status reads was 3.0 to 6.9 s. That does not prove that it is good enough for a start-up. Advice: accept, with the 500 ms of point 6. - **Answered 2026-12-23 by User: Robert van den Breemen:** Explicitly deferred to the code by the option Robert chose at 19:10: 'De code kan gemaakt worden. Naar dev gaat ze pas na de vraag aan Sergeant D over de tragere vlamstatus, of na 24 uur zonder antwoord.' See the first Must. A different answer by Sergeant D leads to an amendment. **Replaced on 2026-12-24:** Robert dropped the wait, see the Status History.
 
 ## Related Decisions
 

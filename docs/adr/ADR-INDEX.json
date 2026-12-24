@@ -16655,7 +16655,7 @@
       "path": "ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-23",
+      "date": "2026-12-24",
       "decision_summary": "When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share...",
       "topics": [
         "message-interval",
@@ -16678,7 +16678,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Put the slower status on dev only after the question to Sergeant D about the later flame status, or after 24 hours without an answer.",
+          "Tell Sergeant D about the slower status and the later flame status. Robert decided it on 2026-12-24, so dev does not wait for an answer; remarks can still be worked in.",
           "Land fair turns before the larger default gap, or in the same build.",
           "Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.",
           "Reach every active entry at any accepted MI=.",
