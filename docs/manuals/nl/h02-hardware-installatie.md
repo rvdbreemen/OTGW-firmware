@@ -135,7 +135,7 @@ De OTGW heeft een eigen voeding nodig. Hij krijgt geen stroom uit de OpenTherm-d
 | OTGW Classic, ouder dan 2.3 | 19 tot 24 V gelijkspanning op de ronde voedingsaansluiting, middenpen positief |
 | OTGW32 | 5 V via USB-C |
 
-Nodo Shop vraagt een USB-voeding van minstens 500 mA. Voor de Classic geeft een sterkere voeding (1 A of meer) wat marge, omdat de WiFi-module extra stroom trekt. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
+Gebruik voor de Classic een USB-voeding van 1 A of meer: de laatste handleiding van Nodo Shop voor versie 2.3 vraagt 1 A, en de WiFi-module trekt extra stroom. Andere handleidingen van Nodo Shop, ook die voor versie 2.13, noemen 500 mA. Voor de OTGW32 noemt Nodo Shop 500 mA. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
 
 > **Classic: gebruik de USB-aansluiting van de OTGW-print, niet die van de WiFi-module.** De handleiding van Nodo Shop zegt dat u geen USB-kabel op de WiFi-module mag aansluiten zolang die in de print zit. Dat staat er voor de Wemos D1 mini; doe hetzelfde met een S3 Mini.
 

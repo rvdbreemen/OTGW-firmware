@@ -287,7 +287,7 @@ The OTGW needs its own power supply. It does not get its power from the OpenTher
 | OTGW Classic, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
 | OTGW32 | 5 V over USB-C |
 
-Nodo Shop asks for a USB supply of at least 500 mA. For the Classic a stronger one (1 A or more) gives some margin, because the WiFi module draws extra current. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+For the Classic, use a USB supply of 1 A or more: the last Nodo Shop manual for version 2.3 asks for 1 A, and the WiFi module draws extra current. Other Nodo Shop manuals, also the one for version 2.13, name 500 mA. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
 
 > **Classic: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
