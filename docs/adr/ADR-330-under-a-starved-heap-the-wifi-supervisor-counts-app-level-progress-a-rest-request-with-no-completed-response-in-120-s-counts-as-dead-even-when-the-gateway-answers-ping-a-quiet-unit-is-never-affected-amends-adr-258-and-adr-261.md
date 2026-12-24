@@ -149,7 +149,7 @@ While the heap is starved, a decision point counts as dead when the app shows de
 - **ADR-258** (Accepted): amended. A dead decision point can now also come from demand without progress under a starved heap; the escalation path stays.
 - **ADR-261** (Accepted): amended. Under the gate an answered probe no longer resets the streak while the app shows demand without progress.
 - **ADR-264** (Accepted): the vendored espMqttClient fork; no library change here, the server-activity getter is deferred to TASK-3431.
-- TASK-2916 (the supervisor does not run while associated without keys or IP) touches the same `loopWifi()` path; it is a different state and keeps its own decision. Order: TASK-2916 first, this change after it, one design for the decision point.
+- TASK-2916 (the supervisor does not run while associated without keys or IP) touches the same `loopWifi()` path; it is a different state and keeps its own decision. Order: TASK-2916 first, this change after it, one design for the decision point. **Corrected 2026-12-24:** TASK-2038 may go first. Without keys or an address `WiFi.status()` is not `WL_CONNECTED`, so `loopWifi()` is not in `WIFI_IDLE`, and only there does the check of this record run. The two states cannot be there at the same time. The one design stays: TASK-2916 uses `handleWifiProbeVerdict()` or says why not.
 
 ## References
 
