@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.835] - 2026-12-24
+
+Second release candidate (RC2) of 2.0.0.
+
+### Changed
+
+- **A whole-number setting refuses text that is not a whole number and keeps its value.** Before, an empty value or letters were stored as 0 or as the lowest allowed value: an empty control interval became 10 seconds. The web page already refused this. **For API users:** `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` now answer 400. `5.0` is accepted as 5; `5.7` (it was read as 5) and `1.000` are refused. Over MQTT such a value is ignored without an answer. A damaged line in `settings.ini` leaves that setting at its default (TASK-3782)
+- **SAT routes of the REST API:** a quoted value with a decimal comma, `{"value":"0,69"}`, is now read in full; it was cut off at the comma. `POST /api/v2/sat/settings/<name>` stores 0.69. The routes for the target, the room, outdoor and area temperature and the PV surplus answer 400 for a comma, as they already did for plain text (a target of `"20,5"` was stored as 20). A quoted value without its closing quote gets 400 (TASK-3782)
+- The firmware uses less memory: SAT shares one text buffer, and unused and double buffers are gone (TASK-3741, TASK-3742)
+- Boards without extra memory (PSRAM) give the memory that was reserved for Bluetooth back to the rest of the firmware. Bluetooth does not run on these boards (TASK-3743)
+
+### Fixed
+
+- **OTGW32: a text sent over MQTT is no longer read as a room temperature of 0 °C.** `otgw32/room_temp` and `otgw32/room_setpoint` turned a text such as `unavailable`, which Home Assistant can send when a sensor drops out, into 0 and sent that to the boiler. Now a message that is not one number is ignored: the value you sent before stays in force, and the MQTT debug log names the command. **Check your automations:** `20,5` was read as 20 and `21.5 °C` as 21.5; both are ignored now, so send only the number, with a decimal point (TASK-3808)
+- Boards without extra memory: MQTT could be out of service for minutes after a page load, while there was enough free memory in total. The gateway now looks at the total free memory and the size of the message (TASK-3703)
+- Web UI: a setting that you change again while the page is saving is no longer lost: it stays unsaved, and the next save writes it. When the gateway gives no answer within 12 seconds the page says "Save failed", and everything that was not confirmed stays unsaved (TASK-3795)
+- Web UI on the OTGW32: the line "Running now" at the OT-Direct mode follows the running mode without loading the page again (TASK-3778)
+- Web UI on the OTGW32: when master mode cannot start because a thermostat is connected, the page says so and tells what to do. Before, it showed a "Switch to master" button that did nothing (TASK-3778)
+
 ## [2.0.0-beta.823] - 2026-12-24
 
 ### Changed
@@ -1842,7 +1861,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...HEAD
+[2.0.0-beta.835]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...v2.0.0-beta.835
 [2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
 [2.0.0-beta.813]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...v2.0.0-beta.813
 [2.0.0-beta.777]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.774...v2.0.0-beta.777

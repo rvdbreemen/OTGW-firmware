@@ -51,6 +51,7 @@ struct {
   struct { OTGWHardwareMode eMode = HW_MODE_PIC; } hw;
   struct { bool bConnected = true; } mqtt;
   struct { OTGWNetworkMode eMode = NET_WIFI; } net;       // buildDiscoveryContext(): active transport
+  struct { uint32_t iMqttDropsTotal = 0; } heapdiag;      // discNote(): was the publish refused?
 } state;
 typedef uint8_t DeviceAddress[8];                         // DallasTemperature.h
 
@@ -88,7 +89,18 @@ static std::vector<Pub> g_pubs;
 static const char *g_tag = "(none)";
 static const char *g_failTopic = nullptr;   // part E: a publish to a topic containing this fails
 static bool g_failClosesGate = false;       // part F: that failure also closes the publish gate (broker gone)
+// part F, TASK-3703: refusals for lack of memory, counted as the real mqttPublishRaw() does. 23808 and 512 are its limits
+// (tests/test_mqtt_publish_room_3703.py pins them); written out here, so this harness also runs on a revision with another gate.
+static int g_refuseCount = 0;               // refuse this many publishes, whatever the heap says
+static const char *g_refuseTopic = nullptr; // refuse every publish to a topic containing this
 bool mqttPublishRaw(const char *topic, const uint8_t *payload, size_t len, bool retain) {
+  const uint32_t need = static_cast<uint32_t>(std::strlen(topic) + len);
+  const bool noRoom = platformFreeHeap() < 23808 + need || platformMaxFreeBlock() < need + 512;
+  if (noRoom || g_refuseCount > 0 || (g_refuseTopic && std::strstr(topic, g_refuseTopic))) {
+    if (g_refuseCount > 0) g_refuseCount--;
+    state.heapdiag.iMqttDropsTotal++;
+    return false;
+  }
   if (g_failTopic && topic && std::strstr(topic, g_failTopic)) {
     if (g_failClosesGate) g_canPublish = false;
     return false;
@@ -471,6 +483,56 @@ static void partF() {
     std::printf("DRIPDROP complete=%d retries=%d success=%d full=%zu got=%zu\n", full == got ? 1 : 0, retries,
                 s2 ? 1 : 0, full.size(), got.size());
   }
+
+  // TASK-3703: MQTT refuses for lack of memory. One line per case; `at` = ticks before the trouble starts.
+  //   heap, block : free heap or the largest block is too small for 40 ticks (the drip can see that beforehand)
+  //   flicker     : 3 publishes are refused although the check beforehand said yes
+  //   never       : every publish to a topic with /climate/ (id 0) or zone_2_ (id 255) is refused, for ever
+  //   notapply    : those publishes fail without a refusal, as an entity that does not apply does
+  settings.sat.bPvBoostEnabled = true;
+  auto trouble = [&](const char *kind, int id, int at) {
+    const std::string k(kind);
+    const char *topic = id == 0 ? "/climate/" : "zone_2_";
+    g_pubs.clear();
+    doAutoConfigureMsgid(id, false);
+    std::multiset<std::string> want, got;
+    int hit = 0;                              // publishes this case can never make
+    for (const Pub &q : g_pubs) {
+      if ((k == "never" || k == "notapply") && std::strstr(q.topic.c_str(), topic)) hit++;
+      else want.insert(pubKey(q));
+    }
+    g_pubs.clear();
+    DiscoveryDripCursor c;
+    bool ok = false;
+    int n = 0;
+    DripStepResult r = DripStepResult::More;
+    state.heapdiag.iMqttDropsTotal = 0;
+    if (k == "never") g_refuseTopic = topic;
+    if (k == "notapply") g_failTopic = topic;
+    while ((r == DripStepResult::More || r == DripStepResult::Retry) && n < 2000) {
+      const bool dip = n >= at && n < at + 40;
+      g_shimFree  = (k == "heap"  && dip) ? 20000 : 150000;
+      g_shimBlock = (k == "block" && dip) ? 700 : 100000;
+      if (k == "flicker" && n == at) g_refuseCount = 3;
+      r = doAutoConfigureMsgidStep(id, false, c, &ok);
+      for (const Pub &q : g_pubs) got.insert(pubKey(q));
+      g_pubs.clear();
+      n++;
+    }
+    g_shimFree = 150000; g_shimBlock = 100000;
+    g_refuseTopic = g_failTopic = nullptr;
+    g_refuseCount = 0;
+    std::printf("DRIPMEM case=%s id=%d at=%d complete=%d result=%d success=%d drops=%u hit=%d ticks=%d want=%zu got=%zu\n", kind, id, at,
+                want == got ? 1 : 0, static_cast<int>(r), ok ? 1 : 0, (unsigned)state.heapdiag.iMqttDropsTotal, hit, n, want.size(), got.size());
+  };
+  for (const char *kind : {"heap", "block", "flicker"})
+    for (int id : {0, 255})
+      for (int at : {0, 1, 7, 12}) trouble(kind, id, at);
+  trouble("heap", 0, steps - 2);              // in the empty clears of retired entities, the last slots of id 0
+  trouble("flicker", 0, steps - 2);
+  for (int id : {0, 255}) trouble("never", id, 0);
+  trouble("notapply", 0, 0);
+  settings.sat.bPvBoostEnabled = false;
 
   // Slot numbers that change mid-id: a zone stops being discovered during the id-255 drip, and bSeparateSources
   // is switched off during the drip of an id with source variants. Every publish the full pass makes under the

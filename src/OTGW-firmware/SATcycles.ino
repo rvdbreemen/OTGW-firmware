@@ -1586,12 +1586,16 @@ void satHCRSaveState()
 void satHCRLoadState()
 {
   satMigrateFile(SAT_HCR_FILE_OLD, SAT_HCR_FILE);
+  // TASK-3741: the shared SAT text buffer. satSimEndRestore() checks that it is free first. At boot (initSAT()) nothing can hold it yet;
+  // a refused load there would be serious: satPersistAllToFs() writes the empty data over the file from then on. Hence the log line.
+  SatTextBufLock lk;
+  if (!lk.buf) { SATDebugTln(F("SAT HCR: load skipped: text buffer in use")); return; }
+  char* const buf = lk.buf;
+  constexpr size_t bufLen = 960;   // same limit as before; the file with its intraday samples is at most about 878 bytes
+  static_assert(bufLen <= SAT_TEXT_BUF, "heating-curve recommendation file");
   File f = LittleFS.open(FPSTR(SAT_HCR_FILE), "r");
   if (!f) return;
-  // File now includes intraday samples; max size on ESP8266 ~878 bytes.
-  // Static buffer: persists in BSS, not re-entrant, called once at boot.
-  static char buf[960];
-  size_t len = f.readBytes(buf, sizeof(buf) - 1);
+  size_t len = f.readBytes(buf, bufLen - 1);
   buf[len] = 0;
   f.close();
 

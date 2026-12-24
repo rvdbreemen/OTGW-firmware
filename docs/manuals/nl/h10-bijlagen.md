@@ -257,7 +257,6 @@ Vastgeprikte versies staan in `platformio.ini`. Meegeleverde bibliotheken bevind
 | AceTime | 2.0.1 (via GitHub-tag) | Tijdzonebeheer, IANA-database (`https://github.com/bxparks/AceTime`) |
 | AceCommon | 1.6.2 | Ondersteuningsbibliotheek voor AceTime |
 | AceSorting | 1.0.0 | Ondersteuningsbibliotheek voor AceTime |
-| NetApiHelpers | 1.0.2 | Build-time gepatcht voor Arduino Core 3.x compatibiliteit |
 | OneWire | 2.3.8 | 1-Wire transport voor DS18B20 |
 | DallasTemperature | 4.0.6 | DS18B20 temperatuursensoren (`https://github.com/milesburton/Arduino-Temperature-Control-Library`) |
 | EthernetESP32 | 1.0.2 | W5500 SPI Ethernet-driver, alleen gebruikt met Ethernet-hardware |

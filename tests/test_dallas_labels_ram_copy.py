@@ -65,8 +65,10 @@ struct __FlashStringHelper;
 #define F(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 #define PSTR(s) (s)
 #define FPSTR(s) (s)
-#define DebugTf(...) do { } while (0)
-#define DebugTln(x) do { } while (0)
+// a log line takes the telnet lock; a telnet key takes that lock first and the labels lock second, so no log under ours
+static int g_logs = 0, g_logsUnderLock = 0, g_held = 0;
+#define DebugTf(...) do { g_logs++; if (g_held > 0) g_logsUnderLock++; } while (0)
+#define DebugTln(x) do { g_logs++; if (g_held > 0) g_logsUnderLock++; } while (0)
 #ifndef __GNUC__
 // single-threaded host stand-ins for the GCC builtins (MSVC)
 #define __atomic_load_n(p, o) (*(p))
@@ -110,7 +112,7 @@ struct FSStub {
 
 // ---- mutex stub: g_busy makes a timed lock fail
 typedef int* PlatformMutex;
-static int g_mutexObj; static bool g_busy = false; static int g_held = 0;
+static int g_mutexObj; static bool g_busy = false;
 static PlatformMutex platformMutexCreate() { return &g_mutexObj; }
 static bool platformMutexLock(PlatformMutex, uint32_t waitMs = 0) { if ((g_busy || g_held > 0) && waitMs != 0) return false; g_held++; return true; }
 static void platformMutexUnlock(PlatformMutex) { g_held--; }
@@ -130,8 +132,11 @@ static void get()  { g_code = 0; getDallasLabels(); }
 static void post(const char* b) { g_code = 0; g_req = b; updateAllDallasLabels(); }
 static int g_duringCode = 0;
 static void postDuringWrite() { post("{\"28AA\":\"F\"}"); g_duringCode = g_code; }
+static std::string bigSet(char c) { return "{\"28AA\":\"" + std::string(1500, c) + "\"}"; }
 #define P(k, v) printf("%s=%s\n", k, v)
 #define N(k, v) printf("%s=%d\n", k, (int)(v))
+static std::string bigSet(char c);
+static void postBigDuringWrite() { post(bigSet('w').c_str()); g_duringCode = g_code; }
 int main() {
   // boot: the file holds A
   g_fs["/dallas_labels.ini"] = "{\"28AA\":\"A\"}";
@@ -187,6 +192,27 @@ int main() {
   // another file: no reload
   g_fs["/dallas_labels.ini"] = "{\"28AA\":\"Z\"}"; dallasLabelsFileChanged("/settings.ini"); loopDallasLabels();
   get(); P("other_path_get", g_body.c_str());
+  // TASK-3742: a set of several pieces arrives on flash whole; an edit after the first piece never gives a mixed file
+  post(bigSet('x').c_str()); loopDallasLabels(); N("big_whole", g_fs["/dallas_labels.ini"] == bigSet('x'));
+  post(bigSet('y').c_str()); g_onWrite = postBigDuringWrite; loopDallasLabels();   // as long as the first: a mix is x or y, then w
+  N("big_during_code", g_duringCode); N("big_not_mixed", g_fs["/dallas_labels.ini"] == bigSet('x') || g_fs["/dallas_labels.ini"] == bigSet('y'));
+  N("big_no_tmp", g_fs.count("/dallas_labels.tmp") == 0);
+  loopDallasLabels(); P("big_next_pass", g_fs["/dallas_labels.ini"].c_str());
+  // the temp file cannot be opened: the old file and the edit stay, the next try comes after 30 s
+  post(bigSet('z').c_str()); g_failOpenW = true; loopDallasLabels(); g_failOpenW = false;
+  P("open_failed_file", g_fs["/dallas_labels.ini"].c_str()); get(); N("open_failed_copy", g_body == bigSet('z'));
+  ops = g_fsOps; g_ms += 10000; loopDallasLabels(); N("open_failed_waits", g_fsOps - ops);
+  g_ms += 21000; loopDallasLabels(); N("open_failed_retry", g_fs["/dallas_labels.ini"] == bigSet('z'));
+  // restart: a pending edit is on flash after one call; a POST during that write is refused or written, never lost
+  post(bigSet('r').c_str()); g_onWrite = postDuringWrite; flushDallasLabels();
+  N("restart_kept", g_duringCode == 503 ? g_fs["/dallas_labels.ini"] == bigSet('r') : g_fs["/dallas_labels.ini"] == "{\"28AA\":\"F\"}");
+  ops = g_fsOps; flushDallasLabels(); N("restart_clean", g_fsOps - ops);
+  // TASK-3742: every log line of a reload and of the restart write comes after the unlock
+  g_logs = 0; g_logsUnderLock = 0;
+  g_fs["/dallas_labels.ini"] = std::string(1, '{') + std::string(3000, ' ') + "}"; dallasLabelsFileChanged("/dallas_labels.ini"); loopDallasLabels();
+  N("oversize_reload_logged", g_logs); get(); P("oversize_reload_get", g_body.c_str());
+  post("{\"28AA\":\"R\"}"); g_logs = 0; g_failRename = true; flushDallasLabels(); g_failRename = false;
+  N("restart_fail_logged", g_logs); N("logs_under_lock", g_logsUnderLock);
   N("mutex_balanced", g_held == 0);
   return 0;
 }
@@ -298,6 +324,28 @@ class RamCopy(unittest.TestCase):
         self.assertEqual(o["load_oversize"], "{}")
         self.assertEqual(o["mutex_balanced"], "1")
 
+    def test_a_set_of_several_pieces_is_never_mixed(self):
+        o = self.o
+        self.assertEqual((o["big_whole"], o["big_during_code"], o["big_no_tmp"], o["big_not_mixed"]), ("1", "200", "1", "1"))
+        self.assertEqual(o["big_next_pass"], '{"28AA":"' + "w" * 1500 + '"}')
+
+    def test_failed_open_keeps_the_file_and_the_edit(self):
+        o = self.o
+        self.assertEqual((o["open_failed_file"], o["open_failed_copy"]), ('{"28AA":"' + "w" * 1500 + '"}', "1"))
+        self.assertEqual((o["open_failed_waits"], o["open_failed_retry"]), ("0", "1"))
+
+    def test_restart_loses_no_edit(self):
+        self.assertEqual((self.o["restart_kept"], self.o["restart_clean"]), ("1", "0"))
+
+    def test_no_log_line_while_the_lock_is_held(self):
+        o = self.o
+        self.assertEqual((o["oversize_reload_logged"], o["oversize_reload_get"], o["restart_fail_logged"]), ("1", "{}", "1"))
+        self.assertEqual(o["logs_under_lock"], "0", "a log line under the labels lock can deadlock with telnet key d")
+
+    def test_one_buffer_only(self):
+        code = blank_comments_and_strings(block(read(SENS_INO)))
+        self.assertEqual(len(re.findall(r"\[DALLAS_LABELS_MAX \+ 1\]", code)), 1, "a second buffer of 2 KB is back")
+
     def test_lost_update_window_without_the_ram_copy(self):
         # the GET from before TASK-1912 with the new POST: the read after a POST returns the old labels
         if self.m is None:
@@ -316,7 +364,7 @@ class Wiring(unittest.TestCase):
     def test_defaults_writer_flushes_then_reloads_under_the_lock(self):
         body = function_body(self.sens, "ensureSensorDefaultLabels")
         self.assertRegex(body, r"platformMutexLock\(s_dlMutex\);\s*if \(flushDallasLabelsLocked\(\)\) \{\s*"
-                               r"ensureSensorDefaultLabelsFile\(\);\s*loadDallasLabelsLocked\(\);\s*\}\s*"
+                               r"ensureSensorDefaultLabelsFile\(\);\s*loadDallasLabelsLocked\(\);\s*s_dlGen\+\+;\s*\}\s*"
                                r"platformMutexUnlock\(s_dlMutex\);")
 
     def test_fsexplorer_upload_and_both_deletes_report_the_change(self):

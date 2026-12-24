@@ -175,6 +175,9 @@ class Harness:
         setters = "\n  ".join('if (k == "%s") { g_val[k] = %s; return; }' % (k, call.replace(field, "g_val[k]"))
                               for k, (call, field) in sorted(self.branches.items()))
         clamp = cut(setting, "static float clampSettingFloat(") + cut(setting, "static float parseMaxTSetUser(")
+        if "intSettings[]" in setting:   # TASK-3782: refuseSettingValue() checks whole numbers too
+            clamp += (cut(setting, "static const char* const PROGMEM intSettings[]", "};\n") + cut(setting, "static bool isIntSetting(")
+                      + cut(setting, "static bool isWholeNumberText("))
         start = re.search(r"^static const char.*knownSettings\[\] = \{", rest, re.M).start()
         rest_part = rest[start:rest.index("} // postSettings()", start)] + "}\n"
         src = CPP.replace("@@JSON@@", json_part).replace("@@CLAMP@@", clamp).replace("@@SETTERS@@", setters).replace("@@REST@@", rest_part)

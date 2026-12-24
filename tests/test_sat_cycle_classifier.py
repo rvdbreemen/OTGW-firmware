@@ -264,6 +264,7 @@ def extract_types(src: str, real_settings: bool) -> str:
     out = src[a:b] + "\n"
     if "SatTuneProgress" in out:   # TASK-1881: state.sat holds the self-tune progress, its type lives in SATcurveTune.h
         hdr = SATTYPES_H.with_name("SATcurveTune.h").read_text(encoding="utf-8").replace("#pragma once", "")
+        hdr = hdr.replace("platformOnLoopTask()", "true")   # TASK-3741: the text buffer guard is not under test here
         out = hdr + "\n" + out
     if real_settings:
         sec = _grab(r"^struct SATSection\b.*?^\};", src, "struct SATSection").group(0)

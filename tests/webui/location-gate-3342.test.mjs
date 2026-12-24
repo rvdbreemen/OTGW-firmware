@@ -23,10 +23,10 @@ const EXT = `(function(){ var real = window.fetch.bind(window); window.fetch = f
     { name: 'Teststad', admin1: 'C', country: 'Germany', latitude: 51.0, longitude: 7.0 }] }), { status: 200 }));
   return real(u, i); }; })();`;
 
-async function page({ noSettings = false, zero = true, optout = false, tel = false, psram = true, ask = false, onboarded = true, fail = null, width = 1280 } = {}) {
+async function page({ noSettings = false, zero = true, optout = false, tel = false, psram = true, ask = false, onboarded = true, sat = true, fail = null, width = 1280 } = {}) {
   const add = { ...(zero ? zeroPlace() : {}), ui_locationoptout: S(optout ? 'true' : 'false', 'b'), remotetelemetry: S(tel ? 'true' : 'false', 'b'),
     remotetelemetryasked: S(ask ? 'false' : 'true', 'b'), remotetelemetrypsram: S(psram ? 'true' : 'false', 'b'),
-    ui_onboarded: S(onboarded ? 'true' : 'false', 'b'), updatecheck: S('false', 'b'), updatecheckasked: S('true', 'b') };
+    ui_onboarded: S(onboarded ? 'true' : 'false', 'b'), updatecheck: S('false', 'b'), updatecheckasked: S('true', 'b'), satenabled: S(sat ? 'true' : 'false', 'b') };
   const ref = { refused: [], noSettings, optin: tel ? 1 : 0, settings: makeSettings({ add }), extra: (m, p, s, body) => {
     if (ref.noSettings && m === 'GET' && p.endsWith('/v2/settings')) return { __status: 503 };
     if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'PIC', otgwconnected: true, wifirssi: -60,
@@ -183,7 +183,7 @@ run('M4: a failed opt-out says so, and Try again repeats the opt-out, never an o
   assert.deepEqual(posts(ref), [], 'no old location is written');
 }));
 
-run('M5: the wizard always has the location step: a known location is confirmed or changed', () => using({ zero: false, onboarded: false }, async (h) => {
+for (const sat of [true, false]) run(`M5: the wizard always has the location step, SAT ${sat ? 'on' : 'off'}: a known location is confirmed or changed`, () => using({ zero: false, onboarded: false, sat }, async (h) => {
   await wait(h, '#onbBack [data-act="begin"]');
   await click(h, '#onbBack [data-act="begin"]');
   await click(h, '#onbBack [data-act="to-mqtt"]');
@@ -272,7 +272,7 @@ run('R2: right after switching telemetry on, the location can no longer be given
   assert.equal(await q(h, '#locDlg [data-loc="optout"]'), false, 'no opt-out while telemetry is on');
 }));
 
-run('M10: telemetry on and opted out asks for a location at the next visit, without an opt-out button or an automatic lookup', () => using({ tel: true, optout: true }, async (h) => {
+run('M10: telemetry on and opted out asks for a location at the next visit, without an opt-out button or an automatic lookup', () => using({ tel: true, optout: true }, async (h, ref) => {
   await wait(h, '#locDlg', 'the dialog at page load');
   const t = await text(h, '#locDlg');
   assert.match(t, /Add a location for remote telemetry/); assert.match(t, /keeps running/);
@@ -280,6 +280,8 @@ run('M10: telemetry on and opted out asks for a location at the next visit, with
   assert.equal(await q(h, '#locDlg .loc-looking'), false, 'no lookup without a click after an opt-out');
   await click(h, '#locDlg [data-loc="later"]');
   await gone(h, '#locDlg');
+  assert.deepEqual(posts(ref), [], 'the dialog and Not now write nothing: telemetry keeps running');
+  assert.equal(ref.optin, 1);
 }));
 
 run('M6 and M9: the search results are reachable with the arrow keys, and focus stays inside the dialog', () => using({}, async (h) => {

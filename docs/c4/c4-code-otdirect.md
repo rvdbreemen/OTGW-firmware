@@ -453,16 +453,17 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
 
 #### Schedule Entry
 ```cpp
-struct OTScheduleEntry {
-  uint8_t  msgId;              // Message ID 0-127
-  uint32_t intervalMs;         // Poll interval
-  uint32_t lastSentMs;         // Timestamp of last send
-  bool     disabled;           // Auto-set on 3× UNKNOWN_DATA_ID
-  bool     isWrite;            // true=periodic WRITE, false=READ
-  bool     valueSet;           // true=cache populated (write entries only)
-  uint16_t cachedValue;        // f8.8 or raw
+struct OTScheduleEntry {        // 8 bytes (TASK-3742)
+  uint32_t lastSentMs;           // Timestamp of last send
+  uint16_t cachedValue;          // f8.8 or raw
+  uint8_t  msgId;                // Message ID 0-127
+  uint8_t  intervalIdx      : 2; // One of four poll intervals; intervalMs() gives the time
+  bool     disabled         : 1; // Auto-set on 3× UNKNOWN_DATA_ID
+  bool     isWrite          : 1; // true=periodic WRITE, false=READ
+  bool     valueSet         : 1; // true=cache populated (write entries only)
+  bool     thermostatWrites : 1; // The thermostat writes this Data-ID itself
 };
-static OTScheduleEntry otSchedule[OT_SCHEDULE_SIZE] // 66 entries
+static OTScheduleEntry otSchedule[OT_SCHEDULE_SIZE] // 105 entries
 ```
 
 #### Frame Override (Repeater Mode)

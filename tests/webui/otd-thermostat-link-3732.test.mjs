@@ -35,7 +35,7 @@ function fn(name, optional) {
 function page() {
   const body = `
     var CONN = { therm: { s: 'st-unknown' }, boiler: { s: 'st-unknown' }, ot: { detail: '' }, mode: { value: '' } };
-    var otdMode = '', otdThermConnected = false, healthSeen = false;   // healthSeen: as in the page, set by the first health answer
+    var otdMode = '', otdTherm = null, otdThermConnected = false, healthSeen = false;   // healthSeen: as in the page, set by the first health answer
     function t(k) { return k; } function applyDiagnoseAvailability() {} function renderConnMap() {}
     function renderConnStrip() { STRIP++; } var STRIP = 0;
     function scheduleRender() {}
@@ -45,6 +45,7 @@ function page() {
     var OT_STALE_S = 20;
     ${fn('otLinkState')}
     ${fn('otdThermState', true)}
+    function otdRunningRefresh() {}   // TASK-3778: the settings row, not on this page
     ${fn('setOtdMode')}
     function health(h) { healthSeen = true; ${cut("var iface = h.otcommandinterface || '';", '// OpenTherm command interface row')}
       CONN.ot.detail = iface || 'none';

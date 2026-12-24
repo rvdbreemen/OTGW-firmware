@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:56Z'
-updated_date: '2026-12-23T14:09:11Z'
+updated_date: '2026-12-24T08:21:08Z'
+field_updated_at:
+  content: '2026-12-24T08:21:08.096Z'
 labels:
   - heap
   - ble
@@ -39,4 +41,6 @@ RAM 3. OTGW32 without PSRAM only. (a) libbtdm_app has 16977 B of code in IRAM; a
 Text for the linker script ADR (number 373, Proposed) is written and reviewed by otgw-architect on 2026-12-23. The 1.6 KB of part (b) stays unsure until the bench shows it. Do this before TASK-3686: the BLE block starts only 1564 B above 0x40378000, below which memory can never become heap.
 
 ADR-373 accepted by Robert on 2026-12-23: interactive, 15:04, in the coordinator session ("3. ja") and interactive, 15:05, in the otgw-heap session. The gain is calculated; the bench decides. The ring buffer code is not in it and gets its own ADR with TASK-3745. Work starts after the TASK-3741 parts.
+
+2026-12-24, beta.828 (otgw-heap), on top of beta.823. A board without PSRAM gives the BLE controller memory back to the heap at the start of setup(), as ADR-373 decides. About 16.3 KB on the OTGW32 is calculated, not measured. The build gate and its red cases are in tests/test_ble_iram_3743.py. Still open: the build itself, the size of the image, the rest of the host tests, and the bench on an OTGW32 and on a board with PSRAM.
 <!-- SECTION:NOTES:END -->

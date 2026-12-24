@@ -571,6 +571,9 @@
       "conn_mode_other": "MODE: {{mode}}",
       "otd_running_now": "Running now: {{mode}}.",
       "otd_running_master": "Running now: {{mode}} (no thermostat seen at boot).",
+      "otd_master_waits": "Running now: {{mode}}, because a thermostat is connected. Master mode does not start while it is connected.",
+      "otd_master_waits_how": "To run Master mode with a thermostat wired, first switch off \"{{setting}}\"; the thermostat then gets no answer.",
+      "otd_master_later": "Running now: {{mode}}. Master mode starts again after a restart without a thermostat, or when you switch now.",
       "otd_switch_to": "Switch to {{mode}}",
       "otd_row_mode": "Mode",
       "otd_row_ot_bus": "OT bus",
@@ -883,7 +886,7 @@
       "about_bert": "Wrote espMqttClient, the MQTT client.",
       "about_jens": "Wrote FSexplorer, the file explorer.",
       "about_robr": "Wrote the S0 pulse counter.",
-      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream and EthernetESP32.",
+      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting and EthernetESP32.",
       "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
       "unsaved_suffix_one": "unsaved change",
@@ -4827,10 +4830,14 @@
   // /api/v2/otdirect/status (restAPI.ino sendOTDirectStatus). Same rows as the
   // former classic UI's OT-Direct panel (commit 3aa1ef927). Called only on OT-Direct boards,
   // on the fetchConn cadence (15 s) and when Monitor > Connection opens.
-  var otdMode = '';
-  function setOtdMode(m) {
+  var otdMode = '', otdTherm = null;   // otdTherm: the flag the firmware decides the mode with (otdirect/status), not otdThermConnected; null = no answer yet
+  function setOtdMode(m, therm) {
     if (!m) return;
-    otdMode = ('' + m).toLowerCase();
+    m = ('' + m).toLowerCase();
+    if (therm === undefined) therm = otdTherm;   // device/info gives only the mode
+    var changed = m !== otdMode || therm !== otdTherm;
+    otdMode = m; otdTherm = therm;
+    if (changed) otdRunningRefresh();
     if (CONN.ot.detail === 'OT-Direct' || CONN.mode.value === 'n/a') {
       CONN.mode.value = otdMode;
       if (CONN.ot.detail === 'OT-Direct') CONN.therm.s = otdThermState();
@@ -4849,23 +4856,45 @@
     var want = otdModeName(v);
     return !!otdMode && want !== '' && want !== otdMode;
   }
+  // TASK-1728 (ADR-376 point 9): master mode chosen while a thermostat is connected is stored, and gateway mode keeps running.
+  // A switch does nothing then, so none is offered. With OTDenableslave off master mode does not listen to the thermostat and starts.
+  function otdSlaveOn() { return !setData.otdenableslave || /^(true|1)$/.test(curVal('otdenableslave')); }
+  function otdMasterWaits(v) { return otdMode === 'gateway' && otdTherm === true && otdModeName(v) === 'master' && otdSlaveOn(); }
+  function otdCanSwitch(v) { return otdRunningDiffers(v) && !otdMasterWaits(v); }
+  // The firmware judges a mode by the OTDenableslave it has at that moment: the mode is handled last.
+  function otdModeLast(keys) { return keys.filter(function (k) { return k !== 'otdmode'; }).concat(keys.indexOf('otdmode') >= 0 ? ['otdmode'] : []); }
   function otdRunningNote(lbl, row) {
     var cv = '' + curVal('otdmode');
     if (!otdRunningDiffers(cv)) return;
-    var hs = document.createElement('span'); hs.className = 'shint';
-    hs.textContent = t(otdMode === 'master' ? 'graph.otd_running_master' : 'graph.otd_running_now',
+    var hs = document.createElement('span'); hs.className = 'shint'; hs.setAttribute('data-otdrun', otdMasterWaits(cv) ? 'waits' : '');
+    var waits = otdMasterWaits(cv), back = otdMode === 'gateway' && otdModeName(cv) === 'master' && otdSlaveOn();
+    hs.textContent = t(waits ? 'graph.otd_master_waits' : back && otdTherm === false ? 'graph.otd_master_later'
+      : otdMode === 'master' ? 'graph.otd_running_master' : 'graph.otd_running_now',
       { mode: otdMode.charAt(0).toUpperCase() + otdMode.slice(1) }) + ' ';
+    if (waits) hs.textContent += t('graph.otd_master_waits_how', { setting: labelFor('otdenableslave') });
+    if (waits || (back && otdTherm === null)) { lbl.appendChild(hs); return; }   // null: not known yet whether a switch works
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn';
     b.textContent = t('graph.otd_switch_to', { mode: otdModeName(cv) });
     b.addEventListener('click', function () { markDirty('otdmode', cv, row); });
     hs.appendChild(b);
     lbl.appendChild(hs);
   }
+  // TASK-3778: the running mode changed while the settings page is open. Only the note is replaced, so the row keeps its focus
+  // and a choice that is not saved yet. The "Switch to" mark goes when the bus runs the stored mode by itself.
+  function otdRunningRefresh() {
+    if (!setData.otdmode) return;
+    var row = document.querySelector('#setCols .srow[data-key="otdmode"]');
+    if (fieldDirty('otdmode') && setDirty.otdmode === '' + setData.otdmode.value) markDirty('otdmode', setDirty.otdmode, row);
+    if (!row) return;
+    var old = row.querySelector('[data-otdrun]');
+    if (old) old.remove();
+    otdRunningNote(row.querySelector('.slbl'), row);
+  }
   // TASK-3333: a 503 (a request that starts next to a running one, ADR-300) is retried like device/info and sensors/labels.
   function fetchOtdStatus() {
     return fetchWithRetry(APIGW + 'v2/otdirect/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var s = j && j.otdirect_status; if (!s) return;
-      setOtdMode(s.mode);
+      setOtdMode(s.mode, s.thermostat_connected === undefined ? undefined : !!s.thermostat_connected);
       renderOtdStatus(s);
     }).catch(function () { });
   }
@@ -5645,6 +5674,11 @@
 
   var setData = {};   // key -> {value,type,...} as fetched
   var setDirty = {};  // key -> new value (string)
+  // TASK-3795: key -> value that is on its way to the gateway, null while no save runs. Until the answer is there nobody knows
+  // which value is stored, so every edit of such a key counts as a change.
+  var setSaving = null, setSaveAgain = false;
+  var SAVE_TIMEOUT_MS = 12000;
+  function savePending(k) { return !!setSaving && Object.prototype.hasOwnProperty.call(setSaving, k); }
   var setSearch = '';
   var setActiveCat = '';  // id of the currently-shown category (empty => first non-empty)
   // TASK-1743: bumped by every fetchSettings() and by every save; a response applies only while
@@ -5670,10 +5704,10 @@
       // (it was saved meanwhile) or the key no longer exists. A save or Discard clears setDirty itself.
       // TASK-1731: the otdmode "Switch to <stored mode>" mark equals the stored value on purpose
       // (saving applies it live, TASK-1702), so it stays while the bus still runs another mode.
-      Object.keys(keepDirty).forEach(function (k) {
+      otdModeLast(Object.keys(keepDirty)).forEach(function (k) {
         if (!setData[k]) return;
-        if (!isPwd(k) && ('' + setData[k].value) === keepDirty[k] &&
-            !(k === 'otdmode' && otdRunningDiffers(keepDirty[k]))) return;
+        if (!isPwd(k) && !savePending(k) && ('' + setData[k].value) === keepDirty[k] &&
+            !(k === 'otdmode' && otdCanSwitch(keepDirty[k]))) return;
         setDirty[k] = keepDirty[k];
       });
       clearWorkerFailIfOff();   // TASK-3690
@@ -6179,6 +6213,7 @@
       input.checked = curVal(k) === 'true' || curVal(k) === '1';
       input.addEventListener('change', function () {
         markDirty(k, input.checked ? 'true' : 'false', row);
+        if (k === 'otdenableslave') otdRunningRefresh();   // it decides whether master mode can start (ADR-376)
         if (k === 'ethstaticip' && input.checked) ipPrefill(true);   // TASK-1230: DHCP -> static
       });
     } else if (type === 'r') {
@@ -6223,6 +6258,7 @@
         }
         prevSel = input.value;
         markDirty(k, input.value, row);
+        if (k === 'otdmode' && (otdMasterWaits(input.value) || row.querySelector('[data-otdrun="waits"]'))) otdRunningRefresh();
       });
     } else {
       input = document.createElement('input');
@@ -6366,13 +6402,13 @@
       if (hpLong) val = '2';
       if (hpLong || satHpLongCycle()) {
         var cyc = hpLong ? '10800' : '1800';
-        if (('' + setData.sathpcycle.value) === cyc) delete setDirty.sathpcycle; else setDirty.sathpcycle = cyc;
+        if (('' + setData.sathpcycle.value) === cyc && !savePending('sathpcycle')) delete setDirty.sathpcycle; else setDirty.sathpcycle = cyc;
       }
     }
     // Password fields show empty; an empty value means "leave unchanged", so it is
     // never dirty and never POSTed (the GET-side value is a mask, not the secret).
     if (NOTSET_PIN_KEYS[k] && ('' + val).trim() === '') val = '-1';   // TASK-3120: cleared = not set
-    var same = ('' + setData[k].value) === val && !(k === 'otdmode' && otdRunningDiffers(val));   // TASK-1702
+    var same = ('' + setData[k].value) === val && !savePending(k) && !(k === 'otdmode' && otdCanSwitch(val));   // TASK-1702, TASK-3795
     if ((isPwd(k) && val === '') || same) delete setDirty[k];
     else setDirty[k] = val;
     if (row) row.classList.toggle('dirty', fieldDirty(k));
@@ -6390,7 +6426,31 @@
     });
     satRailDirty();
   }
+  // One settings write. It fails when the gateway refuses it, closes the connection or gives no answer in time (TASK-3795).
+  function postSetting(name, value) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null, timer = 0;
+    var late = new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject(new Error('save ' + name + ' -> no answer')); if (ctl) ctl.abort(); }, SAVE_TIMEOUT_MS);
+    });
+    var answer = fetch(APIGW + 'v2/settings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, value: value }), signal: ctl ? ctl.signal : undefined
+    });
+    return Promise.race([answer, late]).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  // TASK-3795: the redraw after a save replaces the field somebody may be typing in: give the new one the focus and the caret.
+  // The SAT Settings tab does this itself (renderSatSettings).
+  function redrawAfterSave() {
+    var el = document.activeElement, row = (el && el.tagName === 'INPUT' && el.closest) ? el.closest('#setCols .srow[data-key]') : null, from = null, to = null;
+    if (row) try { from = el.selectionStart; to = el.selectionEnd; } catch (e) { }
+    renderSettings();
+    var now = row ? document.querySelector('#setCols .srow[data-key="' + row.dataset.key + '"] input') : null;
+    if (!now) return;
+    now.focus({ preventScroll: true });
+    if (from !== null) try { now.setSelectionRange(from, to); } catch (e) { }   // number fields have no caret position
+  }
   function saveSettings() {
+    if (setSaving) { setSaveAgain = true; return; }   // TASK-3795: one save at a time; the newer edits follow after it
     setFetchSeq++;   // TASK-1743: a settings GET still pending from before this save must not undo it
     // TASK-1737: a locked SAT setting is never saved while SAT is off. One edited while SAT was on
     // (SAT switched off since) is dropped with a message naming it, never silently.
@@ -6432,20 +6492,22 @@
     var bleRefused = ('satbleenable' in setDirty) && ('' + setDirty.satbleenable) === 'true' && bleNoPsram();
     if (bleRefused) { delete setDirty.satbleenable; keys = Object.keys(setDirty); }
     var bleName = ('satblenameprefix' in setDirty) || ('satblenamefilteringest' in setDirty);
+    keys = otdModeLast(keys);
+    setSaving = {}; setSaveAgain = false;
+    keys.forEach(function (k) { setSaving[k] = setDirty[k]; });
     var chain = Promise.resolve();
     keys.forEach(function (k) {
       chain = chain.then(function () {
-        // TASK-3783: a row that became read-only during this save has lost its edit (satPwrLock): leave it out, send the rest
-        if (!(k in setDirty)) return;
-        var sent = setDirty[k];
-        return fetch(APIGW + 'v2/settings', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: k, value: sent })
-        }).then(function (r) {
+        var sent = setSaving[k];
+        if (!fieldDirty(k)) { delete setSaving[k]; return; }   // discarded, or made read-only (satPwrLock, TASK-3783), while the save ran: send the rest
+        return postSetting(k, sent).then(function (r) {
           // audit fix: only treat as saved when the HTTP status is OK; a 401/403
           // (auth/CSRF) or 4xx/5xx must NOT report success or clear the dirty mark.
           if (!r.ok) throw new Error('save ' + k + ' -> HTTP ' + r.status);
+          // TASK-3795: what was sent is stored now; an edit made since then stays unsaved
           if (setData[k]) setData[k].value = sent;
+          delete setSaving[k];
+          if (setDirty[k] === sent) delete setDirty[k];
           if (k === 'boardmode') dropDeviceInfo();   // TASK-3709: the flag follows the stored board
         });
       });
@@ -6457,19 +6519,24 @@
       chain.then(reread, reread);
     }
     chain.then(function () {
-      setDirty = {};
+      setSaving = null;
       var pwrSaved = keys.indexOf('satboilercapacity') >= 0 || keys.indexOf('satboilerminpower') >= 0;   // TASK-3730
       if (pwrSaved) { satPwrSeq++; satPwrWait = true; }
       // TASK-1732: only when something was posted. A save that held only a key handed to the SAT
       // wizard (satenabled) or a refused BLE switch (satbleenable, TASK-2025) stored nothing yet.
       if (keys.length) bleToast(t('settings.saved'));
       if (keys.indexOf('webhookenable') >= 0 || keys.indexOf('satweatherenable') >= 0) clearWorkerFailIfOff();   // TASK-3690
-      renderSettings();
+      redrawAfterSave();
+      updateSaveBar();
       if (pwrSaved) fetchSatPage();
       if (bleName) bleAction('rescan');   // TASK-1231: re-apply the name filter (classic parity)
       if (satEnabling) startSatOnboarding('enable');   // TASK-1012: wizard owns the actual enable
       if (bleRefused) bleToast(t('values.ble_needs_psram'), true, 5000);   // TASK-2025
+      if (setSaveAgain) saveSettings();
     }).catch(function () {
+      setSaving = null; setSaveAgain = false;
+      document.querySelectorAll('.srow.dirty').forEach(function (r) { if (!fieldDirty(r.dataset.key)) r.classList.remove('dirty'); });
+      updateSaveBar();
       bleToast(t('settings.save_failed'), true, 2500);   // TASK-1254: red error variant
     });
   }

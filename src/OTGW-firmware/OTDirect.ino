@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.823
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -633,19 +633,34 @@ static bool otSummaryPending  = false;      // PS=1 asked for one summary line (
 // Schedule table: supports both reads and periodic writes.
 // Write entries periodically re-send a cached value to keep the boiler in sync.
 // Entries with `disabled = true` are skipped (auto-set on UNKNOWN_DATA_ID response).
+// TASK-3742: 8 B per entry in internal RAM (it was 20 B, plus 1 B in a second array). The interval is one of
+// the four above, in 2 bits. The flags share one byte, so a write of one flag rewrites the others: every writer runs on the
+// loop task (or in setup() before it). Commands of other tasks arrive through the OT-Direct text ring (TASK-1761).
 struct OTScheduleEntry {
-  uint8_t  msgId;
-  uint32_t intervalMs;
   uint32_t lastSentMs;
-  bool     disabled;     // self-disabling: set true when boiler returns UNKNOWN_DATA_ID
-  bool     isWrite;      // true = send WRITE_DATA with cachedValue instead of READ_DATA
-  bool     valueSet;     // true = cachedValue has been set at least once
-  uint16_t cachedValue;  // f8.8 or raw value for writes
+  uint16_t cachedValue;           // f8.8 or raw value for writes
+  uint8_t  msgId;
+  uint8_t  intervalIdx      : 2;
+  bool     disabled         : 1;  // self-disabling: set true when boiler returns UNKNOWN_DATA_ID
+  bool     isWrite          : 1;  // true = send WRITE_DATA with cachedValue instead of READ_DATA
+  bool     valueSet         : 1;  // true = cachedValue has been set at least once
+  bool     thermostatWrites : 1;  // the thermostat writes this Data-ID itself, see otdAltScheduleIndex()
+  static constexpr uint8_t idxOf(uint32_t ms) {
+    return ms == OT_STATUS_INTERVAL_MS ? 0 : ms == OT_TEMP_INTERVAL_MS ? 1 : ms == OT_WRITE_INTERVAL_MS ? 2 : ms == OT_SLOW_INTERVAL_MS ? 3 : 255;
+  }
+  template <uint32_t MS> static constexpr uint8_t rowIdx() {
+    static_assert(idxOf(MS) < 4, "a row of otSchedule uses one of the four intervals");
+    return idxOf(MS);
+  }
+  uint32_t intervalMs() const {
+    return intervalIdx == 0 ? OT_STATUS_INTERVAL_MS : intervalIdx == 1 ? OT_TEMP_INTERVAL_MS : intervalIdx == 2 ? OT_WRITE_INTERVAL_MS : OT_SLOW_INTERVAL_MS;
+  }
 };
+static_assert(sizeof(OTScheduleEntry) == 8, "otSchedule has over 100 entries in internal RAM");
 
 // R = read-only entry, W = periodic write entry (inactive until value set by command)
-#define R_ENTRY(id, interval) { id, interval, 0, false, false, false, 0 }
-#define W_ENTRY(id, interval) { id, interval, 0, false, true,  false, 0 }
+#define R_ENTRY(id, interval) { 0, 0, id, OTScheduleEntry::rowIdx<interval>(), false, false, false, false }
+#define W_ENTRY(id, interval) { 0, 0, id, OTScheduleEntry::rowIdx<interval>(), false, true,  false, false }
 
 static OTScheduleEntry otSchedule[] = {
   // === Fast poll — essential for control loop and dashboard ===
@@ -848,8 +863,8 @@ static uint32_t otCmdQueue[OT_CMD_QUEUE_SIZE];
 static uint8_t  otCmdHead = 0;   // next write position
 static uint8_t  otCmdTail = 0;   // next read position
 static uint8_t  otCmdQueueHighWater = 0;  // TASK-494: peak depth observed
-// Flush request from resetTransientState(), which can run on the async_tcp task. The consumer on the
-// loop task applies it (otCmdApplyPendingFlush), so otCmdTail keeps a single writer.
+// Flush request from resetTransientState(). The consumer applies it (otCmdApplyPendingFlush), so otCmdTail keeps a single
+// writer. Both run on the loop task since TASK-1761 (setOTDirectMode() is only called by handleOTDirectCommand()).
 static uint8_t  otCmdFlushHead = 0;      // otCmdHead when the flush was requested
 static bool     otCmdFlushPending = false;
 
@@ -2857,7 +2872,7 @@ static void scheduleMasterRequest() {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     OTScheduleEntry &st = otSchedule[i];
     if (st.msgId != 0 || st.disabled || st.isWrite) continue;
-    if ((now - st.lastSentMs) < st.intervalMs) break;
+    if ((now - st.lastSentMs) < st.intervalMs()) break;
     if (sendMasterRequestAsync(buildStatusRequest(), OT_DIRECT_ORIGIN_GATEWAY)) st.lastSentMs = now;
     return;
   }
@@ -2880,7 +2895,7 @@ static void scheduleMasterRequest() {
     // Write entries only fire when a value has been set by a command
     if (entry.isWrite && !entry.valueSet) continue;
 
-    uint32_t interval = entry.intervalMs;
+    uint32_t interval = entry.intervalMs();
     // TASK-583: promote MsgID 70 (V/H status) and 71 (V/H setpoint) to fast-poll
     // when the slave configuration (MsgID 3 HB bits 6-7 == 0b11) indicates a
     // ventilation/HRV application.  MsgIDs 72-76 remain in the slow-poll tier.
@@ -2958,16 +2973,15 @@ static bool otdIsAltSlot(uint8_t msgId) {
 // Schedule write entries whose Data-ID the thermostat writes itself (TSet 1, 16, 24 ...).
 // Such an entry never goes out in a slot: the thermostat's own write reaches the boiler,
 // with an override applied in applyOverrides(), so a slot write would be a second master
-// writing the same value (the TASK-1701 defect for MsgID 1). Cleared when the thermostat drops.
-static bool otdThermostatWritesEntry[OT_SCHEDULE_SIZE];
+// writing the same value (the TASK-1701 defect for MsgID 1). Flag thermostatWrites, cleared when the thermostat drops.
 
 static uint8_t otdAltScheduleIndex(uint32_t now) {
   uint8_t best = OT_SCHEDULE_SIZE;
   uint64_t bestAge = 0, bestInterval = 1;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     const OTScheduleEntry &e = otSchedule[i];
-    if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || otdThermostatWritesEntry[i]))) continue;
-    uint32_t interval = e.intervalMs;
+    if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || e.thermostatWrites))) continue;
+    uint32_t interval = e.intervalMs();
     if ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) interval = OT_VENT_FAST_INTERVAL_MS;
     const uint64_t age = (uint32_t)(now - e.lastSentMs);
     if (best == OT_SCHEDULE_SIZE || age * bestInterval > bestAge * interval) {
@@ -3033,7 +3047,7 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
 
 // A thermostat READ-DATA refreshes that value as a gateway read does, so the
 // alternative slots go to values the thermostat does not read. A thermostat WRITE-DATA
-// marks the write entry of that Data-ID as the thermostat's (otdThermostatWritesEntry).
+// marks the write entry of that Data-ID as the thermostat's (thermostatWrites).
 static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   const uint8_t type  = (frame >> 28) & 0x07;
   const uint8_t msgId = (frame >> 16) & 0xFF;
@@ -3041,11 +3055,11 @@ static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     if (otSchedule[i].msgId != msgId) continue;
     if (type == 0 && !otSchedule[i].isWrite) otSchedule[i].lastSentMs = now;
-    if (type == 1 && otSchedule[i].isWrite) otdThermostatWritesEntry[i] = true;
+    if (type == 1 && otSchedule[i].isWrite) otSchedule[i].thermostatWrites = true;
   }
 }
 static void otdForgetThermostatWrites() {
-  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otdThermostatWritesEntry[i] = false;
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i].thermostatWrites = false;
 }
 // ---------------------------------------------------------------------------
 // TASK-1759, ADR-224 (Sergeant D entries 287 and 291; Robert entry 290): the return temperature

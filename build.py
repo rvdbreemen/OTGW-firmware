@@ -535,8 +535,6 @@ def install_dependencies(project_dir, config_file, target_names):
     libraries = [
         "WiFiManager@2.0.17",
         "pubsubclient@2.8.0",
-        "TelnetStream@1.3.0",
-        "NetApiHelpers@1.0.2",
         "AceCommon@1.6.2",
         "AceSorting@1.0.0",
         "AceTime@2.0.1",
@@ -2873,6 +2871,12 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
                                    str(elf_src)])
                 if rc != 0:
                     print_error("RTC layout check failed (scripts/check_rtc_layout.py): see the lines above")
+                    sys.exit(1)
+                # ADR-373 / TASK-3743: the BLE code block may become heap only when nothing else uses it.
+                rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_ble_iram.py"),
+                                   str(elf_src), str(elf_src.with_suffix(".map"))])
+                if rc != 0:
+                    print_error("BLE memory check failed (scripts/check_ble_iram.py): see the lines above")
                     sys.exit(1)
 
     # ESP32 extras needed for merged binary (esp32 + esp32-classic: both ESP32-S3,

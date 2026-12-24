@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.823
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -747,6 +747,9 @@ static void heapMapEmit(const char* line) { DebugTf(PSTR("%s\r\n"), line); }
 void heapMapTick() {
   if (!s_heapMapReq) return;
   s_heapMapReq = false;
+  // ADR-373: the bench asks for this after a run in which the BLE memory was used as heap. IDF prints the address of a damaged block on the
+  // serial port; telnet gets the verdict.
+  DebugTf(PSTR("heap integrity: %S\r\n"), heap_caps_check_integrity(MALLOC_CAP_INTERNAL, true) ? PSTR("ok") : PSTR("DAMAGED"));
   const uint32_t free0 = platformFreeHeap(), block0 = platformMaxFreeBlock();
   heapMapDump(heapMapAlloc, heapMapRelease, heapMapWalkInternal, heapMapEmit);
   const uint32_t free1 = platformFreeHeap(), block1 = platformMaxFreeBlock();   // after the free and the last print: the dump's own effect

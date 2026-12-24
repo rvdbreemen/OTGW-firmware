@@ -175,8 +175,8 @@ int main(int argc, char** argv) {
 SCHED_MAIN = r"""
 int main(int argc, char** argv) {
   otCurrentMode = OTD_MODE_MASTER;
-  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = { 0, 60000, 0, true, false, false, 0 };
-  otSchedule[0] = { 25, 1000, 0, false, false, false, 0 };   // an own read that is due
+  for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
+  otSchedule[0] = schedEntry(25, OT_TEMP_INTERVAL_MS, false);   // an own read that is due
   g_now = 100000;
   otSlaveFramePending = true;
   otSlaveFrame = argv[1][0] == 'w' ? ((1UL << 28) | (56UL << 16) | 0x3C00) : (25UL << 16);

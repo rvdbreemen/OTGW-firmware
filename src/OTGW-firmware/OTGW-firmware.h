@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.823
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -658,7 +658,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   uint32_t iWsAllocFail            = 0; // TASK-3119: /ws broadcasts dropped because textAll() threw std::bad_alloc (also counted in iWsDropsTotal)
   uint32_t iWsDisconnects           = 0; // TASK-3017: /ws disconnects of accepted clients (incl. the AsyncTCP rx timeout close)
   uint32_t iWsDropsTotal            = 0; // lifetime WebSocket messages dropped: refused at heap CRITICAL, or not queued for every client (a full client queue, TASK-3017)
-  uint32_t iMqttDropsTotal          = 0; // lifetime MQTT messages dropped due to heap pressure
+  uint32_t iMqttDropsTotal          = 0; // lifetime MQTT messages dropped for memory: canPublishMQTT(), or refused in mqttPublishRaw() while connected (TASK-3703)
   uint32_t iEnteredLowCount         = 0; // transitions into HEAP_LOW tier (from HEALTHY)
   uint32_t iEnteredWarningCount     = 0; // transitions into HEAP_WARNING tier
   uint32_t iEnteredCriticalCount    = 0; // transitions into HEAP_CRITICAL tier
@@ -1255,8 +1255,9 @@ inline bool isFlashing() {
 
 //Use acetime
 using namespace ace_time;
-static ExtendedZoneProcessor tzProcessor;
-static const int CACHE_SIZE = 3;
+// TASK-3742: one zone (the setting) is in use at a time. Two callers keep theirs for up to 300 s, so after a change of the
+// setting the old and the new zone are both needed: 2 is the least.
+static const int CACHE_SIZE = 2;
 static ExtendedZoneProcessorCache<CACHE_SIZE> zoneProcessorCache;
 static ExtendedZoneManager timezoneManager(
   zonedbx::kZoneAndLinkRegistrySize,

@@ -371,6 +371,7 @@ Update a single device setting.
 **Error responses**:
 - `400` - Invalid JSON, missing name, unknown setting name, or missing value
 - `400` - A decimal setting (type `f` in the GET) got a value that is not one number, such as `""`, `"abc"` or `"1.234,5"`; body `{"error":{"status":400,"message":"value must be a number"}}`, nothing is stored. A decimal comma is accepted: `"0,69"` is stored as 0.69. Before this, text after a number was cut off (`"55abc"` was stored as 55). `POST /api/v2/sat/settings/<name>` follows the same rule (TASK-3733)
+- `400` - A whole-number setting (type `i` in the GET) got a value that is not one whole number, such as `""`, `"abc"`, `"5abc"`, `"5.7"` or `true`; body `{"error":{"status":400,"message":"value must be a whole number, such as 30; 5.7 and 1.000 are refused"}}`, nothing is stored. `"5.0"` is accepted as 5, with at most two zeros; `"1.000"` is refused, because it can mean one or a thousand. Before this, such a value was stored as 0, as the lowest allowed value, or as the digits in front (`"5.7"` as 5). `SATroomsource` also takes names and does not follow this rule. `POST /api/v2/sat/settings/<name>` follows the same rule; `heating_mode` there takes `eco`, `comfort`, 0 or 1; another whole number is limited to 0 or 1. Over MQTT a refused value is ignored without an answer (TASK-3782)
 - `401` - Authentication required
 - `403` - CSRF protection: invalid origin
 - `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)
@@ -1224,6 +1225,8 @@ or:
 {"status": "ok"}
 ```
 
+A decimal comma is refused with `400`, as plain text and as a quoted value in JSON: use `20.5`. The same holds for the routes `externaltemp`, `externaloutdoor`, `pvsurplus` and `area`. Before beta.825 a quoted value was cut off at the comma: `{"value": "20,5"}` was stored as 20. An unquoted `20,5` is not valid JSON and is still read as 20. On all SAT routes a quoted value without its closing quote is refused with `400` (TASK-3782).
+
 #### `POST /api/v2/sat/externaltemp`
 
 Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 6 hours) if not refreshed, falling back to the OT bus room temperature.
@@ -1503,6 +1506,8 @@ Update OT-direct settings. Only provided parameters are updated.
 **Form parameters**: `setbacktemp` (float, 1.0-30.0), `ventenable` (bool), `openbypass` (bool), `autobypass` (bool), `freeventenable` (bool), `ventsetpoint` (integer, 0-100). Unknown parameters, including the removed controller parameters, are ignored.
 
 **Response** `200 OK`: Full `otdirect_status` object.
+
+**Error responses**: `400` when `setbacktemp` is not a number or `ventsetpoint` is not a whole number; none of the parameters is stored then (TASK-3782).
 
 #### `GET /api/v2/otdirect/overrides`
 

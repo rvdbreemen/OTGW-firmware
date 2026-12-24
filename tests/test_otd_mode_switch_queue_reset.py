@@ -58,8 +58,7 @@ enum OTDirectMode : uint8_t { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MOD
                               OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
 enum DHWPushState : uint8_t { PUSH_IDLE = 0, PUSH_PENDING, PUSH_STARTED };
 enum OTRemoteOverrideMode : uint8_t { OT_OVERRIDE_NONE = 0, OT_OVERRIDE_TEMPORARY, OT_OVERRIDE_CONSTANT };
-struct OTScheduleEntry { uint8_t msgId; uint32_t intervalMs; uint32_t lastSentMs; bool disabled; bool isWrite;
-                         bool valueSet; uint16_t cachedValue; };
+@@SCHEDULE_ENTRY@@
 struct OTFrameOverride { bool active; };
 struct OTResponseOverride { bool active; };
 struct OTRemoteOverrideState { OTRemoteOverrideMode mode; uint16_t f88Value; uint32_t setAtMs; uint32_t lastThermostatMs;
@@ -104,7 +103,6 @@ enum class OpenThermMessageID : uint8_t { Status = 0 };
 struct OpenTherm { static unsigned long buildRequest(OpenThermMessageType, OpenThermMessageID, uint16_t) { return 0; } };
 static constexpr uint32_t OT_OFFLINE_RETRY_MS = 60000;
 static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS = 1000;
-static constexpr uint32_t OT_SLOW_INTERVAL_MS = 60000;   // TASK-1981: the scheduler scans the faster tiers first
 static bool otMasterRequestActive = false;
 static uint32_t otMinIntervalMs = 100;
 static uint32_t otLastAnySendMs = 0;
@@ -131,7 +129,7 @@ static bool otdMsgId3FromBoiler = false;   // TASK-1807: resetTransientState() c
 static void resetTransientState();
 static void (*g_onSend)() = nullptr;   // runs once inside the first send
 static int g_sent = 0;
-static uint32_t g_sentFrames[64];
+static uint32_t g_sentFrames[512];   // test_otd_write_once.py sends 400: one per slot in gateway mode
 static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin) {
   g_sentFrames[g_sent++] = (uint32_t)request;
   printf("  sent 0x%08lX\n", (unsigned long)request);
@@ -139,6 +137,20 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin)
   return true;
 }
 """
+
+
+def schedule_entry(src):
+    """The real struct of a schedule row with its four intervals, and schedEntry() to fill a read row (TASK-3742)."""
+    names = ("OT_STATUS_INTERVAL_MS", "OT_TEMP_INTERVAL_MS", "OT_SLOW_INTERVAL_MS", "OT_WRITE_INTERVAL_MS")
+    consts = ["static constexpr uint32_t %s = %s;" % (n, re.search(r"uint32_t %s\s*=\s*(\d+);" % n, src).group(1)) for n in names]
+    at = src.index("struct OTScheduleEntry {")
+    struct = src[at:src.index("\n};\n", at) + 4]
+    interval = "e.intervalIdx = OTScheduleEntry::idxOf(interval);" if "intervalIdx" in struct else "e.intervalMs = interval;"
+    return "\n".join(consts + [struct, "static OTScheduleEntry schedEntry(uint8_t id, uint32_t interval, bool disabled) {",
+                               "  OTScheduleEntry e = {}; e.msgId = id; %s e.disabled = disabled; return e;" % interval, "}"])
+
+
+PRELUDE = PRELUDE.replace("@@SCHEDULE_ENTRY@@", schedule_entry(OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n")))
 
 MAIN = r"""
 static uint32_t W16  = 0x10000000UL | (16UL  << 16) | 0x1580;   // WRITE_DATA MsgID 16 (TT=)

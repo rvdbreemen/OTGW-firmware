@@ -3,3 +3,4 @@
 #pragma once
 #include <Arduino.h>
 static inline uint32_t platformHardwareRandom() { return (uint32_t)rand(); }   // STUB: pseudo-random, not the ESP32 hardware RNG
+static bool platformOnLoopTask() { return true; }   // STUB: the host program is the loop task; SATcurveTune.h (TASK-3741) and the command queue call it

@@ -533,6 +533,11 @@ paths:
         decimal comma: `"0,69"` is stored as 0.69. A value that is not one number
         is refused with HTTP 400 and nothing is stored: `"55abc"` was read as 55
         before (TASK-3733).
+
+        A whole-number setting (type `i` in the GET, except `SATroomsource`,
+        which also takes names) takes one whole number. `"5.0"` is accepted as 5.
+        Other text, an empty value, `"5.7"` and `"1.000"` are refused with HTTP
+        400 and nothing is stored (TASK-3782).
       operationId: updateSettings
       requestBody:
         required: true
@@ -839,6 +844,10 @@ paths:
         - Diagnostic counters (`perf_*`, `hd_*`, `disc_*`) and per-interface
           network fields (`wifi_current_*`, `eth_current_*`) are also present;
           they are covered by `additionalProperties` rather than enumerated here.
+        - `hd_mqtt_drops` (integer, since boot; telnet key `z` resets it): MQTT
+          messages dropped because of memory while the broker was connected, or
+          while the heap was critical. The same number as the MQTT topic
+          `otgw-firmware/stats/mqtt_drops`.
         - Ethernet counters since boot (OTGW32 only, integers): `eth_begins`
           (Ethernet library starts, 1 on a healthy boot), `eth_dns_renews` (DHCP
           lease renews asked because the DNS server read 0.0.0.0) and
@@ -2827,6 +2836,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OTDirectStatus'
+        '400':
+          description: |
+            `setbacktemp` is not a number or `ventsetpoint` is not a whole
+            number; none of the parameters is stored (TASK-3782)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '503':
           description: OT Direct hardware not available (standard PIC build)
           content:
@@ -4541,6 +4558,12 @@ paths:
         A decimal setting takes a decimal point or a decimal comma. A value that
         is not one number is refused with HTTP 400 and nothing is stored: `55abc`
         was read as 55 before (TASK-3733).
+
+        A whole-number setting takes one whole number, also as `5.0`. Other text,
+        `5.7` and `1.000` are refused with HTTP 400 and nothing is stored.
+        `heating_mode` takes `eco`, `comfort`, 0 or 1 (another whole number is
+        limited to 0 or 1), and `room_source` also
+        takes names (TASK-3782).
 
         See the [SAT section of the MQTT reference](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/api/MQTT.md#sat-smart-autotune-thermostat)
         for the full list of setting names and valid payload formats.

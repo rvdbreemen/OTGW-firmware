@@ -193,6 +193,8 @@ def export(rev, out_dir):
         construct(mino, r"^bool satBLEPublishHaDiscovery\(const char\* macCompact, const char\* macWithColons,\s*$"),
         construct(mino, r"^void satBLEUnpublishDiscovery\(const char\* macCompact\)\s*$"),
         construct(mino, r"^static bool buildDiscoveryDeviceBlock\(char \*dest, size_t destSize, HaDiscoveryContext &ctx\)\s*$"),
+        *([construct(mino, r"^static bool mqttHasRoom\(uint32_t need, bool isStatus\) \{")]   # TASK-3703
+          if any(l.startswith("static bool mqttHasRoom(") for l in mino) else []),
         *([construct(mino, r"^static bool discoveryCanPublishNow\(\) \{"),
            construct(mino, r"^static bool discSlot\(DiscoveryEmitGate \*g\) \{"),
            construct(mino, r"^static bool discNote\(DiscoveryEmitGate \*g, bool ok, bool isConfig = true\) \{")]
@@ -252,7 +254,7 @@ def parse(lines):
     LAST_DRIP.clear()
     for l in lines:
         f = l.split(" ")
-        if f[0] in ("DRIP", "DRIPINT", "DRIPDROP", "DRIPSHIFT"):
+        if f[0] in ("DRIP", "DRIPINT", "DRIPDROP", "DRIPMEM", "DRIPSHIFT"):
             LAST_DRIP.append(dict([("kind", f[0])] + [kv.split("=", 1) for kv in f[1:]]))
         elif f[0] == "CTX":
             ctx = dict(kv.split("=", 1) for kv in f[1:])
