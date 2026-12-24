@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T11:51:22Z'
+updated_date: '2026-12-24T11:52:10Z'
 field_updated_at:
-  content: '2026-12-24T11:51:22.439Z'
+  content: '2026-12-24T11:52:10.087Z'
 labels:
   - firmware
   - heap
@@ -47,4 +47,6 @@ On a unit that runs OT-Direct the firmware still creates the picSerial task (409
 AC2, who uses the queues and the task, read in the source of this commit, and what happens when they do not exist: enqueuePICTx() returns false (its callers: the PIC command queue logs an error, the port 25238 bridge returns first in OT-Direct mode, the diagnose menu needs isPICEnabled(), the PR=A probe is behind !isOTDirectEnabled()). drainOTRawQueue() returns at once. The raw chunk sender and the TX drain run only in the task. waitForPICTaskParked() returns at once without a task. detectPIC() at run time (telnet key p) is behind isOTDirectEnabled(), resetOTGW() behind isPICEnabled().
 
 Waiver AC7 (Robert, 2026-12-24, interactive, 12:49, passed on by the coordinator): "Ja, laten vervallen (Recommended)". Waived text: "Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, MQTT debug on, same settings and same clients: the telnet lines packet not queued and Subscribe ... FAILED and the largest free block are counted per boot for both images." Reason: beta.829 changed how MQTT refuses, so the counts no longer say anything about this task. Risk that stays: a rare MQTT problem shows less quickly in three starts. The three starts at rest and the largest free block are still measured (AC5). Follow-up task: none.
+
+Addition to the waiver of AC7: the quote above leaves out the last sentences. The full waived text also says: "The verdict quotes those counts next to hd_mqtt_drops, which does not count refusals by the client. The build carries TASK-3687 as well, so the result is reported for both changes together".
 <!-- SECTION:NOTES:END -->
