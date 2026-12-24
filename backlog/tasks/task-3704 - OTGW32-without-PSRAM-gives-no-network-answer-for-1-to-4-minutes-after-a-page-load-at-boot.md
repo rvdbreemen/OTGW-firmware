@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-23T09:01:03Z'
+updated_date: '2026-12-24T01:23:50Z'
+field_updated_at:
+  content: '2026-12-24T01:23:50.078Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -68,4 +70,6 @@ Reading: at the start of this silence the unit still received, and what it sent 
 2026-12-23, coordinator: the counter image gets three more fields before it runs: largest DRAM block, failed allocations, bytes in the send queues. Beta 799 as built is not run.
 
 2026-12-22 bench-tester: the WLAN-AutoConfig log of the laptop shows no disconnect between 15:22 and 15:40 (0 events 8000-8003 and 11004-11006, 0 from Netwtw10). So a WiFi reconnect of the laptop does not explain the silences of the OTGW32 bench unit in those runs. For comparison: at 17:04:48 and 17:06:21 the laptop did disconnect, and that gave a gap of 100 s towards the Classic S3 bench unit.
+
+2026-12-24 (otgw-dev-2), measure of the silence, changed before the first run and approved by the coordinator; the limits of 10 s and 60 s and the verdict table stay the same. Silence is the longest time without any HTTP code in the health log (one request per second, 1 s timeout; the end of the boot counts). The reason: longest_no_answer_s counted one lost connection of 12 s as silence while the unit answered other requests. That number and the requests without a connection are still reported next to it. Checked on logs of beta.723 of 22 December: the long silences stay long (121.8, 149.4, 155.0 and 168.0 s).
 <!-- SECTION:NOTES:END -->

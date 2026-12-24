@@ -8,7 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-22T10:09:47Z'
+updated_date: '2026-12-24T01:23:55Z'
+field_updated_at:
+  content: '2026-12-24T01:23:55.506Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -41,7 +43,7 @@ A ready patch with its test exists for points 1 and 2 (see the first acceptance 
 - [x] #1 Points 1 and 2: apply the ready patch (OTGW-field-data/_comms/telemetry_bridge_text_mute_patch_4bf290c67_2026-12-02.patch, sha256 d035103f1dacc98a492c30146a55c6fb1c6ae24b2119bb90e33ba04185100afa) on the dev tip once the flip has merged. tests/test_remote_telemetry_bridge_text_not_recorded.py is red on the old code for the echo line and the ring-full line and green with the patch, mutants caught; tests/test_bridge_debug_not_recorded_3135.py, tests/test_otd_ring_bridge_flag_3135.py and tests/test_otd_loop_task_commands.py stay green. Evidence: the old-versus-fix output.
 - [ ] #2 Build: esp32-combo builds through build.bat (the patch uses otdBridgeLine from OTDirect.ino inside OTGW-Core.ino; the build shows it is visible), python evaluate.py --quick shows no new FAIL, prerelease bump through bin/bump-prerelease.sh.
 - [x] #3 Point 3, the response direction: Robert decides between (a) accept it as a named residual until the whitelist, and amend ADR-302 decision 8 through adr-kit, or (b) an origin-aware design (a mute depth counter plus origin tracking, with its own plan and a test on the real code). The decision and its reason are recorded in this task.
-- [ ] #4 Bench decode (otgw-bench-tester, one OT-Direct unit and one Classic unit): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'.
+- [ ] #4 Bench decode (otgw-bench-tester, one Classic unit; the OT-Direct half lapsed on 2026-12-24): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'.
 - [ ] #5 ADR-312: update the second residual to what the decode showed (amend through adr-kit; it stays Proposed until Robert accepts). This task must be Done before the first stable 2.x release (ADR-312 term).
 <!-- AC:END -->
 
@@ -106,4 +108,6 @@ Area run on df90abb43: 121 files, 120 green, 1 red, 5 of the green files with on
 | tester captures | about 34000 text files | 0 | 0 | 0 |
 
 Limits: (1) the server holds more than the local copies and was not queried, so this does not show that the server has none; (2) there are no local telemetry records of beta.694 or beta.706; (3) only answers were counted, not the commands that were sent. All records decoded without errors, and the search does find answers to other commands (CS 168438, PR 72071, MM 66928). The fix stays needed.
+
+2026-12-24: the OT-Direct half of AC4 lapses. Robert, interactive in the otgw-docs session, answer read 02:18 on 2026-12-24: "Ja, die helft vervalt (Recommended)". The risk he accepted: on an OTGW32 with PSRAM this is only shown by host tests. An OTGW32 without PSRAM has no remote telemetry. Old text of AC4: Bench decode (otgw-bench-tester, one OT-Direct unit and one Classic unit): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'.
 <!-- SECTION:NOTES:END -->

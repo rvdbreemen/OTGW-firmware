@@ -6,11 +6,15 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:57:24Z'
+updated_date: '2026-12-24T01:23:53Z'
+field_updated_at:
+  content: '2026-12-24T01:23:53.553Z'
 labels:
   - flash-size
   - build
-milestone: 2.1.0
-dependencies: []
+milestone: 2.0.0
+dependencies:
+  - TASK-3797
 ordinal: 3708000
 ---
 
@@ -27,3 +31,11 @@ ordinal: 3708000
 - [ ] #3 App image size (.ino.bin) before and after on the same commit base is recorded
 - [ ] #4 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24: milestone from 2.1.0 to 2.0.0, after RC2. Robert, interactive in the coordinator session, read back 02:05: "Ja, na RC2 in 2.0.0 (Recommended)".
+
+2026-12-24 otgw-architect: first of the clean-up builds after TASK-3797 and before TASK-3798, because build paths make the image size differ per worktree. Build it alone.
+<!-- SECTION:NOTES:END -->

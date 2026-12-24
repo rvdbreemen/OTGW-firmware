@@ -6,11 +6,17 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:55:15Z'
+updated_date: '2026-12-24T01:23:51Z'
+field_updated_at:
+  content: '2026-12-24T01:23:51.235Z'
 labels:
   - flash-size
   - build
-milestone: 2.1.0
-dependencies: []
+milestone: 2.0.0
+dependencies:
+  - TASK-3797
+references:
+  - OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md
 ordinal: 3705000
 ---
 
@@ -27,4 +33,12 @@ PPP about 19.6 KB (8 symbols), SmartConfig and provisioning about 5.2 KB flash p
 - [ ] #3 Bench: WiFi connect, reconnect, the setup portal and Ethernet work as before
 - [ ] #4 App image size (.ino.bin) before and after on the same commit base is recorded
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [ ] #6 NAPT, the sharing of an internet connection through the access point, is stubbed in the same file: ip_napt_forward returns ERR_OK, ip_napt_recv does nothing, ip_napt_enable_netif reports failure. ip4_napt is gone from the map; about 3,450 B extra, calculated.
+- [ ] #7 ADR-387 is accepted by Robert before the push.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24: milestone from 2.1.0 to 2.0.0, after RC2. Robert, interactive in the coordinator session, read back 02:05: "Ja, na RC2 in 2.0.0 (Recommended)".
+<!-- SECTION:NOTES:END -->

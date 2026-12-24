@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-20T12:51:04Z'
+updated_date: '2026-12-24T01:23:59Z'
+field_updated_at:
+  content: '2026-12-24T01:23:59.064Z'
 labels:
   - telemetry
   - firmware
@@ -130,4 +132,6 @@ AC2 evidence: red on dev 7430fe199 (wt-dev2-evidence/red_on_dev_7430fe199.txt): 
 AC4 evidence: tools/remote-telemetry/pocketbase/README.md documents the stopped flag and the 15 min poll; docs/guides/remote-telemetry.md:100 (stop/resume behaviour), :107 (health fields stopped, blocked, poll_minutes), :129 (ADR-317 both parts in firmware). The consent text in v2.js is unchanged by design (ADR-317 part B: the user's choice and the consent text do not change, nobody is asked again), so it stays consistent.
 
 Open: AC3 (bench: a pause set on the server stops sending within the re-read interval and resume restarts it) needs the bench-tester or a remote telemetry field row; the PocketBase migration devices_stopped is NOT live and needs Robert's separate yes before anyone runs it, so the server side of AC3 cannot be exercised yet. In Review per the landed-code rule.
+
+2026-12-24, from dashboard-builder: the PocketBase migration devices_stopped is live since 2026-12-06 20:33 (read back 2026-12-24). The earlier note that says it is not live is out of date. A stop and resume on a real unit has not been shown by this check.
 <!-- SECTION:NOTES:END -->

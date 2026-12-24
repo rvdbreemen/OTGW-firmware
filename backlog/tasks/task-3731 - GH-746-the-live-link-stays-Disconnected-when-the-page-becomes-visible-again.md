@@ -1,14 +1,14 @@
 ---
 id: TASK-3731
 title: 'GH-746: the live link stays Disconnected when the page becomes visible again'
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T09:12:50Z'
-updated_date: '2026-12-23T19:18:41Z'
+updated_date: '2026-12-24T01:23:45Z'
 field_updated_at:
-  content: '2026-12-23T19:18:41.697Z'
-  status: '2026-12-23T19:18:41.697Z'
+  status: '2026-12-24T01:23:45.706Z'
+  content: '2026-12-24T01:23:45.706Z'
 labels:
   - github
   - rc2-blocker
@@ -22,6 +22,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [2, 5]}
+  - at: '2026-12-24T01:23:45Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -57,3 +60,20 @@ AC5: reply posted 2026-12-23 with the public beta.774, read back: https://github
 
 In Review, not Done: this repair made the header show '1 connection issue' before the first health answer (finding above). The fix is in beta.776, which is not on dev yet. All five criteria have their evidence. The GitHub issue stays open until the reporter answers.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The live link comes back at once when a tab or phone browser becomes visible again. Before, the page waited for its reconnect timer and showed a Reconnect button.
+
+Evidence per criterion:
+- AC1: tests/webui/ws-show-reconnect-3731.test.mjs, 3 of 4 red on the old page (the fourth is a guard), 4 of 4 green after.
+- AC2: screenshots before and after with synthetic data, OTGW-field-data/_builds/artifacts-772-8eac85405/shots/3731-*.png. The WebSocket in that run is simulated.
+- AC3: evaluate.py --quick, 0 failed.
+- AC4: bench-tester on the OTGW Classic with ESP32-S3 module. beta.774: link back 152 ms after 72 s hidden. beta.776: 93 ms, five switches in 49 s, no Reconnect button, 0 js errors.
+- AC5: reply in GitHub #746, issuecomment-8005452473, with public beta.774.
+
+Follow-up in beta.776 (0cb36fcca): the repair made the header say "1 connection issue" before the first health answer. It says "checking…" again until then. home-status-states.test.mjs was 1 of 6 red on beta.772 and is 6 of 6 green on 776; the bench-tester saw the same on the unit.
+
+Not verified: a real phone. The reporter of #746 has not answered yet, and the issue stays open until then.
+<!-- SECTION:FINAL_SUMMARY:END -->

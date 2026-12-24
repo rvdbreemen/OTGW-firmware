@@ -1,0 +1,45 @@
+---
+id: TASK-3799
+title: >-
+  Flash: leave out the Arduino core error lines on USB (CORE_DEBUG_LEVEL=0),
+  about 29 KB
+status: To Do
+assignee: []
+created_date: '2026-12-24T01:23:11Z'
+labels:
+  - flash-size
+  - build
+milestone: 2.0.0
+dependencies:
+  - TASK-3797
+  - TASK-3749
+references:
+  - OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md
+  - ADR-389
+priority: medium
+ordinal: 3755000
+workflow_history:
+  - at: '2026-12-24T01:23:12Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Two of our own lines go through the same Arduino log call and would disappear too: the board detection (OTGW-firmware.ino:425) and the display found before detection (OLED.ino:567). First commit: print both with esp_rom_printf(). log_e already ends in that same ROM function (esp32-hal-uart.c:1463, ets_printf), so the route and the UART0 mute stay as they are. The comment above the first line says that it prints regardless of CORE_DEBUG_LEVEL; that is wrong and must go. Second commit: the flag. Third commit, item A16: an own __wrap_log_printf instead of the ESP Insights hook. That hook does not disappear by itself: the safeboot image is built with level 0 and still holds __wrap_log_printf (checked with nm, 2026-12-24). Source: OTGW-field-data/_builds/audit-777-flash/RANKED_LIST_2026-12-24.md. The sizes are calculated from the 777 image, nothing was built. Not before RC2 is out. Robert, interactive in the coordinator session, read back in the transcript (2026-12-24 02:05, 2026-12-24T01:05:36Z): "Ja, weglaten (Recommended)" on CORE_DEBUG_LEVEL=0. The question said that Arduino WiFi and I2C error lines on USB go, that telnet, web page, MQTT and our own messages stay, and that we first print the board detection line ourselves. For item A16: "Ja, na RC2 in 2.0.0 (Recommended)".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 First commit: both own lines appear on USB with the same text as before, without the [E] prefix. Shown on a Classic with S3 module and on an OTGW32. The display line needs a board with that display fault, or a host test.
+- [ ] #2 No byte of these lines reaches the PIC: same check as for the UART0 mute.
+- [ ] #3 Size: the .ino.bin of the base commit and of this change on that same commit are built and recorded in the ledger with githash, sha256 and bytes. The difference stands next to the calculated 27,000 for the flag and 1,850 for the hook, measured apart B. When less than half of that is found, the linker map explains why before anything lands.
+- [ ] #4 The image holds no "[%6u][E]" text any more.
+- [ ] #5 IDF error lines (esp_log) and a panic text still show on USB.
+- [ ] #6 docs/hardware/combo-esp32-s3-pinout.md and the manual say what USB still shows.
+- [ ] #7 ADR-389 is accepted by Robert before the push.
+- [ ] #8 The baseline of TASK-3797 is lowered in the same change.
+- [ ] #9 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
+- [ ] #10 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
+- [ ] #11 evaluate.py fails on a new log_e( in src/OTGW-firmware, and is red on one that is put back.
+<!-- AC:END -->
