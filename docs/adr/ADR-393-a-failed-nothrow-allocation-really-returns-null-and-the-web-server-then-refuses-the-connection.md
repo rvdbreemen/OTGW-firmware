@@ -58,6 +58,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert van den Breemen, typed 2026-12-24 02:37 in the coordinator session (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' He gave this in advance and did not read this text; the coordinator read it in full and agreed, 2026-12-24 03:10, after the recovery test and the section on dropped events were added"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Correction, the decision does not change. Three rows of the table on dropped events were wrong or incomplete (data was sent, connection broken, change of the network), and the recovery test also checks the counters of running requests. Agreed by the coordinator, 2026-12-24 03:20"
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -126,7 +131,7 @@ This does not make memory free, and it does not repair every restart at low memo
 - That test uses its own `new (std::nothrow)`, so it cannot show the weakness above. The check of the linker map covers that part: it is red on the map of the beta.792 build, where both functions come from `libstdc++.a`.
 - On a unit, with a test build that is never released: one function in the main loop takes all free memory until 100 B can no longer be had, calls `new (std::nothrow)` once, gives everything back and then writes the result to telnet. The old code restarts, the new code reports null. Other tasks have no memory during that moment, so this runs only on a test unit.
 - Test bench: the load of TASK-3230 with two browsers on an OTGW32 without PSRAM, no restart by `std::bad_alloc` in the task `async_tcp`. Refused connections are allowed.
-- Test bench, after that load stops: within 5 minutes the page loads, `ws_clients` is back at its value from before the load, and free memory is back at about its level from before. Write down the normal spread of free memory first. **A unit that stays up but does not answer is a fail**, because that is worse than a restart. The 5 minutes are an estimate by the architect.
+- Test bench, after that load stops: within 5 minutes the page loads, `ws_clients` is back at its value from before the load, and free memory is back at about its level from before. The counters of running REST requests and of page files are also back at their values from before, because the page can still load with one lost place. Write down the normal spread of free memory first. **A unit that stays up but does not answer is a fail**, because that is worse than a restart. The 5 minutes are an estimate by the architect.
 
 ## Alternatives Considered
 
@@ -178,9 +183,9 @@ Read in the code of AsyncTCP, of lwIP (the network code of the framework) and of
 | New connection | The connection is closed. The browser can try again. |
 | Data received, or the other side closed | lwIP keeps it and offers it again (`tcp_in.c`: `refused_data`, `TF_CLOSEPEND`). |
 | Regular check of a connection | The next check comes by itself. |
-| Data was sent | The confirmation is lost, so an answer can stop halfway. A normal web connection closes after 3 s without received data; a WebSocket has no such limit. |
-| Connection broken | **Not repaired.** lwIP has already removed the connection, but its objects stay in memory until a restart. For a WebSocket this shows in `ws_clients` in the device information. |
-| Change of the network (WiFi or cable) | Not traced. The change can go unnoticed. |
+| Data was sent | The confirmation is lost, so an answer can stop halfway. After 5 s without any confirmation the firmware breaks the connection off (ADR-189), and a WebSocket also has a limit of 70 s (`webSocketStuff.ino`, `WS_RX_TIMEOUT_S`). When a later confirmation does arrive, the loss is hidden and an answer can stay open. |
+| Connection broken | **Not repaired.** lwIP has already removed the connection, but its objects stay in memory until a restart. For a WebSocket this shows in `ws_clients` in the device information. The places that a REST request or a page file holds are not given back either. When all are taken (4 for REST, 2 for files), the firmware refuses new requests until a restart, also when memory is fine again. One broken connection at the front of the queue for files holds up the files after it. |
+| Change of the network (WiFi or cable) | Cable: little harm, because the firmware asks the interface directly. WiFi: "connection lost" is corrected after about 2 minutes, "got an address" after about 12 minutes without MQTT. No repair was found when "got an address" is dropped while `wifinoportal` is on, or when with DHCP (an address from the router) both "connection lost" and the "address lost" that follows are dropped. |
 
 **What the firmware does by itself today**
 

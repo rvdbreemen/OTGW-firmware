@@ -17632,7 +17632,7 @@
           "That test uses its own new (std::nothrow), so it cannot show the weakness above. The check of the linker map covers that part: it is red on the map of the beta.792 build, where both functions come from libstdc++.a.",
           "On a unit, with a test build that is never released: one function in the main loop takes all free memory until 100 B can no longer be had, calls new (std::nothrow) once, gives everything back and then writes the result to telnet. The old...",
           "Test bench: the load of TASK-3230 with two browsers on an OTGW32 without PSRAM, no restart by std::badalloc in the task asynctcp. Refused connections are allowed.",
-          "Test bench, after that load stops: within 5 minutes the page loads, wsclients is back at its value from before the load, and free memory is back at about its level from before. Write down the normal spread of free memory first. A unit th..."
+          "Test bench, after that load stops: within 5 minutes the page loads, wsclients is back at its value from before the load, and free memory is back at about its level from before. The counters of running REST requests and of page files are..."
         ]
       },
       "scope": {
