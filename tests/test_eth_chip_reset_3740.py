@@ -32,6 +32,7 @@ BY_VERDICT = "resetting the network chip (trigger 3,"      # also there when the
 STEP_WIFI, STEP_RESTART, STEP_CHIP = 1, 2, 3
 MIN = 60
 ALIVE = "boot=0,run=300,"
+BACK_REASON = "Ethernet: cable back without an address"   # ADR-400: the cable had worked since the start
 
 
 class Base(unittest.TestCase):
@@ -291,6 +292,10 @@ class FailedReset(Base):
 # The chip stops sending at the moment the cable goes: its registers read good, so the wire is left for WiFi. The cable
 # comes back, the link is up, and no DHCP answer ever arrives.
 NO_ADDRESS = ALIVE + "stays=%d,fault=%d,cable=0,run=300,cable=1,run=%d"
+# The same for a cable that never worked since the start. ADR-400 (TASK-3832): without WiFi a cable that did work gets a
+# restart after the failed reset, so what ADR-382 says about a good chip is shown here with one that did not.
+NEVER = "link=0,boot=0,run=60,"
+NEVER_ADDRESS = NEVER + "stays=%d,fault=%d,cable=1,run=%d"
 
 
 class OffTheWire(Base):
@@ -309,11 +314,11 @@ class OffTheWire(Base):
     def test_a_network_without_dhcp_gets_a_reset_every_15_minutes_and_no_restart(self):
         for stored in (0, 1):
             with self.subTest(stored=stored):
-                r = self.go(NO_ADDRESS % (1, TX_STUCK, 6 * 3600), stored=stored, up=stored)
+                r = self.go((NO_ADDRESS if stored else NEVER_ADDRESS) % (1, TX_STUCK, 6 * 3600), stored=stored, up=stored)
                 p = self.pulses(r)
                 self.assertGreaterEqual(len(p), 20, "it gave up\n" + r["OUT"][-1500:])
                 self.assertGreaterEqual(min(b - a for a, b in zip(p, p[1:])), 15 * MIN)
-                self.assertEqual((r["RESTART"], len(r["SWITCH"]), r["STATE"]["wired"]), (None, 1, 0), r["OUT"][-1500:])
+                self.assertEqual((r["RESTART"], len(r["SWITCH"]), r["STATE"]["wired"]), (None, stored, 0), r["OUT"][-1500:])
 
     def test_a_cable_that_is_back_and_works_gets_no_reset(self):
         for stored in (0, 1):
@@ -328,8 +333,8 @@ class OffTheWire(Base):
     def test_wifi_mqtt_and_the_access_point_go_on(self):
         """Resets every 15 minutes for 2 hours cost no connect attempt, no MQTT start and no second access point."""
         for stored in (0, 1):
-            with_resets = self.go(NO_ADDRESS % (1, TX_STUCK, 7200), stored=stored, up=stored)
-            without = self.go(ALIVE + "cable=0,run=7500", stored=stored, up=stored)
+            with_resets = self.go((NO_ADDRESS if stored else NEVER_ADDRESS) % (1, TX_STUCK, 7200), stored=stored, up=stored)
+            without = self.go((ALIVE + "cable=0," if stored else NEVER) + "run=7500", stored=stored, up=stored)
             self.assertGreaterEqual(len(self.pulses(with_resets)), 7)
             self.assertEqual(with_resets["CHIP"]["last"], NO_LEASE)
             for r in (with_resets, without):
@@ -381,6 +386,8 @@ class OffTheWire(Base):
 
 DEAD_BACK = ALIVE + "cable=0,run=300,stays=1,fault=%d,cable=1," % ONES       # the driver cannot be started again
 BAD_BACK = ALIVE + "stays=1,fault=%d,cable=0,run=300,cable=1,run=72,reg=%d," % (TX_STUCK, 0x2E << 8)   # it runs, PHYCFGR is wrong
+DEAD_NEVER = NEVER + "stays=1,fault=%d,cable=1," % ONES                      # the same two for a cable that never worked (ADR-382 alone)
+BAD_NEVER = NEVER + "stays=1,fault=%d,cable=1,run=72,reg=%d," % (TX_STUCK, 0x2E << 8)
 
 # on the wire, at the cap and without WiFi: the driver does not start, 15 minutes later it does, then the cable goes
 PARKED_AND_BACK = ALIVE + "startfails=1,traffic=0,run=800,startfails=0,traffic=1,run=1800,cable=0,"
@@ -394,7 +401,7 @@ class OffTheWireFailed(Base):
             for count in (0, 1, 2):
                 r = self.go(back + "run=900", soft=1, count=count)
                 self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (er.REASON, count + 1))
+                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (BACK_REASON, count + 1))
                 self.assertLessEqual(r["RESTART"][0] - self.t(r, "cable=1"), 150)
             r = self.go(back + "run=1800", soft=1, count=3)
             self.assertEqual((r["RESTART"], len(r["SWITCH"])), (None, 1), r["OUT"][-2500:])
@@ -432,7 +439,7 @@ class OffTheWireFailed(Base):
         self.assertTrue(54 <= r["RESTART"][0] - self.t(r, "clients=0") <= 66, r["OUT"][-2500:])   # ADR-386: 60 s, looked at every 5 s
 
     def test_the_registers_are_read_again_before_the_restart(self):
-        r = self.go(BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8))
+        r = self.go(BAD_NEVER + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8))
         self.assertEqual((len(self.pulses(r)), r["RESTART"]), (1, None), r["OUT"][-2500:])
 
     def test_only_a_device_on_the_portal_holds_the_restart(self):
@@ -479,7 +486,7 @@ class StoredWifiOutOfReach(Base):
             for count in (0, 1, 2):
                 r = self.go(back + "run=900", stored=1, up=0, soft=1, count=count)
                 self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (er.REASON, count + 1))
+                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (BACK_REASON, count + 1))
             r = self.go(back + "run=1800", stored=1, up=0, soft=1, count=3)
             self.assertEqual(r["RESTART"], None, r["OUT"][-2500:])
             self.assertGreaterEqual(len(self.pulses(r)), 2, "no new try after 15 minutes")
@@ -1232,13 +1239,13 @@ GLUE_MUTANTS = {
         lambda r: not [t for t, w in r["DRV"] if w == "pulse" and t > er.at(r, "cable=0")[0]]),
     "a restart with good registers": (
         "net", "r.away.restart = (r.away.stopped || chipBad) && ", "r.away.restart = ",
-        NO_ADDRESS % (1, TX_STUCK, 300) + ",clients=1,run=1", {}, lambda r: "restart is due" not in r["OUT"]),
+        NEVER_ADDRESS % (1, TX_STUCK, 300) + ",clients=1,run=1", {}, lambda r: "restart is due" not in r["OUT"]),
     "a driver that does not start counts as good": (
         "net", "    r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);", "    r.away.restart = false;",
-        DEAD_BACK + "run=300", {}, lambda r: r["RESTART"] is not None),
+        DEAD_NEVER + "run=300", {}, lambda r: r["RESTART"] is not None),
     "the registers are not read again": (
         "net", "    r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);\n", "",
-        BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8), {}, lambda r: r["RESTART"] is None),
+        BAD_NEVER + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8), {}, lambda r: r["RESTART"] is None),
     "a restart under a connected device": (
         "net", "if (r.away.restart && mayRead && !deviceNear) {", "if (r.away.restart && mayRead) {",
         DEAD_BACK + "clients=1,run=300", {}, lambda r: r["RESTART"] is None),
@@ -1255,8 +1262,13 @@ GLUE_MUTANTS = {
         "net", "    r.away.restart = ethAwayMayRestart() && (", "    r.away.restart = (",
         DEAD_BACK + "clients=1,run=300,wifiup=1,run=60,clients=0,run=300", dict(stored=1, up=0), lambda r: r["RESTART"] is None),
     "a restart while WiFi is connected": (
-        "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead", "  return !restartNeedsPowerCut() && g_rtcEthDead",
+        # at the end of the reset and right before the restart; without the check in ethAwayMayRestart() itself the reset does not start
+        "net", ("  r.away.restart = (r.away.stopped || chipBad) && ethAwayMayRestart();", "    r.away.restart = ethAwayMayRestart() && ("),
+        ("  r.away.restart = (r.away.stopped || chipBad);", "    r.away.restart = ("),
         DEAD_BACK + "run=300", dict(stored=1, up=1), lambda r: r["RESTART"] is None),
+    "a restart while WiFi is connected, for a cable that never worked": (
+        "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead", "  return !restartNeedsPowerCut() && g_rtcEthDead",
+        DEAD_NEVER + "run=300", dict(stored=1, up=1), lambda r: r["RESTART"] is None),
     "a restart over the cap": (
         "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut();",
         DEAD_BACK + "run=300", dict(soft=1, count=3), lambda r: r["RESTART"] is None),

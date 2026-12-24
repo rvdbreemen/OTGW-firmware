@@ -356,6 +356,12 @@ static inline uint8_t ethResetNext(const EthResetMachine &m, bool linkDown, bool
 #define ETH_RESET_BY_NO_ADDRESS   4          // outside the limits above: the 15 minutes are its limit
 #define ETH_AWAY_NO_ADDRESS_MS    60000UL
 #define ETH_AWAY_DEVICE_MS        60000UL      // ADR-386: a device that was on our access point this recently still counts
+// ADR-400, counted from the return of the link or, when that is later, the end of the last WiFi connection that held for 60 s:
+#define ETH_AWAY_WIFI_HELD_MS     60000UL
+#define ETH_AWAY_LAST_RESET_MS    120000UL     // no chip reset starts after this
+#define ETH_AWAY_RESTART_MS       180000UL     // the restart when no reset could start; and the end of the wait for a cable with an address
+#define ETH_AWAY_NO_ADDRESS_SINCE 60000UL      // that restart also needs this long without any address
+#define ETH_AWAY_WAIT_MARGIN_MS   15000UL      // the restart is looked at every 5 s; later than this the emergency network opens anyway
 
 struct EthAwayWatch {
   uint32_t sinceMs;                          // start of the 60 s
@@ -367,6 +373,17 @@ struct EthAwayWatch {
   bool     stored;                           // the record of this boot has one of these resets
   bool     device;                           // deviceMs is valid
   uint32_t deviceMs;                         // last time a device was connected to our access point or the portal
+  // ADR-400. In RAM only: a restart clears it, so a cable without an address since that restart gets no second one.
+  bool     left;                             // the wire was in use since the start and was left, not because it was judged dead
+  bool     back;                             // backMs is valid
+  bool     resetCounts;                      // the present reset began while a restart may follow it
+  bool     failed;                           // that reset did not help
+  bool     addressSeen;                      // addressMs is valid
+  bool     waits;                            // the emergency network is held back
+  uint32_t backMs;
+  uint32_t addressMs;                        // last check that found an address
+  bool     wifiUp;                           // WiFi was connected at the last check, since wifiMs
+  uint32_t wifiMs;
 };
 
 // Every 5 s. True: a device is connected or was in the last 60 s, so the restart waits. One that comes and goes between two
@@ -376,6 +393,42 @@ static inline bool ethAwayDeviceNear(EthAwayWatch &w, uint32_t nowMs, bool conne
   if (connected) { w.device = true; w.deviceMs = nowMs; }
   else if (w.device && (uint32_t)(nowMs - w.deviceMs) >= ETH_AWAY_DEVICE_MS) w.device = false;
   return w.device;
+}
+
+// ADR-400. Every 5 s. linkThere: the link counts as up, so one check without a link or our own reset does not start the clock
+// again. A WiFi connection that has held for 60 s does: the gateway is in reach then, and a drop of a moment is no reason to
+// restart. A WiFi that comes for a few seconds now and then changes nothing. A break between two checks is seen by nobody.
+static inline void ethAwayTrack(EthAwayWatch &w, uint32_t nowMs, bool linkThere, bool wifiUp, bool hasAddress)
+{
+  if (wifiUp && !w.wifiUp) w.wifiMs = nowMs;
+  w.wifiUp = wifiUp;
+  const bool inReach = wifiUp && (uint32_t)(nowMs - w.wifiMs) >= ETH_AWAY_WIFI_HELD_MS;
+  if (!linkThere || inReach) { w.back = w.resetCounts = w.failed = w.addressSeen = false; return; }
+  if (!w.back) { w.back = true; w.backMs = nowMs; }
+  if (hasAddress) { w.addressSeen = true; w.addressMs = nowMs; w.failed = false; }
+}
+
+static inline bool ethAwayAddressRecent(const EthAwayWatch &w, uint32_t nowMs)
+{
+  return w.addressSeen && (uint32_t)(nowMs - w.addressMs) < ETH_AWAY_NO_ADDRESS_SINCE;
+}
+
+// Is the restart due? Right after ethAwayTrack(), which has just seen the address of this moment. linkReads: the link is up at
+// this very check, or the driver is stopped and cannot tell.
+static inline bool ethAwayRestartDue(const EthAwayWatch &w, uint32_t nowMs, bool linkReads)
+{
+  if (!w.back || !linkReads) return false;
+  return w.failed || ((uint32_t)(nowMs - w.backMs) >= ETH_AWAY_RESTART_MS && !ethAwayAddressRecent(w, nowMs));
+}
+
+// Does the emergency network still wait, given that a restart may follow? It always ends: at 3 minutes for a cable that has an
+// address and is not in use again, and a little later whatever happened.
+static inline bool ethAwayNetworkWaits(const EthAwayWatch &w, uint32_t nowMs, bool resetRuns, bool hasAddress)
+{
+  if (resetRuns || !w.back || (w.failed && !hasAddress)) return true;
+  const uint32_t age = nowMs - w.backMs;
+  if (age < ETH_AWAY_RESTART_MS) return true;
+  return !hasAddress && !ethAwayAddressRecent(w, nowMs) && age < ETH_AWAY_RESTART_MS + ETH_AWAY_WAIT_MARGIN_MS;
 }
 
 // Every 5 s. True: reset the chip now. A closed gate only delays: the 60 s go on.

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.869
+**  Version  : v2.0.0-beta.870
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -398,6 +398,7 @@ uint8_t ethResetStep(uint32_t nowMs);
 void ethResetCameBack(bool works);
 void ethLeaveLostWire();
 bool ethLinkIsUp();
+bool ethLinkIsOut();
 bool ethHasAddress();
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock

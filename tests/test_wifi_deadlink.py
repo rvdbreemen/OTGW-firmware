@@ -165,6 +165,7 @@ uint8_t ethResetStep(uint32_t nowMs);
 void ethResetCameBack(bool works);
 void ethLeaveLostWire();
 bool ethLinkIsUp();
+bool ethLinkIsOut();
 bool ethHasAddress();
 #ifndef REAL_ETHERNET
 EthReset *ethReset = nullptr;
@@ -175,6 +176,7 @@ void ethResetCameBack(bool) {}
 void ethLeaveLostWire() {}
 void ethForgetWifiDns() { printf("FORGETDNS|%u\n", (unsigned)(g_ms / 1000)); }   // ADR-382: recorded
 bool ethLinkIsUp() { return false; }
+bool ethLinkIsOut() { return true; }
 bool ethHasAddress() { return false; }
 #endif
 #endif

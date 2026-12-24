@@ -314,7 +314,7 @@ struct EthStub {
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
   int hardwareStatus() { return EthernetHardwareFound; }
   IPAddress localIP() { return IPAddress(g_ethHasIp && !g_leaseGone ? 1 : 0); }
-  IPAddress gatewayIP() { return IPAddress(g_ethHasIp ? g_ethGateway : 0); }
+  IPAddress gatewayIP() { return IPAddress(g_ethHasIp && !g_leaseGone ? g_ethGateway : 0); }
   esp_netif_t *netif() { return (esp_netif_t *)&g_ethGateway; }
   IPAddress dnsServerIP() { return IPAddress(g_dns); }
   void setDnsServerIP(IPAddress a) { g_dns = (uint32_t)a; }
@@ -448,6 +448,8 @@ static int script(char *s) {
       memcpy(g_nvs, &r, sizeof(r)); g_nvsLen = sizeof(r); g_nvsSlot = LINK_DEAD_RECORD_SLOT;
     }
     else if (!strcmp(step, "wifiup")) { g_dhcpWorks = v; if (v) g_connectAt = g_ms + 1000; }   // the stored network is in reach again
+    else if (!strcmp(step, "wifidrop")) { g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; }   // with wifiup=0: it stays away
+    else if (!strcmp(step, "wireword")) { WiFi.disconnect(); wifiBootConnectPending = 2; }   // a boot on the cable: wifiNotStartedAtBoot()
     else if (!strcmp(step, "powercut")) g_powerCut = v;
     else if (!strcmp(step, "nopcb")) g_pcbFail = v;
     else if (!strcmp(step, "wifitraffic")) g_traffic = v;

@@ -3,13 +3,14 @@ id: TASK-3832
 title: >-
   OTGW32: a cable that is back without an address gets one restart before the
   emergency network opens
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:45:36Z'
-updated_date: '2026-12-24T19:12:54Z'
+updated_date: '2026-12-24T23:09:20Z'
 field_updated_at:
-  content: '2026-12-24T19:12:54.988Z'
+  content: '2026-12-24T23:09:20.329Z'
+  status: '2026-12-24T23:09:20.329Z'
 labels:
   - network
   - otgw32
@@ -23,6 +24,9 @@ ordinal: 3788000
 workflow_history:
   - at: '2026-12-24T18:45:40Z'
     status: To Do
+  - at: '2026-12-24T23:09:20Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -57,4 +61,18 @@ The host tests use the real code. AC1 to AC4 must be red on the code of beta.855
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, 20:06 on 2026-12-24, on ADR-400: "Ja, zo bouwen (Recommended)". Both consequences were in the question: a cable that is really out gets no restart, and a router that takes longer than about 2 minutes to hand out addresses causes one restart of the gateway that is not needed; the heating control then stops for about half a minute.
+
+beta.870 (otgw-dev, 2026-12-25). Built as ADR-400 says. Robert approved both additions to the ADR and the extra criterion about an address that is lost while the link is up: "Ja op alle drie" (Discord DM 1585744993467760731, 2026-12-24 20:44, relayed by the coordinator). otgw-architect approved the source by reading, 2026-12-24 21:46; the source has not changed since.
+
+Red on the code of beta.855: 8 tests, 10 failures by assertion, 0 errors (classes Order and AddressFlag: criteria 1 to 4 and the lost address). Green on this code: tests/test_restart_before_emergency_3832.py, 33 of 33, nothing skipped.
+
+The tests ADR-400 names, all green: a WiFi drop of 5 s hours later = test_a_short_drop_of_wifi_gives_no_restart and test_a_chip_reset_that_ends_during_a_short_drop_gives_no_restart; WiFi that connects for 10 s every 2 minutes = test_a_wifi_that_comes_for_10_s_changes_nothing; a link that keeps dropping for hours = test_a_cable_that_keeps_dropping_for_two_simulated_hours; an address lost with the link up = class AddressFlag (red on beta.855).
+
+20 deliberately wrong versions of the code are each noticed by a test, and each on the right reason of the restart. Found on the way: a cable pulled 1 to 12 s before the restart gives no restart for the cable. With almost no memory WiFi then has a restart of its own, after ten failed attempts; that is an older rule.
+
+Found while stacking on beta.868, before any commit: after a start on the cable the order to start WiFi was thrown away as soon as the cable was in use. Repaired, with the tests of class StartOnTheCable, also for a cable that goes, comes back during the wait and goes again.
+
+Tests on the row 868+869+870: see OTGW-field-data/_comms/task-3832-20261224/ for the probes. test_eth_chip_reset_3740 104 of 104, test_eth_dead_recovery_3628 44, test_wifi_deadlink 63, test_wire_return_30s_3485 53, test_app_starved_2038 32, test_wifi_clear_3759 9, and all other test files that use the shared network model or read the network sources. Not run: the full test set; the candidate gets that.
+
+Not provable on our bench: no unit has a network cable. Host tests only. It needs a signal from a unit on a cable, so this task ends In Review.
 <!-- SECTION:NOTES:END -->

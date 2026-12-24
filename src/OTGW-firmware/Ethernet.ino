@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.869
+**  Version  : v2.0.0-beta.870
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -104,9 +104,15 @@ static void ethOnGotIp(arduino_event_t *ev) {
 #define ETH_LINK_DOWN_SAMPLES 2
 static uint8_t ethLinkDownSamples = 0;
 
+// TASK-3832: does the wire have an address? hasIP() alone is not enough: when the lease goes while the link stays up, ESP-IDF
+// empties the address at once but sends the event that clears that flag 120 s later (esp_netif_lwip.c,
+// CONFIG_ESP_NETIF_IP_LOST_TIMER_INTERVAL). localIP() reads the interface itself and does not wait for the lwIP thread.
+// The flag stays in the question: with a fixed address the interface keeps its address while it is down.
+bool ethHasAddress() { return Ethernet.hasIP() && (uint32_t)Ethernet.localIP() != 0; }
+
 // Link AND address, never the address alone: with a static address the library reports an address without a cable.
 static bool ethLinkAndAddress() {
-  return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
+  return Ethernet.linkStatus() == LinkON && ethHasAddress();
 }
 
 // [eth-link-watch:start]
@@ -412,7 +418,7 @@ static void ethLogSample() {
   ethLogHeap(log, nowS, platformFreeHeap());
   // TASK-3831: the flag of the library alone stays set for 120 s when a lease is lost and the link stays up; the address
   // itself is empty at once. localIP() reads it without waiting for the lwIP task.
-  ethLogAddress(log, nowS, Ethernet.hasIP() && (uint32_t)Ethernet.localIP() != 0);
+  ethLogAddress(log, nowS, ethHasAddress());
   const bool mayRead = !ethResetBusy() && ethChipMayRead();
   uint8_t phy[ETH_LOG_PHY_BYTES];
   ethLogPhy(log, nowS, phy, mayRead && !w5500Driver.read(0x2E, 0x00, phy, sizeof(phy)));
@@ -423,7 +429,7 @@ static void ethLogSample() {
 }
 
 bool ethLinkIsUp()   { return Ethernet.linkStatus() == LinkON; }
-bool ethHasAddress() { return Ethernet.hasIP(); }
+bool ethLinkIsOut()  { return ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES; }   // two checks in a row, not one
 
 // One sample of the registers that the driver sets up. ethChipMayRead() first.
 EthChipSample ethChipTake(bool linkUp) {
@@ -482,6 +488,7 @@ static void ethKeepWifiDns() {
   if (!ethReset || WiFi.status() != WL_CONNECTED || linkLwipSlow()) return;
   const uint32_t dns = (uint32_t)Ethernet.dnsServerIP();
   if (dns != 0) {
+    // hasIP() and not ethHasAddress(): after a lost lease the table can still hold the server of the wire
     if (ethReset->wifiDns == 0 && !Ethernet.hasIP()) ethReset->wifiDns = dns;
   } else if (ethReset->wifiDns != 0) {
     Ethernet.setDnsServerIP(IPAddress(ethReset->wifiDns));
@@ -588,14 +595,14 @@ void loopEthernet() {
   // TASK-3740 (ADR-372): a chip that lost its setup or answers nothing can read as "link down". So ask the chip before the
   // wire is left; a pulled cable leaves its registers good.
   if (state.net.eMode == NET_ETHERNET
-      && ethChipPoll(linkUp, Ethernet.hasIP(), lost || unstable)) return;
+      && ethChipPoll(linkUp, ethHasAddress(), lost || unstable)) return;
 
   const bool held = ethHoldUpdate(linkUp);   // TASK-3628
   if (linkUp && !held && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
     // waits: the DHCP client runs since the link came up (a static address is set since boot).
     // TASK-3485: a link that was lost has to be steady first.
-    if (ethLinkIsStable() && Ethernet.hasIP()) {
+    if (ethLinkIsStable() && ethHasAddress()) {
       DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
@@ -604,7 +611,7 @@ void loopEthernet() {
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     ethLeaveLostWire();
   }
-  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, Ethernet.hasIP());
+  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, ethHasAddress());
 
   // Keep DHCP lease alive when on Ethernet
   // TASK-3628: the DNS reads below enter the lwIP thread and wait for it without a limit, so not while it owes an answer.
@@ -646,7 +653,7 @@ esp_netif_t *linkProbeWiredNetif() {
 // TASK-3628: the part of the dead-link record that this file knows. Status bits and counters only: no DNS read.
 void linkDeadFillWired(LinkDeadEntry &e) {
   if (Ethernet.linkStatus() == LinkON) e.flags |= LINK_DEAD_F_LINK;
-  if (Ethernet.hasIP()) e.flags |= LINK_DEAD_F_ADDRESS;
+  if (ethHasAddress()) e.flags |= LINK_DEAD_F_ADDRESS;
   e.ethBegins       = ethBeginCalls;
   e.dnsRenews       = ethDnsRenewsTotal;
   e.dnsLostAtSwitch = ethDnsLostAtSwitch;

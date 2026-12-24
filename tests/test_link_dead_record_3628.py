@@ -333,7 +333,7 @@ class LinkDeadRecordSource(unittest.TestCase):
         # comes after 60 s with a link and no address (ADR-382), never in setup().
         self.assertEqual(users, {"networkStuff.ino": 2, "restAPI.ino": 1})
         net = strip_comments(NET_INO.read_text(encoding="utf-8"))
-        self.assertEqual(len(re.findall(r"\blinkDeadRecordHoldsVerdict\(", net)), 2, "definition and ethAwayPoll()")
+        self.assertEqual(len(re.findall(r"\blinkDeadRecordHoldsVerdict\(", net)), 3, "definition, ethAwayRestart() and ethAwayPoll()")
         away = net[net.index("void ethAwayPoll("):]
         away = away[:away.index("\n}\n")]
         self.assertLess(away.index("ethAwayWantsReset("), away.index("linkDeadRecordHoldsVerdict("))

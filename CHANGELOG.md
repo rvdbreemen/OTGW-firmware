@@ -15,6 +15,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- OTGW32 with a network chip: a cable that worked, was out for a moment and gets no address when it is back, now leads to one restart of the gateway before its own WiFi network opens. First the gateway resets the network chip, after about 1 minute; the restart follows about 2 to 3 minutes after the cable came back. Until then the gateway can be out of reach, and a router that needs longer than that to start can cause one needless restart. No restart when the cable stays out, when WiFi is connected, or after three such restarts. Checked with host tests, not yet on a gateway with a cable (TASK-3832, ADR-400)
+- OTGW32 with a network chip: an address that the router takes back while the cable stays in is now noticed at once instead of after 2 minutes, so the check for a dead cable starts in time (TASK-3832)
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
 - A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
 

@@ -70,6 +70,9 @@ static void startAPFallback() { g_apStarts++; }
 // TASK-3628: only for an attempt that started from a held wire (test_eth_dead_recovery_3628.py)
 static bool ethHeldAttemptGivesUp(int) { return false; }
 static void ethDeadRestart() {}
+// TASK-3832: only for a unit that left its cable (test_restart_before_emergency_3832.py)
+static bool ethEmergencyWaits() { return false; }
+static bool ethEmergencyWaitEnded() { return false; }
 enum WifiState_t { WIFI_IDLE, WIFI_DISCONNECTED, WIFI_CONNECTING, WIFI_RECONNECTED, WIFI_FAILED, WIFI_AP_FALLBACK, WIFI_AP_RETRY };
 static WifiState_t wifiState = WIFI_CONNECTING;
 static int wifiRetryCount = 0;

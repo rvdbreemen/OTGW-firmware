@@ -87,6 +87,7 @@ struct EthStub {
   bool hasIP() { return false; }   // TASK-3641: loopEthernet() asks for the address
   int maintain() { return 0; }
 } Ethernet;
+static bool ethHasAddress() { return Ethernet.hasIP(); }   // TASK-3832
 static void wifiLinkMarkSelf(int) {}
 static bool ethInitialized = false;
 static bool ethModePubPending = false;

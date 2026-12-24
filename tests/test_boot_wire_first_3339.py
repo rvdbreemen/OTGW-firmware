@@ -161,6 +161,8 @@ def program(eth=ETH):
     waits = bool(m) and "bool bootTakesWire(" in m.group(1)
     p = HEAD.replace("@@HEADER@@", (FW / "BootEarlyPath.h").as_posix())
     p += "bool ethOffByGuard();\nvoid bootGuardDrop();\nstatic void resolveHardwareMode(bool);\n"
+    if "\nbool ethHasAddress() {" in eth:   # TASK-3832
+        p += re.search(r"(?m)^bool ethHasAddress\(\) \{.*\}\n", eth).group(0)
     p += func(eth, "static bool ethLinkAndAddress() {") + "static void switchToEthernet();\n"
     if waits:
         p += "bool bootTakesWire(bool);\n" + func(NET, "void wifiNotStartedAtBoot() {")
@@ -284,6 +286,7 @@ class CableLostAfterACableBoot(unittest.TestCase):
 
     def go(self, steps):
         p = with_port_80()
+        p = one(p, "void end() { up = false; }", 'void end() { up = false; puts("WEB|closed"); }')
         p = one(p, "int main(int argc", "static bool g_misread = false; static bool platformWifiStored() { return g_saved && !g_misread; }\n" + func(NET, "void wifiNotStartedAtBoot() {") + "int main(int argc")
         p = one(p, 'else if (!strcmp(k, "stopfails"))', 'else if (!strcmp(k, "misread")) g_misread = true;\n    else if (!strcmp(k, "wireboot")) { regEth = mk("ETH"); state.hw.bEthernetPresent = ethInitialized = true; '
                 'state.net.eMode = NET_ETHERNET; g_ethLink = g_ethIp = true; wifiNotStartedAtBoot(); startMDNS("otgw"); server.begin(); }\n    else if (!strcmp(k, "stopfails"))')
@@ -319,10 +322,13 @@ class CableLostAfterACableBoot(unittest.TestCase):
     def test_a_wrong_first_guess_about_the_stored_network_is_corrected(self):
         s = self.go("stored=1 router=1 misread=1 wireboot=1 run=60 cable=0 run=30 show=out")["out"]
         self.assertEqual((s["sta"], s["web"], s["portal"]), ("1", "1", "0"), self.out)
+        # Without the question to the driver the page closes for a portal that never opens, and is back within seconds.
+        self.assertNotIn("WEB|closed", self.out)
 
     def test_without_a_stored_network_the_portal_opens(self):
         s = self.go("stored=0 wireboot=1 run=60 cable=0 run=12 show=out")["out"]
         self.assertEqual((s["net"], s["portal_open"], s["page"]), ("wifi", "1", "1"), self.out)
+        self.assertEqual(self.out.count("WEB|closed"), 1, self.out)
 
 
 if __name__ == "__main__":

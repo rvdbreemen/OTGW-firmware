@@ -241,7 +241,7 @@ class Mutants(unittest.TestCase):
         self.assertEqual((len(r.failures), len(r.errors)), (1, 0), "the wrong variant was not caught: %s %s" % (r.failures, r.errors))
 
     def test_no_wait_before_the_return(self):
-        self.broken(("ethLinkIsStable() && Ethernet.hasIP()", "Ethernet.hasIP()"), (Return, "test_a_cable_that_is_back_for_one_check_leaves_the_open_portal_alone"))
+        self.broken(("ethLinkIsStable() && ethHasAddress()", "ethHasAddress()"), (Return, "test_a_cable_that_is_back_for_one_check_leaves_the_open_portal_alone"))
 
     def test_one_millisecond_too_late(self):
         self.broken((">= ETH_STEADY_MS;", "> ETH_STEADY_MS;"), (Clock, "test_back_after_30_s_and_not_a_millisecond_earlier"))

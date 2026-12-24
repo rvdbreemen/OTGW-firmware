@@ -209,6 +209,7 @@ static bool uplink() { return state.net.eMode == NET_ETHERNET ? g_ethIp : g_wifi
 static void sendMQTTData(const char *, const char *v, bool) { printf("MQTT|%.1f|%s|%s\n", sec(), v, uplink() ? "delivered" : "lost"); }
 enum EthernetLinkStatus { Unknown, LinkON, LinkOFF };
 static struct { uint32_t dnsServerIP() { return 1; } EthernetLinkStatus linkStatus() { return g_ethLink ? LinkON : LinkOFF; } bool hasIP() { return g_ethIp; } void maintain() {} } Ethernet;
+bool ethHasAddress() { return Ethernet.hasIP(); }   // TASK-3832
 // networkStuff.h
 void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
 void startMDNS(const char *hostname);
@@ -275,6 +276,7 @@ def program():
     st = one(st, "const char *sHostname = \"otgw\"; };", "const char *sHostname = \"otgw\"; char sHTTPpasswd[16] = \"\"; };")
     st = one(st, "static FakeWiFi WiFi;\n", MODEL)
     st = one(st, "void ethLeaveLostWire() {}\n", "")   # TASK-3740: the real one below; the chip reset stays off here
+    st = one(st, "bool ethHasAddress() { return false; }\n", "")   # TASK-3832: the one of MODEL knows the cable
     for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
                  "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static uint8_t wifiBootConnectPending", "enum : uint8_t { WIFI_PENDING_NONE"):
         st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)
