@@ -17989,6 +17989,86 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-401",
+      "title": "The web page registers a gateway at the collection point once and after every firmware change, on unless the user switches it off (amends ADR-302, ADR-318, ADR-337 and ADR-362)",
+      "path": "ADR-401-the-web-page-registers-a-gateway-at-the-collection-point-once-and-after-every-firmware-change-on-unless-the-user-switches-it-off-amends-adr-302-adr-318-adr-337-and-adr-362.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist...",
+      "topics": [
+        "privacy",
+        "registration",
+        "remote-telemetry",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "register your gateway",
+        "share statistics"
+      ],
+      "components": [
+        "Collection point",
+        "Setup wizard and Settings of the web page"
+      ],
+      "symbols": [
+        "statisticsreported",
+        "statRecord",
+        "statSend"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send nothing before the user has pressed the button of the step or the card.",
+          "Build the record from named fields, and never pass on a whole answer of the gateway.",
+          "Accept a change of statistics or statisticsreported over REST only with a source of wizard, card or settings. A settings file that is posted back could otherwise answer for the user.",
+          "Store reported only when it equals the version that runs.",
+          "Read the switch again from the gateway before a report after an upgrade: another browser may have switched it off.",
+          "Send without cookies, without a referrer and without a cache, as ADR-318.",
+          "Clear reported when the user makes a new ID.",
+          "Say in the step and in the card what is sent, that the ID is shared with remote telemetry and where to switch it off. Every board shows the same list, also without PSRAM. Settings says how long a registration stays and how to have it rem...",
+          "Say in the manual that the server keeps the time of each report, that the connection passes Cloudflare, which can read it, and that the data is pseudonymous. The manual also names the Discord account to write to; the screen says \"the mai...",
+          "Delete all rows of an ID 24 months after its last report, from a job in PocketBase.",
+          "Show the step or card again, once, before a new field, a finer location or a new receiver is used.",
+          "Have the server path live before a release carries the page."
+        ],
+        "must_not": [
+          "Let the gateway itself make this connection (ADR-003, ADR-218).",
+          "Send a hardware address, the chip ID, a host or network name, an IP address or a password in the record.",
+          "Raise the version of the remote telemetry text, or ask that question again, because of this.",
+          "Report on a timer, or keep trying within one page load.",
+          "Show an ID, or a location per gateway, in public.",
+          "Ask a user to post an ID in public. The remote telemetry text and guide that do so now must change in the same release."
+        ],
+        "exceptions": [
+          "A full erase of the flash loses the switch, but also the ID. Nothing is sent until the user has seen the step again."
+        ],
+        "verification": [
+          "A page on another address stores the exact record on a local PocketBase and can read the good answer. This is the first proof to run: the whole route rests on it.",
+          "No request leaves the page before the button is pressed.",
+          "The record holds exactly the fields of point 2, also when the answer of the gateway holds more.",
+          "Off stays off after a restart, an update over WiFi, a new filesystem, a restored settings file and a posted settings file.",
+          "After a good answer the next page load sends nothing. After an upgrade and a downgrade one report follows.",
+          "A missing server, no internet and a refusal do not hold up the wizard.",
+          "The four answers for the consent, also directly after the user has answered that question.",
+          "On the bench: the values match an OTGW Classic and an OTGW32.",
+          "Removal by ID, with and without recordings.",
+          "An ID whose last report is older than 24 months is deleted with all its rows. An ID with one old and one newer report stays."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26585,6 +26665,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -26773,6 +26859,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -27431,6 +27523,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -27721,6 +27819,12 @@
     {
       "source": "ADR-328",
       "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -28063,6 +28167,12 @@
     {
       "source": "ADR-337",
       "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -28789,6 +28899,12 @@
     {
       "source": "ADR-362",
       "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -29995,6 +30111,72 @@
     {
       "source": "ADR-400",
       "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-328",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-346",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-369",
       "type": "related",
       "resolved": true
     }

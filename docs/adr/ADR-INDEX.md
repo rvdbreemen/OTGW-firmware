@@ -375,3 +375,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-397 | Accepted | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |
 | ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
 | ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
+| ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
