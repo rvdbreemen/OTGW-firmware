@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-24T08:22:13Z'
+updated_date: '2026-12-24T10:28:03Z'
 field_updated_at:
-  content: '2026-12-24T08:22:13.241Z'
+  content: '2026-12-24T10:28:03.508Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -74,4 +74,8 @@ Reading: at the start of this silence the unit still received, and what it sent 
 2026-12-24 (otgw-dev-2), measure of the silence, changed before the first run and approved by the coordinator; the limits of 10 s and 60 s and the verdict table stay the same. Silence is the longest time without any HTTP code in the health log (one request per second, 1 s timeout; the end of the boot counts). The reason: longest_no_answer_s counted one lost connection of 12 s as silence while the unit answered other requests. That number and the requests without a connection are still reported next to it. Checked on logs of beta.723 of 22 December: the long silences stay long (121.8, 149.4, 155.0 and 168.0 s).
 
 2026-12-24: stable waits for a field signal: a public beta with this code and a signal read back from a gateway without extra memory. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Wacht op veldteken (Recommended)". AC3 is not ticked: on 24 December, 04:31, a second OTGW32 was silent for 47 s on beta.783 under the same load.
+
+2026-12-24 otgw-heap: an earlier case that looks like this one, NOT PROVEN TO BE THE SAME. On 2026-12-17 the OTGW32 without PSRAM on the bench (.76) ran test build beta.643 (84a0365, the diagnostic latch of TASK-3499, never on dev). It gave no answer from 15:04:52 to about 15:07:50, about 3 minutes, 46 minutes after its start, and came back without a restart (boot counter unchanged) at a short WiFi drop. The lowest free heap in that hour was 1028 B. Source: the bench result in the notes of TASK-3499. Differences: this was not shortly after a start, the extra 100 ms timer of that build was not ruled out, and a burst of 4 requests at a time started at 15:04:53, so which came first is not known.
+
+2026-12-24 otgw-heap: deep short falls of the free heap on the same unit, for comparison. beta.641: 712 and 696 B, no restart, the counter hd_rest_503 went from 0 to 1 around the second fall. beta.823: hd_min_free_heap 908 B (a sum of the lowest points per memory region, the loop itself read 11468 B), no restart, hd_rest_503 stayed 0, moment and cause unknown. Whether such a fall can cause a silence is not known. Sources: OTGW-field-data/bench-76/idle_hdmin_641_20261217/ and bench-76/823/low_heap_908.md.
 <!-- SECTION:NOTES:END -->
