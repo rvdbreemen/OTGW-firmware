@@ -16,6 +16,9 @@ an ID that shows up on the bus during the run is skipped; a failed publish retri
 file stops a second automatic run.
 S0 part (GH #711): with the S0 counter off, its four entities (pseudo ID 245) are cleared after the cleanup and
 when the counter is switched off; switching it on queues them once; a failed removal is retried.
+PS=1 part: in PS=1 mode the bus bitmaps stay empty. An announced entity is protected; when the announced list was
+wiped (daily heal, long MQTT outage) and the cleanup runs before the next summary, the entity is removed, and the
+next summary queues it again (real clearMQTTConfigDone() and ensurePSSummaryDiscovery()).
 Wiring part: the drip loop runs the step only after its pending scan, a verify that finds configs missing
 re-announces only bus-seen IDs, and POST /api/v2/discovery/cleanup exists.
 
@@ -268,6 +271,31 @@ static void s0Counter() {
   CHECK(g_pubs.empty() && !pending(245) && state.discovery.iPublishedTopicCount == 10, "S0: announced entities are not counted twice");
 }
 
+static void runCleanup() {
+  g_pubs.clear(); startOrphanDiscoveryCleanup(true);
+  for (int i = 0; i < 400 && isOrphanDiscoveryCleanupActive(); i++) orphanCleanupStep();
+}
+
+// ID 25 (boiler temperature) gets its value from a PS=1 summary; no OT frame ever filled the bus bitmaps.
+static void ps1Mode() {
+  g_carried.clear();
+  ensurePSSummaryDiscovery(25);
+  CHECK(pending(25), "PS1: the first summary queues the entity");
+  MQTTautoCfgPendingMap[25 >> 5] &= ~(1u << (25 & 31));        // the drip published it
+  MQTTautoConfigMap[25 >> 5] |= 1u << (25 & 31);
+  runCleanup();
+  CHECK(!idsIn(g_pubs).count(25), "PS1: an announced entity survives the cleanup");
+  clearMQTTConfigDone();                                       // daily heal or long MQTT outage
+  ensurePSSummaryDiscovery(25);
+  runCleanup();
+  CHECK(!idsIn(g_pubs).count(25), "PS1: a queued entity survives the cleanup");
+  clearMQTTConfigDone(); MQTTautoCfgPendingMap[25 >> 5] = 0;   // again, and no summary before the cleanup
+  runCleanup();
+  CHECK(idsIn(g_pubs).count(25) == 1, "PS1: known limit, the entity is removed before the next summary");
+  ensurePSSummaryDiscovery(25);
+  CHECK(pending(25), "PS1: the next summary queues it again");
+}
+
 int main(int argc, char **argv) {
   if (argc > 1 && strcmp(argv[1], "fresh") == 0) {
     g_markerExists = false; g_mapLoaded = false; state.uptime.iSeconds = 3600;
@@ -282,6 +310,8 @@ int main(int argc, char **argv) {
     CHECK(startOrphanDiscoveryCleanup(true), "trigger: manual start still works with the marker present");
   } else if (argc > 1 && strcmp(argv[1], "s0") == 0) {
     s0Counter();
+  } else if (argc > 1 && strcmp(argv[1], "ps1") == 0) {
+    ps1Mode();
   } else {
     removalMatchesPublish();
     engine();
@@ -307,7 +337,8 @@ def engine_code():
     start = m.index("static const char kOrphanCleanupMarker[] PROGMEM")
     end = m.index("// Explicit republish (REST /api/v2/discovery/republish", start)
     return (fn(m, "static bool otIdCarriedValueOnBus(uint8_t id)") + fn(m, "static bool isRealOTMsgId(uint8_t id)")
-            + m[start:end])
+            + m[start:end] + fn(m, "void clearMQTTConfigDone()\n{")
+            + fn((SRC / "OTGW-Core.ino").read_text(encoding="utf-8"), "static void ensurePSSummaryDiscovery(uint8_t msgid)"))
 
 
 class OrphanCleanup(unittest.TestCase):
@@ -354,6 +385,9 @@ class OrphanCleanup(unittest.TestCase):
 
     def test_s0_counter(self):
         self.run_case("s0")
+
+    def test_ps1_mode(self):
+        self.run_case("ps1")
 
 
 class OrphanCleanupWiring(unittest.TestCase):

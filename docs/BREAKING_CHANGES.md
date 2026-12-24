@@ -4,6 +4,23 @@ This document is the cumulative log of breaking changes from **v1.0.0** onwards.
 
 ---
 
+## v1.8.0
+
+**No MQTT topic renames, no REST API removals and no change of existing settings versus v1.7.11.** One new setting, `MQTThaforceupdate`, is off by default. Some behaviour changes can affect your Home Assistant or your scripts.
+
+### Behaviour changes
+
+- **Home Assistant entities can disappear once after the update** (TASK-3577). The firmware removes the discovery messages of OpenTherm IDs it has not seen on your bus, except ID 0 and ID 27. This starts after 1 hour of uptime, or after 24 hours when the bus history file is missing. An ID that appears later is announced again.
+- **With `PS=1`, an entity that does have a value can be away for a while** (TASK-3577). In that mode the firmware does not see separate OpenTherm messages. If the clean-up runs shortly after the daily discovery check or a longer MQTT outage, it can remove such an entity. The next `PS=1` summary announces it again.
+- **The daily discovery check announces only IDs your bus carried** (TASK-3475). `POST /api/v2/discovery/republish` still announces every ID.
+- **The four S0 entities exist only while the S0 counter is on** (TASK-3475, TASK-3577).
+- **The firmware sends no `PR=` queries of its own while a client is connected to port 25238** (TASK-3444). In that time it does not refresh the gateway mode, the PIC temperature sensor and the PIC settings by itself. Answers to the client's own `PR=` queries are still used. Opening the PIC page or `GET /api/v2/pic/settings` still reads the PIC settings, at most once per 5 minutes; during such a readout the client can see answers it did not ask for.
+- **A client on port 25238 that accepts nothing for 10 seconds is disconnected** (TASK-3444). A slow client loses whole lines instead of parts of lines; a line longer than 128 characters can still be cut.
+- **The flash tools take the newest stable 1.x release when they download** (TASK-3117), no longer the release that GitHub marks as "Latest". `flash_otgw.bat` and `flash_otgw.sh` ask for the port when they are not sure (TASK-3715).
+- **Additions only**: `C2=` and `H2=` are accepted by the REST API, the boot commands and the command bar (TASK-3477, TASK-3706), and `POST /api/v2/discovery/cleanup` starts the clean-up by hand (TASK-3577).
+
+---
+
 ## v1.7.11
 
 **No breaking changes versus v1.7.10.** One fix in the OpenTherm log (line timestamps and order); no MQTT topic renames, no REST API removals, no settings-format changes, and no migration on upgrade.

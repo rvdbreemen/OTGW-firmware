@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-18T20:23:44Z'
+updated_date: '2026-12-24T01:12:19Z'
+field_updated_at:
+  content: '2026-12-24T01:12:19.940Z'
 labels:
   - github
   - 1.x
@@ -44,4 +46,6 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/715 by SergeyDenwer (2026-12-
 Robert, interactive, 20:17 UTC 2026-12-18, answer to the five decision points of docs/reviews/2026-12-18-1x-github-issues-voorstellen.md: "3. Alleen pauzeren en hele regels laten vallen in 1.7.12". Plan: (A) skip PR=M 60 s poll, the 15-step PR settings cycle and PR=E while a port-25238 client is connected; (C) line-atomic drop in the OTGWstream passthrough so a short TCP write never cuts a line. Origin-tagged suppression (B) not done.
 
 2026-12-18 implementation (Claude, 1.x worktree): A = otgwStreamClientHoldsPIC() guard (OTGWstream.connectedCount() > 0) in queryOTGWgatewaymode (only once the mode is known), queryNextPICsetting (before the index advances, so the cycle stays pending) and pollPicTempSensor (before DUE). C = new SimpleTelnet::writeWholeLines() (per-client drop-to-EOL state, availableForWrite() gate; room==0 still takes the blocking write so dead peers are still detected) and the passthrough chunk is cut at every newline. Evidence: tests/test_simpletelnet_whole_lines.py compiles the real SimpleTelnet against stub WiFiClient: old write() path yields 'MM:CH: 1' (the #715 glue), writeWholeLines path only whole lines, 2 tests OK; tests/test_pr_polling_stream_guard.py 5 tests OK on fix, 1 error + 4 fail on v1.7.11 OTGW-Core.ino. Build exit 0, evaluate --quick 0 failed. Open: AC #1/#2 (pyotgw repro and verify against a unit) need the bench-tester; SimpleTelnet is a submodule (rvdbreemen/SimpleTelnet), its commit must reach that repo before the superproject pointer can be pushed.
+
+2026-12-24 (Claude, lane-1x): requested PIC settings readout. Robert, interactive in session lane-1x, 2026-12-23 (after 19:50, no exact minute): "Reparatie nu, rest later (Recommended)": in 1.8.0 a readout that somebody asks for (PIC page, GET /api/v2/pic/settings) runs also with a port 25238 client connected; automatic queries stay paused; hiding the answers from the client is TASK-3794. Code: requestPICsettingsReadout() in OTGW-Core.ino, called by sendPICsettings() in restAPI.ino; at most once per 5 minutes with a client connected, because the open PIC page repeats the GET every 3 s. Evidence, host run 2026-12-24 02:11: tests/test_pic_settings_on_request.py red on the old sources (request with a client connected sends 0 queries), green on the new (15 queries; automatic stays 0; first request after a connect at once; reconnect within 5 minutes waits; correct across the restart of millis() at 0); test_pr_polling_stream_guard.py 4 of 4; test_orphan_discovery_cleanup.py 9 of 9 with a new PS=1 case (TASK-3577: known limit recorded, text only, Robert "Alleen vermelden (Recommended)"); evaluate.py --quick 0 failed. Not verified here: a real PIC with pyotgw (AC1, AC2).
 <!-- SECTION:NOTES:END -->

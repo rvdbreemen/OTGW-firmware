@@ -1515,7 +1515,7 @@ void sendDeviceCrashLog()
 // Source: Schelte Bron's OTGW firmware docs (https://otgw.tclcode.com/firmware.html)
 void sendPICsettings()
 {
-  triggerPICsettingsReadout();  // re-read all settings from PIC
+  requestPICsettingsReadout();  // re-read all settings from PIC
   sendStartJsonMap(F("pic_settings"));
   // Active settings
   sendJsonMapEntry(F("setpoint_override"),   state.picSettings.sSetpointOverride);

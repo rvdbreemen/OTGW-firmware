@@ -504,7 +504,7 @@ Checks for available PIC firmware updates by making an outbound HTTP request to 
 
 #### `GET /api/v2/pic/settings`
 
-Returns the cached PIC gateway settings last queried via `PR=` commands. Triggers a new readout cycle (one `PR=` command every 3 seconds, approximately 45 seconds for a full cycle). Empty string values mean "not yet queried" or "not supported by this firmware version".
+Returns the cached PIC gateway settings last queried via `PR=` commands. Triggers a new readout cycle (one `PR=` command every 3 seconds, approximately 45 seconds for a full cycle). Empty string values mean "not yet queried" or "not supported by this firmware version". While a client is connected to port 25238, a new readout starts at most once per 5 minutes, and that client can see the `PR:` answers.
 
 **Authentication**: Not required
 

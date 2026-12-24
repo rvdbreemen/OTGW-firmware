@@ -599,6 +599,7 @@ void getpicfwversion(){
   an unsolicited "PR: M=G" makes it retry or time out. While a client is connected
   the firmware therefore sends no PR= queries of its own: the 60 s PR=M poll, the PIC
   settings readout cycle and the PR=E poll wait until the last client disconnects.
+  Exception: a PIC settings readout that somebody asks for, see requestPICsettingsReadout().
   PR: answers to the client's own queries still pass through processOT() and update
   the cached PIC state.
 */
@@ -668,6 +669,29 @@ void triggerPICsettingsReadout() {
   OTGWDebugTln(F("PIC settings readout cycle triggered"));
 }
 
+/*
+  GET /api/v2/pic/settings asks for a readout. It runs also while a port 25238 client is connected
+  (TASK-3444); that client then sees up to 15 PR: answers it did not ask for. The web page repeats
+  this GET every 3 s while its PIC page is open, so with a client connected a new readout starts at
+  most once per 5 minutes: otherwise an open page would keep disturbing the client.
+*/
+static bool picSettingsOnRequest = false;
+void requestPICsettingsReadout() {
+  constexpr uint32_t REQUEST_MIN_INTERVAL_MS = 300000UL;
+  static uint32_t lastRequestMs = 0;
+  static bool     requestedOnce = false;
+  if (!otgwStreamClientHoldsPIC()) { triggerPICsettingsReadout(); return; }
+  if (!isPICEnabled() || picSettingsOnRequest) return;
+  const uint32_t now = millis();
+  if (requestedOnce && (uint32_t)(now - lastRequestMs) < REQUEST_MIN_INTERVAL_MS) return;
+  requestedOnce = true;
+  lastRequestMs = now;
+  picSettingsOnRequest   = true;
+  picSettingsQueryIdx    = 0;      // also when an automatic cycle was waiting halfway: read all 15 again
+  picSettingsCycleActive = true;
+  OTGWDebugTln(F("PIC settings readout on request, with a port 25238 client connected"));
+}
+
 //===================[ queryNextPICsetting ]======================
 /*
   Polls one PIC setting via a PR= command and advances to the next.
@@ -705,13 +729,15 @@ void queryNextPICsetting() {
   // drip window amplifies heap pressure. Deferred queries retry on the next 3s tick.
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
-  // TASK-3444: the cycle stays pending (index not advanced) while a port 25238 client is connected.
-  if (otgwStreamClientHoldsPIC()) return;
+  // TASK-3444: the cycle stays pending (index not advanced) while a port 25238 client is connected,
+  // except when somebody asked for this readout.
+  if (!picSettingsOnRequest && otgwStreamClientHoldsPIC()) return;
 
   const uint8_t idx = picSettingsQueryIdx;
   picSettingsQueryIdx++;
   if (picSettingsQueryIdx >= kPICSettingsCount) {
     picSettingsCycleActive = false;
+    picSettingsOnRequest   = false;
     OTGWDebugTln(F("PIC settings readout cycle complete"));
   }
 
