@@ -1,4 +1,4 @@
-// Driver of tests/test_espasyncws_accept_patch.py. AsyncTCP.cpp is the real file; @@LAMBDA@@ is the real accept function of the web server.
+// Driver of tests/test_espasyncws_accept_patch.py. AsyncTCP.cpp is the real file; the marker in main() becomes the real accept function of the web server.
 #include "asynctcp_host.h"
 #include "AsyncTCP.cpp"
 
@@ -32,7 +32,7 @@ static void report(const char *name, int extra = 0) {
               g_disconnects, g_slots, liveOf(CL), liveOf(RQ), liveOf(EV), g_stale, g_doubleDelete + g_deadlock + g_usedGonePcb + (g_lockDepth != 0), extra);
   g_failSize = 0;
   g_aborts = g_threw = g_disconnects = g_slots = g_stale = g_doubleDelete = g_deadlock = g_usedGonePcb = g_errors = 0;
-  while (lwip_tcp_event_packet_t *e = _get_async_event()) _free_event(e);
+  if (_async_queue_mutex) while (lwip_tcp_event_packet_t *e = _get_async_event()) _free_event(e);   // no queue before the server has started
   for (LiveBlock &b : g_live) if (b.p && (b.n == EV || b.n == CL || b.n == RQ)) b.p = nullptr;   // a leak of one case is not counted again in the next
 }
 

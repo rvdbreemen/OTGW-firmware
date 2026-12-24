@@ -11,7 +11,7 @@ told to fail. Checked on every path (the lwIP contract, not a code shape):
 
 Which source:
   OTGW_ASYNCTCP_CPP set   -> that file as it is (red on plain v3.4.10, green on the patched file).
-  not set                 -> .pio/libdeps/esp32-combo/AsyncTCP/src/AsyncTCP.cpp; if that is still plain
+  not set                 -> AsyncTCP/src/AsyncTCP.cpp in OTGW_LIBDEPS, else in .pio/libdeps/esp32-combo; if that is still plain
                              3.4.10, the stored patch is applied in memory first, so the test checks what
                              the build will compile.
 SelfCheck rebuilds plain 3.4.10 by applying the patch in reverse and asserts it goes red, so the test
@@ -34,7 +34,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from test_sat_pwm_override import compile_cpp  # noqa: E402
 import asynctcp_patch as ap  # noqa: E402
 
-LIBDEPS = REPO / ".pio" / "libdeps" / "esp32-combo" / "AsyncTCP" / "src" / "AsyncTCP.cpp"
+LIBDEPS = Path(os.environ.get("OTGW_LIBDEPS") or REPO / ".pio" / "libdeps" / "esp32-combo") / "AsyncTCP" / "src" / "AsyncTCP.cpp"
 ENV_SRC = os.environ.get("OTGW_ASYNCTCP_CPP")
 
 HARNESS = r"""
