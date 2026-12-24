@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.767+6b74042.elf",
-  "note": "beta.767 6b7404298; +528 B over beta.750 accepted by Robert 2026-12-23, interactive 14:08 (replaces the conditional yes of 11:22) (TASK-3628, TASK-3718, TASK-3696)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.819+8f3fbf2.elf",
+  "note": "beta.819 8f3fbf2ec; 8280 B under beta.767 (TASK-3787, TASK-3741), 4 B more for TASK-3339",
   "sections": {
     ".iram0.text": 101151,
     ".dram0.data": 32548,
-    ".dram0.bss": 108144
+    ".dram0.bss": 99864
   },
-  "total": 241843
+  "total": 233563
 }
