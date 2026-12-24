@@ -64,8 +64,8 @@ test('SAT Settings: a reported boiler value is read-only, the other row stays op
     await tc.test('the first report arrives while the page saves: that field is left out, the fields after it are still saved', async () => {
       posts.length = 0;
       for (const [k, v] of [[MIN, '6'], [MAX, '30'], [DHW, '20']]) await h.evalJs(`(function(){ var i = ${row(k)}.querySelector('input'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-      await h.evalJs(`window.__slow = 14000; document.getElementById('satBtnSave').click()`);
-      await sleep(300); rep.max = 35;   // the next status poll (every 5 s) comes before the answer to the first write
+      await h.evalJs(`window.__slow = 9000; document.getElementById('satBtnSave').click()`);
+      await sleep(300); rep.max = 35;   // the next status poll (every 5 s) comes before the answer to the first write, and the answer before SAVE_TIMEOUT_MS (12 s, TASK-3795)
       assert.ok(await until(MAX, '35.0', true), JSON.stringify(await st()));
       assert.deepEqual(posts.map((w) => w[0]), [MIN], 'the save is still busy with the first field');
       await h.until(`!document.getElementById('satSaveBar').classList.contains('show')`, 25000);

@@ -1,13 +1,14 @@
 ---
 id: TASK-3795
 title: 'Web UI: a changed setting can be lost while the page saves'
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-24T08:22:29Z'
+updated_date: '2026-12-24T08:55:08Z'
 field_updated_at:
-  content: '2026-12-24T08:22:29.819Z'
+  status: '2026-12-24T08:52:05.151Z'
+  content: '2026-12-24T08:55:08.862Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -19,6 +20,9 @@ ordinal: 3751000
 workflow_history:
   - at: '2026-12-24T01:23:06Z'
     status: To Do
+  - at: '2026-12-24T08:52:05Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -44,6 +48,12 @@ Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-3778/lost-save.log (browse
 - [ ] #4 python evaluate.py --quick shows no new FAIL, and the other settings tests are green.
 - [ ] #5 The bench-tester saves a setting on a test unit with the new page, and the value is read back.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+One save at a time; each write has a 12 s limit; a value stays unsaved until the gateway confirms that same value; the redraw after a save keeps the focus. Test first on the real page (tests/webui/settings-save-lost-3795.test.mjs), red on the page of d2b215cc9, green on the fix. Same commit as TASK-3778.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
