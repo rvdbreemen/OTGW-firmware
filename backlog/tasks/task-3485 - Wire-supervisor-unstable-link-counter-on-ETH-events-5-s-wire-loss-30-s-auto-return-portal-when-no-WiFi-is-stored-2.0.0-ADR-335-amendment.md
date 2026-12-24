@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-24T12:42:15Z'
+updated_date: '2026-12-24T14:12:35Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-24T12:42:15.278Z'
+  content: '2026-12-24T14:12:35.201Z'
 labels:
   - network
   - otdirect
@@ -69,4 +69,8 @@ AC1 stays open: case b asks for 5 s (now 5 to 10 s), and for case f Robert decid
 Separate change for static RAM only (TASK-3718 code): the retry of a WiFi radio that did not start uses a plain time instead of DECLARE_TIMER_SEC, 8 bytes less. Tests cover that a failed start is tried again; no test covers that the tries are 5 s apart.
 
 Not proven: nothing of this ran on hardware, no unit of ours has the W5500. For the tester with a cable: does MQTT stay connected in the 30 s that WiFi and the cable both have an address, and what does "WiFi: start after the cable held the loop for N ms" say.
+
+2026-12-24, otgw-dev, tests only on top of beta.836 (bf48ab32b), after the read of otgw-architect: the exact limits of the 30 s (29.999 s no, 30 s yes, also over the wrap of the counter) and two wrong variants that were missing (no clearing of the lost-cable count at the switch to the cable, no restart of the 30 s when the check comes before the event). tests/test_wire_return_30s_3485.py: 53 tests, all green.
+
+Effects of beta.836 to know: (a) after a reset of the network chip while WiFi or the setup page is in use, the way back to the cable also takes 30 s, because the reset itself counts as a lost cable. (b) The window for three losses is fixed: losses at 0, 20, 31 and 40 s start a new count at 31 s, so they do not count as three in 30 s. Not tested: a chip reset off the cable followed by the 30 s.
 <!-- SECTION:NOTES:END -->
