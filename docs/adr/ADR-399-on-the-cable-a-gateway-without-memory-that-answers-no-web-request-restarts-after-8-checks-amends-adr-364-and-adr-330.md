@@ -1,7 +1,7 @@
 ---
 id: "ADR-399"
 title: "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Robert chose the restart for the cable, interactive, 2026-12-24 18:54; this record writes it down"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive in the coordinator session, 2026-12-24 18:54 (2026-12-24T17:54:55Z), on what a gateway on the cable must do when it is out of memory: 'Herstart na 8 minuten (Recommended)'. For the text itself: typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it in full at 201417c6a and approved it, 2026-12-24 19:11."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

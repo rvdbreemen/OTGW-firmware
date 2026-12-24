@@ -17840,7 +17840,7 @@
       "title": "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)",
       "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer...",
       "topics": [
