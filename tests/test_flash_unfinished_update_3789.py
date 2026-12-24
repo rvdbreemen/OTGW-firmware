@@ -89,6 +89,7 @@ class Unit:
         self.mac_misses_after = 0       # after the next write this many device/info answers have no MAC address
         self.mac_misses = 0
         self.fail = ""                  # the next write stops in: "app" (then the updater runs), "fs" (then nothing runs) or "web"
+        self.fail_code = 2              # exit code of esptool for that write
         self.after_write = "firmware"   # state after a write that succeeds
         self.reject_uploads = False
         self.password = ""
@@ -120,7 +121,7 @@ class Unit:
             if self.fail:
                 self.state = {"app": "updater", "fs": "dead", "web": "noweb"}[self.fail]
                 self.fail = ""
-                return 2, "A fatal error occurred: Packet content transfer stopped\n"
+                return self.fail_code, "A fatal error occurred: Packet content transfer stopped\n"
             if {"0x350000", "0xE000", "-e"} & set(args):
                 self.settings, self.files = DEFAULTS, {}
             self.state, self.net_mac = self.after_write, self.net_mac_after
@@ -234,6 +235,26 @@ int main(int argc, char** argv) {
 }
 """
 
+# powershell.exe first in the PATH: crashes in the check of the settings, runs the real one for everything else.
+CRASH_PS_CPP = r"""
+#include <windows.h>
+#include <cstdlib>
+#include <string>
+int main() {
+  if (getenv("CMP_A")) return -65536;
+  std::string rest = GetCommandLineA();
+  size_t at = rest[0] == '"' ? rest.find('"', 1) + 1 : rest.find(' ');
+  std::string cmd = std::string("\"") + getenv("SystemRoot") + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\"" + rest.substr(at);
+  STARTUPINFOA si = {sizeof(si)};
+  PROCESS_INFORMATION pi;
+  if (!CreateProcessA(NULL, &cmd[0], NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 98;
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD rc = 97;
+  GetExitCodeProcess(pi.hProcess, &rc);
+  return (int)rc;
+}
+"""
+
 
 class Cases:
     """The cases; the two classes below run them through flash_otgw.sh and flash_otgw.bat."""
@@ -323,6 +344,16 @@ class Cases:
         rc, out = self.run_tool(None, "--factory", "--yes")
         self.assertNotEqual(rc, 0, out)
         self.assertText(F4 + CHECKS, out)
+
+    def test_an_esptool_that_crashes_is_a_failed_write(self):
+        """Windows gives a negative exit code for a crash or a killed process; "if errorlevel 1" in batch takes that as success."""
+        for code in (-1073741819, -1):
+            with self.subTest(code=code):
+                self.unit.fail, self.unit.fail_code, self.unit.state = "app", code, "firmware"
+                rc, out = self.run_tool(None, "--factory", "--yes")
+                self.assertNotEqual(rc, 0, out)
+                self.assertText(F4 + CHECKS, out)
+                self.assertNotIn("Flash complete", out)
 
     # ---- unfinished.txt (AC2) ----------------------------------------------------------------------------------------------
     def test_marker_exists_during_the_write_and_is_gone_after_the_restore(self):
@@ -680,6 +711,7 @@ class FlashBat(Cases, unittest.TestCase):
     def run_tool(self, answers, *args, port=True):
         env = dict(os.environ, FAKE_DIR=str(self.tmp / "fake"), FAKE_UNIT=self.host, NO_COLOR="1",
                    OTGW_RESTORE_GAP="0", OTGW_RESTORE_STEP="0", OTGW_RESTORE_BACKOFF="0 0")
+        env["PATH"] = str(self.tmp) + os.pathsep + env["PATH"]      # a fake powershell.exe goes first; cmd may skip the current folder
         env.pop("OTGW_PAUSE_CHILD", None)
         env.pop("OTGW_FLASH_STDIN", None)
         if answers is not None:
@@ -689,6 +721,19 @@ class FlashBat(Cases, unittest.TestCase):
         with open(self.tmp / "answers.txt", "rb") as fh:
             r = subprocess.run(cmdline, cwd=self.tmp, env=env, stdin=fh, capture_output=True, timeout=240)
         return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
+
+    def test_a_check_of_the_settings_that_crashes_is_no_success(self):
+        """PowerShell compares the settings. When it crashes nothing was compared, so the update is not finished."""
+        (self._dir / "ps.cpp").write_text(CRASH_PS_CPP, encoding="utf-8")
+        exe = compile_cpp(self._dir / "ps.cpp", self._dir / "powershell.exe")
+        self.assertIsNotNone(exe)
+        shutil.copy(exe, self.tmp / "powershell.exe")
+        rc, out = self.keep()
+        self.assertIn("Unit layout: safeboot3", out)      # the other PowerShell call did its work
+        self.assertNotIn("Settings restored and verified", out)      # only the real PowerShell prints this: then the crash was not tested
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("The settings were NOT restored", out)
+        self.assertEqual(len(self.marked()), 1)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-23T23:50:34Z'
+updated_date: '2026-12-24T17:06:06Z'
+field_updated_at:
+  content: '2026-12-24T17:06:06.836Z'
 labels:
   - tooling
   - ux
@@ -48,3 +51,11 @@ Tools only, no firmware. The scripts recognise a unit by its MAC address, never 
 - [ ] #8 The READMEs in the zip, --help and the manual describe the recovery and --settings-from; the texts of both scripts are equal.
 - [ ] #9 Bench: an interrupted write on a test unit, then a second run with the same choice. The settings are equal per key to those from before. The bench-tester chooses the safe way to interrupt.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Commit note (otgw-ux-designer, 2026-12-24): flash_otgw.bat read a negative exit code (a program that crashes or is killed) as success, because batch 'if errorlevel 1' means 1 or higher. After a crash of esptool the factory reset printed 'Flash complete'; after a crash of PowerShell the settings counted as restored without a comparison. Fixed for esptool (3 places), curl (2), tar, fc and the comparison. The checks after own subroutines stay: these return 0 to 3 only. Both faults: whole-script test red on e504b389c, green on the fix.
+
+SHA-256 check of the esptool download: not affected. The script compares the text of certutil with the pinned hash, not an exit code. Measured with the real lines of the script and a certutil that crashes (no output, header only, half a hash): exit code 1, download deleted, nothing extracted.
+<!-- SECTION:NOTES:END -->

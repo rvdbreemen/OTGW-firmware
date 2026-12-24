@@ -170,7 +170,7 @@ if exist "%ESPTOOL_EXE%" (
     if not exist "%SYS%\certutil.exe" goto :esptool_no_tools
     if not exist "%SYS%\tar.exe" goto :esptool_no_tools
     "%SYS%\curl.exe" -fsSL --retry 2 -o "!ZIP_FILE!" "%DOWNLOAD_URL%"
-    if errorlevel 1 (
+    if not "!ERRORLEVEL!"=="0" (
         del "!ZIP_FILE!" >nul 2>&1
         echo [ERROR] Could not download esptool. Check internet connection.
         goto :otgw_fail1
@@ -191,7 +191,7 @@ if exist "%ESPTOOL_EXE%" (
     echo [OK] SHA-256 matches the pinned value
     echo [INFO] Extracting esptool...
     "%SYS%\tar.exe" -xf "!ZIP_FILE!" -C "%TOOLS_DIR%"
-    if errorlevel 1 (
+    if not "!ERRORLEVEL!"=="0" (
         echo [ERROR] Could not extract esptool zip.
         goto :otgw_fail1
     )
@@ -345,7 +345,8 @@ if "%ARG_MIGRATE%"=="1" (
 ) else (
     "%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after hard_reset write_flash -z -e 0x0 "%BIN_FILE%"
 )
-if errorlevel 1 (
+REM TASK-3789: not "if errorlevel 1": an esptool that crashes or is killed exits with a negative code, and that test takes it as success.
+if not "!ERRORLEVEL!"=="0" (
     call :write_failed
     goto :otgw_fail1
 )
@@ -781,7 +782,7 @@ REM TASK-3394: --after hard_reset, not no_reset: every stop after this read (oth
 set "PT_FILE=%TEMP%\otgw-pt-%RANDOM%.bin"
 echo [STEP] Reading the partition table of the unit...
 "%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after hard_reset read_flash 0x8000 0x1000 "%PT_FILE%" >nul
-if errorlevel 1 (
+if not "!ERRORLEVEL!"=="0" (
     echo [ERROR] Could not read the partition table from the unit.
     exit /b 1
 )
@@ -813,7 +814,7 @@ set "USB_PORT="
 set "NPORTS="
 set "RB_TMP=%TEMP%\otgw-usbread-%RANDOM%%RANDOM%"
 "%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% read_mac > "!RB_TMP!.out" 2>&1
-if errorlevel 1 (
+if not "!ERRORLEVEL!"=="0" (
     type "!RB_TMP!.out"
     del "!RB_TMP!.out" >nul 2>&1
     echo [ERROR] esptool could not read the MAC of the USB board. Nothing was written.
@@ -1050,7 +1051,7 @@ if "!CS_N!"=="0" (
     )
     if exist "!UF_DIR!\keep\dallas_labels.ini" (
         fc /b "!UF_DIR!\keep\dallas_labels.ini" "!BACKUP_DIR!\keep\dallas_labels.ini" >nul 2>&1
-        if errorlevel 1 (
+        if not "!ERRORLEVEL!"=="0" (
             echo [INFO] The sensor names on the unit differ from that copy. The names on the unit are kept.
             echo         The earlier names are in: !UF_DIR!\keep\dallas_labels.ini
         )
@@ -1244,7 +1245,7 @@ for %%F in (%MIGRATE_KEEP_FILES%) do (
     set "LP=!LP:/=\!"
     for %%D in ("!BACKUP_DIR!\keep!LP!") do mkdir "%%~dpD" >nul 2>&1
     curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\keep!LP!" "http://%ARG_HOST%%%F"
-    if errorlevel 1 (
+    if not "!ERRORLEVEL!"=="0" (
         del "!BACKUP_DIR!\keep!LP!" >nul 2>&1
     ) else (
         call :count_kept "!BACKUP_DIR!\keep!LP!"
@@ -1396,6 +1397,8 @@ set "PSModulePath="
 REM TASK-2966: PowerShell stays here, compares two settings.ini JSON files key by key; cmd has no JSON parser. Runs with the PSModulePath cleared (TASK-3220). No -ExecutionPolicy Bypass: the policy only governs script files and this is an inline -Command
 REM (the other PowerShell calls in this file never had it), and that flag is the one a tester's Defender flagged in TASK-1711.
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $a = Get-Content -Raw -LiteralPath $env:CMP_A | ConvertFrom-Json; $b = Get-Content -Raw -LiteralPath $env:CMP_B | ConvertFrom-Json } catch { Write-Output ('[ERROR] Cannot read the settings files: ' + $_.Exception.Message); exit 2 }; $bad = @(); $retired = @('OTDchmode', 'OTDflowtemp', 'OTDflowmax', 'OTDroomsetpoint', 'OTDgradient', 'OTDexponent', 'OTDoffset', 'OTDroomcomp', 'OTDkp', 'OTDki', 'OTDkboost', 'OTDhysteresisenable', 'OTDhysteresis'); foreach ($p in $a.PSObject.Properties) { $q = $b.PSObject.Properties[$p.Name]; if ($null -eq $q) { if ($retired -contains $p.Name) { continue }; $bad += ($p.Name + ' (missing)'); continue }; $x = $p.Value; $y = $q.Value; if ($p.Name -eq 'SATsensormaxage' -and $null -eq $a.PSObject.Properties['SATpvsurplusmaxage'] -and $x -eq 21600 -and $y -eq 300) { continue }; $nx = ($x -is [ValueType]) -and -not ($x -is [bool]); $ny = ($y -is [ValueType]) -and -not ($y -is [bool]); if ($nx -and $ny) { if ([math]::Abs([double]$x - [double]$y) -gt 1e-6 * [math]::Max(1, [math]::Abs([double]$x))) { $bad += $p.Name } } elseif ([string]$x -cne [string]$y) { $bad += $p.Name } }; if ($env:CMP_COUNT) { Write-Output $bad.Count; exit 0 }; if ($bad.Count) { Write-Output ('[ERROR] Settings changed after the restore: ' + ($bad -join ', ')); exit 1 }; Write-Output '[OK] Settings restored and verified (every saved key is back with the same value)'; exit 0" <nul
+REM The callers test with "if errorlevel 1": a PowerShell that crashes (negative code) compared nothing and must not count as equal.
+if %ERRORLEVEL% LSS 0 exit /b 2
 exit /b %ERRORLEVEL%
 
 
