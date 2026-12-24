@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.836
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -109,6 +109,50 @@ static bool ethLinkAndAddress() {
   return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
 }
 
+// [eth-link-watch:start]
+//=======================================================================
+// TASK-3485 (ADR-363 points 3 and 4): how steady the link is, from the link events. The driver looks at the link every 2 s and
+// posts an event when it changed: a break between two looks is seen by nobody.
+// Back to the wire: only when the link has been up for 30 s since it came back. Without that, one good check closes the setup
+// portal under somebody who is typing the password. The first link after a start is no return and does not wait.
+// The driver posts no loss before the first link (it starts at "down", esp_eth_phy_w5500.c of IDF 9bb7aa84fe).
+// Off the wire: at three losses inside 30 s, counted from the first one; the poll acts on it, so up to 5 s later.
+// The events run in the "arduino_events" task and only store. The loop clears the count at every switch to the wire and after a
+// chip reset; losses while the wire is not in use are never read. Only the event task writes the count; the loop asks for the
+// clear with a flag, and until the next loss that flag already counts as "no losses". No lock: that would cost 8 bytes.
+//=======================================================================
+static constexpr uint32_t ETH_STEADY_MS       = 30000;
+static constexpr uint8_t  ETH_UNSTABLE_LOSSES = 3;
+static volatile uint32_t ethLinkChangeMs = 0;   // the last loss, or the link that came after it; 0 = no loss since the start
+static uint32_t          ethLossesFromMs = 0;
+static volatile uint8_t  ethLosses       = 0;
+static volatile bool     ethLossesReset  = false;
+
+static void ethNoteLoss() {
+  const uint32_t now = millis();
+  ethLinkChangeMs = now ? now : 1;
+  if (ethLossesReset) { ethLosses = 0; ethLossesReset = false; }   // in this order: the flag covers the old count until it is gone
+  if (ethLosses == 0 || (ethLosses < ETH_UNSTABLE_LOSSES && now - ethLossesFromMs > ETH_STEADY_MS)) {
+    ethLosses = 0;
+    ethLossesFromMs = now;
+  }
+  if (ethLosses < ETH_UNSTABLE_LOSSES) ethLosses = ethLosses + 1;
+}
+static void ethLossesClear() { ethLossesReset = true; }
+static void ethOnConnected(arduino_event_t *ev) {
+  if (!ev || ev->event_id != ARDUINO_EVENT_ETH_CONNECTED || ethLinkChangeMs == 0) return;
+  const uint32_t now = millis();
+  ethLinkChangeMs = now ? now : 1;
+}
+static bool ethLinkIsStable() {
+  const uint32_t since = ethLinkChangeMs;   // before millis(): an event in between would make the difference negative
+  return since == 0 || (uint32_t)(millis() - since) >= ETH_STEADY_MS;
+}
+// The library shows a link a moment before its event comes here. So the poll moves the time along while the link is down.
+static void ethLinkSeenDown()   { if (ethLinkChangeMs != 0) { const uint32_t now = millis(); ethLinkChangeMs = now ? now : 1; } }
+static bool ethLinkIsUnstable() { return !ethLossesReset && ethLosses >= ETH_UNSTABLE_LOSSES; }
+// [eth-link-watch:end]
+
 //=======================================================================
 // TASK-3628 (ADR-364 point 5.2): the wire is held after a dead verdict. Its link never dropped, so loopEthernet() would be
 // back on the dead wire within 5 s. The hold ends when the link goes down and comes up again (the cable was replugged)
@@ -119,7 +163,9 @@ static bool ethLinkAndAddress() {
 static bool          ethWireHeld    = false;
 static volatile bool ethLinkDropped = false;   // the link went down since the hold began
 static void ethOnDisconnected(arduino_event_t *ev) {
-  if (ev && ev->event_id == ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;
+  if (!ev || ev->event_id != ARDUINO_EVENT_ETH_DISCONNECTED) return;
+  ethLinkDropped = true;
+  ethNoteLoss();
 }
 bool ethWireIsHeld() { return ethWireHeld; }
 
@@ -150,6 +196,7 @@ static bool startEthernet(uint16_t waitMs, uint8_t *mac) {
     ethCountUp(ethBeginCalls);
     Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
     Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
+    Network.onEvent(ethOnConnected, ARDUINO_EVENT_ETH_CONNECTED);         // TASK-3485
     ethResetPulse();
     w5500Driver.setSPI(ethSPI);
     w5500Driver.setSpiFreq(10);  // 10 MHz
@@ -277,6 +324,7 @@ static void switchToEthernet() {
   // set in startWiFi(); a bare WiFi.disconnect() would let auto-reconnect resurrect
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
+  ethLossesClear();                       // TASK-3485: only losses on the wire in use count
   if ((uint32_t)Ethernet.dnsServerIP() == 0) ethCountUp(ethDnsLostAtSwitch);   // TASK-3641: device/info counter
   const bool dnsFromCopy = ethDnsRemember();   // TASK-3629, TASK-3649: the table, else the copy taken at got-IP
   ethDnsRenewReset();                     // TASK-3649: the renew schedule counts per switch to the wire
@@ -425,6 +473,7 @@ uint8_t ethResetStep(uint32_t nowMs) {
 void ethResetCameBack(bool works) {
   ethLinkDownSamples = 0;
   ethLinkDropped     = false;
+  ethLossesClear();
   if (!works || linkLwipSlow()) return;
   ethDnsRemember();        // as at a switch to the wire: name lookups work before MQTT asks for one
   ethDnsRestoreIfLost();
@@ -523,26 +572,32 @@ void loopEthernet() {
     }
     ethLinkDownSamples = 0;
   } else {
+    ethLinkSeenDown();   // TASK-3485
     if (ethLinkDownSamples < 0xFF) ethLinkDownSamples++;
     if (ethLinkDownSamples == 1 && state.net.eMode == NET_ETHERNET) {
       DebugTln(F("Ethernet: link down at one check, waiting for the next before falling back"));
     }
   }
 
+  const bool lost     = !linkUp && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES;
+  const bool unstable = ethLinkIsUnstable();   // TASK-3485
+
   // TASK-3740 (ADR-372): a chip that lost its setup or answers nothing can read as "link down". So ask the chip before the
   // wire is left; a pulled cable leaves its registers good.
   if (state.net.eMode == NET_ETHERNET
-      && ethChipPoll(linkUp, Ethernet.hasIP(), !linkUp && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES)) return;
+      && ethChipPoll(linkUp, Ethernet.hasIP(), lost || unstable)) return;
 
   const bool held = ethHoldUpdate(linkUp);   // TASK-3628
   if (linkUp && !held && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
     // waits: the DHCP client runs since the link came up (a static address is set since boot).
-    if (Ethernet.hasIP()) {
+    // TASK-3485: a link that was lost has to be steady first.
+    if (ethLinkIsStable() && Ethernet.hasIP()) {
       DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
-  } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
+  } else if (state.net.eMode == NET_ETHERNET && (lost || unstable)) {
+    if (!lost) DebugTln(F("Ethernet: three link losses in 30 s, the cable is unstable"));
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     ethLeaveLostWire();
   }

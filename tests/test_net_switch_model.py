@@ -189,6 +189,8 @@ static void platformGetMacAddress(uint8_t *m) { memset(m, 0xAB, 6); }
 static std::string platformGetHostname() { return "otgw"; }
 static struct { void updateCredentials(const char *, const char *) {} } httpUpdater;
 // ---- the cable side ----
+enum { ARDUINO_EVENT_ETH_CONNECTED = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
+typedef struct { int event_id; } arduino_event_t;
 static bool ethInitialized = false, ethModePubPending = false; static uint32_t ethDnsKnown = 0;
 static uint16_t ethDnsLostAtSwitch = 0, ethDnsFromGotIp = 0, ethLinkBlips = 0;
 static void ethCountUp(uint16_t &) {}
@@ -277,6 +279,8 @@ def program():
             raise AssertionError(head)
     eth = line(ETH, r"[^\n]*\bETH_LINK_DOWN_SAMPLES\b\s*(?:=|\d)") + line(ETH, r"static\s+uint8_t\s+ethLinkDownSamples")
     eth += line(ETH, r"static bool\s+ethWireHeld", optional=True) + line(ETH, r"static volatile bool ethLinkDropped", optional=True)
+    if "// [eth-link-watch:start]" in ETH:   # TASK-3485; the events are fired in test_wire_return_30s_3485.py
+        eth += ETH[ETH.index("// [eth-link-watch:start]"):ETH.index("// [eth-link-watch:end]")]
     eth += func(ETH, "static bool ethHoldUpdate(bool linkUp) {", optional=True)   # TASK-3628, tested in test_eth_dead_recovery_3628.py
     eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {")
     eth += func(ETH, "void ethLeaveLostWire() {", optional=True) + func(ETH, "void loopEthernet() {")
