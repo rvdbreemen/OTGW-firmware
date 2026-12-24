@@ -38,7 +38,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 - **Never use em dashes.** Colons, periods, commas, parentheses.
 - **All release text in English.** No emojis.
 - **The OpenTherm Gateway OTGW32 may be named in docs and on GitHub** (Robert, 2026-11-27): it is one
-  of the two supported hardware configurations for firmware 2.0 (the OTGW Classic with an ESP32-S3
+  of the two supported hardware configurations for firmware 2.0 (the Original OTGW with an ESP32-S3
   module, and the OTGW32). No Discord announcement of the hardware launch until Robert says so
   (silent launch, 27 Nov 2026).
 
@@ -165,7 +165,7 @@ from the file at create time.
    **Structure and language** (TASK-2969 R4; Robert 2026-11-27: always write which builds are in the beta
    and which functions were added, completely, in plain language without programming terms): a short plain head
    first (about 15 lines: what this beta is, who it is for, how to update, what is not tested; it names the two supported hardware
-   configurations, the OTGW Classic with an ESP32-S3 module and the OpenTherm Gateway OTGW32, and carries the OTGW32 disclaimer: a new
+   configurations, the Original OTGW with an ESP32-S3 module and the OpenTherm Gateway OTGW32, and carries the OTGW32 disclaimer: a new
    device that still has to prove itself in the field, hardware versions 1.0 and 1.1 are very similar, until Robert says otherwise), then
    "Which builds are in this beta" (builds since the previous public beta, and which build was tested overnight), then
    "What is new, in plain words": EVERY user-visible addition, change and fix since the previous public beta, each in 1 to 3 sentences
@@ -255,7 +255,7 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    build stamp (`git checkout -- src/OTGW-firmware/version.h src/OTGW-firmware/data/version.hash`).
 2. The bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11) does steps 2 to 4;
    send it the request yourself, with a copy to the coordinator, with the githash and the absolute artifact paths. It saves
-   settings, then OTA-flashes a **Classic + S3 Mini** bench unit (the supported public hardware):
+   settings, then OTA-flashes an **Original OTGW + S3 Mini** bench unit (the supported public hardware):
    ```bash
    curl -s http://<ip>/api/v2/settings -o "$SCRATCH/settings-<ip>-before.json"
    ./.build-python/python.exe scripts/ota_flash.py --host <ip> \

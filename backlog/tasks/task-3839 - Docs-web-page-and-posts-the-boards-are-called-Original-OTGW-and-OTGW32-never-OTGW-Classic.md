@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T23:45:17Z'
+updated_date: '2026-12-24T23:57:11Z'
+field_updated_at:
+  content: '2026-12-24T23:57:11.735Z'
 labels:
   - docs
   - webui
@@ -39,3 +42,9 @@ Stays as it is: ADRs, published release notes, code identifiers and setting valu
 - [ ] #4 The manual quotes the choices of the setting Hardware board exactly as the web page shows them, in the same build
 - [ ] #5 New public posts use the names, and the texts that writers copy from (release skill, post templates) are changed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-25 00:54, on the board name on the website and on old release pages: "Wel website, geen oude pagina's (Recommended)". The website changes too (otgw-ux-designer); release pages that are published stay as they are.
+<!-- SECTION:NOTES:END -->
