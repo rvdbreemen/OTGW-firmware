@@ -3,15 +3,15 @@ id: TASK-2951
 title: >-
   Boot-path AP fallback (networkStuff.ino:426-430) skips the
   wifiApFallbackHeapOk() guard from TASK-2923
-status: In Review
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-20T11:53:00Z'
-updated_date: '2026-12-24T08:21:53Z'
+updated_date: '2026-12-24T09:10:48Z'
 field_updated_at:
-  content: '2026-12-24T08:21:52.023Z'
-  status: '2026-12-24T08:21:53.866Z'
+  status: '2026-12-24T09:10:48.324Z'
   assignee: '2026-12-24T08:21:53.866Z'
+  content: '2026-12-24T09:10:48.324Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -24,6 +24,9 @@ workflow_history:
   - at: '2026-12-24T08:21:53Z'
     from: To Do
     status: In Review
+  - at: '2026-12-24T09:10:48Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -49,3 +52,14 @@ AC2: tests/test_ap_fallback_starved_heap 8 of 8 and the 40 boot tests green, 202
 
 Old text of AC2: Boot with a normal heap unchanged (AP fallback still starts when WiFi is unreachable at boot)
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+At a start without WiFi the gateway no longer opens its own access point when memory is too low for it. The repair came with TASK-3618 (97dccbaa1), first public in 2.0.0-beta.694.
+
+AC1: host test, red on the code before the repair (6a9396445, boot starts the access point without a heap check, both build variants), green on the code of 2026-12-24. Evidence: OTGW-field-data/_comms/evidence-20261224/2951_old.log and probe2951.py.
+AC2: tests/test_ap_fallback_starved_heap.py 8 of 8 (run again 2026-12-24) and 40 boot tests green. The text of AC2 follows the behaviour of today, on Robert's answer read 09:11 on 2026-12-24: "Ja, tekst volgen (Recommended)".
+
+Not verified: host tests only, not shown on a unit. No waiver. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

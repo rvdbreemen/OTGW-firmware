@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T10:39:20Z'
-updated_date: '2026-12-24T08:22:28Z'
+updated_date: '2026-12-24T09:16:30Z'
 field_updated_at:
   status: '2026-12-24T08:22:28.532Z'
   assignee: '2026-12-23T17:02:47.748Z'
-  content: '2026-12-24T08:22:28.532Z'
+  content: '2026-12-24T09:16:30.552Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -24,6 +24,8 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [3]}
+  - at: '2026-12-24T09:16:30Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -38,7 +40,7 @@ Start after RC1, done before rc2. Robert, interactive 2026-12-23 11:35: "Ja, vó
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test on the real code with a comma as input is red on the old code and green on the fix: "0,69" is kept as 0.69
+- [x] #1 A test on the real code with a comma as input is red on the old code and green on the fix: "0,69" is kept as 0.69
 - [ ] #2 The same holds for every numeric field the reading names
 - [x] #3 A value with a decimal point still works
 - [ ] #4 A wrong value (not a number) gives a visible message and does not change the stored setting
@@ -56,4 +58,6 @@ Stays as it was: whole-number settings still go through atoi in the firmware (TA
 2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
 
 Tests on fdd556fc7 (beta.809): 83 of 83 test files green, no skipped cases, evaluate.py --quick 0 failed and 0 warnings, 2026-12-24. AC1 to AC3: tests/test_settings_decimal_comma_3733.py, 12 of 12; 8 of 12 fail on the old code. AC4: tests/webui/settings-decimal-comma-3733.test.mjs, 4 of 4; 3 of 4 fail on the old page. Both benches confirmed it in 813 ("0,69" reads back 0.69, "55abc" is refused; ledger 2.0.0-beta.813+55ce1c4.md). Known gap: a JSON body with a comma on POST /api/v2/sat/settings/<name>, fixed in beta.821 (TASK-3782).
+
+AC1 (otgw-docs, 2026-12-24): tests/test_settings_decimal_comma_3733.py 12 of 12, run again on dev; 8 of 12 fail on the old code. AC2 and AC4 stay open until beta.821 (TASK-3782) is on dev: a comma in a JSON body on the SAT settings route and text in a whole-number setting are only handled there.
 <!-- SECTION:NOTES:END -->
