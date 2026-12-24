@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.856
+**  Version  : v2.0.0-beta.862
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -367,6 +367,8 @@ void captureRebootReason();                        // TASK-1447: take the stored
 void storeRebootReasonUnlessPending(const char *reason); // TASK-1447: keep a taken but unlogged reason instead
 void captureWifiDeadRestarts();          // TASK-1450: take the dead-link restart count, once, near the top of setup()
 bool restRequestWithin(uint32_t ms);     // TASK-1450: a REST request arrived within ms (dead-link witness)
+void appProgressNote();                  // TASK-2038: a web request was answered or an MQTT message came in
+bool appProgressWithin(uint32_t ms);     // TASK-2038: that happened within ms
 void otgwStreamRxNote();                 // TASK-1450: a port 25238 client sent a byte
 bool otgwStreamRxWithin(uint32_t ms);    // TASK-1450: a port 25238 byte arrived within ms (dead-link witness)
 uint32_t restLastRequestMs();            // TASK-3628: millis() of the last REST request, 0 = none

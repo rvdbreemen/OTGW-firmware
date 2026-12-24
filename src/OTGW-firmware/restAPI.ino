@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.856
+**  Version  : v2.0.0-beta.862
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3296,6 +3296,36 @@ bool restRequestWithin(uint32_t ms)
 {
   const uint32_t last = g_lastRestRequestMs;
   return last != 0 && (uint32_t)(millis() - last) < ms;
+}
+
+//=======================================================================
+// TASK-2038 (ADR-330): something was handled: a web request whose answer was sent, or an MQTT message that came in. With a starved
+// heap the WiFi dead-link check accepts only this (and a byte on port 25238), because a request that arrives proves nothing there.
+// Written on the async_tcp and MQTT tasks, read on the loop task: one aligned 32-bit store and load.
+static volatile uint32_t g_appProgressMs = 0;   // 0 = nothing since boot
+
+void appProgressNote()
+{
+  const uint32_t now = millis();
+  g_appProgressMs = now ? now : 1;
+}
+
+bool appProgressWithin(uint32_t ms)
+{
+  const uint32_t last = g_appProgressMs;
+  return last != 0 && (uint32_t)(millis() - last) < ms;
+}
+
+// The end of a request that held a REST slot. "Finished" in the library means that the last byte was given to TCP, not that it arrived:
+// a short answer that never left is finished too. That one ends in the ACK timeout of webBeginRequest(), which leaves its mark on the connection.
+// Every answer that was sent counts, also an error: at doubt no restart. Not counted: a refusal by the gates above the slot; with a
+// block under 4 KB that one is a closed connection without an answer (sendApiBusy()).
+void restAnswerEnded(AsyncWebServerRequest* req)
+{
+  AsyncClient* c = req->client();
+  const bool cut = c && c->getRxTimeout() == WEB_RX_ACK_ABORTED;
+  const AsyncWebServerResponse* r = req->getResponse();
+  if (!cut && r && r->_finished() && !r->_failed()) appProgressNote();
 }
 
 // TASK-1665: the recorder takes non-GET requests only, one record per request that reached its handler; the body

@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
+- A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

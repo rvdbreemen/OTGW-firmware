@@ -8,7 +8,7 @@ turn a check red. That the WiFi supervisor still behaves the same with the rule 
 tests/test_wifi_deadlink.py, which drives the real state machine and is unchanged.
 
 NOT proven here: anything on Ethernet (the rule is not called from Ethernet.ino yet, U1b), the probe itself, and the
-ADR-330 rule (Accepted, not in the code: TASK-2038, milestone 2.1.0).
+ADR-330 rule (linkAppJudged(): tests/test_app_starved_2038.py).
 Run: python tests/test_link_dead_rule_3628.py   (OTGW_NET_INO points at another copy)
 """
 import os

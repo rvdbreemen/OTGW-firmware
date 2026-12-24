@@ -302,7 +302,9 @@ static uint8_t platformGatewayProbeEnd() { SHIM_CALL(); uint8_t m = g_probeOpen 
 
 // ---- witnesses, restart, reset reason -------------------------------------------------------------
 static bool g_restWitness = false, g_streamWitness = false;
-static bool restRequestWithin(uint32_t) { return g_restWitness; }
+static uint32_t g_restAt = 0, g_progressAt = 0;   // TASK-2038 (test_app_starved_2038.py): real times, so that the window counts
+static bool restRequestWithin(uint32_t ms) { return g_restWitness || (g_restAt != 0 && g_ms - g_restAt < ms); }
+static bool appProgressWithin(uint32_t ms) { return g_progressAt != 0 && g_ms - g_progressAt < ms; }
 static bool otgwStreamRxWithin(uint32_t) { return g_streamWitness; }
 static bool g_softReset = false;
 static bool platformResetWasSoftware() { return g_softReset; }

@@ -117,7 +117,7 @@ SAT is now the only temperature controller on OT-Direct. The OT-Thing controller
 
 ### Behaviour change: a WiFi link without traffic triggers a reconnect, then a restart (TASK-1450)
 
-The gateway pings its default gateway once a minute. After 8 unanswered probes in a row it forces a WiFi reconnect (stored credentials are kept), and after 8 more it restarts with `WiFi: connected but no traffic` in `reboot_log.txt`. This only happens after the router has answered a ping once, and never while MQTT is connected, a REST client or a port 25238 tool sent traffic in the last minute, or Ethernet is the active link. After 3 such restarts it only reconnects, at most once per 15 minutes.
+The gateway pings its default gateway once a minute. After 8 unanswered probes in a row it forces a WiFi reconnect (stored credentials are kept), and after 8 more it restarts with `WiFi: connected but no traffic` in `reboot_log.txt`. This only happens after the router has answered a ping once, and never while MQTT is connected, a REST client or a port 25238 tool sent traffic in the last minute, or Ethernet is the active link. Exception from 2.0.0-beta.862: when the largest free memory block is under 4 KB and web requests come in but nothing is answered or handled for two minutes, the check counts as failed, also when the router answers; the restart reason is then `WiFi: app starved, no progress`. After 3 such restarts it only reconnects, at most once per 15 minutes.
 
 **Who is affected:** installations whose router answers ping and that have no MQTT, REST or port 25238 client. A reconnect closes every open web, WebSocket, telnet and port 25238 connection.
 

@@ -295,6 +295,7 @@ decltype(g_restStream) g_restStream = nullptr;  // the type the header declares 
 uint8_t  g_restSizeClass = 0;  // TASK-1736 globals (restAPI.ino in the firmware)
 uint16_t g_restSizeCap   = 0;
 bool g_responseSent = false, g_restSlotHeld = false;
+void restAnswerEnded(AsyncWebServerRequest*) {}   // TASK-2038, its own test: tests/test_app_starved_2038.py
 WebPendingHeaders g_pendingHeaders{};
 WebRequestBody g_requestBody{};
 static uint8_t restInFlight = 0;

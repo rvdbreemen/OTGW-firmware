@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.856
+**  Version  : v2.0.0-beta.862
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -738,6 +738,7 @@ static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forceP
 #define WIFI_PROBE_FAILS_TO_ACT        8   // dead probes in a row before acting: a typical router
                                            // reboot (a few minutes) passes unharmed
 #define WIFI_WITNESS_WINDOW_MS     60000   // REST or port 25238 traffic this recent proves the LAN works
+#define WIFI_APP_PROGRESS_MS      120000   // TASK-2038: a web request came in, or something was handled, this recently
 #define WIFI_DEAD_RESTART_CAP          3
 #define WIFI_DEAD_RESTART_CLEAR_MIN   60
 #define WIFI_CAPPED_RECONNECT_MIN     15
@@ -791,6 +792,7 @@ static uint32_t wifiArmedGateway        = 0;      // gateway that answered; 0 = 
 static uint8_t  wifiDeadProbes          = 0;
 static bool     wifiDeadReconnectDone   = false;  // a forced reconnect ran in this dead streak
 static bool     wifiWitnessLogged       = false;  // "traffic flows, no action" logged; quiet until an answer
+static bool     wifiAppHeldBack         = false;  // TASK-2038: the count or the reconnect is there only because of linkAppJudged()
 static uint8_t  wifiDeadRestarts        = 0;      // dead-link restarts, mirrored in RTC
 static bool     wifiDeadRestartsLogged  = false;
 static uint32_t wifiLinkAliveSinceMs    = 0;
@@ -1069,6 +1071,7 @@ static void wifiLinkProbeReset()
   wifiDeadProbes        = 0;
   wifiDeadReconnectDone = false;
   wifiWitnessLogged     = false;
+  wifiAppHeldBack       = false;
 }
 
 // Back on the wire with the gateway that had answered before the cable was pulled (ADR-382 section 2): armed at once.
@@ -1138,6 +1141,14 @@ static bool linkProbeUnrunnableCountsDead(bool armed, uint32_t maxBlock)
 static bool linkStreakResetsOnReconnect(uint32_t maxBlock)
 {
   return maxBlock >= WIFI_STARVED_MAXBLOCK;
+}
+
+// ADR-330 (TASK-2038): with a starved heap and web requests coming in, the link is judged by what the gateway gets done, not by the
+// router. No request, no judgement: a quiet gateway is never touched by this. WiFi only: on the wire the first step is a reset of the
+// network chip, which frees no memory.
+static bool linkAppJudged(bool wired, bool armed, uint32_t maxBlock, bool demand)
+{
+  return !wired && armed && maxBlock < WIFI_STARVED_MAXBLOCK && demand;
 }
 // [link-dead-rule:end]
 
@@ -1242,7 +1253,25 @@ static bool ethResetBegin(uint8_t trigger, uint8_t deadProbes)
 static void handleWifiProbeVerdict(bool gatewayAnswered)
 {
   const uint32_t now = millis();
-  if (gatewayAnswered) {
+  // An answer of a gateway that was not armed yet only arms the check.
+  const bool armed = wifiArmedGateway != 0 && (!gatewayAnswered || wifiArmedGateway == wifiProbeTarget);
+  const uint32_t maxBlock = linkProbeWired ? UINT32_MAX : platformMaxFreeBlock();
+  const bool appJudged = linkAppJudged(linkProbeWired, armed, maxBlock, restRequestWithin(WIFI_APP_PROGRESS_MS));
+  const bool appProgress = appJudged && (appProgressWithin(WIFI_APP_PROGRESS_MS) || otgwStreamRxWithin(WIFI_APP_PROGRESS_MS));
+  const bool appStarved = appJudged && !appProgress;   // counts as dead, also when the router answered
+  if (gatewayAnswered && appStarved) wifiAppHeldBack = true;
+  if (wifiAppHeldBack && !appJudged) {   // the requests stopped or the memory is back: do now what the held answer would have done
+    wifiAppHeldBack = false;
+    if (!gatewayAnswered) {
+      DebugTln(F("WiFi: no web request is waiting any more, dead-link check starts again"));
+      wifiDeadProbes        = 0;
+      wifiDeadReconnectDone = false;
+      wifiWitnessLogged     = false;
+      wifiLinkAliveSinceMs  = now;
+    }
+  }
+  if (gatewayAnswered && !appStarved) {
+    wifiAppHeldBack = false;
     if (ethReset && linkProbeWired) ethReset->log.answeredS = platformUptimeSeconds();
     if (wifiArmedGateway != wifiProbeTarget) {
       wifiArmedGateway = wifiProbeTarget;
@@ -1283,7 +1312,10 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
 
   if (wifiDeadProbes < 255) wifiDeadProbes++;
   if (wifiDeadProbes == 1 && !wifiWitnessLogged) {
-    if (!linkProbeWired) {
+    if (appStarved) {
+      DebugTf(PSTR("WiFi: web requests come in but no answer goes out, memory low (largest block %u B): counted as dead (acting after %u checks)\r\n"),
+              (unsigned)maxBlock, (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+    } else if (!linkProbeWired) {
       DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
               WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
     } else if (!wifiDeadReconnectDone) {   // once per dead streak
@@ -1293,7 +1325,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   // TASK-3709: a board that hangs after a software restart counts as "cap reached": reconnect only.
   const bool noRestart = restartNeedsPowerCut();
   const uint8_t restarts = linkProbeWired ? 0 : noRestart ? (uint8_t)WIFI_DEAD_RESTART_CAP : wifiDeadRestarts;
-  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(), restarts, wifiDeadReconnectDone,
+  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, appJudged ? appProgress : wifiLanTrafficSeen(), restarts, wifiDeadReconnectDone,
                                         wifiCappedReconnectDone, (uint32_t)(now - wifiCappedReconnectMs));
   if (action == LINK_DEAD_COUNTING) return;
   const uint8_t deadProbes = wifiDeadProbes;   // for the record of the wired link
@@ -1307,6 +1339,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     return;
   }
   wifiWitnessLogged = false;
+  if (appStarved && wifiLanTrafficSeen()) wifiAppHeldBack = true;   // the old rules would have held this step back
   // [eth-dead-verdict:start]
   // TASK-3628 (ADR-364): a dead verdict on the wire, once per dead streak. First a reset of the network chip (TASK-3740);
   // the other steps when that may not run, or later when it did not help.
@@ -1331,12 +1364,18 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     return;
   }
   if (action == LINK_DEAD_FIRST_STEP) {
-    DebugTln(F("WiFi: connected but no traffic, forcing a reconnect"));
+    if (appStarved) DebugTln(F("WiFi: no web request was answered for 8 checks, forcing a reconnect"));
+    else DebugTln(F("WiFi: connected but no traffic, forcing a reconnect"));
     wifiDeadLinkReconnect();
     return;
   }
   wifiDeadRestarts++;
   writeWifiDeadRestarts(wifiDeadRestarts);
+  if (appStarved) {
+    wifiMarkSkipPortal();   // TASK-1455
+    doRestart("WiFi: app starved, no progress");
+    return;
+  }
   wifiMarkSkipPortal();   // TASK-1455
   doRestart("WiFi: connected but no traffic");
 }
@@ -1684,6 +1723,7 @@ static void wifiLinkProbeTick()
     wifiDeadProbes        = 0;
     wifiDeadReconnectDone = false;
     wifiWitnessLogged     = false;
+    wifiAppHeldBack       = false;
   }
   if (linkProbeWired) ethDeadRestoreArmed(gateway, now);   // TASK-3628: before the heap check, which needs an armed check
   // TASK-2026: counted as dead when the heap is also starved. The wire asks all the same while a block is left for the ping.
