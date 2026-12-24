@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T12:56:53Z'
+updated_date: '2026-12-24T13:18:59Z'
 field_updated_at:
-  content: '2026-12-24T12:56:53.437Z'
+  content: '2026-12-24T13:18:59.151Z'
 labels:
   - heap
   - sat
@@ -25,6 +25,8 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-24T12:56:53Z'
     checked: {ac: [5]}
+  - at: '2026-12-24T13:18:59Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -35,7 +37,7 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host tests compare the old and the new statistics and tail values on the same random, equal, empty and wrapped rings: identical results, except a stated rounding of the packed temperatures
+- [x] #1 Host tests compare the old and the new statistics and tail values on the same random, equal, empty and wrapped rings: identical results, except two stated differences: the rounding of the packed temperatures, and a pause of more than about 6 days between two cycles, which is stored as the largest value
 - [x] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
 - [x] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
@@ -92,4 +94,6 @@ AC4, measured but not ticked yet (OTGW32 at rest, no page open, ledger 2.0.0-bet
 2026-12-24 otgw-docs: AC5 is met. evaluate.py --quick on 6feaa496c, 2026-12-24 13:52: 111 passed, 0 failed, 1 warning (the SAT reference is not checked out in that tree); src, platformio.ini, build.py and evaluate.py are the same there as in eab86695c (RC2). Log: OTGW-field-data/_comms/evidence-20261224/evaluate_quick_6feaa496c.log. On eab86695c test_sat_static_buffers_3741.py 17 OK and test_sat_tail_percentile.py 9 OK.
 
 AC1 stays open. The tests compare old and new on random, equal, empty and wrapped rings and are green, but there is a second difference that the text does not name: a gap of more than about 6 days between two cycles is stored as its largest value (test_a_gap_of_more_than_six_days_stays_a_known_gap). The text names only the rounding of the temperatures.
+
+2026-12-24 otgw-docs: AC1 has a new text and is met. Robert, interactive in the coordinator session, 14:13: "Ja, in de tekst noemen (Recommended)". Old text: "... identical results, except a stated rounding of the packed temperatures". Both differences have their own test in tests/test_sat_static_buffers_3741.py (17 OK on eab86695c): test_temperatures_between_the_steps_are_rounded_to_a_256th and test_a_gap_of_more_than_six_days_stays_a_known_gap. AC4 stays open until the extra start is in the build ledger.
 <!-- SECTION:NOTES:END -->
