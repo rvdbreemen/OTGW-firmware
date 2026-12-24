@@ -346,8 +346,8 @@
 
 ##### DECLARE_TIMER_MIN / DECLARE_TIMER_SEC / DECLARE_TIMER_MS (DECLARE_TIMER = MS)
 - **Signature**: `DECLARE_TIMER_SEC(timerName, interval, timerType[, jitterMin, jitterMax])`
-- **Location**: `safeTimers.h:102-123`
-- **Creates Three Static Variables**: `timerName##_interval` (ms), `timerName##_due`, `timerName##_type`. The first due time is `millis() + interval` plus an optional random jitter in `[jitterMin, jitterMax)` ms via `__JitterOffset__()` (used, for example, to desynchronise `timer5min` from `timer60s`). The macros pad `getParam()` with trailing zeros so omitted jitter arguments are safe (TASK-789).
+- **Location**: `safeTimers.h:111-132`
+- **Creates Three Static Variables**: `timerName##_interval` (ms), `timerName##_due`, `timerName##_type`. The first due time is `millis() + interval` plus an optional random jitter in `[jitterMin, jitterMax)` ms via `__JitterOffset__()` (used, for example, to desynchronise `timer5min` from `timer60s`). `getParam()` is `constexpr` (TASK-3787): a constant interval and the type are filled in by the compiler. The macros pad `getParam()` with trailing zeros so omitted jitter arguments are safe (TASK-789).
 - **Timer Types** (`safeTimers.h:96-99`):
   - `SKIP_MISSED_TICKS` (0): next due = now + interval
   - `CATCH_UP_MISSED_TICKS` (1): next due += interval
@@ -369,18 +369,18 @@
 - **Safe**: returns 0 once the timer is due (no negative values)
 
 ##### TIME_PAST() / TIME_PAST_SEC() / TIME_PAST_MIN() / TIME_PAST_MS()
-- **Location**: `safeTimers.h:154-157`; elapsed time within the current interval
+- **Location**: `safeTimers.h:163-166`; elapsed time within the current interval
 
 ##### ONCE() / ONCE_MS() / ONCE_SEC() / ONCE_MIN()
 - **Location**: `safeTimers.h:149-152` (`__Once__` at `:239`); non-zero when the timer is due, without re-arming it
 
 ##### RESTART_TIMER()
-- **Signature**: `RESTART_TIMER(timerName)`; **Location**: `safeTimers.h:159`
+- **Signature**: `RESTART_TIMER(timerName)`; **Location**: `safeTimers.h:168`
 - **Effect**: `timerName##_due = millis() + timerName##_interval`
 
 ##### CHANGE_INTERVAL_SEC() / CHANGE_INTERVAL_MS() / CHANGE_INTERVAL_MIN()
 - **Signature**: `CHANGE_INTERVAL_SEC(timerName, newInterval, timerType)`
-- **Location**: `safeTimers.h:126-142`
+- **Location**: `safeTimers.h:135-151`
 - **Effect**: change interval and type and restart the timer
 
 Note: `timerFlushSettings` (2000 ms, `SKIP_MISSED_TICKS`) is declared by hand as plain globals in `OTGW-firmware.h` rather than with `DECLARE_TIMER_MS`, but is used with the same `DUE()` / `RESTART_TIMER()` macros.
