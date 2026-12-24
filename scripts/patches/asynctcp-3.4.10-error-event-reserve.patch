@@ -51,13 +51,14 @@ OTGW-firmware patch on AsyncTCP 3.4.10 + 7befe25 (TASK-3235). Not from upstream.
    if (!e) {
      async_tcp_log_e("Failed to allocate event packet");
      return;
-@@ -768,6 +783,13 @@
+@@ -768,6 +783,14 @@
  AsyncClient::~AsyncClient() {
    if (_pcb) {
      _close();
 +  } else if (_async_queue_mutex) {
-+    // OTGW-firmware patch (TASK-3235): after abort() an error event for this client still waits in the queue. Remove it through the
-+    // LwIP thread, so a tcp_error() that runs right now has finished. _close() would call the disconnect callback a second time.
++    // OTGW-firmware patch (TASK-3235): after abort() an error event for this client still waits in the queue. _tcp_close() removes it
++    // in this task, under the lwIP core lock, so a tcp_error() that runs right now has finished. That lock is not recursive: never
++    // delete an AsyncClient in code that holds it (ADR-397). _close() would call the disconnect callback a second time.
 +    _tcp_close(&_pcb, this);
 +  }
 +  if (_async_queue_mutex) {
@@ -65,7 +66,7 @@ OTGW-firmware patch on AsyncTCP 3.4.10 + 7befe25 (TASK-3235). Not from upstream.
    }
  }
  
-@@ -1568,9 +1590,19 @@
+@@ -1568,9 +1591,19 @@
      return ERR_ABRT;
    }
  
@@ -85,7 +86,7 @@ OTGW-firmware patch on AsyncTCP 3.4.10 + 7befe25 (TASK-3235). Not from upstream.
      async_tcp_log_e("_accept failed: couldn't allocate client");
      tcp_abort(pcb);
      return ERR_ABRT;
-@@ -1579,8 +1611,10 @@
+@@ -1579,8 +1612,10 @@
    c->setNoDelay(server->_noDelay);
    e->client = c;
    e->accept.server = server;
