@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.cpp
-**  Version  : v2.0.0-beta.811
+**  Version  : v2.0.0-beta.812
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -177,12 +177,14 @@ bool publishIfChangedS(const char* topic, const char* current,
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-// True when the per-topic heartbeat deadline has elapsed. The (int32_t) cast
-// makes the comparison rollover-safe for any scheduling window shorter than
-// ~24 days, which 11 minutes obviously is.
+// True when the per-topic heartbeat deadline has elapsed. A deadline lies at most
+// SAT_HEARTBEAT_MAX_MS ahead (satNextDeadline()); any other one has passed, also one
+// of weeks ago, when SAT was off in between (TASK-3786).
 static inline bool satHeartbeatDue(uint32_t nextRepublishMs) {
-  return (int32_t)(millis() - nextRepublishMs) >= 0;
+  const uint32_t ahead = nextRepublishMs - millis();
+  return ahead == 0 || ahead > SAT_HEARTBEAT_MAX_MS;
 }
+static_assert(SAT_BOOT_SCATTER_MAX_MS <= SAT_HEARTBEAT_MAX_MS, "satHeartbeatDue() takes SAT_HEARTBEAT_MAX_MS for the longest deadline");
 
 // Seed the next heartbeat deadline after a publish (boot-scatter on first
 // publish, normal jitter on every subsequent publish).

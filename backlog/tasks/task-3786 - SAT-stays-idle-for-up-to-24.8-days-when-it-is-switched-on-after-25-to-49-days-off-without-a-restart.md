@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:25:42Z'
-updated_date: '2026-12-23T23:50:15Z'
+updated_date: '2026-12-24T05:30:20Z'
 field_updated_at:
   status: '2026-12-23T23:50:15.523Z'
   assignee: '2026-12-23T23:50:15.523Z'
-  content: '2026-12-23T23:50:15.523Z'
+  content: '2026-12-24T05:30:20.595Z'
 labels:
   - sat
   - bug
@@ -53,4 +53,12 @@ DUE() in safeTimers.h compares through a signed 32-bit difference, which is righ
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive, read back 2026-12-24 about 00:33: chose "In RC3 (Recommended)". This replaces the choice of 00:13 in the description (before stable, after RC3).
+
+2026-12-24, otgw-heap. The change now covers more than __Due__(): the discovery cooldown, the repeat of the SAT topics, the PV boost cooldown, the PM=25 and PM=28 counters, the check that CS reaches the boiler and the login of the remote telemetry had the same signed 32-bit difference. The frost guard and the quiet time of MsgID 25 use the boot clock, which does not start again at 0 after 49.7 days. Robert typed here on 2026-12-24 01:14: "Repareer ook de vorstbeveiliging en de PM=25/PM=28-telling". No SAT rule changes: the PV boost cooldown stays 30 minutes and the frost guard waits 60 s after a boot.
+
+Host tests, old code d3835bb90 (beta.787) red, 03:52 to 03:54: test_sat_switch_on_after_long_off.py no control tick in 10 minutes after 25, 30, 40, 49 and 75 days off (24 and 50 days pass); test_timers_unread_for_weeks.py 4 of 9 red; test_sat_frost_pm_after_weeks_3786.py 6 of 7 red; test_weeks_between_two_looks_3786.py 6 of 7 red. With the change all 25 tests are green.
+
+AC2, timers that can still go unread for weeks, accepted as minor: the start gate of the weather read (SATweather.ino), the weather wizard (restAPI.ino), and the setpoint warning, which can drop 120 s after 49.7 days. The random start offset of ADR-353 rule 6 is not in the code and belongs to TASK-3516. Not verified: any run on a unit. The bench must show that the frost guard starts 60 s after a real boot and not earlier.
+
+2026-12-24: put on top of TASK-3787 (d01f8eac7, beta.811) on the source of beta.807, because 807 stands at the static RAM limit. By reading, this change adds no static or state variable, so 0 B static RAM; the build must show it. Host tests around it: 54 files green on beta.787 (d3835bb90); 30 files green on this commit, among them the 17 that were left, the 4 tests of this task and the changed tests. evaluate.py --quick: 0 failed. Not run on it: test_sat_lowload_contract.py (30 minutes).
 <!-- SECTION:NOTES:END -->

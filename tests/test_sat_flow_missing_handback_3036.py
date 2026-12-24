@@ -103,7 +103,7 @@ def real_pm25(cpp: str, src: str) -> str:
     cpp = cpp.replace("struct OtBusState { SatBoilerFeed feedTboiler;",
                       hdr + "\nstruct OtBusState { SatPm25Bus pm25; bool bGatewayModeKnown = true, bGatewayMode = true; SatBoilerFeed feedTboiler;", 1)
     cpp = cpp.replace("bPm25NoSlot=false;", "bPm25NoSlot=false; uint32_t iPm25Sent=0, iPm25Answered=0, iPm25Unanswered=0;", 1)
-    stubs = "static bool picPrioSlotBusy() { return false; }\nstatic bool pmChainBusy() { return false; }\n"
+    stubs = "static uint32_t platformUptimeSeconds() { return millis() / 1000UL; }\nstatic bool picPrioSlotBusy() { return false; }\nstatic bool pmChainBusy() { return false; }\n"
     cpp = cpp.replace(decl, decl + stubs, 1)
     assert "// --- satRestart begin" in cpp   # satRestartStep() now calls satPm25PollStep(): the real one goes in front of it
     return cpp.replace("// --- satRestart begin", step + "// --- satRestart begin", 1)

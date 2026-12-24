@@ -2212,6 +2212,9 @@ static void remoteTelemetryTask(void *) {
     }
     if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937
     if (remoteTelemetrySvc == SVC_OFF) continue;         // no upload: nothing to connect
+    // TASK-3786: a probe that is due but cannot run (no network, no valid clock) stays due "now"; after 24.8 days its time would
+    // look like a coming one. A planned time in the future is left alone, so the waits of ADR-353 do not change.
+    if (remoteTelemetrySvc != SVC_UP && (int32_t)(millis() - remoteTelemetryNextProbe) >= 0) remoteTelemetryNextProbe = millis();
     if (!isNetworkUp()) {                         // own network down: pause, no backoff step
       if (remoteTelemetrySvc == SVC_UP) {
         remoteTelemetryPause(true); remoteTelemetrySvc = SVC_PROBE; remoteTelemetryNextProbe = millis(); remoteTelemetryUpdateActive();

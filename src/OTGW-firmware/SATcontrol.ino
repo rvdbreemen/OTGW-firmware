@@ -2119,18 +2119,27 @@ static void satMiStep()
 static uint32_t _sat_pm25SentMs = 0;          // millis() of the outstanding PM=25; 0 = none
 static uint32_t _sat_pm25LastSentMs = 0;      // millis() of the last PM=25 SAT queued; 0 = none since boot
 static bool     _sat_pm25Unanswered = false;  // the last PM=25 went unanswered and no valid flow sample came since
+// Did this stamp (0 = never) come at or after sinceMs? It lies between sinceMs and now then. A signed difference took a stamp of
+// 24.8 to 49.7 days before sinceMs for a later one, so an old boiler reply counted as the answer to a new PM= (TASK-3786).
+static bool satStampSince(uint32_t stampMs, uint32_t sinceMs)
+{
+  return stampMs != 0 && (uint32_t)(stampMs - sinceMs) <= (uint32_t)(millis() - sinceMs);
+}
 static void satPm25PollStep()
 {
   const uint32_t now = millis();
+  // A read of MsgID 25 that is older than the quiet time says nothing any more. Forget it, or its age looks small again once
+  // per 49.7 days and SAT stops asking for the quiet time (TASK-3786).
+  const uint32_t t25 = state.otBus.pm25.t25ReadMs;
+  if (t25 != 0 && (uint32_t)(now - t25) >= SAT_PM25_THERMOSTAT_QUIET_MS) state.otBus.pm25.t25ReadMs = 0;
   const SatBoilerFeed &feed = state.otBus.feedTboiler;
   if (_sat_pm25SentMs != 0) {
-    if (feed.eventMs != 0 && (int32_t)(feed.eventMs - _sat_pm25SentMs) >= 0) {   // a boiler reply for MsgID 25 (Data-Invalid too)
+    if (satStampSince(feed.eventMs, _sat_pm25SentMs)) {   // a boiler reply for MsgID 25 (Data-Invalid too)
       state.sat.iPm25Answered++;
       _sat_pm25SentMs = 0;
       _sat_pm25Unanswered = false;
     } else if (!picPrioSlotBusy()) {             // the slot came free without a reply: the 60 s timeout, or a newer PM=/TP=
-      const uint32_t fe = state.otBus.pm25.faultEdgeMs;
-      if (fe == 0 || (int32_t)(fe - _sat_pm25SentMs) < 0) {   // not when the PIC's own fault-code read took the slot meanwhile
+      if (!satStampSince(state.otBus.pm25.faultEdgeMs, _sat_pm25SentMs)) {   // not when the PIC's own fault-code read took the slot meanwhile
         state.sat.iPm25Unanswered++;
         _sat_pm25Unanswered = true;
       }
@@ -2143,7 +2152,7 @@ static void satPm25PollStep()
                        !settings.sat.bSimulation &&
                        state.otBus.bGatewayModeKnown && state.otBus.bGatewayMode && !state.otBus.bPSmode &&
                        !isBoilerMsgIdUnsupportedRead(25);
-  const SatPm25Verdict v = satPm25Decide(state.otBus.pm25, now, satFeedAgeMs(feed, now), gatesOk);
+  const SatPm25Verdict v = satPm25Decide(state.otBus.pm25, now, platformUptimeSeconds(), satFeedAgeMs(feed, now), gatesOk);
   if (v == SatPm25Verdict::Idle) {
     _sat_pm25Unanswered = false;
     state.sat.bPm25NoSlot = false;
@@ -2173,7 +2182,7 @@ static void satPm28PollStep()
   const uint32_t now = millis();
   const SatBoilerFeed &feed = state.otBus.feedTret;
   if (_sat_pm28SentMs != 0) {
-    if (feed.eventMs != 0 && (int32_t)(feed.eventMs - _sat_pm28SentMs) >= 0) {   // a boiler reply for MsgID 28 (Data-Invalid too)
+    if (satStampSince(feed.eventMs, _sat_pm28SentMs)) {   // a boiler reply for MsgID 28 (Data-Invalid too)
       state.sat.iPm28Answered++;
       _sat_pm28SentMs = 0;
     } else if (!picPrioSlotBusy()) {             // the slot came free without a reply: the 60 s timeout, or a newer PM=/TP=
@@ -2627,7 +2636,8 @@ static bool satCsNotDeliveredDecide(bool watching, uint32_t nowMs, uint32_t last
   if (!watching) { watchSinceMs = 0; return false; }
   if (watchSinceMs == 0) watchSinceMs = nowMs ? nowMs : 1;
   uint32_t ref = watchSinceMs;
-  if (lastFrameMs != 0 && (int32_t)(lastFrameMs - watchSinceMs) > 0) ref = lastFrameMs;
+  // The later of the two is the one with the smaller age; a signed difference failed after 24.8 days of watching (TASK-3786).
+  if (lastFrameMs != 0 && (uint32_t)(nowMs - lastFrameMs) < (uint32_t)(nowMs - watchSinceMs)) ref = lastFrameMs;
   sinceMs = (uint32_t)(nowMs - ref);
   return sinceMs >= SAT_CS_DELIVERY_WINDOW_MS;
 }
@@ -3115,7 +3125,9 @@ static void satFrostGuardService()
   in.active      = _sat_frostActive;
   in.room        = satFrostRoomTemp();
   const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
-  in.mayAct      = !_sat_releasePending && now >= SAT_FROST_BOOT_GRACE_MS && !monitorMode && !isFlashing();
+  // The boot clock, not millis(): that starts again at 0 every 49.7 days and paused a running guard for 60 s (TASK-3786).
+  const bool bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
+  in.mayAct      = !_sat_releasePending && bootGraceOver && !monitorMode && !isFlashing();
   in.thermostat  = state.otBus.bThermostatState;
   in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
                    satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs));
@@ -3621,13 +3633,16 @@ static void satUpdatePvBoost()
     SATDebugTln(F("SAT: PV surplus stale, deactivating boost"));
   }
 
-  // Cooldown guard (30-min cooldown after max-duration reached)
-  if (state.sat.iPvBoostCooldownMs != 0 && now < state.sat.iPvBoostCooldownMs) {
-    state.sat.bPvBoostActive = false;
-    state.sat.fPvBoostAppliedC = 0.0f;
-    return;
-  }
-  if (state.sat.iPvBoostCooldownMs != 0 && now >= state.sat.iPvBoostCooldownMs) {
+  // Cooldown guard (30-min cooldown after max-duration reached). The end lies at most one cooldown ahead; any other value has
+  // passed, also over the wrap of millis() and after weeks without a call (TASK-3786).
+  static const uint32_t PV_BOOST_COOLDOWN_MS = 1800000UL;
+  if (state.sat.iPvBoostCooldownMs != 0) {
+    const uint32_t ahead = state.sat.iPvBoostCooldownMs - now;
+    if (ahead != 0 && ahead <= PV_BOOST_COOLDOWN_MS) {
+      state.sat.bPvBoostActive = false;
+      state.sat.fPvBoostAppliedC = 0.0f;
+      return;
+    }
     state.sat.iPvBoostCooldownMs = 0;  // cooldown expired
   }
 
@@ -3672,7 +3687,8 @@ static void satUpdatePvBoost()
       if ((now - state.sat.iPvBoostStartedMs) >= maxMs) {
         state.sat.bPvBoostActive = false;
         state.sat.fPvBoostAppliedC = 0.0f;
-        state.sat.iPvBoostCooldownMs = now + 1800000UL;  // 30-min cooldown
+        state.sat.iPvBoostCooldownMs = now + PV_BOOST_COOLDOWN_MS;
+        if (state.sat.iPvBoostCooldownMs == 0) state.sat.iPvBoostCooldownMs = 1;   // 0 means "no cooldown"
         state.sat.iPvBoostStartedMs = 0;
         SATDebugTln(F("SAT: PV boost max-duration reached, 30-min cooldown"));
       }

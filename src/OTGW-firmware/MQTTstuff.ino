@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.811
+**  Version  : v2.0.0-beta.812
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -202,11 +202,10 @@ bool dripDueWithinMs(uint32_t windowMs) {
 static bool isDripDeferred() {
   if (isStatusBurstActive()) return true;
   // Post-burst cooldown window still open?
-  // Use signed diff for millis() rollover safety.
-  if (burstCooldownUntilMs != 0 && (long)(millis() - burstCooldownUntilMs) < 0) {
-    return true;
-  }
-  return false;
+  // Unsigned and bounded: the end lies at most one cooldown ahead. A signed difference took an end of more than 24.8 days
+  // ago for a coming one and held the drip (TASK-3786).
+  const uint32_t ahead = (uint32_t)(burstCooldownUntilMs - millis());
+  return burstCooldownUntilMs != 0 && ahead != 0 && ahead <= STATUS_BURST_COOLDOWN_MS;
 }
 
 // MQTT auto-discovery verification implementation lives below the MQTTclient +

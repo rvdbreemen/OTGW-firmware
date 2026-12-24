@@ -340,7 +340,7 @@
 
 ### Safe Timers & Cooperative Scheduling (safeTimers.h)
 
-**Purpose**: Timer macros handling `millis()` rollover (32-bit, ~49 days) using signed arithmetic. Prevents timer deadlocks.
+**Purpose**: Timer macros handling `millis()` rollover (32-bit, ~49 days). `DUE()` uses unsigned differences, so a timer that nobody read for weeks still fires (TASK-3786). `TIME_LEFT()` and `ONCE()` use a signed difference: they are right only for a due time less than 24.8 days away.
 
 #### Timer Declaration
 
@@ -359,20 +359,20 @@
 
 ##### DUE()
 - **Signature**: `DUE(timerName)` expands to `__Due__(timerName##_due, timerName##_interval, timerName##_type)`
-- **Location**: `safeTimers.h:161` (`__Due__` at `:178`)
+- **Location**: `safeTimers.h:170` (`__Due__` at `:188`)
 - **Returns**: non-zero (the new due time) if the timer fired, 0 if not; advances `timer_due` according to the type
-- **Rollover safe**: `(int32_t)(now - timer_due) >= 0`
+- **Rollover safe**: with `ahead = timer_due - now` (unsigned), the timer is due when `ahead` is 0 or more than `interval + TIMER_MAX_LEAD_MS` (60 s)
 - **Spiral-of-death protection**: if the timer is more than 10 intervals behind, it is re-armed to `now + interval` and returns 0
 
 ##### TIME_LEFT() / TIME_LEFT_SEC() / TIME_LEFT_MIN() / TIME_LEFT_MS()
-- **Location**: `safeTimers.h:144-147` (`__TimeLeft__` at `:229`)
+- **Location**: `safeTimers.h:153-156` (`__TimeLeft__` at `:240`)
 - **Safe**: returns 0 once the timer is due (no negative values)
 
 ##### TIME_PAST() / TIME_PAST_SEC() / TIME_PAST_MIN() / TIME_PAST_MS()
 - **Location**: `safeTimers.h:163-166`; elapsed time within the current interval
 
 ##### ONCE() / ONCE_MS() / ONCE_SEC() / ONCE_MIN()
-- **Location**: `safeTimers.h:149-152` (`__Once__` at `:239`); non-zero when the timer is due, without re-arming it
+- **Location**: `safeTimers.h:158-161` (`__Once__` at `:250`); non-zero when the timer is due, without re-arming it
 
 ##### RESTART_TIMER()
 - **Signature**: `RESTART_TIMER(timerName)`; **Location**: `safeTimers.h:168`

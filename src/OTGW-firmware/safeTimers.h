@@ -178,15 +178,23 @@ uint32_t __JitterOffset__(uint32_t jitter_min, uint32_t jitter_max) {
 }
 
 
+// TASK-3786: a timer may stay unread for weeks (SAT switched off, MQTT off). A signed difference calls a due time of more
+// than 24.8 days ago "in the future", so the timer then stayed silent for up to 24.8 days more. Both differences here are
+// unsigned: only a due time at most interval + TIMER_MAX_LEAD_MS ahead is still to come, any other one has passed.
+// The lead is for the due times that are set further ahead than one interval: the start jitter of timer5min (at most 60 s)
+// and the back-off of timerMQTTwaitforretry (at most 15 s with an interval of 3 s).
+#define TIMER_MAX_LEAD_MS   60000UL
+
 uint32_t __Due__(uint32_t &timer_due, uint32_t timer_interval, byte timerType)
 {
   uint32_t now = millis();
-  if ((int32_t)(now - timer_due) >= 0) 
+  const uint32_t ahead = timer_due - now;
+  if (ahead == 0 || ahead > timer_interval + TIMER_MAX_LEAD_MS)
   {
     // --- SPIRAL OF DEATH PROTECTION ---
     // If we are significantly behind (e.g. > 10 intervals), don't try to catch up or execute.
     // Reset the timer to now + interval to allow the main loop to recover.
-    if ((int32_t)(now - timer_due) > (int32_t)(10 * timer_interval)) {
+    if ((now - timer_due) > 10 * timer_interval) {
        timer_due = now + timer_interval;
        return 0;
     }
