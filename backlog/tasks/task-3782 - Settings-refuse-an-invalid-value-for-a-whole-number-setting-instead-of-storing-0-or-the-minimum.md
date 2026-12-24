@@ -3,15 +3,15 @@ id: TASK-3782
 title: >-
   Settings: refuse an invalid value for a whole-number setting instead of
   storing 0 or the minimum
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:34:17Z'
-updated_date: '2026-12-24T12:44:05Z'
+updated_date: '2026-12-24T12:46:01Z'
 field_updated_at:
-  status: '2026-12-24T12:44:05.281Z'
+  status: '2026-12-24T12:46:01.025Z'
   assignee: '2026-12-24T06:51:01.694Z'
-  content: '2026-12-24T12:44:05.281Z'
+  content: '2026-12-24T12:46:01.025Z'
 labels:
   - firmware
   - rest
@@ -31,6 +31,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-24T12:46:01Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -63,3 +66,17 @@ AC2: test_whole_numbers_are_stored_as_before and test_settings_ini_lines.
 AC3: docs/api/README.md (the 400 lines of POST /api/v2/settings and of the OT-Direct settings) and CHANGELOG.md.
 Unit: .63 (Classic S3), app of eab86695c, 11:58, PASS: for satbleinterval empty text, "abc" and 45.7 get 400 and the value stays (823 stored 10, 10 and 45); 45,0 and 50 are stored; 161 settings equal afterwards. One whole-number setting was tried on the unit, the others only in the test. Two earlier runs each had one FAIL by an error in the bench script, see the ledger.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A whole-number setting refuses empty text, letters and a trailing remainder, and keeps its value. Commit c4501be1a (beta.825), public in 2.0.0-beta.835 (RC2).
+
+"Host test" is tests/test_settings_whole_number_3782.py on the real code: 13 of 18 fail on beta.813, 18 of 18 pass on eab86695c (_evidence/rc2-full/result.txt, 13:06).
+AC1: test_every_setting_keeps_its_value_when_the_text_is_not_a_whole_number (40 settings), test_rest_answers_400_and_stores_nothing (the 36 that can be posted), test_sat_settings_answers_400 and test_ot_direct_settings_refuse_the_whole_request. Bench on the Classic with ESP32-S3: empty text, "abc" and 45.7 for satbleinterval get 400 and the value stays; beta.823 stored 10, 10 and 45 (ledger 2.0.0-beta.835+eab8669, 11:58).
+AC2: test_whole_numbers_are_stored_as_before and test_settings_ini_lines. Bench: 45,0 and 50 are stored, 161 settings equal afterwards.
+AC3: docs/api/README.md (the 400 answers of POST /api/v2/settings and of the OT-Direct settings) and CHANGELOG.md, read on dev.
+
+Not tested on a unit: the other 39 whole-number settings, and the OT-Direct settings route (host test only).
+Unchanged: over MQTT a refused value gets no answer, only a debug line.
+<!-- SECTION:FINAL_SUMMARY:END -->
