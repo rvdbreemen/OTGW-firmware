@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
-updated_date: '2026-12-24T13:40:12Z'
+updated_date: '2026-12-24T20:13:16Z'
 field_updated_at:
-  content: '2026-12-24T13:40:12.030Z'
+  content: '2026-12-24T20:13:16.804Z'
 labels:
   - mqtt
   - websocket
@@ -18,6 +18,9 @@ dependencies:
   - TASK-2949.5
 priority: medium
 ordinal: 1124000
+workflow_history:
+  - at: '2026-12-24T20:13:16Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -29,7 +32,7 @@ Robert's decision 2026-11-21 (relayed by the coordinator): 'Volg het advies. MQT
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 One image carries both arms: wsnagle 0 and wsnagle 1. Before each run the value is read back from /api/v2/debug and stands in the build ledger with the githash and the sha256.
-- [ ] #2 On an OTGW32 without PSRAM, 3 restarts per arm, the arms in turn, with one slow /ws reader and no other page load: lowest free heap (hd_min_free_heap), largest free block and ws_txpbuf_max per run. wsnagle is not kept over a restart, so it is set again before the /ws client connects.
+- [x] #2 On an OTGW32 without PSRAM, 3 restarts per arm, the arms in turn, with one slow /ws reader and no other page load: lowest free heap (hd_min_free_heap), largest free block and ws_txpbuf_max per run. wsnagle is not kept over a restart, so it is set again before the /ws client connects.
 - [ ] #3 Live-update latency per arm: /ws frame timestamp vs the same value on MQTT/telnet, p50/p95, with build githashes and config per run
 - [ ] #4 Decision to Robert by DM (via the coordinator) with the numbers; if Nagle on /ws is chosen, ADR-267 updated and the setting placed in one spot with a comment citing the ADR and numbers
 <!-- AC:END -->
@@ -50,4 +53,33 @@ Old text of AC1: A/B build pair: arm ws-nagle (setNoDelay(false) on the /ws clie
 Old text of AC2: n=3 boots per arm on a bench unit (otgw-bench-tester, NAS method): hd_min_free_heap, largest free block, web_sndq_hwm, largest drop inside one loop() with a /ws client connected
 
 Correction, 2026-12-24 otgw-docs: the run gives the numbers for TASK-2954, but it does not close AC3 of that task. AC3 names another unit (.61) and this run is on .76. A new text for AC3 is with Robert.
+
+Bench 2026-12-24, otgw-bench-tester. **Outcome by the go line of 2026-12-11: row 1. Without Nagle the free heap stays above 10 KB in all 3 valid runs, so ADR-267 is proposed for Rejected.**
+
+Unit .76 (OTGW32, no PSRAM), 2.0.0-beta.855+3ede088, bench-request-2999-2954-nagle-ws.md. This is the state of 855; TASK-3235 and TASK-3812 still change the network library.
+
+| Part A, 5 min per run, slow reader | run 1 (off) | run 2 (on) | run 3 (on) | run 4 (off) | run 5 (off) | run 6 (on) |
+|---|---|---|---|---|---|---|
+| hd_min_free_heap before, B | 71020 | 80676 | 70892 | 79068 | 75220 | 70560 |
+| hd_min_free_heap after, B | 65252 | 60660 | 57148 | 55564 | 55196 | 53584 |
+| largest free block, lowest 1 s sample, B | 31732 | 38900 | 32756 | 31732 | 40948 | 32756 |
+| ws_txpbuf_max | 16 | 16 | 16 | 16 | 16 | 16 |
+| lines received | 135 | 205 | 136 | 174 | 174 | 171 |
+
+- No difference between the settings shown: means 58671 B (off) and 57131 B (on), 1540 B apart; the runs without Nagle alone are 10056 B apart.
+- Lines received 483 (off) and 512 (on), 6 %, under the 10 % of the request.
+- Part B, latency: p95 of /ws minus telnet between -37 and 0 ms in all 8 passes, limit 250 ms. /ws came about 55 ms BEFORE telnet, so this is only a comparison between two channels, not the full delay.
+- No restart, no crash log, hd_ws_alloc_fail 0. Settings and settings.ini equal afterwards.
+
+Choices: reader with a receive buffer of 256 B that takes 128 B every 2 s (ws_txpbuf_max 16 against 1 to 2 for a normal reader in the pilots); replay of the built-in lines at 4 per second; SAT off during the runs; telnet open.
+
+Limits:
+- ws_txpbuf_max was 16 with and without Nagle. So this reader shows that the heap holds, not that Nagle never helps.
+- Laptop CPU was at or near 100 % in part A and 65 to 100 % (medians) in part B.
+- web_sndq_hwm and the largest drop inside one loop() were not measured (they are no longer in AC2).
+- Not covered: more readers, a page open at the same time, a real boiler, the Classic.
+
+Evidence: OTGW-field-data/bench-76/2999/ (a.jsonl, b_calc.out, pilot.out, pilot2.out, restore.out). The *.local files hold private values.
+
+AC2 ticked by otgw-docs after reading a.py and a.jsonl: six restarts (boot 397 to 402), order 0 1 1 0 0 1, wsnagle written and read back after each restart and before the /ws client connects, one slow reader, and the three values per run. Not ticked: AC1, AC3 (its text asks for the time stamp of the frame against MQTT or telnet, and p50 and p95 per run are in b_calc.out), AC4 (decision of Robert).
 <!-- SECTION:NOTES:END -->

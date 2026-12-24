@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-24T13:04:38Z'
+updated_date: '2026-12-24T20:13:13Z'
 field_updated_at:
-  content: '2026-12-24T13:04:38.033Z'
+  content: '2026-12-24T20:13:13.092Z'
 labels:
   - remote-telemetry
   - settings
@@ -203,4 +203,9 @@ NOT met:
 2026-12-24 otgw-dev: AC5 stays open and keeps its text. Missing: a test that runs the real loop remoteTelemetryTask() with telemetry off and counts zero connections, and one that shows that the session start carries a location that changed while telemetry was off. Both come after beta.836.
 
 AC14 is met (otgw-docs, 2026-12-24): bench on the Classic with PSRAM, 2.0.0-beta.723+35c7628, 2026-12-22 07:46 to 07:53, ledger line of 07:53. After a place change in the web page the settings.ini on the unit held locationlat, locationlon, SATweatherlat and SATweatherlon, all with 4 decimals. A settings.ini with only the old lines of 2 and 5 decimals gave the same place after the restart. Evidence: OTGW-field-data/bench-63/loc3341/loc.out, steps s1 and s5. The lines that write these four values are the same in eab86695c (RC2). The note of 2026-12-23 "AC14 not done" is about the run on beta.774 only. AC5 and AC8 stay open.
+
+Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, PASS: remote telemetry off for 4 min 52 s. In 276 s of it no counter changed (connections, failed connections, uploads), nothing was captured, and 1194 telnet lines held none about telemetry traffic, also after a made-up place was stored. After switching on again, 6 uploads got HTTP 200 and the counter of refused places stayed 0. The unit counts a place as received only when the server's reply holds it. The real place was put back; settings, settings.ini and telemetry ID equal, telemetry on.
+Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
+
+Judgement of otgw-bench-63 on AC8: this run covers only its last part, "with telemetry off no request leaves the unit (telnet log)". Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
 <!-- SECTION:NOTES:END -->

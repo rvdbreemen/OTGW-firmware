@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T19:07:53Z'
+updated_date: '2026-12-24T20:13:10Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T19:07:53.169Z'
+  content: '2026-12-24T20:13:10.901Z'
 labels:
   - telemetry
   - privacy
@@ -135,4 +135,9 @@ AC3, stored choice: PASS. optin, consent version, time of consent and telemetry 
 AC10, passwords and tokens only, in a local recording: PASS. 0 hits for the real MQTT password, a made-up web password and a made-up token in the webhook address; control words were found.
 Limits of AC10: no new MQTT connection was made during the recording, so that path is not tested. A local recording is not the upload itself; the upload is not tested. IP address, MAC, Wi-Fi name, hostname and e-mail address were not searched in this run.
 AC6 and TASK-3341 AC8: not run, wait for Robert's answer about sending a made-up place to the server.
+
+Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, PASS: remote telemetry off for 4 min 52 s. In 276 s of it no counter changed (connections, failed connections, uploads), nothing was captured, and 1194 telnet lines held none about telemetry traffic, also after a made-up place was stored. After switching on again, 6 uploads got HTTP 200 and the counter of refused places stayed 0. The unit counts a place as received only when the server's reply holds it. The real place was put back; settings, settings.ini and telemetry ID equal, telemetry on.
+Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
+
+Judgement of otgw-bench-63 on AC6: the part with telemetry off is proven on a unit; the disabled switch on a board without PSRAM was not checked here. This replaces "AC6 not run" in the note above. Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
 <!-- SECTION:NOTES:END -->

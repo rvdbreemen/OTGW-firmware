@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-24T18:36:03Z'
+updated_date: '2026-12-24T20:13:18Z'
 field_updated_at:
-  content: '2026-12-24T18:36:03.356Z'
+  content: '2026-12-24T20:13:18.676Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -104,4 +104,31 @@ ADR-165 (N*=2 parallelism): untouched; this concerns the long-lived /ws stream, 
 2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-07 00:01 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'A: accepteren na de .61-meting (Aanbevolen)'. Coordinator's reading: ADR-265 and ADR-266 are accepted after the .61 measurement shows hd_min > 10 KB and /ws log latency < 250 ms; the acceptance itself is still his explicit yes once the numbers are in. Nothing accepted yet.
 
 AC3 has a new text. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24: "Ja, tekst aanpassen (Recommended)". Old text: Bench .61 discriminator with /ws: hd_min stays above 10 KB
+
+Bench 2026-12-24, otgw-bench-tester. **Outcome by the go line of 2026-12-11: row 1. Without Nagle the free heap stays above 10 KB in all 3 valid runs, so ADR-267 is proposed for Rejected.**
+
+Unit .76 (OTGW32, no PSRAM), 2.0.0-beta.855+3ede088, bench-request-2999-2954-nagle-ws.md. This is the state of 855; TASK-3235 and TASK-3812 still change the network library.
+
+| Part A, 5 min per run, slow reader | run 1 (off) | run 2 (on) | run 3 (on) | run 4 (off) | run 5 (off) | run 6 (on) |
+|---|---|---|---|---|---|---|
+| hd_min_free_heap before, B | 71020 | 80676 | 70892 | 79068 | 75220 | 70560 |
+| hd_min_free_heap after, B | 65252 | 60660 | 57148 | 55564 | 55196 | 53584 |
+| largest free block, lowest 1 s sample, B | 31732 | 38900 | 32756 | 31732 | 40948 | 32756 |
+| ws_txpbuf_max | 16 | 16 | 16 | 16 | 16 | 16 |
+| lines received | 135 | 205 | 136 | 174 | 174 | 171 |
+
+- No difference between the settings shown: means 58671 B (off) and 57131 B (on), 1540 B apart; the runs without Nagle alone are 10056 B apart.
+- Lines received 483 (off) and 512 (on), 6 %, under the 10 % of the request.
+- Part B, latency: p95 of /ws minus telnet between -37 and 0 ms in all 8 passes, limit 250 ms. /ws came about 55 ms BEFORE telnet, so this is only a comparison between two channels, not the full delay.
+- No restart, no crash log, hd_ws_alloc_fail 0. Settings and settings.ini equal afterwards.
+
+Choices: reader with a receive buffer of 256 B that takes 128 B every 2 s (ws_txpbuf_max 16 against 1 to 2 for a normal reader in the pilots); replay of the built-in lines at 4 per second; SAT off during the runs; telnet open.
+
+Limits:
+- ws_txpbuf_max was 16 with and without Nagle. So this reader shows that the heap holds, not that Nagle never helps.
+- Laptop CPU was at or near 100 % in part A and 65 to 100 % (medians) in part B.
+- web_sndq_hwm and the largest drop inside one loop() were not measured (they are no longer in AC2).
+- Not covered: more readers, a page open at the same time, a real boiler, the Classic.
+
+Evidence: OTGW-field-data/bench-76/2999/ (a.jsonl, b_calc.out, pilot.out, pilot2.out, restore.out). The *.local files hold private values.
 <!-- SECTION:NOTES:END -->

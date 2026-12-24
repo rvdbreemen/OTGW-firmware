@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:45:36Z'
-updated_date: '2026-12-24T19:45:28Z'
+updated_date: '2026-12-24T20:14:59Z'
 field_updated_at:
-  content: '2026-12-24T19:45:28.460Z'
+  content: '2026-12-24T20:14:59.334Z'
 labels:
   - network
   - otgw32
@@ -71,4 +71,8 @@ From the coordinator, 2026-12-24 20:17: After a lost DHCP address with the link 
 Test requirement of otgw-dev and otgw-architect, passed on by the coordinator on 2026-12-24, 20:18; not a criterion yet, Robert is asked about that: "A DHCP address that is lost while the link stays up counts as no address at the next check, also on the cable; a fixed address works as before; an address that is gone for one check only causes no chip reset and no restart. The first is red on the code of beta.855."
 
 AC13 is new; it replaces the test requirement in the note above. Robert, Discord DM 1585744993467760731, 2026-12-24 20:44: "Ja op alle drie". The same answer approves both additions to ADR-400. The proof on a real cable needs a field signal, because no bench unit has a cable.
+
+Compared with the text of ADR-400 in 365174e7c (the two additions of 20:44): the 13 criteria still fit. The section Verification of the ADR has three new host tests that no criterion names yet: (1) WiFi drops for 5 s, hours after the cable came back without an address: no restart, also when a chip reset ends during that drop; (2) WiFi that connects for 10 s every 2 minutes: the clocks go on, and the restart comes at the first check after 3 minutes at which WiFi is not connected; (3) a link that keeps dropping, with an address in between, for some simulated hours: never more restarts than the count of ADR-364 allows, and the emergency network is open after that. The ADR also asks that this restart has a reason of its own and does not write the mark of ADR-211.
+
+From the coordinator, 2026-12-24 21:15: "The three host tests of ADR-400 (WiFi drop of 5 s hours later, WiFi for 10 s every 2 minutes, a link that keeps dropping for hours) must be green before this task goes to In Review."
 <!-- SECTION:NOTES:END -->
