@@ -41,7 +41,8 @@ static char g_log[64]; static void L(const char* s) { strcat(g_log, s); }
 static bool g_hwPossible = false;
 struct { struct { bool bAPFallback; char sAPSSID[32]; } net; struct { unsigned long iBootBlkPreWifi; } heapdiag; } state;   // heapdiag: TASK-3652 boot sample
 static unsigned long platformMaxFreeBlock() { return 7668; }
-struct { char sHostname[41]; } settings = {"OTGW2"};
+struct { char sHostname[41]; int iBoardMode; } settings = {"OTGW2", 0};
+static void setupPICQueues() {}   // its place in this order: tests/test_pic_tasks_not_in_otdirect.py
 static bool isOtgw32HardwarePossible() { L("q"); return g_hwPossible; }
 static void startWiFi(const char*, int, bool force) { L(force ? "W!" : "W"); }
 static void bootHeapPhase(const char*) { L("h"); }

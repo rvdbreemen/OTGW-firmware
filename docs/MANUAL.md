@@ -1950,22 +1950,22 @@ Zones receive their temperature and target via MQTT. Each zone, zone 1 included,
 
 ### 5.16 BLE Temperature Sensor (ESP32 Only)
 
-On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. Scanning is a passive, continuous background activity that is **on by default** (subject to the PSRAM gate below), so sensors appear on their own over time. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
+On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. BLE is allowed by default (subject to the PSRAM gate below). Press **Rescan** to find your sensors; once you chose one, the scanner starts at every boot and scans passively in the background. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC with custom firmware): service data UUID 0x181A. Reports temperature, humidity, and battery level.
 - **BTHome v2**: service data UUID 0xFCD2. Standard BTHome protocol for temperature and humidity sensors. Encrypted advertisements are rejected.
 - **Xiaomi MiBeacon** (stock Mijia sensors such as MJ_HT_V1 and the unencrypted LYWSD03MMC): service data UUID 0xFE95. Plaintext frames are decoded directly. **Encrypted MiBeacon v4/v5** frames are also supported: provide a per-sensor bindkey and SAT decrypts them in place with AES-128-CCM. Bindkeys are entered per sensor in the roster (a trusted-LAN feature). They are write-only: the UI shows only whether a key is set, never the key itself.
 
-The radio runs a **continuous scan** from boot (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
+While the scanner runs, the radio scans **continuously** (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
 
 #### PSRAM-aware default
 
 One combined firmware image ships for all ESP32 boards; `psramFound()` decides at runtime whether BLE actually scans:
 
-- **Boards with PSRAM** (the LOLIN S3 Mini): BLE runs by default. The extra RAM absorbs the NimBLE stack without destabilising the rest of the firmware.
+- **Boards with PSRAM** (the LOLIN S3 Mini): BLE is switched on by default. The scanner starts at boot when you chose a sensor, and otherwise when you press **Rescan**.
 - **Boards without PSRAM**: BLE cannot be switched on (TASK-2025, ADR-257). Without PSRAM the scanner uses up the memory the gateway needs: on a test unit the heap ran out within about 2 minutes and the gateway stopped answering. The **Enable BLE sensors** switch stays visible but is disabled and greyed out, with the reason as its tooltip, and the BLE card says so. A REST or MQTT request to switch it on is refused (REST answers `409` with `BLE needs PSRAM: not available on this board`), and a stored `on`, for example from settings saved on an older firmware, is switched off at boot and saved as off.
 
-In short, BLE is active when it is enabled AND the board has PSRAM. Firmware before 2.0.0-beta.375 let you accept a risk warning to run BLE without PSRAM; if such a gateway hangs or becomes unreachable, section 7.12a shows how to recover it.
+In short, BLE is active when it is enabled, the board has PSRAM, and a sensor was chosen or you pressed **Rescan** since the last restart. Firmware before 2.0.0-beta.375 let you accept a risk warning to run BLE without PSRAM; if such a gateway hangs or becomes unreachable, section 7.12a shows how to recover it.
 
 #### Self-discovering roster (TASK-508)
 
@@ -1973,7 +1973,7 @@ Open the **Sensors** category in the web UI to see the discovered roster, an 8-s
 
 The Sensors card offers three controls:
 
-- **Rescan**: trigger an active-scan name burst so freshly powered sensors announce themselves immediately instead of waiting for the next passive advertisement.
+- **Rescan**: search for sensors. When you have not chosen a sensor yet, this starts the scanner, which then runs until the next restart. The BLE scanner uses about 48 kB of memory, so after a restart it runs only when you chose a sensor: a selected sensor, a sensor on a SAT area, or a sensor with a name or a key. The search needs 72 kB of free memory; with less the gateway tries again every minute and says so in the debug log.
 - **Clear roster**: wipe all eight slots (a two-press confirm guards against accidents).
 - **Name-prefix filter**: type a case-insensitive prefix to narrow the roster by the sensor's advertised BLE name. By default this only filters the display. Enable the **restrict roster** toggle to promote it to an ingestion gate: sensors whose known name does not match the prefix are then kept out of the roster entirely. Sensors with an empty or unknown name are always admitted.
 
@@ -1985,12 +1985,12 @@ The roster is exposed at:
 - `POST /api/v2/sat/ble/select` `{"mac":"AA:BB:.."}` - promote MAC to active sensor
 - `POST /api/v2/sat/ble/label`  `{"mac":"AA:BB:..","label":"Living room"}` - rename a slot
 - `POST /api/v2/sat/ble/bindkey` `{"mac":"AA:BB:..","key":"<32 hex>"}` - set (or clear, with an empty key) a slot's encrypted-MiBeacon bindkey. Write-only.
-- `POST /api/v2/sat/ble/rescan` - trigger an active-scan name burst
+- `POST /api/v2/sat/ble/rescan` - search for sensors (starts the scanner when it is not running)
 - `POST /api/v2/sat/ble/forget` `{"mac":"AA:BB:.."}` - drop slot and clean up HA
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
+| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). The scanner starts once a sensor is chosen or after **Rescan**. No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
 | `satbleriskack` | false | bool | Kept for settings files from older firmware; it no longer opens BLE on a board without PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | "" | MAC address | Pinned sensor MAC (set via roster select). Empty = no BLE room source: SAT does not use BLE |
 | `satblefailover` | false | bool | When the pinned sensor goes stale, use the first fresh BLE sensor that you assigned to an area (never a sensor that only advertises nearby). Off by default. SAT returns to the pinned sensor when it is fresh again (TASK-3011) |
@@ -2806,8 +2806,8 @@ When reporting a bug on GitHub, include the crash log output. The `summary` fiel
 The S3 Mini supports BLE (Bluetooth Low Energy) temperature sensor scanning. If BLE sensors are not appearing:
 
 1. Confirm BLE scanning is enabled in Settings.
-2. BLE sensors are polled on a timer-guarded interval. Allow at least one full scan cycle after enabling.
-3. Check the Telnet debug log for BLE scan results.
+2. Press **Rescan** on the Sensors page and wait a minute. Without a chosen sensor the scanner does not run until you do.
+3. Check the Telnet debug log. A line `SAT BLE: not started` means that less than 72 kB of memory was free: restart the gateway and press **Rescan** soon after.
 
 Does the gateway hang or become unreachable after you switched BLE on? See section 7.12a.
 
@@ -4442,7 +4442,7 @@ The BLE roster surfaces nearby BLE temperature sensors discovered by the ESP32-S
 | POST | `/api/v2/sat/ble/label` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "label": "Living room"}`: set the persistent label for a roster slot. |
 | POST or DELETE | `/api/v2/sat/ble/forget` | Body `{"mac": "AA:BB:CC:DD:EE:FF"}`: drop the slot and clean up its HA discovery entries. |
 | POST or PUT | `/api/v2/sat/ble/bindkey` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "key": "<32 hex>"}`: set the per-sensor encrypted-MiBeacon bindkey. If the MAC is new a roster slot is allocated for it; an empty `key` clears the stored bindkey. Returns HTTP 507 when the roster is full. |
-| POST or PUT | `/api/v2/sat/ble/rescan` | No body: trigger an on-demand active-scan burst to refresh advertised names. |
+| POST or PUT | `/api/v2/sat/ble/rescan` | No body: search for sensors. Starts the scanner until the next restart when no sensor was chosen. |
 
 `select`, `label`, and `forget` return HTTP 404 when the supplied MAC is not in the roster. The `bindkey` value is a **write-only secret** (validated as empty or exactly 32 hex chars, else 400; never logged, never echoed back; the roster/discovery responses expose only a `has_bindkey` / `has_key` boolean). These endpoints are not present on builds without BLE support (route returns 404).
 

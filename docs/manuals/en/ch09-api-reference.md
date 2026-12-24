@@ -714,7 +714,7 @@ The BLE roster surfaces nearby BLE temperature sensors discovered by the ESP32-S
 | POST | `/api/v2/sat/ble/label` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "label": "Living room"}`: set the persistent label for a roster slot. |
 | POST or DELETE | `/api/v2/sat/ble/forget` | Body `{"mac": "AA:BB:CC:DD:EE:FF"}`: drop the slot and clean up its HA discovery entries. |
 | POST or PUT | `/api/v2/sat/ble/bindkey` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "key": "<32 hex>"}`: set the per-sensor encrypted-MiBeacon bindkey. If the MAC is new a roster slot is allocated for it; an empty `key` clears the stored bindkey. Returns HTTP 507 when the roster is full. |
-| POST or PUT | `/api/v2/sat/ble/rescan` | No body: trigger an on-demand active-scan burst to refresh advertised names. |
+| POST or PUT | `/api/v2/sat/ble/rescan` | No body: search for sensors. Starts the scanner until the next restart when no sensor was chosen. |
 
 `select`, `label`, and `forget` return HTTP 404 when the supplied MAC is not in the roster. The `bindkey` value is a **write-only secret** (validated as empty or exactly 32 hex chars, else 400; never logged, never echoed back; the roster/discovery responses expose only a `has_bindkey` / `has_key` boolean). These endpoints are not present on builds without BLE support (route returns 404).
 

@@ -546,22 +546,22 @@ Zones ontvangen hun temperatuur en doel via MQTT. Elke zone, ook zone 1, is een 
 
 ### 5.15 BLE-temperatuursensor (alleen ESP32)
 
-Op de LOLIN S3 Mini scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. Scannen is een passieve, continue achtergrondactiviteit die **standaard aan** staat (onder voorbehoud van de PSRAM-poort hieronder), zodat sensoren vanzelf verschijnen. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
+Op de LOLIN S3 Mini scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. BLE is standaard toegestaan (onder voorbehoud van de PSRAM-poort hieronder). Druk op **Rescan** om uw sensoren te vinden; hebt u er een gekozen, dan start de scanner bij elke herstart en scant hij passief op de achtergrond. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC met custom firmware): service data UUID 0x181A. Rapporteert temperatuur, luchtvochtigheid en batterijniveau.
 - **BTHome v2**: service data UUID 0xFCD2. Standaard BTHome-protocol voor temperatuur- en luchtvochtigheidssensoren. Versleutelde advertisements worden geweigerd.
 - **Xiaomi MiBeacon** (standaard Mijia-sensoren zoals MJ_HT_V1 en de onversleutelde LYWSD03MMC): service data UUID 0xFE95. Plaintext-frames worden direct gedecodeerd. **Versleutelde MiBeacon v4/v5**-frames worden ook ondersteund: geef een bindkey per sensor op en SAT ontsleutelt ze ter plaatse met AES-128-CCM. Bindkeys worden per sensor in het roster ingevoerd (een trusted-LAN-functie). Ze zijn write-only: de UI toont alleen of er een sleutel is ingesteld, nooit de sleutel zelf.
 
-De radio voert sinds 2.0.0 een **continue scan** uit vanaf boot (TASK-494). Elk geldig advertisement wordt opgenomen in een persistent 8-slot roster, ongeacht of het geselecteerd is. De parameter `satbleinterval` regelt nu de publish/state-update-cadans en niet langer de radio-scan zelf.
+Zolang de scanner draait, scant de radio sinds 2.0.0 **continu** (TASK-494). Elk geldig advertisement wordt opgenomen in een persistent 8-slot roster, ongeacht of het geselecteerd is. De parameter `satbleinterval` regelt nu de publish/state-update-cadans en niet langer de radio-scan zelf.
 
 #### PSRAM-bewuste standaard
 
 Er wordt een enkele gecombineerde firmware-image geleverd voor alle ESP32-boards; `psramFound()` bepaalt bij runtime of BLE daadwerkelijk scant:
 
-- **Boards MET PSRAM** (de LOLIN S3 Mini): BLE draait standaard. Het extra RAM vangt de NimBLE-stack op zonder de rest van de firmware te destabiliseren.
+- **Boards MET PSRAM** (de LOLIN S3 Mini): BLE staat standaard aan. De scanner start bij het opstarten als u een sensor hebt gekozen, en anders wanneer u op **Rescan** drukt.
 - **Boards ZONDER PSRAM**: BLE kan niet worden ingeschakeld (TASK-2025, ADR-257). Zonder PSRAM gebruikt de scanner het geheugen op dat de gateway nodig heeft: op een testunit was de heap binnen ongeveer 2 minuten op en reageerde de gateway niet meer. De schakelaar **BLE-sensoren inschakelen** blijft zichtbaar maar is uitgeschakeld en grijs, met de reden als tooltip, en de BLE-kaart meldt het. Een REST- of MQTT-verzoek om BLE aan te zetten wordt geweigerd (REST antwoordt `409` met `BLE needs PSRAM: not available on this board`), en een opgeslagen `aan`, bijvoorbeeld uit instellingen van een oudere firmware, wordt bij het opstarten uitgezet en als uit opgeslagen.
 
-Kort gezegd: BLE is actief wanneer het is ingeschakeld EN het board PSRAM heeft. Firmware van vóór 2.0.0-beta.375 liet u een risicowaarschuwing accepteren om BLE zonder PSRAM te draaien; loopt zo'n gateway vast of wordt hij onbereikbaar, dan staat in paragraaf 7.12a hoe u hem herstelt.
+Kort gezegd: BLE is actief wanneer het is ingeschakeld, het board PSRAM heeft, en er een sensor is gekozen of u sinds de laatste herstart op **Rescan** hebt gedrukt. Firmware van vóór 2.0.0-beta.375 liet u een risicowaarschuwing accepteren om BLE zonder PSRAM te draaien; loopt zo'n gateway vast of wordt hij onbereikbaar, dan staat in paragraaf 7.12a hoe u hem herstelt.
 
 #### Zelfontdekkende sensor-roster (TASK-508)
 
@@ -569,7 +569,7 @@ Open de categorie **Sensors** in de webinterface om het ontdekte roster te zien,
 
 De Sensors-kaart biedt drie bedieningselementen:
 
-- **Rescan**: forceert een active-scan naam-burst zodat net ingeschakelde sensoren zich direct aankondigen in plaats van te wachten op het volgende passieve advertisement.
+- **Rescan**: zoekt sensoren. Hebt u nog geen sensor gekozen, dan start dit de scanner, die daarna draait tot de volgende herstart. De BLE-scanner gebruikt ongeveer 48 kB geheugen; na een herstart draait hij daarom alleen als u een sensor hebt gekozen: een vastgepinde sensor, een sensor in een SAT-ruimte, of een sensor met een naam of sleutel.
 - **Clear roster**: wist alle acht slots (een twee-druk-bevestiging voorkomt ongelukken).
 - **Naam-prefix filter**: typ een hoofdletterongevoelige prefix om het roster te beperken op de geadverteerde BLE-naam van de sensor. Standaard filtert dit alleen de weergave. Zet de toggle **restrict roster** aan om het te promoveren tot een ingest-poort: sensoren waarvan de bekende naam niet met de prefix overeenkomt, worden dan volledig uit het roster gehouden. Sensoren met een lege of onbekende naam worden altijd toegelaten.
 
@@ -581,12 +581,12 @@ REST-endpoints voor het roster:
 - `POST /api/v2/sat/ble/select` `{"mac":"AA:BB:.."}` -  MAC promoveren tot actieve sensor
 - `POST /api/v2/sat/ble/label`  `{"mac":"AA:BB:..","label":"Woonkamer"}` -  slot hernoemen
 - `POST /api/v2/sat/ble/bindkey` `{"mac":"AA:BB:..","key":"<32 hex>"}` -  bindkey voor versleutelde MiBeacon van een slot instellen (of wissen met een lege sleutel). Write-only.
-- `POST /api/v2/sat/ble/rescan` -  active-scan naam-burst forceren
+- `POST /api/v2/sat/ble/rescan` -  sensoren zoeken (start de scanner als die niet draait)
 - `POST /api/v2/sat/ble/forget` `{"mac":"AA:BB:.."}` -  slot wissen en HA opruimen
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
-| `satbleenable` | `true` | bool | BLE-sensor scanning inschakelen (passief, continu). No-op op boards zonder BLE-radio. Op een board zonder PSRAM altijd false: aanzetten wordt geweigerd (REST `409`) en een opgeslagen true wordt bij het opstarten gewist (TASK-2025) |
+| `satbleenable` | `true` | bool | BLE-sensor scanning inschakelen (passief, continu). De scanner start zodra er een sensor is gekozen of na **Rescan**. No-op op boards zonder BLE-radio. Op een board zonder PSRAM altijd false: aanzetten wordt geweigerd (REST `409`) en een opgeslagen true wordt bij het opstarten gewist (TASK-2025) |
 | `satbleriskack` | `false` | bool | Blijft bestaan voor instellingenbestanden van oudere firmware; opent BLE niet meer op een board zonder PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | `""` | MAC-adres | Vastgepinde sensor-MAC (via roster select gezet). Leeg = geen BLE-ruimtebron: SAT gebruikt BLE niet |
 | `satblefailover` | `false` | bool | Wordt de vastgepinde sensor verlopen, gebruik dan de eerste verse BLE-sensor die u aan een area hebt toegewezen (nooit een sensor die alleen in de buurt uitzendt). Standaard uit. SAT keert terug naar de vastgepinde sensor als die weer vers is (TASK-3011) |

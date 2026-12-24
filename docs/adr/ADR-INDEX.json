@@ -17716,6 +17716,60 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-395",
+      "title": "A search for Bluetooth sensors starts only with 72,000 B of free memory (amends ADR-365)",
+      "path": "ADR-395-a-search-for-bluetooth-sensors-starts-only-with-72-000-b-of-free-memory-amends-adr-365.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B.",
+      "topics": [
+        "ble",
+        "heap"
+      ],
+      "aliases": [
+        "BLE start limit",
+        "low_memory"
+      ],
+      "components": [
+        "BLE scanner activation gate (SATble)"
+      ],
+      "symbols": [
+        "BLE_LATE_START_MIN_FREE",
+        "satBLELoop"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the limit in one constant, BLELATESTARTMINFREE in SATble.ino.",
+          "Refuse at one byte below the limit and start at exactly the limit.",
+          "Write the free memory and the largest free block in the log line of a refused start."
+        ],
+        "must_not": [
+          "Use this limit for the start at boot of a chosen sensor."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Before this is accepted as final: BLE on against off on .63 with the new build, 3 starts each. More than 49,400 B means that 72,000 B is too low as well (49,400 plus 22,528 is 71,928), and the number is calculated again.",
+          "Bench on .63: free memory and largest free block just before and just after a search that starts BLE, and 2 minutes later. The web page keeps working and the unit does not hang.",
+          "tests/testbleonlywhenused.py runs one byte below the limit and exactly on it."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -25502,6 +25556,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-257",
+      "target": "ADR-395",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-258",
       "target": "ADR-080",
       "type": "related",
@@ -26350,6 +26410,12 @@
     {
       "source": "ADR-300",
       "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-395",
       "type": "related",
       "resolved": true
     },
@@ -28616,6 +28682,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-365",
+      "target": "ADR-395",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-366",
       "target": "ADR-060",
       "type": "related",
@@ -29482,6 +29554,24 @@
     {
       "source": "ADR-394",
       "target": "ADR-240",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-365",
       "type": "related",
       "resolved": true
     }
