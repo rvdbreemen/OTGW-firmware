@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.796
+**  Version  : v2.0.0-beta.807
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3743,6 +3743,29 @@ struct DeviceInfoSnap {
 #endif
 };
 
+// [device-info-live:begin]
+// Values the other tasks change on their own, read ONCE per answer. Read live in the closure, a counter that went from 9 to
+// 10 between two pieces moved the rest of the answer one byte (JSON broken at byte 5609, .76, beta.787). A small block of its
+// own because DeviceInfoSnap has no room left under its limit of 7168 B (TASK-3652).
+struct DeviceInfoLive {   // each field is const with its source next to it: it cannot be forgotten, and not be read again
+  const uint32_t parseRefused   = otgw_asyncws_parse_refused;
+  const uint32_t paceSatNo      = satPaceNoCount();
+  const uint32_t paceSatLive    = satPaceLiveCount();
+  const uint32_t paceDripNo     = dripPaceNoCount();
+  const uint32_t paceDripLive   = dripPaceLiveCount();
+  const uint32_t paceConnNo     = connPaceNoCount();
+  const uint32_t paceConnLive   = connPaceLiveCount();
+  const uint32_t paceOvrNo      = ovrPaceNoCount();
+  const uint32_t paceOvrLive    = ovrPaceLiveCount();
+  const uint32_t paceStatsNo    = statsPaceNoCount();
+  const uint32_t paceStatsLive  = statsPaceLiveCount();
+  const bool     settingsReboot = settingsRebootPending();
+  const bool     powerCut       = restartNeedsPowerCut();
+  const bool     fsIncomplete   = LittleFSupdateIncomplete;
+  const bool     outputPin      = boardHasOutputPin();   // follows settings.iBoardMode at once, before the restart
+};
+// [device-info-live:end]
+
 // TASK-3652: the snapshot plus the send buffer plus DEVICE_INFO_FLOOR_MARGIN (3128 + 2872 + 1024 = 7024 B in beta.705).
 #ifndef ASYNC_RESPONCE_BUFF_SIZE
 #error "ASYNC_RESPONCE_BUFF_SIZE (ESPAsyncWebServer WebResponseImpl.h) is the send buffer the device/info floor must hold"
@@ -3764,6 +3787,7 @@ void sendDeviceInfoV2()
   // under the DEVICE_INFO_MIN_HEAP_BLOCK entry guard (snapshot + send buffer, TASK-3652) so it cannot fail the
   // way the old contiguous cbuf could; the closure owns it via shared_ptr.
   auto snap = std::make_shared<DeviceInfoSnap>();
+  auto live = std::make_shared<const DeviceInfoLive>();
   snap->st              = state;                         // en-bloc freeze of all state.*
   snap->wsClientCount   = webSocketSnapshotClients(snap->wsClients, 4, millis());   // TASK-3017
   snap->picEnabled      = isPICEnabled();
@@ -3843,14 +3867,14 @@ void sendDeviceInfoV2()
   std::shared_ptr<int> ethLog;
 #endif
 
-  // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
+  // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, live->*, settings.*,
   // F()/PSTR literals, the set-once boot globals (sBootFlash/lastReset/flashMode),
   // chip-constant platform getters (platformCoreVersion/SdkVersion), and PURE
   // helpers fed frozen inputs (signal_quality_perc_quad/dBmtoQuality/
   // verifyOutcomeLabel/CCONOFF). NO live state.*, heap/uptime/RSSI/millis, WiFi.*/
   // Ethernet.*, countPendingDiscoveryIds, isPICEnabled, or cMsg — those would
   // shift a field's text width between window passes and corrupt the wire JSON.
-  restSendChunked("application/json", [snap, ethLog](JsonEmit& je) {
+  restSendChunked("application/json", [snap, live, ethLog](JsonEmit& je) {
     je.beginObject();                 // root {
     je.beginObject(F("device"));      // "device":{
 
@@ -3898,7 +3922,7 @@ void sendDeviceInfoV2()
     je.field(F("platform"), F(PLATFORM_NAME));
     je.field(F("board"), snap->boardNm);
     je.field(F("hardware_type"), snap->hwTypeName);  // ADR-113: static board class for codepath selection
-    je.field(F("has_output_pin"), boardHasOutputPin());   // TASK-3120: false on the OTGW32 (no pad), the web UI hides the GPIO outputs
+    je.field(F("has_output_pin"), live->outputPin);   // TASK-3120: false on the OTGW32 (no pad), the web UI hides the GPIO outputs
     je.field(F("hardwaremode"), snap->hwModeName);
     je.field(F("networkmode"), snap->netModeName);
     je.field(F("oledpresent"), snap->st.hw.bOLEDPresent);
@@ -4011,7 +4035,7 @@ void sendDeviceInfoV2()
     je.field(F("resetrawlabel"), platformResetRawLabel(platformResetRawCode(0)));
     je.field(F("extwdreset"), g_extWdResetAtBoot);   // TASK-1904: the external 0x26 watchdog reset this boot
     je.field(F("bootcount"), snap->st.uptime.iRebootCount);
-    je.field(F("fsupdateincomplete"), LittleFSupdateIncomplete);  // TASK-1899: flag from the loop task, no LittleFS on async_tcp  // TASK-1495: last filesystem update interrupted: formatted and restored, web UI files missing until uploaded again
+    je.field(F("fsupdateincomplete"), live->fsIncomplete);  // TASK-1899: flag from the loop task, no LittleFS on async_tcp  // TASK-1495: last filesystem update interrupted: formatted and restored, web UI files missing until uploaded again
 
     // --- Connection status (MQTT, OTGW, thermostat, boiler) ---
     je.field(F("mqttconnected"), snap->st.mqtt.bConnected);
@@ -4087,7 +4111,7 @@ void sendDeviceInfoV2()
     // rest/webfile_inflight_hwm, tcp_active_pcbs, rest/webfile_503 are new counters,
     // reset alongside the other heapdiag fields by telnet 'z' (resetHeapWatermark).
     je.field(F("hd_min_max_block"),        snap->st.heapdiag.iMinMaxBlock);
-    je.field(F("hd_parse_refused"),        (uint32_t)otgw_asyncws_parse_refused);   // TASK-3285
+    je.field(F("hd_parse_refused"),        live->parseRefused);   // TASK-3285
     je.field(F("hd_min_free_heap"),        snap->heapMinFree);
     je.field(F("hd_max_loop_gap_ms"),      snap->st.heapdiag.iMaxLoopGapMs);
     je.field(F("hd_rest_inflight_hwm"),    (uint32_t)snap->st.heapdiag.iRestInflightHwm);
@@ -4114,16 +4138,16 @@ void sendDeviceInfoV2()
     je.field(F("hd_dip_mqtt_queue"),       (uint32_t)snap->st.heapdiag.iDipMqttQueue);
     je.field(F("hd_dip_mqtt_tx_bytes"),    (uint32_t)snap->st.heapdiag.iDipMqttTxBytes);
     je.field(F("hd_mqtt_queue_hwm"),       (uint32_t)snap->st.heapdiag.iMqttQueueHwm);
-    je.field(F("hd_pace_sat_no"),          satPaceNoCount());     // ADR-265 cut 1 counters since boot: refusals by the pacer (including the forced ones),
-    je.field(F("hd_pace_sat_live"),        satPaceLiveCount());   // and only the publishes the liveness bound let through anyway
-    je.field(F("hd_pace_drip_no"),         dripPaceNoCount());    // ADR-265 cut 2: discovery drip ticks the pacer made wait,
-    je.field(F("hd_pace_drip_live"),       dripPaceLiveCount());  // and ticks the liveness bound let through anyway
-    je.field(F("hd_pace_conn_no"),         connPaceNoCount());    // ADR-265 cut 3: connect portions the pacer refused (once per portion),
-    je.field(F("hd_pace_conn_live"),       connPaceLiveCount());  // and portions the 5 s bound let go without a yes
-    je.field(F("hd_pace_ovr_no"),          ovrPaceNoCount());     // ADR-265 cut 4: override sweep steps and hourly stats the pacer refused
-    je.field(F("hd_pace_ovr_live"),        ovrPaceLiveCount());   // at least once (no), and the ones the 5 s bound let go (live)
-    je.field(F("hd_pace_stats_no"),        statsPaceNoCount());
-    je.field(F("hd_pace_stats_live"),      statsPaceLiveCount());
+    je.field(F("hd_pace_sat_no"),          live->paceSatNo);     // ADR-265 cut 1 counters since boot: refusals by the pacer (including the forced ones),
+    je.field(F("hd_pace_sat_live"),        live->paceSatLive);   // and only the publishes the liveness bound let through anyway
+    je.field(F("hd_pace_drip_no"),         live->paceDripNo);    // ADR-265 cut 2: discovery drip ticks the pacer made wait,
+    je.field(F("hd_pace_drip_live"),       live->paceDripLive);  // and ticks the liveness bound let through anyway
+    je.field(F("hd_pace_conn_no"),         live->paceConnNo);    // ADR-265 cut 3: connect portions the pacer refused (once per portion),
+    je.field(F("hd_pace_conn_live"),       live->paceConnLive);  // and portions the 5 s bound let go without a yes
+    je.field(F("hd_pace_ovr_no"),          live->paceOvrNo);     // ADR-265 cut 4: override sweep steps and hourly stats the pacer refused
+    je.field(F("hd_pace_ovr_live"),        live->paceOvrLive);   // at least once (no), and the ones the 5 s bound let go (live)
+    je.field(F("hd_pace_stats_no"),        live->paceStatsNo);
+    je.field(F("hd_pace_stats_live"),      live->paceStatsLive);
     je.field(F("hd_ipc0_stack_min"),       snap->ipc0StackMin);   // TASK-1865 / ADR-225: IPC stack headroom
     je.field(F("hd_ipc1_stack_min"),       snap->ipc1StackMin);
     je.field(F("hd_ipc0_stack_min_hwdetect"), snap->st.heapdiag.iIpc0StackMinHwDetect);  // TASK-1870.1: boot phase
@@ -4161,10 +4185,10 @@ void sendDeviceInfoV2()
     je.field(F("firmware_ota"),       firmwareOtaPath());
     je.field(F("partition_layout"),          partitionLayout());           // ADR-298: legacy | safeboot | safeboot2 | safeboot3 | unknown
     je.field(F("partition_layout_expected"), partitionLayoutExpected());
-    je.field(F("settings_reboot_pending"), settingsRebootPending());   // TASK-3195: a settings.ini upload waits for a reboot
+    je.field(F("settings_reboot_pending"), live->settingsReboot);   // TASK-3195: a settings.ini upload waits for a reboot
     je.field(F("app_ota_available"),  hasSpareAppOtaSlot());
     je.field(F("safeboot_available"), hasSafeboot());
-    je.field(F("restart_needs_power_cut"), restartNeedsPowerCut());   // TASK-3709: no restart or web update from the page
+    je.field(F("restart_needs_power_cut"), live->powerCut);   // TASK-3709: no restart or web update from the page
 
     // --- Reliability drops (heap-pressure side effects) ---
     je.field(F("hd_ws_drops"),         snap->st.heapdiag.iWsDropsTotal);

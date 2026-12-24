@@ -110,7 +110,7 @@ class HandlersAndWiring(unittest.TestCase):
     def test_device_info_reads_the_flag_not_littlefs(self):
         body = function_body(self.rest, "sendDeviceInfoV2")
         self.assertEqual([c for c in littlefs_calls(body)], [], "sendDeviceInfoV2 calls LittleFS on async_tcp")
-        self.assertRegex(body, r'je\.field\(F\("fsupdateincomplete"\),\s*LittleFSupdateIncomplete\)')
+        self.assertRegex(body, r'je\.field\(F\("fsupdateincomplete"\),\s*live->fsIncomplete\)')
 
     def test_loop_task_refreshes_first_pass_then_on_a_timer(self):
         body = function_body(self.helper, "loopLittleFSStatus")
