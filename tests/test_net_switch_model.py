@@ -263,6 +263,7 @@ def program():
              "sSubnet[16] = \"\", sGateway[16] = \"\", sDns1[16] = \"\", sDns2[16] = \"\"; };")
     st = one(st, "const char *sHostname = \"otgw\"; };", "const char *sHostname = \"otgw\"; char sHTTPpasswd[16] = \"\"; };")
     st = one(st, "static FakeWiFi WiFi;\n", MODEL)
+    st = one(st, "void ethLeaveLostWire() {}\n", "")   # TASK-3740: the real one below; the chip reset stays off here
     for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
                  "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static bool wifiBootConnectPending"):
         st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)
@@ -271,7 +272,8 @@ def program():
     eth = line(ETH, r"[^\n]*\bETH_LINK_DOWN_SAMPLES\b\s*(?:=|\d)") + line(ETH, r"static\s+uint8_t\s+ethLinkDownSamples")
     eth += line(ETH, r"static bool\s+ethWireHeld", optional=True) + line(ETH, r"static volatile bool ethLinkDropped", optional=True)
     eth += func(ETH, "static bool ethHoldUpdate(bool linkUp) {", optional=True)   # TASK-3628, tested in test_eth_dead_recovery_3628.py
-    eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
+    eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {")
+    eth += func(ETH, "void ethLeaveLostWire() {", optional=True) + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
     net += line(NET, r"static bool s_wifiRadioStopped", optional=True)   # TASK-3718

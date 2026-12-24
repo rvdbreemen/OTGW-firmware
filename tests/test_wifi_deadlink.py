@@ -141,6 +141,32 @@ static bool g_wireHeld = false;
 static bool ethWireIsHeld() { return g_wireHeld; }
 static void ethHoldWireAndUseWiFi() { g_wireHeld = true; state.net.eMode = NET_WIFI; ev("held_switch"); }
 #endif
+// TASK-3740: the reset of the W5500. Off here (no state on the heap); test_eth_chip_reset_3740.py compiles the real one in.
+#if __has_include("@RESET_H@")
+#include "@RESET_H@"
+extern EthReset *ethReset;
+bool ethResetBusy();
+bool ethChipMayRead();
+bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);
+void ethResetInfo(EthResetInfo *out);
+EthChipSample ethChipTake(bool linkUp);
+bool ethChipRxPointer(uint16_t *pointer);
+uint8_t ethResetStep(uint32_t nowMs);
+void ethResetCameBack(bool works);
+void ethLeaveLostWire();
+bool ethLinkIsUp();
+bool ethHasAddress();
+#ifndef REAL_ETHERNET
+EthReset *ethReset = nullptr;
+EthChipSample ethChipTake(bool) { return EthChipSample(); }
+bool ethChipRxPointer(uint16_t *) { return false; }
+uint8_t ethResetStep(uint32_t) { return ETH_RESET_GOES_ON; }
+void ethResetCameBack(bool) {}
+void ethLeaveLostWire() {}
+bool ethLinkIsUp() { return false; }
+bool ethHasAddress() { return false; }
+#endif
+#endif
 
 // ---- TASK-3628: the lwIP thread, the driver task, the flash slot and the witness stamps ------------
 #if __has_include("@RECORD_H@")
@@ -454,6 +480,7 @@ def parse(out):
 
 MAGIC = 0x4F544452
 STATE_STUBS = STATE_STUBS.replace("@RECORD_H@", (FW_DIR / "LinkDeadRecord.h").as_posix())
+STATE_STUBS = STATE_STUBS.replace("@RESET_H@", (FW_DIR / "EthChipReset.h").as_posix())
 
 
 class WifiDeadLinkStateMachine(unittest.TestCase):

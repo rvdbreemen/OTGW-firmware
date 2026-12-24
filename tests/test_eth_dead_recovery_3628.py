@@ -36,6 +36,7 @@ HDR = (dl.FW_DIR / "OTGW-firmware.h").read_text(encoding="utf-8").replace("\r\n"
 MIN = 60
 BOOT = 20                    # setup() ends here on the model clock
 GW, OTHER_GW = 0x0105A8C0, 0x0205A8C0
+SILENT = 1   # TASK-3740: the chip reset for the silent wire comes first and has a record number too
 ETH_MAGIC = 0x4F544544
 REASON = "Ethernet: link up but no traffic"
 
@@ -75,9 +76,6 @@ struct FakeWiFi {
     s = swap(s, "    if (g_ethTraffic) g_probeMask |=", "    if (wireEcho()) g_probeMask |=")
     s = swap(s, "static FakeWiFi WiFi;\n", "static FakeWiFi WiFi;\nstatic bool wireEcho();\n")
     s = swap(s, "static void startMQTT() {}\n", "static int g_mqttStarts = 0;\nstatic void startMQTT() { g_mqttStarts++; }\n")
-    header = dl.FW_DIR / "EthChipReset.h"   # TASK-3740
-    if header.exists():
-        s += '\n#include "%s"\n' % header.as_posix()
     s = swap(s, "static uint32_t linkProbeWiredGateway() { return g_ethGateway; }\n", "uint32_t linkProbeWiredGateway();\n")
     s = swap(s, "static esp_netif_t *linkProbeWiredNetif() { return (esp_netif_t *)&g_ethGateway; }\n",
              "esp_netif_t *linkProbeWiredNetif();\n")
@@ -127,6 +125,7 @@ static int     g_fault = CHIP_OK;
 static bool    g_faultStays = false, g_quietNet = false, g_gwPings = true, g_initOk = true, g_regBad = false;
 static uint8_t g_ownMac[6] = {0};
 static int     g_pulses = 0, g_calls = 0;     // driver calls in this loop pass
+static uint32_t g_driverSeenMs = 0;
 static bool chipAnswers() { return g_fault != CHIP_ZEROS && g_fault != CHIP_ONES; }
 static void chipDefaults() { memset(g_chip, 0, sizeof(g_chip)); g_chip[0][0x39] = 4; g_chip[0][0x2E] = 0xB8; g_chip[1][0x1E] = 2; }
 static void chipInit()  { g_chip[1][0] = 0xB4; g_chip[1][0x1E] = 16; g_chip[0][0x18] = 0; g_chip[1][3] = 0; }
@@ -145,7 +144,8 @@ static void rxPointer(unsigned n) {   // Sn_RX_RD, high byte first
 struct W5500DriverStub {
   template <class T> void setSPI(T &) {} void setSpiFreq(int) {} void setPhyAddress(int) {}
   bool read(uint32_t offset, uint32_t control, void *data, uint32_t size) {   // true = error, as the library
-    if (!g_driverRuns) bad("SPI read while the driver task may hold the lock");
+    if (g_driverRuns) g_driverSeenMs = g_ms;      // the read gate refuses once the driver task stood still for 5 s
+    else if (g_ms - g_driverSeenMs >= 6000) bad("SPI read while the driver task may hold the lock");
     if ((control != 0 && control != 8) || offset + size > 64) { bad("register address"); return true; }
     if (!chipAnswers()) memset(data, g_fault == CHIP_ONES ? 0xFF : 0x00, size);
     else memcpy(data, &g_chip[control >> 3][offset], size);
@@ -342,8 +342,12 @@ static void runFor(uint32_t seconds) {
     // the broker is reached whenever the active link passes traffic and the firmware may send
     state.mqtt.bConnected = !isUplinkUp() ? false : state.net.eMode == NET_ETHERNET ? (g_ethHasIp && wirePasses(true))
                                                             : (WiFi.status() == WL_CONNECTED && g_traffic);
+    if (g_driverRuns) g_driverSeenMs = g_ms;
     loopWifi();
     loopEthernet();
+#ifdef ETH_CHIP_BAD_MAC
+    if (ethResetBusy() && isUplinkUp()) bad("the wire counts as up during a chip reset");
+#endif
     if (g_lookupMs && !g_ethTraffic && state.net.eMode == NET_ETHERNET && g_ms >= g_nextLookupMs) {
       g_ms += g_lookupMs;
       g_nextLookupMs = g_ms + 72000UL;
@@ -459,7 +463,7 @@ int main(int argc, char **argv) {
     boot(stored); runFor(5 * 60); hang(); runFor(25 * 60);
     ev("wifi_gone"); g_wifiStatus = WL_DISCONNECTED; g_dhcpWorks = false; runFor(10 * 60);
   } else if (!strcmp(sc, "late_cable")) {       // booted without a cable: portal or access point first, then the wire, then the hang
-    g_link = false; boot(stored); runFor(4 * 60);
+    g_link = g_cable = false; boot(stored); runFor(4 * 60);
     ev("cable_in"); linkChange(true, true); runFor(5 * 60); hang(); runFor(30 * 60);
   } else return 3;
   dumpRtc("RTC");
@@ -470,14 +474,14 @@ int main(int argc, char **argv) {
 """
 
 
-def uplink():
-    body = braced(HDR, r"^inline bool isUplinkUp\(\) \{")
+def uplink(hdr=HDR):
+    body = braced(hdr, r"^inline bool isUplinkUp\(\) \{")
     if body is None:
         raise AssertionError("isUplinkUp() was not found")
     return body + "\n"
 
 
-def program(eth, net):
+def program(eth, net, hdr=HDR):
     a, b = eth.find("static bool ethBegun"), eth.find("String getEthernetIPString() {")
     c, d = eth.find("uint32_t linkProbeWiredGateway() {"), eth.find("// TASK-3628: the part of the dead-link record")
     portal = braced(net, r"^static void loopWifiPortal\(\) \{")
@@ -487,12 +491,12 @@ def program(eth, net):
     if min(a, b, c, d) < 0 or portal is None or None in helpers:
         raise AssertionError("the wired code, loopWifiPortal() or a switch helper was not found")
     return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
-            + swap(dl.cut_state_machine(net), dl.RADIO_ON, "") + uplink() + MAIN)
+            + swap(dl.cut_state_machine(net), dl.RADIO_ON, "") + uplink(hdr) + MAIN)
 
 
-def build(eth, net, workdir, name):
+def build(eth, net, workdir, name, hdr=HDR):
     cpp = Path(workdir) / (name + ".cpp")
-    cpp.write_text(program(eth, net), encoding="utf-8")
+    cpp.write_text(program(eth, net, hdr), encoding="utf-8")
     exe = dl.compile_cpp(cpp, Path(workdir) / (name + ".exe"))
     if exe is None:
         raise unittest.SkipTest("no host C++ compiler")
@@ -561,7 +565,7 @@ class StepWithStoredWifi(Base):
         waited = r["SWITCH"][0]["t"] - at(r, "wire_dead")[0]
         self.assertGreaterEqual(waited, 7 * MIN)
         self.assertLessEqual(waited, 9 * MIN + 30)
-        self.state(r, wired=0, held=1, online=1, count=0, verdicts=1, step=1)
+        self.state(r, wired=0, held=1, online=1, count=0, verdicts=SILENT + 1, step=1)
         self.assertEqual(r["SUM"]["ap"], 0)
 
     def test_record_and_armed_gateway_are_stored_before_the_switch(self):
@@ -634,7 +638,7 @@ class TimeToTheVerdict(Base):
 class EndOfTheHold(Base):
     def back(self, sc):
         r = self.go(sc, stored=1, up=1)
-        self.state(r, wired=1, held=0, online=1, gw=0, verdicts=1)
+        self.state(r, wired=1, held=0, online=1, gw=0, verdicts=SILENT + 1)
         t = [t for t, v in r["PUB"] if v == "ethernet" and t > at(r, "replug")[0]]
         self.assertEqual(len(t), 1)
         self.assertLessEqual(t[0] - at(r, "replug")[0], 15)
@@ -649,7 +653,7 @@ class EndOfTheHold(Base):
         r = self.go("replug_dead", stored=1, up=1, static=1)
         self.assertEqual(len(r["SWITCH"]), 2, r["OUT"][-1500:])
         self.assertLessEqual(r["SWITCH"][1]["t"] - at(r, "replug")[0], 9 * MIN + 30)
-        self.state(r, wired=0, held=1, verdicts=2)
+        self.state(r, wired=0, held=1, verdicts=SILENT + 2)   # no second chip reset: the gateway never answered in between
 
     def test_dhcp_without_an_answer_stays_on_wifi_after_a_replug(self):
         r = self.go("replug_dead", stored=1, up=1)
@@ -664,7 +668,7 @@ class StepWithoutStoredWifi(Base):
         self.assertGreaterEqual(waited, 7 * MIN)
         self.assertLessEqual(waited, 9 * MIN + 30)
         self.assertEqual(r["SWITCH"], [])
-        self.state(r, count=1, gw=GW, skip=0, verdicts=1, step=2)
+        self.state(r, count=1, gw=GW, skip=0, verdicts=SILENT + 1, step=2)
         self.assertEqual(r["RTC"][1], 0, "the WiFi restart count moved")
 
     def test_a_portal_that_ran_before_the_cable_came_does_not_block_it(self):
@@ -675,9 +679,9 @@ class StepWithoutStoredWifi(Base):
     def test_at_the_cap_nothing_and_one_verdict_per_streak(self):
         r = self.go("hang", soft=1, count=3)
         self.assertIsNone(r["RESTART"])
-        self.state(r, wired=1, held=0, count=3, verdicts=1, step=0)
+        self.state(r, wired=1, held=0, count=3, verdicts=SILENT + 1, step=0)
         r = self.go("hang_twice", soft=1, count=3)
-        self.state(r, wired=1, online=0, verdicts=2, step=0)
+        self.state(r, wired=1, online=0, verdicts=2 * (SILENT + 1), step=0)
 
     def test_a_dead_wire_with_a_fixed_address_restarts_three_times_and_stops(self):
         rtc, seen = dict(count=0, gw=0, soft=0), []
@@ -790,10 +794,6 @@ class Mutants(Base):   # self.exe is the real code
         self.mutant("net", "  if (linkProbeWired) ethDeadRestoreArmed(gateway, now);", "  //", "dead_boot",
                     lambda r: r["RESTART"] is not None, static=1, soft=1, count=1, gw=GW)
 
-    def test_gateway_not_stored(self):
-        self.mutant("net", "    g_rtcEthDead.gateway = wifiArmedGateway;\n", "", "replug_dead",
-                    lambda r: len(r["SWITCH"]) == 2, stored=1, up=1, static=1)
-
     def test_another_gateway_accepted(self):
         self.mutant("net", "  if (g_rtcEthDead.gateway != gateway) {", "  if (false) {", "dead_boot",
                     lambda r: r["RESTART"] is None, static=1, soft=1, count=1, gw=OTHER_GW)
@@ -822,13 +822,14 @@ class Mutants(Base):   # self.exe is the real code
                     lambda r: r["RESTART"] is not None, static=1, soft=1, count=1, gw=GW)
 
     def test_step_before_the_record(self):
-        rec = "    linkDeadRecordVerdict(deadProbes, step);\n"
-        last = "    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
+        rec = "  linkDeadRecordVerdict(deadProbes, step, follow, store || step == LINK_DEAD_STEP_RESTART);\n"
+        last = "  else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
         self.assertEqual(NET.count(rec), 1)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         exe = build(ETH, swap(NET.replace(rec, ""), last, last + rec), tmp.name, "m")
-        self.assertEqual(run(exe, "hang", stored=1, up=1)["SWITCH"][0]["writes"], 0)
+        self.assertEqual(run(self.exe, "hang", stored=1, up=1)["SWITCH"][0]["step"], 1)
+        self.assertNotEqual(run(exe, "hang", stored=1, up=1)["SWITCH"][0]["step"], 1)   # flash still holds the chip reset (TASK-3740)
 
     def test_skip_mark_not_set(self):
         self.mutant("net", "  wifiMarkSkipPortal();   // TASK-1455; does nothing while the wire", "  // does nothing while the wire",

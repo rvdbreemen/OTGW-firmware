@@ -74,9 +74,9 @@ def strip_comments(text):
 
 
 def wired_open(src):
-    """The code of wifiLinkProbeTick() from the probe open to the end of the function, without comments."""
-    a = src.find("static void wifiLinkProbeTick()")
-    b = src.find("static void wifiLinkProbeOnReconnect()")
+    """The code of linkProbeStart() from the probe open to the end of the function, without comments."""
+    a = src.find("static uint8_t linkProbeStart(")
+    b = src.find("static uint8_t linkProbeStep(")
     if a < 0 or b < 0:
         return ""
     body = strip_comments(src[a:b])
@@ -91,7 +91,7 @@ def gate_findings(src):
     m = re.search(r"if \(linkProbeIsWired\(\) && !platformGatewayProbeBindTo\(linkProbeWiredNetif\(\)\)\) \{(.*?)\n  \}", t, re.S)
     if not m:
         return ["the wired probe is not bound right after it opens"]
-    if "platformGatewayProbeEnd();" not in m.group(1) or "return;" not in m.group(1):
+    if "platformGatewayProbeEnd();" not in m.group(1) or "return LINK_PROBE_NO_WIRE;" not in m.group(1):
         out.append("a wired probe that could not be bound is not closed")
     if t.find("wifiProbeOpen       = true;") < m.start():
         out.append("the probe is marked open before the bind")
@@ -151,6 +151,11 @@ WIRE_STEP = re.compile(r"\b(ethDeadUseWiFi|ethDeadRestart)\(")   # ADR-364 point
 LOW_LEVEL = re.compile(r"\b(raw_bind_netif|esp_netif_get_netif_impl)\b")
 
 
+def function(code, head):
+    a = code.find(head)
+    return code[a:code.find("\n}\n", a)] if a >= 0 else ""
+
+
 def verdict_findings(src):
     """The wired dead verdict stores its record and the armed gateway, then takes a step of its own (ADR-364), and
     returns before any recovery step of the WiFi path."""
@@ -170,13 +175,23 @@ def verdict_findings(src):
     out = []
     if RECOVERY.search(m.group(1)):
         out.append("the wired branch calls a recovery step of the WiFi path")
-    steps = [s.start() for s in WIRE_STEP.finditer(m.group(1))]
+    if "if (!ethResetBegin(ETH_RESET_BY_VERDICT, deadProbes)) ethDeadStep(deadProbes, false, true);" not in m.group(1):
+        out.append("the wired branch does not try the chip reset first (ADR-372) and then the step of ADR-364")
+    if WIRE_STEP.search(m.group(1)):
+        out.append("the wired branch takes a step past ethDeadStep()")
+    dead_step = function(code, "static void ethDeadStep(")
+    if RECOVERY.search(dead_step):
+        out.append("ethDeadStep() calls a recovery step of the WiFi path")
+    steps = [s.start() for s in WIRE_STEP.finditer(dead_step)]
     if len(steps) != 2:
-        out.append("the wired branch does not take the two steps of ADR-364")
+        out.append("ethDeadStep() does not take the two steps of ADR-364")
     for first in ("linkDeadRecordVerdict(", "g_rtcEthDead.gateway ="):
-        i = m.group(1).find(first)
+        i = dead_step.find(first)
         if i < 0 or (steps and i > steps[0]):
             out.append("a recovery step runs before " + first)
+    begin = function(code, "static bool ethResetBegin(")
+    if not 0 <= begin.find("linkDeadRecordVerdict(") < begin.find("ethResetStart("):
+        out.append("a chip reset starts before its record")
     if not m.group(1).rstrip().endswith("return;"):
         out.append("the wired branch falls through to the WiFi recovery")
     first = RECOVERY.search(body)
@@ -192,22 +207,32 @@ class WiredProbeGate(unittest.TestCase):
         self.assertEqual(verdict_findings(self.src), [])
 
     def test_mutant_wired_branch_falls_through_goes_red(self):
-        old = """    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();
+        old = """    if (!ethResetBegin(ETH_RESET_BY_VERDICT, deadProbes)) ethDeadStep(deadProbes, false, true);
     return;
 """
         self.assertEqual(self.src.count(old), 1)
         self.assertNotEqual(verdict_findings(self.src.replace(old, old.replace("    return;\n", ""))), [])
 
     def test_mutant_step_before_the_record_goes_red(self):
-        old = "    linkDeadRecordVerdict(deadProbes, step);\n"
+        old = "  linkDeadRecordVerdict(deadProbes, step, follow, store || step == LINK_DEAD_STEP_RESTART);\n"
         self.assertEqual(self.src.count(old), 1)
-        last = "    else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
+        last = "  else if (step == LINK_DEAD_STEP_RESTART) ethDeadRestart();\n"
         self.assertNotEqual(verdict_findings(self.src.replace(old, "").replace(last, last + old)), [])
 
     def test_mutant_wired_branch_restarts_goes_red(self):
-        old = "    linkDeadRecordVerdict(deadProbes, step);"
+        old = "    wifiDeadReconnectDone = true;\n    if (!ethResetBegin("
         self.assertEqual(self.src.count(old), 1)
-        self.assertNotEqual(verdict_findings(self.src.replace(old, old + "\n      doRestart(\"x\");")), [])
+        self.assertNotEqual(verdict_findings(self.src.replace(old, "    doRestart(\"x\");\n" + old)), [])
+
+    def test_mutant_wire_step_calls_the_wifi_recovery_goes_red(self):
+        old = "  if (step == LINK_DEAD_STEP_WIFI) ethDeadUseWiFi();\n"
+        self.assertEqual(self.src.count(old), 1)
+        self.assertNotEqual(verdict_findings(self.src.replace(old, old + "  wifiDeadLinkReconnect();\n")), [])
+
+    def test_mutant_chip_reset_before_its_record_goes_red(self):
+        old = "  linkDeadRecordVerdict(deadProbes, LINK_DEAD_STEP_CHIP, false, !early || !r.earlyStored);\n"
+        self.assertEqual(self.src.count(old), 1)
+        self.assertNotEqual(verdict_findings(self.src.replace(old, "")), [])
 
     def test_bind_and_interface_lookup_stay_in_the_platform_header(self):
         hits = []

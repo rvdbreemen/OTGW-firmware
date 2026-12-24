@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.783
+**  Version  : v2.0.0-beta.784
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3733,9 +3733,13 @@ struct DeviceInfoSnap {
   uint16_t  ethDnsFromGotIp;      // TASK-3649
   uint32_t  ethDnsRestoreMs;
   bool      ethDeadArmed;         // TASK-3628: the dead-link check of the wire is armed (its gateway answered ping)
+  uint8_t   ethChipResets;        // TASK-3740: resets of the network chip since boot; these four fill padding (TASK-3652)
+  uint8_t   ethChipResetsOk;
   LinkDeadRecord ethDead;         // TASK-3628: all zero = no dead verdict on record
   bool      ethWireHeld;          // TASK-3628: no return to the wire until the cable is replugged
   uint8_t   ethDeadRestarts;
+  uint8_t   ethChipTrigger;       // TASK-3740: ETH_RESET_BY_* of the last one, 0 = none
+  uint8_t   ethChipBad;           // TASK-3740: ETH_CHIP_BAD_* of the last detection
 #endif
 };
 
@@ -3826,6 +3830,12 @@ void sendDeviceInfoV2()
   linkDeadRecordSnapshot(&snap->ethDead);
   snap->ethWireHeld     = ethWireIsHeld();
   snap->ethDeadRestarts = ethDeadRestartCount();
+  EthResetInfo chip;              // TASK-3740
+  ethResetInfo(&chip);
+  snap->ethChipResets   = chip.resets;
+  snap->ethChipResetsOk = chip.succeeded;
+  snap->ethChipTrigger  = chip.lastTrigger;
+  snap->ethChipBad      = chip.badRegisters;
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3920,6 +3930,10 @@ void sendDeviceInfoV2()
     je.field(F("eth_dead_check"), snap->ethDeadArmed ? F("armed") : F("off"));
     je.field(F("eth_wire_held"), snap->ethWireHeld);
     je.field(F("eth_dead_restarts"), snap->ethDeadRestarts);
+    je.field(F("eth_chip_resets"), snap->ethChipResets);        // TASK-3740
+    je.field(F("eth_chip_resets_ok"), snap->ethChipResetsOk);
+    je.field(F("eth_chip_reset_trigger"), snap->ethChipTrigger);
+    je.field(F("eth_chip_bad"), snap->ethChipBad);
     {
       char dead[LINK_DEAD_TEXT_SIZE] = "none";
       const bool have = linkDeadRecordValid(snap->ethDead);

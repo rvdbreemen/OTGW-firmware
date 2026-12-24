@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
     runFor(5 * 60); deadStreak();
     LinkDeadRecord *r = (LinkDeadRecord *)g_nvs;
     r->version = 1; g_nvsLen = 92; memset(g_nvs + 92, 0xEE, sizeof(g_nvs) - 92);
-    linkDeadRecord = LinkDeadRecord{}; linkDeadLoaded = false; linkDeadVerdicts = 0; g_nvsReads = 0;
+    linkDeadRecord = LinkDeadRecord{}; linkDeadLoaded = false; linkDeadVerdicts = linkDeadWrites = 0; g_nvsReads = 0;
     show("OLD"); show("AGAIN"); printf("READS|%d\n", g_nvsReads);
     deadStreak(); show("NEW");
   } else
@@ -110,7 +110,7 @@ int main(int argc, char **argv) {
     runFor(5 * 60); deadStreak(); g_nvsFail = true; deadStreak();
   } else if (!strcmp(sc, "next_boot")) {      // boot 41 leaves two verdicts, boot 42 finds them, then has its own
     runFor(5 * 60); deadStreak(); deadStreak();
-    linkDeadRecord = LinkDeadRecord{}; linkDeadLoaded = false; linkDeadVerdicts = 0;   // power cycle: RAM is gone
+    linkDeadRecord = LinkDeadRecord{}; linkDeadLoaded = false; linkDeadVerdicts = linkDeadWrites = 0;   // power cycle: RAM is gone
     state.uptime.iRebootCount = 42; g_nvsReads = 0;
     show("OLD"); show("AGAIN"); printf("READS|%d\n", g_nvsReads);
     deadStreak(); show("NEW");
@@ -331,7 +331,7 @@ class LinkDeadRecordSource(unittest.TestCase):
                 users[p.name] = n
         self.assertEqual(users, {"networkStuff.ino": 1, "restAPI.ino": 1}, "definition plus the device/info handler")
 
-    def test_the_chip_is_read_from_one_place_only(self):
+    def test_the_chip_is_read_in_one_file_only(self):
         users = {}
         for p in list(FW_DIR.glob("*.ino")) + list(FW_DIR.glob("*.cpp")) + list(FW_DIR.glob("*.h")):
             code = strip_comments(p.read_text(encoding="utf-8"))
@@ -339,7 +339,7 @@ class LinkDeadRecordSource(unittest.TestCase):
             if n:
                 users[p.name] = n
             self.assertNotIn("w5500Driver.write(", code, "the record only reads")
-        self.assertEqual(users, {"Ethernet.ino": 1})
+        self.assertEqual(users, {"Ethernet.ino": 3}, "the record, and for the chip reset (TASK-3740) the register sample and the pointer")
 
     def test_the_heartbeat_post_does_not_wait(self):
         src = strip_comments(PLATFORM_H.read_text(encoding="utf-8"))

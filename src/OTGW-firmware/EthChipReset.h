@@ -1,0 +1,374 @@
+/*
+***************************************************************************
+*  Program  : EthChipReset.h
+*  Purpose  : TASK-3740 (ADR-372): reset the W5500 and set it up again in place, while the ESP-IDF driver stays installed
+*             and OpenTherm keeps running. The two detectors, the limits, the state machine and what follows a failure.
+*             Pure rules: no Arduino, no clock, no driver, so the host test (tests/test_eth_chip_reset_3740.py) compiles
+*             this file as it is. Ethernet.ino supplies the driver steps, networkStuff.ino the pings and the follow-up.
+*  Times    : choices of ADR-372, not measured.
+***************************************************************************
+*/
+#pragma once
+#include <stdint.h>
+#include <string.h>
+
+// What started a reset. 0 = none yet; the numbers are in device/info.
+#define ETH_RESET_BY_REGISTERS  1            // the chip lost its setup, or does not answer
+#define ETH_RESET_BY_SILENCE    2            // good registers, and nothing comes in
+#define ETH_RESET_BY_VERDICT    3            // the 8 minute check of ADR-364
+
+// ---- the register check ---------------------------------------------------------------------------------------------
+// One bit per register that does not hold what the driver wrote.
+#define ETH_CHIP_BAD_VERSIONR   0x01
+#define ETH_CHIP_BAD_PHYCFGR    0x02
+#define ETH_CHIP_BAD_MAC        0x04
+#define ETH_CHIP_BAD_SN_MR      0x08
+#define ETH_CHIP_BAD_SN_RXBUF   0x10
+#define ETH_CHIP_BAD_SIMR       0x20
+#define ETH_CHIP_BAD_SN_SR      0x40
+#define ETH_CHIP_BAD_READ       0x80         // the library reported an error
+#define ETH_CHIP_BAD_LINK_ONLY  (ETH_CHIP_BAD_SIMR | ETH_CHIP_BAD_SN_SR)   // set up by the driver at link-up
+
+#define ETH_CHIP_SAMPLE_GAP_MS  4000UL       // two samples closer together are one moment: the 5 s timer catches up missed ticks
+
+struct EthChipSample {
+  uint8_t bad;                               // ETH_CHIP_BAD_*, 0 = good
+  bool    linkUp;                            // the view of the driver, not the PHY bit: the driver opens the socket on its own poll
+  uint8_t versionr, phycfgr, snMr, snRxBuf, simr, snSr;
+};
+
+// read(offset, control, data, length) returns true on an error; control = block << 3 (0 common, 8 socket 0). Offsets from the
+// W5500 datasheet. Sn_SR is 0x0003; the ESP-IDF driver header says 0x0004, which is wrong.
+template <typename ReadFn>
+static inline EthChipSample ethChipSample(ReadFn read, const uint8_t *mac, bool linkUp)
+{
+  EthChipSample s = {};
+  s.linkUp = linkUp;
+  bool err = false;
+  auto one = [&](uint32_t offset, uint32_t control) -> uint8_t {
+    uint8_t b = 0;
+    if (read(offset, control, &b, 1)) err = true;
+    return b;
+  };
+  s.versionr = one(0x39, 0x00);
+  s.phycfgr  = one(0x2E, 0x00);
+  s.snMr     = one(0x00, 0x08);
+  s.snRxBuf  = one(0x1E, 0x08);
+  uint8_t chipMac[6] = {0};
+  if (read(0x09, 0x00, chipMac, sizeof(chipMac))) err = true;
+  if (s.versionr != 0x04)                         s.bad |= ETH_CHIP_BAD_VERSIONR;
+  if (!(s.phycfgr & 0x40))                        s.bad |= ETH_CHIP_BAD_PHYCFGR;   // OPMD: the driver sets it at every start
+  if (memcmp(chipMac, mac, sizeof(chipMac)) != 0) s.bad |= ETH_CHIP_BAD_MAC;
+  if ((s.snMr & 0x0F) != 4)                       s.bad |= ETH_CHIP_BAD_SN_MR;     // MACRAW
+  if (s.snRxBuf != 16)                            s.bad |= ETH_CHIP_BAD_SN_RXBUF;
+  if (linkUp) {
+    s.simr = one(0x18, 0x00);
+    s.snSr = one(0x03, 0x08);
+    if (s.simr != 0x01) s.bad |= ETH_CHIP_BAD_SIMR;
+    if (s.snSr != 0x42) s.bad |= ETH_CHIP_BAD_SN_SR;
+  }
+  if (err) s.bad |= ETH_CHIP_BAD_READ;
+  return s;
+}
+
+struct EthChipWatch {
+  bool     have;                             // there is a sample before this one
+  bool     lastLinkUp;
+  uint8_t  lastBad;
+  uint32_t lastMs;
+};
+
+// True at the second bad sample in a row.
+static inline bool ethChipWatchAdd(EthChipWatch &w, uint32_t nowMs, const EthChipSample &s)
+{
+  if (w.have && (uint32_t)(nowMs - w.lastMs) < ETH_CHIP_SAMPLE_GAP_MS) return false;
+  const uint8_t counts = (w.lastLinkUp && s.linkUp) ? 0xFF : (uint8_t)~ETH_CHIP_BAD_LINK_ONLY;
+  const bool twice = w.have && (w.lastBad & counts) && (s.bad & counts);
+  w.have       = true;
+  w.lastLinkUp = s.linkUp;
+  w.lastBad    = s.bad;
+  w.lastMs     = nowMs;
+  return twice;
+}
+
+// ---- the silent wire ------------------------------------------------------------------------------------------------
+// The driver writes the receive read pointer Sn_RX_RD after every frame it takes or throws away. A pointer that stands still
+// while the gateway does not answer means that nothing comes in.
+#define ETH_CHIP_RX_POINTER     0x28         // socket 0, two bytes, high byte first
+#define ETH_SILENT_STILL_MS     20000UL      // this long still: ping now instead of at the next minute
+#define ETH_SILENT_PROBES       3            // so many probes without any reply
+
+struct EthSilentWatch {
+  bool     have;
+  uint8_t  missed;                           // probes without a reply since the pointer stands still
+  uint16_t pointer;
+  uint32_t stillMs;                          // since when it stands still
+};
+
+static inline void ethSilentPointer(EthSilentWatch &w, uint32_t nowMs, uint16_t pointer)
+{
+  if (w.have && pointer == w.pointer) return;
+  w.have    = true;
+  w.missed  = 0;
+  w.pointer = pointer;
+  w.stillMs = nowMs;
+}
+
+static inline bool ethSilentWantsProbe(const EthSilentWatch &w, uint32_t nowMs)
+{
+  return w.have && (uint32_t)(nowMs - w.stillMs) >= ETH_SILENT_STILL_MS;
+}
+
+// A probe that started at startMs has ended. True when the wire is silent. A probe counts only when the pointer already stood
+// still for ETH_SILENT_STILL_MS at its start.
+static inline bool ethSilentProbeEnded(EthSilentWatch &w, uint32_t nowMs, uint32_t startMs, bool answered)
+{
+  if (answered) { w.missed = 0; w.stillMs = nowMs; return false; }
+  if (!w.have || (int32_t)(startMs - w.stillMs) < (int32_t)ETH_SILENT_STILL_MS) return false;
+  if (w.missed < 0xFF) w.missed++;
+  return w.missed >= ETH_SILENT_PROBES;
+}
+
+// ---- the limits -----------------------------------------------------------------------------------------------------
+#define ETH_RESET_MAX_FAILED       3         // resets without success; cleared after an hour of a working wire
+#define ETH_RESET_MAX_SILENT       4         // resets for a silent wire per hour, successful ones included
+#define ETH_RESET_HOUR_MS          3600000UL
+
+struct EthResetLimits {
+  uint8_t  failed;
+  bool     streakUsed;                       // a silent or verdict reset ran, and the gateway has not answered since
+  uint8_t  silentCount;                      // of silentMs in use
+  uint8_t  silentNext;                       // the oldest one, replaced by the next
+  uint32_t silentMs[ETH_RESET_MAX_SILENT];
+  uint32_t troubleMs;                        // the last sign that the wire does not work
+};
+
+static inline bool ethResetAllowed(const EthResetLimits &l, uint8_t trigger, uint32_t nowMs)
+{
+  if (l.failed >= ETH_RESET_MAX_FAILED) return false;
+  if (trigger == ETH_RESET_BY_REGISTERS) return true;
+  if (l.streakUsed) return false;
+  if (trigger != ETH_RESET_BY_SILENCE || l.silentCount < ETH_RESET_MAX_SILENT) return true;
+  return (uint32_t)(nowMs - l.silentMs[l.silentNext]) >= ETH_RESET_HOUR_MS;
+}
+
+static inline void ethResetCounted(EthResetLimits &l, uint8_t trigger, uint32_t nowMs)
+{
+  if (trigger == ETH_RESET_BY_REGISTERS) return;
+  l.streakUsed = true;
+  if (trigger != ETH_RESET_BY_SILENCE) return;
+  l.silentMs[l.silentNext] = nowMs;
+  l.silentNext = (uint8_t)((l.silentNext + 1) % ETH_RESET_MAX_SILENT);
+  if (l.silentCount < ETH_RESET_MAX_SILENT) l.silentCount++;
+}
+
+// ---- the sequence ---------------------------------------------------------------------------------------------------
+// One step per loop pass and at most one driver call in it; nothing here waits.
+enum EthResetState : uint8_t {
+  ETH_RESET_IDLE, ETH_RESET_STOP, ETH_RESET_REPAIR, ETH_RESET_WAIT_STOP, ETH_RESET_SETTLE, ETH_RESET_SET_UP, ETH_RESET_START,
+  ETH_RESET_WAIT_UP, ETH_RESET_CLEAN_STOP, ETH_RESET_CLEAN_POST,
+  ETH_RESET_PARKED                           // the driver or the chip is dead and there is no other way out: try again later
+};
+
+// The STOP event that belongs to the last START. lwIP asserts "netif already added" on a second START without one.
+enum EthStopEvent : uint8_t { ETH_STOP_OWED, ETH_STOP_POSTED, ETH_STOP_HANDLED };
+
+#define ETH_RESET_GOES_ON         0
+#define ETH_RESET_DONE            1
+#define ETH_RESET_FAILED_STOPPED  2          // before the wait for the link: the driver is stopped now
+#define ETH_RESET_FAILED_RUNNING  3          // no address or no answer in time: the driver runs
+
+#define ETH_RESET_REPAIR_MS       1000UL
+#define ETH_RESET_WAIT_STOP_MS    5000UL
+#define ETH_RESET_SETTLE_MS       200UL      // a link poll, a send or the receive task that is still busy
+#define ETH_RESET_WAIT_UP_MS      60000UL
+#define ETH_RESET_PROBE_GAP_MS    10000UL
+#define ETH_RESET_CHECK_GAP_MS    1000UL
+#define ETH_RESET_RETRY_MS        (15UL * 60000UL)
+
+struct EthResetMachine {
+  EthResetState state;
+  EthStopEvent  stopEvent;                   // OWED since the boot: the driver was started there
+  uint8_t       trigger;
+  uint8_t       deadProbes;                  // for the record: 0 registers, 3 silent, 8 verdict
+  bool          linkWasDown;                 // the link read down when the trigger fired (the pulled cable case of ADR-363)
+  bool          armed;                       // the gateway has answered before, so only its answer is success
+  bool          answered;                    // it did, over the wire that was set up again
+  bool          ready;                       // link and address are there
+  bool          downPosted;
+  bool          markerPosted;
+  bool          retry;                       // a new try of ETH_RESET_PARKED
+  bool          probed;                      // probeMs is valid
+  uint32_t      marker;                      // number of our event behind STOP; a late one of an earlier try does not match
+  uint32_t      sinceMs;                     // start of this state
+  uint32_t      beginMs;                     // start of this reset or retry
+  uint32_t      probeMs;
+  uint32_t      checkMs;
+};
+
+static inline void ethResetGo(EthResetMachine &m, EthResetState next, uint32_t nowMs)
+{
+  m.state        = next;
+  m.sinceMs      = nowMs;
+  m.downPosted   = false;
+  m.markerPosted = false;
+  if (next == ETH_RESET_WAIT_STOP) m.marker++;
+}
+
+static inline void ethResetStart(EthResetMachine &m, uint8_t trigger, uint8_t deadProbes, bool linkUp, bool armed, uint32_t nowMs)
+{
+  m.trigger     = trigger;
+  m.deadProbes  = deadProbes;
+  m.linkWasDown = !linkUp;
+  m.armed       = armed;
+  m.answered    = false;
+  m.ready       = false;
+  m.retry       = false;
+  m.probed      = false;
+  m.beginMs     = nowMs;
+  ethResetGo(m, ETH_RESET_STOP, nowMs);
+}
+
+static inline void ethResetPark(EthResetMachine &m, uint32_t nowMs) { ethResetGo(m, ETH_RESET_PARKED, nowMs); }
+
+// The caller may start a probe now: link and address are there. At once, then every 10 s.
+static inline bool ethResetWantsProbe(EthResetMachine &m, uint32_t nowMs)
+{
+  if (m.state != ETH_RESET_WAIT_UP || !m.armed || !m.ready || m.answered) return false;
+  if (m.probed && (uint32_t)(nowMs - m.probeMs) < ETH_RESET_PROBE_GAP_MS) return false;
+  m.probed  = true;
+  m.probeMs = nowMs;
+  return true;
+}
+
+// A failure before the driver runs again. One cleanup, so that no half started driver is left; its own failure ends it as well.
+static inline uint8_t ethResetFail(EthResetMachine &m, uint32_t nowMs)
+{
+  if (m.stopEvent == ETH_STOP_OWED && m.state != ETH_RESET_CLEAN_POST) {
+    ethResetGo(m, ETH_RESET_CLEAN_STOP, nowMs);
+    return ETH_RESET_GOES_ON;
+  }
+  m.state = ETH_RESET_IDLE;
+  return ETH_RESET_FAILED_STOPPED;
+}
+
+// Ops: bool stop(), postDown(), postStop(), postMarker(nr), markerHandled(nr), setUp(), start(), ready(), registersGood().
+template <class Ops>
+static inline uint8_t ethResetTick(EthResetMachine &m, Ops &op, uint32_t nowMs)
+{
+  const uint32_t age = nowMs - m.sinceMs;
+  switch (m.state) {
+    case ETH_RESET_IDLE:
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_STOP:
+      if (op.stop()) m.stopEvent = ETH_STOP_POSTED;
+      ethResetGo(m, m.stopEvent == ETH_STOP_OWED   ? ETH_RESET_REPAIR
+                  : m.stopEvent == ETH_STOP_POSTED ? ETH_RESET_WAIT_STOP : ETH_RESET_SETTLE, nowMs);
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_REPAIR:        // the driver stopped half way and did not post its events: DISCONNECTED first, a STOP on an
+    case ETH_RESET_CLEAN_POST:    // interface that is still up wipes a fixed address
+      if (!m.downPosted) m.downPosted = op.postDown();
+      else if (op.postStop()) {
+        m.stopEvent = ETH_STOP_POSTED;
+        if (m.state == ETH_RESET_CLEAN_POST) return ethResetFail(m, nowMs);
+        ethResetGo(m, ETH_RESET_WAIT_STOP, nowMs);
+        return ETH_RESET_GOES_ON;
+      }
+      return (age >= ETH_RESET_REPAIR_MS) ? ethResetFail(m, nowMs) : (uint8_t)ETH_RESET_GOES_ON;
+
+    case ETH_RESET_WAIT_STOP:     // our event stands behind STOP in the same queue: handled means every STOP handler has run
+      if (!m.markerPosted) m.markerPosted = op.postMarker(m.marker);
+      else if (op.markerHandled(m.marker)) {
+        m.stopEvent = ETH_STOP_HANDLED;
+        ethResetGo(m, ETH_RESET_SETTLE, nowMs);
+        return ETH_RESET_GOES_ON;
+      }
+      return (age >= ETH_RESET_WAIT_STOP_MS) ? ethResetFail(m, nowMs) : (uint8_t)ETH_RESET_GOES_ON;
+
+    case ETH_RESET_SETTLE:
+      if (age >= ETH_RESET_SETTLE_MS) ethResetGo(m, ETH_RESET_SET_UP, nowMs);
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_SET_UP:
+      if (!op.setUp()) return ethResetFail(m, nowMs);
+      ethResetGo(m, ETH_RESET_START, nowMs);
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_START:
+      if (m.stopEvent != ETH_STOP_HANDLED) return ethResetFail(m, nowMs);
+      m.stopEvent = ETH_STOP_OWED;             // before the call: it can fail after it posted START
+      if (!op.start()) return ethResetFail(m, nowMs);
+      ethResetGo(m, ETH_RESET_WAIT_UP, nowMs);
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_WAIT_UP: {
+      m.ready = op.ready();
+      bool ok = m.answered;
+      if (!m.armed && m.ready && (uint32_t)(nowMs - m.checkMs) >= ETH_RESET_CHECK_GAP_MS) {
+        m.checkMs = nowMs;
+        ok = op.registersGood();
+      }
+      if (ok) { m.state = ETH_RESET_IDLE; return ETH_RESET_DONE; }
+      if (age < ETH_RESET_WAIT_UP_MS) return ETH_RESET_GOES_ON;
+      m.state = ETH_RESET_IDLE;
+      return ETH_RESET_FAILED_RUNNING;
+    }
+
+    case ETH_RESET_CLEAN_STOP:
+      if (op.stop()) m.stopEvent = ETH_STOP_POSTED;
+      if (m.stopEvent != ETH_STOP_OWED) return ethResetFail(m, nowMs);
+      ethResetGo(m, ETH_RESET_CLEAN_POST, nowMs);
+      return ETH_RESET_GOES_ON;
+
+    case ETH_RESET_PARKED:
+      if (age < ETH_RESET_RETRY_MS) return ETH_RESET_GOES_ON;
+      m.retry    = true;
+      m.answered = m.ready = m.probed = false;
+      m.beginMs  = nowMs;
+      ethResetGo(m, ETH_RESET_STOP, nowMs);
+      return ETH_RESET_GOES_ON;
+  }
+  return ETH_RESET_GOES_ON;
+}
+
+// ---- after a failure (ADR-372 section 3) ----------------------------------------------------------------------------
+#define ETH_NEXT_WATCH     0                 // back to watching: the 8 minute check goes on
+#define ETH_NEXT_STEP      1                 // the step of ADR-364: the stored WiFi, else a counted restart, else nothing
+#define ETH_NEXT_PARK      2                 // no step is left: keep the interface and try again in 15 minutes, no access point
+#define ETH_NEXT_LINK_LOST 3                 // the cable may be out: what a lost link does without this file (ADR-363)
+
+// linkDown, chipBad: after the failure. stopped: the driver does not run any more. mayRestart: under the restart cap.
+static inline uint8_t ethResetNext(const EthResetMachine &m, bool linkDown, bool stopped, bool chipBad, bool wifiStored, bool mayRestart)
+{
+  if (m.linkWasDown) return (!wifiStored && chipBad && mayRestart) ? ETH_NEXT_STEP : ETH_NEXT_LINK_LOST;
+  const bool dead = stopped || chipBad;
+  if (dead && !wifiStored && !mayRestart) return ETH_NEXT_PARK;
+  if (!dead && m.trigger != ETH_RESET_BY_VERDICT) return ETH_NEXT_WATCH;   // a time-out alone: the router may still be booting
+  if (!dead && linkDown) return ETH_NEXT_LINK_LOST;                        // the cable went during the reset: no restart for that
+  return ETH_NEXT_STEP;
+}
+
+// ---- everything together, on the heap: once, at boot, and only when the chip was found ------------------------------
+struct EthReset {
+  EthResetMachine   m;
+  EthResetLimits    limits;
+  EthChipWatch      registers;
+  EthSilentWatch    silent;
+  volatile uint32_t markerHandled;           // written by the event task
+  uint8_t           mac[6];
+  bool              extraProbe;              // the probe that runs is one of the silent watch, not the one of the minute
+  bool              earlyStored;             // an early reset of this boot is in flash
+  uint8_t           resets, succeeded;       // since boot, for device/info; they stop at 255
+  uint8_t           lastTrigger;
+  uint8_t           badRegisters;            // of the last bad sample
+};
+
+struct EthResetInfo { uint8_t resets, succeeded, lastTrigger, badRegisters; };
+
+static inline void ethResetWatchClear(EthReset &r)
+{
+  memset(&r.registers, 0, sizeof(r.registers));
+  memset(&r.silent, 0, sizeof(r.silent));
+}

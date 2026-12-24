@@ -105,10 +105,13 @@ static bool startEthernet(uint16_t) { return false; }
 static void ethDnsRenewReset() {}
 static void ethDnsRenewIfEmpty() {}
 static bool ethHoldUpdate(bool) { return false; }   // TASK-3628: no held wire here (test_eth_dead_recovery_3628.py)
+static bool ethResetBusy() { return false; }        // TASK-3740: no chip reset here (test_eth_chip_reset_3740.py)
+static bool ethChipPoll(bool, bool, bool) { return false; }
 @@COUNTERS@@
 @@HELPERS@@
 @@SWITCH_ETH@@
 @@SWITCH_WIFI@@
+@@LEAVE@@
 @@LOOP@@
 #ifndef HAVE_GOTIP
 static void ethOnGotIp(arduino_event_t *) {}
@@ -181,6 +184,7 @@ def build(eth_text, workdir, name):
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M).group(0),
             braced(eth_text, r"^static (?:void|bool) ethDnsRemember\(\)\s*\{"),
             braced(eth_text, r"^static (?:void|bool) ethDnsRestoreIfLost\(\)\s*\{")))),
+        "@@LEAVE@@": braced(eth_text, r"^void ethLeaveLostWire\(\)\s*\{"),   # TASK-3740
         "@@SWITCH_ETH@@": braced(eth_text, r"^static void switchToEthernet\(\)\s*\{"),
         "@@SWITCH_WIFI@@": braced(eth_text, r"^static void switchToWiFi\(\)\s*\{"),
         "@@LOOP@@": braced(eth_text, r"^void loopEthernet\(\)\s*\{"),

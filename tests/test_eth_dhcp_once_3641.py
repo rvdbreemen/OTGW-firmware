@@ -217,6 +217,11 @@ static bool ethInitialized = false;
 static bool ethModePubPending = false;
 static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
 static void deriveEthMAC() {}
+static void deriveEthMAC(uint8_t *) {}
+// TASK-3740: no chip reset here (test_eth_chip_reset_3740.py)
+static void ethResetInit(const uint8_t *) {}
+static bool ethResetBusy() { return false; }
+static bool ethChipPoll(bool, bool, bool) { return false; }
 """
 
 MAIN = r"""
@@ -329,7 +334,8 @@ def cut(src):
     b = src.find("String getEthernetIPString() {")
     if a < 0 or b < 0:
         raise AssertionError("Ethernet.ino: startEthernet() .. getEthernetIPString() not found")
-    return src[a:b]
+    c, d = src.find("// [eth-chip-reset:start]"), src.find("// [eth-chip-reset:end]")   # TASK-3740
+    return src[a:c] + src[d:b] if a < c < d < b else src[a:b]
 
 
 class Base(unittest.TestCase):

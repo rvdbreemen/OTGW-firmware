@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- OTGW32 on a cable: `/api/v2/device/info` shows how often the network chip was reset since the start (`eth_chip_resets`), how many of those resets worked (`eth_chip_resets_ok`), what started the last one (`eth_chip_reset_trigger`) and which chip registers were wrong (`eth_chip_bad`) (TASK-3740)
+
+### Fixed
+
+- OTGW32 on a cable: when the network chip stops working while the link still shows as up, the gateway now resets that chip and goes on over the cable, without a restart. A chip that lost its setup is found within about 15 seconds; a chip that stops receiving is found by extra pings to the router. Before, the gateway waited 8 minutes and then moved to WiFi or restarted (TASK-3740). Tested with the real code on a computer, not yet with a real cable
+
 ## [2.0.0-beta.777] - 2026-12-24
 
 ### Added

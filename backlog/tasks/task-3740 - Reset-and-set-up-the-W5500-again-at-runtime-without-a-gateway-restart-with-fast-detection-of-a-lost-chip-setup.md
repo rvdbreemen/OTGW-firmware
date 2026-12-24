@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-23T14:36:44Z'
+updated_date: '2026-12-23T17:53:48Z'
+field_updated_at:
+  content: '2026-12-23T17:53:48.644Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -108,4 +110,16 @@ All times are targets, not measured.
 Full design in ADR-372 (Proposed, lane/adr-372, 2c9140cf5). No code before the TASK-3723 repair is on dev with its bench proof.
 
 Red run on the code before the change (src of 9c6349fae, 2026-12-23 15:28 to 15:31, shared test runner, exit code 1): tests/test_eth_chip_reset_3740.py runs 19 tests. 7 are green, the ones that say what must not change: no reset on a healthy wire in an hour, a short link loss, a pulled cable goes to WiFi at once, a gateway that only stops answering ping, a router that reboots, a low heap, a gateway that never answered. 12 are red: the lost chip setup, the chip that answers nothing, the silent wire and the dead verdict never lead to a chip reset. One of these 12 (twenty losses in a row) ends in an ERROR of the test code instead of a failed check; make that a check. Not run yet: test_eth_dead_recovery_3628.py with the extended model on the old code. The firmware code is a draft outside src/ that compiles in the host harness; no scenario has run on it.
+
+Difference from the plan: MQTTstuff.ino is not changed. isUplinkUp() is false on the wire while a chip reset runs, and that already stops MQTT, WebSocket and webhook attempts.
+
+Review by three read-only agents and otgw-architect (2026-12-23, reading the source only). Fixed because of it, each with a host test: a cable pulled during the reset of the 8 minute check led to a counted restart (against the Must Not of ADR-372, which goes before the row 'B, good registers, verdict'); the 15 minute retry skipped the gates and was not counted; the line with wrong registers repeated every 5 s (now once per change); an open extra probe could swallow one WiFi probe; no gateway counted as no address; the armed gateway was not kept before the reset, so a silent wire with a fixed address was not judged again.
+
+Left as it is, two narrow windows found by reading the driver (IDF 9bb7aa84fe): (1) the cable comes back in the few ms of esp_eth_stop(): no DHCP address after the reset until the next link drop. (2) the event queue is full when the driver reports 'link down' and a reset starts within 2 s: a fixed address is wiped until a restart.
+
+Known limits: SPI reads of EthernetESP32 1.0.2 always report success, so bit 128 of eth_chip_bad cannot occur. isNetworkUp() stays true during a reset, so a remote telemetry upload in that window can fail once and back off. At most 3 record writes per boot; a verdict with a failed reset uses 2 of them. After mac->init IPv4 multicast stays blocked until mDNS joins again, so the .local name must be checked after a real chip reset.
+
+Needs a tester with a cable: AC6, AC8, the 60 minutes of AC1, real traffic for AC2 and AC9. The bench has no cabled unit and shows only that nothing breaks without a cable, plus the forced esp_eth_stop() failure (AC3) and the loop times (AC4).
+
+2026-12-23, otgw-dev. The area test test_eth_dead_recovery_3628 found a fault in the first version of this change: while an early chip reset ran and failed, the 8 minute clock stood still, so the verdict could come after 522 s (limit 490 s). Repaired in ethResetEnded(): the probe of the minute that was due during the reset counts. A mutant without the repair gives 539 s and is seen; the real code gives 480 s in the same run. The six other failures of that file were record numbers only: the chip reset for a silent wire now takes a number first. Formal run of tests/test_eth_chip_reset_3740.py on the code of this commit: 45 tests OK (18:24). OPEN before the push: the 41 area tests on the final code, the bench run, and the tester with a cable.
 <!-- SECTION:NOTES:END -->
