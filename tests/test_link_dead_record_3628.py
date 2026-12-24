@@ -339,7 +339,9 @@ class LinkDeadRecordSource(unittest.TestCase):
             if n:
                 users[p.name] = n
             self.assertNotIn("w5500Driver.write(", code, "the record only reads")
-        self.assertEqual(users, {"Ethernet.ino": 3}, "the record, and for the chip reset (TASK-3740) the register sample and the pointer")
+        # The record, the register sample and the pointer (TASK-3740), and two in ethLogSample() (ADR-382), loop task only.
+        # W5500Driver::read() holds the SPI mutex: beginTransaction() takes it, SPI.cpp:29-32 and :186-187 of arduino-esp32 3.3.5.
+        self.assertEqual(users, {"Ethernet.ino": 5})
 
     def test_the_heartbeat_post_does_not_wait(self):
         src = strip_comments(PLATFORM_H.read_text(encoding="utf-8"))

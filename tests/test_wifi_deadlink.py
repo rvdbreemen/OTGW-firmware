@@ -168,6 +168,7 @@ bool ethChipRxPointer(uint16_t *) { return false; }
 uint8_t ethResetStep(uint32_t) { return ETH_RESET_GOES_ON; }
 void ethResetCameBack(bool) {}
 void ethLeaveLostWire() {}
+void ethForgetWifiDns() { printf("FORGETDNS|%u\n", (unsigned)(g_ms / 1000)); }   // ADR-382: recorded
 bool ethLinkIsUp() { return false; }
 bool ethHasAddress() { return false; }
 #endif
@@ -305,6 +306,10 @@ static bool restartNeedsPowerCut() { return g_powerCut; }
 static void dumpRtc(const char *tag);
 static void doRestart(const char *reason) {
   printf("RESTART|%u|%s\n", (unsigned)(g_ms / 1000), reason);
+#ifdef LINK_DEAD_RECORD_SLOT
+  if (g_nvsLen) { const LinkDeadRecord *k = (const LinkDeadRecord *)g_nvs;
+    printf("REC|first=%u|first_probes=%u|latest=%u|latest_probes=%u\n", (unsigned)k->first.bootCount, (unsigned)k->first.deadProbes, (unsigned)k->latest.bootCount, (unsigned)k->latest.deadProbes); }
+#endif
   dumpRtc("RTC");
   printf("SUM|forced=%d|restarts=1|begun=%d|ap=%d|viol=%d|wired=%d|unbound=%d|binds=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired, g_unbound, g_binds);
   for (int i = 0; i < g_forced && i < 16; i++) printf("FORCEDAT|%u\n", (unsigned)(g_forcedAt[i] / 1000));
@@ -478,6 +483,8 @@ def parse(out):
             rows["SUM"] = {p.split("=")[0]: int(p.split("=")[1]) for p in parts[1:]}
         elif k == "FORCEDAT":
             rows["FORCEDAT"].append(int(parts[1]))
+        elif k == "FORGETDNS":
+            rows.setdefault("FORGETDNS", []).append(int(parts[1]))
         else:
             rows[k] = parts[1] if len(parts) > 1 else ""
     return rows
@@ -749,7 +756,7 @@ class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
         self.assertEqual(r["SUM"]["begun"], 9, "one probe per minute for 10 minutes, the first one interval after boot")
         self.assertEqual(r["SUM"]["wired"], 27, "3 echoes per probe")
         self.assertEqual(r["SUM"]["binds"], 9, "every wired probe is bound")
-        armed = self.logs(r, "Eth: gateway answers ping, dead-link check armed")
+        armed = self.logs(r, "Eth: gateway answers, dead-link check armed")   # ping or ARP (ADR-382)
         self.assertEqual(len(armed), 1)
         self.assertLessEqual(armed[0] - 20, 70)
         self.assertEqual(self.logs(r, "WiFi:"), [], "a WiFi line while the wire is the active link")
@@ -768,7 +775,7 @@ class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
         dead_at = 20 + 5 * MIN
         self.assertGreaterEqual(verdicts[0] - dead_at, 8 * MIN - 60, "verdict before 8 dead probes")
         self.assertLessEqual(verdicts[0] - dead_at, 9 * MIN + 30)
-        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering ping")), 1)
+        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering")), 1)
 
     def test_wired_witness_holds_the_verdict(self):
         self.need()

@@ -384,6 +384,8 @@ static void dumpChip() {
   printf("CHIP|resets=%u|ok=%u|last=%u|bad=%u|busy=%d|pulses=%d|mqtt=%d|writes=%d\n", (unsigned)i.resets, (unsigned)i.succeeded,
          (unsigned)i.lastTrigger, (unsigned)i.badRegisters, ethResetBusy() ? 1 : 0, g_pulses, g_mqttStarts, g_nvsWrites);
 #ifdef ETH_LOG_TEXT_SIZE
+  if (g_nvsLen) { const LinkDeadRecord *k = (const LinkDeadRecord *)g_nvs;
+    printf("REC|first=%u|first_probes=%u|latest=%u|latest_probes=%u\n", (unsigned)k->first.bootCount, (unsigned)k->first.deadProbes, (unsigned)k->latest.bootCount, (unsigned)k->latest.deadProbes); }
   EthLog l; char text[ETH_LOG_TEXT_SIZE];
   if (ethLogCopy(&l)) { ethLogLinkText(text, sizeof(text), l); printf("LOGLINK|%s\n", text); ethLogRegisterText(text, sizeof(text), l); printf("LOGCHIP|%s\n", text); }
 #endif
@@ -412,6 +414,12 @@ static int script(char *s) {
     else if (!strcmp(step, "arp")) g_gwArp = v;                         // the gateway answers an ARP question
     else if (!strcmp(step, "othergw")) g_ethGateway = 0x0205A8C0;       // the cable goes into another network
     else if (!strcmp(step, "clients")) g_apClients = v;
+    else if (!strcmp(step, "bootnr")) state.uptime.iRebootCount = (uint32_t)v;
+    else if (!strcmp(step, "old")) {                                    // flash holds the record of boot 7, with v dead probes
+      LinkDeadRecord r; memset(&r, 0, sizeof(r)); r.version = LINK_DEAD_RECORD_VERSION; r.entrySize = sizeof(LinkDeadEntry);
+      r.first.verdictNr = 1; r.first.bootCount = 7; r.first.deadProbes = (uint8_t)v; r.latest = r.first;
+      memcpy(g_nvs, &r, sizeof(r)); g_nvsLen = sizeof(r); g_nvsSlot = LINK_DEAD_RECORD_SLOT;
+    }
     else if (!strcmp(step, "wifiup")) { g_dhcpWorks = v; if (v) g_connectAt = g_ms + 1000; }   // the stored network is in reach again
     else if (!strcmp(step, "powercut")) g_powerCut = v;
     else if (!strcmp(step, "nopcb")) g_pcbFail = v;
@@ -547,6 +555,8 @@ def run(exe, sc, stored=0, up=0, static=0, soft=0, wifi_count=0, count=0, gw=0, 
             r["BAD"].append((int(p[1]), p[2]))
         elif p[0] == "PANIC":
             r["PANIC"] = (int(p[1]), p[2])
+        elif p[0] == "REC":
+            r["REC"] = {k: int(v) for k, v in (x.split("=") for x in p[1:])}
         elif p[0] == "CHIP":
             r["CHIP"] = {k: int(v) for k, v in (x.split("=") for x in p[1:])}
         elif p[0] == "STATE":
@@ -741,7 +751,8 @@ class WhatSurvivesAReset(Base):
     def test_dhcp_without_an_address_gives_no_second_restart(self):
         r = self.go("dead_boot", soft=1, count=1, gw=GW)
         self.assertIsNone(r["RESTART"])
-        self.state(r, wired=0, verdicts=0, portal=1, count=1)
+        # The one entry is a chip reset, not a verdict: link up, no address for 60 s, wire not in use (ADR-382, 1 and 8).
+        self.state(r, wired=0, verdicts=1, step=3, portal=1, count=1)
 
     def test_a_live_wire_drops_the_gateway_and_after_an_hour_the_count(self):
         r = self.go("alive50", static=1, soft=1, count=2, gw=GW)
@@ -840,7 +851,7 @@ class Mutants(Base):   # self.exe is the real code
 
     def test_restored_after_the_heap_check(self):
         a = NET.index("  if (linkProbeWired) ethDeadRestoreArmed(gateway, now);")
-        b = NET.index("  if (getHeapHealth() != HEAP_HEALTHY) {", a)
+        b = NET.index("  if (getHeapHealth() != HEAP_HEALTHY", a)
         c = NET.index("\n  }\n", b) + 5
         self.mutant("net", NET[a:c], NET[b:c] + NET[a:b], "starved_boot",
                     lambda r: r["RESTART"] is not None, static=1, soft=1, count=1, gw=GW)
