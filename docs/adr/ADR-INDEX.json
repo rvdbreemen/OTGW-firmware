@@ -11256,8 +11256,8 @@
       "title": "Turn Nagle on for the WebSocket socket at connect so a slow reader cannot pin a full-segment buffer per small frame",
       "path": "ADR-267-turn-nagle-on-for-the-websocket-socket-at-connect-so-a-slow-reader-cannot-pin-a-full-segment-buffer-per-small-frame.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-20",
+      "status": "Rejected",
+      "date": "2026-12-24",
       "decision_summary": "At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD...",
       "topics": [
         "heap",
