@@ -53,4 +53,6 @@ Late start by Rescan, one time: 93952 B free and largest block 51188 B before, 4
 Open: the longest time between two answers after Rescan was 7.1 s. The first answer came in the same second and already said running, so the start itself is not the gap; the cause is not known. The start is repeated on the RC3 build with time, ping and telnet per request. A start with smaller free blocks is not tested.
 
 849 (c40e03ae5): own test 7 of 7 green, red on the limit of 60000 (15:24); evaluate.py --quick 113 passed, 0 warnings, 0 failed. For the release notes: a start close to 72000 B is calculated and not tested on a unit.
+
+Page part, beta.845 (otgw-webui): the Bluetooth card on the Sensors page reads scan_state (ADR-365 point 5). It says Scanning only while the search runs; too little memory, a failed start and Bluetooth switched off each have their own line, in English, nl, de, el and it. Firmware without scan_state shows the card as before. Test: tests/webui/ble-scan-state-3691.test.mjs; the results are in the commit message.
 <!-- SECTION:NOTES:END -->

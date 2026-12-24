@@ -2100,6 +2100,11 @@
       "ble_rescan": "Rescan",
       "ble_scanning": "Scanning…",
       "ble_scanning_toast": "Scanning for BLE sensors…",
+      "ble_state_starting": "The search is starting…",
+      "ble_state_idle": "The gateway is not searching, because no sensor is chosen. Press Rescan to search.",
+      "ble_state_low_memory": "The search cannot start: the gateway has too little free memory. It tries again every minute. If this message stays, restart the gateway and press Rescan soon after.",
+      "ble_state_failed": "Bluetooth did not start. Restart the gateway to try again.",
+      "ble_state_off": "BLE is switched off, so the gateway does not search. Switch on “Enable BLE sensors” first.",
       "ble_clear": "Clear roster",
       "ble_clear_confirm": "Click again to clear all",
       "ble_none": "No BLE sensors discovered yet. Press Rescan and put a sensor in range.",
@@ -6544,6 +6549,36 @@
 
   // ---------- Settings > BLE sensor roster (GET/POST /api/v2/sat/ble/*) ----------
   var bleData = null, blePollTimer = null;
+  // TASK-3691 (ADR-365 point 5): scan_state in the discovery answer says why a search runs or not. Firmware before beta.845 does not
+  // send it; the card then works as it always did. bleAsked: Rescan was pressed and the polls do not know the outcome yet.
+  var bleAsked = 0, BLE_ASK_MS = 10000;
+  function bleStateLine(s) {
+    if (s === 'starting' || (s === 'idle' && bleAsked)) return t('values.ble_state_starting');
+    if (s === 'low_memory') return t('values.ble_state_low_memory');
+    if (s === 'failed') return t('values.ble_state_failed');
+    if (s === 'off' && bleData.psram !== 0) return t('values.ble_state_off');   // without PSRAM the card has its own line
+    if (s === 'idle' && (bleData.sensors || []).length) return t('values.ble_state_idle');   // an empty list says 'Press Rescan' itself
+    return '';
+  }
+  function blePaintState() {
+    var s = bleData && bleData.scan_state, line = document.getElementById('bleState'), btn = document.getElementById('bleRescan'), none = document.getElementById('bleNone');
+    if (!s || !line || !btn) return;
+    var txt = bleStateLine(s), bad = s === 'low_memory' || s === 'failed';
+    if (line.textContent !== txt) line.textContent = txt;
+    line.hidden = !txt; line.style.color = bad ? 'var(--status-warn-text)' : '';
+    // Only what this line closed is opened here: the 3 s after a press while the search runs belong to the click handler.
+    if (s === 'off' || s === 'starting' || (bleAsked && s !== 'running')) { btn.disabled = true; btn.dataset.held = '1'; }
+    else if (btn.dataset.held) { btn.disabled = false; delete btn.dataset.held; }
+    if (none) none.hidden = bad || s === 'off';   // 'Press Rescan' would not help
+  }
+  // An answer after Rescan: tell the outcome once. 'Scanning' only when the search really runs.
+  function bleAskedDone() {
+    var s = bleData.scan_state;
+    if (!bleAsked || s === 'idle' || s === 'starting') return;
+    bleAsked = 0;
+    if (s === 'running') bleToast(t('values.ble_scanning_toast'));
+    else if (bleStateLine(s)) bleToast(bleStateLine(s), true, 5000);
+  }
   // TASK-1254: err=true shows the red .toast.err variant; success/info stays green.
   // The hide timer lives on the element so a new toast cancels the previous one's
   // hide (otherwise an older 2 s timer cuts a newer 'Save failed' short).
@@ -6573,7 +6608,9 @@
         var card = document.getElementById('setcard-ble');
         var typing = card && card.contains(document.activeElement) &&
           /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+        bleAskedDone();   // TASK-3691
         if (changed && !typing) renderBleCard();
+        blePaintState();
       }).catch(function () { });
   }
   // TASK-2025: BLE needs PSRAM. PSRAM comes from the BLE roster (loaded with the Sensors page), else from
@@ -6641,8 +6678,15 @@
       hint.textContent = t('values.ble_needs_psram');
       card.appendChild(hint);
     }
-    var rescan = document.createElement('button'); rescan.className = 'tbtn'; rescan.textContent = '🔄 ' + t('values.ble_rescan');
+    var st = document.createElement('div'); st.className = 'ble-desc'; st.id = 'bleState'; st.setAttribute('role', 'status'); st.hidden = true; card.appendChild(st);   // TASK-3691
+    var rescan = document.createElement('button'); rescan.id = 'bleRescan'; rescan.className = 'tbtn'; rescan.textContent = '🔄 ' + t('values.ble_rescan');
     rescan.addEventListener('click', function () {
+      if (bleData.scan_state && bleData.scan_state !== 'running') {   // TASK-3691: the answer to Rescan comes before the start is tried
+        var asked = bleAsked = Date.now();
+        setTimeout(function () { if (bleAsked === asked) { bleAsked = 0; blePaintState(); } }, BLE_ASK_MS);
+        blePaintState(); bleAction('rescan');
+        return;
+      }
       // TASK-963: the POST already fires (200) but gave NO visible feedback, so the
       // button read as dead. Show a scanning state + toast; the continuous poll
       // surfaces any newly-found sensors. Re-enable after a short window.
@@ -6667,7 +6711,7 @@
     }
     var sensors = bleData.sensors || [];
     if (!sensors.length) {
-      var empty = document.createElement('div'); empty.className = 'ble-row'; empty.style.color = 'var(--muted)';
+      var empty = document.createElement('div'); empty.id = 'bleNone'; empty.className = 'ble-row'; empty.style.color = 'var(--muted)';
       empty.textContent = t('values.ble_none');
       card.appendChild(empty);
     } else {
@@ -6753,7 +6797,7 @@
     });
     addCtr.appendChild(macIn); addCtr.appendChild(bkIn); addCtr.appendChild(addBtn);
     add.appendChild(addCtr); card.appendChild(add);
-    host.appendChild(card);
+    host.appendChild(card); blePaintState();
     if (pendingReveal === 'sensors') consumeReveal();   // a link wanted the roster: scroll to it now it exists
     startBlePoll();   // TASK-963: continuous roster polling while the Sensors category is open
   }
