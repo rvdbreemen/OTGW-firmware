@@ -17815,6 +17815,8 @@
           "The outgoing connection of MQTT has no reserve. At that moment \"connection broken\" can still be lost. What the MQTT library then does was not examined."
         ],
         "verification": [
+          "With the gateway at rest: 0 B lost after 80 broken connections. The task was idle, so it probably handled \"new connection\" before the break arrived.",
+          "With normal requests at the same time: the loss is there. 80 connections that were closed in the ordinary way cost 0 B. 80 broken connections then cost 14440 B, on average 180.5 B per attempt, in four steps of 3208, 3604, 4024 and 3604 B...",
           "Host test tests/testespasyncwsacceptpatch.py, on the whole real AsyncTCP.cpp. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that...",
           "tests/testasynctcpacceptpatch.py: the steps of the patch and the check on the content.",
           "The host test has no real tasks, so it cannot prove the order of the lwIP task and asynctcp. That part was read in the source; the bench is the check.",
@@ -17893,6 +17895,87 @@
           "WiFi: the tests of TASK-2038 stay green.",
           "At the limit, and on a board that may not restart: one record with step 0.",
           "Bench: a unit with a network cable, the key H that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not. Write down whether the requests still reach proc..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-400",
+      "title": "A cable that is back without an address gets one restart before the emergency network opens (amends ADR-363, ADR-372 and ADR-382)",
+      "path": "ADR-400-a-cable-that-is-back-without-an-address-gets-one-restart-before-the-emergency-network-opens-amends-adr-363-adr-372-and-adr-382.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "restart",
+        "setup-portal"
+      ],
+      "aliases": [
+        "cable back without address",
+        "restart before the emergency network"
+      ],
+      "components": [
+        "Recovery of the cable while it is not in use"
+      ],
+      "symbols": [
+        "ethAwayEnded",
+        "ethAwayMayRestart",
+        "ethAwayPoll",
+        "startAPFallback",
+        "wifiStartPortalInstead"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask the conditions of point 1 in one function, used by both places that open the emergency network and by the restart. When they differ, the gateway can wait for a restart that never comes.",
+          "Remember in working memory that the cable has had an address. A restart must clear it: point 5 depends on that.",
+          "Count the 2 and the 3 minutes from the moment the link came back or, when that is later, from the end of the last WiFi connection that was up at every check for 60 s. A shorter WiFi connection does not start them again. The price: WiFi t...",
+          "Look again right before the restart whether there is an address or WiFi.",
+          "Write the record of ADR-364 before the restart, inside its limit of writes per start.",
+          "Give this restart its own reason, so that a field report shows which rule asked for it, and do not write the mark of ADR-211: the next start would then skip the emergency network.",
+          "Write one log line when the emergency network waits, and one with the reason when it opens."
+        ],
+        "must_not": [
+          "Restart while the link is down and the registers of the chip are good (ADR-372 stays).",
+          "Hold back the emergency network when no restart can follow.",
+          "Restart for a cable that has had no address since the last start. A cable to a network without DHCP (Dynamic Host Configuration Protocol, which hands out addresses) looks exactly like that.",
+          "Add a general check that restarts a silent gateway. That is not part of 2.0.0."
+        ],
+        "exceptions": [
+          "A cable that is really out: see above.",
+          "A start without an address, for example after a power cut with a slow router: the emergency network opens as today. The gateway has just started, so another restart adds nothing.",
+          "With a fixed address the cable always counts as having one. The gateway then goes back to the cable, and the rules of ADR-364 and ADR-372 hold.",
+          "With the setting wifinoportal and a stored WiFi network no access point opens at all. The restart of point 4 does come."
+        ],
+        "verification": [
+          "Cable out 40 s and back, no address, stored WiFi out of reach: no access point, a chip reset after 60 s, one restart, and the access point after that restart.",
+          "Cable out 20 s and back, nothing stored: the portal opens while the cable is out, and the restart comes about 2 minutes after its return.",
+          "The cable is judged unstable (three losses in 30 s) with the link up and no address: no portal before the restart.",
+          "Low memory, so no chip reset: the restart comes at 3 minutes. Memory back at 2.5 minutes: no late reset, the same restart.",
+          "After the restart no address for 24 simulated hours: no further restart.",
+          "WiFi attempts run out while the chip reset runs, and after a reset that left the driver stopped: no access point before the restart. Red on a version that takes the link as it reads.",
+          "The address comes back while the emergency network waits: it does not open, and the gateway is back on the cable. With a link that keeps dropping: it opens after 3 minutes.",
+          "Cable stays out: emergency network at the times of today, no restart.",
+          "Address or WiFi comes back during the wait, also just before the restart: no restart.",
+          "WiFi drops for 5 s, hours after the cable came back without an address: no restart, also when a chip reset ends during that drop.",
+          "WiFi that connects for 10 s every 2 minutes: the clocks go on, and the restart comes at the first check after 3 minutes at which WiFi is not connected.",
+          "A link that keeps dropping, with an address in between, for some simulated hours: never more restarts than the count of ADR-364 allows, and the emergency network is open after that.",
+          "Count at 3, or a board that may not restart: the emergency network opens at once.",
+          "A device on the portal: the restart waits until 60 s after it has left.",
+          "Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back. Our test bench has no gateway with a cable."
         ]
       },
       "scope": {
@@ -28782,6 +28865,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -28850,6 +28939,12 @@
     {
       "source": "ADR-364",
       "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },
@@ -29132,6 +29227,12 @@
     {
       "source": "ADR-372",
       "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },
@@ -29436,6 +29537,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-382",
+      "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-383",
       "target": "ADR-223",
       "type": "related",
@@ -29522,6 +29629,12 @@
     {
       "source": "ADR-386",
       "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },
@@ -29840,6 +29953,48 @@
     {
       "source": "ADR-399",
       "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-399",
       "type": "related",
       "resolved": true
     }

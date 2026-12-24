@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T18:36:26Z'
+updated_date: '2026-12-24T19:07:53Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T18:36:26.824Z'
+  content: '2026-12-24T19:07:53.169Z'
 labels:
   - telemetry
   - privacy
@@ -129,4 +129,10 @@ Correction, 2026-12-24 15:31 otgw-docs: AC4 is open again. I ticked it this afte
 AC8, the pictures: the question and the three badge states with the settings switch, made with the real page of RC2 in headless Chrome, a stand-in gateway and made-up data, no page errors: OTGW-field-data/_comms/evidence-20261224/2937_question.png, 2937_green.png, 2937_yellow.png and 2937_red.png (the last one is the offline state, drawn grey). AC8 stays open for the bench run on a unit with PSRAM.
 
 AC4 has a new text and is met. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24: "Ja, grijs (Recommended)". Old text: A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry. Evidence: tests/webui/remote-telemetry-optin.test.mjs, 17 of 17 on eab86695c (RC2), for the three states and the health poll; the colours on the real page of RC2 with a simulated gateway: OTGW-field-data/_comms/evidence-20261224/2937_green.png (online), 2937_yellow.png (paused) and 2937_red.png (offline, drawn grey). Not seen on a real gateway; that is part of AC8.
+
+Bench 2026-12-24, otgw-bench-63, unit .63 (Classic, PSRAM), 2.0.0-beta.855+3ede088:
+AC3, stored choice: PASS. optin, consent version, time of consent and telemetry ID stayed the same after an ordinary restart, after the file system was written over USB (unit then on default settings, NVS not touched) and after settings.ini was put back. The image was the 855 file system plus a settings.ini that only switches MQTT off, so that the unit did not look for the default broker.
+AC10, passwords and tokens only, in a local recording: PASS. 0 hits for the real MQTT password, a made-up web password and a made-up token in the webhook address; control words were found.
+Limits of AC10: no new MQTT connection was made during the recording, so that path is not tested. A local recording is not the upload itself; the upload is not tested. IP address, MAC, Wi-Fi name, hostname and e-mail address were not searched in this run.
+AC6 and TASK-3341 AC8: not run, wait for Robert's answer about sending a made-up place to the server.
 <!-- SECTION:NOTES:END -->

@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:45:36Z'
+updated_date: '2026-12-24T19:12:54Z'
+field_updated_at:
+  content: '2026-12-24T19:12:54.988Z'
 labels:
   - network
   - otgw32
@@ -27,9 +30,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Robert, typed in the coordinator session on 2026-12-24. 19:27: "Als het netwerk stil valt, is een reboot niet een optie die we moeten proberen?" 19:28: "Ipv het noodnetwerk gelijk te starten." 19:31: "Ik wil dat je reboot voordat je het nood netwerk aanzet."
 
-The rule is ADR-400, status Proposed on 2026-12-24 (first text in 7b2488515 and 84df28079). When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network chip after 60 s, then restarts once, and only after that restart opens the emergency network (the setup portal, or the access point when a WiFi network is stored). The conditions, the times and the exceptions in the ADR are choices of the architect and were not put to Robert yet. That includes the case of a cable that is really out: no link means no restart, and the emergency network opens as today.
+The rule is ADR-400, Accepted on 2026-12-24 (3179e9367). When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network chip after 60 s, then restarts once, and only after that restart opens the emergency network (the setup portal, or the access point when a WiFi network is stored). A cable that is really out: no link means no restart, and the emergency network opens as today.
 
-Build it only after ADR-400 is Accepted; when its text changes before that, the criteria below follow it. Order: after beta.862 and TASK-3831. Owner: otgw-dev. It belongs to TASK-3740.
+Order: after beta.862 and TASK-3831. Owner: otgw-dev. It belongs to TASK-3740.
 
 The host tests use the real code. AC1 to AC4 must be red on the code of beta.855 (3ede088df).
 <!-- SECTION:DESCRIPTION:END -->
@@ -49,3 +52,9 @@ The host tests use the real code. AC1 to AC4 must be red on the code of beta.855
 - [ ] #11 A device on the portal: the restart waits until 60 s after it has left
 - [ ] #12 Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back and quoted in the notes. The test bench has no gateway with a cable
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 20:06 on 2026-12-24, on ADR-400: "Ja, zo bouwen (Recommended)". Both consequences were in the question: a cable that is really out gets no restart, and a router that takes longer than about 2 minutes to hand out addresses causes one restart of the gateway that is not needed; the heating control then stops for about half a minute.
+<!-- SECTION:NOTES:END -->
