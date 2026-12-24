@@ -66,7 +66,7 @@ enum OTtype_t { ot_f88, ot_s16, ot_s8s8, ot_u16, ot_u8u8, ot_flag8, ot_flag8flag
 struct OTlookup_t { int id; OTmsgcmd_t msgcmd; OTtype_t type; const char* label; const char* friendlyname; const char* unit; bool pubOnChange; };
 struct OpenthermData_t {
   char buf[10]; byte len; uint32_t value; byte masterslave; byte type; byte id; byte valueHB; byte valueLB; byte rsptype;
-  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; time_t time; char logts[16]; float f88() const { return 0; }
+  byte skipthis; byte bGatewaySubstituted; byte bAnswerOverride; byte bLocalAnswer; byte bReplayed; time_t time; char logts[16]; float f88() const { return 0; } uint16_t u16() const { return 0; }
 };
 struct OTdataStruct { uint32_t error01 = 0, error02 = 0, error03 = 0, error04 = 0; };
 static OTdataStruct OTcurrentSystemState;
@@ -110,7 +110,7 @@ static unsigned millis() { return g_clock_ms; }
 struct { struct { char sFwversion[24], sDeviceid[24], sType[24]; bool bAvailable = false; } pic;
          struct { bool bPSmode = false; time_t tBoilerLastSeen = 0, tThermostatLastSeen = 0, tRealBoilerLastSeen = 0; uint32_t iBoilerLastSeenMs = 0, iToutsideBoilerMs = 0;
                   float feedTboiler = 0, feedTret = 0; int pm25 = 0; } otBus;
-         struct { uint8_t iShVerdict = 0; } sat; struct { bool bClassicPro = false; int eMode = 0; } hw; } state;
+         struct { uint8_t iShVerdict = 0; uint16_t iId15Boiler = 0; } sat; struct { bool bClassicPro = false; int eMode = 0; } hw; } state;
 enum class SatShVerdict : uint8_t { Unknown = 0 };
 static SatShVerdict satShVerdictForFrame(...) { return SatShVerdict::Unknown; }
 static void satNotifyBoilerFrameSeen() {} static void satPm25NoteFrame(...) {}
@@ -118,7 +118,7 @@ enum class OTBusLivenessTrigger { FirstFrame, Frame };
 static void checkCommandResponse(...) {} static bool handlePICStatusToken(const char*) { return false; }
 struct OTStateLock {}; static unsigned long lastOTmsgMs;
 enum class SatFeedEvent { None }; static SatFeedEvent satFeedEventForFrame(...) { return SatFeedEvent::None; } static void satFeedNote(...) {}
-enum { OT_Tboiler = 25, OT_Tret = 28, OT_MaxTSet = 57, OT_TrSet = 16, OT_TSet = 1, OT_SUPPORT_LIST_THERMOSTAT = 1, OT_SUPPORT_LIST_BOILER = 2 };
+enum { OT_Tboiler = 25, OT_Tret = 28, OT_MaxTSet = 57, OT_MaxCapacityMinModLevel = 15, OT_TrSet = 16, OT_TSet = 1, OT_SUPPORT_LIST_THERMOSTAT = 1, OT_SUPPORT_LIST_BOILER = 2 };
 static uint8_t otSupportListsDirty = 0; static bool boilerUnknown28ThisBoot = false;
 static void stampThermostatRoomTemp() {} static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {} static void recordValueSource(...) {} static int otValueSourceOfFrame(...) { return 0; }
 static void recordBoilerAnswer(...) {} static void pmChainOnBoilerResponse(int) {} static bool otFrameIsFreshOutsideTemp(const OpenthermData_t&) { return false; }
