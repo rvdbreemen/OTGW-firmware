@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { startPage, CHROME, sleep } from './lib/page-harness.mjs';
 
 const skip = !CHROME && 'no Chrome';
-const REFRESH_MS = 20000;   // one normal refresh is 15 s
+const REFRESH_MS = 35000;   // a refresh comes every 15 s, but the first one 15 s plus a random 0 to 15 s after the start (TAB_PHASE_MS in v2.js)
 
 function fakeDevice() {
   const dev = { mode: 'master', reads: 0 };
