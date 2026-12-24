@@ -226,6 +226,7 @@ static void worldTick() {   // every loop pass
 static bool oneCall() { if (++g_calls > 1) bad("two driver calls in one loop pass"); return true; }
 static esp_err_t esp_eth_stop(esp_eth_handle_t h) {
   oneCall(); drv("stop");
+  if (g_probeOpen && g_probeBound) bad("driver stop with a probe open on the wire");   // the real one has its hook in the interface
   if (h != &g_fsm) { bad("handle"); return ESP_FAIL; }
   if (g_fsm != 1) return ESP_ERR_INVALID_STATE;
   g_fsm = 2;

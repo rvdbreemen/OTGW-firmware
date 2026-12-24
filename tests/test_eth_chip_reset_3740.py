@@ -540,8 +540,32 @@ class ArpNextToPing(Base):
             self.recovered(r, "fault=%d" % fault, within, trigger)
 
     def test_that_router_is_an_answer(self):
-        r = self.go(self.ARP + ALIVE + "run=3600")
-        self.assertEqual((self.pulses(r), r["SWITCH"], r["RESTART"]), ([], [], None), r["OUT"][-1500:])
+        for script in (self.ARP + ALIVE, ALIVE + self.ARP):     # from the start, or ping stops after the check was armed
+            with self.subTest(script):
+                r = self.go(script + "run=3600")
+                self.assertEqual((self.pulses(r), r["SWITCH"], r["RESTART"]), ([], [], None), r["OUT"][-1500:])
+
+
+class ProbeOpenAtTheReset(Base):
+    """ADR-382: the normal input function is back before the interface stops, also when the reset starts during a probe."""
+    WARNING = "driver stop with a probe open on the wire"
+
+    def stops_during_a_probe(self, exe):
+        def one(offset):
+            r = er.run(exe, ALIVE + "run=%d,fault=%d,run=30" % (offset, LOST))
+            self.assertGreaterEqual(len(self.pulses(r)), 1, r["OUT"][-1500:])
+            return any(w == self.WARNING for _, w in r["BAD"])
+        with ThreadPoolExecutor(4) as pool:
+            return sum(pool.map(one, range(0, 900, 5)))
+
+    def test_the_probe_is_closed_first(self):
+        self.assertEqual(self.stops_during_a_probe(self.exe), 0)
+
+    def test_without_that_step_a_reset_does_meet_an_open_probe(self):
+        old = "  wifiLinkProbeAbort();\n  r.extraProbe = false;\n"
+        self.assertEqual(er.NET.count(old), 1)
+        exe = er.build(er.ETH, er.NET.replace(old, "  r.extraProbe = false;\n"), self.tmp.name, "noabort")
+        self.assertGreater(self.stops_during_a_probe(exe), 0)
 
 
 class LowMemoryOnTheWire(Base):
@@ -893,7 +917,9 @@ GLUE_MUTANTS = {
         DEAD_AT_320, dict(stored=1, up=1), lambda r: r["SWITCH"] and r["SWITCH"][0]["t"] - 320 <= 490),
     "the gateway is not kept before the reset": (
         "net", "    if (wifiArmedGateway != 0) g_rtcEthDead.gateway = wifiArmedGateway;   // before the reset: it may end without a dead step\n", "",
-        BACK_SILENT, dict(stored=1, up=1, static=1), lambda r: len(r["SWITCH"]) == 2),
+        # only this line keeps it over a restart: a wire that is left at a pulled cable takes no dead step
+        ALIVE + "stays=1,fault=%d,run=470,cable=0,run=30" % TX_STUCK, dict(stored=1, up=1, static=1),
+        lambda r: len(r["SWITCH"]) == 1 and r["STATE"]["gw"] == er.GW),
     "the gateway is not kept at a dead step": (
         "net", "  if (wifiArmedGateway != 0) g_rtcEthDead.gateway = wifiArmedGateway;\n", "",
         BAD_CHIP, dict(stored=1, up=1, static=1), lambda r: r["STATE"]["gw"] == er.GW),
@@ -946,7 +972,7 @@ GLUE_MUTANTS = {
         "net", "  if (parked && (linkLwipSlow() || !ethChipMayRead())) return true;", "",
         ALIVE + "stays=1,fault=3,run=600,driver=0,run=900", dict(soft=1, count=3), lambda r: r["CHIP"]["pulses"] == 2),
     "the link is judged during the reset": (
-        "eth", "  if (ethResetBusy()) return;   // TASK-3740", "  // TASK-3740",
+        "eth", ("  if (wired && ethResetBusy()) return;   //", "  if (ethResetBusy()) return;            //"), ("  //", "  //"),
         ALIVE + "stays=1,fault=3,run=600", dict(soft=1, count=3), lambda r: not r["SWITCH"]),   # the driver stands still for 15 minutes
     "MQTT is not started again": (
         "net", "    startMQTT();\n    return;\n", "    return;\n",
@@ -995,9 +1021,9 @@ GLUE_MUTANTS = {
     "a restart on a board that hangs": (
         "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead", "  return WiFi.status() != WL_CONNECTED && g_rtcEthDead",
         "powercut=1," + DEAD_BACK + "run=300", {}, lambda r: r["RESTART"] is None),
-    "MQTT is started after a reset off the wire": (
+    "a reset off the wire ends like one on the wire": (
         "net", "  if (!linkProbeWired) { ethAwayEnded(result); return; }\n", "",
-        NO_ADDRESS % (1, TX_STUCK, 300), dict(stored=1, up=1), lambda r: r["CHIP"]["last"] == NO_LEASE and r["STATE"]["held"] == 0 and len(r["SWITCH"]) == 1),
+        NO_ADDRESS % (1, TX_STUCK, 700), dict(stored=1, up=1), lambda r: r["CHIP"]["resets"] == 1),
     "the gateway is not kept over a pulled cable": (
         "net", "  wifiArmedGateway     = kept;\n", "",
         ALIVE + "fault=4,cable=0,run=300,cable=1,run=200", dict(static=1), lambda r: r["CHIP"]["resets"] == 1),
@@ -1030,9 +1056,10 @@ class GlueMutants(Base):
             src = {"eth": er.ETH, "net": er.NET, "hdr": er.HDR}
             if not holds(er.run(self.exe, script, **kw)):
                 return name + ": the real code does not hold"
-            if src[where].count(old) != 1:
-                return "%s: text found %d times" % (name, src[where].count(old))
-            src[where] = src[where].replace(old, new)
+            for a, b in zip(old, new) if isinstance(old, tuple) else [(old, new)]:
+                if src[where].count(a) != 1:
+                    return "%s: text found %d times" % (name, src[where].count(a))
+                src[where] = src[where].replace(a, b)
             folder = Path(self.tmp.name) / ("g%d" % i)
             folder.mkdir()
             exe = er.build(src["eth"], src["net"], str(folder), "m", src["hdr"])

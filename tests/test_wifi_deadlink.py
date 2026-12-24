@@ -150,7 +150,10 @@ extern EthReset *ethReset;
 bool ethResetBusy();
 bool ethChipMayRead();
 bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);
-void ethResetInfo(EthResetInfo *out); void ethAwayPoll(bool linkUp, bool hasAddress); void ethForgetWifiDns(); bool ethLogCopy(EthLog *out);
+void ethResetInfo(EthResetInfo *out); void ethAwayPoll(bool linkUp, bool hasAddress); void ethForgetWifiDns();
+#ifdef ETH_LOG_TEXT_SIZE   // ADR-382; the code before it has no log
+bool ethLogCopy(EthLog *out);
+#endif
 EthChipSample ethChipTake(bool linkUp);
 bool ethChipRxPointer(uint16_t *pointer);
 uint8_t ethResetStep(uint32_t nowMs);
