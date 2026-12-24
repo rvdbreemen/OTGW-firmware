@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-23T17:53:48Z'
+updated_date: '2026-12-23T20:38:12Z'
 field_updated_at:
-  content: '2026-12-23T17:53:48.644Z'
+  content: '2026-12-23T20:38:12.132Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -122,4 +122,6 @@ Known limits: SPI reads of EthernetESP32 1.0.2 always report success, so bit 128
 Needs a tester with a cable: AC6, AC8, the 60 minutes of AC1, real traffic for AC2 and AC9. The bench has no cabled unit and shows only that nothing breaks without a cable, plus the forced esp_eth_stop() failure (AC3) and the loop times (AC4).
 
 2026-12-23, otgw-dev. The area test test_eth_dead_recovery_3628 found a fault in the first version of this change: while an early chip reset ran and failed, the 8 minute clock stood still, so the verdict could come after 522 s (limit 490 s). Repaired in ethResetEnded(): the probe of the minute that was due during the reset counts. A mutant without the repair gives 539 s and is seen; the real code gives 480 s in the same run. The six other failures of that file were record numbers only: the chip reset for a silent wire now takes a number first. Formal run of tests/test_eth_chip_reset_3740.py on the code of this commit: 45 tests OK (18:24). OPEN before the push: the 41 area tests on the final code, the bench run, and the tester with a cable.
+
+Bench, 2026-12-23, bench-only build 803 (b68a1c983): .76 and the second OTGW32 both report ethernetpresent false. Whether the W5500 is missing or does not answer is not known. So no step that needs the chip can run on our bench. AC1, AC2, AC3, AC4 and AC9 now rest on host tests that are red on the old code, as far as the chip is involved; AC6 and AC8 need a tester with a cable, in a named public beta. The bench can only show that a unit without the chip behaves as before. The AC texts stay as they are until Robert agrees to a change.
 <!-- SECTION:NOTES:END -->
