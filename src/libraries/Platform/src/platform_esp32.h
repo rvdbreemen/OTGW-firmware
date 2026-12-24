@@ -45,6 +45,7 @@
 #include <lwip/tcpip.h>          // LOCK_TCPIP_CORE/UNLOCK_TCPIP_CORE (platformTcpActivePcbCount)
 #include <lwip/netdb.h>          // lwip_getaddrinfo (platformResolveHost, TASK-1605)
 #include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450)
+#include <lwip/etharp.h>         // etharp_request (platformGatewayProbeSend on the wire, TASK-3740)
 #include <lwip/prot/icmp.h>      // icmp_echo_hdr, ICMP_ECHO/ICMP_ER (platformGatewayProbe*)
 #include <lwip/inet_chksum.h>    // inet_chksum (platformGatewayProbeSend)
 #include <lwip/dhcp.h>           // dhcp_renew, dhcp_supplied_address (platformDhcpRenew, TASK-3641)
@@ -778,18 +779,20 @@ inline bool platformResolveHost(const char *name, IPAddress &out) {
 // callback under that same lock, so the mutex orders them.
 #define PLATFORM_GW_PROBE_ECHO_ID   0x4F54   // "OT"; other pingers use their own id
 #define PLATFORM_GW_PROBE_ECHO_DATA 16       // payload bytes per echo request
-#define PLATFORM_GW_PROBE_MAX_SEQ   8        // replies tracked per probe (bits in replyMask)
+#define PLATFORM_GW_PROBE_MAX_SEQ   7        // replies tracked per probe (bits in replyMask)
+#define PLATFORM_GW_PROBE_ARP_BIT   0x80     // in the result of platformGatewayProbeEnd(): the gateway answered an ARP question
 
 struct PlatformGatewayProbe {
   struct raw_pcb   *pcb;
   uint32_t          target;      // gateway, lwIP byte order
   uint16_t          seqBase;     // seq of the first echo of this probe
   volatile uint8_t  replyMask;   // bit n: echo (seqBase + n) answered by target
+  volatile uint8_t  arpReply;    // 1: target answered our ARP question. Its own byte: another task writes it, without the lock
 };
 
 // Function-local static: one instance across every translation unit that includes this header.
 inline PlatformGatewayProbe &platformGatewayProbeState() {
-  static PlatformGatewayProbe s = { nullptr, 0, 0, 0 };
+  static PlatformGatewayProbe s = { nullptr, 0, 0, 0, 0 };
   return s;
 }
 
@@ -808,6 +811,30 @@ inline u8_t platformGatewayProbeRecv(void *arg, struct raw_pcb *pcb, struct pbuf
   return 0;
 }
 
+// TASK-3740 (ADR-382 section 4): on the wire an ARP reply of the gateway counts next to its ping reply. The ARP table is no
+// evidence: a broadcast of the gateway refreshes an entry, and completes one that still waits, also when our own frames do
+// not leave the chip. So the frame itself is looked at. While a probe is bound to the wire this is the input function of
+// that interface; it only reads, and passes every frame on to tcpip_input, which is what the interface uses otherwise.
+// It runs in the task of the Ethernet driver, without the core lock (CONFIG_LWIP_TCPIP_CORE_LOCKING_INPUT is off), so it
+// sets one byte and calls nothing else. target does not change while it is in place.
+inline bool platformGatewayProbeIsArpReply(const struct pbuf *p, const struct netif *nif, uint32_t target) {
+  if (p == nullptr || p->payload == nullptr || p->len < 42) return false;   // Ethernet header 14, ARP over IPv4 28
+  const uint8_t *f = static_cast<const uint8_t *>(p->payload);
+  static const uint8_t kind[10] = { 0x08, 0x06, 0x00, 0x01, 0x08, 0x00, 6, 4, 0x00, 0x02 };   // ARP, Ethernet, IPv4, reply
+  if (memcmp(f + 12, kind, sizeof(kind)) != 0) return false;
+  const uint32_t own = ip4_addr_get_u32(netif_ip4_addr(nif));
+  return memcmp(f + 28, &target, 4) == 0            // from the gateway
+      && memcmp(f, nif->hwaddr, 6) == 0             // to us: not a broadcast, which the gateway sends without a question
+      && memcmp(f + 32, nif->hwaddr, 6) == 0
+      && memcmp(f + 38, &own, 4) == 0;
+}
+
+inline err_t platformGatewayProbeInput(struct pbuf *p, struct netif *nif) {
+  PlatformGatewayProbe &s = platformGatewayProbeState();
+  if (platformGatewayProbeIsArpReply(p, nif, s.target)) s.arpReply = 1;
+  return tcpip_input(p, nif);
+}
+
 // Opens the probe pcb for target (lwIP byte order). Echoes are numbered from seqBase.
 // False when a probe is already open or the pcb could not be allocated.
 inline bool platformGatewayProbeBegin(uint32_t target, uint16_t seqBase) {
@@ -818,6 +845,7 @@ inline bool platformGatewayProbeBegin(uint32_t target, uint16_t seqBase) {
     s.target    = target;
     s.seqBase   = seqBase;
     s.replyMask = 0;
+    s.arpReply  = 0;
     s.pcb = raw_new(IP_PROTO_ICMP);
     if (s.pcb != nullptr) {
       raw_recv(s.pcb, platformGatewayProbeRecv, &s);
@@ -837,6 +865,12 @@ inline bool platformGatewayProbeSend(uint16_t seq) {
   bool ok = false;
   LOCK_TCPIP_CORE();
   if (s.pcb != nullptr) {
+    struct netif *wire = netif_get_by_index(s.pcb->netif_idx);   // bound by platformGatewayProbeBindTo(), else nullptr
+    if (wire != nullptr) {
+      ip4_addr_t gw;
+      ip4_addr_set_u32(&gw, s.target);
+      (void)etharp_request(wire, &gw);     // a question that could not be sent stays unanswered
+    }
     struct pbuf *p = pbuf_alloc(PBUF_IP, len, PBUF_RAM);
     if (p != nullptr) {
       struct icmp_echo_hdr *echo = static_cast<struct icmp_echo_hdr *>(p->payload);
@@ -866,9 +900,11 @@ inline uint8_t platformGatewayProbeEnd() {
   uint8_t mask = 0;
   LOCK_TCPIP_CORE();
   if (s.pcb != nullptr) {
+    struct netif *wire = netif_get_by_index(s.pcb->netif_idx);
+    if (wire != nullptr && wire->input == platformGatewayProbeInput) wire->input = tcpip_input;
     raw_remove(s.pcb);
     s.pcb = nullptr;
-    mask = s.replyMask;
+    mask = static_cast<uint8_t>(s.replyMask | (s.arpReply ? PLATFORM_GW_PROBE_ARP_BIT : 0));
   }
   s.replyMask = 0;
   UNLOCK_TCPIP_CORE();
@@ -889,6 +925,7 @@ inline bool platformGatewayProbeBindTo(esp_netif_t *espNetif) {
     struct netif *nif = static_cast<struct netif *>(esp_netif_get_netif_impl(espNetif));
     if (nif != nullptr) {
       raw_bind_netif(s.pcb, nif);
+      if (nif->input == tcpip_input) nif->input = platformGatewayProbeInput;   // TASK-3740, until platformGatewayProbeEnd()
       ok = true;
     }
   }

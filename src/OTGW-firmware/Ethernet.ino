@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.785
+**  Version  : v2.0.0-beta.786
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -368,6 +368,17 @@ static bool ethResetSaid(PGM_P what, esp_err_t err) {
   return false;
 }
 
+// Every 5 s, whatever transport is in use.
+static void ethLogSample() {
+  if (!ethReset) return;
+  const uint32_t nowS = platformUptimeSeconds();
+  ethLogHeap(ethReset->log, nowS, platformFreeHeap());
+  uint8_t b[10], c[2];
+  if (ethResetBusy() || !ethChipMayRead()) return;
+  if (w5500Driver.read(0x20, 0x08, b, sizeof(b)) || w5500Driver.read(0x01, 0x08, c, sizeof(c))) return;
+  ethLogRegisters(ethReset->log, nowS, b, c[0], c[1]);
+}
+
 bool ethLinkIsUp()   { return Ethernet.linkStatus() == LinkON; }
 bool ethHasAddress() { return Ethernet.hasIP(); }
 
@@ -417,6 +428,21 @@ void ethResetCameBack(bool works) {
   if (!works || linkLwipSlow()) return;
   ethDnsRemember();        // as at a switch to the wire: name lookups work before MQTT asks for one
   ethDnsRestoreIfLost();
+}
+
+// ADR-382: lwIP has one DNS table for all interfaces and empties it when DHCP starts on the wire, so at every link-up of a
+// wire that is not in use. Keep the server of the present WiFi connection and put it back. The table does not say who filled
+// it, so nothing is taken over while the wire has an address. Every 5 s, also during a chip reset.
+void ethForgetWifiDns() { if (ethReset) ethReset->wifiDns = 0; }
+static void ethKeepWifiDns() {
+  if (!ethReset || WiFi.status() != WL_CONNECTED || linkLwipSlow()) return;
+  const uint32_t dns = (uint32_t)Ethernet.dnsServerIP();
+  if (dns != 0) {
+    if (ethReset->wifiDns == 0 && !Ethernet.hasIP()) ethReset->wifiDns = dns;
+  } else if (ethReset->wifiDns != 0) {
+    Ethernet.setDnsServerIP(IPAddress(ethReset->wifiDns));
+    DebugTln(F("WiFi: DNS server was cleared by the wired link, restored"));
+  }
 }
 
 // Only for a unit with a W5500: the state lives on the heap, allocated once.
@@ -476,13 +502,17 @@ void loopEthernet() {
 
   DECLARE_TIMER_SEC(timerEthCheck, 5, CATCH_UP_MISSED_TICKS);
   if (!DUE(timerEthCheck)) return;
-  if (ethResetBusy()) return;   // TASK-3740: the link that drops during a chip reset is our own doing
+  ethLogSample();
+  const bool wired = (state.net.eMode == NET_ETHERNET);
+  if (!wired) ethKeepWifiDns();
+  if (wired && ethResetBusy()) return;   // TASK-3740: the link that drops during a chip reset is our own doing
 
   // Drain the pending mode publish once MQTT has reconnected
   if (ethModePubPending && state.mqtt.bConnected) {
     sendMQTTData(F("otgw-firmware/network/mode"), state.net.eMode == NET_ETHERNET ? F("ethernet") : F("wifi"), true);
     ethModePubPending = false;
   }
+  if (ethResetBusy()) return;            // the same while WiFi is in use; the publish above goes on then
 
   bool linkUp = (Ethernet.linkStatus() == LinkON);
   state.net.bEthernetLink = linkUp;
@@ -516,6 +546,7 @@ void loopEthernet() {
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     ethLeaveLostWire();
   }
+  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, Ethernet.hasIP());
 
   // Keep DHCP lease alive when on Ethernet
   // TASK-3628: the DNS reads below enter the lwIP thread and wait for it without a limit, so not while it owes an answer.

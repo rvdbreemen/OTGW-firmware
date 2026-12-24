@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.785
+**  Version  : v2.0.0-beta.786
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -377,9 +377,12 @@ bool ethWireIsHeld();                    // TASK-3628: no return to the wire aft
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit
 bool ethResetBusy();                     // TASK-3740: the W5500 is being reset, the wire carries nothing now
+void ethAwayPoll(bool linkUp, bool hasAddress);   // TASK-3740 (ADR-382): every 5 s while the wire is not in use
+void ethForgetWifiDns();                 // TASK-3740: a new WiFi connection brings its own DNS server
 bool ethChipMayRead();                   // TASK-3740: the loop may take the SPI lock of the Ethernet driver now
 bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);   // TASK-3740: true = a reset started, leave the link alone
 void ethResetInfo(EthResetInfo *out);    // TASK-3740: the counters for device/info
+bool ethLogCopy(EthLog *out);            // TASK-3740: the log of the chip and the check; false without a chip
 EthChipSample ethChipTake(bool linkUp);  // TASK-3740, from here on: the driver side in Ethernet.ino
 bool ethChipRxPointer(uint16_t *pointer);
 uint8_t ethResetStep(uint32_t nowMs);

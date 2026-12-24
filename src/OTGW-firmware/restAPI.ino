@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.785
+**  Version  : v2.0.0-beta.786
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3836,6 +3836,11 @@ void sendDeviceInfoV2()
   snap->ethChipResetsOk = chip.succeeded;
   snap->ethChipTrigger  = chip.lastTrigger;
   snap->ethChipBad      = chip.badRegisters;
+  // Its own small block, only on a unit with the chip: DeviceInfoSnap has no room left under its limit of 7168 B (TASK-3652).
+  auto ethLog = std::make_shared<EthLog>();
+  if (!ethLogCopy(ethLog.get())) ethLog.reset();
+#else
+  std::shared_ptr<int> ethLog;
 #endif
 
   // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, settings.*,
@@ -3845,7 +3850,7 @@ void sendDeviceInfoV2()
   // verifyOutcomeLabel/CCONOFF). NO live state.*, heap/uptime/RSSI/millis, WiFi.*/
   // Ethernet.*, countPendingDiscoveryIds, isPICEnabled, or cMsg — those would
   // shift a field's text width between window passes and corrupt the wire JSON.
-  restSendChunked("application/json", [snap](JsonEmit& je) {
+  restSendChunked("application/json", [snap, ethLog](JsonEmit& je) {
     je.beginObject();                 // root {
     je.beginObject(F("device"));      // "device":{
 
@@ -3944,6 +3949,13 @@ void sendDeviceInfoV2()
       if (have && snap->ethDead.chip.state != LINK_CHIP_NONE) linkDeadChipText(dead, sizeof(dead), snap->ethDead.chip);
       else strlcpy(dead, "none", sizeof(dead));
       je.field(F("eth_dead_chip"), (const char *)dead);
+    }
+    if (ethLog) {   // TASK-3740 (ADR-382)
+      char text[ETH_LOG_TEXT_SIZE];
+      ethLogLinkText(text, sizeof(text), *ethLog);
+      je.field(F("eth_link_log"), (const char *)text);
+      ethLogRegisterText(text, sizeof(text), *ethLog);
+      je.field(F("eth_chip_log"), (const char *)text);
     }
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds

@@ -10,6 +10,7 @@
 */
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 // What started a reset. 0 = none yet; the numbers are in device/info.
@@ -350,6 +351,85 @@ static inline uint8_t ethResetNext(const EthResetMachine &m, bool linkDown, bool
   return ETH_NEXT_STEP;
 }
 
+// ---- the wire is not in use (ADR-382 section 1) ---------------------------------------------------------------------
+// WiFi or the access point is in use, the link of the wire is up, and it gets no address: nothing else looks at the chip then.
+#define ETH_RESET_BY_NO_ADDRESS   4          // outside the limits above: the 15 minutes are its limit
+#define ETH_AWAY_NO_ADDRESS_MS    60000UL
+
+struct EthAwayWatch {
+  uint32_t sinceMs;                          // start of the 60 s
+  uint32_t endedMs;                          // end of the last reset
+  bool     counting;
+  bool     ended;                            // endedMs is valid
+  bool     stopped;                          // the driver did not start again: its link reads down for ever, so do not wait for it
+  bool     restart;                          // the last reset failed, the chip is bad and no WiFi is stored: a restart is due
+  bool     stored;                           // the record of this boot has one of these resets
+};
+
+// Every 5 s. True: reset the chip now. A closed gate only delays: the 60 s go on.
+static inline bool ethAwayWantsReset(EthAwayWatch &w, uint32_t nowMs, bool linkUp, bool hasAddress, bool held,
+                                     bool chipMayBeRead, bool lwipSlow, bool heapHealthy)
+{
+  if (held || hasAddress || (!linkUp && !w.stopped)) { w.counting = false; return false; }
+  if (!w.counting) { w.counting = true; w.sinceMs = nowMs; }
+  if ((uint32_t)(nowMs - w.sinceMs) < ETH_AWAY_NO_ADDRESS_MS) return false;
+  if (w.ended && (uint32_t)(nowMs - w.endedMs) < ETH_RESET_RETRY_MS) return false;
+  return chipMayBeRead && !lwipSlow && heapHealthy;
+}
+
+// ---- what the chip and the check did, for device/info ----------------------------------------------------------------
+// So that a report from the field shows which part went silent first. Sampled every 5 s, also while WiFi is in use. RAM only.
+#define ETH_LOG_REGISTERS   7
+#define ETH_LOG_LOW_HEAP    8192UL           // below this the heap does not count as healthy
+#define ETH_LOG_TEXT_SIZE   176              // 7 x "tx_fsr=65535@4294967295 " and the end
+
+struct EthLog {
+  uint32_t answeredS;                        // uptime of the last answered probe on the wire, 0 = none
+  uint32_t lowHeapS;                         // uptime of the first free heap below ETH_LOG_LOW_HEAP, 0 = never
+  uint32_t lowestHeap;                       // of the samples, 0 = none yet
+  uint32_t toWifiS;                          // uptime of the last change from the wire to WiFi, 0 = never
+  uint32_t changedS[ETH_LOG_REGISTERS];      // uptime of the last change of each value
+  uint16_t value[ETH_LOG_REGISTERS];         // Sn_RX_RD, Sn_RX_RSR, Sn_TX_FSR, Sn_TX_RD, Sn_TX_WR, Sn_CR, Sn_IR of socket 0
+  bool     read;                             // the registers were read at least once
+};
+
+static inline void ethLogHeap(EthLog &l, uint32_t nowS, uint32_t freeHeap)
+{
+  if (l.lowestHeap == 0 || freeHeap < l.lowestHeap) l.lowestHeap = freeHeap;
+  if (l.lowHeapS == 0 && freeHeap < ETH_LOG_LOW_HEAP) l.lowHeapS = nowS;
+}
+
+// b: the registers 0x20 to 0x29 of socket 0 (TX_FSR, TX_RD, TX_WR, RX_RSR, RX_RD, high byte first).
+static inline void ethLogRegisters(EthLog &l, uint32_t nowS, const uint8_t *b, uint8_t command, uint8_t interrupts)
+{
+  const uint16_t now[ETH_LOG_REGISTERS] = {
+    (uint16_t)(b[8] << 8 | b[9]), (uint16_t)(b[6] << 8 | b[7]), (uint16_t)(b[0] << 8 | b[1]),
+    (uint16_t)(b[2] << 8 | b[3]), (uint16_t)(b[4] << 8 | b[5]), command, interrupts };
+  for (uint8_t i = 0; i < ETH_LOG_REGISTERS; i++) {
+    if (l.read && l.value[i] == now[i]) continue;
+    l.value[i]    = now[i];
+    l.changedS[i] = nowS;
+  }
+  l.read = true;
+}
+
+// "rx_rd=4660@120 ...": value and uptime of its last change.
+static inline void ethLogRegisterText(char *out, size_t size, const EthLog &l)
+{
+  if (!l.read) { snprintf(out, size, "none"); return; }
+  snprintf(out, size, "rx_rd=%u@%lu rx_rsr=%u@%lu tx_fsr=%u@%lu tx_rd=%u@%lu tx_wr=%u@%lu cr=%u@%lu ir=%u@%lu",
+           (unsigned)l.value[0], (unsigned long)l.changedS[0], (unsigned)l.value[1], (unsigned long)l.changedS[1],
+           (unsigned)l.value[2], (unsigned long)l.changedS[2], (unsigned)l.value[3], (unsigned long)l.changedS[3],
+           (unsigned)l.value[4], (unsigned long)l.changedS[4], (unsigned)l.value[5], (unsigned long)l.changedS[5],
+           (unsigned)l.value[6], (unsigned long)l.changedS[6]);
+}
+
+static inline void ethLogLinkText(char *out, size_t size, const EthLog &l)
+{
+  snprintf(out, size, "answered=%lu low_heap=%lu min_heap=%lu to_wifi=%lu", (unsigned long)l.answeredS,
+           (unsigned long)l.lowHeapS, (unsigned long)l.lowestHeap, (unsigned long)l.toWifiS);
+}
+
 // ---- everything together, on the heap: once, at boot, and only when the chip was found ------------------------------
 struct EthReset {
   EthResetMachine   m;
@@ -363,6 +443,10 @@ struct EthReset {
   uint8_t           resets, succeeded;       // since boot, for device/info; they stop at 255
   uint8_t           lastTrigger;
   uint8_t           badRegisters;            // of the last bad sample
+  EthAwayWatch      away;
+  uint32_t          wifiDns;                 // the DNS server of the present WiFi connection, 0 = not seen yet
+  uint32_t          lostGateway;             // it had answered when the link of the wire was lost
+  EthLog            log;
 };
 
 struct EthResetInfo { uint8_t resets, succeeded, lastTrigger, badRegisters; };
