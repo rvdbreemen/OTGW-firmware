@@ -4042,6 +4042,7 @@ static void applyOTDirectMode(OTDirectMode newMode) {
                     (otCurrentMode == OTD_MODE_MONITOR && newMode == OTD_MODE_GATEWAY);
   if (keep) otdFlushCmdQueue();
   else      resetTransientState();
+  if (newMode != otCurrentMode) controlBump();
   otCurrentMode  = newMode;
 
   switch (newMode) {
@@ -5167,6 +5168,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     } else if (value[0] == 'R') {
       // Full reset: clear all transient state (mirrors PIC hardware reset)
       OTDDebugTln(F("OTD: full gateway reset"));
+      controlBump();  // GW=R clears TT/TC without a mode change or a new boot ID.
       resetTransientState();
       // TASK-1800: a PIC reset clears its RAM: the PS=1 store, the pending summary and HideReports
       memset(otdPsValues, 0, sizeof(otdPsValues));

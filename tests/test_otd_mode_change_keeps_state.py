@@ -139,7 +139,7 @@ class ModeChangeKeepsState(unittest.TestCase):
         remote = struct(TYPES, "OTRemoteOverrideState")
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE.replace("@REMOTE@", remote) + "\n".join(p for p in parts if p) + MAIN, encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE.replace("@REMOTE@", remote) + "\n".join(p for p in parts if p) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"

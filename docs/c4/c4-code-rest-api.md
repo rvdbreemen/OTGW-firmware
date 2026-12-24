@@ -115,6 +115,31 @@ Over budget gives `429` with `application/problem+json` (RFC 9457; `retry_after`
 - `POST /otgw/reset_water_total`: `queueDHWWaterMeterReset()`, 200 `{"status":"ok","dhw_water_total":0}` (ADR-176)
 - `GET /otgw/boiler-support` (unsupported read/write MsgID lists), `GET /otgw/ot-support` (bilateral support map), `GET /otgw/overrides` (active gateway overrides, ADR-118)
 
+**Control activity on `GET /api/v2/otgw/overrides`** (GH #737)
+
+```json
+{"boot_id":"00000abc","control_revision":17,"overrides":[]}
+```
+
+The existing `overrides` array keeps its format and meaning. The firmware draws a
+random 32-bit `boot_id` once per ESP boot and emits eight lowercase hex digits.
+`control_revision` is a RAM-only unsigned 32-bit counter starting at zero.
+Compare both fields for inequality with the previous response. If either differs,
+recheck control state. The counter wraps to zero after 4294967295.
+
+- Count accepted TT/TC commands, including repeats and cancellations. For the PIC
+  this means queue acceptance or forwarding on port 25238. For OT-Direct this
+  means handler acceptance, including deferred commands.
+- Count actual mode transitions, a real PIC startup banner, a forwarded PIC
+  `GW=` line on port 25238 and an accepted OT-Direct `GW=R` reset.
+  The first PIC mode report after startup establishes the baseline.
+- A forwarded command and its later mode change or restart can both count.
+  Reads, retries, unchanged reports, replayed banners, MQTT reconnects and
+  changes to the observed overrides array alone do not increment the counter.
+
+Use the pair to invalidate cached assumptions. It cannot establish command
+ownership, successful physical execution or the absence of other changes.
+
 #### `handleWebhook`
 - `POST|PUT /api/v2/webhook/test?state=on|off|1|0` (`testWebhook()`).
 

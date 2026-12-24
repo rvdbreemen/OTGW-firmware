@@ -53,7 +53,8 @@ enum OTDirectMode { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR 
 static int g_mode = -1, g_resets = 0;
 static char g_reply[32] = "";
 static void setOTDirectMode(OTDirectMode m) { g_mode = (int)m; }
-static void resetTransientState() { g_resets++; }
+static bool overrideActive = true;
+static void resetTransientState() { g_resets++; overrideActive = false; }
 static void synthesizeResponse(const char* cmd, const char* v) { snprintf(g_reply, sizeof(g_reply), "%c%c: %s", cmd[0], cmd[1], v); }
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeof(g_reply), "%s", s); }
 static void delay(int) {}
@@ -81,7 +82,11 @@ MAIN = r"""
   return true;
 }
 int main(int argc, char** argv) {
+  controlCommand("TT=18", 5);
   bool ok = gw(argv[1]);
+  // This harness stubs mode switches. Only an accepted reset clears the override.
+  const bool reset = ok && !strcmp(argv[1], "GW=R");
+  if (overrideActive == reset || controlRevision() != (reset ? 2u : 1u)) return 2;
   printf("%d|%d|%d|%s\n", ok ? 1 : 0, g_mode, g_resets, g_reply);
   return 0;
 }
@@ -101,7 +106,7 @@ class GwBadValue(unittest.TestCase):
             return
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE + body + MAIN, encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE + body + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"
