@@ -15,6 +15,7 @@ related:
   - "ADR-222"
   - "ADR-373"
   - "ADR-365"
+  - "ADR-395"
 topics:
   - "ble"
   - "psram"

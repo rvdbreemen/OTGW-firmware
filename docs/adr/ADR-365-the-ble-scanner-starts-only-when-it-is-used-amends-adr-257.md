@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-092"
   - "ADR-257"
+  - "ADR-395"
 topics:
   - "ble"
   - "heap"
