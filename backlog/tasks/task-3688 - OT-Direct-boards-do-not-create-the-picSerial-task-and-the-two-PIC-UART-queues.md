@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T12:02:57Z'
+updated_date: '2026-12-24T13:48:10Z'
 field_updated_at:
-  content: '2026-12-24T12:02:57.473Z'
+  content: '2026-12-24T13:48:10.731Z'
 labels:
   - firmware
   - heap
@@ -53,4 +53,8 @@ Addition to the waiver of AC7: the quote above leaves out the last sentences. Th
 Waiver AC7 (Robert, interactive 12:49): "Ja, laten vervallen (Recommended)" for "Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, with counts per boot; full text and reason in the two notes above"
 
 Part of AC5 waived (Robert, 2026-12-24, interactive 12:52, passed on by the coordinator): "Ja, dit is genoeg (Recommended)". It covers only the bench half "recovery after a missed boot probe still works". He accepted the host test on the real source (tests/test_pic_tasks_not_in_otdirect.py, class LatePic) plus "PIC found" on .63. Risk that stays: a fault that only shows with a real PIC that answers late. Follow-up task: none. Still to be measured for AC5: three starts on .76 with at least 9000 B more, and PIC found on .63. The host test has not run yet. This is on purpose not a waiver line in the form of the done gate, because that would let the whole of AC5 pass.
+
+AC5, OTGW32 half, measured on .76 on 2026-12-24 (trial build 2.0.0-beta.840+0a6d7da with TASK-3688 and TASK-3691; ledger line of 14:43): free internal heap at rest without a web page 107396, 107396 and 107404 B over three starts, against 96976, 96976 and 96944 B on beta.835. That is 10420 B or more above 835, over the limit of 9000 B, without overlap. TASK-3691 does nothing on this board, because bleActive() needs PSRAM; that is read in the code, not measured apart.
+
+Unexplained: the measured gain is about 1000 B more than the calculated 9400 B. Not shown on .76: that the log line 'PIC serial task started' is gone, because telnet opens 20 s after a restart and the line is missing on 835 too; the host test on the real source covers it. AC5 stays open until 'PIC found' on .63 is in the ledger.
 <!-- SECTION:NOTES:END -->
