@@ -1,13 +1,14 @@
 ---
 id: TASK-3793
 title: 'Remote telemetry: also remove sensor serial numbers that have only digits'
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
-updated_date: '2026-12-24T20:26:59Z'
+updated_date: '2026-12-24T20:28:42Z'
 field_updated_at:
   content: '2026-12-24T20:26:59.905Z'
+  status: '2026-12-24T20:28:42.816Z'
 labels:
   - remote-telemetry
   - privacy
@@ -20,6 +21,9 @@ ordinal: 3749000
 workflow_history:
   - at: '2026-12-23T23:50:55Z'
     status: To Do
+  - at: '2026-12-24T20:28:42Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
