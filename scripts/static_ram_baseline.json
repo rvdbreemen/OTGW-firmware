@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.855+3ede088.elf",
-  "note": "beta.855 3ede088df, the RC3 candidate; 8 B over beta.835: about 2 B TASK-3485, about 6 B the Bluetooth start (TASK-3691)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.861+a71e7f4.elf",
+  "note": "beta.861 a71e7f471; 40 B over beta.855: 32 B is padding between variables (beta.856 and beta.860, the variables together have the same size), 8 B is beta.861 (TASK-3235): a list of 12 B for the reserved error events, minus 4 B padding",
   "sections": {
     ".iram0.text": 101212,
     ".dram0.data": 31300,
-    ".dram0.bss": 91632
+    ".dram0.bss": 91672
   },
-  "total": 224144
+  "total": 224184
 }
