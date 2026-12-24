@@ -207,29 +207,25 @@ class Refusals(Base):
         w.write_verdict(verdict="FAIL")
         self.refused(w, "not PASS", "--dry-run")
 
-    def test_soak_too_short(self):
+    # Robert, 2026-12-24 11:15: "Breng maximale soak tijd op 15min." The small class stays refused by the tool that publishes.
+    def test_a_14_min_soak_is_refused(self):
         w = World(self)
-        w.write_verdict(minutes="59")
-        self.refused(w, "59 min", "--dry-run")
+        w.write_verdict(minutes="14")
+        self.refused(w, "soak was 14 min, the gate is 15 min", "--dry-run")
 
-    # TASK-3466: the class small (15 min, Robert 2026-12-16 "15 min voor klein") is for soaks of builds that are not published; the tool
-    # that publishes takes the full 60 min on the published binary, whatever the verdict file says (Coordinator, 2026-12-17).
-    def test_a_15_min_soak_is_refused_with_or_without_the_class_small(self):
+    def test_a_15_min_soak_passes(self):
         w = World(self)
         w.write_verdict(minutes="15")
-        self.refused(w, "15 min", "--dry-run")
-        w.write_verdict(minutes="15", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
-        self.refused(w, "never applies to a publish", "--dry-run")
+        rc, out, err = w.run("--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("soak verdict PASS, 15 min", out)
 
-    def test_class_small_is_refused_even_with_60_min(self):
+    def test_class_small_is_refused_whatever_the_minutes(self):
         w = World(self)
-        w.write_verdict(minutes="60", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
-        self.refused(w, "never applies to a publish", "--dry-run")
-
-    def test_60_min_without_a_class_passes_the_verdict_step(self):
-        w = World(self)
-        w.write_verdict(minutes="60")
-        self.assertEqual(bp.read_verdict(str(w.verdict), w.soaked), 60.0)
+        for minutes in ("15", "60"):
+            with self.subTest(minutes=minutes):
+                w.write_verdict(minutes=minutes, extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
+                self.refused(w, "never applies to a publish", "--dry-run")
 
     def test_verdict_for_another_binary(self):
         w = World(self)
@@ -718,19 +714,19 @@ class LedgerGate(Base):
 
 
 class SoakWaiver(Base):
-    """--soak-waiver (beta.694, 2026-12-21): a PASS soak under 60 min is accepted only with the maintainer's quoted words, which go to
+    """--soak-waiver (beta.694, 2026-12-21): a PASS soak under the minimum is accepted only with the maintainer's quoted words, which go to
     the step output, the build ledger and the PUBLISHED line. It lifts nothing else: soak_class small, a non-PASS verdict and an
     empty quote stay refused."""
     WORDS = "publeiek beta's mogen, soak mag ingekort worden tot 15 minuten om een beta te publiceren voor deze keer."
 
-    def test_15_min_without_the_waiver_is_still_refused(self):
+    def test_10_min_without_the_waiver_is_still_refused(self):
         w = World(self)
-        w.write_verdict(minutes="15")
-        self.refused(w, "15 min", "--dry-run")
+        w.write_verdict(minutes="10")
+        self.refused(w, "10 min", "--dry-run")
 
-    def test_15_min_with_the_waiver_passes_and_says_so(self):
+    def test_10_min_with_the_waiver_passes_and_says_so(self):
         w = World(self)
-        w.write_verdict(minutes="15")
+        w.write_verdict(minutes="10")
         rc, out, err = w.run("--dry-run", "--soak-waiver", self.WORDS)
         self.assertEqual(rc, 0, out + err)
         self.assertIn("WAIVER", out)
@@ -738,18 +734,18 @@ class SoakWaiver(Base):
 
     def test_empty_or_blank_waiver_is_refused(self):
         w = World(self)
-        w.write_verdict(minutes="15")
+        w.write_verdict(minutes="10")
         self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "")
         self.refused(w, "--soak-waiver is empty", "--dry-run", "--soak-waiver", "   ")
 
     def test_the_waiver_does_not_lift_the_class_small(self):
         w = World(self)
-        w.write_verdict(minutes="15", extra=["soak_class: small"])
+        w.write_verdict(minutes="10", extra=["soak_class: small"])
         self.refused(w, "never applies to a publish", "--dry-run", "--soak-waiver", self.WORDS)
 
     def test_the_waiver_does_not_lift_a_failed_soak(self):
         w = World(self)
-        w.write_verdict(verdict="FAIL", minutes="15")
+        w.write_verdict(verdict="FAIL", minutes="10")
         self.refused(w, "not PASS", "--dry-run", "--soak-waiver", self.WORDS)
 
     def test_a_real_run_records_the_words_in_the_ledger_and_the_published_line(self):
@@ -760,8 +756,8 @@ class SoakWaiver(Base):
         git = w.cand[:7]
         bl.add(SEMVER, "dev", "build", f"RELEASE BUILD {SEMVER}+{git}: .ino.bin 100 B sha256 {w.soaked[:12]}", "", w.bl_dir)
         bl.add(SEMVER, "bench-tester", "bench", f"OTA of {git} on .63 ok", "", w.bl_dir)
-        bl.add(SEMVER, "robert", "waiver", f"15 min soak of {git}", "", w.bl_dir)
-        w.write_verdict(minutes="15")
+        bl.add(SEMVER, "robert", "waiver", f"10 min soak of {git}", "", w.bl_dir)
+        w.write_verdict(minutes="10")
         w.two_dry_runs_on_record()
         rc, out, err = w.run("--yes-publish", "--soak-waiver", self.WORDS)
         self.assertEqual(rc, 0, out + err)
@@ -776,7 +772,7 @@ class SoakWaiver(Base):
 
 
 class PublishWindow(Base):
-    """A real run starts between 07:00 and 22:00 and at least 1 hour after the last public 2.x beta (Robert, 2026-12-24). Nothing is
+    """A real run starts between 07:00 and 22:00 and at least 2 hours after the last public 2.x beta (Robert, 2026-12-24). Nothing is
     created by a refusal; --window-exception goes around it with a reason that is recorded; a dry run only reports."""
     REASON = "hotfix: beta.439 crashes units at boot"
 
@@ -816,12 +812,12 @@ class PublishWindow(Base):
         self.assertEqual(rc, 0, out + err)
         self.assertIn("publish window ok", out)
 
-    def test_less_than_1_hour_after_the_last_beta_is_refused(self):
-        w = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T10:01:00Z")])          # 11:01 local, 59 min before noon
-        self.stopped(w, "v2.0.0-beta.439 was published at 2026-12-21 11:01, less than 1 hour ago; the next one may go from 2026-12-21 12:01")
+    def test_less_than_2_hours_after_the_last_beta_is_refused(self):
+        w = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T09:01:00Z")])          # 10:01 local, 1 h 59 before noon
+        self.stopped(w, "v2.0.0-beta.439 was published at 2026-12-21 10:01, less than 2 hours ago; the next one may go from 2026-12-21 12:01")
 
-    def test_exactly_1_hour_after_the_last_beta_is_allowed(self):
-        rc, out, err = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T10:00:00Z")]).run("--yes-publish")
+    def test_exactly_2_hours_after_the_last_beta_is_allowed(self):
+        rc, out, err = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T09:00:00Z")]).run("--yes-publish")
         self.assertEqual(rc, 0, out + err)
 
     def test_the_newest_publish_time_counts_not_the_order_or_the_number(self):

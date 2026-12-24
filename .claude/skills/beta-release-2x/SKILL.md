@@ -47,57 +47,42 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 ### Phase 0: Preconditions and coordination
 
 0. **Open the build ledger** (Robert, 2026-11-29; the rule is in `docs/guides/agent-build-and-bench.md`, "The build ledger"): `python scripts/buildledger.py open <semver>-beta.N`, and link `OTGW-field-data/_builds/<semver>-beta.N.md` in the tracking task. Every phase below appends its facts as ledger lines (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`; types build, bench, soak, test, decision, waiver, publish, note, issue). **A fact that is not in the ledger is not evidence.** A different binary than the soaked one (a new build, a new githash) is a new `build` line with its own `soak` line, or an explicit `waiver` line that quotes Robert's words verbatim.
-1. **CHECKPOINT 1: at most one public beta per hour, published 07:00 to 22:00, always the newest build that is ready** (Robert, 2026-12-24, typed in
+1. **CHECKPOINT 1: at most one public beta per 2 hours, published 07:00 to 22:00, always the newest build that is ready** (Robert, 2026-12-24, typed in
    the coordinator session; it replaces the 3 hours of 2026-11-27 and the release train of 2026-12-16 with its cut times). His words:
    - "Breng als beta uit wat beschikbaar is."
    - "Ik wil dat je build releases als ze er zijn.  Dus als je ingehaald wordt. Dan brengt je uit wat er op dat moment klaar is. Niet een oudere versie. Die vervalt dan."
-   - "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds." ("mails" is read as builds.)
+   - "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds." ("mails" is read as builds; the hour in it is replaced by the next line.)
+   - 11:13: "Breng publieke beta tempo terug naar elke 2uur. Ipv elk uur."
 
    What that means:
-   - **Ready** = the newest build of `dev` that passed its bench checks and its 60 min soak. A newer build that is still in its soak is not ready.
+   - **Ready** = the newest build of `dev` that passed its bench checks and its 15 min soak. A newer build that is still in its soak is not ready.
    - **Pick the candidate at the moment of publishing**, not earlier: compare all ready builds again just before the tag. Prepared notes or a finished dry
      run are no reason to publish an older build.
    - **An overtaken candidate lapses.** When a newer build is ready, the older one is not published any more, also not later as a reserve.
-   - Publish as soon as a build is ready and 1 hour has passed since the previous public beta. Nothing ready: no beta, and no older one in its place.
+   - Publish as soon as a build is ready and 2 hours have passed since the previous public beta. Nothing ready: no beta, and no older one in its place.
    T is the publish time. Every firmware task keeps its own
    `2.0.0-beta.N` bump and its #alpha-testing zip (alpha track); only the daily release gets a
-   GitHub prerelease and a #beta-testing post. Candidate to build: origin/dev HEAD at compose time (T-75, see
-   below), published as the release build that ran at least 1 h on the bench unit (.63) with MQTT
-   connected, without a restart (bootcount = flash + 2, no crashlog, heap not trending down). Robert 2026-11-03: "Soak terugbrengen naar zinvol minimum. Beta
-   testers zijn er ook om problemen te ontdekken." (was 8 h).
-   **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening, before commit 193ca8e56 of 21:52).** Three levels:
-   15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
-   soak end is the publish moment); and for the FINAL release also 60 min, plus field proof from tester telemetry (since 2026-12-16; was a long run of more than 24 h, see the cap below and `/release-2x`). There is no shorter
-   sanity soak for a beta release build and no separate "hours on .61" level.
-   **Soak class small (Robert, 2026-12-16, interactive, TASK-3466).** Robert's words: "1 uur verkorten voor kleine wijzigingen" and, asked how
-   long, "15 min voor klein"; on the definition: "Ja, zoals voorgesteld (Recommended)". His words of 2026-11-25 above stay as written and hold
-   for everything that is not small: 60 min. A change is small when the candidate differs from the last build that finished a full 60 min
-   soak only in web UI data files (`data/`), docs, tests and translations, plus the version bump. Anything that touches boot, WiFi, MQTT, heap,
-   the filesystem, OTA or the PIC link stays at 60 min. The last full 60 min soak is the reference build. A 15 min soak does NOT exercise the
-   hourly timer (the block that runs after 3600 s uptime, see "Why 60 min" below); only the reference build has run it, and the `soak` ledger
-   line says so. The `soak` line names the class and, for small, the reason and the reference build, for example
-   `soak | .63 soak 15 min clean on <githash>, class small, reason: web UI data only, ref <githash of the last full soak>, hourly timer not exercised`;
-   `buildledger.py check --for publish` refuses a soak line under 60 min without `class small`, `reason:` and `ref`, one under 15 min, one whose
-   diff from `ref` to the release holds more than web UI data, i18n, docs, tests and the version bump, and one that names its run a `release soak`
-   (TASK-3466). **Class small never applies to the soak of a public beta or stable release binary** (Coordinator, 2026-12-17: the soaked binary is
-   the published binary and gets the full 60 min): `beta_publish.py` refuses `soak_class: small` in the verdict file and any soak under 60 min. A
-   rolling soak, bench units that follow green CI artifacts, is NOT approved and not part of this rule.
-   **The cap is 60 minutes for every validation run, also for the stable candidate** (Robert, interactive 2026-12-16 22:06, asked "always, or an exception for the stable
-   candidate?": "A / altijd 60 min"; before that, 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry"). Anything longer is read
-   from the remote telemetry of tester units as a TASK-3482 field row (F1 for the stable condition: no restart, no REST 503, largest block >= 8192 B), not run on the bench.
-   **One rule for a public binary (Robert, 2026-12-22, "Voer uit zoals jij voorstelt", TASK-3666): 60 minutes, and shorter only with his words for that one release.** `scripts/beta_publish.py`
-   refuses less than 60 min unless `--soak-waiver "<his words, verbatim>"` is given (Phase 4 step 3), and the ledger gate refuses class small for a release soak. A shortened soak is stated in the
-   release notes with its minutes, says that the hourly block after 3600 s was not exercised, and gets a row in TASK-3482 so that the telemetry of that beta covers it.
-   A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
-   stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
-   - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
-     NTP) runs only then; a leak in such a block killed 1.x units at 82 min. The old reason "1 h covers the safeboot rollback window"
-     is wrong: the health gate confirms the app after 30 s (`OTGW-firmware.ino:1206`).
+   GitHub prerelease and a #beta-testing post. Candidate to build: origin/dev HEAD at compose time (T-30, see
+   below), published as the release build that ran at least 15 min on the bench unit (.63) with MQTT
+   connected, without a restart (bootcount = flash + 2, no crashlog, heap not trending down).
+   **Soak levels** (Robert, 2026-12-24 11:15, typed in the coordinator session: "Breng maximale soak tijd op 15min. Alleen voor een echte release gaan
+   we lang soak van 75min doen."; "echte release" is read as the stable release). This replaces the 60 min of 2026-11-25 and 2026-12-16 and the class small:
+   - **15 min** for a task on the bench, a public beta and a release candidate; **75 min** for a stable release (`/release-2x`). Anything longer is read from
+     the remote telemetry of tester units as a TASK-3482 field row, not run on the bench.
+   - The soak runs on exactly the binary that is published (sha256), without a restart. `scripts/beta_publish.py` refuses less than 15 min unless
+     `--soak-waiver "<his words, verbatim>"` is given (Phase 4 step 3; the notes then state the minutes, and the beta gets a row in TASK-3482), and refuses `soak_class: small`. `buildledger.py check --for publish` refuses a
+     `soak` line under 15 min, or under 75 min for a stable build.
+   - **What 15 min does not test:** the code that waits for 3600 s uptime: the check for the nightly restart (`OTGW-firmware.ino:1083`), the daily discovery
+     announcement (`OTGW-firmware.ino:1161`) and the one-time discovery cleanup (`MQTTstuff.ino:4610`). A leak in such hourly work killed 1.x units at 82 min.
+     The release notes of every beta say so (Phase 1). The bench units keep running the released build afterwards, and a fault found then is reported.
+     The stable soak of 75 min passes 3600 s.
+   - A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
+     stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - **Attribution** (Robert, evening of 2026-11-25, before commit d28999402 of 22:05: bundling is the default; this replaces "one MQTT/TCP/heap cause per build"): one commit per
      task, behaviour changes behind runtime flags, so a failed soak can be traced to one commit. Every candidate has a
      halving fallback: drop one commit, rebuild, soak again.
-   A slot whose candidate has not finished its 60 min soak waits until it has; nobody but Robert shortens it. Every flash
-   of the bench unit restarts the soak, so the last flash before a slot is at least 1 h before it. Skip also when nothing user-visible changed or the candidate failed its soak or a bench
+   A slot whose candidate has not finished its 15 min soak waits until it has; nobody but Robert shortens it. Every flash
+   of the bench unit restarts the soak, so the last flash before a slot is at least 15 min before it. Skip also when nothing user-visible changed or the candidate failed its soak or a bench
    check. Hotfix exception: a public beta that breaks or crashes units may get its fix out at
    once. No per-release question within this rule; still ask (by Discord DM via the coordinator, one question
    each; never an interactive CLI question, TASK-1829) for anything new to weigh: a new waiver, a failed gate, a breaking change. The
@@ -107,31 +92,31 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    the docs inside the candidate commit of 2026-11-25). No second build and no second soak: the tag goes on the docs-only commit, the asset is the soaked binary, and
    `beta_publish.py --build-commit <candidate>` proves both: the sha256 of the `.ino.bin` equals the soaked one, and nothing under `src/`, `libraries/`, `scripts/` of the build, `build.py` or
    `platformio.ini` changed between the two commits. Newer firmware on `dev` is no problem: the release commit branches off from the build commit and is then merged into `dev`
-   ("The release commit when `dev` has moved on", Phase 2). Non-destructive 15 min task checks
-   run during the 60 min soak; destructive ones run first, before the soak starts.
+   ("The release commit when `dev` has moved on", Phase 2). Non-destructive task checks
+   run during the soak; destructive ones run first, before the soak starts.
    **Who starts it** (Robert 2026-11-14, standing permission: "Ik wil dat je de release van een beta
-   gewoon uitvoert"): the coordinator invokes this skill itself at T-75 (push the candidate), and
+   gewoon uitvoert"): the coordinator invokes this skill itself at T-30 (push the candidate), and
    publishes at T once the release build passed its soak; Robert does not have to type it. Stable releases (`/release-2x`, `/release`) keep the
    per-action yes.
    **Compose shortly before, publish at the slot** (Robert 2026-11-15: "de release kort van
    tevoren samenstelt. Zodat elke user de nieuwst mogelijke release krijgt. Geen vertraging na de
    soak van een 1 uur."). The soak runs on the RELEASE BUILD itself, so the soak end is the
-   publish moment. Timeline for publish time T (07:00 to 22:00, at least 1 hour after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
-   built and soaked earlier and no newer build is ready, publish as soon as its 60 min soak and the hour since the previous beta have passed (docs-only commit, tag, draft,
+   publish moment. Timeline for publish time T (07:00 to 22:00, at least 2 hours after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
+   built and soaked earlier and no newer build is ready, publish as soon as its 15 min soak and the 2 hours since the previous beta have passed (docs-only commit, tag, draft,
    verify, publish, posts; no rebuild):
    - all day: the notes draft and the Discord post draft are kept current after every push
      (one owner, the comms session), so composing takes minutes, not an hour;
-   - **T-75: candidate** = the newest firmware commit on `dev` that passed its own bench. No freeze: firmware that lands later goes
+   - **T-30: candidate** = the newest firmware commit on `dev` that passed its own bench. No freeze: firmware that lands later goes
      into the next release and does not block this one (Phase 2, "The release commit when `dev` has moved on").
-   - **T-70 to T-62: build** that candidate (Phase 3.1, from a worktree at the commit if
+   - **T-25 to T-17: build** that candidate (Phase 3.1, from a worktree at the commit if
      the tree moved on).
-   - **T-62: flash** the release build on the bench unit (.63) and run the Phase 3 checks: this
-     flash starts the 1 h soak (soak end = T-2 at the latest).
+   - **T-17: flash** the release build on the bench unit (.63) and run the Phase 3 checks: this
+     flash starts the 15 min soak (soak end = T-2 at the latest).
    - **T-2 to T: soak verdict**, fill the soak numbers into the notes from the ledger line, make the docs-only release commit on the build commit, merge and push it (Phase 1 + 2).
    - **T: at once** tag THE RELEASE COMMIT (not HEAD; `git tag -a ... <commit>`),
      draft, verify, publish, posts (Phase 4.2-6). No rebuild after the soak: the soaked binary is
      the published binary (sha256 of the bench artifact = the release asset).
-   If the build or the bench check fails, publish at the earliest time a 1 h soak of the fixed
+   If the build or the bench check fails, publish at the earliest time a 15 min soak of the fixed
    build can finish, not at the next slot; skip the slot only if the fix needs new firmware.
    **No dev freeze** (Robert 2026-11-15: "Waarom de lange freeze periodes"). Only the bench unit
    is held, from the flash until the verdict. Phase 4.1's push is the docs-only push above; the
@@ -143,7 +128,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    (`git diff -- <files> > "$SCRATCH/maintree-local-edits.patch"`), `git checkout -- <files>`,
    then `git reset --keep origin/dev`. A local commit that `git cherry -v origin/dev dev` marks
    with `-` is already upstream and may go. Name the patch path in the session report.
-4. **No push freeze.** Tell the peers the candidate at T-75 and the release commit id once it is pushed, so the
+4. **No push freeze.** Tell the peers the candidate at T-30 and the release commit id once it is pushed, so the
    comms session knows where the release ends. Pushes after the release commit do not touch the release: it is
    tagged on that commit and built from the candidate (a worktree at that commit when the tree moved on).
 5. Previous public release and previous 2.x beta:
@@ -162,7 +147,8 @@ from the file at create time.
 
 1. Release notes: `docs/releases/RELEASE_NOTES_<semver>-beta.N.md`. For beta.N+1
    start from the previous beta's file. Required sections: disclaimer (beta, what
-   was NOT tested: soak, OS runs), SAT off by default and opt-in, changes since the last
+   was NOT tested: OS runs, and the soak was 15 minutes, so the work that starts after
+   one hour of uptime was not tested), SAT off by default and opt-in, changes since the last
    beta, Before you flash (save settings, USB first flash for a new S3 Mini,
    `/update` with the zip for units on 2.0.0, port 25238 opt-in), BREAKING changes,
    Known issues, How to report. How to report carries the block "Which way to send us data" (Robert, 2026-12-10): on a board with PSRAM remote telemetry is
@@ -394,9 +380,9 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
      --notes docs/releases/RELEASE_NOTES_<semver>-beta.N.md --theme "<short theme>" [--require-text "<phrase>"] --yes-publish
    ```
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
-3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
-   Only the maintainer can waive the 60 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 60 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
-   **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 1 hour of the last published 2.x beta; a dry run only reports it. It does not check whether a newer build is ready: do that yourself (CHECKPOINT 1). For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report.
+3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 15`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
+   Only the maintainer can waive the 15 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 15 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
+   **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 2 hours of the last published 2.x beta; a dry run only reports it. It does not check whether a newer build is ready: do that yourself (CHECKPOINT 1). For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report.
 4. The ledger is `_builds/<semver>-beta.N+<githash>.md`; the script finds it by the zip in the build directory (TASK-3472). No copy under another name.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
@@ -430,9 +416,9 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
    `scripts/beta_publish.py` runs the Pages check itself (steps 7b and 9b) and re-downloads every asset, the loose capture files included (step 9); run these by
    hand after a manual publish, or when the script reported `pages: SKIPPED`. Announce nothing (Discord, #beta-testing) before the check has printed PASS
    for this beta.
-3. Message the peers: "beta.N tag out", dev is free. The bench unit stays on the release build
-   overnight unless the next slot needs a newer candidate soaked on it (the next slot then skips
-   when nothing newer had its hour there).
+3. Message the peers: "beta.N tag out", dev is free. The bench units keep running the release build
+   until a newer candidate needs them. A fault found in that time (a restart, a crashlog, falling memory) is
+   reported to the coordinator and gets an `issue` line in the ledger of that beta.
 
 ### Phase 6: Publish the zip and announce
 

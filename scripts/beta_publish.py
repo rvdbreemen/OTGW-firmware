@@ -6,10 +6,10 @@ release notes file, the tag and a short theme. Steps (each prints one line, any 
 irreversible):
 
   1. preflight    tag is a beta (not the stable), gh is logged in, the release commit is on origin/dev
-  1b. window      a real run starts between 07:00 and 22:00 (Europe/Amsterdam) and at least 1 hour after the last published 2.x
+  1b. window      a real run starts between 07:00 and 22:00 (Europe/Amsterdam) and at least 2 hours after the last published 2.x
                   beta (Robert, 2026-12-24); --window-exception "<reason>" records an exception; a dry run only reports
-  2. verdict      the soak verdict file says PASS for at least 60 minutes (class small, the 15 minute soak of TASK-3466, never applies to
-                  the binary that is published: the soaked binary is the published binary), and its sha256, when given, matches
+  2. verdict      the soak verdict file says PASS for at least 15 minutes (soak_class small is refused: the soaked binary is the published
+                  binary), and its sha256, when given, matches
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
                   src/ or libraries), the .ino.bin sha256 equals the soaked sha256, the flash zip holds the images
                   and the capture tools, which also go up as loose assets (Robert, 2026-12-10), each equal to its zip member
@@ -49,11 +49,11 @@ from do not matter; only the diff between the BUILD commit and the RELEASE commi
 
 Soak verdict file (my format, one `key: value` per line, `#` lines ignored):
     verdict: PASS
-    soak_minutes: 60
+    soak_minutes: 15
     sha256: <sha256 of the soaked .ino.bin>        (optional; must equal --soaked-sha256 when present)
-The cap is 60 minutes for every validation run (Robert, 2026-12-16 22:06, "A / altijd 60 min"): a soak longer than that is read from the
-remote telemetry of tester units as a field row (TASK-3482), not run on the bench. A verdict with soak_class: small is refused here: this
-tool publishes, and the published binary needs the full 60 minutes.
+A beta or release candidate is soaked for 15 minutes, only a stable release for 75 (Robert, 2026-12-24 11:15: "Breng maximale soak tijd op 15min.
+Alleen voor een echte release gaan we lang soak van 75min doen."). This tool refuses a stable tag; the 75 minutes are checked by
+scripts/buildledger.py. Longer running time is read from the remote telemetry of tester units as a field row (TASK-3482).
 """
 import argparse
 import ast
@@ -74,13 +74,14 @@ from pathlib import Path
 
 REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
-MIN_SOAK_MINUTES = 60
+MIN_SOAK_MINUTES = 15                  # a beta; a stable release takes 75 (STABLE_SOAK_MIN in buildledger.py)
 EM_DASH = "—"
 # The publish window (Robert, 2026-12-24, typed: "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds."
-# "mails" is read as builds). It was 3 hours from 2026-11-27.
+# "mails" is read as builds). The spacing: Robert, 2026-12-24 11:13, typed: "Breng publieke beta tempo terug naar elke 2uur. Ipv elk uur."
 # Checked when the run starts; the publish itself follows a few minutes later.
 WINDOW_START, WINDOW_END = datetime.time(7, 0), datetime.time(22, 0)
-MIN_SPACING = datetime.timedelta(hours=1)
+MIN_SPACING = datetime.timedelta(hours=2)
+SPACING_TEXT = f"{MIN_SPACING // datetime.timedelta(hours=1)} hours"
 WINDOW_ZONE = "Europe/Amsterdam"
 # TASK-3573: every beta body tells a unit on the old flash layout to do the one-time USB step first (the update page refuses
 # the image otherwise; a raw upload would leave the unit in safeboot). Added by make_body when the notes lack it.
@@ -227,8 +228,8 @@ def read_verdict(path, soaked_sha, waiver=None):
     except ValueError:
         raise Refuse("soak verdict has no numeric soak_minutes") from None
     if kv.get("soak_class", "").lower() == "small":
-        raise Refuse("soak_class small never applies to a publish: the soaked binary is the published binary and needs "
-                     f"{MIN_SOAK_MINUTES} min (class small is for soaks of builds that are not published)")
+        raise Refuse("soak_class small never applies to a publish: the soaked binary is the published binary "
+                     f"and needs a plain PASS of {MIN_SOAK_MINUTES} min, without a class")
     if minutes < MIN_SOAK_MINUTES and waiver is None:
         raise Refuse(f"soak was {minutes:g} min, the gate is {MIN_SOAK_MINUTES} min on the published binary "
                      "(only the maintainer can waive it: --soak-waiver \"<his words>\")")
@@ -811,7 +812,7 @@ def last_public_beta(tools, tag):
     """(tag, published_at) of the newest published beta of the same major version, other than tag itself; None when there is none."""
     rows = tools.api_json(f"repos/{tools.slug}/releases?per_page=100")
     if not isinstance(rows, list):
-        raise Refuse("publish window: GitHub gave no list of releases, the 1 hour spacing cannot be checked")
+        raise Refuse(f"publish window: GitHub gave no list of releases, the spacing of {SPACING_TEXT} cannot be checked")
     major, best = tag.split(".")[0], None
     for r in rows:
         name = r.get("tag_name") or ""
@@ -820,7 +821,7 @@ def last_public_beta(tools, tag):
         try:
             when = datetime.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
         except (KeyError, AttributeError, ValueError):
-            raise Refuse(f"publish window: release {name} has no readable published_at, the 1 hour spacing cannot be checked") from None
+            raise Refuse(f"publish window: release {name} has no readable published_at, the spacing of {SPACING_TEXT} cannot be checked") from None
         if best is None or when > best[1]:
             best = (name, when)
     return best
@@ -832,7 +833,7 @@ def window_problems(now, last):
     if not WINDOW_START <= now.time().replace(second=0, microsecond=0) <= WINDOW_END:
         out.append(f"it is {now:%H:%M} (UTC{now:%z}), public betas are published between {WINDOW_START:%H:%M} and {WINDOW_END:%H:%M}")
     if last is not None and now - last[1] < MIN_SPACING:
-        out.append(f"{last[0]} was published at {last[1].astimezone(now.tzinfo):%Y-%m-%d %H:%M}, less than 1 hour ago; the next one may go "
+        out.append(f"{last[0]} was published at {last[1].astimezone(now.tzinfo):%Y-%m-%d %H:%M}, less than {SPACING_TEXT} ago; the next one may go "
                    f"from {(last[1] + MIN_SPACING).astimezone(now.tzinfo):%Y-%m-%d %H:%M}")
     return out
 
@@ -1209,13 +1210,13 @@ def main(argv=None, gh_cmd=None):
     ap.add_argument("--release-commit", required=True)
     ap.add_argument("--build-dir", default="build")
     ap.add_argument("--soaked-sha256", required=True, help="sha256 of the .ino.bin that passed the soak")
-    ap.add_argument("--verdict", required=True, help="soak verdict file (verdict: PASS, soak_minutes: >=60; the cap for any validation run is 60 min, longer = remote telemetry field row)")
+    ap.add_argument("--verdict", required=True, help=f"soak verdict file (verdict: PASS, soak_minutes: {MIN_SOAK_MINUTES} or more)")
     ap.add_argument("--notes", required=True, help="docs/releases/RELEASE_NOTES_<semver>.md")
     ap.add_argument("--soak-waiver", default=None,
-                    help="the maintainer's words, quoted verbatim, that allow a PASS soak under 60 min for this one publish; "
+                    help=f"the maintainer's words, quoted verbatim, that allow a PASS soak under {MIN_SOAK_MINUTES} min for this one publish; "
                          "recorded in the step output, the build ledger and the PUBLISHED line (soak_class small stays refused)")
     ap.add_argument("--window-exception", default=None,
-                    help="publish outside 07:00 to 22:00 or within 1 hour of the last public beta: the reason (a hotfix for a public beta "
+                    help=f"publish outside 07:00 to 22:00 or within {SPACING_TEXT} of the last public beta: the reason (a hotfix for a public beta "
                          "that breaks or crashes units) or the maintainer's words, quoted verbatim; recorded in the step output, the build "
                          "ledger, the PUBLISHED line and the report")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")

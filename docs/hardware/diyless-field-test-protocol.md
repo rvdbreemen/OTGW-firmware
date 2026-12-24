@@ -150,6 +150,6 @@ Run after the boot capture, on the same build, in normal heating use.
 The contributor sends the files (PR 716 or a link to a share). The coordinator
 adds the results to the build ledger of the tested build
 (`OTGW-field-data/_builds/<build>.md`): the boot capture as a `bench` line, the
-24 h run as a `field` line (runs longer than 60 min are field rows, see
+24 h run as a `field` line (a run this long is a field row, see
 `docs/guides/agent-build-and-bench.md`, Build ledger). TASK-3526 AC #1 is ticked
 from those lines.

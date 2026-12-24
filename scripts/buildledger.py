@@ -367,66 +367,23 @@ def same_binary(old, new, notes, repo=None):
     return False, "the diff is empty, now write the note line: note | %s exit 0" % cmd
 
 
-# TASK-3466 (Robert, interactive 2026-12-16: "1 uur verkorten voor kleine wijzigingen", "15 min voor klein"; definition: "Ja, zoals voorgesteld
-# (Recommended)"; the cap of 60 min for every validation run: "A / altijd 60 min"). A soak line shorter than FULL_SOAK_MIN is evidence only as class small:
-# it says `class small`, gives `reason: <text>` and `ref <githash>` (the last build that finished a full 60 min soak), is at least SMALL_SOAK_MIN
-# minutes long, and the diff from that reference to the release holds only web UI data files, docs, tests and translations plus the version bump.
-FULL_SOAK_MIN = 60
-SMALL_SOAK_MIN = 15
+# The soak of a published binary (Robert, 2026-12-24 11:15, typed: "Breng maximale soak tijd op 15min. Alleen voor een echte release gaan we lang soak van
+# 75min doen."): 15 min for a beta or release candidate, 75 min for a stable release. This replaces the 60 min and the class small of TASK-3466; an old
+# `class small` line of 15 min passes for a beta like any other.
+BETA_SOAK_MIN = 15
+STABLE_SOAK_MIN = 75
 SOAK_MIN = re.compile(r"(\d+(?:\.\d+)?)\s*min\b", re.I)
-SOAK_RELEASE = re.compile(r"\brelease\s+(?:soak|binary|candidate)\b", re.I)   # a line that names its run as the soak of the release binary
-SOAK_CLASS_SMALL = re.compile(r"\bclass\s*[:=]?\s*small\b", re.I)
-SOAK_REASON = re.compile(r"\breason\s*[:=]\s*(\S[^,;]{3,})", re.I)
-SOAK_REF = re.compile(r"\bref(?:erence)?(?:\s+build)?\s*[:=]?\s*([0-9a-f]{7,40})\b", re.I)
-SMALL_PATH_PREFIXES = ("src/OTGW-firmware/data/", "i18n/", "docs/", "tests/", "backlog/")
-VERSION_LINE = re.compile(r"_VERSION|_SEMVER|\bVersion\s*:\s*v?\d|^[0-9a-f]{7}$", re.I)   # banner, version.h and version.hash lines
+STABLE_BUILD = re.compile(r"v?\d+\.\d+\.\d+(?:\+.*)?")      # 2.0.0 or 2.0.0+1d0c5e4; a prerelease has -beta.N, -rc.N or the like
 
 
-def not_small_files(ref, release, repo):
-    """The files that make the change from `ref` to `release` not small (empty = small), or None when git cannot compare the two."""
-    rc, out = git_text(repo, "diff", "--name-only", ref, release)
-    if rc != 0:
-        return None
-    bad = []
-    for name in (n for n in out.splitlines() if n):
-        if name.startswith(SMALL_PATH_PREFIXES):
-            continue
-        if name.startswith("src/OTGW-firmware/") and name.count("/") == 2:      # a source file next to version.h: small only when just its version lines changed
-            rc, diff = git_text(repo, "diff", "-U0", ref, release, "--", name)
-            body = [ln[1:] for ln in diff.splitlines() if ln[:1] in "+-" and not ln.startswith(("+++", "---"))]
-            if rc == 0 and all(VERSION_LINE.search(ln.strip()) for ln in body):
-                continue
-        bad.append(name)
-    return bad
-
-
-def soak_problem(fact, release, repo):
-    """Why a soak line is no evidence for a publish (None = fine). A line of FULL_SOAK_MIN or more, or without a minute count, is the old rule."""
+def soak_problem(fact, build):
+    """Why a soak line is no evidence for a publish of build (None = fine). A line without a minute count passes."""
+    stable = STABLE_BUILD.fullmatch(build)
+    need = STABLE_SOAK_MIN if stable else BETA_SOAK_MIN
     m = SOAK_MIN.search(fact)
-    if not m or float(m.group(1)) >= FULL_SOAK_MIN:
+    if not m or float(m.group(1)) >= need:
         return None
-    minutes = float(m.group(1))
-    if SOAK_CLASS_SMALL.search(fact) and SOAK_RELEASE.search(fact):
-        # Coordinator, 2026-12-17: the soaked binary of a public beta or stable release is the published binary and gets the full soak.
-        return f"class small never applies to a release soak (the soaked binary is the published binary, {FULL_SOAK_MIN} min)"
-    need = [w for w, ok in (("`class small`", SOAK_CLASS_SMALL.search(fact)), ("`reason: <why it is small>`", SOAK_REASON.search(fact)),
-                            ("`ref <githash of the last full 60 min soaked build>`", SOAK_REF.search(fact))) if not ok]
-    if need:
-        return f"a soak of {minutes:g} min (under {FULL_SOAK_MIN}) is evidence only as class small: the line lacks " + ", ".join(need)
-    if minutes < SMALL_SOAK_MIN:
-        return f"a soak of {minutes:g} min is under the {SMALL_SOAK_MIN} min of class small"
-    if release:
-        ref = SOAK_REF.search(fact).group(1)
-        rc, _ = git_text(repo, "cat-file", "-e", ref + "^{commit}")
-        if rc != 0:
-            return f"the reference build {ref[:7]} of the class small soak is no commit in this repository"
-        bad = not_small_files(ref, release, repo)
-        if bad is None:
-            return f"git could not compare the reference build {ref[:7]} with {release[:7]}"
-        if bad:
-            return (f"{ref[:7]} to {release[:7]} is not small (web UI data, i18n, docs, tests and the version bump only): "
-                    + ", ".join(bad[:3]) + f"; it needs a full {FULL_SOAK_MIN} min soak")
-    return None
+    return f"a soak of {float(m.group(1)):g} min is under the {need} min of a {'stable release' if stable else 'beta'}"
 
 
 def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=None):
@@ -492,16 +449,15 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
         missing.append("a 'bench' line on a unit (the hardware leg; the fact names the unit or its ip like .63; a host 'test' or a read-only 'review' does not count); example: bench | OTA on .63 ok")
     soaks = [r for r in rows if r["type"] == "soak" and HARDWARE.search(r["fact"])]
     waivers = [r for r in rows if r["type"] == "waiver"]
-    repo_dir_soak = Path(repo or repo_root())
     soak_why = {}
     for r in soaks:
-        why_not = soak_problem(r["fact"], githash, repo_dir_soak)
+        why_not = soak_problem(r["fact"], str(build))
         if why_not:
             soak_why[id(r)] = why_not
     if soaks and not waivers and all(id(r) in soak_why for r in soaks):
         missing.append("a valid 'soak' line: " + "; ".join(sorted(set(soak_why.values()))))
     elif not soaks and not waivers:
-        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 60 min clean   or   waiver | Robert: no extra soak of 1d0c5e4")
+        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 15 min clean (75 min for a stable release)   or   waiver | Robert: no extra soak of 1d0c5e4")
     if bound:
         bench_ok = any(covers(r) for r in benches)
         soak_ok = any(covers(r) for r in waivers) or any(covers(r) and id(r) not in soak_why for r in soaks)
