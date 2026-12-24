@@ -111,7 +111,7 @@ De OTGW wordt aangesloten in serie op de twee-draads OpenTherm bus tussen de the
   [Thermostaat] ──── OT-bus ──── [OTGW] ──── OT-bus ──── [Ketel]
 ```
 
-De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u op welke aansluitklem aansluit. De bus werkt op 24 V en levert zelf de voeding voor de OTGW. U hoeft de bestaande bedrading tussen thermostaat en ketel dus alleen op te knippen en de OTGW daartussen te plaatsen.
+De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u op welke aansluitklem aansluit. U knipt de bestaande bedrading tussen thermostaat en ketel door en plaatst de OTGW daartussen. De OTGW heeft daarnaast een eigen voeding nodig (zie Voeding hieronder).
 
 **Aansluitstappen:**
 
@@ -127,9 +127,17 @@ De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u o
 
 #### Voeding
 
-De OTGW wordt gevoed via de OpenTherm bus. Een externe voeding is normaal gesproken niet nodig. Als u de OTGW wilt voeden zonder actieve OpenTherm-verbinding (bijv. tijdens testen op een bureau), gebruik dan de USB-aansluiting van de ESP-module.
+De OTGW heeft een eigen voeding nodig. Hij krijgt geen stroom uit de OpenTherm-draden, ook niet als de ketel en de thermostaat zijn aangesloten. Welke voeding u nodig hebt, hangt af van de print:
 
-De USB-aansluiting is ook de primaire manier om de firmware voor het eerst te flashen.
+| Print | Voeding |
+|---|---|
+| OTGW Classic, versie 2.3 en nieuwer | 5 V via de USB-aansluiting van de OTGW-print (USB-B, of USB-C op nieuwere versies) |
+| OTGW Classic, ouder dan 2.3 | 19 tot 24 V gelijkspanning op de ronde voedingsaansluiting, middenpen positief |
+| OTGW32 | 5 V via USB-C |
+
+Nodo Shop vraagt een USB-voeding van minstens 500 mA. Voor de Classic geeft een sterkere voeding (1 A of meer) wat marge, omdat de WiFi-module extra stroom trekt. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
+
+> **Classic: gebruik de USB-aansluiting van de OTGW-print, niet die van de WiFi-module.** De handleiding van Nodo Shop zegt dat u geen USB-kabel op de WiFi-module mag aansluiten zolang die in de print zit. Dat staat er voor de Wemos D1 mini; doe hetzelfde met een S3 Mini.
 
 ---
 
@@ -221,7 +229,7 @@ De scripts hebben geen Python nodig: bij het eerste gebruik downloaden ze de sta
 
 **Vereisten:**
 
-- Een USB-kabel tussen uw computer en de USB-poort van de S3 Mini
+- Een USB-kabel tussen uw computer en de USB-poort van de S3 Mini. Haal de S3 Mini eerst uit de OTGW-print (zie Voeding hierboven)
 - De S3 Mini gebruikt de ingebouwde ESP32-S3 USB-Serial/JTAG interface (Espressif VID 0x303A, PID 0x1001), normaal geen extra driver nodig. Een nieuw board met nog de fabrieksfirmware kan tot de eerste flash als PID 0x4001 verschijnen; `flash_otgw` vindt beide zonder `--port`
 - Linux: het script schakelt over op `sudo` als uw gebruiker niet in de `dialout`-groep zit. Om dat te voorkomen voegt u uw gebruiker toe aan de groep (`sudo usermod -aG dialout $USER`, dan uitloggen en weer inloggen)
 

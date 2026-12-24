@@ -279,7 +279,17 @@ The OTGW PCB has clearly labelled terminal blocks for the thermostat side (TT) a
 
 #### Power
 
-The OTGW derives operating power from the OpenTherm bus itself when wired to a boiler. No separate power supply is required once the device is in circuit. During initial flashing via USB, power is supplied through the USB cable.
+The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board:
+
+| Board | Power supply |
+|---|---|
+| OTGW Classic, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
+| OTGW Classic, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
+| OTGW32 | 5 V over USB-C |
+
+Nodo Shop asks for a USB supply of at least 500 mA. For the Classic a stronger one (1 A or more) gives some margin, because the WiFi module draws extra current. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+
+> **Classic: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
 ### ESP32-S3 Partition Table
 
@@ -361,7 +371,7 @@ The scripts need no Python: on the first run they download Espressif's standalon
 
 **Prerequisites:**
 
-- A USB cable between your computer and the USB port of the S3 Mini
+- A USB cable between your computer and the USB port of the S3 Mini. Take the S3 Mini out of the OTGW board first (see Power above)
 - The S3 Mini uses the built-in ESP32-S3 USB-Serial/JTAG interface (Espressif VID 0x303A, PID 0x1001), typically no extra driver needed. A fresh board that still runs its factory firmware can show up as PID 0x4001 until the first flash; `flash_otgw` finds both without `--port`
 - Linux: the script escalates with `sudo` when your user is not in the `dialout` group. To avoid that, add your user to the group (`sudo usermod -aG dialout $USER`, then log out and back in)
 
@@ -2453,7 +2463,7 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 | Check | What to look for |
 |---|---|
 | PIC serial connection | A loose or broken UART wire between ESP and PIC is the most common hardware cause |
-| PIC powered | The OTGW PIC needs power from the OpenTherm bus or an external supply |
+| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On a Classic of version 2.3 or later the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
 | PIC firmware mode | If in diagnostic or interface mode from a previous OTmonitor session, use the web UI to reset the PIC |
 
 **Steps:**
@@ -5902,6 +5912,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 - **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
 - **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Classic). There is no PIC, so there is no PIC firmware to update.
 - **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. They have not been seen on real OTGW32 hardware in our tests.
+- **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
 - **What the unit reports:** `GET /api/v2/device/info` shows `hardware_type` `otgw32` and the hardware mode `OT-Direct`. MQTT publishes the same as `otgw-firmware/hardware_type` and `otgw-firmware/hardware_mode`.
 
