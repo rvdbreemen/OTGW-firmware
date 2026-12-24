@@ -69,5 +69,11 @@ Guard shown both ways on 2026-12-22 in a throwaway clone (shared refs untouched)
 
 Run on a6cc8871a (on 58058bbe6): the 69 test files that read flash_otgw.*, build.py or a README; red: test_update_manual_guard (above) and tests/webui/room-label-sat-source.test.mjs, which fails the same way on bare 58058bbe6 (expects "thermostat 19.8", page says "thermostat reads 19.8"); this lane changes no src and no webui test. evaluate.py --quick: 118 checks, 110 passed, 0 failed.
 
+Commit of 2026-12-24 on top of c350f80e1: two faults in the USB update route of flash_otgw.sh and flash_otgw.bat.
+(1) The partition table was read with --after no_reset before the settings were saved, so the unit stayed in the bootloader and did not answer. Now the save and the MAC check come first and the read ends with --after hard_reset: a stop after the read leaves a running unit. (2) flash_otgw.sh only: set -e with pipefail ended the script with code 22 and no message when device/info did not answer (use_unit_ip, verify_usb_unit_is_host). Now the existing message appears and the exit code is 1. The .bat never had fault 2.
+
+Red: 10 of 18 tests fail on the scripts of c350f80e1 (fault 1); the two .sh cases for fault 2 fail on the script from before that fix, exit 22, nothing written. Green on the committed files (sha256 flash_otgw.sh 05f46554, flash_otgw.bat 1fea195e, test e06cf8db): test_flash_default_keeps_settings_3394 22/22, test_flash_factory_names_board_3708 15/15, 14 other flash and migrate test files, evaluate.py --quick 111 passed, 0 failed. test_update_manual_guard is 1 of 2 red, as explained above.
+Host tests with a fake esptool and a fake unit; not run on hardware. Logs: OTGW-field-data/flash-3394-2026-12-12/bootloader-order-2026-12-23/.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->

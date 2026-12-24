@@ -508,7 +508,7 @@ identify_erase_board() {
 verify_usb_unit_is_host() {
     local hostmac out nports usbmac port
     hostmac="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
-        | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+        | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F')" || true   # set -e: the message below must still appear
     if [ -z "$hostmac" ]; then
         err "Could not read \"macaddress\" from http://$ARG_HOST/api/v2/device/info, so the USB board cannot be checked against the unit. Nothing was written."
         exit 1
@@ -758,7 +758,7 @@ use_unit_ip() {
     local port="" ip
     case "$ARG_HOST" in *:[0-9]*) port=":${ARG_HOST##*:}" ;; esac
     ip="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
-        | sed -n 's/.*"ipaddress"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n 1)"
+        | sed -n 's/.*"ipaddress"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n 1)" || true   # set -e: the message below must still appear
     if [ -z "$ip" ]; then
         err "Could not read the IP address of the unit from http://$ARG_HOST/api/v2/device/info. Its name stops working during the update. Nothing was written."
         echo "        Give the IP address instead." >&2
@@ -796,10 +796,21 @@ update_flow() {
     if [ -n "$ARG_PORT" ]; then port_args="--port $ARG_PORT"
     else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
 
+    # TASK-3394: with a --host and a filesystem image the settings are saved from the unit before the write and put back after it.
+    # Save and MAC check come before the partition read: that read restarts the unit, and it answers no HTTP while it boots.
+    # The MAC check also pins port_args, so only the checked board is opened.
+    [ -n "$ARG_HOST" ] && [ "$ARG_NOBACKUP" != "1" ] && [ -n "$fs" ] && keep=1
+    if [ "$keep" = "1" ]; then
+        use_unit_ip
+        settings_save
+        verify_usb_unit_is_host
+    fi
+
     step "Reading the partition table of the unit"
+    # --after hard_reset, not no_reset: every stop after this read (other layout, no RESET typed) must leave a running unit.
     pt="$(mktemp "${TMPDIR:-/tmp}/otgw-pt-XXXXXX")"
     # shellcheck disable=SC2086
-    "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after no_reset \
+    "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after hard_reset \
         read_flash 0x8000 0x1000 "$pt" >/dev/null \
         || { rm -f "$pt"; err "Could not read the partition table from the unit."; exit 1; }
     unit_app0="$(partition_app0_size "$pt")"
@@ -818,17 +829,11 @@ update_flow() {
         exit 1
     fi
 
-    # TASK-3394: with a --host and a filesystem image the settings are saved from the unit before the write and put back after it.
-    [ -n "$ARG_HOST" ] && [ "$ARG_NOBACKUP" != "1" ] && [ -n "$fs" ] && keep=1
-    if [ "$keep" = "1" ]; then
-        use_unit_ip
-        settings_save
-        verify_usb_unit_is_host
-    elif [ -n "$fs" ]; then
+    if [ -z "$fs" ]; then
+        info "Firmware only: the settings stay. The web pages stay old: the web UI shows 'web files do not match' until you repair them on its update page."
+    elif [ "$keep" != "1" ]; then
         warn "The filesystem image resets settings.ini (hostname too). To keep them add --host <unit ip>, or write the firmware only with --app <file>."
         [ "$ARG_CONFIRM_RESET" = "1" ] && confirm_reset
-    else
-        info "Firmware only: the settings stay. The web pages stay old: the web UI shows 'web files do not match' until you repair them on its update page."
     fi
 
     local writes=()

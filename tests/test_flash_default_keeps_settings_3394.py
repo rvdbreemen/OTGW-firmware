@@ -7,7 +7,11 @@ Answers come through OTGW_FLASH_TTY like on a terminal. What each case proves:
 
   enter + address     the settings.ini GET happens BEFORE write_flash, the upload AFTER it, and the unit ends on the saved settings
   enter + no address  nothing is written (no write_flash, no request), the message names the two explicit choices
+                      (the fake unit is offline after an esptool read: until the next reset with --after no_reset, as a real chip in the
+                      bootloader, and for its first request with --after hard_reset, as a real unit that boots)
+  stop after the read the unit runs again when the tool stops on another partition layout or without the typed word RESET
   enter + a name      the restore talks to the unit's IP from device/info: the hostname resets with the filesystem
+  no device/info      the tool names what it could not read (IP address, MAC address) and writes nothing
   option 2            firmware only: one write at the app offset, no filesystem offset, and the text says the web pages stay old
   option 3            writes app and filesystem only after the typed word RESET; Enter at that question writes nothing
   --update --host     the same save and restore without the menu
@@ -50,8 +54,10 @@ echo "$*" >> "$FAKE_LOG"
 out=""
 for a in "$@"; do out="$a"; done
 case " $* " in
-  *" read_mac "*) echo "Serial port /dev/null"; echo "MAC: 10:20:ba:00:00:01" ;;
-  *" read_flash "*) cp "$FAKE_TABLE" "$out" ;;
+  *" read_mac "*) curl -s -o /dev/null "http://$FAKE_UNIT/__booted"; echo "Serial port /dev/null"; echo "MAC: 10:20:ba:00:00:01" ;;
+  *" read_flash "*) cp "$FAKE_TABLE" "$out"
+    case " $* " in *" --after no_reset "*) curl -s -o /dev/null "http://$FAKE_UNIT/__bootloader" ;;   # the chip stays in the bootloader
+      *) curl -s -o /dev/null "http://$FAKE_UNIT/__booted" ;; esac ;;
   *" write_flash "*) case " $* " in *" 0x350000 "*) curl -s -o /dev/null "http://$FAKE_UNIT/__flashed" ;; esac ;;   # only a filesystem write resets the settings
 esac
 exit 0
@@ -64,8 +70,11 @@ class Unit:
     def __init__(self):
         self.settings = SAVED
         self.flashed = False
+        self.booting = 0             # requests refused after a reset, while the unit boots
+        self.in_bootloader = False   # after esptool --after no_reset the firmware does not run: no HTTP answer
         self.bootcount = 7
         self.down_next = 0
+        self.no_info = False         # device/info answers 503
         self.events = []
         self.lock = threading.Lock()
 
@@ -86,10 +95,23 @@ def make_handler(unit, ip):
             with unit.lock:
                 if self.path == "/__flashed":
                     unit.flashed = True
+                    unit.in_bootloader = False
+                    unit.booting = 0
                     unit.settings = DEFAULTS
                     unit.bootcount += 1
                     unit.events.append(("FLASH", ""))
                     return self.send(200)
+                if self.path in ("/__bootloader", "/__booted"):
+                    unit.in_bootloader = self.path == "/__bootloader"
+                    unit.booting = 1
+                    return self.send(200)
+                if unit.in_bootloader:
+                    unit.events.append(("OFFLINE", self.path))
+                    return self.send(503)
+                if unit.booting:
+                    unit.booting -= 1
+                    unit.events.append(("OFFLINE", self.path))
+                    return self.send(503)
                 host = self.headers.get("Host", "")
                 unit.events.append(("GET", self.path, host))
                 if self.path == "/ReBoot":
@@ -97,6 +119,8 @@ def make_handler(unit, ip):
                     unit.down_next = 1
                     return self.send(200)
                 if self.path == "/api/v2/device/info":
+                    if unit.no_info:
+                        return self.send(503)
                     if unit.down_next:
                         unit.down_next -= 1
                         return self.send(503)
@@ -209,6 +233,20 @@ class FlashShDefault(unittest.TestCase):
         self.assertTrue(after, ev)
         self.assertTrue(all(h == self.host for h in after), "after the write the tool still used the name: %r" % after)
 
+    def test_a_host_name_without_an_answer_says_so_and_writes_nothing(self):
+        self.unit.no_info = True
+        rc, out, calls = self.run_sh(["", "localhost:%d" % self.srv.server_address[1]])
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("Could not read the IP address of the unit", out)
+        self.assertEqual(self.writes(calls), [], calls)
+
+    def test_a_unit_without_device_info_says_so_and_writes_nothing(self):
+        self.unit.no_info = True
+        rc, out, calls = self.run_sh(["", self.host])
+        self.assertNotEqual(rc, 0, out)
+        self.assertRegex(out, r'Could not read .?"?macaddress')
+        self.assertEqual(self.writes(calls), [], calls)
+
     def test_update_with_a_host_does_the_same_without_the_menu(self):
         rc, out, calls = self.run_sh(None, "--update", "--host", self.host)
         self.assertEqual(rc, 0, out)
@@ -237,6 +275,23 @@ class FlashShDefault(unittest.TestCase):
         self.assertEqual(len(w), 1, calls)
         self.assertWriteAt(w[0], "0x350000", self.fs)
 
+    # ---- a stop after the partition read leaves a running unit ---------------------------------------------------------------
+    def test_no_reset_typed_leaves_the_unit_running(self):
+        rc, out, calls = self.run_sh(["3", ""])
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue([c for c in calls if "read_flash" in c], calls)
+        self.assertEqual(self.writes(calls), [], calls)
+        self.assertFalse(self.unit.in_bootloader, "the unit was left in the bootloader: offline until a power cut")
+
+    def test_another_partition_layout_leaves_the_unit_running(self):
+        (self.tmp / "table.bin").write_bytes(partition_table("safeboot2"))
+        rc, out, calls = self.run_sh(["", self.host])
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("--migrate --host", out)
+        self.assertTrue([c for c in calls if "read_flash" in c], calls)
+        self.assertEqual(self.writes(calls), [], calls)
+        self.assertFalse(self.unit.in_bootloader, "the unit was left in the bootloader: --migrate --host cannot reach it")
+
     # ---- the flags keep their meaning ----------------------------------------------------------------------------------
     def test_a_bare_update_still_writes_app_and_filesystem_and_says_the_settings_are_reset(self):
         rc, out, calls = self.run_sh(None, "--update")
@@ -253,12 +308,17 @@ FAKE_CPP = r"""
 #include <cstdlib>
 #include <cstring>
 #include <string>
+static void tell_unit(const char* path) {
+  const char* u = getenv("FAKE_UNIT");
+  if (u) { std::string c = std::string("curl.exe -s -o NUL http://") + u + "/" + path; system(c.c_str()); }
+}
 int main(int argc, char** argv) {
   std::string all;
   for (int i = 1; i < argc; i++) { all += argv[i]; all += " "; }
   const char* log = getenv("FAKE_LOG");
   if (log) { FILE* f = fopen(log, "ab"); if (f) { fprintf(f, "%s\n", all.c_str()); fclose(f); } }
   if (all.find("read_mac") != std::string::npos) {
+    tell_unit("__booted");
     printf("Serial port FAKE\nConnecting....\nMAC: 10:20:ba:00:00:01\n");
     return 0;
   }
@@ -269,10 +329,11 @@ int main(int argc, char** argv) {
     if (in && out) { char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, in)) > 0) fwrite(b, 1, n, out); }
     if (in) fclose(in);
     if (out) fclose(out);
+    if (all.find("--after no_reset") != std::string::npos) tell_unit("__bootloader");   // the chip stays in the bootloader
+    else tell_unit("__booted");
   }
   if (all.find("write_flash") != std::string::npos && all.find("0x350000 ") != std::string::npos) {
-    const char* u = getenv("FAKE_UNIT");
-    if (u) { std::string c = std::string("curl.exe -s -o NUL http://") + u + "/__flashed"; system(c.c_str()); }
+    tell_unit("__flashed");
   }
   return 0;
 }

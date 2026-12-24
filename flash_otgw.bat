@@ -279,12 +279,6 @@ if "%ARG_MIGRATE%"=="1" ( call :summary_migrate ) else if "%ARG_UPDATE%"=="1" ( 
 echo ------------------------------------------------------------
 echo.
 
-REM ---- Step 5b: update needs the unit on this release's layout --------------
-if "%ARG_UPDATE%"=="1" (
-    call :check_device_layout
-    if errorlevel 1 goto :otgw_fail1
-)
-
 REM ---- Step 5c: the settings are saved from the unit first (migrate, update with a host) ----
 if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
     call :use_unit_ip
@@ -307,6 +301,14 @@ if "%ARG_MIGRATE%"=="1" if not "%ARG_HOST%"=="" (
 )
 if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
     call :verify_usb_host
+    if errorlevel 1 goto :otgw_fail1
+)
+
+REM ---- Step 5c3: update needs the unit on this release's layout ------------
+REM TASK-3394: after the save and the MAC check, never before them. This read restarts the unit, and it answers no HTTP while it
+REM boots. The MAC check has pinned the port by now.
+if "%ARG_UPDATE%"=="1" (
+    call :check_device_layout
     if errorlevel 1 goto :otgw_fail1
 )
 
@@ -720,9 +722,10 @@ exit /b 0
 REM Read the unit's partition table (0x8000) and refuse an --update whose images
 REM are built for a different layout: writing the app to the wrong offset leaves
 REM a unit that does not boot.
+REM TASK-3394: --after hard_reset, not no_reset: every stop after this read (other layout, no RESET typed) must leave a running unit.
 set "PT_FILE=%TEMP%\otgw-pt-%RANDOM%.bin"
 echo [STEP] Reading the partition table of the unit...
-"%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after no_reset read_flash 0x8000 0x1000 "%PT_FILE%" >nul
+"%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after hard_reset read_flash 0x8000 0x1000 "%PT_FILE%" >nul
 if errorlevel 1 (
     echo [ERROR] Could not read the partition table from the unit.
     exit /b 1
