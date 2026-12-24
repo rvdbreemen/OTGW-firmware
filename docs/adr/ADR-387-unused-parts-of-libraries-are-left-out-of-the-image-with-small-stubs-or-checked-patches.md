@@ -1,7 +1,7 @@
 ---
 id: "ADR-387"
 title: "Unused parts of libraries are left out of the image with small stubs or checked patches"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Robert approved the work (see Context), not this text"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-24 02:16 in the coordinator session: 'ADR-387 (Recommended)'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -72,12 +77,12 @@ Library code that the firmware never uses may be left out of the image, in one o
 | NAPT, sharing an internet connection through the access point | stub | TASK-3746 |
 | I2C slave driver; the gateway is always the master | stub | TASK-3802 |
 | Text and classes behind the C++ errors that nobody catches | own function that stops the program | TASK-3802 |
-| Pages of the setup network that are in no menu: `/info`, `/param`, `/paramsave`, `/erase`, `/update`, `/u` | patch | TASK-3800 |
+| Pages of the setup network that are in no menu: `/info`, `/param`, `/paramsave`, `/erase`, `/update`, `/u`, `/restart` | patch | TASK-3800 |
 | A second SHA-1 for the WebSocket handshake; the one of mbedTLS stays | patch | TASK-3800 |
 
 A later part needs its own task with the same proof, not a new ADR, as long as no user loses a function.
 
-**What a user notices.** Nothing, with one exception. The setup network has an upload page that is in no menu. It disappears. Robert was told this before he approved. It also closes a way to upload firmware without a password: the setup network has none (`networkStuff.ino:540`). The access point that opens when the stored WiFi is out of reach is another network; it has a password (`networkStuff.ino:599`) and runs our own web server, not the pages of WiFiManager.
+**What a user notices.** Nothing, with one exception. The setup network has an upload page and a restart page that are in no menu. They disappear. Robert was told this before he approved each of them. A restart still goes through the normal web page or by taking the power off. Leaving out the upload page also closes a way to upload firmware without a password: the setup network has none (`networkStuff.ino:540`). The access point that opens when the stored WiFi is out of reach is another network; it has a password (`networkStuff.ino:599`) and runs our own web server, not the pages of WiFiManager.
 
 ## Decision Contract
 
@@ -96,7 +101,7 @@ A later part needs its own task with the same proof, not a new ADR, as long as n
 
 ### Exceptions
 
-- `/restart` on the setup network stays for now. It is also in no menu, but it was not in the approved list.
+- None.
 
 ### Verification
 
@@ -115,7 +120,7 @@ A later part needs its own task with the same proof, not a new ADR, as long as n
 **Benefits**
 
 - About 59 KB less, calculated (24.8 + 3.5 + 4.5 + 7.8 + 13.0 + 5.4). The real number will be lower and is measured per task.
-- Fewer pages on the open setup network. ADR-370 lists `/erase` and `/u` as pages from which a DIYLESS board may not come back; those two go.
+- Fewer pages on the open setup network. ADR-370 names pages here from which a DIYLESS board may not come back; they go too.
 
 **Trade-offs**
 
@@ -128,7 +133,7 @@ A later part needs its own task with the same proof, not a new ADR, as long as n
 
 ## Open Questions
 
-- [ ] 1. Robert: accept this text?
+- [x] 1. Robert: accept this text? Answered interactive, 2026-12-24 01:16 UTC: "ADR-387 (Recommended)". On `/restart`, the same dialog: "Ja, ook weg (Recommended)".
 
 ## Related Decisions
 

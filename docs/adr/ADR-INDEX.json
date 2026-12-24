@@ -17243,7 +17243,7 @@
       "title": "Unused parts of libraries are left out of the image with small stubs or checked patches",
       "path": "ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "Library code that the firmware never uses may be left out of the image, in one of two ways.",
       "topics": [
@@ -17275,7 +17275,7 @@
           "Edit files in the shared PlatformIO folder."
         ],
         "exceptions": [
-          "/restart on the setup network stays for now. It is also in no menu, but it was not in the approved list."
+          "None."
         ],
         "verification": [
           "The size of the image before and after, on the same commit.",
@@ -17300,7 +17300,7 @@
       "title": "The BLE library is built without pairing and with the smallest write queue (amends ADR-185)",
       "path": "ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "include/sdkconfig.h may also set three named values of the library itself.",
       "topics": [
@@ -17354,7 +17354,7 @@
       "title": "The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)",
       "path": "ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "The normal image is built with COREDEBUGLEVEL=0, and our own two lines are printed with espromprintf().",
       "topics": [
@@ -17411,7 +17411,7 @@
       "title": "Every build compares the size of the image with a recorded size, and growth needs a reason",
       "path": "ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "Every build of the normal image compares its size with a recorded size, the baseline, and fails when it grew without...",
       "topics": [

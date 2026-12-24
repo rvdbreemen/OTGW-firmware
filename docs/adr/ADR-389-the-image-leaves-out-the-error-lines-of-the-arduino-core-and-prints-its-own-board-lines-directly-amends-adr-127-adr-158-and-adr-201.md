@@ -1,7 +1,7 @@
 ---
 id: "ADR-389"
 title: "The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Robert approved the work (see Context), not this text"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-24 02:16 in the coordinator session: 'ADR-389 (Recommended)'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -121,7 +126,7 @@ The normal image is built with `CORE_DEBUG_LEVEL=0`, and our own two lines are p
 
 ## Open Questions
 
-- [ ] 1. Robert: accept this text?
+- [x] 1. Robert: accept this text? Answered interactive, 2026-12-24 01:16 UTC: "ADR-389 (Recommended)".
 
 ## Related Decisions
 

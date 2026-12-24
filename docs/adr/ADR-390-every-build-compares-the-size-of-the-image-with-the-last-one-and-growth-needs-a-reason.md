@@ -1,7 +1,7 @@
 ---
 id: "ADR-390"
 title: "Every build compares the size of the image with a recorded size, and growth needs a reason"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -33,7 +33,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -44,6 +44,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Robert approved the work (see Context), not this text"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-24 02:16 in the coordinator session: 'ADR-390 (Recommended)'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -72,7 +77,7 @@ Every build of the normal image compares its size with a recorded size, the base
 5. **Forbidden symbols.** The baseline file also lists the parts that were taken out (ADR-387 and ADR-388). The build fails when one comes back.
 6. **The existing limits stay:** a warning at 95 %, a failure at 98 %.
 
-The 256 B, the files per task and the list of forbidden symbols are choices by the architect. Robert's answer covers the other limits.
+The 256 B, the files per task and the list of forbidden symbols are choices by the architect. Robert saw them named as such when he accepted this text.
 
 ## Decision Contract
 
@@ -120,7 +125,7 @@ The 256 B, the files per task and the list of forbidden symbols are choices by t
 
 ## Open Questions
 
-- [ ] 1. Robert: accept this text, with the three choices of the architect?
+- [x] 1. Robert: accept this text, with the three choices of the architect? Answered interactive, 2026-12-24 01:16 UTC: "ADR-390 (Recommended)". The question named the three details of the architect.
 
 ## Related Decisions
 

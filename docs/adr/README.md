@@ -113,8 +113,9 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Documents the maintainer-authorized decision to retire ADR-089's tier machine and ADR-121's per-consumer WS/MQTT gating on `dev` (ESP32-S3-only), backed by TASK-956 soak evidence: a 6.7h synthetic-extreme run (alpha.286) and a 10h representative-load run (alpha.331+a82bfda) with `hd_min_max_block` never below 10,740 bytes and zero tier-entry/drop events in either run. Accepted 2026-07-31 on the maintainer's own accept-readiness review; the disclosed evidence limitations (10h vs the 24-72h originally scoped; no MQTT discovery republish traffic in the representative leg) stand as stated and were judged sufficient. The removal, and the retirement of the four `evaluate.py` gates, landed under TASK-1036.
 
 - **[ADR-185: Make the NimBLE observer-only host trims effective through a project sdkconfig.h wrapper](ADR-185-make-the-nimble-observer-only-host-trims-effective-through-a-project-sdkconfig-h-wrapper.md)** 🆕 *(Accepted)*  
-  A project-owned `include/sdkconfig.h`, found first via `-Iinclude`, includes the framework file with `#include_next` and redefines only host-side NimBLE values for the passive scan: peripheral and broadcaster roles off, one connection, one bond, no CCCDs, a 23-byte ATT MTU and smaller ACL and MSYS pools. The central role stays on because the host does not link without it; controller settings stay untouched.
-- **[ADR-388: The BLE library is built without pairing and with the smallest write queue (amends ADR-185)](ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md)** 🆕 *(Proposed)*  
+  A project-owned `include/sdkconfig.h`, found first via `-Iinclude`, includes the framework file with `#include_next` and redefines only host-side NimBLE values for the passive scan: peripheral and broadcaster roles off, one connection, one bond, no CCCDs, a 23-byte ATT MTU and smaller ACL and MSYS pools. The central role stays on because the host does not link without it; controller settings stay untouched.  
+  **Amended by ADR-388**
+- **[ADR-388: The BLE library is built without pairing and with the smallest write queue (amends ADR-185)](ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md)** 🆕 *(Accepted)*  
   Allows three `MYNEWT_VAL_*` values in `include/sdkconfig.h`: pairing off and the write queue at 1.
 
 - **[ADR-141: Adopt ArduinoJson v7 for JSON on the ESP32-S3 2.0.0 line](ADR-141-adopt-arduinojson-v7-esp32s3.md)** *(Superseded by ADR-146)*  
@@ -637,10 +638,12 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   **Superseded by ADR-127** (2026-06-12). Dropped runtime detection for three fixed compile-time builds; established the field-verified Classic-on-S3 pin map (`BOARD_NODOSHOP_ESP32_CLASSIC`) and the WiFi-portal-first boot order, both retained by ADR-127.
 
 - **[ADR-127: Combo ESP32-S3 Single Binary Revived: Runtime PIC/OTDirect Boot Detection](ADR-127-combo-esp32-s3-single-binary-revived-runtime-boot-detection.md)** 🆕  
-  Accepted (2026-06-12). **Supersedes ADR-126**, revives the ADR-125 design with all four field objections root-caused and fixed (portal-first boot order, OTGWSerial constructor pin fix TASK-862/bug-119, dual-path 0x26+TWDT watchdog, bounded runtime indirection). Transitional fourth build target `esp32-combo`; fixed S3 targets remain until field validation. Amends ADR-113 §1 (runtime `hardware_type` slug on the combo class only). Guideline-level per ADR-080.
+  Accepted (2026-06-12). **Supersedes ADR-126**, revives the ADR-125 design with all four field objections root-caused and fixed (portal-first boot order, OTGWSerial constructor pin fix TASK-862/bug-119, dual-path 0x26+TWDT watchdog, bounded runtime indirection). Transitional fourth build target `esp32-combo`; fixed S3 targets remain until field validation. Amends ADR-113 §1 (runtime `hardware_type` slug on the combo class only). Guideline-level per ADR-080.  
+  **Amended by ADR-389**
 
 - **[ADR-158: Combo board: add the LOLIN S3 Mini Pro as a third boot-detected Classic variant](ADR-158-combo-s3-mini-pro-classic-variant-boot-detection.md)** 🆕 *(Accepted)*  
-  Accepted (2026-06-29). Adds the LOLIN S3 Mini Pro as a third boot-detected Classic variant on the combo board. Amends ADR-127; field verification on real hardware pending.
+  Accepted (2026-06-29). Adds the LOLIN S3 Mini Pro as a third boot-detected Classic variant on the combo board. Amends ADR-127; field verification on real hardware pending.  
+  **Amended by ADR-389**
 
 - **[ADR-160: Combo board: AUTO hardware detection re-probes every boot and never persists its verdict](ADR-160-combo-auto-board-detect-per-boot-no-persist.md)** *(Superseded by ADR-164)*  
   Superseded by ADR-164. Combo-board AUTO detection was specified to re-probe every boot and never persist its verdict; that never-persist rule was reverted to persist-once in shipped code (see ADR-164). Amends ADR-127.
@@ -649,8 +652,9 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Superseded by ADR-201. Accepted (2026-07-04). Combo AUTO detection persists its PIC verdict once (with a 3x `detectPIC` retry) instead of re-probing every boot; supersedes ADR-160's never-persist rule after it hung boot on-device and was reverted to persist-once. Related to ADR-126, ADR-127, ADR-158.
 
 - **[ADR-201: Combo board detection persists only a positive PIC verdict and re-probes every boot (supersedes ADR-164)](ADR-201-combo-board-detection-persists-only-a-positive-pic-verdict-and-re-probes-every-boot-supersedes-adr-164.md)** 🆕 *(Accepted)*  
-  Supersedes ADR-164. On the combo board only a found PIC is persisted (Classic); a miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so every boot that is not a persisted Classic board probes again. Forced OT-Direct still probes once as a recovery check.
-- **[ADR-389: The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)](ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md)** 🆕 *(Proposed)*  
+  Supersedes ADR-164. On the combo board only a found PIC is persisted (Classic); a miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so every boot that is not a persisted Classic board probes again. Forced OT-Direct still probes once as a recovery check.  
+  **Amended by ADR-389**
+- **[ADR-389: The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)](ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md)** 🆕 *(Accepted)*  
   `CORE_DEBUG_LEVEL=0`; the board detection line goes to USB with `esp_rom_printf()` instead of `log_e`.
 
 - **[ADR-113: Hardware-Type as Codepath-Selection Contract](ADR-113-hardware-type-codepath-selection-contract.md)** 🆕  
@@ -841,7 +845,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Robert's single buffer (DM 1578017820548145245): the PSRAM send queue goes, the uploader reads the RecRing through its own cursor and sends a copy, a hand-off staging area of at most 4 records keeps the 10 ms capture rule, the LAN route serves the ring only when local recording ran this boot, and ADR-302's "no ring" means the upload buffer. Gate: tests/test_rec_ring_upload_cursor.py (TASK-3217).
 - **[ADR-316: Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)](ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md)** *(Accepted 2026-12-06)*  
   Robert's B (DM 1578018197066481676) and rebuild-before-the-beta (DM 1578018406031032405): one more 64K step from LittleFS to app0. The bridge guards published since beta.496 refuse safeboot3 over WiFi, so there is no new bridge; public units migrate once over USB. Every ADR-298 guard and mirror carries over (TASK-3218).
-- **[ADR-390: Every build compares the size of the image with a recorded size, and growth needs a reason](ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md)** 🆕 *(Proposed)*  
+- **[ADR-390: Every build compares the size of the image with a recorded size, and growth needs a reason](ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md)** 🆕 *(Accepted)*  
   Growth over 1 KB needs the coordinator, over 4 KB an equal saving or Robert; the baseline goes down after every clean-up.
 - **[ADR-317: A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)](ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md)** 🆕 *(Proposed)*  
   Part A: a paused or blocked gateway probes with the normal backoff capped at 15 minutes, so a lifted block is noticed within 15 minutes. Part B (Robert, 2026-12-03): the maintainer can stop and resume one gateway from the collection point; the user's opt-in, the consent text and consent_ver do not change (TASK-3213 P4/P5). Amended by ADR-326: second residual point 5 holds until the whitelist, which also covers `EV_RESPONSE`; the response direction is decided.
@@ -990,7 +994,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-225: Raise the ESP32-S3 IPC task stack to at least 1280 B by rebuilding the Arduino framework libs with a custom sdkconfig](ADR-225-raise-the-esp32-s3-ipc-task-stack-to-at-least-1280-b-by-rebuilding-the-arduino-framework-libs-with-a-custom-sdkconfig.md)** 🆕 *(Proposed)*  
   Rebuild the Arduino framework libraries with a custom sdkconfig so the ipc0/ipc1 task stacks are at least 1280 B, the fix for the rare boot panic (TASK-1763).
-- **[ADR-387: Unused parts of libraries are left out of the image with small stubs or checked patches](ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md)** 🆕 *(Proposed)*  
+- **[ADR-387: Unused parts of libraries are left out of the image with small stubs or checked patches](ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md)** 🆕 *(Accepted)*  
   Stubs for prebuilt libraries and checked patches for the others take out PPP, NAPT, the I2C slave driver, hidden setup pages and more.
 - **[ADR-373: Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM](ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md)**: the build makes its own copy of the framework's linker script, so that a board without PSRAM can add the unused BLE code memory (about 16 KB, calculated) to the heap at boot; a framework update stops the build until somebody has looked at the change.
 
@@ -1407,9 +1411,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 361 |
-| Accepted | 293 |
+| Accepted | 297 |
 | Amended | 2 |
-| Proposed | 8 |
+| Proposed | 4 |
 | Rejected | 5 |
 | Superseded | 53 |
 | Duplicate IDs | 0 |
@@ -1775,8 +1779,8 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-384 | The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111) | Accepted | 2026-12-24 | - | ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md |
 | ADR-385 | The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312) | Accepted | 2026-12-24 | - | ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md |
 | ADR-386 | Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382) | Accepted | 2026-12-24 | - | ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md |
-| ADR-387 | Unused parts of libraries are left out of the image with small stubs or checked patches | Proposed | 2026-12-24 | - | ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md |
-| ADR-388 | The BLE library is built without pairing and with the smallest write queue (amends ADR-185) | Proposed | 2026-12-24 | - | ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md |
-| ADR-389 | The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201) | Proposed | 2026-12-24 | - | ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md |
-| ADR-390 | Every build compares the size of the image with a recorded size, and growth needs a reason | Proposed | 2026-12-24 | - | ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md |
+| ADR-387 | Unused parts of libraries are left out of the image with small stubs or checked patches | Accepted | 2026-12-24 | - | ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md |
+| ADR-388 | The BLE library is built without pairing and with the smallest write queue (amends ADR-185) | Accepted | 2026-12-24 | - | ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md |
+| ADR-389 | The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201) | Accepted | 2026-12-24 | - | ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md |
+| ADR-390 | Every build compares the size of the image with a recorded size, and growth needs a reason | Accepted | 2026-12-24 | - | ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md |
 <!-- adr-kit-index:end -->
