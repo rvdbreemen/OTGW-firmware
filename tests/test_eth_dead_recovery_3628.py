@@ -63,7 +63,7 @@ static bool platformWifiRadioStop() { g_radio = false; g_wifiStatus = WL_DISCONN
 static bool platformWifiRadioStart() { g_radio = true; return true; }
 struct FakeWiFi {
   int getMode() { return WIFI_STA; }
-  void mode(int m) { if (m == WIFI_STA) onSwitchToWifi(); }
+  bool mode(int m) { if (m == WIFI_STA) onSwitchToWifi(); return true; }
   void setAutoReconnect(bool) {}
   void scanDelete() {}
   void persistent(bool) {}

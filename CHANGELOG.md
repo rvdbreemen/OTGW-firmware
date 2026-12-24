@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- OTGW32: at a start the gateway first looks for a network cable, for at most 5 seconds, and then waits at most 10 seconds for an address. With a cable that works, WiFi does not start. The boiler control runs during the wait. An OTGW32 without the Ethernet chip and the OTGW Classic do not wait (TASK-3339)
+
 ### Fixed
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)

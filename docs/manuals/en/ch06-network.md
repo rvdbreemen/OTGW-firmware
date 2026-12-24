@@ -65,7 +65,7 @@ The OTGW Classic has no Ethernet, so it always uses WiFi; the Ethernet settings 
 
 You do not need Wi-Fi to run the gateway.
 
-1. Plug the cable into the gateway and into your router, then power the gateway. You may see the setup network for a moment; it closes by itself once the cable has an address.
+1. Plug the cable into the gateway and into your router, then power the gateway. At a start the gateway first looks for the cable, for at most 5 seconds, and then waits at most 10 seconds for an address from your router. With a cable that works, Wi-Fi does not start. Without one, Wi-Fi or the setup network starts after those 5 seconds. The heating keeps running during the wait.
 2. Find the address: in your router's list of devices, look for the device that appeared when you connected the gateway, or open the Network page on the gateway's display if one is fitted.
 3. Open `http://<IP-address>/`.
 

@@ -131,6 +131,10 @@ There is no `platformRestartDHCP()` any more: the call sites were removed in TAS
 - **Description**:
   Failover monitor called from `doBackgroundTasks()` (skipped while flashing), self-throttled to every 5 s and a no-op without a W5500. Drains the pending mode publish (`otgw-firmware/network/mode` = `ethernet`, retained) once `state.mqtt.bConnected`. On cable insert it calls `switchToEthernet()`; on cable removal it publishes `wifi` while MQTT is still up, then calls `switchToWiFi()`. Calls `Ethernet.maintain()` while on Ethernet.
 
+#### `bool bootTakesWire(bool forcePortal)`
+- **Location**: `Ethernet.ino`
+- **Description**: called from `setup()` after `resolveHardwareMode()` and before WiFi (ADR-369). Starts the W5500 and waits up to 5 s for a link and up to 10 s from that link for an address; the OpenTherm engine, the frame queue and the watchdog run on every pass. True: this start runs on the cable and `startWiFi()` is skipped until the cable is lost.
+
 #### `static bool ethStartChip()` / `static void ethBeginOnce(uint8_t *mac)`
 - **Location**: `Ethernet.ino`
 - **Description**: `ethStartChip()` starts the SPI bus, derives the MAC, runs `ethBeginOnce()` and sets `state.hw.bEthernetPresent`; it returns true when the W5500 answers and never waits for a link or an address. `ethBeginOnce()` does `Ethernet.init(w5500Driver)` at 10 MHz SPI and one `Ethernet.begin()` per start (DHCP); with `bStaticIP` the address from `settings.eth.*` goes in with `Ethernet.config()` after that (DNS falls back to the gateway).

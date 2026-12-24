@@ -464,13 +464,16 @@ int main(int argc, char **argv) {
 RADIO_ON = "static bool s_wifiRadioStopped = false;\nstatic bool wifiRadioOn() { return false; }\n"
 
 
+STORED = "static bool platformWifiStoredInDriver() { return wifiCredsStored; }\n"   # TASK-3339
+
+
 def cut_state_machine(src):
     a = src.find("enum WifiState_t {")
     b = src.find("void loopWifi() {")
     if a < 0 or b < 0:
         raise AssertionError("WiFi state machine not found in networkStuff.ino")
     m = re.compile(r"\r?\n\}\r?\n").search(src, b)
-    return RADIO_ON + src[a:m.end()]
+    return RADIO_ON + STORED + src[a:m.end()]
 
 
 def parse(out):

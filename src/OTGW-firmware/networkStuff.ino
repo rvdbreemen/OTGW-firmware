@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.862
+**  Version  : v2.0.0-beta.868
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -278,6 +278,7 @@ static void configModeCallback(WiFiManager *myWiFiManager)
 } // configModeCallback()
 
 // TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
+static bool s_wifiRadioStopped = false;   // TASK-3718, see wifiRadioOff()
 static bool wifiCredsStored = false;
 
 // Erases the stored WiFi network, on WiFi, with the own access point open and on the cable. True when it is erased.
@@ -322,13 +323,28 @@ void wifiStartFreshAttempt() {
 
 // TASK-3485 (ADR-363 point 2): the cable is gone and no WiFi is stored, so there is nothing to connect to: loopWifi() opens the
 // setup portal. Not from here: one pass later MQTT and the WebSockets have ended (netLinkEdgeTick()) and the dead-link check
-// has left the wire. Returns false when a network is stored; the caller then connects to it.
+// has left the wire. Returns false when a network is stored; the caller then connects to it. TASK-3339: after a boot on the
+// cable WiFi never ran, so then startWiFi() does it, also with a stored network.
 bool wifiStartPortalInstead() {
-  if (wifiCredsStored) return false;
+  if (wifiCredsStored && wifiBootConnectPending != WIFI_PENDING_START) return false;
   wifiRadioOn();   // now, not at the 5 s timer of loopWifi(): that one only repeats a start that failed
   wifiBootConnectPending = WIFI_PENDING_START;
   return true;
 }
+
+// TASK-3339: this boot runs on the cable and startWiFi() is skipped. loopWifi() returns before it looks at the pending word as
+// long as the wire is in use, so the word waits for a lost cable. The dead-link check needs to know now whether WiFi is stored.
+// The radio counts as stopped: then a first start of the driver that fails is tried again every 5 s (loopWifi()).
+void wifiNotStartedAtBoot() {
+  wifiCredsStored        = platformWifiStored();
+  wifiBootConnectPending = WIFI_PENDING_START;
+  s_wifiRadioStopped     = true;
+}
+
+// platformWifiStored() reads a record of the closed WiFi driver. A boot that does start WiFi compares the two answers; the
+// telnet banner reports a difference, because nobody is on telnet during the boot.
+static bool wifiStoreMisread = false;
+void wifiCheckStoredRead() { wifiStoreMisread = platformWifiStored() != wifiCredsStored; }
 
 // TASK-3725: closes the setup portal and leaves the radio alone. Deleting the object closes its web server and its DNS
 // server; handleWebserverListener() then binds our web server to port 80, after up to 2 minutes when the portal page
@@ -350,7 +366,6 @@ static void closeWifiPortal() {
 // destroyed that object while a connection (remote telemetry, MQTT, web server, webhook) could still hold received
 // data that points to it; reading or closing that connection afterwards could crash the unit. The driver's memory
 // stays in use on the cable. An open access point goes first, because only WIFI_OFF used to remove it.
-static bool s_wifiRadioStopped = false;
 
 void wifiRadioOff() {
   if (s_wifiPortal != nullptr) {
@@ -370,7 +385,9 @@ void wifiRadioOff() {
 // fails is tried again at the next call.
 bool wifiRadioOn() {
   if (!s_wifiRadioStopped) return false;
-  if (!platformWifiRadioStart()) { DebugTln(F("WiFi: the radio did not start")); return false; }
+  // TASK-3339: after a start on the cable the driver does not exist yet. mode() makes it; asked again after a start that failed
+  // halfway it says yes and does nothing, so then the radio itself is started.
+  if (!(WiFi.getMode() == WIFI_OFF ? WiFi.mode(WIFI_STA) : platformWifiRadioStart())) { DebugTln(F("WiFi: the radio did not start")); return false; }
   s_wifiRadioStopped = false;
   return true;
 }
@@ -1821,9 +1838,12 @@ void loopWifi() {
   if (wifiBootConnectPending == WIFI_PENDING_START) {   // TASK-3485: wifiStartPortalInstead()
     if (s_wifiRadioStopped) return;   // tried again every 5 s above; nothing starts the radio once the portal is open
     wifiBootConnectPending = WIFI_PENDING_NONE;
-    DebugTln(F("WiFi: cable lost and no network stored, opening the setup portal"));
-    server.end();   // the portal needs port 80 and says nothing when it cannot have it; handleWebserverListener() takes it back
-    DebugTf(PSTR("WiFi: our web server is %s, port 80 is for the portal\r\n"), server.state() == LISTEN ? "STILL LISTENING" : "closed");
+    wifiCredsStored = platformWifiStoredInDriver();   // TASK-3339: the driver runs now, so no guess
+    DebugTln(wifiCredsStored ? F("WiFi: cable lost, starting WiFi") : F("WiFi: cable lost and no network stored, opening the setup portal"));
+    if (!wifiCredsStored) {
+      server.end();   // the portal needs port 80 and says nothing when it cannot have it; handleWebserverListener() takes it back
+      DebugTf(PSTR("WiFi: our web server is %s, port 80 is for the portal\r\n"), server.state() == LISTEN ? "STILL LISTENING" : "closed");
+    }
     const uint32_t t0 = millis();
     startWiFi(CSTR(settings.sHostname), 240);
     DebugTf(PSTR("WiFi: start after the cable held the loop for %lu ms\r\n"), (unsigned long)(millis() - t0));
@@ -2031,6 +2051,8 @@ static void sendTelnetBanner(const char* ip)
     _debugPrintf_P(PSTR("         AP-Fallback active: %s\r\n"), state.net.sAPSSID);
   }
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (wifiStoreMisread) debugTelnet.println(F("         Stored WiFi: the flash record and the WiFi driver DISAGREE, please report this"));   // TASK-3339
+  if (ethBootAddressMs) _debugPrintf_P(PSTR("         Started on the cable: link after %u ms, address after %u ms\r\n"), (unsigned)ethBootLinkMs, (unsigned)ethBootAddressMs);   // TASK-3339 AC7
   if (ethOffByGuard()) debugTelnet.println(F("         Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));   // ADR-369
 #endif
   printWifiLinkBanner();   // TASK-1446: Link + Drop lines (WiFi station record, also while wired)

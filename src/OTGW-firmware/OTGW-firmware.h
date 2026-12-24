@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.862
+**  Version  : v2.0.0-beta.868
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -381,6 +381,7 @@ void bootGuardBegin();
 void bootGuardBoard();
 void bootGuardDrop();
 void bootGuardTick();
+bool bootTakesWire(bool forcePortal);    // setup(): waits for the cable, true when this boot runs on it
 bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit

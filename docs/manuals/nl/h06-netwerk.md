@@ -77,7 +77,7 @@ De OTGW Classic heeft geen Ethernet en gebruikt dus altijd WiFi; de Ethernet-ins
 
 U hebt geen WiFi nodig om de gateway te gebruiken.
 
-1. Steek de kabel in de gateway en in uw router en geef de gateway daarna stroom. Mogelijk ziet u het installatienetwerk even; het sluit vanzelf zodra de kabel een adres heeft.
+1. Steek de kabel in de gateway en in uw router en geef de gateway daarna stroom. Bij een start zoekt de gateway eerst naar de kabel, hooguit 5 seconden, en wacht daarna hooguit 10 seconden op een adres van uw router. Met een kabel die werkt start WiFi niet. Zonder kabel start WiFi of het installatienetwerk na die 5 seconden. De verwarming blijft werken tijdens het wachten.
 2. Zoek het adres op: kijk in de apparatenlijst van uw router naar het apparaat dat erbij kwam toen u de gateway aansloot, of open de netwerkpagina op het display van de gateway als dat er is.
 3. Open `http://<IP-adres>/`.
 

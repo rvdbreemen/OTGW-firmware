@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.862
+**  Version  : v2.0.0-beta.868
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -515,11 +515,12 @@ static bool ethStartChip() {
 
 //=======================================================================
 // initEthernet(): called once at the end of setup().
-// Starts the W5500 and waits up to 1 s for link and address; switches away from WiFi when both are there. Otherwise
-// loopEthernet() switches when they arrive. Does nothing while the boot-loop guard keeps Ethernet off (ADR-369).
+// Since ADR-369 the W5500 normally runs by then: bootTakesWire() started it before WiFi, and a cable that came too late
+// for that wait is picked up by loopEthernet(). Left for here: a boot with a forced portal. It waits up to 1 s for link and
+// address and switches away from WiFi when both are there. Not while the boot-loop guard keeps Ethernet off.
 //=======================================================================
 void initEthernet() {
-  if (ethOffByGuard()) return;
+  if (ethBegun || ethOffByGuard()) return;
   if (!ethStartChip()) return;
 
   const uint32_t waitStart = millis();
@@ -683,6 +684,57 @@ void bootGuardBoard() {
 void bootGuardTick() {
   if (g_rtcBootGuard.magic != BOOT_GUARD_MAGIC || g_rtcBootGuard.pending != 1) return;
   if (bootGuardStableDue(millis())) bootGuardStable(g_rtcBootGuard);
+}
+
+// For the telnet banner: nobody is on telnet during the wait. Both stay below 15 s. 0 = this boot did not start on the cable.
+static uint16_t ethBootLinkMs = 0, ethBootAddressMs = 0;
+
+// The state for a boot on the cable. Not switchToEthernet(): WiFi never ran, and setup() starts the services after this.
+static void ethTakeWireAtBoot() {
+  ethLossesClear();   // as switchToEthernet() does
+  state.net.eMode         = NET_ETHERNET;
+  state.net.bEthernetLink = true;
+  ethInitialized          = true;
+  ethModePubPending       = true;
+  ethDnsRenewReset();
+  if (!ethDnsRemember()) ethDnsRenewIfEmpty();
+  wifiNotStartedAtBoot();
+}
+
+// setup(), after resolveHardwareMode() and before WiFi and every service. True: this boot runs on the cable. The OpenTherm
+// engine runs on every pass of the wait, and nothing in the loop blocks.
+bool bootTakesWire(bool forcePortal) {
+  if (!isConfirmedOtgw32() || ethOffByGuard()) return false;
+  if (forcePortal) return false;   // the portal opens at once; initEthernet() starts the W5500 later in this boot
+  if (!ethStartChip()) return false;
+  platformIgnoreDhcpNtp();         // before the first lease, as startWiFi() does; the driver has started the TCP/IP stack
+
+  const uint32_t startMs = millis();
+  uint32_t linkMs   = 0;
+  bool     linkSeen = false;
+  for (;;) {
+#if HAS_DIRECT_OT
+    runOTDirectEngine();
+#endif
+    drainOTFrameQueue();
+    feedWatchDog();
+    const bool     linkUp = (Ethernet.linkStatus() == LinkON);
+    const uint32_t now    = millis();
+    if (linkUp && !linkSeen) { linkSeen = true; linkMs = now; }
+    const BootLinkOutcome outcome = bootLinkRule(linkUp, Ethernet.hasIP(), now - startMs, linkSeen ? now - linkMs : 0);
+    if (outcome == BOOT_LINK_WAIT) { delay(1); continue; }
+    if (outcome == BOOT_LINK_SKIP_PORTAL) {
+      SetupDebugf(PSTR("Ethernet: link after %lu ms, address after %lu ms, this boot runs on the cable\r\n"),
+                  (unsigned long)(linkMs - startMs), (unsigned long)(now - startMs));
+      ethBootLinkMs    = (uint16_t)(linkMs - startMs);
+      ethBootAddressMs = (uint16_t)(now - startMs);
+      ethTakeWireAtBoot();
+      return true;
+    }
+    SetupDebugf(PSTR("Ethernet: %s after %lu ms, starting WiFi\r\n"),
+                outcome == BOOT_LINK_PORTAL_NO_LINK ? "no link" : "link but no address", (unsigned long)(now - startMs));
+    return false;
+  }
 }
 // [boot-wire:end]
 

@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T14:31:37Z'
+updated_date: '2026-12-24T20:38:06Z'
 field_updated_at:
-  content: '2026-12-24T14:31:37.212Z'
+  content: '2026-12-24T20:38:06.044Z'
 labels:
   - network
   - otdirect
@@ -181,4 +181,12 @@ To check on the linked build: check_rtc_layout.py, and nm of beta.835 against be
 Not proven: a real crash, that the RTC record survives it, and a real W5500.
 
 Tests of beta.847, 2026-12-24: test_boot_guard_3339.py 18 of 18 green on beta.847 and 12 of 18 red by assertion on beta.836 (7 wrong variants of the guard all go red); 22 more test files that name the changed functions or documents are green; evaluate.py --quick 0 failed. The full test run of the RC3 candidate still has to follow.
+
+beta.868, part B, the wait for the cable (ADR-369). At a start an OTGW32 with the network chip looks for a link for at most 5 s and then for an address for at most 10 s. With link and address it starts on the cable and WiFi does not start. The OpenTherm engine runs during the wait.
+
+beta.868, after the read by otgw-architect: when the cable goes after such a start, the WiFi driver starts for the first time. A start that fails is tried again every 5 s, and only then the driver itself says whether a network is stored. The count of lost cables is cleared when a start takes the cable. The telnet banner shows the time to the link and to the address (AC7).
+
+beta.868, evidence: 22 host test files green, 2026-12-24 21:36. Among them test_boot_wire_first_3339.py, 17 tests: the 5 s and 10 s limits, the engine in the wait, no wait on a board without the chip or on a Classic, and a cable that goes after a start on the cable. The same tests without the repair are in the queue; the result goes to otgw-architect. The call that clears the count of lost cables is a stub in these tests, so no test covers that line.
+
+beta.868, not proven: no unit of ours has the network chip, so the wait itself has never run on hardware. The bench can only show that .63 and .76 do not wait. To measure on a unit: after the wait the engine stands still again until setup() ends. platformWifiStored() has to be compared with the driver with a stored network and after clearing WiFi. The triple reset count is cleared up to 15 s after such a start, later than its window of 10 s.
 <!-- SECTION:NOTES:END -->
