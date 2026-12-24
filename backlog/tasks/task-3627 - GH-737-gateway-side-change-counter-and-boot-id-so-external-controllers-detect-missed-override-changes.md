@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-24T08:22:36Z'
+updated_date: '2026-12-24T08:36:09Z'
 field_updated_at:
-  content: '2026-12-24T08:22:36.848Z'
+  content: '2026-12-24T08:36:09.901Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -44,4 +44,8 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 2026-12-23: GitHub #737. MrBambix posted the design on 2026-12-22 08:34 UTC. Our answer of 2026-12-23 asks for three improvements (count before the value filter, an observation point for port 25238, a random id per boot instead of bootcount) and for the OT-Direct case: https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-7984233422 . A small pull request is welcome for after 2.0.0; we wait for the reporter.
 
 2026-12-24: MrBambix posted the revised design for GitHub #737 on 23 Dec 08:08 UTC (https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-7984946419). It accepts all four points. otgw-architect checks it, then we answer in the issue.
+
+2026-12-24: otgw-architect checked the revised design: it fits after four changes (OTGW-field-data/_comms/gh737_review_architect_2026-12-24.md).
+
+2026-12-24: the answer is posted on #737 at 08:35 UTC (https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-8026752471): the design fits after four changes, a draft pull request is welcome for a release after 2.0.0.
 <!-- SECTION:NOTES:END -->
