@@ -1153,7 +1153,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/heating_curve_coeff` | `SATcoefficient` | Heating curve coefficient (state echo: `sat/heating_curve_coeff`; the state topic `sat/heating_curve` is the computed curve value). Renamed from `sat/heating_curve` in TASK-1485, no alias: the old command is ignored. The REST setting `POST /api/v2/sat/settings/heating_curve_coeff` uses the same name since TASK-1496 |
 | `sat/interval` | `SATinterval` | Control loop interval (seconds) |
 | `sat/pwm_switch_margin` | `SATpwmswitchmargin` | PWM switch margin (°C, default 3.0) |
-| `sat/manufacturer` | `SATmanufacturer` | Boiler manufacturer name |
+| `sat/manufacturer` | `SATmanufacturer` | Boiler manufacturer as a number (0 = automatic); a name is ignored |
 | `sat/max_modulation` | `SATmaxmodulation` | Max relative modulation % (0 to 100; 100 = no cap). Caps every `MM=` SAT sends. Home Assistant discovers it as the number entity `SAT Max Relative Modulation` (0 to 100, step 1); the SAT page has a slider for it in the Central Heating Settings card (TASK-1514) |
 | `sat/dhw_setpoint` | `SATdhwsetpoint` | DHW setpoint (°C) |
 | `sat/max_setpoint` | `SATmaxsetpoint` | Max flow setpoint (MaxTSet) (°C, 20 to 80; 0 = not chosen). A chosen value is sent to the boiler as `SH=` (MsgID 57) when it changes and once after a restart; nothing is sent while 0. Home Assistant discovers it as the number entity `SAT Max Flow Setpoint` (20 to 80, step 1) |
