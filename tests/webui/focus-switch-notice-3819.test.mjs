@@ -6,12 +6,15 @@
 //       card while the dialog was open
 //   A5  a refused Yes puts the switch back to off, says why, and the switch works again
 //   A6  the Hardware board select names the board notice in aria-describedby while the notice is shown, and only then
+//   F1  the telemetry switch gets the focus back when the answer is in: after Yes, after a refused Yes, after switching off; the
+//       answer is slow here, because the switch only loses the focus while it is disabled
+//   F2  the Location card: after a save, Cancel and an opt-out the focus is on the button of the card
 //
 // Real v2.html/v2.js in headless Chrome against a fake device (synthetic data). The place service is answered by the page itself:
 // nothing leaves this machine. A5 also holds on the older page: it guards the failure path that A4 changed.
 //
 // Run: node --test tests/webui/focus-switch-notice-3819.test.mjs
-// Old-vs-fix: OTGW_DATA_DIR=<an older copy of data/> shows A1 to A4 and A6 red.
+// Old-vs-fix: OTGW_DATA_DIR=<an older copy of data/> shows A1 to A4 and A6 red; the page of beta.841 shows F1 and F2 red.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startPage, CHROME } from './lib/page-harness.mjs';
@@ -20,14 +23,16 @@ import { makeSettings, device, packAsset } from './lib/sat-rail-fixture.mjs';
 const skip = !CHROME && 'no Chrome';
 const S = (value, type) => ({ value, type });
 const NO_PLACE_SERVICE = `(function(){ var real = window.fetch.bind(window); window.fetch = function (u, i) {
-  return ('' + u).indexOf('get.geojs.io') >= 0 ? Promise.reject(new TypeError('blocked')) : real(u, i); }; })();`;
+  return ('' + u).indexOf('get.geojs.io') >= 0 ? Promise.reject(new TypeError('blocked'))
+  : window.__slowSettings && /v2\\/settings$/.test('' + u) && !(i && i.method === 'POST') ? new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { window.__settingsIn = 1; return real(u, i); })
+  : window.__slow && i && /"remotetelemetry"/.test('' + i.body) ? new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return real(u, i); }) : real(u, i); }; })();`;
 
-async function using({ onboarded = true, noPlace = false, fail = null, board = null } = {}, fn) {
+async function using({ onboarded = true, noPlace = false, fail = null, board = null, optin = 0 } = {}, fn) {
   const add = { ...(noPlace ? { satweatherlat: S('0', 'f'), satweatherlon: S('0', 'f') } : {}), ui_locationoptout: S('false', 'b'),
-    remotetelemetry: S('false', 'b'), remotetelemetryasked: S('true', 'b'), remotetelemetrypsram: S('true', 'b'),
+    remotetelemetry: S(optin ? 'true' : 'false', 'b'), remotetelemetryasked: S('true', 'b'), remotetelemetrypsram: S('true', 'b'),
     ui_onboarded: S(onboarded ? 'true' : 'false', 'b'), updatecheck: S('false', 'b'), updatecheckasked: S('true', 'b'),
     ...(board ? { boardmode: { value: board.mode, type: 'i', min: 0, max: 4 } } : {}) };
-  const ref = { optin: 0, settings: makeSettings({ add }), extra: (m, p, s, body) => {
+  const ref = { optin, settings: makeSettings({ add }), extra: (m, p, s, body) => {
     const cmd = board ? 'OT-Direct' : 'PIC';
     if (p.endsWith('/v2/health')) return { health: { otcommandinterface: cmd, otgwconnected: true, wifirssi: -60,
       remote_telemetry: { ask: false, optin: ref.optin, psram: true, id: '', state: ref.optin ? 'connected' : 'off' } } };
@@ -54,8 +59,9 @@ async function typePlace(h) {
   await h.evalJs(`[['locLat', '52.09'], ['locLon', '5.12']].forEach(function (x) { var e = document.getElementById(x[0]); e.value = x[1]; e.dispatchEvent(new Event('input', { bubbles: true })); })`);
   await press(h, '[data-loc="use-coords"]');
 }
-async function openSystem(h, sel) {
+async function openSystem(h, sel, first = '1') {
   await wait(h, '.connsum', 40000);
+  await h.evalJs(first);
   await h.evalJs(`document.querySelector('.seg[data-page="settings"]').click()`);
   await wait(h, '#setRail .rail-item[data-cat="system"]');
   await press(h, '#setRail .rail-item[data-cat="system"]');
@@ -138,4 +144,75 @@ run('A6 no notice: the description names nothing that is not on the page', { boa
   assert.equal(d.notice, false);
   assert.ok(d.text.length > 0, 'the hint');
   assert.deepEqual(d.missing, []);
+});
+
+// The switch is off for the user while the choice is sent; then the answer comes in and the card is redrawn.
+async function answered(h) {
+  assert.equal((await sw(h)).disabled, true, 'the choice is being sent');
+  await wait(h, '#rtelSwitch:not([disabled])', 15000);
+  await h.evalJs(`new Promise(function (ok) { setTimeout(ok, 500); })`);
+}
+for (const [name, opts, on] of [['accepted', {}, true], ['refused', { fail: (b) => b.name === 'remotetelemetry' }, false]]) {
+  run('F1 Yes ' + name + ': the focus is on the switch', opts, async (h) => {
+    await openSystem(h, '#rtelSwitch');
+    await h.evalJs(`window.__slow = true`);
+    await press(h, '#rtelSwitch');
+    await wait(h, '#rtelConsentYes');
+    await press(h, '#rtelConsentYes');
+    await answered(h);
+    assert.deepEqual(await sw(h), { checked: on, disabled: false });
+    assert.equal(await focus(h), 'rtelSwitch');
+  });
+}
+run('F1 switched off: the focus is on the switch', { optin: 1 }, async (h, ref) => {
+  await openSystem(h, '#rtelSwitch');
+  assert.ok(await h.until(`document.getElementById('rtelSwitch').checked`, 40000), 'it is on');
+  await h.evalJs(`window.__slow = true`);
+  await press(h, '#rtelSwitch');
+  await answered(h);
+  assert.equal(ref.optin, 0);
+  assert.equal(await focus(h), 'rtelSwitch');
+});
+run('F1 the user went to another control: the focus stays there', { optin: 1 }, async (h) => {
+  await openSystem(h, '#rtelSwitch');
+  assert.ok(await h.until(`document.getElementById('rtelSwitch').checked`, 40000), 'it is on');
+  await h.evalJs(`window.__slow = true`);
+  await press(h, '#rtelSwitch');
+  await h.evalJs(`document.querySelector('#setcard-location .loc-rowbtn').focus()`);
+  await answered(h);
+  assert.equal(await h.evalJs(`document.activeElement.classList.contains('loc-rowbtn')`), true);
+});
+
+const onCardButton = async (h, what) => {
+  await h.evalJs(`new Promise(function (ok) { setTimeout(ok, 500); })`);
+  assert.equal(await h.evalJs(`document.activeElement === document.querySelector('#setcard-location .loc-rowbtn')`), true, what + ': the focus is on ' + await focus(h));
+};
+run('F2 Location card, saved: the focus is on the button of the card', {}, async (h) => {
+  await openSystem(h, '#setcard-location .loc-rowbtn');
+  await press(h, '#setcard-location .loc-rowbtn');
+  await typePlace(h);
+  assert.ok(await h.until(`!document.getElementById('locDlg')`, 15000), 'the dialog closes by itself');
+  await onCardButton(h, 'saved');
+});
+run('F2 Location card, Cancel, and then the settings come in: the focus is on the button of the card', {}, async (h) => {
+  await openSystem(h, '#setcard-location .loc-rowbtn', 'window.__slowSettings = true');
+  await press(h, '#setcard-location .loc-rowbtn');
+  await wait(h, '#locDlg [data-loc="later"]');
+  await press(h, '#locDlg [data-loc="later"]');
+  assert.ok(await h.until(`!document.getElementById('locDlg')`, 5000), 'closed');
+  assert.equal(await h.evalJs(`!!window.__settingsIn`), false, 'the settings are still being read');
+  assert.equal(await focus(h), 'locRowBtn', 'right after Cancel');
+  await h.evalJs(`document.querySelector('#setcard-location .loc-rowbtn').__old = true`);
+  assert.ok(await h.until(`!document.querySelector('#setcard-location .loc-rowbtn').__old`, 15000), 'the page was drawn again');
+  await onCardButton(h, 'Cancel');
+});
+run('F2 Location card, opt-out: the focus is on the button of the card', {}, async (h) => {
+  await openSystem(h, '#setcard-location .loc-rowbtn');
+  await press(h, '#setcard-location .loc-rowbtn');
+  await wait(h, '#locDlg [data-loc="optout"]');
+  await press(h, '#locDlg [data-loc="optout"]');
+  await wait(h, '#locDlg [data-loc="optout-yes"]');
+  await press(h, '#locDlg [data-loc="optout-yes"]');
+  assert.ok(await h.until(`!document.getElementById('locDlg')`, 15000), 'closed');
+  await onCardButton(h, 'opt-out');
 });

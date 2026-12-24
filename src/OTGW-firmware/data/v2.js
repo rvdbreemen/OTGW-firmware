@@ -889,6 +889,7 @@
       "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting and EthernetESP32.",
       "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
+      "load_failed": "The settings could not be loaded.",
       "unsaved_suffix_one": "unsaved change",
       "unsaved_suffix_other": "unsaved changes",
       "tab_pic": "PIC firmware",
@@ -2682,7 +2683,7 @@
       el.setAttribute('data-i18n', key); el.textContent = t(key);
     });
     var chip = document.getElementById('hdrUpd');
-    if (chip) updShowNotice(chip.getAttribute('data-tag'));
+    if (chip) updShowNotice(chip.getAttribute('data-tag'), chip.getAttribute('data-label'));
     renderFsBanner();
     if (document.getElementById('setRail') && setData && Object.keys(setData).length) renderSettings();
   }
@@ -5693,10 +5694,13 @@
     // TASK-1743: the startup call is the only one until Settings is opened or a wizard finishes,
     // so one busy 503 left setData empty and the SAT page's SAT settings blank. Retry 503s and
     // network errors (400/800/1600/3200 ms, sequential, so the 2-in-flight cap holds).
-    var my = ++setFetchSeq;
+    var my = ++setFetchSeq, landed = false, back = '';
+    setLoadMsg(null);
     fetchWithRetry(APIGW + 'v2/settings', undefined, 5).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (my === setFetchSeq) setLandedSeq = my;   // TASK-3346: consumeReveal waits for this
-      if (!j || my !== setFetchSeq) return;
+      if (my !== setFetchSeq) return;
+      if (!j) { setLoadMsg(true); return; }
+      landed = true; back = setLoadMsg(false);
       // settings come as { key: {value, type, ...}, ... } possibly nested under a root
       var src = j.settings || j;
       var keepDirty = setDirty;   // TASK-1318: unsaved edits survive a refetch (BLE Assign / roster links)
@@ -5718,6 +5722,7 @@
       clearWorkerFailIfOff();   // TASK-3690
       updatePowerCut();   // TASK-3709: older firmware is judged by the stored boardmode
       renderSettings();
+      if (back) { var ri = document.querySelector('#' + back + ' .rail-item.active'); if (ri) ri.focus(); }   // Try again had the focus and is gone
       updateSaveBar();
       fetchBle();
       populateAreaSensorChoices();  // TASK-1153: turn the four area fields into pickers
@@ -5725,7 +5730,21 @@
       maybeLocAsk();   // TASK-3227: the location dialog while satweatherlat and satweatherlon are both 0
       if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the stored location
       else satRenderNoStatusLoc();
-    }).catch(function () { });
+    }).catch(function () { if (!landed && my === setFetchSeq) setLoadMsg(true); });
+  }
+  // TASK-3822 (the Settings page) and TASK-3823 (SAT Settings): the last try failed. What the page already shows and the unsaved edits
+  // stay; the line goes when the settings are in. on: true = failed, false = loaded, null = asking again (a line that is there stays, its
+  // button waits). Returns the rail next to the button that had the focus.
+  function setLoadMsg(on) {
+    var back = '';
+    [].forEach.call(document.querySelectorAll('.set-loaderr'), function (e) {
+      var b = e.querySelector('button');
+      if (on === false && e.contains(document.activeElement)) back = e.getAttribute('data-rail');
+      if (on !== null) e.hidden = !on;
+      b.setAttribute('aria-disabled', on === null ? 'true' : 'false');
+      b.onclick = function () { if (b.getAttribute('aria-disabled') !== 'true') fetchSettings(); };
+    });
+    return back;
   }
   function fieldDirty(k) { return Object.prototype.hasOwnProperty.call(setDirty, k); }
   // Password fields: GET returns a masked sentinel ("password=N"), never the real
@@ -5805,6 +5824,7 @@
     var q = setSearch.trim().toLowerCase();
     // TASK-2991: the rail is rebuilt below; remember the focused rail button so keyboard focus survives the rebuild
     var ae = document.activeElement, refocusCat = (ae && rail.contains(ae) && ae.dataset) ? ae.dataset.cat : null;
+    var refocusLoc = !!ae && ae.id === 'locRowBtn';   // TASK-3819: the settings can come in after the location dialog closed
     rail.textContent = ''; cols.textContent = '';
     // Build the rail (one item per category that has at least one field), with
     // per-category counts and a REBOOT badge on reboot-sensitive categories.
@@ -5878,6 +5898,7 @@
       if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
       cols.appendChild(wrap);
     });
+    if (refocusLoc) { var lb = document.getElementById('locRowBtn'); if (lb) lb.focus({ preventScroll: true }); }
     if (rtel && document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
     if (bleData) renderBleCard();
     renderSatSettings();
@@ -6177,17 +6198,24 @@
   }
   // TASK-3783: while the boiler reports a value its row shows that value and cannot be edited. An edit that was not saved
   // yet is dropped: it would never be used.
+  // satPwrHeld: the boiler reported this value since the last look. When the report ends the setting is the value that the firmware saved
+  // meanwhile (TASK-3784), also when the row is not on the page at that moment (TASK-3795).
+  var satPwrHeld = {};
   function satPwrLock(root, k) {
     var row = root && root.dataset && root.dataset.key ? root : (root || document).querySelector('.srow[data-key="' + k + '"]');
     var inp = row && row.dataset.key === k ? row.querySelector('input') : null, rep = satPwrReported(k === 'satboilercapacity' ? 'max' : 'min', satLastData);
+    if (row && row.dataset.key !== k) return;   // called for the other row
+    if (rep > 0) satPwrHeld[k] = true;
+    else if (satPwrHeld[k]) {
+      satPwrHeld[k] = false;
+      var now = satLastData && satLastData[k === 'satboilercapacity' ? 'boiler_capacity' : 'boiler_min_power'];
+      if (now !== undefined && now !== null && setData[k]) setData[k].value = satKw1(now);
+    }
     if (!inp) return;
     if (rep > 0) {
       if (fieldDirty(k)) { delete setDirty[k]; row.classList.remove('dirty'); updateSaveBar(); }
       inp.readOnly = true; inp.style.opacity = '.55'; inp.value = rep.toFixed(1);
     } else if (inp.readOnly) {
-      // the firmware may have saved the reported value after this page read the settings (TASK-3784)
-      var now = satLastData && satLastData[k === 'satboilercapacity' ? 'boiler_capacity' : 'boiler_min_power'];
-      if (now !== undefined && now !== null) setData[k].value = satKw1(now);
       inp.readOnly = false; inp.style.opacity = ''; inp.value = curVal(k);
     }
   }
@@ -10356,6 +10384,7 @@
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
     txt.textContent = set ? locFmt(Number(setData[locKey('lat')].value)) + ', ' + locFmt(Number(setData[locKey('lon')].value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn';
+    if (!pointer) btn.id = 'locRowBtn';   // TASK-3819: the dialog finds it again after the page was redrawn; the SAT row is a second one, without the id
     btn.textContent = pointer ? t('sat.loc_ptr_btn') : t(set ? 'loc.row_change' : 'loc.row_set');
     if (pointer) btn.setAttribute('aria-label', t('sat.loc_ptr_btn_aria'));   // the visible word 'Settings' is inside the accessible name (WCAG 2.5.3)
     btn.addEventListener('click', pointer ? satOpenLocation : locOpenDialog);
@@ -11096,8 +11125,18 @@
     });
     return (best && updCmp(best, cur) > 0) ? bestTag : null;
   }
+  // TASK-3824: the name of a release candidate. beta_publish.py --label puts it in the release title: 'v2.0.0-beta.N (RC3, theme)'.
+  function updLabel(name, tag) {
+    var m = /^(v\S+) \((RC\d{1,2})[,)]/.exec('' + (name || ''));
+    return m && m[1] === tag ? m[2] : '';
+  }
+  function updLabelOf(releases, tag) {   // checked again: the list can come from localStorage
+    var l = '';
+    releases.forEach(function (r) { if (r && r.tag_name === tag && /^RC\d{1,2}$/.test(r.label)) l = r.label; });
+    return l;
+  }
   function updFlag(k) { return !!(setData && setData[k] && ('' + setData[k].value) === 'true'); }
-  function updShowNotice(tag) {
+  function updShowNotice(tag, label) {
     var old = document.getElementById('hdrUpd');
     if (old && old.parentNode) old.parentNode.removeChild(old);
     if (!tag) return;
@@ -11105,10 +11144,10 @@
     // After the identity group (.hdr-net), not inside it: v2.css hides .hdr-net at <= 480 px (TASK-2918).
     var grp = updHdrGroup();
     if (!grp) return;
-    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag);
+    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag); box.setAttribute('data-label', label || '');
     var a = document.createElement('a');
     a.href = UPD_PAGE + encodeURIComponent(tag); a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.textContent = t('conn.upd_new', { ver: tag });   // the tag passed the vX.Y.Z[-beta.N] filter; text only, never HTML
+    a.textContent = t('conn.upd_new', { ver: label ? label + ' (' + tag.slice(1) + ')' : tag });   // both passed a filter; text only, never HTML
     var x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
     x.title = t('conn.upd_dismiss'); x.setAttribute('aria-label', t('conn.upd_dismiss'));
     x.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 6px;font:inherit');
@@ -11206,19 +11245,20 @@
       var cache = null;
       try { cache = JSON.parse(localStorage.getItem(UPD_CACHE_KEY) || 'null'); } catch (e) { cache = null; }
       var fresh = cache && Array.isArray(cache.rel) && typeof cache.ts === 'number' && (Date.now() - cache.ts) < UPD_MAX_AGE_MS;
-      if (fresh) { updShowNotice(updPickNewer(cache.rel, d.fwversion, beta)); return; }
+      var tell = function (rel) { var tag = updPickNewer(rel, d.fwversion, beta); updShowNotice(tag, tag ? updLabelOf(rel, tag) : ''); };
+      if (fresh) { tell(cache.rel); return; }
       fetch(UPD_API, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/vnd.github+json' } })
         .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function (j) {
           if (!Array.isArray(j)) throw new Error('not a list');
-          var rel = j.map(function (r) { return { tag_name: r && r.tag_name, draft: !!(r && r.draft), prerelease: !!(r && r.prerelease) }; });
+          var rel = j.map(function (r) { return { tag_name: r && r.tag_name, draft: !!(r && r.draft), prerelease: !!(r && r.prerelease), label: updLabel(r && r.name, r && r.tag_name) }; });
           try { localStorage.setItem(UPD_CACHE_KEY, JSON.stringify({ ts: Date.now(), rel: rel })); } catch (e) { }
-          updShowNotice(updPickNewer(rel, d.fwversion, beta));
+          tell(rel);
         })
         .catch(function () {   // quiet: no notice from the failure itself, and the next try also waits 6 h (no retry loop)
           var rel = (cache && Array.isArray(cache.rel)) ? cache.rel : [];   // an older cached answer still counts
           try { localStorage.setItem(UPD_CACHE_KEY, JSON.stringify({ ts: Date.now(), rel: rel })); } catch (e) { }
-          updShowNotice(updPickNewer(rel, d.fwversion, beta));
+          tell(rel);
         });
     });
   }
@@ -11378,7 +11418,7 @@
   // Answers carry the consent contract: a No from the question is final (source "prompt"), a switch-off here is source "settings",
   // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
   var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
-  var rtel = null, rtelBusy = false, rtelWant = false, rtelErr = '', rtelNeedLoc = false;   // rtelWant: the choice being sent, valid while rtelBusy
+  var rtel = null, rtelBusy = false, rtelWant = false, rtelErr = '', rtelNeedLoc = false, rtelHadFocus = false;   // rtelWant: the choice being sent, valid while rtelBusy
   // Robert, 2026-12-10 ("to avoid discussions with users"): a board without PSRAM has no Remote telemetry card at all. TASK-3214 had the card say
   // so (title + notice); now nothing is rendered, and a card that was shown goes away when health says psram false.
   function rtelCardShown() { return !!rtel && rtel.psram !== false; }
@@ -11407,7 +11447,11 @@
     if (old) {
       var had = old.contains(document.activeElement) ? document.activeElement.id : '';
       old.parentNode.replaceChild(rtelCard(), old);
-      var f = had && document.getElementById(had);   // TASK-3342: the new card keeps the keyboard focus
+      // TASK-3342: the new card keeps the keyboard focus. TASK-3819: a switch that is disabled while its choice is sent loses it, so it
+      // gets it back when the answer is in, unless the user went to another control.
+      if (!had && !rtelBusy && rtelHadFocus && (!document.activeElement || document.activeElement === document.body)) had = 'rtelSwitch';
+      if (!rtelBusy) rtelHadFocus = false;
+      var f = had && document.getElementById(had);
       if (f) f.focus({ preventScroll: true });
       return;
     }
@@ -11497,6 +11541,7 @@
     function rtelSwitch(value) {
       rtelBusy = true; rtelWant = value; rtelErr = '';
       var sw = document.getElementById('rtelSwitch') || cb;   // TASK-3819: a health answer may have redrawn the card while a dialog was open
+      rtelHadFocus = document.activeElement === sw;
       sw.checked = value; sw.disabled = true;
       rtelPost(value, 'settings').then(function () { rtelRefreshSoon(); },
         function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); refreshRtelCard(); });

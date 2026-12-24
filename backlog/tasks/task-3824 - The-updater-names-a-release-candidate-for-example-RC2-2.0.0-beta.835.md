@@ -1,10 +1,14 @@
 ---
 id: TASK-3824
 title: The updater names a release candidate, for example RC2 (2.0.0-beta.835)
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T13:40:06Z'
+updated_date: '2026-12-24T22:16:15Z'
+field_updated_at:
+  status: '2026-12-24T22:16:15.490Z'
+  content: '2026-12-24T22:16:15.490Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -14,6 +18,9 @@ ordinal: 3780000
 workflow_history:
   - at: '2026-12-24T13:40:08Z'
     status: To Do
+  - at: '2026-12-24T22:16:15Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -32,3 +39,9 @@ Proposed: an optional label (for example "RC2") in channels.json, written by scr
 - [ ] #3 The label is checked (short, letters and digits) and written as text, never as HTML.
 - [ ] #4 The publish script writes the label for a release candidate and removes it at the next beta without one.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24, otgw-webui, beta.867: the header notice and the update page name a release candidate, for example RC2 (2.0.0-beta.835). beta_publish.py gets --label. update-github-ui 13 of 13, update-check-github 20 of 20, test_beta_publish.py 82 OK. The update page of beta.835 accepts a labelled channels.json and shows the version without the label: 12 of 13, only the label case is red there. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
+<!-- SECTION:NOTES:END -->

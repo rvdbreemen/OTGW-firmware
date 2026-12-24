@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
-updated_date: '2026-12-24T18:40:40Z'
+updated_date: '2026-12-24T22:16:17Z'
 field_updated_at:
   status: '2026-12-24T12:06:13.258Z'
   assignee: '2026-12-24T12:06:13.258Z'
-  content: '2026-12-24T18:40:40.065Z'
+  content: '2026-12-24T22:16:17.026Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -53,4 +53,6 @@ Robert, interactive in the coordinator session, 12:58 on 2026-12-24: "Ja, in 2.0
 AC6 and AC7 are new. Robert, interactive in the coordinator session, 14:16 on 2026-12-24: "Ja, in 2.0.0 (Recommended)", for two extra criteria about the lost keyboard focus, only if a measurement shows the fault. otgw-ux-designer measured it on a simulated gateway (OTGW-field-data/_comms/ux/review_3819_634dae971_2026-12-24.md, F1 and F2); it is also in beta.835. The setup wizard (F3) is TASK-3830.
 
 AC5, AC6 and AC7: sharper text from otgw-webui, 2026-12-24 19:29, for the same two criteria that Robert approved at 14:16. The page test for AC6 and AC7 is now part of AC5.
+
+2026-12-24, otgw-webui, beta.867: criteria 6 and 7. focus-switch-notice-3819.test.mjs 14 of 14 on the new page, 6 red on the page of RC3. On a copy of the new page without only the two lines for Cancel, the Cancel and opt-out cases are red. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
 <!-- SECTION:NOTES:END -->

@@ -3,10 +3,14 @@ id: TASK-3822
 title: >-
   Settings page: say it when the settings could not be loaded, and document that
   a client asks again after a broken connection
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:56:46Z'
+updated_date: '2026-12-24T22:16:12Z'
+field_updated_at:
+  status: '2026-12-24T22:16:12.510Z'
+  content: '2026-12-24T22:16:12.510Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -16,6 +20,9 @@ ordinal: 3778000
 workflow_history:
   - at: '2026-12-24T12:56:46Z'
     status: To Do
+  - at: '2026-12-24T22:16:12Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -35,3 +42,9 @@ Robert, interactive in the coordinator session, 13:50 on 2026-12-24: "Ja, in 2.0
 - [ ] #3 docs/api/README.md says that the gateway can close a connection before the answer is complete (value changed during the answer, or low memory) and that the client must ask again.
 - [ ] #4 A page test is red on the old page and green on the new one.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24, otgw-webui, beta.867: the Settings page shows "The settings could not be loaded." with Try again after the last failed try. settings-load-failed-3822.test.mjs 12 of 12 on the new page, 9 of 12 red on the page of RC3. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
+<!-- SECTION:NOTES:END -->

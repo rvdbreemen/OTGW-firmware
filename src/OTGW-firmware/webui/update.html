@@ -670,7 +670,8 @@ var OTGWUpd = (function () {
   function chanEntry(e) {
     if (e === null) return { ok: true, e: null };
     if (!e || typeof e !== 'object' || typeof e.version !== 'string' || typeof e.tag !== 'string' || !SEMVER.test(e.version) || e.tag !== 'v' + e.version || !relOk(e.manifest)) return { ok: false };
-    return { ok: true, e: { version: e.version, tag: e.tag, manifest: e.manifest } };
+    // TASK-3824: the name of a release candidate is optional; a wrong one is left out and never blocks the update.
+    return { ok: true, e: { version: e.version, tag: e.tag, manifest: e.manifest, label: typeof e.label === 'string' && /^RC\d{1,2}$/.test(e.label) ? e.label : '' } };
   }
   function ghChannels(j) {
     var s, b;
@@ -1108,7 +1109,7 @@ var OTGWUpd = (function () {
         if (!mf.ok) throw new Error(mf.why);
         if (mf.m.version !== pick.version || mf.m.tag !== pick.tag) throw new Error('The release description does not match the release list.');
         if (repair && !U.ghRepairFits(mf.m, snap)) return none();
-        gh = { m: mf.m, dir: PAGES + pick.manifest.replace(/[^/]*$/, ''), noBackup: false, repair: repair };
+        gh = { m: mf.m, dir: PAGES + pick.manifest.replace(/[^/]*$/, ''), noBackup: false, repair: repair, name: pick.label ? pick.label + ' (' + mf.m.version + ')' : mf.m.version, beta: mf.m.prerelease && !pick.label ? ' (beta)' : '' };
         return gh;
       });
     }).then(function (g) {
@@ -1117,17 +1118,17 @@ var OTGWUpd = (function () {
       if (!g) return;
       if (g.repair) {
         // The size shown is the web-files image only: nothing else is downloaded or written.
-        setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + ', but its web files do not match its firmware. Release ' + g.m.version + (g.m.prerelease ? ' (beta)' : '') +
+        setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + ', but its web files do not match its firmware. Release ' + g.name + g.beta +
           ' is the same build and has the matching web files, ' + (g.m.fs.size / 1048576).toFixed(1) + ' MB. Only the web files are installed; the firmware stays as it is.');
-        $('ghInstall').value = 'Repair web files (' + g.m.version + ')';
+        $('ghInstall').value = 'Repair web files (' + g.name + ')';
         show('ghAsk', true);
         return;
       }
       blk = U.ghBlock(g.m, snap);
       mb = ((g.m.app.size + g.m.fs.size) / 1048576).toFixed(1);
-      setText('ghResult', 'Release ' + g.m.version + (g.m.prerelease ? ' (beta)' : '') + ' is available, ' + mb + ' MB. The unit runs ' + snap.ver.split('+')[0] + '.');
+      setText('ghResult', 'Release ' + g.name + g.beta + ' is available, ' + mb + ' MB. The unit runs ' + snap.ver.split('+')[0] + '.');
       if (blk) { ghFail(blk, '', true); return; }
-      $('ghInstall').value = 'Install ' + g.m.version;
+      $('ghInstall').value = 'Install ' + g.name;
       show('ghAsk', true);
     }, function (e) {
       ghBusy(false);
