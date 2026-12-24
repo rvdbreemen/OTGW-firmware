@@ -72,4 +72,18 @@ planned by the coordinator after the RC2 work and before RC3.
 Old text of AC2: Build-time patch of WebServer.cpp (new (std::nothrow) AsyncWebServerRequest) applied by scripts/espasyncws_patch.py like the ADR-301 mutex patch: sha256-keyed, refuses an unknown upstream file, test in tests/
 
 Old text of AC3: esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused)
+
+2026-12-24 17:06 (otgw-heap): code and tests are in commit b1fa9b6a7 on lane/task-3235-accept, base 368932498, version beta.861, local only. NOT compiled and NOT tested: no build or test may run before the RC3 test run is done. Only a text check of the linker map of trial build 840 ran: check_nothrow_new.py rc 1, both operators come from libstdc++.a, as AC5 expects for the old code. No AC is ticked.
+
+What the change does: the web server patch of ADR-393 (one line), our own operator new and operator new[] with std::nothrow_t (nothrowNew.cpp), a check of the linker map in build.py, change A (AsyncTCP reserves the event for a broken connection when it accepts it) and the field webfiles in debug/restgate for AC3.
+
+Two more faults, found by reading: (1) the refusal does abort() and then delete, and a waiting error event still points at the deleted client. Today that code never runs; ADR-393 alone would make it run. (2) A connection that is reset before the accept event is handled leaves its client object (196 B) behind until a restart. Both are repaired in the same AsyncTCP patch. Upstream knows both: ESP32Async/AsyncTCP#118 (repaired in 3.5.0) and #128 (repaired in 3.6.0). Change A is not repaired in its main branch 3f34da9c5.
+
+Lands only with ADR-397 accepted (amends ADR-232 and ADR-393) and green tests. Bench request with limits: OTGW-field-data/_comms/bench-request-3235.md. The test code of AC6 is a separate patch there and is never released.
+
+2026-12-24 17:14 (otgw-heap): commit 7e1d0c984 corrects a comment in the AsyncTCP patch and its checksum. In our build _tcp_close() runs in the calling task under the lwIP core lock, which is not recursive. Rule of ADR-397: never delete an AsyncClient in code that holds that lock, or the gateway hangs.
+
+Search for that rule, asked by otgw-architect: all libraries of the esp32-combo build, src and the Arduino core were searched for the lock and for AsyncClient. No place breaks the rule. Limit: it was a text search, so a call through a function pointer would not show.
+
+Calculated, not measured: 40 B per open connection for the reserved event and 196 B per lost client object, both plus what the allocator adds. otgw-architect wants the result of the host test (which of the three versions is red, and on what) and the loss per connection that otgw-bench-63 measures on beta.855.
 <!-- SECTION:NOTES:END -->
