@@ -60,7 +60,8 @@ edits) plus untracked files. Changes under `docs/`, `backlog/`, `.wolf/`, `.clau
    `test_capture_*`).
 
 The runner prints which tests were selected and why. When nothing maps, it runs the full
-suite. The selection is a heuristic for fast feedback: run the full suite before a push.
+suite. The selection is a heuristic for fast feedback: the full suite runs once per candidate, on the final
+commit ("One round per candidate" in `agent-build-and-bench.md`).
 
 ## Parallel safety
 
