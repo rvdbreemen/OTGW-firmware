@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-24T01:28:45Z'
+updated_date: '2026-12-24T01:33:25Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-24T01:28:45.530Z'
+  content: '2026-12-24T01:33:25.205Z'
 labels:
   - ot-direct
   - firmware
@@ -29,6 +29,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T01:28:45Z'
     checked: {ac: [6]}
+  - at: '2026-12-24T01:33:25Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -39,7 +41,7 @@ Robert, public message 1585345408840761396, 2026-12-23: "No it’s not needed. S
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sergeant D has been told about the slower flame status (every 2 s), flow and return temperature; the message id is in the notes. No answer is needed before it goes to dev.
+- [x] #1 Sergeant D has been told about the slower flame status (every 2 s), flow and return temperature; the message id is in the notes. No answer is needed before it goes to dev.
 - [ ] #2 Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames; a change of the CH, DHW or cooling bit is sent at once
 - [ ] #3 Robert has decided whether the update replaces a stored MI=100 on existing units, and the code follows that
 - [ ] #4 Bench comparison before and after on an OTGW32: messages per second and age per MsgID
@@ -57,4 +59,6 @@ Robert, interactive in the session of otgw-dev-2, 02:20 on 2026-12-24: 'Ik heb d
 Old text of AC1: Sergeant D has answered the question about a slower flame status (every 2 s), flow and return temperature, or the 24 hour rule has been applied
 
 AC6: Robert, interactive 19:10 on 2026-12-23: "Ja, accepteren (Recommended)"; the ADR is Accepted on dev.
+
+AC1: the notice to Sergeant D is message 1585467636454785136 (2026-12-24, 02:22), read back by the coordinator.
 <!-- SECTION:NOTES:END -->
