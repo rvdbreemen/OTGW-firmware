@@ -597,6 +597,58 @@ class LowMemoryOnTheWire(Base):
             self.assertEqual((r["RESTART"], len(r["SWITCH"])), (None, 1), r["OUT"][-1500:])   # go() checks that no reconnect was forced
 
 
+# The cable is out for 3 s: the driver sees it and the lease is gone, the poll of 5 s sees one sample at most, so the wire
+# stays in use. The chip went silent at that moment, so no new lease arrives. Without an address there is no gateway to ping.
+SHORT_DROP = ALIVE + "run=%d,stays=%d,fault=%d,cable=0,run=3,cable=1,run=1800"
+
+
+class ShortDropWithoutALease(Base):
+    """A field report on 2.0.0-beta.767 fits this sequence (a candidate, not a proven cause): silent for 30 minutes, no
+    restart, no access point, no record. That code left the probe tick without counting when the gateway address was 0."""
+
+    REACH = ((0, 0), (1, 1), (1, 0))      # stored, up: no network, one in reach, one that is gone
+
+    def drop(self, exe, stays, fault, offset=0, **kw):
+        r = er.run(exe, SHORT_DROP % (offset, stays, fault), **kw)
+        self.assertEqual((r["PANIC"], r["BAD"]), (None, []), r["OUT"][-2500:])
+        return r, self.t(r, "cable=1")
+
+    def test_the_chip_is_reset_and_the_wire_comes_back(self):
+        for fault, (stored, up), offset in itertools.product((RX_STUCK, TX_STUCK), self.REACH, range(0, 60, 7)):
+            with self.subTest(fault=fault, stored=stored, up=up, offset=offset):
+                r, _ = self.drop(self.exe, 0, fault, offset, stored=stored, up=up)
+                self.recovered(r, "cable=1", 9 * MIN + 30, VERDICT)
+
+    def test_when_the_reset_does_not_help(self):
+        """No WiFi, or a stored network that is gone: a counted restart. WiFi in reach: the switch."""
+        for fault, stored, count in itertools.product((RX_STUCK, TX_STUCK), (0, 1), (0, 1, 2)):
+            with self.subTest(fault=fault, stored=stored, count=count):
+                r, back = self.drop(self.exe, 1, fault, stored=stored, up=0, soft=1, count=count)
+                self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
+                self.assertEqual((r["RESTART"][1], r["STATE"]["count"], len(self.pulses(r)), len(r["SWITCH"])),
+                                 (er.REASON, count + 1, 1, stored), r["OUT"][-2500:])
+                self.assertLessEqual(r["RESTART"][0] - back, 13 * MIN)
+        for fault in (RX_STUCK, TX_STUCK):
+            with self.subTest("WiFi in reach", fault=fault):
+                r, _ = self.drop(self.exe, 1, fault, stored=1, up=1)
+                self.assertEqual((len(self.pulses(r)), len(r["SWITCH"]), r["RESTART"], r["STATE"]["online"]), (1, 1, None, 1), r["OUT"][-2500:])
+
+    def test_a_short_drop_with_a_good_chip_gets_no_reset(self):
+        r = self.go(ALIVE + "cable=0,run=3,cable=1,run=1800", stored=1, up=0)
+        self.assertEqual((self.pulses(r), r["SWITCH"], r["RESTART"], r["STATE"]["online"]), ([], [], None, 1), r["OUT"][-2500:])
+
+    def test_without_the_count_nothing_happens(self):
+        """The rule of beta.767, as a mutant: no reset, no switch, no restart and no access point in 30 minutes."""
+        old = "    if (linkProbeWired && wifiArmedGateway != 0 && !ethHasAddress()) handleWifiProbeVerdict(false);\n"
+        self.assertEqual(er.NET.count(old), 1)
+        exe = er.build(er.ETH, er.NET.replace(old, ""), self.tmp.name, "nocount")
+        for stored, up in self.REACH:
+            with self.subTest(stored=stored, up=up):
+                r, _ = self.drop(exe, 0, RX_STUCK, stored=stored, up=up)
+                self.assertEqual((self.pulses(r), r["SWITCH"], r["RESTART"], r["SUM"]["ap"], r["STATE"]["verdicts"], r["STATE"]["wired"], r["STATE"]["online"]),
+                                 ([], [], None, 0, 0, 1, 0), r["OUT"][-2500:])
+
+
 class LimitsAndGates(Base):
     def test_three_failed_resets_and_free_again_after_an_hour(self):
         r = self.go(ALIVE + ",".join(["traffic=0,run=150,traffic=1,run=120"] * 4))
