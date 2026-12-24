@@ -5,17 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.855] - 2026-12-24
+
+Public beta of 2.0.0. RC2 (beta.835) stays the latest release candidate.
+
 ### Changed
 
-- **Bluetooth sensors: the gateway searches only when you ask for it.** On an OTGW Classic with an ESP32-S3 module (a board with PSRAM), Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 48 kB more memory stays free (measured on one unit with beta.706) (TASK-3691, ADR-365)
-- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have (TASK-3688, ADR-366)
+- **Bluetooth sensors: the gateway searches only when you ask for it.** On a board with extra memory (PSRAM), such as an OTGW Classic with a LOLIN S3 Mini, Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 46 kB more memory stays free (measured on one unit with test build beta.840) (TASK-3691, ADR-365)
+- A search for Bluetooth sensors that starts later, for example with **Rescan**, needs 72,000 B of free memory. With less, the gateway tries again every minute (TASK-3691, ADR-395)
+- The Bluetooth card on the Sensors page says why a search does not run: too little memory, a failed start, Bluetooth switched off, or no sensor chosen. **For API users:** `GET /api/v2/sat/ble/discovery` has two new fields, `scanning` and `scan_state` (TASK-3691)
+- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have. About 10 kB more stays free (measured on one unit with test build beta.840) (TASK-3688, ADR-366)
 - The OTmonitor values of the gateway go to the browser one by one, not from one large piece of memory. When memory is short, a web answer goes out in smaller pieces (TASK-3788)
-- Web page: the keyboard focus stays on a visible button after you save a location, the remote telemetry switch follows your answer at once, and a screen reader reads the notice about the board type (TASK-3819)
+- Web page: the keyboard focus stays on a visible button after you save a location in the first setup, and on "Try again" after a save that failed. The remote telemetry switch follows your answer at once, and a screen reader reads the notice about the board type (TASK-3819)
 
 ### Fixed
 
 - OTGW32 with a network chip: a gateway that crashes twice in a row, each time within two minutes after a start, leaves Ethernet off and uses WiFi until the power was off, instead of restarting again and again. The telnet log says so when you connect (TASK-3339)
-- OTGW32 with a fixed address for the cable: the start no longer waits up to 3 seconds for a cable that is not there. It can start on WiFi and go to the cable a few seconds later, as a gateway without a fixed address already does (TASK-3339)
+- OTGW32 with a fixed address for the cable: the start no longer waits up to 3 seconds for a cable that is not there. It starts on WiFi first and goes to the cable some seconds later, as a gateway without a fixed address already does (TASK-3339)
 - OTGW32 with a network cable that makes bad contact: after a lost cable the gateway goes back to it only when it has been good for 30 seconds, so a short return no longer closes the WiFi setup page. A cable that is lost three times in 30 seconds is left for WiFi or the setup page (TASK-3485)
 
 ## [2.0.0-beta.835] - 2026-12-24
@@ -1874,7 +1880,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...HEAD
+[2.0.0-beta.855]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...v2.0.0-beta.855
 [2.0.0-beta.835]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...v2.0.0-beta.835
 [2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
 [2.0.0-beta.813]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...v2.0.0-beta.813

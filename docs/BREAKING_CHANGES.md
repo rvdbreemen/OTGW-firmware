@@ -23,6 +23,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Changed: Bluetooth searches only when a sensor is chosen or after a Rescan (TASK-3691)
+
+On a board with extra memory (PSRAM) Bluetooth started at every restart. It now starts at a restart only when a sensor is chosen: as the room sensor, for an area, or with a name or a key. Without a chosen sensor `sat/ble_sensor_count` is 0 and `GET /api/v2/sat/ble/discovery` gives no fresh values, until a search is started. The new fields `scanning` and `scan_state` in that answer say whether the search runs, and if not, why.
+
+**Who is affected:** users who have Bluetooth sensors but never chose one, and scripts that read the list of sensors.
+
+**Migration:** press **Rescan** on the Sensors page and choose the sensor. A script sends `POST /api/v2/sat/ble/rescan` once after each restart. The search starts only with 72,000 B of free memory.
+
 ### Changed: a whole-number setting refuses other text (TASK-3782)
 
 `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` answer with status 400 when a whole-number setting gets a value that is not a whole number. `5.0` is accepted as 5. `5.7`, which was read as 5, and `1.000` are refused. Before, an empty value or letters were stored as 0 or as the lowest allowed value. Over MQTT such a value is ignored without an answer, and the old value stays.
