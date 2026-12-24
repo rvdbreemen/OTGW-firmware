@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-24T11:47:29Z'
+updated_date: '2026-12-24T14:20:45Z'
 field_updated_at:
-  content: '2026-12-24T11:47:29.409Z'
+  content: '2026-12-24T14:20:45.070Z'
 labels:
   - firmware
   - heap
@@ -45,4 +45,6 @@ BLE scanning is on by default on boards with PSRAM and costs about 46 kB of inte
 2026-12-23: ADR-365 accepted. Robert, interactive, 19:29, in the coordinator session, passed on by the coordinator: "Ja, accepteren (Recommended)", in 2.0.0, with a clear line in the release notes. Still to do for that: the line in the release notes of the build that carries this change (new BLE sensors appear only after Rescan, the search stops at a restart, the BLE sensor count in Home Assistant is 0 without a chosen sensor). Tests, build and bench follow after TASK-3741, TASK-3742 and TASK-3743.
 
 2026-12-24, TASK-3691 put on 838 as beta.840: the code and tests of 4881e5cc4 and 8f6775f0f and the texts of the manuals. The start limit stays 60000 B, as accepted in ADR-365. The host test now takes the limit from the source and runs one byte below it (low_memory) and exactly on it (running). No test and no build has run on this base yet: both wait until RC2 is out. ADR-395 (Proposed) will ask for 72000 B; the bench rows for it are in OTGW-field-data/_comms/bench-request-838-rc3.md, part C.
+
+Page part, beta.845 (otgw-webui): the Bluetooth card on the Sensors page reads scan_state (ADR-365 point 5). It says Scanning only while the search runs; too little memory, a failed start and Bluetooth switched off each have their own line, in English, nl, de, el and it. Firmware without scan_state shows the card as before. Test: tests/webui/ble-scan-state-3691.test.mjs; the results are in the commit message.
 <!-- SECTION:NOTES:END -->
