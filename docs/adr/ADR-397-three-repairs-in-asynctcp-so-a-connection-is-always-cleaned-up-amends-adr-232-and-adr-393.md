@@ -1,7 +1,7 @@
 ---
 id: "ADR-397"
 title: "Three repairs in AsyncTCP so a connection is always cleaned up (amends ADR-232 and ADR-393)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: "tests/test_asynctcp_accept_patch.py"
@@ -40,7 +40,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -51,6 +51,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal for TASK-3235, on the patch and the findings of the Heap session"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed 2026-12-24 02:37 in the coordinator session (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They gave this in advance and did not read this text; the coordinator read it in full and approved it, 2026-12-24 19:00. After that only the first bench run was added."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -60,7 +65,7 @@ AsyncTCP is the library that connects our web server, telnet and MQTT (Message Q
 We use AsyncTCP 3.4.10 with one repair from upstream (ADR-232). ADR-393 lets the web server refuse a new connection when there is no memory. Reading the library for that change showed three faults. Line numbers are those of `src/AsyncTCP.cpp` 3.4.10 with the repair of ADR-232.
 
 1. **A refused connection leaves an event that points at a deleted object.** To refuse, the web server calls `abort()` and then deletes the client (`WebServer.cpp:51-54`). `abort()` makes lwIP call `tcp_error()` at once (`tcp_abandon()` in lwIP). That sets the pointer to the connection to null and puts "connection broken" in the queue. The destructor of the client cleans up only when that pointer is not null, so the event stays. The task handles it later and uses memory that has been freed. **So ADR-393 alone is not safe.** Without ADR-393 this code never runs, because the normal `new` never returns null.
-2. **A connection that breaks early stays in memory.** When the other side breaks the connection before the task has handled "new connection", `tcp_error()` removes that event as well (`_remove_events_for_client()`). The web server never sees the client, so nobody deletes it. Each time 196 B stays behind until a restart (calculated from the class for our 32-bit chip), plus what the allocator adds.
+2. **A connection that breaks early stays in memory.** When the other side breaks the connection before the task has handled "new connection", `tcp_error()` removes that event as well (`_remove_events_for_client()`). The web server never sees the client, so nobody deletes it. Each time 196 B stays behind until a restart (calculated from the class for our 32-bit chip, not seen on our bench), plus what the allocator adds.
 3. **"Connection broken" can be lost when there is no memory.** `tcp_error()` asks for memory for the event at that moment. Without it the web server never hears that the connection is gone, and what the connection held is not given back. ADR-393 lists this as "not repaired": 4 places for REST requests and 2 for page files. When all are taken, the gateway refuses new requests until a restart.
 
 Upstream knows the first two. Report 118 is about the first one, in another place that calls `abort()`, with crashes on a board; it is repaired in 3.5.0. Report 128 is about the second one: on a board, 33 of 80 connections that were broken at once stayed behind. It is repaired in 3.6.0. The third one is not repaired in the main branch (commit 3f34da9c5).
@@ -101,6 +106,8 @@ We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of A
 ### Verification
 
 None of this has run yet.
+
+The old build had one first run of the early break test (beta.855, 2026-12-24, reported by the bench tester through the coordinator): 0 B lost after 80 broken connections, with the gateway at rest. By the rule below that run shows nothing: it does not confirm the 196 B and does not disprove the fault. A likely reason is that at rest the task handles "new connection" before the break arrives. The run is repeated with normal requests at the same time.
 
 - Host test `tests/test_espasyncws_accept_patch.py`, on the whole real `AsyncTCP.cpp`. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that stays behind and the lost place. The third one must leave nothing behind and must not call a callback twice.
 - `tests/test_asynctcp_accept_patch.py`: the steps of the patch and the check on the content.
@@ -143,7 +150,7 @@ Rejected: one new connection can restart the gateway, and early breaks use up me
 **Benefits**
 
 - A refused connection no longer leaves an event for a deleted object.
-- A connection that breaks early no longer costs 196 B until a restart.
+- A connection that breaks early no longer costs memory until a restart (196 B by calculation).
 - The places of a broken connection always come back.
 
 **Trade-offs**

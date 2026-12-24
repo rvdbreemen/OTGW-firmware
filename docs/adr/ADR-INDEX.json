@@ -17776,7 +17776,7 @@
       "title": "Three repairs in AsyncTCP so a connection is always cleaned up (amends ADR-232 and ADR-393)",
       "path": "ADR-397-three-repairs-in-asynctcp-so-a-connection-is-always-cleaned-up-amends-adr-232-and-adr-393.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec...",
       "topics": [
