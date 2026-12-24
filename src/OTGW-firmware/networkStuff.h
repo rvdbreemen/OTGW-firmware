@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program : networkStuff.h
-**  Version  : v2.0.0-beta.882
+**  Version  : v2.0.0-beta.883
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -97,6 +97,8 @@ bool resetWiFiSettings(void);
 void startTelnet();
 void startMDNS(const char *hostname);
 void wifiRadioOff();
+void wifiNotStartedAtBoot();   // TASK-3339: a boot on the cable
+void wifiCheckStoredRead();
 bool wifiRadioOn();    // TASK-3718: starts the radio again after wifiRadioOff(); true when it did
 void wifiStartFreshAttempt();
 bool wifiStartPortalInstead();   // TASK-3485

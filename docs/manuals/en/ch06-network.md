@@ -65,13 +65,15 @@ The OTGW Classic has no Ethernet, so it always uses WiFi; the Ethernet settings 
 
 You do not need Wi-Fi to run the gateway.
 
-1. Plug the cable into the gateway and into your router, then power the gateway. You may see the setup network for a moment; it closes by itself once the cable has an address.
+1. Plug the cable into the gateway and into your router, then power the gateway. At a start the gateway first looks for the cable, for at most 5 seconds, and then waits at most 10 seconds for an address from your router. With a cable that works, Wi-Fi does not start. Without one, Wi-Fi or the setup network starts after those 5 seconds. The heating keeps running during the wait.
 2. Find the address: in your router's list of devices, look for the device that appeared when you connected the gateway, or open the Network page on the gateway's display if one is fitted.
 3. Open `http://<IP-address>/`.
 
 **If the gateway crashes twice in a row, each time within two minutes after a start,** an OTGW32 with a network chip leaves Ethernet off and uses Wi-Fi, so that it does not keep restarting. The telnet log (port 23) says `Ethernet is off` when you connect. Switch the power off and on to use the cable again. A restart or an update does not do that.
 
 **When the cable is lost.** With a saved Wi-Fi network the gateway goes on over Wi-Fi. Without one it opens the setup network of section 6.1.1 after 5 to 10 seconds. It goes back to the cable when the cable has been good for 30 seconds, and closes the setup network then, also when somebody is using it. A cable that loses its connection three times in 30 seconds counts as lost. The gateway checks the connection every 2 seconds, so it can miss a shorter interruption. If the network chip of the gateway has stopped working, the gateway can restart up to three times to repair it. It does that also while the setup network is open, but not while a device is connected to it or was connected in the last 60 seconds.
+
+**When the cable is back but gets no address.** If the cable worked before and Wi-Fi is not connected, the gateway resets its network chip after about 1 minute and restarts about 2 to 3 minutes after the cable came back. Its own Wi-Fi network opens only after that restart, so you may not be able to reach the gateway until then. If the setup network was already open, it stays open, and the restart waits while a device is connected to it. After three of these restarts the gateway does not restart for this again until the cable has worked for an hour. A router that needs longer than 2 minutes to start can also cause one such restart.
 
 **Updating the firmware needs Wi-Fi or USB.** The updater cannot use the cable. Over the network it takes two passes:
 

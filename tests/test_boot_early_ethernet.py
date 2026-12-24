@@ -3,9 +3,8 @@
 
 Units 1 and 2 (AC1, AC2, AC9): the real boot-decision code, src/OTGW-firmware/BootEarlyPath.h, is compiled on the host
 (nothing is re-implemented here; the header has no Arduino dependency on purpose).
-  - bootEarlyPathAllowed(): the four conditions of ADR-335 Decision 1; each false on its own gives the
-    portal-first order of today.
-  - bootLinkRule(): the three link outcomes of Decision 3, decided on the physical link first.
+  - bootLinkRule(): the table of ADR-369 (5 s for the link, 10 s from the first link for the address), decided on the
+    physical link first. Who takes this path (guard, forced portal, Classic) is in tests/test_boot_wire_first_3339.py.
   - the boot-loop guard of Decision 5 as Robert decided it (option B, DM 1580900184504672380): only a crash counts.
     bootResetKind() classifies a reset (power-on / crash / other); bootGuardNormalise() applies it.
   - RawCodes: every raw ESP32-S3 reset code (and, for a software reset, every stored hint) goes through the REAL
@@ -26,7 +25,6 @@ command exists in the firmware).
 
 Run: python tests/test_boot_early_ethernet.py
 """
-import itertools
 import os
 import re
 import subprocess
@@ -48,12 +46,7 @@ MAIN = r"""
 #include <cstring>
 #include "HDR"
 int main(int argc, char** argv) {
-  if (argc >= 7 && !strcmp(argv[1], "early")) {
-    printf("%d\n", bootEarlyPathAllowed(atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), atoi(argv[6])) ? 1 : 0);
-  } else if (argc >= 10 && !strcmp(argv[1], "net")) {
-    printf("%d\n", (int)bootNetworkChoice(atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), atoi(argv[6]),
-                                           atoi(argv[7]), atoi(argv[8]), (uint32_t)atol(argv[9])));
-  } else if (argc >= 6 && !strcmp(argv[1], "link")) {
+  if (argc >= 6 && !strcmp(argv[1], "link")) {
     printf("%d\n", (int)bootLinkRule(atoi(argv[2]), atoi(argv[3]), (uint32_t)atol(argv[4]), (uint32_t)atol(argv[5])));
   } else if (!strcmp(argv[1], "kind") && argc >= 4) {
     printf("%d\n", (int)bootResetKind(atoi(argv[2]) != 0, (uint32_t)atol(argv[3])));
@@ -79,17 +72,18 @@ int main(int argc, char** argv) {
   } else if (!strcmp(argv[1], "size")) {
     printf("%u\n", (unsigned)sizeof(BootEarlyGuard));
   } else if (!strcmp(argv[1], "consts")) {
-    printf("%lu\n", (unsigned long)BOOT_ETH_DHCP_WAIT_MS);
-  } else if (!strcmp(argv[1], "poll") && argc >= 6) {
-    // TASK-3339 AC2 / ADR-363: the DHCP wait is a deadline the caller polls, one call per loop pass. argv: stored policy
-    // linkLostAtMs addressAtMs stepMs (a negative time = never). Prints "<choice> <at ms> <calls>": the first pass whose
-    // answer is not WAIT. Every call returns at once: the function has no clock and no delay, the caller passes the time.
-    const long lost = atol(argv[4]), addr = atol(argv[5]), step = argc >= 7 ? atol(argv[6]) : 50;
-    long t = 0, calls = 0; int c = 2;
+    printf("%lu %lu\n", (unsigned long)BOOT_ETH_LINK_WAIT_MS, (unsigned long)BOOT_ETH_DHCP_WAIT_MS);
+  } else if (!strcmp(argv[1], "poll") && argc >= 7) {
+    // The wait as the boot runs it, one call per pass. argv: linkAtMs linkLostAtMs linkBackAtMs addressAtMs stepMs (negative =
+    // never). Prints "<outcome> <at ms> <calls>": the first pass whose answer is not WAIT.
+    const long up = atol(argv[2]), lost = atol(argv[3]), back = atol(argv[4]), addr = atol(argv[5]), step = atol(argv[6]);
+    long t = 0, calls = 0, first = -1; int c = 0;
     for (; t <= 60000; t += step) {
       calls++;
-      c = (int)bootNetworkChoice(atoi(argv[2]), 0, 1, 1, atoi(argv[3]), !(lost >= 0 && t >= lost), addr >= 0 && t >= addr, (uint32_t)t);
-      if (c != 2) break;
+      const bool link = up >= 0 && t >= up && !(lost >= 0 && t >= lost && !(back >= 0 && t >= back));
+      if (link && first < 0) first = t;
+      c = (int)bootLinkRule(link, addr >= 0 && t >= addr, (uint32_t)t, first < 0 ? 0 : (uint32_t)(t - first));
+      if (c != 0) break;
     }
     printf("%d %ld %ld\n", c, t, calls);
   }
@@ -131,79 +125,32 @@ class Base(unittest.TestCase):
         cls.tmp.cleanup()
 
 
-class EarlyPath(Base):
-    def test_the_conditions_with_the_wire_first_policy_off(self):
-        # args: storedWifi forcePortal guardAllows hwPossible earlyWithStoredWifi=0 (ADR-335 as accepted: without stored WiFi only)
-        for stored, force, guard, hw in itertools.product((0, 1), repeat=4):
-            want = (not stored) and (not force) and guard and hw
-            self.assertEqual(run(self.exe, "early", stored, force, guard, hw, 0), "1" if want else "0", (stored, force, guard, hw))
-
-    def test_the_conditions_with_the_wire_first_policy_on(self):
-        # earlyWithStoredWifi=1 (the task's every-boot scope): the stored WiFi term no longer blocks
-        for stored, force, guard, hw in itertools.product((0, 1), repeat=4):
-            want = (not force) and guard and hw
-            self.assertEqual(run(self.exe, "early", stored, force, guard, hw, 1), "1" if want else "0", (stored, force, guard, hw))
-
-    def test_each_condition_false_on_its_own_gives_portal_first_in_both_policies(self):
-        for policy in (0, 1):
-            base = dict(stored=0, force=0, guard=1, hw=1)
-            self.assertEqual(run(self.exe, "early", *base.values(), policy), "1")
-            for k, bad in (("force", 1), ("guard", 0), ("hw", 0)):
-                args = dict(base); args[k] = bad
-                self.assertEqual(run(self.exe, "early", *args.values(), policy), "0", (policy, k))
-
-    def test_stored_wifi_only_matters_when_the_policy_is_off(self):
-        self.assertEqual(run(self.exe, "early", 1, 0, 1, 1, 0), "0")
-        self.assertEqual(run(self.exe, "early", 1, 0, 1, 1, 1), "1")
-
-
-class NetworkChoice(Base):
-    """bootNetworkChoice(): the one decision the boot takes before startWiFi (TASK-3339 AC1). 0 today, 1 wire, 2 wait."""
-    def net(self, stored, force, guard, hw, policy, link, addr, waited):
-        return int(run(self.exe, "net", stored, force, guard, hw, policy, link, addr, waited))
-
-    def test_the_wire_is_taken_when_link_and_address_are_there_with_and_without_stored_wifi(self):
-        self.assertEqual(self.net(0, 0, 1, 1, 0, 1, 1, 0), 1)
-        self.assertEqual(self.net(0, 0, 1, 1, 1, 1, 1, 0), 1)
-        self.assertEqual(self.net(1, 0, 1, 1, 1, 1, 1, 0), 1)     # stored WiFi, wire first policy: the wire wins
-        self.assertEqual(self.net(1, 0, 1, 1, 0, 1, 1, 0), 0)     # stored WiFi, ADR text policy: today's order
-
-    def test_no_link_goes_on_at_once_and_no_address_after_the_wait_gives_todays_order(self):
-        w = 10000
-        for stored in (0, 1):
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 0, 0, 0), 0)          # no link at the probe: no wait at all (ADR-363)
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 0, 0, w - 1), 0)
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, 0), 2)          # link up: the DHCP wait runs
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, w - 1), 2)
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, w), 0)          # link without address when the wait ends
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 0, 1, 0), 0)          # an address without the physical link
-
-    def test_a_forced_portal_a_closed_guard_and_a_classic_never_take_the_wire(self):
-        for policy in (0, 1):
-            self.assertEqual(self.net(0, 1, 1, 1, policy, 1, 1, 0), 0)   # triple reset
-            self.assertEqual(self.net(0, 0, 0, 1, policy, 1, 1, 0), 0)   # boot-loop guard closed
-            self.assertEqual(self.net(0, 0, 1, 0, policy, 1, 1, 0), 0)   # Classic or LOLIN module
-
-    def test_one_wait_the_same_with_and_without_stored_wifi(self):
-        self.assertEqual(run(self.exe, "consts").split(), ["10000"])   # ONE named constant (ADR-363, not measured)
-        for stored in (0, 1):
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, 5000), 2)   # link up, no address: still waiting at 5 s
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, 9999), 2)
-            self.assertEqual(self.net(stored, 0, 1, 1, 1, 1, 0, 10000), 0)
-
-    def poll(self, stored, policy, lost, addr, step=50):
-        c, at, calls = run(self.exe, "poll", stored, policy, lost, addr, step).split()
+class Poll(Base):
+    """The table of ADR-369 on a simulated clock."""
+    def poll(self, up, lost, back, addr, step=50):
+        c, at, calls = run(self.exe, "poll", up, lost, back, addr, step).split()
         return int(c), int(at), int(calls)
 
-    def test_the_wait_is_a_deadline_polled_per_loop_pass_never_a_blocking_wait(self):
-        # One call per simulated loop pass (50 ms apart). Every call before the deadline answers WAIT and returns, so
-        # neither setup() nor a loop pass waits inside the decision (ADR-363 clarification 2026-12-21).
-        self.assertEqual(self.poll(1, 1, -1, -1), (0, 10000, 201))      # link, never an address: today's order AT the deadline
-        self.assertEqual(self.poll(1, 1, -1, 1200), (1, 1200, 25))      # the address arrives at 1.2 s: the wire, that pass
-        self.assertEqual(self.poll(0, 1, -1, 9950), (1, 9950, 200))     # just inside the wait
-        self.assertEqual(self.poll(1, 1, 3000, -1), (0, 3000, 61))      # the cable goes at 3 s: on to WiFi at once
-        self.assertEqual(self.poll(1, 1, 0, -1), (0, 0, 1))             # no link at the probe: the first call, no wait
-        self.assertEqual(self.poll(1, 1, -1, -1, 5), (0, 10000, 2001))  # a faster loop only means more calls
+    def test_the_two_waits(self):
+        self.assertEqual(run(self.exe, "consts").split(), ["5000", "10000"])
+
+    def test_no_cable_goes_on_at_5_seconds(self):
+        self.assertEqual(self.poll(-1, -1, -1, -1), (PORTAL_NO_LINK, 5000, 101))
+        self.assertEqual(self.poll(-1, -1, -1, 0), (PORTAL_NO_LINK, 5000, 101))   # a fixed address without a cable
+
+    def test_the_cable_is_taken_when_link_and_address_are_there(self):
+        self.assertEqual(self.poll(2000, -1, -1, 3200)[:2], (SKIP_PORTAL, 3200))
+        self.assertEqual(self.poll(4950, -1, -1, 14900)[:2], (SKIP_PORTAL, 14900))
+        self.assertEqual(self.poll(0, -1, -1, 0), (SKIP_PORTAL, 0, 1))
+
+    def test_the_10_seconds_run_from_the_first_link(self):
+        for up in (0, 2000, 4950):
+            self.assertEqual(self.poll(up, -1, -1, -1)[:2], (PORTAL_NO_ADDRESS, up + 10000))
+        self.assertEqual(self.poll(1000, 2000, 4000, -1)[:2], (PORTAL_NO_ADDRESS, 11000))   # a flap does not start them again
+
+    def test_a_link_that_goes(self):
+        self.assertEqual(self.poll(1000, 2000, -1, -1)[:2], (PORTAL_NO_LINK, 5000))    # before 5 s: until 5 s
+        self.assertEqual(self.poll(1000, 6000, 7000, -1)[:2], (PORTAL_NO_LINK, 6000))  # after 5 s: at once
 
     def test_the_decision_code_has_no_clock_and_no_delay(self):
         src = re.sub(r"//[^\n]*", "", HDR.read_text(encoding="utf-8"))
@@ -212,33 +159,22 @@ class NetworkChoice(Base):
 
 
 class LinkRule(Base):
-    def rule(self, link, addr, waited, wait=None):
-        w = wait if wait is not None else int(run(self.exe, "consts").split()[0])
-        return int(run(self.exe, "link", link, addr, waited, w))
+    def rule(self, link, addr, waited, since=0):
+        return int(run(self.exe, "link", link, addr, waited, since))
 
     def test_link_with_address_skips_the_portal_at_once(self):
         self.assertEqual(self.rule(1, 1, 0), SKIP_PORTAL)
-        self.assertEqual(self.rule(1, 1, 5000), SKIP_PORTAL)
+        self.assertEqual(self.rule(1, 1, 14999, 10000), SKIP_PORTAL)
 
-    def test_link_without_address_waits_then_opens_the_portal(self):
-        w = int(run(self.exe, "consts").split()[0])
-        self.assertEqual(self.rule(1, 0, w - 1), WAIT)
-        self.assertEqual(self.rule(1, 0, w), PORTAL_NO_ADDRESS)
-        self.assertEqual(self.rule(1, 0, w + 5000), PORTAL_NO_ADDRESS)
+    def test_link_without_address(self):
+        self.assertEqual(self.rule(1, 0, 14998, 9999), WAIT)
+        self.assertEqual(self.rule(1, 0, 14999, 10000), PORTAL_NO_ADDRESS)
 
-    def test_no_link_goes_on_at_once_without_a_wait(self):
-        w = int(run(self.exe, "consts").split()[0])
-        self.assertEqual(self.rule(0, 0, 0), PORTAL_NO_LINK)        # ADR-363: the probe is link-only, no wait for a cable
-        self.assertEqual(self.rule(0, 0, w - 1), PORTAL_NO_LINK)
-        self.assertEqual(self.rule(0, 0, w), PORTAL_NO_LINK)
-
-    def test_an_address_without_the_physical_link_never_skips_the_portal(self):
-        w = int(run(self.exe, "consts").split()[0])
-        self.assertEqual(self.rule(0, 1, 0), PORTAL_NO_LINK)
-        self.assertEqual(self.rule(0, 1, w), PORTAL_NO_LINK)
-
-    def test_the_wait_is_one_named_starting_value(self):
-        self.assertEqual(run(self.exe, "consts").split(), ["10000"])
+    def test_no_link(self):
+        for addr in (0, 1):   # an address without the physical link never skips the portal
+            self.assertEqual(self.rule(0, addr, 0), WAIT)
+            self.assertEqual(self.rule(0, addr, 4999), WAIT)
+            self.assertEqual(self.rule(0, addr, 5000), PORTAL_NO_LINK)
 
 
 class Guard(Base):
@@ -498,30 +434,17 @@ class MutantGate(unittest.TestCase):
         h = Path(tmp.name) / "BootEarlyPath.h"
         h.write_text(text, encoding="utf-8")
         env = dict(os.environ, OTGW_BOOT_EARLY_H=str(h))
-        r = subprocess.run([sys.executable, str(Path(__file__)), "EarlyPath", "NetworkChoice", "LinkRule", "Guard", "RawCodes"], env=env,
+        r = subprocess.run([sys.executable, str(Path(__file__)), "Poll", "LinkRule", "Guard", "RawCodes"], env=env,
                            capture_output=True, text=True)
         return r.returncode, r.stderr[-400:]
 
-    def test_dropping_the_stored_wifi_condition_goes_red(self):
-        rc, _ = self.run_suite("m1", self.mutate("(!storedWifi || earlyWithStoredWifi) && ", ""))
+    def test_no_wait_for_the_link_goes_red(self):
+        rc, _ = self.run_suite("m1", self.mutate("waitedMs < BOOT_ETH_LINK_WAIT_MS ? BOOT_LINK_WAIT : ", ""))
         self.assertNotEqual(rc, 0)
 
-    def test_ignoring_the_policy_goes_red(self):
-        rc, _ = self.run_suite("m1b", self.mutate("(!storedWifi || earlyWithStoredWifi)", "!storedWifi"))
+    def test_the_10_seconds_from_the_start_of_the_chip_goes_red(self):
+        rc, _ = self.run_suite("m1b", self.mutate("return sinceLinkMs < BOOT_ETH_DHCP_WAIT_MS", "return waitedMs < BOOT_ETH_DHCP_WAIT_MS"))
         self.assertNotEqual(rc, 0)
-
-    def test_a_shorter_wait_with_stored_wifi_goes_red(self):
-        rc, _ = self.run_suite("m1c", self.mutate("hasAddress, waitedMs, BOOT_ETH_DHCP_WAIT_MS)", "hasAddress, waitedMs, storedWifi ? 3000UL : BOOT_ETH_DHCP_WAIT_MS)"))
-        self.assertNotEqual(rc, 0)
-
-    def test_waiting_for_a_cable_that_is_not_there_goes_red(self):
-        rc, _ = self.run_suite("m1e", self.mutate("  if (!linkUp) return BOOT_LINK_PORTAL_NO_LINK;", "  if (!linkUp && waitedMs >= waitMs) return BOOT_LINK_PORTAL_NO_LINK; if (!linkUp) return BOOT_LINK_WAIT;"))
-        self.assertNotEqual(rc, 0)
-
-    def test_a_choice_that_skips_the_policy_check_goes_red(self):
-        rc, _ = self.run_suite("m1d", self.mutate("if (!bootEarlyPathAllowed(storedWifi, forcePortal, guardAllows, hwPossible, earlyWithStoredWifi)) return BOOT_NET_TODAY;", ""))
-        self.assertNotEqual(rc, 0)
-
 
     def test_a_guard_that_never_trips_goes_red(self):
         rc, _ = self.run_suite("m3", self.mutate("g.crashed < BOOT_GUARD_MAX_CRASHES; }", "true; }"))
@@ -532,7 +455,7 @@ class MutantGate(unittest.TestCase):
         self.assertNotEqual(rc, 0)
 
     def test_trusting_the_address_without_the_link_goes_red(self):
-        rc, _ = self.run_suite("m2", self.mutate("if (!linkUp) return BOOT_LINK_PORTAL_NO_LINK;", "if (!linkUp && !hasAddress) return BOOT_LINK_PORTAL_NO_LINK;"))
+        rc, _ = self.run_suite("m2", self.mutate("if (!linkUp) return waitedMs", "if (!linkUp && !hasAddress) return waitedMs"))
         self.assertNotEqual(rc, 0)
 
     def test_option_a_a_software_restart_counts_like_a_crash_goes_red(self):

@@ -165,6 +165,7 @@ uint8_t ethResetStep(uint32_t nowMs);
 void ethResetCameBack(bool works);
 void ethLeaveLostWire();
 bool ethLinkIsUp();
+bool ethLinkIsOut();
 bool ethHasAddress();
 #ifndef REAL_ETHERNET
 EthReset *ethReset = nullptr;
@@ -175,6 +176,7 @@ void ethResetCameBack(bool) {}
 void ethLeaveLostWire() {}
 void ethForgetWifiDns() { printf("FORGETDNS|%u\n", (unsigned)(g_ms / 1000)); }   // ADR-382: recorded
 bool ethLinkIsUp() { return false; }
+bool ethLinkIsOut() { return true; }
 bool ethHasAddress() { return false; }
 #endif
 #endif
@@ -302,7 +304,9 @@ static uint8_t platformGatewayProbeEnd() { SHIM_CALL(); uint8_t m = g_probeOpen 
 
 // ---- witnesses, restart, reset reason -------------------------------------------------------------
 static bool g_restWitness = false, g_streamWitness = false;
-static bool restRequestWithin(uint32_t) { return g_restWitness; }
+static uint32_t g_restAt = 0, g_progressAt = 0;   // TASK-2038 (test_app_starved_2038.py): real times, so that the window counts
+static bool restRequestWithin(uint32_t ms) { return g_restWitness || (g_restAt != 0 && g_ms - g_restAt < ms); }
+static bool appProgressWithin(uint32_t ms) { return g_progressAt != 0 && g_ms - g_progressAt < ms; }
 static bool otgwStreamRxWithin(uint32_t) { return g_streamWitness; }
 static bool g_softReset = false;
 static bool platformResetWasSoftware() { return g_softReset; }
@@ -462,13 +466,16 @@ int main(int argc, char **argv) {
 RADIO_ON = "static bool s_wifiRadioStopped = false;\nstatic bool wifiRadioOn() { return false; }\n"
 
 
+STORED = "static bool platformWifiStoredInDriver() { return wifiCredsStored; }\n"   # TASK-3339
+
+
 def cut_state_machine(src):
     a = src.find("enum WifiState_t {")
     b = src.find("void loopWifi() {")
     if a < 0 or b < 0:
         raise AssertionError("WiFi state machine not found in networkStuff.ino")
     m = re.compile(r"\r?\n\}\r?\n").search(src, b)
-    return RADIO_ON + src[a:m.end()]
+    return RADIO_ON + STORED + src[a:m.end()]
 
 
 def parse(out):

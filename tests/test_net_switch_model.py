@@ -113,19 +113,21 @@ struct { bool begin(const char *) {
          void addService(const char *, const char *, int) {} } MDNS;
 // ---- WiFi: WiFiGeneric.cpp:494-611, 252-323, 357-370. The stop event can arrive before or after the destroy (late=1). ----
 enum { WIFI_OFF = 0, WIFI_STA = 1, WIFI_AP = 2, WIFI_AP_STA = 3 };
-static void wifiMode(int m) {
-  const int cm = g_mode; if (cm == m) return;
+static bool wifiMode(int m) {
+  const int cm = g_mode; if (cm == m) return true;
+  if (!cm && m && g_startFails > 0) { g_startFails--; printf("DRIVER|%.1f|no memory\n", sec()); return false; }   // WiFiGeneric.cpp:494-503
   if (!cm) { if (!regAp) regAp = mk("AP"); if (!regSta) regSta = mk("STA"); }
   g_mode = m;
   if (!m) {
     if ((cm & 2) && !g_late) mdns.disable(M_AP);
     regSta->alive = regAp->alive = false; regSta = regAp = nullptr; g_stopped = false;
     if ((cm & 2) && g_late) mdns.disable(M_AP);
-    printf("RADIO|%.1f|off\n", sec()); return;
+    printf("RADIO|%.1f|off\n", sec()); return true;
   }
   if (!cm) printf("RADIO|%.1f|on\n", sec());
   if ((m & 2) && !(cm & 2)) { mdns.enable(M_AP, "access point on"); printf("AP|%.1f|on\n", sec()); }
   if (!(m & 2) && (cm & 2)) { mdns.disable(M_AP); printf("AP|%.1f|off\n", sec()); }
+  return true;
 }
 struct IPAddress { std::string s = "-"; bool fromString(const char *p) { s = p; return *p != 0; } };
 struct ModelWiFi : FakeWiFi {
@@ -134,9 +136,9 @@ struct ModelWiFi : FakeWiFi {
     if (g_wifiStatus == WL_CONNECTED) mdns.disable(M_STA);
     if (g_stopped) return false;                                    // STA.cpp:528: fails on a stopped radio, before the erase
     FakeWiFi::disconnect(); if (erase) { g_saved = false; printf("ERASED|%.1f\n", sec()); } if (off) wifiMode(g_mode & ~1); return true; }
-  void mode(int m) { wifiMode(m); }
+  bool mode(int m) { return wifiMode(m); }
   int getMode() { return g_mode; }
-  void begin() { wifiMode(g_mode | 1); FakeWiFi::begin(); if (!g_saved || g_stopped) g_connectAt = 0; }
+  void begin() { const bool on = wifiMode(g_mode | 1); FakeWiFi::begin(); if (!on || !g_saved || g_stopped) g_connectAt = 0; }
   void softAP(const char *, const char *) { wifiMode(g_mode | 2); }                            // AP.cpp:188-198
   void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
   void setAutoReconnect(bool) {}
@@ -152,6 +154,7 @@ static bool platformWifiRadioStop() {                              // esp_wifi_s
   if (g_stopFails > 0) { g_stopFails--; return false; }
   g_stopped = true; g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; printf("RADIO|%.1f|stopped\n", sec()); return true; }
 static void delay(uint32_t ms) { g_ms += ms; }
+static bool platformWifiStoredInDriver() { return g_mode && g_saved; }
 static bool platformWifiRadioStart() { if (g_startFails > 0) { g_startFails--; return false; } if (g_stopped) { g_stopped = false; printf("RADIO|%.1f|started\n", sec()); } return true; }
 // ---- WiFiManager 2.0.17, the parts we call ----
 static bool g_userExit = false, g_userSave = false;
@@ -171,7 +174,7 @@ struct WiFiManager {
     if (g_userSave) { g_userSave = false; g_saved = true; wifiMode(g_mode | 1); g_wifiStatus = WL_CONNECTED; mdns.enable(M_STA, "WiFi address"); shutdown(); return true; }
     return false; }
   bool getConfigPortalActive() { return active; }
-  bool getWiFiIsSaved() { return g_saved; }
+  bool getWiFiIsSaved() { return g_mode && g_saved; }   // no driver: WiFiManager.cpp:3767 reads a struct that nobody filled; the bad case is "no"
   void resetSettings() { wifiMode(g_mode | 1); WiFi.disconnect(true, true); }   // enables the station, then disconnect(true, true) (read by otgw-architect, 2026-12-23)
   void setConfigPortalBlocking(bool) {}
   void setConfigPortalTimeout(int) {}
@@ -206,6 +209,7 @@ static bool uplink() { return state.net.eMode == NET_ETHERNET ? g_ethIp : g_wifi
 static void sendMQTTData(const char *, const char *v, bool) { printf("MQTT|%.1f|%s|%s\n", sec(), v, uplink() ? "delivered" : "lost"); }
 enum EthernetLinkStatus { Unknown, LinkON, LinkOFF };
 static struct { uint32_t dnsServerIP() { return 1; } EthernetLinkStatus linkStatus() { return g_ethLink ? LinkON : LinkOFF; } bool hasIP() { return g_ethIp; } void maintain() {} } Ethernet;
+bool ethHasAddress() { return Ethernet.hasIP(); }   // TASK-3832
 // networkStuff.h
 void startWiFi(const char *hostname, int timeOut, bool forcePortal = false);
 void startMDNS(const char *hostname);
@@ -272,6 +276,7 @@ def program():
     st = one(st, "const char *sHostname = \"otgw\"; };", "const char *sHostname = \"otgw\"; char sHTTPpasswd[16] = \"\"; };")
     st = one(st, "static FakeWiFi WiFi;\n", MODEL)
     st = one(st, "void ethLeaveLostWire() {}\n", "")   # TASK-3740: the real one below; the chip reset stays off here
+    st = one(st, "bool ethHasAddress() { return false; }\n", "")   # TASK-3832: the one of MODEL knows the cable
     for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
                  "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static uint8_t wifiBootConnectPending", "enum : uint8_t { WIFI_PENDING_NONE"):
         st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)

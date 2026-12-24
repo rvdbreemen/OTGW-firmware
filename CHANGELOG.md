@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- OTGW32 with a network chip: `/api/v2/device/info` shows with `eth_cable_log` whether the network cable has an address, when it was lost, and the link and speed as the network chip reports them. It works also while the gateway uses WiFi. Nothing else changes (TASK-3831)
+
 ### Changed
 
 - **A room temperature that you send over MQTT or REST is valid for 5 minutes; it was 6 hours.** SAT no longer goes on with an old temperature when a sensor stops, and the frost protection no longer starts on one. **Let your sensor repeat its value, for example every minute, also when it did not change:** a sensor that sends only on a change loses its place while the room is steady. The manual has a Home Assistant example. The update changes the old default of 6 hours to 5 minutes once; any other time you chose stays, and you can choose a longer one with "Sensor max age". The SAT page says when the temperature is too old (TASK-3771)
@@ -13,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **OTGW32: a room temperature sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most.** After that the thermostat's own value goes to the boiler again; without a thermostat the gateway sends none. A value set with `RT=` stays until `RT=0`, and `otgw32/room_setpoint` has no time limit, as before. A retained `otgw32/room_temp`, which the broker sends again after every reconnect, is ignored: after a restart the first new message counts (TASK-3771)
 - Every gateway now makes its gateway ID (the telemetry ID) at the first start, also a board without extra memory (PSRAM) and a gateway that does not use remote telemetry. Making the ID sends nothing and does not switch remote telemetry on. A gateway that already has an ID keeps it. **For API users:** it is the field `id` under `health.remote_telemetry` in `GET /api/v2/health` (TASK-3833)
 - Web page: the notice about a new version and the update page can name a release candidate, for example "RC3" next to the version number, for releases that are published with such a name. Before, they showed only the version number (TASK-3824)
+- OTGW32: at a start the gateway first looks for a network cable, for at most 5 seconds, and then waits at most 10 seconds for an address. With a cable that works, WiFi does not start. The boiler control runs during the wait. An OTGW32 without the Ethernet chip and the OTGW Classic do not wait (TASK-3339)
 
 ### Removed
 
@@ -20,6 +25,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- OTGW32 with a network chip: a cable that worked, was out for a moment and gets no address when it is back, now leads to one restart of the gateway before its own WiFi network opens. First the gateway resets the network chip, after about 1 minute; the restart follows about 2 to 3 minutes after the cable came back. Until then the gateway can be out of reach, and a router that needs longer than that to start can cause one needless restart. No restart when the cable stays out, when WiFi is connected, or after three such restarts. Checked with host tests, not yet on a gateway with a cable (TASK-3832, ADR-400)
+- OTGW32 with a network chip: an address that the router takes back while the cable stays in is now noticed at once instead of after 2 minutes, so the check for a dead cable starts in time (TASK-3832)
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
 - Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
 - OTGW Classic, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
@@ -29,6 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT Settings page: the same message and the same **Try again** button when the settings could not be loaded (TASK-3823)
 - Web page, for keyboard users: the focus goes back to the remote telemetry switch after your choice is saved, and to the button of the Location card after you save, cancel or choose not to give a location. Before, it could be lost (TASK-3819)
 - SAT Settings: when the boiler stops reporting its power while **Boiler capacity** or **Boiler minimum power** is not on the screen, that setting later shows the value that the gateway saved. Before, it could show the old value (TASK-3795)
+- A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

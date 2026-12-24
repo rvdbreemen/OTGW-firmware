@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.882
+**  Version  : v2.0.0-beta.883
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -367,6 +367,8 @@ void captureRebootReason();                        // TASK-1447: take the stored
 void storeRebootReasonUnlessPending(const char *reason); // TASK-1447: keep a taken but unlogged reason instead
 void captureWifiDeadRestarts();          // TASK-1450: take the dead-link restart count, once, near the top of setup()
 bool restRequestWithin(uint32_t ms);     // TASK-1450: a REST request arrived within ms (dead-link witness)
+void appProgressNote();                  // TASK-2038: a web request was answered or an MQTT message came in
+bool appProgressWithin(uint32_t ms);     // TASK-2038: that happened within ms
 void otgwStreamRxNote();                 // TASK-1450: a port 25238 client sent a byte
 bool otgwStreamRxWithin(uint32_t ms);    // TASK-1450: a port 25238 byte arrived within ms (dead-link witness)
 uint32_t restLastRequestMs();            // TASK-3628: millis() of the last REST request, 0 = none
@@ -379,6 +381,7 @@ void bootGuardBegin();
 void bootGuardBoard();
 void bootGuardDrop();
 void bootGuardTick();
+bool bootTakesWire(bool forcePortal);    // setup(): waits for the cable, true when this boot runs on it
 bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit
@@ -395,6 +398,7 @@ uint8_t ethResetStep(uint32_t nowMs);
 void ethResetCameBack(bool works);
 void ethLeaveLostWire();
 bool ethLinkIsUp();
+bool ethLinkIsOut();
 bool ethHasAddress();
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock

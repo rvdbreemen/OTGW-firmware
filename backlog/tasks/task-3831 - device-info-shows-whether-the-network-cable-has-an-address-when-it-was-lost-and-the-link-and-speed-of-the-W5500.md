@@ -3,10 +3,14 @@ id: TASK-3831
 title: >-
   device/info shows whether the network cable has an address, when it was lost,
   and the link and speed of the W5500
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:36:39Z'
+updated_date: '2026-12-24T23:09:17Z'
+field_updated_at:
+  status: '2026-12-24T23:09:17.716Z'
+  content: '2026-12-24T23:09:17.716Z'
 labels:
   - network
   - otgw32
@@ -20,6 +24,9 @@ ordinal: 3787000
 workflow_history:
   - at: '2026-12-24T18:36:42Z'
     status: To Do
+  - at: '2026-12-24T23:09:17Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -43,3 +50,13 @@ Order: after TASK-2038 and before the cable part of ADR-399. Owner: otgw-dev.
 - [ ] #5 The REST documentation and the CHANGELOG name the new fields
 - [ ] #6 Bench on an OTGW32 with a network cable: the fields are read with the cable in, out and in again
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+beta.869 (otgw-dev, 2026-12-25). New field eth_cable_log in GET /api/v2/device/info, only on an OTGW32 whose network chip was started: address=yes|no, lost=<uptime in s, or never>, and link, speed, duplex and the raw register as read from the W5500. Sampled every 5 s in the loop; the web request only reads the last sample. The address question uses the interface itself (localIP()) next to the flag, because the flag Ethernet.hasIP() stays up for as long as 120 s after a lease is gone while the link is up.
+
+Tests: on the code without this change the new tests are red by assertion (11 tests, 13 failures, 0 errors). On the row 868+869+870 all network test files are green; the files and counts are in the notes of TASK-3832. The test files were not run on this commit alone. test_wifi_clear_3759.py was broken by beta.868 (it looks up two texts in the shared test model that 868 changed) and is repaired in this commit: 9 of 9 green.
+
+Open: criterion 6 needs an OTGW32 with a network cable; our bench has none. Static RAM is not measured, there is no build yet.
+<!-- SECTION:NOTES:END -->

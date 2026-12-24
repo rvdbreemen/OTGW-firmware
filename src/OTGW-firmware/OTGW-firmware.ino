@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.882
+**  Version  : v2.0.0-beta.883
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -446,6 +446,7 @@ static void bootStartWiFi(bool forcePortal) {
   state.heapdiag.iBootBlkPreWifi = platformMaxFreeBlock();   // TASK-3652: before telnet exists; shown in the banner and the APIs
   startWiFi(CSTR(settings.sHostname), 240, forcePortal);
   bootHeapPhase(PSTR("setup-services"));
+  if (!forcePortal) wifiCheckStoredRead();   // TASK-3339
   if (state.net.bAPFallback) {
     SetupDebugf(PSTR("WiFi: running in AP fallback mode, SSID=[%s]\r\n"), state.net.sAPSSID);
   }
@@ -656,7 +657,11 @@ void setup() {
   if (hwFirst) bootGuardBoard();
 #endif
   setupPICQueues();   // no-op in OT-Direct mode and when they already exist
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst && !bootTakesWire(forceWifiPortal)) bootStartWiFi(forceWifiPortal);   // ADR-369: the cable first
+#else
   if (hwFirst) bootStartWiFi(forceWifiPortal);
+#endif
   // [boot-net-order:end]
 
   // TASK-865.17: universal human-readable boot banner for the resolved hardware

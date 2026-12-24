@@ -1191,6 +1191,26 @@ inline bool platformRtcWrite(uint32_t slot, const uint32_t *data, size_t len) {
   return true;
 }
 
+// TASK-3339: is a WiFi network stored? Works without the WiFi driver, which a boot on the cable never starts. The driver keeps
+// the name in NVS "nvs.net80211", key "sta.ssid". That record is not documented (closed library), so its layout is not used:
+// any byte that is not empty (0x00) or erased (0xFF) counts as a stored network.
+inline bool platformWifiStored() {
+  Preferences prefs;
+  if (!prefs.begin("nvs.net80211", true)) return false;   // read-only; not there on a chip that never had WiFi on
+  uint8_t record[64] = {0};
+  const size_t len = prefs.getBytesLength("sta.ssid");
+  const size_t got = (len > 0 && len <= sizeof(record)) ? prefs.getBytes("sta.ssid", record, sizeof(record)) : 0;
+  prefs.end();
+  for (size_t i = 0; i < got; i++) if (record[i] != 0x00 && record[i] != 0xFF) return true;
+  return false;
+}
+
+// The same question to the driver, which has to run: WiFiManager's getWiFiIsSaved() answers with garbage when it does not.
+inline bool platformWifiStoredInDriver() {
+  wifi_config_t cfg = {};
+  return esp_wifi_get_config(WIFI_IF_STA, &cfg) == ESP_OK && cfg.sta.ssid[0] != 0;
+}
+
 // Reset info
 inline bool platformIsExternalReset() {
   return (esp_reset_reason() == ESP_RST_EXT);

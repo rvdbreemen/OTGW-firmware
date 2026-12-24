@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.882
+**  Version  : v2.0.0-beta.883
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1213,6 +1213,7 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
 static void onMqttMessage(const espMqttClientTypes::MessageProperties& properties,
                           const char* topic, const uint8_t* payload,
                           size_t len, size_t index, size_t total) {
+  appProgressNote();   // TASK-2038 (ADR-330): "connected" proves nothing on a starved heap, a message that came in does
   // TASK-889: deliver the topic to the discovery-verify handler on the first
   // chunk even when the PAYLOAD is chunked. handleDiscoveryVerifyMessage ignores
   // the payload and keys only on the topic name (which espMqttClient delivers in
