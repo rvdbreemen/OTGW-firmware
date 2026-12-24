@@ -17815,6 +17815,8 @@
           "The outgoing connection of MQTT has no reserve. At that moment \"connection broken\" can still be lost. What the MQTT library then does was not examined."
         ],
         "verification": [
+          "With the gateway at rest: 0 B lost after 80 broken connections. The task was idle, so it probably handled \"new connection\" before the break arrived.",
+          "With normal requests at the same time: the loss is there. 80 connections that were closed in the ordinary way cost 0 B. 80 broken connections then cost 14440 B, on average 180.5 B per attempt, in four steps of 3208, 3604, 4024 and 3604 B...",
           "Host test tests/testespasyncwsacceptpatch.py, on the whole real AsyncTCP.cpp. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that...",
           "tests/testasynctcpacceptpatch.py: the steps of the patch and the check on the content.",
           "The host test has no real tasks, so it cannot prove the order of the lwIP task and asynctcp. That part was read in the source; the bench is the check.",
