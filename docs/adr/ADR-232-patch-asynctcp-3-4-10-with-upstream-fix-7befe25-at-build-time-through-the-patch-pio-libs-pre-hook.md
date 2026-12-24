@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-301"
+  - "ADR-387"
 topics:
   - "build"
   - "asynctcp"

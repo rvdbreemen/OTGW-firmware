@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-389"
 ---
 # ADR-159 Symmetric Presence-Gating of the External 0x26 Watchdog (Amends ADR-135)
 

@@ -17237,6 +17237,226 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-387",
+      "title": "Unused parts of libraries are left out of the image with small stubs or checked patches",
+      "path": "ADR-387-unused-parts-of-libraries-are-left-out-of-the-image-with-small-stubs-or-checked-patches.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "Library code that the firmware never uses may be left out of the image, in one of two ways.",
+      "topics": [
+        "build",
+        "firmware size",
+        "libraries"
+      ],
+      "aliases": [],
+      "components": [
+        "Build"
+      ],
+      "symbols": [
+        "functexcept",
+        "ip4_napt",
+        "SHA1Builder",
+        "WiFiManager"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Tie every stub and every patch to the exact library version. Another version stops the build.",
+          "Show in the linker map that the part is gone, and put its symbol on the list of forbidden symbols of ADR-390.",
+          "Give a stub an answer that its callers can handle, and name those callers in the comment.",
+          "Keep throwbadalloc and throwbadarraynewlength as real C++ errors: the WebSocket code catches them."
+        ],
+        "must_not": [
+          "Leave out code that the firmware uses, also when it is used rarely. The login code of the web page and the code for the password of our access point stay.",
+          "Rebuild the prebuilt libraries (ADR-225).",
+          "Edit files in the shared PlatformIO folder."
+        ],
+        "exceptions": [
+          "/restart on the setup network stays for now. It is also in no menu, but it was not in the approved list."
+        ],
+        "verification": [
+          "The size of the image before and after, on the same commit.",
+          "WiFi connect and reconnect, the setup portal, Ethernet, the display and the external watchdog on the bench.",
+          "An error that nobody catches still ends in a restart, and prints one line first."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-388",
+      "title": "The BLE library is built without pairing and with the smallest write queue (amends ADR-185)",
+      "path": "ADR-388-the-ble-library-is-built-without-pairing-and-with-the-smallest-write-queue-amends-adr-185.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "include/sdkconfig.h may also set three named values of the library itself.",
+      "topics": [
+        "bluetooth",
+        "firmware size",
+        "memory"
+      ],
+      "aliases": [],
+      "components": [
+        "BLE"
+      ],
+      "symbols": [
+        "MYNEWT_VAL_BLE_ATT_SVR_MAX_PREP_ENTRIES",
+        "MYNEWT_VAL_BLE_SM_LEGACY",
+        "MYNEWT_VAL_BLE_SM_SC"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the three names in one block with a comment that names this ADR.",
+          "Let scripts/checknimbleoverrides.py check the three values.",
+          "Show in the linker map that bt.c.obj is still the only part taken from the prebuilt libbt.a."
+        ],
+        "must_not": [
+          "Set any other MYNEWTVAL value without a new decision.",
+          "Edit the NimBLE library."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The check script is red without the new values and green with them.",
+          "A scan on the bench finds the same sensors as before, one with encrypted messages among them.",
+          "WiFi with WPA2 still connects. Its login shares a small cipher function (920 B) with the removed code; that function stays."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-389",
+      "title": "The image leaves out the error lines of the Arduino core and prints its own board lines directly (amends ADR-127, ADR-158 and ADR-201)",
+      "path": "ADR-389-the-image-leaves-out-the-error-lines-of-the-arduino-core-and-prints-its-own-board-lines-directly-amends-adr-127-adr-158-and-adr-201.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "The normal image is built with COREDEBUGLEVEL=0, and our own two lines are printed with espromprintf().",
+      "topics": [
+        "firmware size",
+        "logging",
+        "usb console"
+      ],
+      "aliases": [],
+      "components": [
+        "Boot",
+        "Build"
+      ],
+      "symbols": [
+        "__wrap_log_printf",
+        "CORE_DEBUG_LEVEL",
+        "esp_rom_printf",
+        "log_e"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Print the two lines ourselves in a commit before the flag.",
+          "Use espromprintf() for them, after the console has been moved away from UART0 as today.",
+          "Say in the hardware page and the manual what USB still shows."
+        ],
+        "must_not": [
+          "Use loge and the like for a message of our own that a user or a tester needs. It is silently left out.",
+          "Write to UART0."
+        ],
+        "exceptions": [
+          "A bench build may set a higher level to look for a fault. It is not published."
+        ],
+        "verification": [
+          "Both lines on USB, on a Classic with an S3 module and on an OTGW32.",
+          "No text of the form [%6u][E] in the image.",
+          "An ESP-IDF error and a crash text still show on USB.",
+          "The size before and after, for the flag and for the hook apart."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-390",
+      "title": "Every build compares the size of the image with a recorded size, and growth needs a reason",
+      "path": "ADR-390-every-build-compares-the-size-of-the-image-with-the-last-one-and-growth-needs-a-reason.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-24",
+      "decision_summary": "Every build of the normal image compares its size with a recorded size, the baseline, and fails when it grew without...",
+      "topics": [
+        "build",
+        "firmware size",
+        "process"
+      ],
+      "aliases": [],
+      "components": [
+        "Build"
+      ],
+      "symbols": [
+        "check_flash_growth.py",
+        "flash_growth_baseline.json"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Run the check after all artifacts are written, so that a measurement build can still be used.",
+          "Print size, baseline and difference at every build, and write them in the ledger.",
+          "Compare a lane with its own base commit. Two branches next to each other give a wrong number."
+        ],
+        "must_not": [
+          "Raise the baseline by hand. It goes up only by adding the files of point 3.",
+          "Split a task to stay under a limit."
+        ],
+        "exceptions": [
+          "A measurement build that does not go to dev may exceed the limit.",
+          "A stable image has less test code than a beta and is smaller. It uses the same baseline."
+        ],
+        "verification": [
+          "Tests that are red and green for each row of the table, for a baseline raised by hand and for a forbidden symbol."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20475,6 +20695,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-127",
+      "target": "ADR-389",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-128",
       "target": "ADR-001",
       "type": "related",
@@ -21915,6 +22141,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-158",
+      "target": "ADR-389",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-159",
       "target": "ADR-080",
       "type": "related",
@@ -21929,6 +22161,12 @@
     {
       "source": "ADR-159",
       "target": "ADR-135",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-159",
+      "target": "ADR-389",
       "type": "related",
       "resolved": true
     },
@@ -22235,6 +22473,12 @@
     {
       "source": "ADR-168",
       "target": "ADR-158",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-168",
+      "target": "ADR-389",
       "type": "related",
       "resolved": true
     },
@@ -22631,6 +22875,12 @@
     {
       "source": "ADR-185",
       "target": "ADR-169",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-185",
+      "target": "ADR-388",
       "type": "related",
       "resolved": true
     },
@@ -23333,6 +23583,12 @@
     {
       "source": "ADR-201",
       "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-201",
+      "target": "ADR-389",
       "type": "related",
       "resolved": true
     },
@@ -24135,6 +24391,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-225",
+      "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-226",
       "target": "ADR-146",
       "type": "related",
@@ -24305,6 +24567,12 @@
     {
       "source": "ADR-232",
       "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-232",
+      "target": "ADR-387",
       "type": "related",
       "resolved": true
     },
@@ -25647,6 +25915,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-298",
+      "target": "ADR-390",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-299",
       "target": "ADR-080",
       "type": "related",
@@ -25769,6 +26043,12 @@
     {
       "source": "ADR-301",
       "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-387",
       "type": "related",
       "resolved": true
     },
@@ -26423,6 +26703,12 @@
     {
       "source": "ADR-316",
       "target": "ADR-309",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-390",
       "type": "related",
       "resolved": true
     },
@@ -28167,6 +28453,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-370",
+      "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-371",
       "target": "ADR-305",
       "type": "related",
@@ -28625,6 +28917,102 @@
     {
       "source": "ADR-386",
       "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-232",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-370",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-390",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-388",
+      "target": "ADR-185",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-388",
+      "target": "ADR-390",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-389",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-389",
+      "target": "ADR-158",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-389",
+      "target": "ADR-159",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-389",
+      "target": "ADR-168",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-389",
+      "target": "ADR-201",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-390",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-390",
+      "target": "ADR-316",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-390",
+      "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-390",
+      "target": "ADR-388",
       "type": "related",
       "resolved": true
     }

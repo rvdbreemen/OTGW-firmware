@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-389"
 ---
 # ADR-168 PIC Serial Link Binds Native UART0 on GPIO43/44; IDF Console Muted on the PIC Path
 
