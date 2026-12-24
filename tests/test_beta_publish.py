@@ -776,7 +776,7 @@ class SoakWaiver(Base):
 
 
 class PublishWindow(Base):
-    """A real run starts between 07:00 and 22:00 and at least 3 hours after the last public 2.x beta (Robert, 2026-11-27). Nothing is
+    """A real run starts between 07:00 and 22:00 and at least 1 hour after the last public 2.x beta (Robert, 2026-12-24). Nothing is
     created by a refusal; --window-exception goes around it with a reason that is recorded; a dry run only reports."""
     REASON = "hotfix: beta.439 crashes units at boot"
 
@@ -816,16 +816,16 @@ class PublishWindow(Base):
         self.assertEqual(rc, 0, out + err)
         self.assertIn("publish window ok", out)
 
-    def test_less_than_3_hours_after_the_last_beta_is_refused(self):
-        w = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T08:01:00Z")])          # 09:01 local, 2 h 59 min before noon
-        self.stopped(w, "v2.0.0-beta.439 was published at 2026-12-21 09:01")
+    def test_less_than_1_hour_after_the_last_beta_is_refused(self):
+        w = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T10:01:00Z")])          # 11:01 local, 59 min before noon
+        self.stopped(w, "v2.0.0-beta.439 was published at 2026-12-21 11:01, less than 1 hour ago; the next one may go from 2026-12-21 12:01")
 
-    def test_exactly_3_hours_after_the_last_beta_is_allowed(self):
-        rc, out, err = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T08:00:00Z")]).run("--yes-publish")
+    def test_exactly_1_hour_after_the_last_beta_is_allowed(self):
+        rc, out, err = self.ready(releases=[self.rel("v2.0.0-beta.439", "2026-12-21T10:00:00Z")]).run("--yes-publish")
         self.assertEqual(rc, 0, out + err)
 
     def test_the_newest_publish_time_counts_not_the_order_or_the_number(self):
-        w = self.ready(releases=[self.rel("v2.0.0-beta.438", "2026-12-21T10:00:00Z", rid=1), self.rel("v2.0.0-beta.439", "2026-12-20T10:00:00Z", rid=2)])
+        w = self.ready(releases=[self.rel("v2.0.0-beta.438", "2026-12-21T10:30:00Z", rid=1), self.rel("v2.0.0-beta.439", "2026-12-20T10:00:00Z", rid=2)])
         self.stopped(w, "v2.0.0-beta.438 was published")
 
     def test_drafts_1x_betas_and_stable_releases_do_not_count(self):
