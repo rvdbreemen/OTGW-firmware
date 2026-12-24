@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.h
-**  Version  : v2.0.0-beta.807
+**  Version  : v2.0.0-beta.808
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -289,11 +289,11 @@ void graphHistEmitFlagColumn(W& je, const __FlashStringHelper* key, const GraphH
 // GRAPH_HIST_MARGIN slots during the stream (restSendChunked re-runs this
 // per TCP window and every pass must be byte-identical). The margin counts
 // pushed slots: a late tick pushes k-1 gap slots plus the real one in one go, so
-// the stream is only at risk when the 1 Hz tick stalls for more than
-// GRAPH_HIST_MARGIN intervals mid-stream (3 minutes on the 30 s ring, 12 minutes
-// on the 120 s ring). No current path does
-// (an ESP flash reboots, a PIC flash pauses for about a minute); a corrupted
-// body would fail JSON.parse in the browser, which retries.
+// the stream is at risk when it stays open for more than GRAPH_HIST_MARGIN
+// intervals (3 minutes on the 30 s ring, 12 minutes on the 120 s ring): a client
+// that stops reading can hold it open that long, and so can a 1 Hz tick that
+// stalls. restSendChunked then breaks the answer off (its checksum differs), so
+// the client never gets a complete body with wrong values.
 template <class W>
 void graphHistEmitJson(W& je, const GraphHistRing& r, const GraphHistSnapshot& s) {
   char b[8];

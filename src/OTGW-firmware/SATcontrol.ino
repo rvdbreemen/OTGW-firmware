@@ -5231,6 +5231,12 @@ struct SatStatusSnap {
   uint8_t  zoneN;                    // TASK-3102: extra rooms in the zones array
   bool     zoneHas[SAT_MAX_ZONES], zoneActive[SAT_MAX_ZONES];
   float    zoneRoom[SAT_MAX_ZONES], zoneSp[SAT_MAX_ZONES];
+  // Settings the firmware changes by itself (thermostat, window, preset, MsgID 15 sync, self-tune), and what is worked out from live
+  // values: read once, or a change between two pieces of the answer moves the rest of it and breaks the JSON.
+  bool     setEnabled, setSimulation, pidCurveOnly;
+  uint8_t  setHeatingMode;
+  float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
+  SatPowerRange power;
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
@@ -5238,8 +5244,8 @@ static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // T
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
-// TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
-// beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
+// TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2800 B, DWARF of the
+// beta.805 image, plus 44 B of settings since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
 // about 4.5 KB, not measured on a unit; the floor keeps ~1.5 KB above it and stays above REST_BUSY_MIN_MAXBLOCK (4096), below which the
 // 503 itself cannot be built (sendApiBusy aborts the connection).
 static const uint32_t SAT_STATUS_MIN_BLOCK = 6144;
@@ -5290,6 +5296,16 @@ void satSendStatusJSON()
   snap->otToutside    = OTcurrentSystemState.Toutside;
   snap->otSlaveConfigMemberIDcode = OTcurrentSystemState.SlaveConfigMemberIDcode;
   snap->nowMs         = millis();
+  snap->setEnabled        = settings.sat.bEnabled;
+  snap->setSimulation     = settings.sat.bSimulation;
+  snap->setHeatingMode    = settings.sat.iHeatingMode;
+  snap->setTargetTemp     = settings.sat.fTargetTemp;
+  snap->setCurveCoeff     = settings.sat.fHeatingCurveCoeff;
+  snap->setThermalCoeff   = settings.sat.fThermalCoeff;
+  snap->setBoilerCapacity = settings.sat.fBoilerCapacity;
+  snap->setBoilerMinPower = settings.sat.fBoilerMinPower;
+  snap->pidCurveOnly      = satPidCurveOnlyActive();
+  snap->power             = satBoilerPowerRange();
   snap->bleFailoverActive = satBLEFailoverActive();
   snap->pwmPhCount    = _pwmPhCount;               // TASK-1880: copy the ring oldest first
   for (uint8_t k = 0; k < _pwmPhCount; k++) {
@@ -5310,13 +5326,13 @@ void satSendStatusJSON()
     }
   }
 
-  // DETERMINISM GATE (TASK-883): this closure reads ONLY snap->*, settings.sat.*,
+  // DETERMINISM GATE (TASK-883): this closure reads ONLY snap->*, those settings.sat.* that only a user or MQTT changes,
   // and F()/PSTR literals. No live state.*, OTcurrentSystemState.*, millis(), or
   // satGet*()/satCycleGet*() — those would shift a field's text width between
   // window passes and corrupt the wire JSON.
   restSendChunked("application/json", [snap](JsonEmit& je) {
     je.beginObject();
-    je.field(F("enabled"),              settings.sat.bEnabled);
+    je.field(F("enabled"),              snap->setEnabled);
     je.field(F("active"),               snap->st.sat.bActive);
     je.field(F("control_mode"),         (int32_t)snap->st.sat.eControlMode);
     // MsgID 3 HB bit 4 permission and the last PWM refusal (TASK-1412.4): reason 0 none, 1 no valid reply yet, 2 bit 4 = 1;
@@ -5324,7 +5340,7 @@ void satSendStatusJSON()
     je.field(F("slave_cfg_valid"),      snap->st.sat.bSlaveCfgValid);
     je.field(F("slave_low_off_denied"), snap->st.sat.bSlaveLowOffDenied);
     je.field(F("boiler_status"),       snap->boilerStatus);
-    je.field(F("target_temp"),          settings.sat.fTargetTemp);
+    je.field(F("target_temp"),          snap->setTargetTemp);
     je.field(F("room_temp"),            snap->roomTemp);
     je.field(F("room_temp_source"),     snap->roomSrc);     // TASK-3015
     // TASK-886 review M1: distinguish "no reading" from a real 0 °C. room_temp
@@ -5336,7 +5352,7 @@ void satSendStatusJSON()
     // line ~1113) it is emitted as null. final_setpoint is only meaningful active.
     {
       float outsideDisp = snap->outsideTemp;
-      bool outsideHasSource = settings.sat.bSimulation || snap->st.sat.bExternalOutdoorValid ||
+      bool outsideHasSource = snap->setSimulation || snap->st.sat.bExternalOutdoorValid ||
                               (snap->st.sat.weather.bValid && snap->otToutside == 0.0f);
       if (!outsideHasSource && outsideDisp == 0.0f) outsideDisp = NAN;
       je.field(F("outside_temp"),       outsideDisp);
@@ -5349,12 +5365,12 @@ void satSendStatusJSON()
     je.field(F("pid_p"),                snap->st.sat.fPidP);
     je.field(F("pid_i"),                snap->st.sat.fPidI);
     je.field(F("pid_d"),                snap->st.sat.fPidD);
-    je.field(F("pid_curve_only"),       satPidCurveOnlyActive());   // TASK-1866: true = pid_i is shown, not applied
+    je.field(F("pid_curve_only"),       snap->pidCurveOnly);   // TASK-1866: true = pid_i is shown, not applied
     je.field(F("kp"),                   snap->st.sat.fKp, 6);
     je.field(F("ki"),                   snap->st.sat.fKi, 6);
     je.field(F("kd"),                   snap->st.sat.fKd, 6);
     je.field(F("raw_derivative"),       snap->st.sat.fRawDerivative);
-    je.field(F("coefficient"),          settings.sat.fHeatingCurveCoeff);
+    je.field(F("coefficient"),          snap->setCurveCoeff);
     je.field(F("pwm_switch_margin"),    settings.sat.fPwmSwitchMargin);   // TASK-1888
     je.field(F("cycle_count"),          snap->st.sat.iCycleCount);
     je.field(F("cycles_this_hour"),     (int32_t)snap->cyclesThisHour);
@@ -5382,7 +5398,7 @@ void satSendStatusJSON()
     }
     je.endArray();
     satEmitStatusZones(je, snap->zoneN, snap->zoneHas, snap->zoneActive, snap->zoneRoom, snap->zoneSp);   // TASK-3102
-    je.field(F("last_cycle_class"),     (int32_t)satReportedLastCycleClass(snap->st.sat, millis()));
+    je.field(F("last_cycle_class"),     (int32_t)satReportedLastCycleClass(snap->st.sat, snap->nowMs));
     je.field(F("cycle_max_flow"),       snap->st.sat.fCycleMaxFlow);
     je.field(F("cycle_overshoot_sec"),  snap->st.sat.fCycleOvershootSec);
     je.field(F("duty_ratio"),           snap->st.sat.fDutyRatio);
@@ -5531,11 +5547,11 @@ void satSendStatusJSON()
     je.field(F("target_temp_step"),     settings.sat.fTargetTempStep);
     je.field(F("power_kw"),             snap->st.sat.fCurrentPower);
     je.field(F("energy_kwh"),           snap->st.sat.fEnergyTotal);
-    je.field(F("boiler_capacity"),      settings.sat.fBoilerCapacity);
+    je.field(F("boiler_capacity"),      snap->setBoilerCapacity);
     je.field(F("dhw_capacity"),         settings.sat.fDhwCapacity);
     // TASK-3730: the setting, and the range the power figure uses with the origin of each value (setting, boiler = MsgID 15, estimate)
-    je.field(F("boiler_min_power"),     settings.sat.fBoilerMinPower);
-    { const SatPowerRange pr = satBoilerPowerRange();
+    je.field(F("boiler_min_power"),     snap->setBoilerMinPower);
+    { const SatPowerRange& pr = snap->power;
       je.field(F("power_min_kw"),         pr.minKw);
       je.field(F("power_max_kw"),         pr.maxKw);
       je.field(F("power_min_source"),     satPowerSrcName(pr.minSrc));
@@ -5549,7 +5565,7 @@ void satSendStatusJSON()
     // Preset sync (Task #46)
     je.field(F("preset_sync"),          settings.sat.bPresetSync);
     // Thermal drop learning (Task #21)
-    je.field(F("thermal_coeff"),        settings.sat.fThermalCoeff);
+    je.field(F("thermal_coeff"),        snap->setThermalCoeff);
     je.field(F("thermal_drop_rate"),    snap->st.sat.fThermalDropRate);
     je.field(F("thermal_model_valid"),  snap->st.sat.bThermalModelValid);
     je.field(F("estimated_room"),       snap->st.sat.fEstimatedRoom);
@@ -5560,7 +5576,7 @@ void satSendStatusJSON()
     // when no fresh sat/sun_elevation arrives from Home Assistant
     {
       const uint8_t sunSrc = satSunElevationSource(snap->st.sat.iSunElevExtMs, snap->st.sat.bSunElevationValid,
-                                                   snap->st.sat.bSunElevationLocal, millis());
+                                                   snap->st.sat.bSunElevationLocal, snap->nowMs);
       je.field(F("sun_elevation_source"), sunSrc == 2 ? F("external") : (sunSrc == 1 ? F("local") : F("none")));
       if (sunSrc != 0) je.field(F("sun_elevation"), snap->st.sat.fSunElevation, 1);
     }
@@ -5572,11 +5588,11 @@ void satSendStatusJSON()
     je.field(F("summer_threshold"),     settings.sat.fSummerThreshold);
     je.field(F("summer_min_hours"),     (int32_t)settings.sat.iSummerMinHours);
     // Simulation (Task #37 + TASK-795)
-    je.field(F("simulation"),           settings.sat.bSimulation);
+    je.field(F("simulation"),           snap->setSimulation);
     // §4.2: mirrors the inverse of the boiler-hardware-present check (frozen above)
     // so the Web UI can hide the simulation card when a real boiler is attached.
     je.field(F("sim_available"),        !snap->boilerHwPresent);
-    if (settings.sat.bSimulation) {
+    if (snap->setSimulation) {
       je.field(F("sim_room_temp"),       snap->st.sat.fSimRoomTemp);
       je.field(F("sim_flow_temp"),       snap->st.sat.fSimFlowTemp);
       je.field(F("sim_outdoor_temp"),    snap->st.sat.fSimOutdoorTemp);
@@ -5610,7 +5626,7 @@ void satSendStatusJSON()
     // SAT Python parity settings (Task #82)
     je.field(F("sensor_max_age"),       (int32_t)settings.sat.iSensorMaxAgeS);
     je.field(F("error_monitoring"),     settings.sat.bErrorMonitoring);
-    je.field(F("heating_mode"),         settings.sat.iHeatingMode == 1 ? "eco" : "comfort");
+    je.field(F("heating_mode"),         snap->setHeatingMode == 1 ? "eco" : "comfort");
     je.field(F("cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour);
     je.field(F("valve_offset"),         settings.sat.fValveOffset);
     je.field(F("solar_freeze_integral"), settings.sat.bSolarFreezeIntegral);

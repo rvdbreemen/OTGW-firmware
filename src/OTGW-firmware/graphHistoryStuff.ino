@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.ino
-**  Version  : v2.0.0-beta.807
+**  Version  : v2.0.0-beta.808
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -93,12 +93,11 @@ void graphHistoryTick()
 // GRAPH_HIST_MARGIN slots short of the ring size.
 //
 // The margin counts PUSHED SLOTS, not ticks. One late tick can push many gap slots
-// at once (graphHistCommit), so a stream is only corrupted when the 1 Hz tick stalls
-// for more than GRAPH_HIST_MARGIN intervals while a stream is in progress: 6 slots
-// are 3 minutes on the small ring (30 s slots) and 12 minutes on the large ring (120 s
-// slots). No current path does that: an ESP flash reboots the unit, and a PIC
-// flash pauses the tick for about a minute. If it ever happened, the body would
-// fail JSON.parse in the browser, which falls back to 'idle' and retries.
+// at once (graphHistCommit). 6 slots are 3 minutes on the small ring (30 s slots) and
+// 12 minutes on the large ring (120 s slots). A stream that is open longer reads slots
+// that were written again: a client that stops reading can cause that, and so can a
+// 1 Hz tick that stalls. restSendChunked sees the difference and breaks the answer off,
+// so the client gets a failed request and never a complete body with wrong values.
 void sendGraphHistory()
 {
   if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }

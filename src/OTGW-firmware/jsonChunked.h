@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : jsonChunked.h
-**  Version  : v2.0.0-beta.807
+**  Version  : v2.0.0-beta.808
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -24,8 +24,9 @@
 **  discards bytes < index and captures [index, index+maxLen). Peak memory is one
 **  ~1460 B window plus the small std::function/snapshot the closure owns; there
 **  is NO whole-response contiguous buffer, so the resize storm cannot occur even
-**  when the heap is fragmented below the response size. Returning 0 (no bytes at
-**  or past index) ends the response.
+**  when the heap is fragmented below the response size. Returning 0 ends the
+**  response; the piece that reached the end is remembered, so the call after it
+**  returns 0 without another run.
 **
 **  COST: O(n^2) in response size (each window re-serializes from byte 0 up to its
 **  end). n is a few KB and windows are ~1460 B, so ~response/1460 passes; the
@@ -50,6 +51,14 @@
 **  heap (owned by the closure), never file-static, or concurrent chunked
 **  responses would clobber each other.
 **
+**  CHECK (safety net, not a reason to read a volatile value live): each run
+**  computes a checksum over the bytes that were sent before and compares it with
+**  the one of the earlier pieces. Different, or shorter than what was sent: the
+**  connection is broken off without the closing piece, so the client sees a
+**  failed answer and never a complete one with wrong bytes. That is right for a
+**  setting that is saved during the answer; a value that changes by itself
+**  belongs in the snapshot, or the answer breaks off too often.
+**
 **  TERMS OF USE: GNU GPLv3. See bottom of file.
 ***************************************************************************
 */
@@ -68,6 +77,7 @@
 extern AsyncWebServerRequest* currentRequest;
 extern bool                   g_responseSent;
 void webApplyHeaders(AsyncWebServerResponse* resp);
+void webNoteShift(const char* route);   // restAPI.ino: counts and logs an answer that was broken off by the check below
 
 // Windowing Print sink: receives the FULL response byte stream from a re-run of
 // the emit closure, but only copies the bytes that fall in [winStart, winStart+cap)
@@ -75,38 +85,79 @@ void webApplyHeaders(AsyncWebServerResponse* resp);
 // bytes at/after winStart fill `out` until it is full (further bytes are counted
 // but dropped). written() is how many landed in this window (0 => index is at or
 // past the end of the response => the response is complete).
+// It also keeps a checksum (32-bit FNV-1a: one changed byte always gives another value) of all bytes up to the end of this window.
 class RestChunkWindow : public Print {
 public:
   RestChunkWindow(uint8_t* out, size_t cap, size_t winStart)
     : _out(out), _cap(cap), _start(winStart), _pos(0), _written(0) {}
 
   size_t write(uint8_t b) override {
-    if (_pos >= _start && _written < _cap) _out[_written++] = b;
-    _pos++;
+    put(b);
     return 1;
   }
   size_t write(const uint8_t* buf, size_t size) override {
-    for (size_t i = 0; i < size; ++i) {
-      if (_pos >= _start && _written < _cap) _out[_written++] = buf[i];
-      ++_pos;
-    }
+    for (size_t i = 0; i < size; ++i) put(buf[i]);
     return size;
   }
   using Print::write;
 
   size_t written() const { return _written; }
 
+  static constexpr uint32_t SUM_START = 2166136261u;
+  uint32_t sum() const { return _sum; }                                   // of the bytes [0, winStart + written)
+  bool     sameStart(uint32_t sent) const { return _pos >= _start && (_pos == _start ? _sum : _before) == sent; }
+  bool     atEnd() const { return _start + _written >= _pos; }            // nothing is left for a next window
+
 private:
+  void put(uint8_t b) {
+    if (_pos == _start) _before = _sum;
+    if (_pos < _start) add(b);
+    else if (_written < _cap) { _out[_written++] = b; add(b); }
+    ++_pos;
+  }
+  void add(uint8_t b) { _sum = (_sum ^ b) * 16777619u; }
+
   uint8_t* _out;
   size_t   _cap;
   size_t   _start;
   size_t   _pos;       // logical byte position in the full response
   size_t   _written;   // bytes copied into _out this window
+  uint32_t _sum    = SUM_START;
+  uint32_t _before = SUM_START;   // _sum at winStart
 };
 
 // The emit closure: writes the COMPLETE JSON response via the given JsonEmit on
 // every call. Must be deterministic (see DETERMINISM CONTRACT above).
 using RestEmitFn = std::function<void(JsonEmit&)>;
+
+// One answer that is being sent in pieces.
+struct RestPieces {
+  RestEmitFn             emit;
+  AsyncWebServerRequest* request;                       // currentRequest is another request by the time a later piece is asked for
+  uint32_t               sent   = RestChunkWindow::SUM_START;   // checksum of the bytes sent so far
+  bool                   ended  = false;                // the last piece reached the end
+  bool                   broken = false;
+
+  RestPieces(RestEmitFn e, AsyncWebServerRequest* r) : emit(std::move(e)), request(r) {}
+
+  size_t fill(uint8_t* buf, size_t maxLen, size_t index) {
+    if (broken) return RESPONSE_TRY_AGAIN;
+    if (ended)  return 0;
+    RestChunkWindow win(buf, maxLen, index);
+    JsonEmit je(win);
+    emit(je);
+    if (!win.sameStart(sent)) {
+      broken = true;
+      webNoteShift(request->url().c_str());
+      // abort(), not close(): close() deletes the request, and this answer with it, while this function still runs
+      if (request->client()) request->client()->abort();
+      return RESPONSE_TRY_AGAIN;                        // not 0: that would write the closing piece of a complete answer
+    }
+    sent  = win.sum();
+    ended = win.atEnd();
+    return win.written();
+  }
+};
 
 // Send `emitFn`'s JSON as a true chunked response (no whole-response buffer).
 // Sends exactly once; no-op if the request already sent. The closure is moved
@@ -114,15 +165,10 @@ using RestEmitFn = std::function<void(JsonEmit&)>;
 // async filler calls and is freed when the response object is destroyed.
 inline void restSendChunked(const char* contentType, RestEmitFn emitFn) {
   if (!currentRequest || g_responseSent) return;
-  auto fn = std::make_shared<RestEmitFn>(std::move(emitFn));
+  auto pieces = std::make_shared<RestPieces>(std::move(emitFn), currentRequest);
   AsyncWebServerResponse* resp = currentRequest->beginChunkedResponse(
       contentType,
-      [fn](uint8_t* buf, size_t maxLen, size_t index) -> size_t {
-        RestChunkWindow win(buf, maxLen, index);
-        JsonEmit je(win);
-        (*fn)(je);
-        return win.written();   // 0 => nothing at/after index => response complete
-      });
+      [pieces](uint8_t* buf, size_t maxLen, size_t index) -> size_t { return pieces->fill(buf, maxLen, index); });
   if (!resp) return;            // alloc failure: leave unsent (handler may 503)
   webApplyHeaders(resp);
   currentRequest->send(resp);

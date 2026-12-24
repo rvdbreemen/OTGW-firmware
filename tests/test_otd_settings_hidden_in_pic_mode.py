@@ -92,7 +92,11 @@ def cut_inline(src: str, name: str) -> str:
 
 def build(workdir: Path, rest_src: str, fwh_src: str, tag: str):
     helpers = cut_inline(fwh_src, "isPICEnabled") + cut_inline(fwh_src, "isOTDirectUiExposed")
-    body = "static void emitOtd() {\n" + cut_block(rest_src) + "}\n"
+    # the lines of the block of values that is read before the answer starts (DeviceSettingsLive), as far as this part uses them
+    block = cut_block(rest_src)
+    lines = "".join(re.search(r"^  const [^\n]*?\b" + n + r"\s*= [^\n]*;\n", rest_src, re.M).group(0) for n in sorted(set(re.findall(r"\blive->(\w+)", block))))
+    live = "struct Live {\n" + lines + "};\n" if lines else ""
+    body = live + "static void emitOtd() {\n" + ("  const Live values; const Live* live = &values;\n" if lines else "") + block + "}\n"
     cpp = workdir / (tag + ".cpp")
     cpp.write_text(STUBS + helpers + body + MAIN, encoding="utf-8")
     return base.compile_cpp(cpp, workdir / (tag + (".exe" if os.name == "nt" else "")))

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.807
+**  Version  : v2.0.0-beta.808
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -715,6 +715,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   int32_t  iIpc0StackMinHwDetect   = -1;
   int32_t  iIpc1StackMinHwDetect   = -1;
   uint8_t  iAckLowFiles            = 0;  // file streams admitted at that moment
+  uint8_t  iWebShiftCount          = 0;  // TASK-3698: answers broken off because a value changed between two pieces (stops at 255; fills a padding byte)
   uint16_t iTcpActivePcbs          = 0; // lwIP active TCP PCB count, sampled 1 Hz from the loop task (platformTcpActivePcbCount)
 };
 

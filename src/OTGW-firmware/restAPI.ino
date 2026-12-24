@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.807
+**  Version  : v2.0.0-beta.808
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -310,6 +310,14 @@ void webNoteCut(size_t stored, const WebHeapNow& heap) {
 }
 
 #if defined(_VERSION_PRERELEASE)
+// jsonChunked.h, RestPieces::fill(): an answer in pieces was broken off, because a value in the part already sent had changed. Expected
+// around a save of the settings; at any other time a closure reads a value live that belongs in its snapshot. Its own counter:
+// iWebCutCount means that memory ran out. The route comes from the request itself, uriCompat() is another request by now.
+void webNoteShift(const char* route) {
+  if (state.heapdiag.iWebShiftCount < 0xFF) state.heapdiag.iWebShiftCount++;
+  DebugTf(PSTR("Web answer broken off, a value changed while it was sent: %s count=%u\r\n"), route, (unsigned)state.heapdiag.iWebShiftCount);
+}
+
 // Debug flag "restcut" (POST /api/v2/debug/flags {"name":"restcut","value":N}): the first answer above N bytes is cut, once, so the
 // repeat succeeds. The debug routes are left out, or the answer to that POST would use it up.
 bool webForcedCut(size_t total) {
@@ -2260,7 +2268,8 @@ static void debugFormatLocalIp(char* buf, size_t bufSize)
 // DETERMINISM CONTRACT as DeviceInfoSnap (jsonChunked.h): the closure re-runs per
 // TCP window, so every AUTONOMOUS value (heap, uptime, RSSI, all state.* the
 // OT/MQTT/SAT tasks mutate, and the float SAT telemetry whose text width varies
-// wildly) is frozen ONCE here. settings.* and build constants stay live.
+// wildly) is frozen ONCE here, and so are the settings the firmware changes by
+// itself. The other settings.* and the build constants stay live.
 struct DebugDumpSnap {
   OTGWState st;                       // frozen copy of every state.* the emit reads
   uint32_t  heapFree;
@@ -2278,6 +2287,14 @@ struct DebugDumpSnap {
   char      netMode[16];
   char      boilerStatus[20];
   char      manufacturer[12];
+  // SAT settings that change without a user: thermostat, MQTT, MsgID 15 of the boiler, self-tune
+  bool      satEnabled     = settings.sat.bEnabled;
+  bool      satSimulation  = settings.sat.bSimulation;
+  float     targetTemp     = settings.sat.fTargetTemp;
+  float     curveCoeff     = settings.sat.fHeatingCurveCoeff;
+  float     boilerCapacity = settings.sat.fBoilerCapacity;
+  float     boilerMinPower = settings.sat.fBoilerMinPower;
+  uint32_t  heatingMode    = settings.sat.iHeatingMode;
 };
 
 #if defined(_VERSION_PRERELEASE)
@@ -2710,8 +2727,8 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   satGetBoilerStatusName(snap->boilerStatus, sizeof(snap->boilerStatus));
   satGetManufacturerName(snap->manufacturer, sizeof(snap->manufacturer));
 
-  // DETERMINISM GATE (TASK-883): closure reads ONLY snap->*, settings.*, and build
-  // constants. The JSON KEYS are F("state.*"/"runtime.*") literals (not reads). No
+  // DETERMINISM GATE (TASK-883): closure reads ONLY snap->*, settings.* that only
+  // a user changes, and build constants. The JSON KEYS are F("state.*"/"runtime.*") literals (not reads). No
   // live state.* value read, heap/RSSI/WiFi/satGet*() — those would shift a field's
   // text width between window passes and corrupt the wire JSON.
   restSendChunked("application/json", [snap](JsonEmit& je) {
@@ -2782,12 +2799,12 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.outputs.pin"), (int32_t)settings.outputs.iPin);
     je.field(F("settings.outputs.trigger_bit"), (int32_t)settings.outputs.iTriggerBit);
 
-    je.field(F("settings.sat.enabled"), settings.sat.bEnabled);
+    je.field(F("settings.sat.enabled"), snap->satEnabled);
     je.field(F("settings.sat.heating_system"), (uint32_t)settings.sat.iHeatingSystem);
     je.field(F("settings.sat.heating_source"), (uint32_t)settings.sat.iHeatingSource);
     je.field(F("settings.sat.hp_cycle_seconds"), (uint32_t)settings.sat.iHpCycleSeconds);
-    je.field(F("settings.sat.target_temp"), settings.sat.fTargetTemp);
-    je.field(F("settings.sat.curve_coeff"), settings.sat.fHeatingCurveCoeff);
+    je.field(F("settings.sat.target_temp"), snap->targetTemp);
+    je.field(F("settings.sat.curve_coeff"), snap->curveCoeff);
     je.field(F("settings.sat.control_interval"), (uint32_t)settings.sat.iControlInterval);
     je.field(F("settings.sat.use_external_temp"), settings.sat.bUseExternalTemp);
     je.field(F("settings.sat.max_rel_mod"), (uint32_t)settings.sat.iMaxRelModulation);
@@ -2804,17 +2821,17 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.dhw_enable"), settings.sat.bDhwEnable);
     je.field(F("settings.sat.window_detection"), settings.sat.bWindowDetection);
     je.field(F("settings.sat.weather_enable"), settings.sat.bWeatherEnable);
-    je.field(F("settings.sat.boiler_capacity"), settings.sat.fBoilerCapacity);
+    je.field(F("settings.sat.boiler_capacity"), snap->boilerCapacity);
     je.field(F("settings.sat.dhw_capacity"), settings.sat.fDhwCapacity);
-    je.field(F("settings.sat.boiler_min_power"), settings.sat.fBoilerMinPower);
-    je.field(F("settings.sat.simulation"), settings.sat.bSimulation);
+    je.field(F("settings.sat.boiler_min_power"), snap->boilerMinPower);
+    je.field(F("settings.sat.simulation"), snap->satSimulation);
     je.field(F("settings.sat.solar_gain_enable"), settings.sat.bSolarGainEnable);
     je.field(F("settings.sat.summer_simmer"), settings.sat.bSummerSimmer);
     je.field(F("settings.sat.multi_area"), settings.sat.bMultiArea);
     je.field(F("settings.sat.max_setpoint"), settings.sat.fMaxSetpoint);
     je.field(F("settings.sat.sensor_max_age"), (uint32_t)settings.sat.iSensorMaxAgeS);
     je.field(F("settings.sat.error_monitoring"), settings.sat.bErrorMonitoring);
-    je.field(F("settings.sat.heating_mode"), (uint32_t)settings.sat.iHeatingMode);
+    je.field(F("settings.sat.heating_mode"), snap->heatingMode);
     je.field(F("settings.sat.cycles_per_hour"), (uint32_t)settings.sat.iCyclesPerHour);
     je.field(F("settings.sat.valve_offset"), settings.sat.fValveOffset);
     je.field(F("settings.sat.solar_freeze_i"), settings.sat.bSolarFreezeIntegral);
@@ -3678,7 +3695,7 @@ void sendOTmonitorV2()
 // full OTGWState copy freezes them en bloc so the closure can read snap->st.*
 // uniformly. Captured strings replace String-returning live APIs and the shared
 // cMsg scratch (a concurrency/determinism hazard if touched inside the closure).
-// Event-driven values (settings.*, board identity, set-once eMode/pic) stay live.
+// Event-driven values (settings.* that only a user changes, board identity, set-once eMode/pic) stay live.
 struct DeviceInfoSnap {
   OTGWState st;                       // frozen copy of every state.* the emit reads
   CmdQueueSnap cq;                    // TASK-1573: PIC command queue, frozen once under its lock
@@ -3867,7 +3884,8 @@ void sendDeviceInfoV2()
   std::shared_ptr<int> ethLog;
 #endif
 
-  // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, live->*, settings.*,
+  // DETERMINISM GATE (TASK-883): this closure MUST read ONLY snap->*, live->*, settings.* that only a user changes
+  // (not the boiler power, which follows MsgID 15 of the boiler),
   // F()/PSTR literals, the set-once boot globals (sBootFlash/lastReset/flashMode),
   // chip-constant platform getters (platformCoreVersion/SdkVersion), and PURE
   // helpers fed frozen inputs (signal_quality_perc_quad/dBmtoQuality/
@@ -4862,6 +4880,28 @@ void sendDeviceTimeV2()
 } // sendDeviceTimeV2()
 
 //=======================================================================
+// What /api/v2/settings shows and the firmware changes by itself: read once per answer, before the first piece (see DeviceInfoLive).
+struct SsidText {
+  char s[33];
+  SsidText() { strlcpy(s, WiFi.SSID().c_str(), sizeof(s)); }   // empty while WiFi is not connected
+};
+struct DeviceSettingsLive {
+  const SsidText ssid;
+  const bool    telemetryOn     = rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram()) == 1;
+  const bool    telemetryAsked  = remoteTelemetryOptIn() != 2;
+  const bool    otDirectUi      = isOTDirectUiExposed();
+  const bool    ethernetPresent = state.hw.bEthernetPresent;
+  const bool    satEnabled      = settings.sat.bEnabled;
+  const bool    satSimulation   = settings.sat.bSimulation;
+  const float   targetTemp      = settings.sat.fTargetTemp;
+  const float   curveCoeff      = settings.sat.fHeatingCurveCoeff;
+  const float   boilerCapacity  = settings.sat.fBoilerCapacity;
+  const float   boilerMinPower  = settings.sat.fBoilerMinPower;
+  const float   thermalCoeff    = settings.sat.fThermalCoeff;
+  const int     heatingMode     = settings.sat.iHeatingMode;
+  const int     ventSetpoint    = settings.otd.iVentSetpoint;
+};
+
 void sendDeviceSettings()
 {
   const uint32_t startMs = millis();
@@ -4878,12 +4918,13 @@ void sendDeviceSettings()
   // (and the int-truncated min/max, matching the old overload) are preserved. The
   // streaming key/value emit immediately, so block-scoped sources (ssidBuf, the
   // tmpBuf blocks) are written before they go out of scope - no copy needed.
-  // TASK-883: true chunked/pull streaming (no whole-response cbuf). The settings
-  // body reads only request-stable state (settings.*, state.hw.bEthernetPresent),
-  // so re-running this closure per TCP window is byte-deterministic -> no snapshot
-  // needed (see jsonChunked.h DETERMINISM CONTRACT). This is the biggest response
-  // (~8.6 KB) and the main driver of the under-flood cbuf resize storm.
-  restSendChunked("application/json", [](JsonEmit& je) {
+  // TASK-883: true chunked/pull streaming (no whole-response cbuf). What the
+  // firmware changes by itself comes from the block above; the other settings are
+  // read live, and a save during the answer breaks it off (jsonChunked.h, CHECK).
+  // This is the biggest response (~8.6 KB) and the main driver of the under-flood
+  // cbuf resize storm.
+  auto live = std::make_shared<const DeviceSettingsLive>();
+  restSendChunked("application/json", [live](JsonEmit& je) {
     je.beginObject();                 // root {
     je.beginObject(F("settings"));    // "settings":{
     auto addStr = [&](const __FlashStringHelper* name, const char* value, const char* type, int maxlen) {
@@ -4926,7 +4967,7 @@ void sendDeviceSettings()
     };
 
     addStr(F("hostname"), CSTR(settings.sHostname), "s", 32);
-  { char ssidBuf[33]; strlcpy(ssidBuf, WiFi.SSID().c_str(), sizeof(ssidBuf)); addStr(F("ssid"), ssidBuf, "r", 32); }
+  addStr(F("ssid"), live->ssid.s, "r", 32);
   addBool(F("mqttenable"), settings.mqtt.bEnable, "b");
   addStr(F("mqttbroker"), CSTR(settings.mqtt.sBroker), "s", 32);
   addInt(F("mqttbrokerport"), settings.mqtt.iBrokerPort, "i", 0, 65535);
@@ -4972,8 +5013,8 @@ void sendDeviceSettings()
 #if HAS_REMOTE_TELEMETRY
   // TASK-2937: the remote telemetry opt-in lives in NVS (not settings.ini); default off. "asked" = the user chose once,
   // "psram" = the upload is possible on this board (ADR-218). The web UI shows the question and the switch from these.
-  addBool(F("remotetelemetry"), rtel::effectiveOptin(remoteTelemetryOptIn(), platformHasPsram()) == 1, "b");   // TASK-3214: off without PSRAM
-  addBool(F("remotetelemetryasked"), remoteTelemetryOptIn() != 2, "b");
+  addBool(F("remotetelemetry"), live->telemetryOn, "b");   // TASK-3214: off without PSRAM
+  addBool(F("remotetelemetryasked"), live->telemetryAsked, "b");
   addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
 #endif
   addBool(F("gpiosensorsenabled"), settings.sensors.bEnabled, "b");
@@ -4998,7 +5039,7 @@ void sendDeviceSettings()
   addStr(F("webhookpayload"), CSTR(settings.webhook.sPayload), "s", 200);
   addStr(F("webhookcontenttype"), CSTR(settings.webhook.sContentType), "s", 31);
   // --- SAT settings ---
-  addBool(F("satenabled"), settings.sat.bEnabled, "b");
+  addBool(F("satenabled"), live->satEnabled, "b");
   addInt(F("satsystem"), settings.sat.iHeatingSystem, "i", 0, 2);  // 0=auto,1=radiators,2=underfloor
   addInt(F("satroomsource"), settings.sat.iRoomSource, "i", 0, SAT_ROOMSRC_MAX);  // TASK-3011: 0 auto,1 thermostat,2 external,3 ble,4 areas
   addInt(F("satsource"), settings.sat.iHeatingSource, "i", 0, 3);  // 0=auto,1=gas_boiler,2=heat_pump,3=hybrid (TASK-891.8)
@@ -5006,11 +5047,11 @@ void sendDeviceSettings()
   addInt(F("satmanufacturer"), settings.sat.iManufacturer, "i", 0, SAT_MFR_COUNT - 1);
   {
     char tmpBuf[8];
-    dtostrf(settings.sat.fTargetTemp, 1, 1, tmpBuf);
+    dtostrf(live->targetTemp, 1, 1, tmpBuf);
     addNum(F("sattargettemp"), tmpBuf, "f", 5, 30);
     dtostrf(settings.sat.fTargetTempStep, 1, 1, tmpBuf);
     addNum(F("sattempstep"), tmpBuf, "f", 0.1, 1.0);
-    dtostrf(settings.sat.fHeatingCurveCoeff, 1, 1, tmpBuf);
+    dtostrf(live->curveCoeff, 1, 1, tmpBuf);
     addNum(F("satcoefficient"), tmpBuf, "f", 0.1f, 5.0f);   // TASK-1359: the setter clamps 0.1-5.0
   }
   addInt(F("satinterval"), settings.sat.iControlInterval, "i", 10, 300);
@@ -5056,18 +5097,18 @@ void sendDeviceSettings()
   // --- SAT Power/Energy settings (Task #45) ---
   {
     char tmpBuf[8];
-    dtostrf(settings.sat.fBoilerCapacity, 1, 1, tmpBuf);
+    dtostrf(live->boilerCapacity, 1, 1, tmpBuf);
     addNum(F("satboilercapacity"), tmpBuf, "f", 1, 100);
     dtostrf(settings.sat.fDhwCapacity, 1, 1, tmpBuf);
     addNum(F("satdhwcapacity"), tmpBuf, "f", 0, 100);
-    dtostrf(settings.sat.fBoilerMinPower, 1, 1, tmpBuf);   // TASK-3730: 0 = unknown
+    dtostrf(live->boilerMinPower, 1, 1, tmpBuf);   // TASK-3730: 0 = unknown
     addNum(F("satboilerminpower"), tmpBuf, "f", 0, 100);
   }
   // --- SAT Preset Sync settings (Task #46) ---
   addBool(F("satpresetsync"), settings.sat.bPresetSync, "b");
   addStr(F("satpresetsynctopic"), CSTR(settings.sat.sPresetSyncTopic), "s", 64);
   // --- SAT Simulation settings (Task #37) ---
-  addBool(F("satsimulation"), settings.sat.bSimulation, "b");
+  addBool(F("satsimulation"), live->satSimulation, "b");
   {
     char tmpBuf[8];
     dtostrf(settings.sat.fSimHeatRate, 1, 2, tmpBuf);
@@ -5078,7 +5119,7 @@ void sendDeviceSettings()
   // --- SAT Thermal Drop Learning (Task #21) ---
   {
     char tmpBuf[8];
-    dtostrf(settings.sat.fThermalCoeff, 1, 4, tmpBuf);
+    dtostrf(live->thermalCoeff, 1, 4, tmpBuf);
     addNum(F("satthermalcoeff"), tmpBuf, "f", 0.005f, 0.3f);
   }
   // --- SAT Solar Gain settings (Task #23) ---
@@ -5115,7 +5156,7 @@ void sendDeviceSettings()
   // --- SAT Python parity settings (Task #82) ---
   addInt(F("satsensormaxage"), (int32_t)settings.sat.iSensorMaxAgeS, "i", 60, 86400);
   addBool(F("saterrormon"), settings.sat.bErrorMonitoring, "b");
-  addInt(F("satheatingmode"), settings.sat.iHeatingMode, "i", 0, 1);
+  addInt(F("satheatingmode"), live->heatingMode, "i", 0, 1);
   addInt(F("satcyclesperhour"), settings.sat.iCyclesPerHour, "i", 3, 4);
   {
     char tmpBuf[8];
@@ -5195,7 +5236,7 @@ void sendDeviceSettings()
   // The combo links OT-Direct in for every board mode. In PIC mode (board mode 1/3 or a
   // live PIC) the keys are left out, so the web UI shows no OT-Direct category (TASK-1719).
   // settings.ini keeps the values; POST still accepts the keys.
-  if (isOTDirectUiExposed()) {
+  if (live->otDirectUi) {
     addInt(F("otdmode"), settings.otd.iMode, "i", 0, 4);
     addBool(F("otdautodetect"), settings.otd.bAutoDetect, "b");
     {
@@ -5213,7 +5254,7 @@ void sendDeviceSettings()
     addBool(F("otdopenbypass"),       settings.otd.bOpenBypass, "b");
     addBool(F("otdautobypass"),       settings.otd.bAutoBypass, "b");
     addBool(F("otdfreeventenable"),   settings.otd.bFreeVentEnable, "b");
-    addInt(F("otdventsetpoint"),      settings.otd.iVentSetpoint, "i", 0, 100);
+    addInt(F("otdventsetpoint"),      live->ventSetpoint, "i", 0, 100);
   }
 #endif
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
@@ -5225,7 +5266,7 @@ void sendDeviceSettings()
   // no dead Ethernet fields, while a real OTGW32 (W5500 found) still does.
   // Omitting "ethstaticip" here keeps the whole eth UI section out of the web
   // page — the Web UI only renders it when that trigger key is present.
-  if (state.hw.bEthernetPresent) {
+  if (live->ethernetPresent) {
     addBool(F("ethstaticip"), settings.eth.bStaticIP, "b");
     addStr(F("ethipaddress"), CSTR(settings.eth.sIPaddress), "s", 15);
     addStr(F("ethgateway"), CSTR(settings.eth.sGateway), "s", 15);
