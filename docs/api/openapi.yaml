@@ -486,6 +486,20 @@ paths:
         `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
         remote telemetry is on.
 
+        Registration (TASK-3835, ADR-401): `statistics` (boolean, share the
+        registration), `statisticsasked` (boolean, read only: the user answered once)
+        and `statisticsreported` (the release that was registered last, without the
+        part after `+`, empty when none). They live in NVS, not in `settings.ini`. All
+        three are absent while the gateway has not read NVS yet, or cannot read it; a
+        client must then ask nothing and send nothing. A POST of `statistics` or
+        `statisticsreported` needs `source` `wizard`, `card` or `settings`, else
+        `400`, for on and for off; so a posted copy of the settings changes nothing.
+        `statistics` takes only true or false, else `400`. `statisticsreported` must
+        be the release that runs now, else `409`; a part after `+` is ignored. The
+        `200` means "accepted": the value is written shortly after, and the GET shows
+        it only when the write succeeded, so read it back. A new telemetry ID clears
+        `statisticsreported`. The web page sends the registration, not the gateway.
+
         Location (TASK-3341, ADR-336): `locationlat` (-90 to 90) and `locationlon`
         (-180 to 180) are returned with 4 decimals, 0 and 0 meaning no location. The
         old names `satweatherlat` and `satweatherlon` are returned as well, with the

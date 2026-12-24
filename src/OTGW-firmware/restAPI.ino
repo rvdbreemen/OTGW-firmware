@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.883
+**  Version  : v2.0.0-beta.876
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4908,6 +4908,7 @@ struct DeviceSettingsLive {
   const float   thermalCoeff    = settings.sat.fThermalCoeff;
   const int     heatingMode     = settings.sat.iHeatingMode;
   const int     ventSetpoint    = settings.otd.iVentSetpoint;
+  const statshare::Live stats{_SEMVER_FULL};
 };
 
 void sendDeviceSettings()
@@ -5025,6 +5026,12 @@ void sendDeviceSettings()
   addBool(F("remotetelemetryasked"), live->telemetryAsked, "b");
   addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
 #endif
+  // TASK-3835 (ADR-401): the registration. All three are left out while NVS is not read or cannot be read; the page then asks and sends nothing.
+  if (live->stats.share != statshare::SHARE_UNREAD) {
+    addBool(F("statistics"), live->stats.share == statshare::SHARE_ON, "b");
+    addBool(F("statisticsasked"), live->stats.share != statshare::SHARE_NEVER, "b");
+    addStr(F("statisticsreported"), live->stats.reported, "r", 32);   // written only by the page after a registration, never by hand
+  }
   addBool(F("gpiosensorsenabled"), settings.sensors.bEnabled, "b");
   addBool(F("gpiosensorslegacyformat"), settings.sensors.bLegacyFormat, "b");
   addInt(F("gpiosensorspin"), settings.sensors.iPin, "i", 0, SETTING_GPIO_MAX);   // TASK-1686
@@ -5311,6 +5318,36 @@ void sendDeviceSettings()
 } // sendDeviceSettings()
 
 
+// ---- statistics post begin ----
+// TASK-3835 (ADR-401): the registration switch and the release that was registered. The 200 means "asked": the loop task writes it, and
+// the settings answer shows the new value only after the write succeeded. True = this was one of the two and it is answered.
+static bool postStatistics(const char* field, const char* value, const char* body) {
+  const bool isShare = strcasecmp_P(field, PSTR("statistics")) == 0;
+  if (!isShare && strcasecmp_P(field, PSTR("statisticsreported")) != 0) return false;
+  char src[12];
+  if (!extractJsonField(body, F("source"), src, sizeof(src)) || !statshare::sourceOk(src)) {
+    sendApiError(400, F("statistics: source must be wizard, card or settings"));
+    return true;
+  }
+  if (isShare) {
+    const bool on = strcmp_P(value, PSTR("true")) == 0;
+    if (!on && strcmp_P(value, PSTR("false")) != 0) {
+      sendApiError(400, F("statistics: value must be true or false"));
+      return true;
+    }
+    statshare::requestShare(on);
+  } else {
+    if (!statshare::sameRelease(value, _SEMVER_FULL)) {
+      sendApiError(409, F("statistics: this is not the release that runs now"));
+      return true;
+    }
+    statshare::requestReported();
+  }
+  webSend(200, F("application/json"), body);
+  return true;
+}
+// ---- statistics post end ----
+
 // PROGMEM whitelist of recognised setting field names (canonical lower-case).
 // Keep sorted alphabetically for readability; lookup is linear (small list).
 static const char* const PROGMEM knownSettings[] = {
@@ -5369,6 +5406,7 @@ static const char* const PROGMEM knownSettings[] = {
   "ui_locationoptout",   // TASK-3227
   "locationlat", "locationlon",   // TASK-3341 (ADR-336): the new keys; satweatherlat/satweatherlon above stay as aliases
   "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
+  "statistics", "statisticsreported",   // TASK-3835: NVS, handled by postStatistics() before updateSetting()
   "remotetelemetryresetid",   // TASK-3135 (review S1): ADR-302 new telemetry ID; handled in postSettings() before updateSetting(), but isKnownSetting() runs first
   "webhookcontenttype", "webhookenable", "webhookenabled",
   "webhookpayload", "webhooktriggerbit", "webhookurloff", "webhookurlon",
@@ -5484,6 +5522,7 @@ void postSettings()
     webSend(409, F("application/json"), F("{\"error\":\"BLE needs PSRAM: not available on this board\"}"));
     return;
   }
+  if (postStatistics(field, newValue, body)) return;
 #if HAS_REMOTE_TELEMETRY
   g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
   if (strcasecmp_P(field, PSTR("remotetelemetryresetid")) == 0) {   // ADR-302: a new telemetry ID, only while telemetry is off
@@ -5491,7 +5530,7 @@ void postSettings()
       webSend(409, F("application/json"), F("{\"error\":\"switch remote telemetry off first\"}"));
       return;
     }
-    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it\"}"));
+    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it, a registration under the old ID up to 24 months\"}"));
     return;
   }
   if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {

@@ -90,6 +90,7 @@ static uint8_t remoteTelemetryOptIn() { return (uint8_t)g_opt; }
 static void remoteTelemetryIdentity();
 static void remoteTelemetryStart() { g_starts++; remoteTelemetryIdentity(); }
 static volatile bool remoteTelemetryResetIdPending = false;
+namespace statshare { static esp_err_t forgetReported() { return ESP_OK; } }   // TASK-3835, has its own test
 """
 
 MAIN = r"""

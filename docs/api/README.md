@@ -386,6 +386,10 @@ Update a single device setting.
 
 `POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
 
+**Registration settings** (TASK-3835, ADR-401): the web page, not the gateway, sends a registration once and after each firmware change. The gateway only keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, sharing is on), `statisticsasked` (boolean, the user answered once) and `statisticsreported` (release without the part after `+`, empty when none). All three are absent while NVS is not read yet or cannot be read; a client must then ask nothing and send nothing.
+
+`POST /api/v2/settings` with `{"name":"statistics","value":true,"source":"card"}` switches sharing on, and `{"name":"statisticsreported","value":"2.0.0-beta.876","source":"card"}` records a registration. `source` must be `wizard`, `card` or `settings`, otherwise the answer is `400`, also for off: a posted copy of the settings answer changes nothing. `statistics` accepts only `true` and `false` (`400`). `statisticsreported` must be the release that runs now (`409`, "statistics: this is not the release that runs now"). A `200` means the request was accepted; the value is written shortly after. The GET shows it only when the write succeeded, so read it back. A new telemetry ID clears `statisticsreported`.
+
 **Nightly restart settings**:
 
 | Setting | Type | Range | Default | Description |

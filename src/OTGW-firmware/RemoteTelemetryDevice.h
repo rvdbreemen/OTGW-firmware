@@ -2076,6 +2076,7 @@ static void remoteTelemetryApplyResetId() {
   }
   remoteTelemetryIdentity();
   if (!removed) { DebugTln(F("telemetry: id not reset, the store cannot be written")); return; }
+  if (statshare::forgetReported() != ESP_OK) DebugTln(F("statistics: the last registered release could not be cleared"));   // TASK-3835
   DebugTln(F("telemetry: id reset by the user; the old device record stays on the server until the retention deletes it"));
 }
 // ---- reset id end ----

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.883
+**  Version  : v2.0.0-beta.876
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -757,6 +757,7 @@ void setup() {
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetrySetup();          // TASK-2901 PoC: off unless /telemetry.cfg enables it
 #endif
+  if (statshare::setup(_SEMVER_FULL) != ESP_OK) DebugTln(F("statistics: the store cannot be read; nothing is asked and nothing is sent"));   // TASK-3835
  // initSensors();        // init DS18B20 (after MQ is up! )
   applyLegacyPinDefaults();   // TASK-1698: 1.x S0/output defaults are board pins on a Classic S3
   initOutputs();
@@ -1423,6 +1424,7 @@ void loop()
 #if HAS_REMOTE_TELEMETRY
     remoteTelemetryLoop();            // TASK-2901 poc.23: flash writes the telemetry task (PSRAM stack) hands over
 #endif
+    if (statshare::loop(_SEMVER_FULL) != ESP_OK) DebugTln(F("statistics: the store cannot be written; the old answer stays"));   // TASK-3835
     connProbe(CPROBE_TIMERS);         // TASK-1757 AC3
     if (DUE(timer500ms)) {
       // LED2 fast blink (2x/s) when WiFi is up but no OT traffic for >10s

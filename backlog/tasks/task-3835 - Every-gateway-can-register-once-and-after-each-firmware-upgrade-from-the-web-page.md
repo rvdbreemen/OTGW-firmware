@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-24T21:57:53Z'
+updated_date: '2026-12-24T22:49:45Z'
 field_updated_at:
-  content: '2026-12-24T21:57:53.535Z'
+  content: '2026-12-24T22:49:45.526Z'
 labels:
   - telemetry
   - registration
@@ -64,3 +64,13 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [ ] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+otgw-heap, 2026-12-24 (gateway part, beta.876, not built and not on a unit yet): StatisticsShare.h keeps the switch and the last registered release in NVS, namespace statistics; the loop task writes, the settings answer changes only after the write succeeded. The contract with the page is at the top of the design file and in docs/api/README.md.
+
+Test tests/test_statistics_share_3835.py: 15 of 15 green on the real code, none skipped. 17 copies with one rule broken each: all 17 red. It covers the gateway side of AC9 (off survives a restart and an update, a posted copy of the settings changes nothing and does not answer the question, settings.ini does not know the keys) and of AC13. The filesystem flash, the OTA and the restored settings.ini on a real gateway are still open for the bench. No criterion is ticked, the page part is needed for each.
+
+A store that cannot be read: the three keys stay out of the settings answer, so the page asks nothing and sends nothing; the test shows it, and that the earlier No is back after a good read. Two older tests (TASK-3733, TASK-3782) failed first because they cut the source around the new function; the function moved up and they pass again (12 and 18).
+<!-- SECTION:NOTES:END -->
