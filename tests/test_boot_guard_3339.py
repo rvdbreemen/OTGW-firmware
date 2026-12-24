@@ -60,7 +60,8 @@ enum { NET_WIFI = 0, NET_ETHERNET = 1 };
 struct { struct { int eMode = NET_WIFI; bool bAPFallback = false, bEthernetLink = false; char sAPSSID[32] = ""; } net;
          struct { bool bEthernetPresent = false; } hw; struct { uint32_t iBootBlkPreWifi = 0; } heapdiag;
          struct { uint32_t iRebootCount = 0; } uptime; } state;
-struct { char sHostname[41] = "otgw"; struct { bool bStaticIP = false; char sIPaddress[16] = "192.0.2.5", sGateway[16] = "192.0.2.1",
+static void setupPICQueues() {}   // in the same block of setup() since TASK-3691; its place: tests/test_pic_tasks_not_in_otdirect.py
+struct { int iBoardMode = 0; char sHostname[41] = "otgw"; struct { bool bStaticIP = false; char sIPaddress[16] = "192.0.2.5", sGateway[16] = "192.0.2.1",
          sSubnet[16] = "192.0.2.240", sDNS[16] = "0.0.0.0"; } eth; } settings;
 // ---- what happened ----
 static int nWifi = 0, nMdns = 0, nMqtt = 0, nWs = 0, nWeb = 0, nChip = 0;
