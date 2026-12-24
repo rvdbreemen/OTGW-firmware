@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.814
+**  Version  : v2.0.0-beta.815
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -518,6 +518,8 @@ static uint16_t otdStatusReplyData(uint16_t thermostatData, uint16_t boilerData)
 static unsigned long applyResponseModifiers(unsigned long response);
 // TASK-466: TT=/TC= remote-override state machine helpers
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius);
+static void applyOTDirectMode(OTDirectMode newMode, bool keepState = false);
+static OTDirectMode otdModeToRun(OTDirectMode chosen);
 static void clearRemoteOverride();
 static void onThermostatMsgID16(uint8_t msgType, uint16_t f88);
 static uint16_t otdOperModeData(bool);                               // TASK-1906, defined with the MsgID 99 state
@@ -982,8 +984,7 @@ static OTRemoteOverrideState otRemoteOverride = {
 // Served = state.otd.bThermostatConnected (a thermostat frame within 3 s, checkThermostatTimeout(), loop task). When it is lost
 // clearRemoteOverride() forgets the override (TASK-1804 A3, PIC parity), so nothing is written to the boiler after a loss.
 // --- otdThermostatServed begin
-// otThermostatSeen too: resetTransientState() clears it (GW=R, a mode switch) but not bThermostatConnected, whose only clear
-// is in checkThermostatTimeout(), which returns early while nothing was seen: the flag alone could stay true for good.
+// Both change only with frames and in checkThermostatTimeout(); a reset leaves them alone (TASK-1728).
 static bool otdThermostatServed() { return state.otd.bThermostatConnected && otThermostatSeen; }
 // --- otdThermostatServed end
 static bool otRemoteOvrWritten = false;
@@ -3367,7 +3368,7 @@ void loopOTDirect() {
   // the stored one, so choosing Gateway after the boot auto-detect picked Master switches
   // back. Waits while a master request is in flight.
   if (!otMasterRequestActive && __atomic_exchange_n(&otdModeSettingPending, false, __ATOMIC_ACQ_REL)) {
-    OTDirectMode wanted = otdModeFromSetting(settings.otd.iMode);
+    OTDirectMode wanted = otdModeToRun(otdModeFromSetting(settings.otd.iMode));
     if (wanted != otCurrentMode) applyOTDirectMode(wanted);
   }
   // TASK-1761: commands from other tasks, in order, between frames.
@@ -3387,10 +3388,26 @@ void loopOTDirect() {
     handleMasterResponse();
   }
 
+  // TASK-1728 (ADR-376): with OTDenableslave off master mode does not hear the thermostat. A frame can still be pending from
+  // before the port closed: no answer, no switch. The port is still open when the setting goes off while master mode runs
+  // (and after GW=R): it closes here. A closed port is never ready, so end() runs once; it opens when a mode starts it again.
+  if (IS_MASTER_MODE() && !settings.otd.bEnableSlave) {
+    otSlaveFramePending = false;
+    if (otSlave.isReady()) otSlave.end();
+    if (state.otd.bThermostatConnected) {   // lost at the change itself: the loss code runs now, not after its 3 s
+      otLastThermostatMs = millis() - 3000UL;
+      checkThermostatTimeout();
+    }
+  }
+
   // Track thermostat connectivity — any pending frame means thermostat is alive
   if (otSlaveFramePending) {
     otLastThermostatMs = millis();
     otThermostatSeen = true;
+    otdFollowLateThermostat();
+    // TASK-1728: in gateway mode the thermostat counts as connected at its first frame, not at the next one-second tick, so no
+    // own frame goes out in between. The function reports the return itself (PIC line, WebSocket).
+    if (otCurrentMode == OTD_MODE_GATEWAY && !state.otd.bThermostatConnected) checkThermostatTimeout();
   }
 
   // Forward pending thermostat frame when master bus is idle.
@@ -3419,8 +3436,8 @@ void loopOTDirect() {
     // If a thermostat reconnects while in master mode, we serve it cached data.
     handleMasterModeSlaveFrame(otSlaveFrame);
     otSlaveFramePending = false;
-    // If auto-detect is enabled and thermostat appears, notify but stay in master mode.
-    // User can manually switch to gateway mode via GW=1 if they reconnect a thermostat.
+    // Not reached any more: the frame has already switched to gateway mode (otdFollowLateThermostat, TASK-1728). ADR-376
+    // removes this code and the relay above in a commit of its own.
   }
   else if (!otMasterRequestActive && otSlaveFramePending) {
 
@@ -3963,9 +3980,9 @@ static void resetTransientState() {
   otdPushEnd();
   // PS=1 is not touched here: a GW= mode switch leaves HideReports alone on the PIC (gateway.asm:4690-4733);
   // only PS=0 and GW=R clear it (TASK-1800).
-  // Thermostat connectivity tracking — reset to boot state
-  otThermostatSeen = false;
-  otLastThermostatMs = 0;
+  // The thermostat's connection is not touched (TASK-1728): it is a fact of the bus, not a command. Clearing otThermostatSeen
+  // here stopped checkThermostatTimeout(), so bThermostatConnected stayed true for a thermostat that was gone, and gateway
+  // mode then never sent a frame of its own again.
   // Force all schedule entries to poll immediately on next cycle
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     otSchedule[i].lastSentMs = 0;
@@ -4031,7 +4048,9 @@ static void resetTransientState() {
 // The boot auto-detect uses it directly, so the mode it picks is decided again on every
 // boot (TASK-1694). setOTDirectMode() below also persists the mode for user changes.
 // ---------------------------------------------------------------------------
-static void applyOTDirectMode(OTDirectMode newMode) {
+// keepState: only for a switch the firmware makes itself (otdFollowLateThermostat). The stored mode cannot tell that apart in
+// here: a mode saved on the settings page is stored before the switch runs.
+static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
   // TASK-1839 (Robert, DM 1570230662743592961, answer A to 1570229987825418384): a real switch between
   // gateway and monitor keeps all command state, as on the PIC (SetGatewayMode only switches the
   // comparators, gateway.asm 6.8 :4729-4774); only the queue is flushed (ADR-223). A CS= keeps its
@@ -4040,8 +4059,8 @@ static void applyOTDirectMode(OTDirectMode newMode) {
   // those still clears the transient state.
   const bool keep = (otCurrentMode == OTD_MODE_GATEWAY && newMode == OTD_MODE_MONITOR) ||
                     (otCurrentMode == OTD_MODE_MONITOR && newMode == OTD_MODE_GATEWAY);
-  if (keep) otdFlushCmdQueue();
-  else      resetTransientState();
+  if (keep)            otdFlushCmdQueue();
+  else if (!keepState) resetTransientState();
   otCurrentMode  = newMode;
 
   switch (newMode) {
@@ -4102,6 +4121,36 @@ static void applyOTDirectMode(OTDirectMode newMode) {
 
 }
 
+// otdFollowLateThermostat (TASK-1728): master mode runs, chosen by the boot auto-detect or by the user, and a valid
+// thermostat frame is pending. Switch to gateway mode before master mode handles that frame: the frame stays pending and
+// is relayed, and a first WRITE of MsgID 1 does not become a CS= override. The user's command state, the
+// queued commands (RR=, TP=, the MsgID 99 of HW=P live only there) and the boiler cache stay.
+// The stored mode is not changed, so the next boot starts from it again. A mode saved a moment ago is applied after this, at
+// the head of a later pass, by the rule of otdModeToRun(). Loop task only.
+static void otdFollowLateThermostat() {
+  if (!IS_MASTER_MODE()) return;
+  OTDDebugTln(F("OTD: thermostat appeared after boot, following it in gateway mode"));
+  if (otRemoteOvrWritten) {
+    // A TT=/TC= written to the boiler becomes answer state. The release queues MsgID 16 and 100 again; both are dropped,
+    // because gateway mode writes neither for an override (ADR-223).
+    otdReleaseRemoteWrites();
+    otCmdDropPendingWrite(16);
+    otCmdDropPendingWrite(100);
+    otRemoteOverride.mismatchCount       = 0;
+    otRemoteOverride.bAccepted           = false;
+    otRemoteOverride.bMsgId9Answered     = false;
+    otRemoteOverride.bHaveLastThermostat = false;
+  }
+  applyOTDirectMode(OTD_MODE_GATEWAY, true);
+}
+
+// otdModeToRun (TASK-1728): the mode that runs for a mode the user chose. Master mode is for a gateway without a thermostat:
+// while one is served the choice is only stored and gateway mode runs, else the change would clear all command state and the
+// next thermostat frame would switch back. With OTDenableslave off master mode closes the thermostat port, so it is applied.
+static OTDirectMode otdModeToRun(OTDirectMode chosen) {
+  return (chosen == OTD_MODE_MASTER && settings.otd.bEnableSlave && otdThermostatServed()) ? OTD_MODE_GATEWAY : chosen;
+}
+
 // setOTDirectMode — a mode change chosen by the user (command, REST): apply it and persist it
 // via the public updateSetting() API, which handles the dirty flag and the debounce timer.
 static void setOTDirectMode(OTDirectMode newMode) {
@@ -4109,7 +4158,8 @@ static void setOTDirectMode(OTDirectMode newMode) {
   // (SetGatewayMode only switches the comparators and saves the mode: gateway.asm 6.8 :4729-4747, :4749-4774).
   // Before, every GW= reset the transient state, so a client sending PS=0;GW=1 lost CS, HW, MM, SR= and UI=.
   // The setting is still written: after a boot auto-detect the running mode and the stored one can differ.
-  if (newMode != otCurrentMode) applyOTDirectMode(newMode);
+  const OTDirectMode run = otdModeToRun(newMode);
+  if (run != otCurrentMode) applyOTDirectMode(run);
   char modeBuf[4];
   snprintf_P(modeBuf, sizeof(modeBuf), PSTR("%d"), (int)newMode);
   updateSetting("OTDmode", modeBuf);
@@ -5181,6 +5231,9 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otdTimingHook();   // TASK-3522: end() deleted the timer, the new one needs the hook again
       otSlave.begin(slaveISR, handleSlaveRequest);
       otdEnableRmtTx(otSlave);
+      // TASK-1728: the restart blocks about 2.1 s without hearing the thermostat. The 3 s count from here, else a thermostat
+      // that is still there is reported as lost. One that is gone is still noticed, 3 s from now.
+      if (state.otd.bThermostatConnected) otLastThermostatMs = millis();
       OTDDebugTln(F("OTD: OT interfaces restarted"));
       // TASK-1804 B4: after its reset the PIC greets with its banner (GreetingStr "OpenTherm Gateway ", version,
       // gateway.asm 6.6 :5435, printed at boot :1322). The same line, in the PR=A form, goes to the port 25238 bridge

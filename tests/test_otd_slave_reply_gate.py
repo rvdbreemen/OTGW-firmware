@@ -133,7 +133,7 @@ int main() {
     std::vector<unsigned long> s = { frameOf(0, 0, 0x0200), frameOf(0, 26, 0) };
     run("G3", s, 60000, 26); }
   // G4 master mode: the gateway is the boiler for the thermostat
-  { resetAll(OTD_MODE_MASTER);
+  { resetAll(OTD_MODE_MASTER); settings.otd.bEnableSlave = true;   // TASK-1728: with it off master mode does not listen
     std::vector<unsigned long> s = { frameOf(0, 0, 0x0200), frameOf(0, 25, 0) };
     run("G4", s, 60000, 0); }
   // G0 relayed path, for contrast: MsgID 25 goes to the boiler and back (replyToThermostat)

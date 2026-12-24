@@ -192,6 +192,7 @@ public:
     return true;
   }
   bool sendResponse(unsigned long f) { sent.push_back(f); return true; }
+  void end() {}   // TASK-1728: loopOTDirect() closes the thermostat port, real in tests/test_otd_late_thermostat_1728.py
   unsigned long getLastResponse() { return response; }
   OpenThermResponseStatus getLastResponseStatus() { return status; }
 };
@@ -246,6 +247,8 @@ static void handleMasterModeSlaveFrame(unsigned long) {}
 static void emitSummaryLine() {}
 static void updateOTDirectStatus() {}
 static void checkThermostatTimeout() {}
+static void otdFollowLateThermostat() {}   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py
+static OTDirectMode otdModeToRun(OTDirectMode m) { return m; }   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py
 static void loopFlameRatio() {}
 static void clearWriteOverride(uint8_t) {}
 static void otdZapInvalid(uint8_t) {}   // TASK-1804 A2: tested on the real block in tests/test_otd_zap_invalid.py

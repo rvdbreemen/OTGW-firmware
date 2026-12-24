@@ -393,7 +393,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 
 - **Check what it is running as.** `GET /api/v2/device/info` should show `hardware_type` `otgw32` and the hardware mode `OT-Direct`. If it shows something else, say so in your report.
 - **The PIC firmware tab is missing and PIC commands do nothing.** That is expected: there is no PIC on this board.
-- **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If the thermostat was not powered or connected at that moment, the unit runs as master for that start. Restart it with the thermostat connected.
+- **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs as master. As soon as the thermostat sends its first valid message, the unit changes to gateway mode by itself; no restart is needed. If it stays in master mode, the unit does not hear the thermostat: check the wiring and the power of the thermostat, and check that **Enable slave (thermostat) passthrough** is on.
 - **Dallas sensors do not start.** The default pin (GPIO 10) is used by the board itself and is refused. Choose a free pin in the settings. The same goes for the S0 counter and the GPIO output, whose defaults clash with pins the board uses.
 - **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.

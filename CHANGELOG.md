@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - SAT: the maximum and minimum power that the boiler reports (MsgID 15) win over the typed values, the other way around than in 2.0.0-beta.774. The gateway also saves them in Boiler capacity and Boiler minimum power, at most once an hour. An unknown minimum stays 20 % of the maximum. This is for power, energy and the gas estimate only, not for the heating control. If your boiler reports a minimum and gives its modulation as a percentage of its maximum, these figures read too high at low fire; a typed minimum of 0.1 no longer corrects that (TASK-3784)
 - SAT on an OTGW32 without a thermostat: the 60 seconds after a start in which SAT sends no command now count from the first message to the boiler. A slow start therefore no longer makes them longer (TASK-3339)
+- OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
 
 ### Fixed
 
@@ -22,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32: when the cable has a link but the gateway gets no address, while it runs on WiFi or on its own access point, it now resets the network chip after a minute, at most once in 15 minutes. If that does not help, the chip is bad and WiFi is not connected, the gateway restarts, at most three times (TASK-3740)
 - OTGW32 on a cable: the check for a silent cable now also works on a network whose router does not answer ping, while memory is low, and directly after the cable was pulled and put back (TASK-3740)
 - **A setting typed with a decimal comma is stored as you typed it.** `0,69` was stored as 0 without a message; it is now stored as 0.69. The web page refuses text that is not a number and names the field; a whole-number setting takes whole numbers only. **For API users:** `POST /api/v2/settings` and `POST /api/v2/sat/settings/<name>` now answer 400 for a decimal setting when the value is not one number: a number with a unit or other text behind it, such as `55 C` or `55abc` (it was read as 55), or an empty value (it was read as 0). Over MQTT such a value is ignored without an answer and the old one stays. (TASK-3733)
+- OpenTherm Gateway OTGW32: a thermostat that is powered or connected after the gateway has started is now followed at its first message. Before, the gateway kept sending its own messages to the boiler and answered the thermostat itself until a restart. Commands you gave before that moment stay in force (TASK-1728)
+- OpenTherm Gateway OTGW32: after a reset command (`GW=R`) or a change of mode at the moment the thermostat went away, the gateway could stay silent towards the boiler. It now sends its own messages again after about 3 seconds (TASK-1728)
 
 ## [2.0.0-beta.777] - 2026-12-24
 

@@ -31,7 +31,7 @@ OT-Direct kent deze standen. Kies er een in de webinterface (Settings, OT-Direct
 |---|---|---|
 | **Gateway** (standaard) | Zit tussen thermostaat en ketel zoals de PIC dat doet: stuurt de berichten van de thermostaat door, beantwoordt er een aantal zelf en past de overrides toe (SAT, `CS=`, `TT=` enzovoort). | `GW=1` |
 | **Monitor** | Stuurt elk bericht ongewijzigd door en logt alles. Er wordt niets overschreven. | `GW=0` of `GW=M` |
-| **Master** | Het apparaat is de OpenTherm-master en vraagt de ketel zelf uit. Een thermostaat is optioneel: blijft er een aangesloten, dan beantwoordt het apparaat die uit zijn cache en geeft het de instellingen ervan door aan de ketel. | `GW=2` of `GW=S` |
+| **Master** | Het apparaat is de OpenTherm-master en vraagt de ketel zelf uit. Deze stand is bedoeld voor een ketel zonder thermostaat: stuurt een thermostaat zijn eerste geldige bericht, dan schakelt het apparaat over naar gatewaystand. | `GW=2` of `GW=S` |
 | **Loopback** | Een teststand met gesimuleerde ketelantwoorden. Er is geen hardware voor nodig. | `GW=L` |
 
 Een vijfde stand, **bypass** (de thermostaat via een relais rechtstreeks op de ketel), staat op sommige plaatsen genoemd, maar deze release biedt die niet aan (de firmware stuurt het relais alleen aan om de thermostaat via de gateway verbonden te houden, nooit om die te omzeilen): kiest u bypass, dan valt het apparaat terug op gateway en antwoordt `GW=P` met `NG`. Reken dus niet op bypass.
@@ -39,6 +39,10 @@ Een vijfde stand, **bypass** (de thermostaat via een relais rechtstreeks op de k
 **Als de OTGW32 geen stroom heeft,** is de thermostaat alleen rechtstreeks met de ketel verbonden als het optionele bypass-relais is gemonteerd. Zonder dat relais kan de thermostaat de ketel niet bereiken zolang de OTGW32 uit staat. Printversie 1.0 heeft geen mogelijkheid voor het relais, op 1.1 is het een aanpassing achteraf en nieuwere printen ondersteunen het als optie. We hebben dit niet op een print getest.
 
 De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In gatewaystand luistert het apparaat bij het opstarten 5 seconden naar de thermostaat. Hoort het er geen, dan draait het alleen die start in masterstand; bij de volgende start kijkt het opnieuw.
+
+Verschijnt er later een thermostaat, dan schakelt het apparaat zelf van masterstand naar gatewaystand en blijven de commando's die u gaf (`CS=`, `HW=`, `TT=` enzovoort) gelden. Dat gebeurt ook als u zelf voor masterstand koos. De opgeslagen stand verandert niet. Gaat de thermostaat weer weg, dan blijft het apparaat in gatewaystand en vraagt het na ongeveer 3 seconden de ketel zelf uit.
+
+Kiest u masterstand terwijl er een thermostaat is aangesloten, dan wordt die keuze opgeslagen en blijft gatewaystand draaien. Wilt u masterstand met een aangesloten thermostaat, zet dan eerst **Thermostaat doorgeven (slave-passthrough)** uit en kies daarna masterstand. De thermostaat krijgt dan geen antwoord. Draait masterstand al, dan werkt het uitzetten meteen.
 
 ### 11.3 Eerste installatie en bijwerken
 

@@ -549,7 +549,7 @@ De OTGW32 is een nieuw apparaat dat zich nog in het veld moet bewijzen (hoofdstu
 
 - **Controleer als wat hij draait.** `GET /api/v2/device/info` hoort `hardware_type` `otgw32` en de hardwaremodus `OT-Direct` te tonen. Toont hij iets anders, meld dat dan.
 - **Het tabblad PIC firmware ontbreekt en PIC-commando's doen niets.** Dat is normaal: er zit geen PIC op deze print.
-- **Het apparaat draait na een start in masterstand.** In gatewaystand luistert het apparaat bij het opstarten 5 seconden naar de thermostaat. Was de thermostaat op dat moment niet aan of niet aangesloten, dan draait het apparaat die start als master. Herstart het met de thermostaat aangesloten.
+- **Het apparaat draait na een start in masterstand.** In gatewaystand luistert het apparaat bij het opstarten 5 seconden naar de thermostaat. Hoort het er geen, dan draait het als master. Zodra de thermostaat zijn eerste geldige bericht stuurt, schakelt het apparaat zelf over naar gatewaystand; herstarten is niet nodig. Blijft het in masterstand, dan hoort het de thermostaat niet: controleer de bedrading en de voeding van de thermostaat, en of **Thermostaat doorgeven (slave-passthrough)** aan staat.
 - **Dallas-sensoren starten niet.** De standaardpin (GPIO 10) wordt door de print zelf gebruikt en wordt geweigerd. Kies een vrije pin in de instellingen. Hetzelfde geldt voor de S0-teller en de GPIO-uitgang, waarvan de standaardpinnen botsen met pinnen die de print gebruikt.
 - **Bluetooth kan niet worden aangezet.** Het heeft PSRAM nodig, en die heeft deze print niet.
 - **De grafiek toont maar het laatste uur.** Zonder PSRAM bewaart het apparaat 1 uur geschiedenis.

@@ -189,6 +189,7 @@ template <typename T> static T __atomic_exchange_n(T* p, T v, int) { T o = *p; *
 #endif
 static bool otdModeSettingPending = false;
 static OTDirectMode otdModeFromSetting(int iMode) { return static_cast<OTDirectMode>(iMode); }
+static OTDirectMode otdModeToRun(OTDirectMode m) { return m; }   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py
 static void applyOTDirectMode(OTDirectMode) {}
 static void otCmdApplyPendingFlush() {}   // the ring flush itself: tests/test_otd_mode_switch_queue_reset.py
 static void otdCmdTextDrain() {}          // TASK-1761: the off-loop command ring, tests/test_otd_loop_task_commands.py
@@ -238,6 +239,7 @@ static void scheduleMasterRequest() {}
 static void emitSummaryLine() {}
 static void updateOTDirectStatus() {}
 static void checkThermostatTimeout() {}
+static void otdFollowLateThermostat() {}   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py
 static void loopFlameRatio() {}
 static void clearWriteOverride(uint8_t) {}
 // TASK-1804 A2: handleMasterResponse() calls otdZapInvalid(), defined further down OTDirect.ino (not in this slice);
@@ -359,6 +361,9 @@ static void resetAll() {
   g_wantFlame = nullptr; g_wantPresent = -1; g_wantVent = -1; g_wantEnq1 = -1; g_wantStatusHB = -1;
   g_enq.clear(); g_satOwns = false; otMasterStatusFlags = 0x01; otChModeOff = false;
   memset(&settings, 0, sizeof(settings));
+#ifndef OTD_OLD_CONTROLLER
+  settings.otd.bEnableSlave = true;   // the firmware default (ADR-243)
+#endif
 }
 
 // A thermostat frame as the library's slave process() delivers it (OpenTherm.cpp:444-447).

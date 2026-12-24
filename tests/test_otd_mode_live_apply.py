@@ -63,7 +63,9 @@ static int strcasecmp_P(const char* a, const char* b) {
 }
 enum OTDirectMode : uint8_t { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR = 2,
                               OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
-struct { struct { int iMode = 1; bool bHasBypassRelay = false; } otd; } settings;
+struct { struct { int iMode = 1; bool bHasBypassRelay = false, bEnableSlave = true; } otd; } settings;
+static bool g_served = false;
+static bool otdThermostatServed() { return g_served; }
 static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
 static bool otMasterRequestActive = false;
 static int nApply = 0;
@@ -90,6 +92,8 @@ int main() {
     if (c == "stored") settings.otd.iMode = atoi(v.c_str());
     else if (c == "running") otCurrentMode = (OTDirectMode)atoi(v.c_str());
     else if (c == "relay") settings.otd.bHasBypassRelay = v == "1";
+    else if (c == "served") g_served = v == "1";
+    else if (c == "slave") settings.otd.bEnableSlave = v == "1";
     else if (c == "busy") otMasterRequestActive = v == "1";
     else if (c == "post") updateSetting("OTDmode", v.c_str());
     else if (c == "boot") { updateSetting("OTDmode", v.c_str()); readSettingsTail(); }
@@ -143,6 +147,8 @@ def build_source():
     if fixed:
         a = otd.index("static bool otdModeSettingPending")
         helpers = otd[a:otd.index("\n}\n", otd.index("static OTDirectMode otdModeFromSetting(")) + 3]
+    if "static OTDirectMode otdModeToRun(OTDirectMode chosen) {" in otd:   # TASK-1728
+        helpers += cut_braced(otd, "static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n"
     set_mode = cut_braced(otd, "static void setOTDirectMode(").replace("static void setOTDirectMode(",
                                                                          "static void setOTDirectMode(", 1)
     # setOTDirectMode() formats with snprintf_P.
@@ -216,6 +222,19 @@ class OtdModeLiveApply(unittest.TestCase):
     def test_gw_command_path_does_not_apply_twice(self):
         rows = self.run_script(["stored 1", "running 1", "gw 2", "loop", "print"])
         self.assertEqual(rows[0], (2, 2, 1), "setOTDirectMode() applies once; the loop must not apply again")
+
+    # TASK-1728 (Robert, 2026-12-23): master mode is for a gateway without a thermostat
+    def test_master_chosen_with_a_thermostat_is_stored_and_gateway_runs(self):
+        for how in ("post 3", "gw 3"):
+            for running, applied in ((1, 0), (2, 1)):
+                rows = self.run_script(["stored %d" % running, "running %d" % running, "served 1", how, "loop", "loop", "print"])
+                self.assertEqual(rows[0], (1, 3, applied), (how, running))
+
+    def test_master_chosen_without_a_thermostat_or_with_its_port_off_runs_at_once(self):
+        for how in ("post 3", "gw 3"):
+            for state in ("served 0", "slave 0"):
+                rows = self.run_script(["stored 1", "running 1", "served 1", state, how, "loop", "print"])
+                self.assertEqual(rows[0], (3, 3, 1), (how, state))
 
 
 if __name__ == "__main__":
