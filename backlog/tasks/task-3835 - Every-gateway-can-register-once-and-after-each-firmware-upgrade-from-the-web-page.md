@@ -9,6 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
+updated_date: '2026-12-24T21:57:53Z'
+field_updated_at:
+  content: '2026-12-24T21:57:53.535Z'
 labels:
   - telemetry
   - registration
@@ -36,7 +39,13 @@ Design: OTGW-field-data/_comms/design-registration-statistics_2026-12-24.md; its
 
 Owners: otgw-heap (storage and REST, directly after TASK-3833), otgw-webui (page), otgw-ux-designer (texts), otgw-bench-tester (bench).
 
-Open with Robert (the coordinator, 22:49 on 2026-12-24): which release candidate, how long a registration stays on the server, and how visible the card is. Do not build these three before the answer is in the design file.
+Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 and 22:55:
+- Release candidate: "RC3 wacht erop". RC3 comes only when the registration is built and tested and the server is ready.
+- How long a registration stays on the server: "24 maanden (Recommended)", counted from the last report of that id.
+- The card on gateways that are already in use: "Knopje bovenin (Recommended)", a chip in the header.
+- Texts and the name "registration": "Ja, zo goed (Recommended)", file OTGW-field-data/_comms/ux/spec_task3835_registration_2026-12-24.md. They replace part 7 of the design. The sentences about the 24 months and Discord were written after that yes, from these decisions.
+- Where a user asks for removal: "Privébericht Discord (Recommended)", for registration and for remote telemetry.
+- Boards without PSRAM: "Overal zelfde lijst (Recommended)", the same list on every board.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

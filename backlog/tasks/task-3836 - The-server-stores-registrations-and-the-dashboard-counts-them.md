@@ -5,6 +5,9 @@ status: To Do
 assignee:
   - '@dashboard-builder'
 created_date: '2026-12-24T21:49:54Z'
+updated_date: '2026-12-24T21:57:57Z'
+field_updated_at:
+  content: '2026-12-24T21:57:57.445Z'
 labels:
   - telemetry
   - registration
@@ -31,7 +34,13 @@ Design, parts 6 and 11: OTGW-field-data/_comms/design-registration-statistics_20
 
 Criteria 1 to 6 are the server, 7 to 13 the dashboard. Local work only: every live step waits for a yes of Robert.
 
-Open with Robert (the coordinator, 22:49 on 2026-12-24): which release candidate, how long a registration stays on the server, and how visible the card is. Do not build these three before the answer is in the design file.
+Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 and 22:55:
+- Release candidate: "RC3 wacht erop". RC3 comes only when the registration is built and tested and the server is ready.
+- How long a registration stays on the server: "24 maanden (Recommended)", counted from the last report of that id.
+- The card on gateways that are already in use: "Knopje bovenin (Recommended)", a chip in the header.
+- Texts and the name "registration": "Ja, zo goed (Recommended)", file OTGW-field-data/_comms/ux/spec_task3835_registration_2026-12-24.md. They replace part 7 of the design. The sentences about the 24 months and Discord were written after that yes, from these decisions.
+- Where a user asks for removal: "Privébericht Discord (Recommended)", for registration and for remote telemetry.
+- Boards without PSRAM: "Overal zelfde lijst (Recommended)", the same list on every board.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -49,4 +58,5 @@ Open with Robert (the coordinator, 22:49 on 2026-12-24): which release candidate
 - [ ] #11 Blocked, removed and locally excluded ids are left out; no id is in the repo.
 - [ ] #12 The existing unit, storage and liveness figures do not change.
 - [ ] #13 The deployment sheet has sha256, backup and way back. Nothing goes live without Robert's yes.
+- [ ] #14 An id whose newest report is older than 24 months is removed from the server by a job
 <!-- AC:END -->
