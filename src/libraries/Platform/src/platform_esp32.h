@@ -26,6 +26,8 @@
 #include <esp_system.h>
 #include <esp_rom_sys.h>      // esp_rom_get_reset_reason (platformResetRawCode, TASK-1904)
 #include <esp_timer.h>          // esp_timer_get_time (platformUptimeSeconds, TASK-1449)
+#include <esp_heap_caps_init.h> // heap_caps_add_region (platformReleaseBleMemory)
+#include <soc/soc.h>            // MAP_IRAM_TO_DRAM
 #include <esp_heap_caps.h>      // heap_caps_malloc (platformPsramAllocOnce)
 #include <esp_efuse.h>          // esp_efuse_read_block (platformReadModuleEfuse, TASK-3529)
 #include "module_kind.h"        // eFuse module decode (TASK-3529, ADR-357 item 8)
@@ -450,6 +452,33 @@ inline uint32_t platformMinFreeHeap() {
 inline void* platformPsramAllocOnce(size_t bytes) {
   if (!psramFound()) return nullptr;
   return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+}
+
+// ADR-373, TASK-3743: a board without PSRAM never runs BLE (ADR-257), so the code of the BLE controller in IRAM (about 17 KB)
+// becomes heap. The two symbols come from our generated linker script (scripts/ble_iram_ld.py); they are addresses on the
+// instruction bus, and the heap knows the same memory on the data bus only. Final until the next restart.
+extern "C" uint8_t _otgw_btdm_iram_start[];
+extern "C" uint8_t _otgw_btdm_iram_end[];
+
+struct PlatformBleRelease {
+  uint32_t  bytes;   // given to the heap, 0 when nothing was
+  esp_err_t err;     // ESP_ERR_NOT_SUPPORTED = not asked for, or a board with PSRAM
+};
+
+inline PlatformBleRelease& platformBleRelease() {
+  static PlatformBleRelease rel = {0, ESP_ERR_NOT_SUPPORTED};
+  return rel;
+}
+
+// Call once, at the start of setup(): nothing may have started BLE.
+inline esp_err_t platformReleaseBleMemory() {
+  PlatformBleRelease& rel = platformBleRelease();
+  if (psramFound() || rel.bytes != 0) return rel.err;
+  const intptr_t from = (intptr_t)MAP_IRAM_TO_DRAM((uint32_t)_otgw_btdm_iram_start);
+  const intptr_t to   = (intptr_t)MAP_IRAM_TO_DRAM((uint32_t)_otgw_btdm_iram_end);
+  rel.err = heap_caps_add_region(from, to);
+  if (rel.err == ESP_OK) rel.bytes = (uint32_t)(to - from);
+  return rel.err;
 }
 
 // True when the board has PSRAM (TASK-1665: the diagnostic recorder picks its ring size by it).

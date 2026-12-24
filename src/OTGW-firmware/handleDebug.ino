@@ -25,6 +25,7 @@ static void dumpDebugInfo() {
     Debugf(PSTR("heap.free: %u\r\n"), (unsigned)platformFreeHeap());
     Debugf(PSTR("heap.frag: %u%%\r\n"), (unsigned)platformHeapFragmentation());
     Debugf(PSTR("heap.min_free: %u\r\n"), (unsigned)platformMinFreeHeap());
+    Debugf(PSTR("heap.ble_released: %u (err %d)\r\n"), (unsigned)platformBleRelease().bytes, (int)platformBleRelease().err);  // ADR-373
     Debugf(PSTR("heap.max_alloc: %u\r\n"), (unsigned)platformMaxFreeBlock());
     Debugf(PSTR("uptime.seconds: %lu\r\n"), (unsigned long)state.uptime.iSeconds);
     Debugf(PSTR("uptime.reboots: %lu\r\n"), (unsigned long)state.uptime.iRebootCount);
