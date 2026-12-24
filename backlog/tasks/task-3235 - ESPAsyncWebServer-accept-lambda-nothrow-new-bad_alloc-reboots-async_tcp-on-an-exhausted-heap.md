@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-19T14:02:29Z'
+updated_date: '2026-12-24T08:22:11Z'
+field_updated_at:
+  content: '2026-12-24T08:22:11.907Z'
 labels:
   - firmware
   - heap
@@ -19,14 +21,18 @@ priority: high
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Bench 2026-12-03 22:39 (.76 no PSRAM, beta.527+6dbfc28, TASK-3230 sweep arm 2@8, evidence OTGW-field-data/bench-76/2026-12-03_task3230_beta527/sweep/crashlog.json): PANIC, reboot cause Exception/panic, core dump task async_tcp. Decoded here with xtensa-esp32s3-elf-addr2line against the 527 .elf: panic_abort <- abort <- std::terminate <- __cxa_throw <- operator new(unsigned) <- AsyncWebServer ctor accept lambda (ESPAsyncWebServer 3.11.2 src/WebServer.cpp:44-56, std::function invoker) <- AsyncServer::_accepted (AsyncTCP.cpp:1588-1590) <- handle_async_event (AsyncTCP.cpp:312). Cause (FACT, read in the source): the lambda does a plain new AsyncWebServerRequest(...) at WebServer.cpp:50; plain new throws std::bad_alloc when the heap is exhausted, nothing catches it, so std::terminate aborts the unit. The if (r == NULL) branch right after it (abort the client, delete it) is dead code. AsyncTCP itself uses new (std::nothrow) at every allocation (AsyncTCP.cpp:417-519, 1564, 1571) and tcp_aborts the pcb. The AsyncWebServerRequest constructor allocates nothing (empty strings, captureless callbacks), so nothrow new covers the whole object creation. Heap before the reboot: free 4060 B, maxblock 980 B, 12 active pcbs, 10 tx pcbs. This is the end of the TASK-3024 chain (heap exhaustion under load) but a separate defect: any accept on an exhausted heap reboots the unit, with or without the ADR-300 gate (the gate runs in the REST handler, after accept). Whether beta.525 under the old rule panics the same way is being run by the bench-tester (A/B); the defect exists on any build with this library.
+
+new (std::nothrow) alone is not enough. In our image it calls the normal new and catches the error, and that error needs 100 B; without them the firmware still restarts. ADR-393 (Accepted, 0bd0e158d) adds two functions of our own.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Red host test on the real accept lambda text from the library WebServer.cpp: with an allocator that fails, the unpatched lambda throws bad_alloc (uncaught = would terminate); the patched lambda returns, aborts and deletes the client
-- [ ] #2 Build-time patch of WebServer.cpp (new (std::nothrow) AsyncWebServerRequest) applied by scripts/espasyncws_patch.py like the ADR-301 mutex patch: sha256-keyed, refuses an unknown upstream file, test in tests/
-- [ ] #3 esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused)
+- [ ] #2 Build-time patch of WebServer.cpp:50 as in ADR-393, sha256-keyed, in a module next to scripts/espasyncws_parse_patch.py; it does not wait for TASK-3231. An unknown upstream file stops the build.
+- [ ] #3 esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused). After the load stops, within 5 minutes the page loads, ws_clients and the counters of running REST requests and page files are back at their values from before, and free memory is back at about its level. A unit that stays up but does not answer is a fail.
 - [ ] #4 Decision recorded on the accept-time heap floor (refuse before allocating when maxblock is under a floor): needs bench numbers, separate task if wanted
+- [ ] #5 Our own operator new and operator new[] with std::nothrow_t are in the image. The build stops when the linker map shows them from libstdc++.a or has no cross reference table; red on a map of today's build.
+- [ ] #6 On a test unit, with a build that is never released: all free memory is taken for a moment, new (std::nothrow) returns null and the unit keeps running; the same test restarts the old code.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,4 +53,16 @@ ADR number clash found 2026-12-10 23:0x (otgw-docs): the notes of this task and 
 Answer of otgw-architect, 2026-12-10 23:06 (cross-session message, Agent: Claude otgw-architect): the nothrow ADR cannot keep ADR-322. It is renumbered at landing to the next free number on origin/dev at that moment, with adr-kit 'adr-renumber ADR-322 --to ADR-NNN --apply', run in the lane that owns it (lane/task-3235-nothrow); no hand edit of the ADR file or the README. Facts checked by the architect: origin/dev 2f75e3807 holds ADR-322 (underfloor cold cutoff), the highest ADR there is ADR-337, ADR-338 is taken by the architect's own unpushed lane lane-architect-start1b, so today the next free number would be ADR-339. Until it lands the patch plan cites it by title: 'the TASK-3235 nothrow ADR (number assigned at landing)'. A fixed number now could collide again.
 
 Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
+
+2026-12-24, otgw-architect: criteria follow ADR-393 (Accepted, 0bd0e158d). Robert, typed in the coordinator session, read 02:37 on 2026-12-24: "Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee." The coordinator read the full text; Robert did not.
+
+the ADR draft with number 348 on lane/task-3235-nothrow is replaced by ADR-393. The host test and the patch file on that lane can be used again; the number in the patch comment must change, so its sha256 changes too.
+
+planned by the coordinator after the RC2 work and before RC3.
+
+2026-12-24: change A of OTGW-field-data/_comms/dropped-events_2026-12-24.md is part of this task (the gateway can always clean up a broken web connection, also when it missed the message about it). This task does not land without it. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Ja, meenemen (Recommended)".
+
+Old text of AC2: Build-time patch of WebServer.cpp (new (std::nothrow) AsyncWebServerRequest) applied by scripts/espasyncws_patch.py like the ADR-301 mutex patch: sha256-keyed, refuses an unknown upstream file, test in tests/
+
+Old text of AC3: esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused)
 <!-- SECTION:NOTES:END -->

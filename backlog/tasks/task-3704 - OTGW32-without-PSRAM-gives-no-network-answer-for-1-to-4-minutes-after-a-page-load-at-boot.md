@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-24T01:23:50Z'
+updated_date: '2026-12-24T08:22:13Z'
 field_updated_at:
-  content: '2026-12-24T01:23:50.078Z'
+  content: '2026-12-24T08:22:13.241Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -72,4 +72,6 @@ Reading: at the start of this silence the unit still received, and what it sent 
 2026-12-22 bench-tester: the WLAN-AutoConfig log of the laptop shows no disconnect between 15:22 and 15:40 (0 events 8000-8003 and 11004-11006, 0 from Netwtw10). So a WiFi reconnect of the laptop does not explain the silences of the OTGW32 bench unit in those runs. For comparison: at 17:04:48 and 17:06:21 the laptop did disconnect, and that gave a gap of 100 s towards the Classic S3 bench unit.
 
 2026-12-24 (otgw-dev-2), measure of the silence, changed before the first run and approved by the coordinator; the limits of 10 s and 60 s and the verdict table stay the same. Silence is the longest time without any HTTP code in the health log (one request per second, 1 s timeout; the end of the boot counts). The reason: longest_no_answer_s counted one lost connection of 12 s as silence while the unit answered other requests. That number and the requests without a connection are still reported next to it. Checked on logs of beta.723 of 22 December: the long silences stay long (121.8, 149.4, 155.0 and 168.0 s).
+
+2026-12-24: stable waits for a field signal: a public beta with this code and a signal read back from a gateway without extra memory. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Wacht op veldteken (Recommended)". AC3 is not ticked: on 24 December, 04:31, a second OTGW32 was silent for 47 s on beta.783 under the same load.
 <!-- SECTION:NOTES:END -->

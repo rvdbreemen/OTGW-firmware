@@ -6,13 +6,18 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-23T13:40:48Z'
+updated_date: '2026-12-24T08:22:10Z'
+field_updated_at:
+  content: '2026-12-24T08:22:10.381Z'
 labels:
   - heap
   - build
 milestone: 2.0.0
 dependencies: []
 ordinal: 3704000
+workflow_history:
+  - at: '2026-12-24T08:22:10Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -23,7 +28,7 @@ RAM 5. All boards. (a) ringbuf.c: 4202 B of IRAM to flash. (b) Octal flash and e
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR (new, or an extension of ADR-225) is accepted by Robert before the push
+- [x] #1 ADR-392 is accepted by Robert before the push
 - [ ] #2 A gate goes red when the IDF version changes or when a ring buffer user runs with the flash cache off
 - [ ] #3 Bench: boot, OTA and LittleFS writes on every supported board type
 - [ ] #4 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
@@ -34,4 +39,12 @@ RAM 5. All boards. (a) ringbuf.c: 4202 B of IRAM to flash. (b) Octal flash and e
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+
+2026-12-24: ADR-392 is Accepted (d2acae63f). Robert, typed in the coordinator session, read 02:37 on 2026-12-24: "Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee." The coordinator read the full text; Robert did not.
+
+No copy of framework files is needed. One object file is linked by itself and ten linker options leave out drivers. A module with octal PSRAM (N8R8) is not affected: its flash is not octal.
+
+safeboot is a separate project (safeboot/platformio.ini) and does not get these options, so the check of the map covers only the main image. If safeboot ever uses them, the check covers it too.
+
+Old text of AC1: An ADR (new, or an extension of ADR-225) is accepted by Robert before the push
 <!-- SECTION:NOTES:END -->

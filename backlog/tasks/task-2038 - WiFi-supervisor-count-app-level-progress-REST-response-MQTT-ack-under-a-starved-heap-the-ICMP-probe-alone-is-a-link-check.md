@@ -7,12 +7,14 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-21T12:39:26Z'
+updated_date: '2026-12-24T08:22:14Z'
+field_updated_at:
+  content: '2026-12-24T08:22:14.467Z'
 labels:
   - wifi
   - watchdog
   - heap
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1045000
@@ -49,4 +51,6 @@ Line correction of the plan (checked with grep on origin/dev 5628a0804): wifiLan
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists for this task (only the plan and ADR-330, Proposed, Robert decision 'A: ja, met guard tegen rustige units' of 2026-12-06 23:41), nobody is working on it, milestone 2.1.0. In Progress was wrong; the plan and decisions in the notes stay valid.
 
 2026-12-21 (coordinator decision, TASK-3628): ADR-330 is Accepted but not in the code (0 hits for ADR-330 or TASK-2038 in src/OTGW-firmware). The rules of the dead-link check now sit in one block, networkStuff.ino [link-dead-rule:start..end] (linkDeadDecide, linkProbeUnrunnableCountsDead for ADR-258, linkStreakResetsOnReconnect for ADR-261; TASK-3628 U1a, ADR-364 Proposed). When this task is built, ADR-330's rule goes into that same block, so it applies to WiFi and to the wired link at once; test it in tests/test_link_dead_rule_3628.py style with a mutant per rule.
+
+2026-12-24: moved from 2.1.0 to 2.0.0, without a condition. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Altijd naar 2.0.0".
 <!-- SECTION:NOTES:END -->

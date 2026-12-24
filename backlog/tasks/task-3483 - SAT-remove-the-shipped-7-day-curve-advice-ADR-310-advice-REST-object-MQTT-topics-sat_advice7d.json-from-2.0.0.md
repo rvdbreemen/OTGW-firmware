@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-22T06:40:05Z'
+updated_date: '2026-12-24T08:23:51Z'
+field_updated_at:
+  content: '2026-12-24T08:23:51.161Z'
 labels:
   - sat
   - removal
@@ -15,6 +17,9 @@ milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1393000
+workflow_history:
+  - at: '2026-12-24T08:23:51Z'
+    checked: {ac: [11]}
 ---
 
 ## Description
@@ -35,7 +40,7 @@ Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 
 - [x] #8 Static DRAM and flash deltas measured from an old versus a new esp32-combo build and reported in bytes (the advice RAM ring was about 100 B plus code).
 - [x] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
 - [x] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
-- [ ] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
+- [x] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
 - [x] #12 Flash script keep lists: /sat_advice7d.json is removed from MIGRATE_KEEP_FILES in flash_otgw.bat (:272) and flash_otgw.sh (:510), and tests/test_fs_update_keep.py (:92 size entry, :99 TOTAL_MAX comment and value, :165 source map) is adapted; the new TOTAL_MAX is stated in the notes
 - [x] #13 docs/api/README.md (:1191, advice_7d in the curve_tune row) and .claude/skills/dl-remote-telemetry/SKILL.md (:180, :185) no longer name the advice; the AC1 grep also covers flash_otgw.bat, flash_otgw.sh and .claude/skills
 - [x] #14 The shape chain stays and a new test goes red when the shape feed is deleted: the test runs the real glue that sets ti.shape (SATcontrol.ino:9527) and shows the tuner step is the sized step, not the fixed minimum SAT_CT_STEP_MIN; the shape comments (TASK-3163 says the 7-day advice only) are rewritten to ADR-319 and ADR-320; satTuneLocalHourOfStart (SATcontrol.ino:8108-8120) and the h field of /sat_tune.json stay
@@ -96,4 +101,6 @@ Correction 2026-12-20: the 3483 test run in WSL of tests/test_sat_tune_step_hist
 The first step to 674 ended with exit 2 of ota_flash because sattargettemp differed right after the boot. Harmless: a preset is active on .63 (own target 20.5, preset 21.0). settings.ini holds the user's own target (settingStuff.ino:410) and the preset is put back later in the boot (SATcontrol.ino:6783), so a read in between shows 20.5. It was 21.0 again at the next read, without any action.
 
 AC10: TASK-3177 is closed as superseded by this task, in the same commit. TASK-3238 and TASK-3237 AC2 are checked, each has a note.
+
+AC11 (otgw-docs, 2026-12-24): the full test run of 2.0.0-beta.750+16e6e08 (ledger lines 59 and 72) had 850 files, 844 green and 6 red, none a fault in the firmware; 5 of the 6 were green in a later run. The sixth, tests/test_open_questions_status.py, ran at 09:23 on 24 December in a tree with the private register: 14 of 14, none skipped. evaluate.py --quick: 0 failed. ADR-352 is Accepted. There is no single run in which all files were green.
 <!-- SECTION:NOTES:END -->

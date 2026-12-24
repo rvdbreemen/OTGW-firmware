@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:19:21Z'
-updated_date: '2026-12-24T04:07:41Z'
+updated_date: '2026-12-24T08:22:22Z'
 field_updated_at:
   status: '2026-12-23T23:19:27.357Z'
   assignee: '2026-12-23T23:19:27.357Z'
-  content: '2026-12-24T04:07:41.972Z'
+  content: '2026-12-24T08:22:22.172Z'
 labels:
   - sat
   - energy
@@ -30,6 +30,8 @@ workflow_history:
     checked: {ac: [1, 2, 3, 7, 8]}
   - at: '2026-12-24T02:19:31Z'
     unchecked: {ac: [8]}
+  - at: '2026-12-24T08:22:22Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -44,7 +46,7 @@ Robert, 23:19 UTC 2026-12-23: "nee, MsgID 15 moet winnen." This replaces his ans
 - [x] #2 Host test on the real SATcontrol.ino: the case 'MsgID 15 present and a typed value' fails on beta.774 and passes on the fix; the other power tests pass
 - [x] #3 Docs (MQTT.md, openapi.yaml, manuals, settings help) and the settings help text say that the setting applies only when the boiler does not report MsgID 15
 - [ ] #4 Build verifies, evaluate.py --quick no new FAIL, prerelease bumped at landing
-- [ ] #5 Bench by the bench-tester: replay MsgID 15 = 35 kW / 25 % with satboilerminpower 5 kW gives 8.75 kW at MsgID 17 = 0 % (beta.774 gives 5 kW)
+- [x] #5 Bench by the bench-tester: replay MsgID 15 = 35 kW / 25 % with satboilerminpower 5 kW gives 8.75 kW at MsgID 17 = 0 % (beta.774 gives 5 kW)
 - [ ] #6 Release note: the order changed against beta.774
 - [x] #7 Unknown minimum (no MsgID 15 low byte, satboilerminpower 0) gives 20 % of the active maximum (also the hot water maximum), never 0 kW; host test covers it
 - [ ] #8 MsgID 15 that differs from the stored settings by >= 0.5 kW and is stable (3 equal readings) is written into satboilercapacity (high byte) and satboilerminpower (low byte % x maximum), per byte not 0; no write when equal; host or unit test red/green
@@ -88,4 +90,12 @@ Robert, interactive 23:35 UTC 2026-12-23: "Nieuwe lane-branch". Commit 359540319
 2026-12-24, otgw-sat, search for more tests with the same gap (reading and cutting the source, not compiling): four test files compile the function that writes iId15Boiler (printAndPublishOTframe(), called from processOT()) with their own small copy of the state. test_boiler_unsupported_origin and test_local_frame_consumers were repaired before; tests/test_ot_log_order.py is repaired now, and tests/test_ot_pairing_deferred_lines.py borrows its copy. The reading side, satControlLoop(), is compiled only through tests/sat_loop_build.py, which uses the real SATtypes.h. The four have not run again at the time of this commit.
 
 2026-12-24, otgw-sat, first run on 864f9775d: test_ot_log_order and test_ot_pairing_deferred_lines pass. test_boiler_unsupported_origin and test_local_frame_consumers compile now but do not link: their shared list of source parts had no OpenthermData_t::u16(). It is added in test_boiler_unsupported_origin.py, which both use. Their new result was not known at the time of this commit.
+
+AC5 bench (otgw-bench-tester, 2026-12-24, .76, OTGW32 without a boiler, replayed frames): with MsgID 15 = 35 kW / 25 %, MsgID 17 = 0 %, flame on and satboilerminpower 5, 2.0.0-beta.813+55ce1c4 shows 8.75 kW in REST and MQTT, source boiler. The same script on 2.0.0-beta.797+c8dc31b shows 5 kW, source setting; beta.774 showed 5 kW on the same unit on 23 December. The two typed values stayed 24 and 5 during 7 minutes of replay. All settings back, no restart, no crash.
+
+What this does not show: 8.75 kW was held for 5 minutes, then SAT handed the boiler back because no real flow temperature was received within 360 s (ADR-333, same rule in 797). AC8, the automatic save after 3 equal real readings, cannot be shown on .76: a replayed MsgID 15 is never saved.
+
+2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
+
+AC8: three looks in three different minutes at the last answer is enough. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Ja, zo laten (Recommended)". The run with a real boiler stays open, so AC8 is not ticked.
 <!-- SECTION:NOTES:END -->

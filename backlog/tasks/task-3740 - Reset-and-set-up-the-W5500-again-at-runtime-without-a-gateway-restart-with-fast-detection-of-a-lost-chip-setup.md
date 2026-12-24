@@ -3,18 +3,24 @@ id: TASK-3740
 title: >-
   Reset and set up the W5500 again at runtime, without a gateway restart, with
   fast detection of a lost chip setup
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-23T21:45:16Z'
+updated_date: '2026-12-24T08:22:32Z'
 field_updated_at:
-  content: '2026-12-23T21:45:16.163Z'
+  content: '2026-12-24T08:22:32.733Z'
+  status: '2026-12-24T08:22:32.732Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3707000
+workflow_history:
+  - at: '2026-12-24T08:22:32Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [5, 7, 9]}
 ---
 
 ## Description
@@ -30,11 +36,11 @@ Milestone 2.0.0. No code before RC1 is on dev; first firmware task after RC1.
 - [ ] #2 After detection, and as the first step after a dead-link verdict, the W5500 is reset and set up again without a gateway restart: same boot count, uptime continues.
 - [ ] #3 A forced failure of esp_eth_stop panics with the plain sequence (red) and survives with the final code (green).
 - [ ] #4 The longest loop hold during the sequence is measured with a chip that answers and with one that does not, and no OpenTherm frame gap exceeds 1.15 s because of it.
-- [ ] #5 When the chip does not come back, or a reset after the 8 minute verdict brings no traffic back before its deadline, the unit goes on to the existing WiFi or restart step. An early reset that times out with a good chip changes nothing and leaves the decision to the 8 minute check. No step opens the access point.
+- [x] #5 When the chip does not come back, or a reset after the 8 minute verdict brings no traffic back before its deadline, the unit goes on to the existing WiFi or restart step. An early reset that times out with a good chip changes nothing and leaves the decision to the 8 minute check. No step opens the access point.
 - [ ] #6 With a network cable: 20 provoked chip resets in a row each end with an answering gateway, MQTT connected and the .local name answering, without a restart.
-- [ ] #7 An ADR that amends ADR-364 (point 5 ladder, point 8) is on dev before the code.
+- [x] #7 An ADR that amends ADR-364 (point 5 ladder, point 8) is on dev before the code.
 - [ ] #8 Field proof: a public beta carries the change and the chip record or a recovery line of a wired tester is read back and quoted.
-- [ ] #9 With a wire on which nothing arrives while the link is up, the chip reset starts within 60 seconds; a gateway that is only silent to ping while other frames arrive causes no early reset.
+- [x] #9 With a wire on which nothing arrives while the link is up, the chip reset starts within 60 seconds; a gateway that is only silent to ping while other frames arrive causes no early reset.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -129,4 +135,28 @@ Host model, not hardware (2026-12-23, otgw-dev): a short link drop without a new
 When the reset does not help: with a stored WiFi network that is gone, the switch to WiFi and then a counted restart within 13 minutes, at most 3; without stored WiFi a counted restart; with WiFi in reach the gateway goes on over WiFi.
 Evidence: 4 tests green on the lane; on 767 69 failed assertions, 68 of them behaviour and one because the line of the mutant is not in 767. Output: OTGW-field-data/_comms/task-3740-wip-20261223/short-drop-red-on-767.txt (local).
 A field report on beta.767 fits this sequence. It is a candidate, not a proven cause: a switch log, a DHCP log or a field run must support it. Low memory is the second candidate (free heap under 8192 B with a largest block of 4096 B or more also stops the count in 767; the lane closes that too).
+
+Image growth (ADR-390). Robert, interactive, read back 02:25 on 2026-12-24, relayed by the coordinator: "Ja, voor heel RC2 tot 97,5% (Recommended)". The question named TASK-3740 with TASK-3759, about 10 KB, and the limit of 2,364,211 B for all RC2 work that was already running.
+
+Split of the growth. Measuring build 958c09cda is 2,349,792 B, beta.774 is 2,339,456 B: +10,336 B. Code +8,100 B: reset of the network chip +3,112, driver and start of the cable +1,720, gateway probe +1,282, fields in device/info +498, log and record +376, WiFi, start-up and other -1,124, not in a named function +2,236. Constants +2,232 B: new texts +1,507, rest +725. Rounding 4 B. Estimate per task: TASK-3740 about +11.0 KB, TASK-3759 about -0.7 KB; there is no build between the two commits. Table: OTGW-field-data/_comms/task-3740-wip-20261223/image-growth-958c09cda.md.
+
+On dev since 2026-12-24 05:05: merge 5767d0732, build commit d3835bb90, beta.787. Flash zip posted in #alpha-testing, message 1585509039700447413. An alpha build is not the named public beta that the field criterion asks for.
+
+Tests of beta.787: all host test groups green; the restcap sweep depends on the speed of the laptop (TASK-3806). Bench, all units on WiFi: one hour on a Classic S3 unit (122 of 122 answers), heavy memory test with 8 restarts on two OTGW32 units, no crash. The chip reset has not run on a unit with a cable. A broken device/info answer was found in the bench round; the cause is older code (counters read live), also reproduced on beta.783; repair in beta.797.
+
+Ticked: #5 "When the chip does not come back ...": host tests. FailedReset.test_the_chip_stays_dead_with_a_stored_wifi (goes to WiFi), test_the_chip_stays_dead_without_wifi (counted restart), test_no_way_out_left_so_a_new_try_every_15_minutes (access point stays off), SilentWire.test_the_network_is_gone_and_the_chip_is_fine (good chip: no change). These have no red run of their own on the old code, which has no chip reset. Not shown on a unit with a cable.
+
+Ticked: #7 "An ADR that amends ADR-364 ...": ADR-372, Accepted, on dev with 9c6349fae (2026-12-23); the first code is 14ab79a10 (2026-12-24 02:48), landed 05:05.
+
+Ticked: #9 "With a wire on which nothing arrives ...": host tests. SilentWire.test_reset_within_60_s_and_the_wire_works_again: red on the old code, green on the fix. HealthyWire.test_a_gateway_that_stops_answering_ping_while_frames_come_in: no early reset; also green on the old code, it guards what must stay. Not shown on a unit with a cable.
+
+Not ticked: #1: the host test finds the lost setup, but its limit is 16 s from the fault where the text says 15 s, and no 60 minute run on a real wire was made.
+
+Not ticked: #2: host test green, red on the old code; no proof on a unit with a cable (same boot count, uptime goes on).
+
+Not ticked: #3, #4: need a unit; no result that I can name.
+
+Not ticked: #6, #8: open; need a tester with a cable and a public beta.
+
+Raw results: OTGW-field-data/_comms/task-3740-wip-20261223/round-787/repreb/3740.txt (92 tests OK) and red_oldcode_test_eth_chip_reset_3740.txt (old code, 19 tests: 43 failures, 1 error).
 <!-- SECTION:NOTES:END -->

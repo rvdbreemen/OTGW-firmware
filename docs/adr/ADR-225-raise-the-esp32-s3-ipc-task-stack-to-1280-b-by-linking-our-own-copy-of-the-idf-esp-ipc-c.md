@@ -13,6 +13,7 @@ related:
   - "ADR-373"
   - "ADR-387"
   - "ADR-392"
+  - "ADR-394"
 topics:
   - "build"
   - "sdkconfig"
