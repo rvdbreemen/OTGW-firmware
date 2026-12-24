@@ -55,6 +55,7 @@ LIB_IMPL_SLICES = [
 # declarations here carry trailing comments, which slice_by_anchor() cannot end on.
 FW_SLICES = [
     (FW_H, r"^inline bool isPICEnabled\(", None),
+    (FW_H, r"^inline bool isOTDirectEnabled\(", None),
     (CORE, r"^static volatile bool\s+g_picRxOverrunPending\b", r"^static volatile bool\s+g_picBannerPending\b"),
     (CORE, r"^static void applyPICBannerInfo\(\)", None),
     (CORE, r"^static uint32_t g_picRawDropTotal\b", r"^static void reportPendingPICRxErrors\(\)"),

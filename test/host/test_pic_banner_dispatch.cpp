@@ -15,6 +15,7 @@
 #include <string>
 
 #define HAS_PIC 1
+#define HAS_DIRECT_OT 1   // the combo image: reportPendingPICRxErrors() asks isOTDirectEnabled() (TASK-3688)
 #define PROGMEM
 #define PGM_P const char*
 #define F(s) (s)

@@ -185,7 +185,8 @@ class Firmware(unittest.TestCase):
             for m in re.finditer(r"NimBLEDevice::init\(", src):
                 calls += 1
                 func = src[src.rfind("\n{", 0, m.start()):m.start()]
-                self.assertRegex(func, r"^\n\{\s*if \(!bleActive\(\)\) return;", p.name)
+                # More reasons to stop may stand beside it, but only joined with ||: each one alone must stop the start.
+                self.assertRegex(func, r"^\n\{\s*if \((?:!?\w+(?:\(\))? \|\| )*!bleActive\(\)(?: \|\| !?\w+(?:\(\))?)*\) return;", p.name)
         self.assertEqual(calls, 1)
         ble = (FW / "SATble.ino").read_text(encoding="utf-8")
         self.assertRegex(ble, r"bool bleActive\(\) \{\s*return settings\.sat\.bBleEnable && psramFound\(\);\s*\}")
