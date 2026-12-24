@@ -6,7 +6,9 @@ PUBLISHED line; add never creates a ledger; open creates it from the template. T
 RED run: OTGW_BUILDLEDGER_MODULE=<a stub with check() that always passes and archive() that moves nothing> python tests/test_buildledger.py
 Run: python tests/test_buildledger.py
 """
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import tempfile
@@ -20,6 +22,7 @@ spec = importlib.util.spec_from_file_location("buildledger_under_test", MODULE)
 BL = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(BL)
 
+BUILD_EXAMPLE = "build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604"
 BUILD_FACT = "RELEASE BUILD 1d0c5e459: .ino.bin 2169520 B sha256 d62621202604, size 94.58 %"
 
 
@@ -33,6 +36,88 @@ class BuildLedger(unittest.TestCase):
 
     def run_main(self, *args):
         return BL.main(["--dir", str(self.dir), *args])
+
+    def append_old_row(self, build, fact):
+        """A build row as an older script wrote it, without the check of add()."""
+        with open(BL.ledger_path(build, self.dir), "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(f"| 2026-12-23 10:00 | dev | build | {fact} |  |\n")
+
+    def refused_build_line(self, fact):
+        """TASK-3810: add ends with 4, writes nothing, and the message is returned."""
+        led = "2.0.0-beta.9+1d0c5e4"
+        BL.open_ledger(led, self.dir)
+        before = BL.ledger_path(led, self.dir).read_bytes()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = self.run_main("add", led, "dev", "build", fact)
+        self.assertEqual(code, 4, fact)
+        self.assertEqual(BL.ledger_path(led, self.dir).read_bytes(), before)
+        self.assertIn(BUILD_EXAMPLE, out.getvalue())
+        return out.getvalue().split("Example:")[0]
+
+    def test_add_refuses_a_build_line_without_a_githash(self):
+        said = self.refused_build_line("BUILD: .ino.bin 2169520 B sha256 d62621202604")
+        self.assertIn("githash", said)
+        self.assertNotIn("sha256", said)
+
+    def test_add_refuses_a_build_line_without_the_ino_bin(self):
+        said = self.refused_build_line("BUILD 2.0.0-beta.9+1d0c5e4: app 2169520 B sha256 d62621202604")
+        self.assertIn(".ino.bin", said)
+        self.assertNotIn("githash", said)
+        self.assertNotIn("sha256", said)
+
+    def test_add_refuses_a_build_line_without_the_sha256(self):
+        for fact in ("BUILD 2.0.0-beta.9+1d0c5e4: .ino.bin 2169520 B",
+                     "BUILD 2.0.0-beta.9+1d0c5e4: .ino.bin 2169520 B sha256 d6262120"):   # 8 hex is too short
+            said = self.refused_build_line(fact)
+            self.assertIn("sha256", said)
+            self.assertNotIn("githash", said)
+
+    def test_add_names_everything_that_is_missing(self):
+        said = self.refused_build_line("static RAM 224136 B")
+        for word in ("githash", ".ino.bin", "sha256"):
+            self.assertIn(word, said)
+
+    def test_complete_build_lines_are_written_and_other_types_are_not_checked(self):
+        led = "2.0.0-beta.9"
+        BL.open_ledger(led, self.dir)
+        good = [BUILD_FACT, BUILD_EXAMPLE.split(" | ")[1],
+                "BUILD 2.0.0-beta.9+1234567: .ino.bin 2169520 B sha256 123456789012",     # hashes of digits only
+                "sha256 .ino.bin 753267e9fb59230006d3db5212e41112f8d1d7206b738b1e2d073cd51465bdec, commit eab86695c"]
+        for fact in good:
+            self.assertEqual(self.run_main("add", led, "dev", "build", fact), 0, fact)
+        for typ in BL.TYPES:
+            if typ != "build":
+                self.assertEqual(self.run_main("add", led, "dev", typ, "static RAM 224136 B"), 0, typ)
+        rows = BL.read_rows(BL.ledger_path(led, self.dir))
+        self.assertEqual([r["fact"] for r in rows if r["type"] == "build"], good)
+        self.assertEqual(len(rows), len(good) + len(BL.TYPES) - 1)
+
+    def test_the_name_without_the_first_dot_is_complete(self):
+        # the build line of beta.861, shortened: it says "ino.bin", as many real lines do
+        self.assertEqual(BL.build_line_problems("BUILD 2.0.0-beta.861+a71e7f4 from a71e7f471, rc 0. ino.bin 2352096 B; sha256 2e6a454d95528e56118f6b1a"), [])
+        self.assertEqual(BL.build_line_problems("BUILD 2.0.0-beta.861+a71e7f4: app 2352096 B sha256 2e6a454d95528e56118f6b1a"), ["the word .ino.bin"])
+
+    def test_add_and_check_judge_the_same_line_the_same_way(self):
+        """One rule: check --for publish asks for a build line exactly when add refuses the only build line there is."""
+        facts = [BUILD_FACT, "BUILD: .ino.bin 1 B sha256 d62621202604", "BUILD 1d0c5e4: app 1 B sha256 d62621202604",
+                 "BUILD 1d0c5e4: .ino.bin 1 B", "BUILD 2.0.0-beta.9+1234567: .ino.bin 1 B sha256 123456789012"]
+        for n, fact in enumerate(facts):
+            led = f"1.0.{n}-b1"
+            BL.open_ledger(led, self.dir)
+            refused = self.run_main("add", led, "dev", "build", fact) == 4
+            if refused:
+                self.append_old_row(led, fact)
+            missing, _ = BL.check_for_publish(led, self.dir)
+            self.assertEqual(any("'build' line" in m for m in missing), refused, fact)
+
+    def test_two_half_build_lines_are_not_one_complete_line(self):
+        led = "1.0.0-b7"
+        BL.open_ledger(led, self.dir)
+        self.append_old_row(led, "candidate b4467c7e8 built")
+        self.append_old_row(led, "image .ino.bin sha256 d62621202604")
+        missing, _ = BL.check_for_publish(led, self.dir)
+        self.assertTrue(any("'build' line" in m for m in missing), missing)
 
     def test_open_creates_the_template_and_add_never_creates_a_ledger(self):
         self.assertEqual(self.run_main("add", "9.9.9-x", "me", "note", "no ledger yet"), 3)
@@ -112,7 +197,7 @@ class BuildLedger(unittest.TestCase):
     def test_the_sha_prefix_alone_never_satisfies_the_githash(self):
         # architect's scratch case: a build line with a sha256 prefix and NO githash must not pass
         BL.open_ledger("1.0.0-b3", self.dir)
-        BL.add("1.0.0-b3", "dev", "build", "candidate build sha256 c20774409452 .ino.bin", "", self.dir)
+        self.append_old_row("1.0.0-b3", "candidate build sha256 c20774409452 .ino.bin")   # add() refuses it since TASK-3810
         BL.add("1.0.0-b3", "bench", "bench", "OTA on .63 ok", "", self.dir)
         BL.add("1.0.0-b3", "robert", "waiver", "no extra soak", "", self.dir)
         missing, _ = BL.check_for_publish("1.0.0-b3", self.dir)

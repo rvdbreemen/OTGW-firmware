@@ -7,6 +7,7 @@ coordinator rewrites and an append-only Log below the line '## Log', one table r
 Types: build | bench | soak | test | review | decision | waiver | publish | note | issue | field (a field-proof verdict from telemetry, TASK-3387; never a hardware leg).
 
   python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"] [--supersedes <hash>] [--range-diff <path>]
+      a build line needs a githash, .ino.bin and its sha256, or it is refused: "BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604"
   python scripts/buildledger.py open <build> [--supersedes <hash>]
   python scripts/buildledger.py reserve <label> <lane> [--hash <hash>]
   python scripts/buildledger.py check <build> --for publish
@@ -260,6 +261,11 @@ def add(build, who, typ, fact, evidence="", directory=None, now=None, supersedes
     evidence column of a build row, which check --for publish demands when the bench names another commit of the same binary."""
     if typ not in TYPES:
         raise ValueError(f"type must be one of {', '.join(TYPES)}")
+    if typ == "build":
+        problems = build_line_problems(clean(fact))
+        if problems:
+            raise ValueError(f"the build line needs {', '.join(problems)}; nothing is written. Example: {BUILD_LINE_EXAMPLE}. "
+                             "Another fact about the build (static RAM, image growth) is a line of type note")
     if typ == "field":
         refuse_whole_unit_id(f"{who} {fact} {evidence}", directory)
     bind_label(build, directory, supersedes, now)
@@ -305,6 +311,28 @@ HEX = re.compile(r"(?<![0-9a-zA-Z])(?=[0-9]*[a-f])[0-9a-f]{7,64}(?![0-9a-zA-Z])"
 
 def hex_tokens(text):
     return [t.lower() for t in HEX.findall(text)]
+
+
+# TASK-3810: what a complete build line is. add() and check_for_publish() both use build_line_problems(), so a line that add accepts is a
+# line that the publish check accepts. The checksum is the hex run after the word sha256; every other hex run can be the githash. A githash
+# of digits only is accepted as <version>+<githash>, because HEX wants a letter (a size in bytes is not a hash).
+BUILD_LINE_EXAMPLE = 'build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604'
+SHA256 = re.compile(r"sha256\b.{0,40}?(?<![0-9a-z])([0-9a-f]{12,64})(?![0-9a-z])", re.I)
+PLUS_HASH = re.compile(r"\+([0-9a-f]{7,40})(?![0-9a-z])", re.I)
+
+
+def build_line_problems(fact):
+    """What is missing in one build line (empty = complete)."""
+    shas = {t.lower() for t in SHA256.findall(fact)}
+    others = [t for t in hex_tokens(fact) + [t.lower() for t in PLUS_HASH.findall(fact)] if len(t) <= 40 and t not in shas]
+    problems = []
+    if not others:
+        problems.append("a githash (7-40 hex, or version+hash)")
+    if "ino.bin" not in fact.lower():
+        problems.append("the word .ino.bin")
+    if not shas:
+        problems.append("the sha256 of the .ino.bin (the word sha256 and at least 12 hex)")
+    return problems
 
 
 HARDWARE = re.compile(r"\bon (?:the )?(?:bench )?unit\b|\bunit [.#]?\d+\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)  # an ip, .NN or "on unit"; not "unit test"
@@ -388,8 +416,8 @@ def soak_problem(fact, build):
 
 def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=None):
     """What is missing for a publish (empty = ready), and the STATUS block. Line-type checks, lenient on wording and order:
-      - 'build' lines: a githash AND a sha256 prefix as TWO DIFFERENT hex tokens (7-40 hex with a letter; '<version>+<hash>' counts) and the
-        word .ino.bin (a sha token alone never satisfies the githash);
+      - one 'build' line that is complete by itself: a githash, the word .ino.bin and its sha256, see build_line_problems(), the same rule as
+        in add() (a sha token alone never satisfies the githash);
       - the hardware leg: a 'bench' line (or a 'soak' line) on a unit (the word unit, or an ip like .63 / 192.168.x.y); a host 'test' or a
         read-only 'review' never counts; and a 'soak' line or a 'waiver' line for the soak;
       - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
@@ -405,21 +433,10 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
     missing = []
     bound = bool(githash and ino_sha)
     build_rows = [r for r in rows if r["type"] == "build"]
-    joined = " ".join(r["fact"] for r in build_rows)
-    toks = set(hex_tokens(joined))
-    githash_tok = [t for t in toks if 7 <= len(t) <= 40]
-    has_ino = re.search(r"ino\.bin", joined, re.I) is not None
-    sha_word = re.search(r"sha256", joined, re.I) is not None
-    two_tokens = len(toks) >= 2 or (len(toks) == 1 and sha_word and re.search(r"\+[0-9a-f]{7,40}", joined, re.I))
-    if not (githash_tok and two_tokens and has_ino):
-        need = []
-        if not githash_tok:
-            need.append("a githash (7-40 hex, or version+hash)")
-        if not two_tokens:
-            need.append("a sha256 prefix as a SECOND, different hex token (12 hex)")
-        if not has_ino:
-            need.append("the word .ino.bin")
-        missing.append("the 'build' lines need " + ", ".join(need) + "; example: build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604")
+    incomplete = [build_line_problems(r["fact"]) for r in build_rows]
+    if not build_rows or all(incomplete):
+        need = min(incomplete, key=len) if incomplete else build_line_problems("")
+        missing.append("a complete 'build' line; it needs " + ", ".join(need) + "; example: " + BUILD_LINE_EXAMPLE)
     if bound:
         g, sh = githash.lower()[:7], ino_sha.lower()[:12]
         if not any(g in r["fact"].lower() and sh in r["fact"].lower() for r in build_rows):
