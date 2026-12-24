@@ -17183,7 +17183,7 @@
       "title": "Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)",
       "path": "ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "An open setup portal no longer holds back the counted restart.",
       "topics": [

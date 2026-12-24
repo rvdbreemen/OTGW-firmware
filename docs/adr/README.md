@@ -929,16 +929,19 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   **Amended by ADR-385** (Accepted 2026-12-24): point 4 ends, the whitelist has no fixed release.
 - **[ADR-368: Boards without PSRAM refuse an MQTT publish on total free heap instead of on the largest free block (amends ADR-167)](ADR-368-boards-without-psram-refuse-an-mqtt-publish-on-total-free-heap-instead-of-on-the-largest-free-block-amends-adr-167.md)**: Accepted 2026-12-23 (Robert: "ja, meer naar rc2"). Without PSRAM, a publish is refused below 23808 B free plus the packet, and the library limit goes to 2048 B, so MQTT keeps working with a split heap. The bench limit for the lowest free heap was hit on two rows; with PSRAM nothing changes. Code not on dev yet. TASK-3703.
 - **[ADR-369: An OTGW32 waits up to 5 s for the cable at boot and leaves Ethernet off while the boot-loop guard is closed (amends ADR-363 and ADR-335)](ADR-369-an-otgw32-waits-up-to-5-s-for-the-cable-at-boot-and-leaves-ethernet-off-while-the-boot-loop-guard-is-closed-amends-adr-363-and-adr-335.md)**: Accepted 2026-12-22 (Robert, interactive 10:09, "Ja, accepteren (Recommended)"). The boiler control does not wait for the cable, a Classic does not change, and after two crashed boots Ethernet stays off until a power-off. TASK-3339.
+  **Clarified by ADR-386** (Accepted 2026-12-24): the rule about port 80 is about the start; while running, our web server closes first.
 - **[ADR-370: A DIYLESS board gets no software restart and no web update until the cause of its restart hang is known (amends ADR-357)](ADR-370-a-diyless-board-gets-no-software-restart-and-no-web-update-until-the-cause-of-its-restart-hang-is-known-amends-adr-357.md)**: Accepted 2026-12-22 (Robert, interactive 18:44, "Ja, accepteren (Recommended)"). One rule, `restartNeedsPowerCut()`, stops every planned restart and every update over the network on that board; other boards do not change.
 - **[ADR-371: SAT continues a paused PWM after an OpenTherm loss as after the other two hand-backs (amends ADR-338)](ADR-371-sat-continues-a-paused-pwm-after-an-opentherm-loss-as-after-the-other-two-hand-backs-amends-adr-338.md)**: Accepted 2026-12-22 (Robert, 20:05, "2. Ja accepteer ADR 371"). Register entries 657 and 661 (Robert): the OpenTherm-loss hand-back pauses PWM like the outside-temperature and flow hand-backs, and a gateway restart during the loss comes back in continuous. One argument in `satOtLinkStep()`. TASK-3426, release 2.0.0.
 - **[ADR-372: A silent or unconfigured W5500 is reset and set up again in place before WiFi or a gateway restart (amends ADR-364 and ADR-363)](ADR-372-a-silent-or-unconfigured-w5500-is-reset-and-set-up-again-in-place-before-wifi-or-a-gateway-restart-amends-adr-364.md)**: Accepted 2026-12-23 (Robert: "ja, accoord, accepteer adr 372"). The chip is pulsed and set up again with the driver installed, so OpenTherm and SAT keep running. Three triggers: bad registers (about 15 s), nothing received and the gateway silent (about 45 s), and the dead verdict of ADR-364 (about 8 minutes). WiFi and the counted restart stay as the safety net; a chip that reads bad is reset before the ADR-363 fall back. Not shown to end any field hang; no cabled bench unit. TASK-3628.
   **Amended by ADR-382** (Accepted 2026-12-23): the reset also runs with a link and no address while WiFi is in use.
+  **Clarified by ADR-386** (Accepted 2026-12-24): without a stored WiFi the access point becomes the setup portal (TASK-3485).
 
 - **[ADR-382: The W5500 is also reset when a cable has a link but no address while WiFi is in use, and a low heap no longer stops the check of the wire (amends ADR-372)](ADR-382-the-w5500-is-also-reset-when-a-cable-has-a-link-but-no-address-while-wifi-is-in-use-and-a-low-heap-no-longer-stops-the-check-of-the-wire-amends-adr-372.md)** 🆕 *(Accepted 2026-12-23)*  
   Guideline-level (ADR-080). An ARP answer of the gateway counts next to the ping, on the wire only. Link up without an address for 60 s gives one chip reset, then one per 15 minutes, without touching WiFi; the gateway is remembered over a pulled cable; on the wire the gateway ping also runs at low heap.
+  **Amended by ADR-386** (Accepted 2026-12-24): an open portal no longer holds back the counted restart, a connected device does, up to 60 s after it left.
 
-- **[ADR-386: Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)](ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md)** 🆕 *(Proposed)*  
-  An open setup portal no longer holds back the counted restart of ADR-382; only a device that is connected, or was in the last 60 s, does. Clarifies ADR-363, ADR-364, ADR-369 and ADR-372.
+- **[ADR-386: Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)](ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md)** 🆕 *(Accepted 2026-12-24)*  
+  Guideline-level (ADR-080). An open setup portal no longer holds back the counted restart of ADR-382; only a device that is connected, or was in the last 60 s, does. Clarifies ADR-363, ADR-364, ADR-369 and ADR-372.
 - **[ADR-374: A user setting decides how SAT continues after a stop, in PWM or in continuous (amends ADR-323, ADR-338, ADR-347 and ADR-371)](ADR-374-a-user-setting-decides-how-sat-continues-after-a-stop-in-pwm-or-in-continuous-amends-adr-323-adr-338-adr-347-and-adr-371.md)**: Accepted 2026-12-23 (Robert, interactive 15:04, "2. ja"). Register entry 697 (Robert): an experimental setting, default PWM, for all seven stops; "continuous" starts the first heating tick after a stop in continuous. Nothing changes during a stop.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
@@ -1396,9 +1399,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 357 |
-| Accepted | 292 |
+| Accepted | 293 |
 | Amended | 2 |
-| Proposed | 5 |
+| Proposed | 4 |
 | Rejected | 5 |
 | Superseded | 53 |
 | Duplicate IDs | 0 |
@@ -1763,5 +1766,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-383 | OT-Direct gateway mode also reads the flow temperature in a supported thermostat slot while SAT is on (amends ADR-224) | Accepted | 2026-12-23 | - | ADR-383-ot-direct-gateway-mode-also-reads-the-flow-temperature-in-a-supported-thermostat-slot-while-sat-is-on-amends-adr-224.md |
 | ADR-384 | The repeat time of the SAT values on MQTT is kept in 16 bits (amends ADR-111) | Accepted | 2026-12-24 | - | ADR-384-the-repeat-time-of-the-sat-values-on-mqtt-is-kept-in-16-bits-amends-adr-111.md |
 | ADR-385 | The first stable 2.x may ship without the telemetry whitelist, and the whitelist has no fixed release (amends ADR-312) | Accepted | 2026-12-24 | - | ADR-385-the-first-stable-2-x-may-ship-without-the-telemetry-whitelist-and-the-whitelist-has-no-fixed-release-amends-adr-312.md |
-| ADR-386 | Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382) | Proposed | 2026-12-24 | - | ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md |
+| ADR-386 | Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382) | Accepted | 2026-12-24 | - | ADR-386-only-a-device-on-the-setup-portal-holds-back-the-restart-that-repairs-a-dead-cable-connection-amends-adr-382.md |
 <!-- adr-kit-index:end -->

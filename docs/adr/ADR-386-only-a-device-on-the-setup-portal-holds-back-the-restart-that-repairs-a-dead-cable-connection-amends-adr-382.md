@@ -1,7 +1,7 @@
 ---
 id: "ADR-386"
 title: "Only a device on the setup portal holds back the restart that repairs a dead cable connection (amends ADR-382)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -38,7 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -49,6 +49,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Robert chose the direction (2026-12-23T23:43:18Z, see Context), not this text"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-24 in the coordinator session (2026-12-23T23:59:35Z): 'Accepteren, met 60 s (Recommended)'. Given on the text of commit b4e5a49b2. Added after it, without a change of the decision: the line about looking every 5 s and the wording of what is logged"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -72,7 +77,7 @@ An open setup portal no longer holds back the counted restart. Only a device tha
 1. **The new sentence in ADR-382 section 1 point 7.**
    - Old: "The restart does not run while a device is connected to the access point or the setup portal is open: somebody may be typing the WiFi password. It then waits until that has ended, and the registers are read again first."
    - New: "The restart does not run while a device is connected to the access point or the setup portal, or was connected in the last 60 seconds: somebody may be typing the WiFi password. It then waits until that has ended, and the registers are read again first."
-2. **Why 60 seconds.** A phone can leave a network without internet for a moment, and it can lose the portal while the gateway tries the new password. Without this time the gateway would restart at that very moment. The 60 s is a choice by the architect, not by Robert, and was not measured.
+2. **Why 60 seconds.** A phone can leave a network without internet for a moment, and it can lose the portal while the gateway tries the new password. Without this time the gateway would restart at that very moment. The architect proposed the 60 s as an estimate; it was not measured. Robert accepted it with this text.
 3. **It holds for every portal**, also one that the user opened on purpose. The limit of three restarts and the other conditions of ADR-382 do not change.
 
 ### Clarifications of other decisions
@@ -135,7 +140,7 @@ These lines say how existing text is meant. They change no behaviour that was de
 
 ## Open Questions
 
-- [ ] 1. Robert: accept this text, with the 60 seconds?
+- [x] 1. Robert: accept this text, with the 60 seconds? Answered interactive, 2026-12-23 23:59 UTC: "Accepteren, met 60 s (Recommended)".
 
 ## Related Decisions
 
