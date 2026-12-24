@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:43:24Z'
-updated_date: '2026-12-24T18:36:45Z'
+updated_date: '2026-12-24T18:40:32Z'
 field_updated_at:
   status: '2026-12-24T12:44:51.719Z'
   assignee: '2026-12-24T12:44:51.719Z'
-  content: '2026-12-24T18:36:45.638Z'
+  content: '2026-12-24T18:40:32.909Z'
 labels:
   - sat
   - firmware
@@ -45,6 +45,7 @@ Robert, interactive, 2026-12-23. 18:38: "Nee, de kamertemperatuur via REST moet 
 - [ ] #6 Robert's decision is in the SAT register and Sergeant D has had the notice before the build
 - [ ] #7 The PV surplus input keeps 6 hours and has its own limit, separate from satsensormaxage; a test shows both
 - [ ] #8 On the OTGW32 the gateway stops using a room temperature from the MQTT room temperature topic for MsgID 24 when it is older than 5 minutes, in the same way as RT=0: a connected thermostat's own value goes to the boiler again, and without a thermostat nothing is sent for MsgID 24. A value set with RT= stays until RT=0, also after an earlier MQTT value (the last sender counts). MsgID 16 is not changed. A host test is red on the old code and green on the fix.
+- [ ] #9 When the user switches off the source of the last valid room temperature (the external value or the Bluetooth sensor) while the frost guard heats, the guard stops at once instead of after 6 hours. Another choice of room source or of Bluetooth sensor is not "switched off". A host test is red on the old code and green on the fix.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -81,4 +82,6 @@ With 3 hours the guard still always ends. The price is for SAT: more than 3 hour
 Advice: keep 1 hour in the example, with `force_update: true` as the first remedy and 3 hours named as the choice for people who cannot set it. Reason: Robert chose 5 minutes because hours on an old value was too long, and a lost value has a mild effect (point 1). The manuals (English and Dutch) and the feature page say this now. The example was not run in Home Assistant.
 
 Sources: home-assistant.io, state_object, mqtt ("The last reported state attribute") and sensor.mqtt (`force_update`), read through Context7 on 2026-12-24.
+
+AC9 is new. Robert, interactive in the coordinator session, read back 16:47 on 2026-12-24: "Meteen stoppen", on the question what the frost guard does when the user switches the external or the Bluetooth room sensor off while the guard heats. ADR-396 has this rule. The note of 15:51 above ("at most 6 hours") is about a temperature that stops coming in; it does not hold for a source that the user switches off.
 <!-- SECTION:NOTES:END -->

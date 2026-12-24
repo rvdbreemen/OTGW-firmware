@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-24T18:36:48Z'
+updated_date: '2026-12-24T18:40:36Z'
 field_updated_at:
-  content: '2026-12-24T18:36:48.202Z'
   status: '2026-12-24T18:36:48.202Z'
   assignee: '2026-12-24T18:36:48.202Z'
+  content: '2026-12-24T18:40:36.457Z'
 labels:
   - sat
   - firmware
@@ -57,4 +57,6 @@ Robert, interactive, 2026-12-23 19:06: "Ja, neem beide voorstellen over in adr 3
 From the coordinator, 2026-12-24 15:51: the time part of criterion 8 comes with TASK-3771. The warning on the page and the rest stay here. Criterion 8 is ticked only when both parts have their evidence.
 
 From the coordinator, 2026-12-24 15:54: for the frost guard an external room temperature counts for 5 minutes, also when SATsensormaxage is longer (ADR-379 point 4). TASK-3771 builds this together with the 6 hours of point 8. The code is written, not compiled and not tested.
+
+AC8 and a source that the user switches off: the 6 hours do not hold there, the guard stops at once. Robert, interactive in the coordinator session, read back 16:47 on 2026-12-24: "Meteen stoppen", on the question what the frost guard does when the user switches the external or the Bluetooth room sensor off while the guard heats. ADR-396 has this rule. Built and tested in TASK-3771, AC9.
 <!-- SECTION:NOTES:END -->
