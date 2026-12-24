@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-24T01:31:08Z'
+updated_date: '2026-12-24T09:23:42Z'
 field_updated_at:
-  content: '2026-12-24T01:31:08.043Z'
+  content: '2026-12-24T09:23:42.805Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -122,4 +122,6 @@ Ticked:
 Still open: AC4 (bench), AC5 (otgw-architect).
 
 2026-12-24 otgw-architect: AC5 is met by ADR-367, which amends ADR-302 decision 8 and ADR-312. It follows the decode: the Classic part is closed by the run on a unit (GW=1 found 0 times in 189 events and 439 debug lines, its answer 2 times; relayed in the note of 2026-12-07, I did not open the decode myself). The OT-Direct part is named as muted in code and not run on a unit; that run is TASK-3393. Robert accepted ADR-367 interactive, 2026-12-23 19:29: 'Ja, accepteren (Recommended)'. ADR-312 itself was accepted earlier, so the text 'it stays Proposed until Robert accepts' is out of date.
+
+2026-12-24 otgw-dev: no stored copy found of the decode of 2026-12-07, window 10:19:00Z to 10:20:30Z (looked at the unit's folder in remote-telemetry, bench-63 and the names in _comms; not a search of the whole disk). The counts in the note of 2026-12-07 were relayed; I never opened the decode. What is stored: the two sent commands and their answers (bench-63/2026-12-07_3259_574_46af8c8/gw1_25238.txt) and the firmware of that build with SHA256SUMS (_builds/rel_574_46af8c8). The server keeps recordings for 30 days, so that window should be there until about 2027-01-06. First step: download and decode it again and store it. Only when that fails: repeat the run on the Classic.
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-24T01:31:07Z'
+updated_date: '2026-12-24T09:23:40Z'
 field_updated_at:
-  content: '2026-12-24T01:31:07.074Z'
+  content: '2026-12-24T09:23:40.844Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 1. Queued commands: no. ADR-302 decision 8 keeps the text of a bridge command (port 25238) out of the recording. A queued command never holds that text. On a Classic the bridge bytes go only to enqueuePICTx(), not to the queue (OTGW-Core.ino:7095, :7108, :7140; tests/test_bridge_line_never_queued_3194.py, 6 of 6 green today). On OT-Direct the bridge line is muted and carries an origin flag (ADR-312, ADR-367). The PR= read-back that a bridge settings command starts, and the 'Removing ... from queue' line, hold our own text and may be recorded.
 2. The raw PIC line in checkCommandResponse() (now OTGW-Core.ino:4374-4380): not a breach. It is an answer of the PIC, not bridge input, and ADR-326 accepts answers in the recording. In practice the line is not printed: the only caller, processOTnonFrameLine() (:6824-6830), calls the function only when the third character is a colon, and the line is for the other case.
 No code change is needed.
+
+2026-12-24 otgw-dev: no stored copy found of the decode of 2026-12-07, window 10:19:00Z to 10:20:30Z (looked at the unit's folder in remote-telemetry, bench-63 and the names in _comms; not a search of the whole disk). The counts in the note of 2026-12-07 were relayed; I never opened the decode. What is stored: the two sent commands and their answers (bench-63/2026-12-07_3259_574_46af8c8/gw1_25238.txt) and the firmware of that build with SHA256SUMS (_builds/rel_574_46af8c8). The server keeps recordings for 30 days, so that window should be there until about 2027-01-06. First step: download and decode it again and store it. Only when that fails: repeat the run on the Classic.
 <!-- SECTION:NOTES:END -->

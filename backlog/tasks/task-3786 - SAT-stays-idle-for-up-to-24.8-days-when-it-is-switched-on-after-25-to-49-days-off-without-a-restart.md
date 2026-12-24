@@ -3,15 +3,15 @@ id: TASK-3786
 title: >-
   SAT stays idle for up to 24.8 days when it is switched on after 25 to 49 days
   off without a restart
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:25:42Z'
-updated_date: '2026-12-24T08:22:25Z'
+updated_date: '2026-12-24T09:23:29Z'
 field_updated_at:
-  status: '2026-12-23T23:50:15.523Z'
+  status: '2026-12-24T09:23:29.687Z'
   assignee: '2026-12-23T23:50:15.523Z'
-  content: '2026-12-24T08:22:25.570Z'
+  content: '2026-12-24T09:23:29.687Z'
 labels:
   - sat
   - bug
@@ -27,6 +27,11 @@ workflow_history:
   - at: '2026-12-23T23:50:15Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T09:23:28Z'
+    checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-24T09:23:29Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -44,10 +49,10 @@ The same kind of fault in hand-written time checks is repaired in this task as w
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test on the real __Due__() and the real SAT switch-on path: SAT off for 24, 25, 30, 40 and 50 days, then on, gives the first control tick within one control interval; red on the old code for 25, 30 and 40 days, green on the fix
-- [ ] #2 Every other timer that can go unread for more than 24.8 days is listed with what the user would notice, and is covered by the fix or named as accepted
-- [ ] #3 Normal timer behaviour is unchanged: the existing timer and SAT host tests pass, including the MQTT retry times and the start offset of the 5 minute timer
-- [ ] #4 python evaluate.py --quick shows no new FAIL
+- [x] #1 A host test on the real __Due__() and the real SAT switch-on path: SAT off for 24, 25, 30, 40 and 50 days, then on, gives the first control tick within one control interval; red on the old code for 25, 30 and 40 days, green on the fix
+- [x] #2 Every other timer that can go unread for more than 24.8 days is listed with what the user would notice, and is covered by the fix or named as accepted
+- [x] #3 Normal timer behaviour is unchanged: the existing timer and SAT host tests pass, including the MQTT retry times and the start offset of the 5 minute timer
+- [x] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -72,4 +77,20 @@ AC2, timers that can still go unread for weeks, accepted as minor: the start gat
 2026-12-24: the code is on dev since 08:41 (9366793ea, code of beta.813).
 
 The extra places in the description rest on the words of Robert of 24 December: 00:28 "Los het timer issue goed op!!", 01:14 "Repareer ook de vorstbeveiliging en de PM=25/PM=28-telling" (both typed in the otgw-heap session) and 01:24 "Kan je dat punt van de telemetry upload nog oplossen?" (typed in the coordinator session).
+
+2026-12-24, otgw-heap: test_sat_lowload_contract.py, called "not run" in an earlier note, did run on the landed code 55ce1c423: 35 tests, OK, 1 skipped (ledger 2.0.0-beta.813+55ce1c4, 07:54). AC3: the start offset in the criterion is the 30 to 60 s that the 5 minute timer gets at its first tick, and it is in the code; the random offset of ADR-353 rule 6 is another one and belongs to TASK-3516.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+SAT controls again at once when it is switched on after 25 to 49 days off, and the other timers with the same counting fault are repaired: the discovery cooldown, the repeat of the SAT topics on MQTT, the PV boost cooldown, the PM=25 and PM=28 counters, the check that CS reaches the boiler, the login of the remote telemetry and the frost guard. Public in 2.0.0-beta.813 (64cf3c4d9).
+
+AC1: tests/test_sat_switch_on_after_long_off.py on the real __Due__() and the real switch-on path. Old code (d3835bb90): no control tick in 10 minutes after 25, 30, 40, 49 and 75 days off. With the change 2 of 2 green.
+AC2: the list is in the notes. Accepted as minor: the start gate of the weather read, the weather wizard, and the setpoint warning, which can drop 120 s after 49.7 days.
+AC3: test_timers_unread_for_weeks.py 9 of 9 (old and new rule equal in 3,000,000 random cases, with the MQTT retry times of 3 s and 42 s among them) and test_timer_macros_compile_time.py 2 of 2 (the start offset of the 5 minute timer); the timer and SAT tests in the notes are green.
+AC4: evaluate.py --quick rc 0 on 55ce1c423, ledger 2.0.0-beta.813+55ce1c4, 06:52.
+Run again on 2026-12-24: the four test files of this task, all green. Bench, normal case only (same ledger, 07:23 and 07:25): the first tick 0.13 s after SAT was switched on, and the frost guard starts as before after a restart.
+
+Not verified: the case of weeks was only seen in host tests, never on a unit, and no test runs the MQTT connection code itself. No waiver. Related: TASK-3516 has the random offset of ADR-353.
+<!-- SECTION:FINAL_SUMMARY:END -->

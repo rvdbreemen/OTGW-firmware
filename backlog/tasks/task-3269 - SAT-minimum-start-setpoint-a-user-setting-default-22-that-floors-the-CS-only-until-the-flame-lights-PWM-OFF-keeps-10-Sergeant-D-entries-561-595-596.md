@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-24T01:27:46Z'
+updated_date: '2026-12-24T09:23:37Z'
 field_updated_at:
-  content: '2026-12-24T01:27:46.616Z'
+  content: '2026-12-24T09:23:37.172Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -20,6 +20,8 @@ ordinal: 1249000
 workflow_history:
   - at: '2026-12-24T01:27:46Z'
     checked: {ac: [1, 4, 5, 7, 8]}
+  - at: '2026-12-24T09:23:37Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -31,7 +33,7 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Setting SATminstartsetpoint (float, default 22) in SATtypes.h, settingStuff.ino write/read, REST settings list, MQTT setting command and retained setting topic, settingsHelp.h, web UI (data/v2.js), status JSON
-- [ ] #2 The floor is applied only on the pre-flame branches (!satIsFlameOn()), never inside satPwmFlameOffHold (it is called again after flame-on on the no-return path, SATcontrol.ino:1725 and satContinuousSetpoint): the PWM ON hold (:1715-1721), PWM ON without overshoot protection (:1714, prevCS), the continuous start hold (satContinuousSetpoint :2559-2565) and continuous without overshoot protection. The no-return window (entry 263: keeps the previous CS, :1720 and :2561), the TASK-1942 flood and a relight after a resumed pause (entry 593) are listed in the plan with their decision; a floor in the entry-263 window is a possible conflict and is not added without the coordinator's OK
+- [x] #2 The floor is applied only on the pre-flame branches (!satIsFlameOn()), never inside satPwmFlameOffHold (it is called again after flame-on on the no-return path, SATcontrol.ino:1725 and satContinuousSetpoint): the PWM ON hold (:1715-1721), PWM ON without overshoot protection (:1714, prevCS), the continuous start hold (satContinuousSetpoint :2559-2565) and continuous without overshoot protection. The no-return window (entry 263: keeps the previous CS, :1720 and :2561), the TASK-1942 flood and a relight after a resumed pause (entry 593) are listed in the plan with their decision; a floor in the entry-263 window is a possible conflict and is not added without the coordinator's OK
 - [ ] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
 - [x] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
 - [x] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
@@ -84,4 +86,8 @@ Still open:
 - AC2: the code part is met (floor only with the flame off, SATcontrol.ino:1825, :1838, :1845, :2804, :2824). The criterion also wants the flood of TASK-1942 and the relight of entry 593 listed in the plan with their decision. I did not find them in the plan.
 - AC3 "Never lifted": tests show it for the PWM OFF phase, the cold cutoff and hot water. SAT off and the frost guard are in the text too, and I have no test for those. I add one or a citation later.
 - AC6: bench.
+
+2026-12-24 otgw-dev, the listing AC2 asks for. (a) No-return start-up window (entry 263): it has the floor, by the later entries 680 and 681 and ADR-359. (b) The flood of TASK-1942: no floor. satNoReturnFloodStep() stops as soon as the flame is off, so it only runs after ignition; it takes its value from satPwmFlameOffHold(), which holds no floor. (c) A relight after a resumed pause (entry 593): no rule of its own. The first ON phase after the pause goes through satApplyPWM() and meets the same pre-flame floor (ADR-332, 'Settled by earlier ADRs'). (b) and (c) are read in the code, not shown by a test of their own.
+
+2026-12-24 otgw-dev: AC3 stays open. PWM OFF phase, cold cutoff, hot water and frost guard are shown by tests; SAT off has no test with this setting yet, it comes after beta.836.
 <!-- SECTION:NOTES:END -->

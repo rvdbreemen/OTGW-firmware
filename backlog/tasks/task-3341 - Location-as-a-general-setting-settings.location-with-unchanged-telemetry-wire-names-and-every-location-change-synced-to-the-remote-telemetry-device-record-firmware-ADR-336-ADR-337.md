@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-24T01:27:49Z'
+updated_date: '2026-12-24T09:23:39Z'
 field_updated_at:
-  content: '2026-12-24T01:27:49.596Z'
+  content: '2026-12-24T09:23:39.018Z'
 labels:
   - remote-telemetry
   - settings
@@ -197,4 +197,6 @@ Ticked:
 - AC9 "evaluate, run_tests, bump": full run of 2026-12-17 on base 9139d5d14: 571 files, 569 passed, 0 failed, 0 time-outs, 2 skipped; evaluate 106 passed, 0 failed (notes of TASK-3269). The firmware commits 82548e1b9, 7a6ab8ae3, a13266551 and a4c124eaf are in that base and carry beta.619, 620, 621 and 625.
 NOT met:
 - AC5 "Telemetry off: nothing leaves the unit": the tests show that the real sync function sends nothing and that switching on later sends the current place. The criterion asks for a host test on the task loop that shows no connection. That test does not exist. It needs that test, or a new text from Robert.
+
+2026-12-24 otgw-dev: AC5 stays open and keeps its text. Missing: a test that runs the real loop remoteTelemetryTask() with telemetry off and counts zero connections, and one that shows that the session start carries a location that changed while telemetry was off. Both come after beta.836.
 <!-- SECTION:NOTES:END -->

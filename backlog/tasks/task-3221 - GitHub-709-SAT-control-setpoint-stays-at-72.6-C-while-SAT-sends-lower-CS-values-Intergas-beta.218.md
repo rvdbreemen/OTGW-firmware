@@ -3,11 +3,14 @@ id: TASK-3221
 title: >-
   GitHub #709: SAT control setpoint stays at 72.6 C while SAT sends lower CS
   values (Intergas, beta.218)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:35:00Z'
-updated_date: '2026-12-22T05:50:00Z'
+updated_date: '2026-12-24T09:23:34Z'
+field_updated_at:
+  content: '2026-12-24T09:23:34.488Z'
+  status: '2026-12-24T09:23:34.488Z'
 labels:
   - github
   - bug
@@ -15,6 +18,12 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1225000
+workflow_history:
+  - at: '2026-12-24T09:23:32Z'
+    checked: {ac: [1, 2]}
+  - at: '2026-12-24T09:23:34Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -22,6 +31,12 @@ ordinal: 1225000
 <!-- SECTION:DESCRIPTION:BEGIN -->
 https://github.com/rvdbreemen/OTGW-firmware/issues/709 by JacobLotz. Field data on beta.218 (before the PWM and fail-safe changes): chSet stays 72.6 from 18:05 to 21:33 while SAT final_setpoint is 10 and pid_output 22.6; CS= is acknowledged, flow 55-74 C with the room at 18.3-18.5 C. The reporter attached a recording (.bin renamed .txt) and a log excerpt. Needs: read the recording, check against beta.522 (SAT behaviour is Sergeant D's, so any change goes through the SAT rules). First ask the reporter for a capture on beta.522.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 The analysis of GitHub #709 is written down in this task.
+- [x] #2 The reply on GitHub #709 is posted; its link is in the notes.
+<!-- AC:END -->
 
 ## Implementation Notes
 
@@ -41,4 +56,17 @@ Result: SAT's control setpoint does not reach the boiler for long periods. FACT:
 The boiler keeps the LAST value it received (strong: every burn checked without MsgID 1 peaks near that value, and not near SAT's value of that moment or the thermostat's 80). It goes wrong in both directions: too hot after a high last value, almost no heat after a last value of 10 (SAT's off value). It fits the 72.6 of the issue: chSet in the reporter's CSV climbs from 56.6 to 72.6 in about six minutes and then stays there. There is no frame recording of that evening, so for 2 December it is a fit, not a proof. This replaces two statements of 2026-12-19 (issue comment and TASK-3602): that the thermostat sends MsgID 1 only during its own heat demand, and that the boiler follows its own target.
 
 Equipment matrix, read 2026-12-22 (https://otgw.tclcode.com/matrix.cgi): the Intergas Comfort Touch is listed and sends MsgID 1 as a write in the uploaded logs; the matrix does not show that it can stop. The boiler is listed as Intergas Kombi Kompakt HReco. SAT register: entries 5, 26, 230, 288, 289, 429, 334, 335 and 408 (relied on in the note of 2026-12-03, not re-read today) are about what SAT asks, not about delivery; no conflict claimed and no SAT change proposed. The remedy is TASK-3602; the warning is TASK-3601, public since 2.0.0-beta.694. Not explained: the reporter's remark that the boiler is kept warm. Next: the draft reply for the issue is in the local file, section 5, and needs Robert's yes; then a session on beta.706.
+
+2026-12-24: this task had no criteria; it has two now. Robert, interactive in the coordinator session between 10:18 and 10:19: "Ja, twee eisen (Recommended)". The remedy stays in TASK-3602. AC1 is met by the notes of 2026-12-22 (otgw-architect). AC2: the reply was posted on 2026-12-22, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7943883612 , and a second one, after the answer of the reporter, on 2026-12-24, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-8028021353 . Both read back by otgw-docs.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The analysis of GitHub #709 is done and the reporter has the answer. SAT's flow setpoint often does not reach the boiler, because the thermostat stops sending the message that carries it (MsgID 1). The boiler then keeps the last value it received. No code change in this task.
+
+AC1: the analysis is in the notes of 2026-12-22, from the remote telemetry of the reporter (beta.574) and the graph data of the issue (beta.218).
+AC2: posted on 2026-12-22, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7943883612 , and a second reply on 2026-12-24, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-8028021353 .
+
+Not proven: why the thermostat stops sending the message, and the evening of 2 December itself, of which there is no recording. The issue stays open. The warning on the SAT page is TASK-3601, the remedy is TASK-3602. No waiver.
+<!-- SECTION:FINAL_SUMMARY:END -->
