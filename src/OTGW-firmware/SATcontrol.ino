@@ -2119,18 +2119,27 @@ static void satMiStep()
 static uint32_t _sat_pm25SentMs = 0;          // millis() of the outstanding PM=25; 0 = none
 static uint32_t _sat_pm25LastSentMs = 0;      // millis() of the last PM=25 SAT queued; 0 = none since boot
 static bool     _sat_pm25Unanswered = false;  // the last PM=25 went unanswered and no valid flow sample came since
+// Did this stamp (0 = never) come at or after sinceMs? It lies between sinceMs and now then. A signed difference took a stamp of
+// 24.8 to 49.7 days before sinceMs for a later one, so an old boiler reply counted as the answer to a new PM= (TASK-3786).
+static bool satStampSince(uint32_t stampMs, uint32_t sinceMs)
+{
+  return stampMs != 0 && (uint32_t)(stampMs - sinceMs) <= (uint32_t)(millis() - sinceMs);
+}
 static void satPm25PollStep()
 {
   const uint32_t now = millis();
+  // A read of MsgID 25 that is older than the quiet time says nothing any more. Forget it, or its age looks small again once
+  // per 49.7 days and SAT stops asking for the quiet time (TASK-3786).
+  const uint32_t t25 = state.otBus.pm25.t25ReadMs;
+  if (t25 != 0 && (uint32_t)(now - t25) >= SAT_PM25_THERMOSTAT_QUIET_MS) state.otBus.pm25.t25ReadMs = 0;
   const SatBoilerFeed &feed = state.otBus.feedTboiler;
   if (_sat_pm25SentMs != 0) {
-    if (feed.eventMs != 0 && (int32_t)(feed.eventMs - _sat_pm25SentMs) >= 0) {   // a boiler reply for MsgID 25 (Data-Invalid too)
+    if (satStampSince(feed.eventMs, _sat_pm25SentMs)) {   // a boiler reply for MsgID 25 (Data-Invalid too)
       state.sat.iPm25Answered++;
       _sat_pm25SentMs = 0;
       _sat_pm25Unanswered = false;
     } else if (!picPrioSlotBusy()) {             // the slot came free without a reply: the 60 s timeout, or a newer PM=/TP=
-      const uint32_t fe = state.otBus.pm25.faultEdgeMs;
-      if (fe == 0 || (int32_t)(fe - _sat_pm25SentMs) < 0) {   // not when the PIC's own fault-code read took the slot meanwhile
+      if (!satStampSince(state.otBus.pm25.faultEdgeMs, _sat_pm25SentMs)) {   // not when the PIC's own fault-code read took the slot meanwhile
         state.sat.iPm25Unanswered++;
         _sat_pm25Unanswered = true;
       }
@@ -2143,7 +2152,7 @@ static void satPm25PollStep()
                        !settings.sat.bSimulation &&
                        state.otBus.bGatewayModeKnown && state.otBus.bGatewayMode && !state.otBus.bPSmode &&
                        !isBoilerMsgIdUnsupportedRead(25);
-  const SatPm25Verdict v = satPm25Decide(state.otBus.pm25, now, satFeedAgeMs(feed, now), gatesOk);
+  const SatPm25Verdict v = satPm25Decide(state.otBus.pm25, now, platformUptimeSeconds(), satFeedAgeMs(feed, now), gatesOk);
   if (v == SatPm25Verdict::Idle) {
     _sat_pm25Unanswered = false;
     state.sat.bPm25NoSlot = false;
@@ -2173,7 +2182,7 @@ static void satPm28PollStep()
   const uint32_t now = millis();
   const SatBoilerFeed &feed = state.otBus.feedTret;
   if (_sat_pm28SentMs != 0) {
-    if (feed.eventMs != 0 && (int32_t)(feed.eventMs - _sat_pm28SentMs) >= 0) {   // a boiler reply for MsgID 28 (Data-Invalid too)
+    if (satStampSince(feed.eventMs, _sat_pm28SentMs)) {   // a boiler reply for MsgID 28 (Data-Invalid too)
       state.sat.iPm28Answered++;
       _sat_pm28SentMs = 0;
     } else if (!picPrioSlotBusy()) {             // the slot came free without a reply: the 60 s timeout, or a newer PM=/TP=
@@ -2627,7 +2636,8 @@ static bool satCsNotDeliveredDecide(bool watching, uint32_t nowMs, uint32_t last
   if (!watching) { watchSinceMs = 0; return false; }
   if (watchSinceMs == 0) watchSinceMs = nowMs ? nowMs : 1;
   uint32_t ref = watchSinceMs;
-  if (lastFrameMs != 0 && (int32_t)(lastFrameMs - watchSinceMs) > 0) ref = lastFrameMs;
+  // The later of the two is the one with the smaller age; a signed difference failed after 24.8 days of watching (TASK-3786).
+  if (lastFrameMs != 0 && (uint32_t)(nowMs - lastFrameMs) < (uint32_t)(nowMs - watchSinceMs)) ref = lastFrameMs;
   sinceMs = (uint32_t)(nowMs - ref);
   return sinceMs >= SAT_CS_DELIVERY_WINDOW_MS;
 }
@@ -3115,7 +3125,9 @@ static void satFrostGuardService()
   in.active      = _sat_frostActive;
   in.room        = satFrostRoomTemp();
   const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
-  in.mayAct      = !_sat_releasePending && now >= SAT_FROST_BOOT_GRACE_MS && !monitorMode && !isFlashing();
+  // The boot clock, not millis(): that starts again at 0 every 49.7 days and paused a running guard for 60 s (TASK-3786).
+  const bool bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
+  in.mayAct      = !_sat_releasePending && bootGraceOver && !monitorMode && !isFlashing();
   in.thermostat  = state.otBus.bThermostatState;
   in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
                    satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs));
@@ -3621,13 +3633,16 @@ static void satUpdatePvBoost()
     SATDebugTln(F("SAT: PV surplus stale, deactivating boost"));
   }
 
-  // Cooldown guard (30-min cooldown after max-duration reached)
-  if (state.sat.iPvBoostCooldownMs != 0 && now < state.sat.iPvBoostCooldownMs) {
-    state.sat.bPvBoostActive = false;
-    state.sat.fPvBoostAppliedC = 0.0f;
-    return;
-  }
-  if (state.sat.iPvBoostCooldownMs != 0 && now >= state.sat.iPvBoostCooldownMs) {
+  // Cooldown guard (30-min cooldown after max-duration reached). The end lies at most one cooldown ahead; any other value has
+  // passed, also over the wrap of millis() and after weeks without a call (TASK-3786).
+  static const uint32_t PV_BOOST_COOLDOWN_MS = 1800000UL;
+  if (state.sat.iPvBoostCooldownMs != 0) {
+    const uint32_t ahead = state.sat.iPvBoostCooldownMs - now;
+    if (ahead != 0 && ahead <= PV_BOOST_COOLDOWN_MS) {
+      state.sat.bPvBoostActive = false;
+      state.sat.fPvBoostAppliedC = 0.0f;
+      return;
+    }
     state.sat.iPvBoostCooldownMs = 0;  // cooldown expired
   }
 
@@ -3672,7 +3687,8 @@ static void satUpdatePvBoost()
       if ((now - state.sat.iPvBoostStartedMs) >= maxMs) {
         state.sat.bPvBoostActive = false;
         state.sat.fPvBoostAppliedC = 0.0f;
-        state.sat.iPvBoostCooldownMs = now + 1800000UL;  // 30-min cooldown
+        state.sat.iPvBoostCooldownMs = now + PV_BOOST_COOLDOWN_MS;
+        if (state.sat.iPvBoostCooldownMs == 0) state.sat.iPvBoostCooldownMs = 1;   // 0 means "no cooldown"
         state.sat.iPvBoostStartedMs = 0;
         SATDebugTln(F("SAT: PV boost max-duration reached, 30-min cooldown"));
       }
@@ -4748,7 +4764,7 @@ static bool     _sat_quietHandedBack  = false;   // the boot hand-back is on the
 static uint32_t _sat_bootStartMs      = 0;
 
 // Entry 388 (Sergeant D 2026-11-16, Q-357a: "Wait 60 seconds ( don't send any commands ) and then B"): after a boot SAT sends
-// nothing of its own for 60 s, counted from initSAT(). The gate sits in satControlLoopRun() before satOtLinkStep() and
+// nothing of its own for 60 s, counted from satBootCountStartMs(). The gate sits in satControlLoopRun() before satOtLinkStep() and
 // satRestartStep(), so the OpenTherm-loss hand-back, the restart hand-back, the TC= push, the mode logic and every sender wait
 // too. It changes no SAT state: when it opens, satRestartStep() decides the boot as before, and until the first room
 // temperature the output is the heating curve only (satPidCurveOnly(), option B; entry 357's curve + P + I + D is for 2.1.0).
@@ -4756,11 +4772,23 @@ static uint32_t _sat_bootStartMs      = 0;
 static const uint32_t SAT_BOOT_SILENCE_MS = 60000UL;
 static bool _sat_bootSilenceDone = false;
 
+// Entry 703 (TASK-3339): without a thermostat the 60 s count from our first message to the boiler. The gateway may wait up to 15 s for the
+// network cable before initSAT() (ADR-369) and already talks to the boiler then. The earlier of the two moments counts, so the silence is never
+// longer than 60 s from initSAT(). Milliseconds, because the 32 bit us clock wraps after 71.6 minutes.
+static uint32_t satBootCountStartMs()
+{
+#if HAS_DIRECT_OT
+  const uint32_t frameMs = otdOwnFirstFrameMs();
+  if (frameMs != 0 && (int32_t)(frameMs - _sat_bootStartMs) < 0) return frameMs;
+#endif
+  return _sat_bootStartMs;
+}
+
 static bool satBootSilenceStep()
 {
   if (_sat_bootSilenceDone) return false;
   const uint32_t nowMs = millis();
-  if ((uint32_t)(nowMs - _sat_bootStartMs) < SAT_BOOT_SILENCE_MS) return true;
+  if ((uint32_t)(nowMs - satBootCountStartMs()) < SAT_BOOT_SILENCE_MS) return true;
   _sat_bootSilenceDone = true;
   SATDebugTf(PSTR("SATBOOT phase=silence_end ms=%lu\r\n"), (unsigned long)nowMs);
   return false;
@@ -4787,7 +4815,7 @@ static bool satRestartStep()
   const uint32_t nowMs = millis();
   if (!_sat_bootDecided) {
     const bool waitNtp = (_sat_bootPidLoad == SAT_PIDLOAD_WAIT_NTP) &&
-                         (uint32_t)(nowMs - _sat_bootStartMs) < SAT_BOOT_DECIDE_MS;
+                         (uint32_t)(nowMs - satBootCountStartMs()) < SAT_BOOT_DECIDE_MS;
     if (waitNtp) return true;
     const bool valid = (_sat_bootPidLoad == SAT_PIDLOAD_RESTORED) && satOutsideTempFresh();
     if (!valid && !hasOTCommandInterface()) return true;   // the hand-back goes out once an interface is ready
@@ -5110,8 +5138,9 @@ static void satEmitStatusZones(JsonEmit& je, uint8_t n, const bool* hasData, con
 
 // TASK-3730: the lowest and highest burner output in kW, and where each value comes from. OpenTherm MsgID 17 is a percentage between that
 // minimum and maximum (specification v4.2, MsgID 17), and MsgID 15 gives both: HB = maximum in kW, LB = minimum in % of it.
-// Per value (Robert, 2026-12-23): a typed setting wins, then MsgID 15 when that byte is not 0, then the default maximum or an estimated
-// minimum. Only the power, energy and gas figures use this. The self-tune keeps reading the raw low byte of MsgID 15.
+// Per value (Robert, 2026-12-23, TASK-3784: "nee, MsgID 15 moet winnen."): MsgID 15 when that byte is not 0, then the typed setting, then
+// the default maximum or an estimated minimum of 20 % of the maximum, never 0 kW ("minimum = 20% van het maximum vermogen, niet 0").
+// Only the power, energy and gas figures use this. The self-tune keeps reading the raw low byte of MsgID 15.
 // enum SatPowerSrc, struct SatPowerRange: SATtypes.h (the Arduino prototypes need them above the .ino code)
 static const float SAT_BOILER_CAPACITY_DEFAULT_KW = 24.0f;   // SATtypes.h fBoilerCapacity: this value counts as not typed
 static const float SAT_MIN_POWER_EST_FRACTION     = 0.20f;   // estimate, typical combi boiler (as SAT_SIM_MIN_MOD_PCT)
@@ -5125,22 +5154,80 @@ static SatPowerRange satBoilerPowerRange()
   r.boilerMinKw = (repMinPct > 0 && repMinPct <= 100) ? (repMinPct / 100.0f) * (repMaxKw > 0 ? (float)repMaxKw : settings.sat.fBoilerCapacity) : 0.0f;   // % of the maximum the boiler itself reports
 
   r.maxKw = settings.sat.fBoilerCapacity;
-  if (fabsf(settings.sat.fBoilerCapacity - SAT_BOILER_CAPACITY_DEFAULT_KW) >= 0.05f) r.maxSrc = SAT_PSRC_SETTING;
-  else if (repMaxKw > 0) { r.maxKw = (float)repMaxKw;                                 r.maxSrc = SAT_PSRC_BOILER; }
-  else                                                                                r.maxSrc = SAT_PSRC_ESTIMATE;
+  if (repMaxKw > 0) { r.maxKw = (float)repMaxKw;                                       r.maxSrc = SAT_PSRC_BOILER; }
+  else if (fabsf(settings.sat.fBoilerCapacity - SAT_BOILER_CAPACITY_DEFAULT_KW) >= 0.05f) r.maxSrc = SAT_PSRC_SETTING;
+  else                                                                                 r.maxSrc = SAT_PSRC_ESTIMATE;
 
-  if (settings.sat.fBoilerMinPower > 0.0f) {
-    r.minKw = settings.sat.fBoilerMinPower;
-    r.minSrc = SAT_PSRC_SETTING;
-  } else if (r.boilerMinKw > 0.0f) {
+  if (r.boilerMinKw > 0.0f) {
     r.minKw = r.boilerMinKw;
     r.minSrc = SAT_PSRC_BOILER;
+  } else if (settings.sat.fBoilerMinPower > 0.0f) {
+    r.minKw = settings.sat.fBoilerMinPower;
+    r.minSrc = SAT_PSRC_SETTING;
   } else {
     r.minKw = SAT_MIN_POWER_EST_FRACTION * r.maxKw;
     r.minSrc = SAT_PSRC_ESTIMATE;
   }
   if (r.minKw > r.maxKw) r.minKw = r.maxKw;
   return r;
+}
+
+// TASK-3784, Robert 2026-12-23: "En als er na de onboarding dus msgid 15 voorkomt, en dat is anders dan het ingestelde, dan pas je het aan
+// aan wat de ketel zelf via ID15 kenbaar maakt." (choice: overwrite the setting). Per byte that is not 0: the high byte becomes
+// satboilercapacity, the low byte (% of that maximum) becomes satboilerminpower in kW. Every save wears the flash, so: only after the same
+// value stood for 3 looks in 3 different minutes (one frame is enough: a PIC board may see MsgID 15 once per restart), only when a value differs by 0.5 kW or more, and then no other save for an hour. The power figures do
+// not wait for this: satBoilerPowerRange() reads MsgID 15 itself. id15 is state.sat.iId15Boiler: never a replayed, loopback or SR= value. Loop task. The counters sit in padding bytes of state.sat.
+static const int8_t SAT_ID15_SYNC_STABLE      = 3;
+static const int8_t SAT_ID15_SYNC_HOLD_MIN    = 60;
+static const float  SAT_ID15_SYNC_MIN_DIFF_KW = 0.5f;
+static const float  SAT_ID15_SYNC_MAX_KW      = 100.0f;   // upper limit of both settings: a higher value would be saved again after every restart
+void satEchoRearm();
+
+static void satId15SettingEvent(const char* key, float kw)   // updateSetting() is not used here: remote telemetry has to see the change too
+{
+  char val[12];
+  dtostrf(kw, 1, 2, val);
+  remoteTelemetryEvSetting(key, val);
+}
+
+static bool satSyncBoilerLimitsFromId15(uint16_t id15, uint32_t nowMs)
+{
+  const uint8_t minute = (uint8_t)(nowMs / 60000UL);
+  if (minute == state.sat.iId15Minute) return false;
+  state.sat.iId15Minute = minute;
+  if (state.sat.iId15Count < 0) { state.sat.iId15Count++; return false; }   // the hour after a save
+  if (id15 == 0 || id15 != state.sat.iId15Last) {
+    state.sat.iId15Last  = id15;
+    state.sat.iId15Count = (id15 != 0) ? 1 : 0;
+    return false;
+  }
+  if (state.sat.iId15Count < SAT_ID15_SYNC_STABLE && ++state.sat.iId15Count < SAT_ID15_SYNC_STABLE) return false;
+
+  const uint8_t hb = (uint8_t)(id15 >> 8);
+  const uint8_t lb = (uint8_t)(id15 & 0xFF);
+  bool changed = false;
+  if (hb > 0) {
+    const float maxKw = fminf((float)hb, SAT_ID15_SYNC_MAX_KW);
+    if (fabsf(settings.sat.fBoilerCapacity - maxKw) >= SAT_ID15_SYNC_MIN_DIFF_KW) {
+      settings.sat.fBoilerCapacity = maxKw; changed = true;
+      satId15SettingEvent("SATboilercapacity", maxKw);
+    }
+  }
+  if (lb > 0 && lb <= 100) {
+    const float base  = (hb > 0) ? (float)hb : settings.sat.fBoilerCapacity;
+    const float minKw = fminf(roundf(base * (float)lb) / 100.0f, SAT_ID15_SYNC_MAX_KW);   // two decimals, as in settings.ini (25 % of 35 kW = 8.75)
+    if (settings.sat.fBoilerMinPower <= 0.0f || fabsf(settings.sat.fBoilerMinPower - minKw) >= SAT_ID15_SYNC_MIN_DIFF_KW) {   // 0 = unknown, not 0 kW
+      settings.sat.fBoilerMinPower = minKw; changed = true;
+      satId15SettingEvent("SATboilerminpower", minKw);
+    }
+  }
+  if (!changed) return false;
+  state.sat.iId15Count = -SAT_ID15_SYNC_HOLD_MIN;
+  settingsMarkDirty();
+  satEchoRearm();   // updateSetting() is not used here: without this the broker keeps the old values while SAT is held back (TASK-3129)
+  DebugTf(PSTR("[SAT] MsgID 15 %u kW / %u %%: boiler settings now max %.1f kW, min %.1f kW\r\n"), hb, lb,
+          settings.sat.fBoilerCapacity, settings.sat.fBoilerMinPower);
+  return true;
 }
 
 static const char* satPowerSrcName(SatPowerSrc src)
@@ -5172,6 +5259,12 @@ struct SatStatusSnap {
   uint8_t  zoneN;                    // TASK-3102: extra rooms in the zones array
   bool     zoneHas[SAT_MAX_ZONES], zoneActive[SAT_MAX_ZONES];
   float    zoneRoom[SAT_MAX_ZONES], zoneSp[SAT_MAX_ZONES];
+  // Settings the firmware changes by itself (thermostat, window, preset, MsgID 15 sync, self-tune), and what is worked out from live
+  // values: read once, or a change between two pieces of the answer moves the rest of it and breaks the JSON.
+  bool     setEnabled, setSimulation, pidCurveOnly;
+  uint8_t  setHeatingMode;
+  float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
+  SatPowerRange power;
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
@@ -5179,8 +5272,8 @@ static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // T
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
-// TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
-// beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
+// TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2800 B, DWARF of the
+// beta.805 image, plus 44 B of settings since; the whole OTGWState copy is 2480 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
 // about 4.5 KB, not measured on a unit; the floor keeps ~1.5 KB above it and stays above REST_BUSY_MIN_MAXBLOCK (4096), below which the
 // 503 itself cannot be built (sendApiBusy aborts the connection).
 static const uint32_t SAT_STATUS_MIN_BLOCK = 6144;
@@ -5231,6 +5324,16 @@ void satSendStatusJSON()
   snap->otToutside    = OTcurrentSystemState.Toutside;
   snap->otSlaveConfigMemberIDcode = OTcurrentSystemState.SlaveConfigMemberIDcode;
   snap->nowMs         = millis();
+  snap->setEnabled        = settings.sat.bEnabled;
+  snap->setSimulation     = settings.sat.bSimulation;
+  snap->setHeatingMode    = settings.sat.iHeatingMode;
+  snap->setTargetTemp     = settings.sat.fTargetTemp;
+  snap->setCurveCoeff     = settings.sat.fHeatingCurveCoeff;
+  snap->setThermalCoeff   = settings.sat.fThermalCoeff;
+  snap->setBoilerCapacity = settings.sat.fBoilerCapacity;
+  snap->setBoilerMinPower = settings.sat.fBoilerMinPower;
+  snap->pidCurveOnly      = satPidCurveOnlyActive();
+  snap->power             = satBoilerPowerRange();
   snap->bleFailoverActive = satBLEFailoverActive();
   snap->pwmPhCount    = _pwmPhCount;               // TASK-1880: copy the ring oldest first
   for (uint8_t k = 0; k < _pwmPhCount; k++) {
@@ -5251,13 +5354,13 @@ void satSendStatusJSON()
     }
   }
 
-  // DETERMINISM GATE (TASK-883): this closure reads ONLY snap->*, settings.sat.*,
+  // DETERMINISM GATE (TASK-883): this closure reads ONLY snap->*, those settings.sat.* that only a user or MQTT changes,
   // and F()/PSTR literals. No live state.*, OTcurrentSystemState.*, millis(), or
   // satGet*()/satCycleGet*() — those would shift a field's text width between
   // window passes and corrupt the wire JSON.
   restSendChunked("application/json", [snap](JsonEmit& je) {
     je.beginObject();
-    je.field(F("enabled"),              settings.sat.bEnabled);
+    je.field(F("enabled"),              snap->setEnabled);
     je.field(F("active"),               snap->st.sat.bActive);
     je.field(F("control_mode"),         (int32_t)snap->st.sat.eControlMode);
     // MsgID 3 HB bit 4 permission and the last PWM refusal (TASK-1412.4): reason 0 none, 1 no valid reply yet, 2 bit 4 = 1;
@@ -5265,7 +5368,7 @@ void satSendStatusJSON()
     je.field(F("slave_cfg_valid"),      snap->st.sat.bSlaveCfgValid);
     je.field(F("slave_low_off_denied"), snap->st.sat.bSlaveLowOffDenied);
     je.field(F("boiler_status"),       snap->boilerStatus);
-    je.field(F("target_temp"),          settings.sat.fTargetTemp);
+    je.field(F("target_temp"),          snap->setTargetTemp);
     je.field(F("room_temp"),            snap->roomTemp);
     je.field(F("room_temp_source"),     snap->roomSrc);     // TASK-3015
     // TASK-886 review M1: distinguish "no reading" from a real 0 °C. room_temp
@@ -5277,7 +5380,7 @@ void satSendStatusJSON()
     // line ~1113) it is emitted as null. final_setpoint is only meaningful active.
     {
       float outsideDisp = snap->outsideTemp;
-      bool outsideHasSource = settings.sat.bSimulation || snap->st.sat.bExternalOutdoorValid ||
+      bool outsideHasSource = snap->setSimulation || snap->st.sat.bExternalOutdoorValid ||
                               (snap->st.sat.weather.bValid && snap->otToutside == 0.0f);
       if (!outsideHasSource && outsideDisp == 0.0f) outsideDisp = NAN;
       je.field(F("outside_temp"),       outsideDisp);
@@ -5290,12 +5393,12 @@ void satSendStatusJSON()
     je.field(F("pid_p"),                snap->st.sat.fPidP);
     je.field(F("pid_i"),                snap->st.sat.fPidI);
     je.field(F("pid_d"),                snap->st.sat.fPidD);
-    je.field(F("pid_curve_only"),       satPidCurveOnlyActive());   // TASK-1866: true = pid_i is shown, not applied
+    je.field(F("pid_curve_only"),       snap->pidCurveOnly);   // TASK-1866: true = pid_i is shown, not applied
     je.field(F("kp"),                   snap->st.sat.fKp, 6);
     je.field(F("ki"),                   snap->st.sat.fKi, 6);
     je.field(F("kd"),                   snap->st.sat.fKd, 6);
     je.field(F("raw_derivative"),       snap->st.sat.fRawDerivative);
-    je.field(F("coefficient"),          settings.sat.fHeatingCurveCoeff);
+    je.field(F("coefficient"),          snap->setCurveCoeff);
     je.field(F("pwm_switch_margin"),    settings.sat.fPwmSwitchMargin);   // TASK-1888
     je.field(F("cycle_count"),          snap->st.sat.iCycleCount);
     je.field(F("cycles_this_hour"),     (int32_t)snap->cyclesThisHour);
@@ -5323,7 +5426,7 @@ void satSendStatusJSON()
     }
     je.endArray();
     satEmitStatusZones(je, snap->zoneN, snap->zoneHas, snap->zoneActive, snap->zoneRoom, snap->zoneSp);   // TASK-3102
-    je.field(F("last_cycle_class"),     (int32_t)satReportedLastCycleClass(snap->st.sat, millis()));
+    je.field(F("last_cycle_class"),     (int32_t)satReportedLastCycleClass(snap->st.sat, snap->nowMs));
     je.field(F("cycle_max_flow"),       snap->st.sat.fCycleMaxFlow);
     je.field(F("cycle_overshoot_sec"),  snap->st.sat.fCycleOvershootSec);
     je.field(F("duty_ratio"),           snap->st.sat.fDutyRatio);
@@ -5472,11 +5575,11 @@ void satSendStatusJSON()
     je.field(F("target_temp_step"),     settings.sat.fTargetTempStep);
     je.field(F("power_kw"),             snap->st.sat.fCurrentPower);
     je.field(F("energy_kwh"),           snap->st.sat.fEnergyTotal);
-    je.field(F("boiler_capacity"),      settings.sat.fBoilerCapacity);
+    je.field(F("boiler_capacity"),      snap->setBoilerCapacity);
     je.field(F("dhw_capacity"),         settings.sat.fDhwCapacity);
     // TASK-3730: the setting, and the range the power figure uses with the origin of each value (setting, boiler = MsgID 15, estimate)
-    je.field(F("boiler_min_power"),     settings.sat.fBoilerMinPower);
-    { const SatPowerRange pr = satBoilerPowerRange();
+    je.field(F("boiler_min_power"),     snap->setBoilerMinPower);
+    { const SatPowerRange& pr = snap->power;
       je.field(F("power_min_kw"),         pr.minKw);
       je.field(F("power_max_kw"),         pr.maxKw);
       je.field(F("power_min_source"),     satPowerSrcName(pr.minSrc));
@@ -5490,7 +5593,7 @@ void satSendStatusJSON()
     // Preset sync (Task #46)
     je.field(F("preset_sync"),          settings.sat.bPresetSync);
     // Thermal drop learning (Task #21)
-    je.field(F("thermal_coeff"),        settings.sat.fThermalCoeff);
+    je.field(F("thermal_coeff"),        snap->setThermalCoeff);
     je.field(F("thermal_drop_rate"),    snap->st.sat.fThermalDropRate);
     je.field(F("thermal_model_valid"),  snap->st.sat.bThermalModelValid);
     je.field(F("estimated_room"),       snap->st.sat.fEstimatedRoom);
@@ -5501,7 +5604,7 @@ void satSendStatusJSON()
     // when no fresh sat/sun_elevation arrives from Home Assistant
     {
       const uint8_t sunSrc = satSunElevationSource(snap->st.sat.iSunElevExtMs, snap->st.sat.bSunElevationValid,
-                                                   snap->st.sat.bSunElevationLocal, millis());
+                                                   snap->st.sat.bSunElevationLocal, snap->nowMs);
       je.field(F("sun_elevation_source"), sunSrc == 2 ? F("external") : (sunSrc == 1 ? F("local") : F("none")));
       if (sunSrc != 0) je.field(F("sun_elevation"), snap->st.sat.fSunElevation, 1);
     }
@@ -5513,11 +5616,11 @@ void satSendStatusJSON()
     je.field(F("summer_threshold"),     settings.sat.fSummerThreshold);
     je.field(F("summer_min_hours"),     (int32_t)settings.sat.iSummerMinHours);
     // Simulation (Task #37 + TASK-795)
-    je.field(F("simulation"),           settings.sat.bSimulation);
+    je.field(F("simulation"),           snap->setSimulation);
     // §4.2: mirrors the inverse of the boiler-hardware-present check (frozen above)
     // so the Web UI can hide the simulation card when a real boiler is attached.
     je.field(F("sim_available"),        !snap->boilerHwPresent);
-    if (settings.sat.bSimulation) {
+    if (snap->setSimulation) {
       je.field(F("sim_room_temp"),       snap->st.sat.fSimRoomTemp);
       je.field(F("sim_flow_temp"),       snap->st.sat.fSimFlowTemp);
       je.field(F("sim_outdoor_temp"),    snap->st.sat.fSimOutdoorTemp);
@@ -5551,7 +5654,7 @@ void satSendStatusJSON()
     // SAT Python parity settings (Task #82)
     je.field(F("sensor_max_age"),       (int32_t)settings.sat.iSensorMaxAgeS);
     je.field(F("error_monitoring"),     settings.sat.bErrorMonitoring);
-    je.field(F("heating_mode"),         settings.sat.iHeatingMode == 1 ? "eco" : "comfort");
+    je.field(F("heating_mode"),         snap->setHeatingMode == 1 ? "eco" : "comfort");
     je.field(F("cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour);
     je.field(F("valve_offset"),         settings.sat.fValveOffset);
     je.field(F("solar_freeze_integral"), settings.sat.bSolarFreezeIntegral);
@@ -8718,6 +8821,7 @@ void satControlLoop()
   satWsEventDrain();              // TASK-1337: SAT lines posted from any task, sent here (loop task)
   satPresetPersistIfChanged();    // TASK-1487: preset state file, written on the loop task
   satPowerIdleStep();             // TASK-3736: before the run, so the tick that takes control again starts from zero
+  satSyncBoilerLimitsFromId15(state.sat.iId15Boiler, millis());   // TASK-3784: also while SAT is off
   _thermal_lastPassControlled = _sat_tuneGatesPassed;   // TASK-2010: the previous pass's gate result, read by this pass's thermal learning
   _sat_tuneGatesPassed = false;
   satControlLoopRun();

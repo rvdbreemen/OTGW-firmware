@@ -3,12 +3,15 @@ id: TASK-3783
 title: >-
   SAT setup wizard: boiler power step (maximum and minimum kW, 'I don't know'),
   ported from PR 748 to the beta.774 names
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-23T23:17:12Z'
-updated_date: '2026-12-24T00:01:46Z'
+updated_date: '2026-12-24T03:32:33Z'
 field_updated_at:
-  content: '2026-12-24T00:01:46.108Z'
+  status: '2026-12-24T02:16:58.663Z'
+  assignee: '2026-12-24T02:16:58.663Z'
+  content: '2026-12-24T03:32:33.241Z'
 labels:
   - sat
   - webui
@@ -20,6 +23,9 @@ ordinal: 3742000
 workflow_history:
   - at: '2026-12-23T23:17:13Z'
     status: To Do
+  - at: '2026-12-24T02:16:58Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -56,4 +62,8 @@ Robert, 23:20 UTC 2026-12-23: "Dus bij onboarding aangeven dat je het niet weet 
 2026-12-24: AC2 has a new text. Robert, interactive in the coordinator session, asked 00:58: "Ja, aanpassen (Recommended)". This settles the first note of today on AC2. Old text: Finish writes satboilercapacity and satboilerminpower one request at a time; 'I don't know' for the minimum writes 0; validation max 1-100, 0 < min < max
 
 Owner of the rest of this task: otgw-webui, landing together with TASK-3784 (SAT session).
+
+2026-12-24 otgw-webui, beta.795 on the TASK-3784 commit 1c868ff68: the rest of this task. A value that the boiler reports is read-only in the wizard and in SAT Settings, per value, and never written; an unknown minimum is written as 20 % of the maximum (reported, else typed, else 24 kW). Texts and help in nl, de, it, el; the English help came with TASK-3784. sat-boiler-power-3730 15 of 15 (4 red on the page before), web tests without a browser green, evaluate.py --quick 0 failed. Browser tests, build and bench: not run at the time of this commit.
+
+beta.796 (otgw-webui, 2026-12-24): repair. When the first report of the boiler arrived while the page was saving, the power field was sent without a value (400) and the fields after it were not saved. saveSettings() now leaves that field out and sends the rest. Browser tests: sat-boiler-rows-reported-3783 case 4 red on 6a5c4ce8a, 5 of 5 green on the repair; sat-boiler-power-page-3730 3 of 3 green.
 <!-- SECTION:NOTES:END -->

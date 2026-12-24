@@ -370,6 +370,7 @@ Update a single device setting.
 
 **Error responses**:
 - `400` - Invalid JSON, missing name, unknown setting name, or missing value
+- `400` - A decimal setting (type `f` in the GET) got a value that is not one number, such as `""`, `"abc"` or `"1.234,5"`; body `{"error":{"status":400,"message":"value must be a number"}}`, nothing is stored. A decimal comma is accepted: `"0,69"` is stored as 0.69. Before this, text after a number was cut off (`"55abc"` was stored as 55). `POST /api/v2/sat/settings/<name>` follows the same rule (TASK-3733)
 - `401` - Authentication required
 - `403` - CSRF protection: invalid origin
 - `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)
@@ -1725,7 +1726,7 @@ The API enforces a minimum 4KB free heap before processing requests. If heap is 
 
 This prevents crashes and ensures stable operation.
 
-A `503` for transient pressure (too many concurrent requests, a heap floor) carries `Retry-After: 1`. When the largest free heap block is below 4096 bytes the gateway cannot build even that answer and closes the connection without any response (TASK-2910): the client sees a connection reset instead of a `503`. Treat a reset like a `503` and retry after a short pause. The v2 web UI retries a `503` or a network error up to 3 attempts in total, 400 ms and then 800 ms apart.
+A `503` for transient pressure (too many concurrent requests, a heap floor) carries `Retry-After: 1`. When the largest free heap block is below 4096 bytes the gateway cannot build even that answer and closes the connection without any response (TASK-2910): the client sees a connection reset instead of a `503`. Treat a reset like a `503` and retry after a short pause. An answer sent in pieces can also be broken off after a `200`, when a setting changes while it is sent: treat it as failed and ask again. The v2 web UI retries a `503` or a network error up to 3 attempts in total, 400 ms and then 800 ms apart.
 
 ## Examples
 

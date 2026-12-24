@@ -10,12 +10,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 on a cable: `/api/v2/device/info` shows how often the network chip was reset since the start (`eth_chip_resets`), how many of those resets worked (`eth_chip_resets_ok`), what started the last one (`eth_chip_reset_trigger`) and which chip registers were wrong (`eth_chip_bad`) (TASK-3740)
 - OTGW32 on a cable: `/api/v2/device/info` shows when the network router last answered over the cable, how low the memory got (`eth_link_log`) and which parts of the network chip still move (`eth_chip_log`). Useful in a report after the cable went silent (TASK-3740)
 
+### Changed
+
+- SAT: the maximum and minimum power that the boiler reports (MsgID 15) win over the typed values, the other way around than in 2.0.0-beta.774. The gateway also saves them in Boiler capacity and Boiler minimum power, at most once an hour. An unknown minimum stays 20 % of the maximum. This is for power, energy and the gas estimate only, not for the heating control. If your boiler reports a minimum and gives its modulation as a percentage of its maximum, these figures read too high at low fire; a typed minimum of 0.1 no longer corrects that (TASK-3784)
+- SAT on an OTGW32 without a thermostat: the 60 seconds after a start in which SAT sends no command now count from the first message to the boiler. A slow start therefore no longer makes them longer (TASK-3339)
+
 ### Fixed
 
 - Clearing the stored WiFi no longer crashes a gateway that runs on WiFi. WiFi stays on until the restart, and a busy connection attempt cannot keep the old network stored: the gateway tries the erase up to five times and logs one line when it fails (TASK-3759).
 - OTGW32 on a cable: when the network chip stops working while the link still shows as up, the gateway now resets that chip and goes on over the cable, without a restart. A chip that lost its setup is found within about 15 seconds; a chip that stops receiving is found by extra pings to the router. Before, the gateway waited 8 minutes and then moved to WiFi or restarted (TASK-3740). Tested with the real code on a computer, not yet with a real cable
 - OTGW32: when the cable has a link but the gateway gets no address, while it runs on WiFi or on its own access point, it now resets the network chip after a minute, at most once in 15 minutes. If that does not help, the chip is bad and WiFi is not connected, the gateway restarts, at most three times (TASK-3740)
 - OTGW32 on a cable: the check for a silent cable now also works on a network whose router does not answer ping, while memory is low, and directly after the cable was pulled and put back (TASK-3740)
+- **A setting typed with a decimal comma is stored as you typed it.** `0,69` was stored as 0 without a message; it is now stored as 0.69. The web page refuses text that is not a number and names the field; a whole-number setting takes whole numbers only. **For API users:** `POST /api/v2/settings` and `POST /api/v2/sat/settings/<name>` now answer 400 for a decimal setting when the value is not one number: a number with a unit or other text behind it, such as `55 C` or `55abc` (it was read as 55), or an empty value (it was read as 0). Over MQTT such a value is ignored without an answer and the old one stays. (TASK-3733)
 
 ## [2.0.0-beta.777] - 2026-12-24
 

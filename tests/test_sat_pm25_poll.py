@@ -88,6 +88,10 @@ static bool satIsEnabled() { return g_satOn; }
 static bool hasOTCommandInterface() { return true; }
 static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 25 && g_unsup25; }
 #define SATDebugTln(...)
+static uint32_t platformUptimeSeconds() {   // STUB: the boot clock; counts every turn of millis(), when called at least once per turn
+  static uint32_t last = 0, turns = 0; const uint32_t t = millis(); if (t < last) turns++; last = t;
+  return (uint32_t)((((uint64_t)turns << 32) | t) / 1000ULL);
+}
 @STEP@
 
 // ---- bus model ---------------------------------------------------------------------------------------------------------------

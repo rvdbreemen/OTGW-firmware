@@ -294,9 +294,8 @@ PER_BOOT = {
 OPEN = {
     "sendDeviceInfoV2": {"settings"},
     "handleDebugDump": {"settings"},
-    "sendDeviceSettings": {"settings", "WiFi.SSID", "isOTDirectUiExposed", "remoteTelemetryOptIn", "rtel::effectiveOptin",
-                           "state.hw.bEthernetPresent"},
-    "satSendStatusJSON": {"settings", "millis", "satBoilerPowerRange", "satPidCurveOnlyActive"},
+    "sendDeviceSettings": {"settings"},
+    "satSendStatusJSON": {"settings"},
 }
 WORDS = set("""if else for return const auto bool char int float double long unsigned static true false nullptr sizeof void
 static_cast while do switch case default break continue struct uint8_t uint16_t uint32_t int8_t int16_t int32_t size_t JsonEmit __FlashStringHelper je NAN f UL""".split())
@@ -310,10 +309,10 @@ def strip(code):
 
 @functools.lru_cache(maxsize=None)
 def type_names():
-    """Names of the structs, classes, enums and typedefs in src/."""
-    out = subprocess.run(["git", "-C", str(REPO), "grep", "-hoE", r"(struct|class|enum|using|typedef enum class|enum class)[ ]+[A-Za-z_][A-Za-z0-9_]*",
+    """Names of the structs, classes, enums and typedefs in src/; a name after "struct" in a comment does not count."""
+    out = subprocess.run(["git", "-C", str(REPO), "grep", "-hP", r"^\s*(typedef\s+)?(struct|class|enum|using)\s",
                           *([REV] if REV else []), "--", "src"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
-    return {ln.split()[-1] for ln in out.split("\n") if ln.split()} | {"Print", "String"}
+    return set(re.findall(r"^\s*(?:typedef\s+)?(?:struct|enum\s+class|enum|class|using)\s+([A-Za-z_]\w*)", out, re.M)) | {"Print", "String"}
 
 
 def names_read(closure):
@@ -399,6 +398,19 @@ class EveryAnswerInPiecesReadsItsSnapshot(unittest.TestCase):
             self.assertEqual(names_read("[snap](JsonEmit& je) {\n" + line + "\n}"), want, line)
         self.assertEqual(names_read("[snap, s = &state](JsonEmit& je) {\nje.value(s->a);\n}"), {"state"})
         self.assertEqual(names_read("[snap, t0 = millis()](JsonEmit& je) {\nje.value(t0);\n}"), {"millis"})
+
+    def test_no_answer_reads_a_setting_live_that_the_firmware_changes(self):
+        """fBoilerCapacity and fBoilerMinPower follow MsgID 15 of the boiler, the others a thermostat, MQTT or the self-tune."""
+        own = re.compile(r"\bsettings\.(sat\.(?:fBoilerCapacity|fBoilerMinPower|fTargetTemp|fHeatingCurveCoeff|fThermalCoeff|bEnabled|bSimulation"
+                         r"|iHeatingMode)|otd\.iVentSetpoint)\b")
+        self.assertEqual(own.findall("je.field(settings.sat.fBoilerCapacity);"), ["sat.fBoilerCapacity"])
+        found = {}
+        for rel in ("src/OTGW-firmware/restAPI.ino", "src/OTGW-firmware/SATcontrol.ino", "src/OTGW-firmware/graphHistoryStuff.ino"):
+            for line, body in chunked_closures(read(rel)):
+                hits = own.findall(strip(body))
+                if hits:
+                    found[f"{rel}:{line}"] = sorted(set(hits))
+        self.assertEqual(found, {})
 
     def test_all_calls_are_seen(self):
         got, calls = all_answers()

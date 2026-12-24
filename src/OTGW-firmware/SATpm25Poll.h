@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATpm25Poll.h
-**  Version  : v2.0.0-beta.797
+**  Version  : v2.0.0-beta.813
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -42,7 +42,7 @@ static const uint8_t SAT_PM25_OT_UNKNOWN   = 7;   // Unknown-DataID
 // diagnostic (bit 6), gateway.asm statusreturn ~2751-2759 (andlw b'01000001').
 static const uint8_t SAT_PM25_FAULT_MASK   = 0x41;
 
-// What processOT() saw on the bus. Only processOT() writes it; millis() stamps, 0 = never since boot.
+// What processOT() saw on the bus. processOT() writes it; satPm25PollStep() only clears an old t25ReadMs. millis() stamps, 0 = never.
 struct SatPm25Bus {
   uint32_t t25ReadMs   = 0;      // the last thermostat T frame Read-Data of MsgID 25
   uint32_t slotMs      = 0;      // the last alternative slot seen (satPm25NoteFrame)
@@ -89,11 +89,14 @@ enum class SatPm25Verdict : uint8_t {
 
 // gatesOk: PIC board in gateway mode, not PS=1, SAT enabled and controlling, MsgID 25 not marked unsupported, no simulation.
 // flowAgeMs: satFeedAgeMs() of the flow feed (time since boot when there never was a valid sample).
-static inline SatPm25Verdict satPm25Decide(const SatPm25Bus &b, uint32_t nowMs, uint32_t flowAgeMs, bool gatesOk)
+// uptimeS: seconds since boot from the boot clock. millis() starts again at 0 every 49.7 days and then looked like a fresh boot,
+// so SAT stopped asking for the quiet time (TASK-3786).
+static inline SatPm25Verdict satPm25Decide(const SatPm25Bus &b, uint32_t nowMs, uint32_t uptimeS, uint32_t flowAgeMs, bool gatesOk)
 {
   if (!gatesOk) return SatPm25Verdict::Idle;
-  const uint32_t sinceT25 = b.t25ReadMs ? (uint32_t)(nowMs - b.t25ReadMs) : nowMs;   // never: time since boot
-  if (sinceT25 < SAT_PM25_THERMOSTAT_QUIET_MS) return SatPm25Verdict::Idle;
+  const bool quiet = b.t25ReadMs ? (uint32_t)(nowMs - b.t25ReadMs) >= SAT_PM25_THERMOSTAT_QUIET_MS
+                                 : uptimeS >= SAT_PM25_THERMOSTAT_QUIET_MS / 1000UL;   // never read: time since boot
+  if (!quiet) return SatPm25Verdict::Idle;
   if (flowAgeMs < SAT_PM25_FLOW_AGE_MS) return SatPm25Verdict::Idle;
   if (b.slotMs == 0 || (uint32_t)(nowMs - b.slotMs) >= SAT_PM25_SLOT_WINDOW_MS) return SatPm25Verdict::NoSlot;
   if (b.faultEdgeMs != 0 && (uint32_t)(nowMs - b.faultEdgeMs) < SAT_PM25_FAULT_HOLDOFF_MS) return SatPm25Verdict::Hold;

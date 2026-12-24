@@ -91,6 +91,7 @@ static void feedWatchDog() {}                                // STUB: no watchdo
 // ---- settings persistence: STUB: nothing is written; settings live in RAM only (updateSetting() ignores the change)
 static int g_settingsDirty = 0;
 static void settingsMarkDirty() { g_settingsDirty++; }
+static void remoteTelemetryEvSetting(const char*, const char*) {}   // STUB: remote telemetry is off here (TASK-3784)
 static bool writeSettings(bool) { g_settingsDirty++; return true; }
 static void updateSetting(const char*, const char*) {}
 
@@ -118,6 +119,7 @@ static bool g_ntp = true;       static bool isNTPtimeSet() { return g_ntp; }    
 static bool isFlashing() { return false; }                                            // STUB: no flash update ever runs
 static bool g_pic = true;       static bool isPICEnabled() { return g_pic; }          // PIC transport; the test can switch it
 static bool isOTDirectEnabled() { return !g_pic; }   // STUB: OT-Direct is never selected by the driver
+static uint32_t otdOwnFirstFrameMs() { return 0; }   // STUB: OT-Direct never sends; tests/test_sat_boot_first_frame_3339.py uses the real one
 static bool hasOTCommandInterface() { return true; }   // STUB: a command interface is always present (the PIC); the no-interface 5-tick trip is not run
 static bool otDirectBoilerPresent() { return false; }                                 // STUB: SAT simulation is off, no loopback boiler
 static bool otRealBoilerSeenRecently() { return false; }   // STUB: only SAT simulation reads it
@@ -161,6 +163,10 @@ void satTakeoverHeapTraceBegin() {}     // STUB: TASK-2019 SAT takeover heap tra
 uint8_t g_satShadowEpoch = 0;           // STUB: the publish shadow epoch of SATmqttPublish.cpp (that file is not compiled)
 static constexpr uint16_t TRACKED_TIME_UNSEEN = 0xFFFFU;   // the real sentinel of OTGW-Core.ino (TASK-1979 climate publish in SATcontrol)
 static bool hvacHeartbeatDue(uint16_t) { return false; }   // STUB: the MQTT heartbeat timing of OTGW-Core.ino is not modelled (no republish on a timer)
+static uint32_t platformUptimeSeconds() {   // STUB: the boot clock; counts every turn of millis(), when called at least once per turn
+  static uint32_t last = 0, turns = 0; const uint32_t t = millis(); if (t < last) turns++; last = t;
+  return (uint32_t)((((uint64_t)turns << 32) | t) / 1000ULL);
+}
 static uint16_t currentTrackedSeconds() { return (uint16_t)((millis() / 1000UL) % 0xFFFFUL); }   // STUB: same shape as OTGW-Core.ino (seconds, never the 0xFFFF sentinel); no wrap behaviour tested
 void beginStatusBurst() {}                // STUB: MQTT status-burst windowing (ADR-088) not modelled
 void endStatusBurst() {}                  // STUB: idem

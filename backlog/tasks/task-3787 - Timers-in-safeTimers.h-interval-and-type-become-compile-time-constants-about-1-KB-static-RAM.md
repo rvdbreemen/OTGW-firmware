@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T23:28:05Z'
-updated_date: '2026-12-23T23:50:33Z'
+updated_date: '2026-12-24T05:18:59Z'
 field_updated_at:
   status: '2026-12-23T23:50:33.456Z'
   assignee: '2026-12-23T23:50:33.456Z'
-  content: '2026-12-23T23:50:33.456Z'
+  content: '2026-12-24T05:18:59.322Z'
 labels:
   - heap
   - timers
@@ -47,3 +47,13 @@ getParam() is a C function with variable arguments, so the compiler sets the int
 <!-- SECTION:PLAN:BEGIN -->
 1. Host test on every DECLARE_TIMER line of the firmware: old and new getParam() give the same interval, due time and type, and the new one works in a static_assert (test_timer_macros_compile_time.py). 2. getParam() becomes a constexpr template with the same name and arguments. 3. Own commit after TASK-3786. 4. Build: symbol table before and after, scripts/check_static_ram.py, baseline lowered to the measured value. 5. One bench run together with TASK-3786.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24, otgw-heap. getParam() is a constexpr template with the same name and arguments. Host test test_timer_macros_compile_time.py: every DECLARE_TIMER line gives the same interval, due time and type as the old function and the new one works in a static_assert; the old header does not pass it. One test file with all 43 timer lines, ESP32-S3 compiler: guard variables 99 to 33 (the guard of the due time stays), .bss 1700 to 588 B, so 1112 B less in that file. The saving in the image and the new baseline follow from the build.
+
+2026-12-24, on beta.807 (914e28fa8), which stands at the static RAM limit. Counted in its ELF: the 31 timers inside functions take 1470 B with alignment gaps, 62 of the 93 guards belong to an interval or a type. Expected saving about 950 B, at least 496 B (62 guards of 8 B); calculated, the build measures it. This commit goes before TASK-3786 for that reason. AC1, AC2 and the bench are open until the build.
+
+2026-12-24, host tests on 914e28fa8 with only this change, all green: the timer macro test and 16 files that read safeTimers.h or run the SAT loop, network and settings code on it (17 of 17). evaluate.py --quick: 0 failed. Not run on this commit: test_sat_lowload_contract.py (30 minutes).
+<!-- SECTION:NOTES:END -->

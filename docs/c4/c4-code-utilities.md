@@ -340,14 +340,14 @@
 
 ### Safe Timers & Cooperative Scheduling (safeTimers.h)
 
-**Purpose**: Timer macros handling `millis()` rollover (32-bit, ~49 days) using signed arithmetic. Prevents timer deadlocks.
+**Purpose**: Timer macros handling `millis()` rollover (32-bit, ~49 days). `DUE()` uses unsigned differences, so a timer that nobody read for weeks still fires (TASK-3786). `TIME_LEFT()` and `ONCE()` use a signed difference: they are right only for a due time less than 24.8 days away.
 
 #### Timer Declaration
 
 ##### DECLARE_TIMER_MIN / DECLARE_TIMER_SEC / DECLARE_TIMER_MS (DECLARE_TIMER = MS)
 - **Signature**: `DECLARE_TIMER_SEC(timerName, interval, timerType[, jitterMin, jitterMax])`
-- **Location**: `safeTimers.h:102-123`
-- **Creates Three Static Variables**: `timerName##_interval` (ms), `timerName##_due`, `timerName##_type`. The first due time is `millis() + interval` plus an optional random jitter in `[jitterMin, jitterMax)` ms via `__JitterOffset__()` (used, for example, to desynchronise `timer5min` from `timer60s`). The macros pad `getParam()` with trailing zeros so omitted jitter arguments are safe (TASK-789).
+- **Location**: `safeTimers.h:111-132`
+- **Creates Three Static Variables**: `timerName##_interval` (ms), `timerName##_due`, `timerName##_type`. The first due time is `millis() + interval` plus an optional random jitter in `[jitterMin, jitterMax)` ms via `__JitterOffset__()` (used, for example, to desynchronise `timer5min` from `timer60s`). `getParam()` is `constexpr` (TASK-3787): a constant interval and the type are filled in by the compiler. The macros pad `getParam()` with trailing zeros so omitted jitter arguments are safe (TASK-789).
 - **Timer Types** (`safeTimers.h:96-99`):
   - `SKIP_MISSED_TICKS` (0): next due = now + interval
   - `CATCH_UP_MISSED_TICKS` (1): next due += interval
@@ -359,28 +359,28 @@
 
 ##### DUE()
 - **Signature**: `DUE(timerName)` expands to `__Due__(timerName##_due, timerName##_interval, timerName##_type)`
-- **Location**: `safeTimers.h:161` (`__Due__` at `:178`)
+- **Location**: `safeTimers.h:170` (`__Due__` at `:188`)
 - **Returns**: non-zero (the new due time) if the timer fired, 0 if not; advances `timer_due` according to the type
-- **Rollover safe**: `(int32_t)(now - timer_due) >= 0`
+- **Rollover safe**: with `ahead = timer_due - now` (unsigned), the timer is due when `ahead` is 0 or more than `interval + TIMER_MAX_LEAD_MS` (60 s)
 - **Spiral-of-death protection**: if the timer is more than 10 intervals behind, it is re-armed to `now + interval` and returns 0
 
 ##### TIME_LEFT() / TIME_LEFT_SEC() / TIME_LEFT_MIN() / TIME_LEFT_MS()
-- **Location**: `safeTimers.h:144-147` (`__TimeLeft__` at `:229`)
+- **Location**: `safeTimers.h:153-156` (`__TimeLeft__` at `:240`)
 - **Safe**: returns 0 once the timer is due (no negative values)
 
 ##### TIME_PAST() / TIME_PAST_SEC() / TIME_PAST_MIN() / TIME_PAST_MS()
-- **Location**: `safeTimers.h:154-157`; elapsed time within the current interval
+- **Location**: `safeTimers.h:163-166`; elapsed time within the current interval
 
 ##### ONCE() / ONCE_MS() / ONCE_SEC() / ONCE_MIN()
-- **Location**: `safeTimers.h:149-152` (`__Once__` at `:239`); non-zero when the timer is due, without re-arming it
+- **Location**: `safeTimers.h:158-161` (`__Once__` at `:250`); non-zero when the timer is due, without re-arming it
 
 ##### RESTART_TIMER()
-- **Signature**: `RESTART_TIMER(timerName)`; **Location**: `safeTimers.h:159`
+- **Signature**: `RESTART_TIMER(timerName)`; **Location**: `safeTimers.h:168`
 - **Effect**: `timerName##_due = millis() + timerName##_interval`
 
 ##### CHANGE_INTERVAL_SEC() / CHANGE_INTERVAL_MS() / CHANGE_INTERVAL_MIN()
 - **Signature**: `CHANGE_INTERVAL_SEC(timerName, newInterval, timerType)`
-- **Location**: `safeTimers.h:126-142`
+- **Location**: `safeTimers.h:135-151`
 - **Effect**: change interval and type and restart the timer
 
 Note: `timerFlushSettings` (2000 ms, `SKIP_MISSED_TICKS`) is declared by hand as plain globals in `OTGW-firmware.h` rather than with `DECLARE_TIMER_MS`, but is used with the same `DUE()` / `RESTART_TIMER()` macros.

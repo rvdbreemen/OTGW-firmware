@@ -176,9 +176,23 @@ class SatPowerEnergy(unittest.TestCase):
         self.assertAlmostEqual(self.power(24, 100, hb=35, lb=25), 35.0, places=3)
         self.assertAlmostEqual(self.power(24, 0, hb=35, lb=25), 8.75, places=3)
 
-    def test_typed_values_win_over_msgid15(self):
-        self.assertAlmostEqual(self.power(28, 100, hb=35, lb=25), 28.0, places=3)
-        self.assertAlmostEqual(self.power(24, 0, hb=35, lb=25, min_kw=3.5), 3.5, places=3)
+    def test_msgid15_wins_over_typed_values(self):
+        # TASK-3784, Robert 2026-12-23: "nee, MsgID 15 moet winnen."
+        self.assertAlmostEqual(self.power(28, 100, hb=35, lb=25), 35.0, places=3)             # typed 28 kW, boiler 35 kW
+        self.assertAlmostEqual(self.power(24, 0, hb=35, lb=25, min_kw=5), 8.75, places=3)     # typed 5 kW, boiler 25 % of 35
+        self.assertAlmostEqual(self.power(28, 0, hb=35, lb=25, min_kw=5), 8.75, places=3)
+
+    def test_typed_values_apply_without_msgid15(self):
+        self.assertAlmostEqual(self.power(28, 100), 28.0, places=3)
+        self.assertAlmostEqual(self.power(24, 0, min_kw=3.5), 3.5, places=3)
+        self.assertAlmostEqual(self.power(28, 0, hb=0, lb=10), 2.8, places=3)                # typed maximum, boiler minimum 10 % of it
+        self.assertAlmostEqual(self.power(28, 0, hb=30, lb=0, min_kw=5), 5.0, places=3)      # boiler maximum, typed minimum
+
+    def test_unknown_minimum_is_20_percent_of_the_maximum_not_zero(self):
+        # TASK-3784, Robert 2026-12-23: "minimum = 20% van het maximum vermogen, niet 0"
+        self.assertAlmostEqual(self.power(28, 0), 5.6, places=3)                              # typed maximum
+        self.assertAlmostEqual(self.power(24, 0, hb=30, lb=0), 6.0, places=3)                 # reported maximum
+        self.assertAlmostEqual(self.power(24, 0, dhw=True, dhw_cap=30), 4.8, places=3)        # hot water: the same burner minimum, 20 % of the boiler maximum
 
     def test_boiler_minimum_is_a_share_of_the_boiler_maximum(self):
         # 25 % of the 35 kW the boiler reports, not of the 28 kW that was typed

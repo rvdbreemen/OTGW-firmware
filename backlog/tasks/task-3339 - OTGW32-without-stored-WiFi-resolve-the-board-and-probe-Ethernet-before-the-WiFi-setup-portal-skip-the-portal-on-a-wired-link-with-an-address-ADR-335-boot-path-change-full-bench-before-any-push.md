@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T00:01:44Z'
+updated_date: '2026-12-24T05:05:49Z'
 field_updated_at:
-  content: '2026-12-24T00:01:44.060Z'
+  content: '2026-12-24T05:05:49.565Z'
 labels:
   - network
   - otdirect
@@ -155,4 +155,12 @@ Guard timer and the wait (architect, read in BootEarlyPath.h, not run): the 120 
 2026-12-23 (otgw-heap): test/host/test_mqtt_broker_address.py did not compile since a502b19a4 of this task: startMQTT now calls platformGetMacAddress() and the test had no stand-in for it (error C3861: identifier not found). Red on origin/dev 1043831e7, on 4984436b4 and on 5b9005d93; green with a two-line stand-in in test/host/test_mqtt_broker_address.cpp (ALL CASES PASSED). Tests only, no change to the firmware.
 
 2026-12-24, otgw-dev owns U3 to U6 now (coordinator, 2026-12-23 20:49; before that otgw-dev-2). Plan and a test for the wait at boot and the boot-loop guard are written (tests/test_boot_wire_first_3339.py in lane/task-3485-3339, not committed, never run). No code yet: the wait makes the time "heating enabled, no setpoint" after a restart up to 15 s longer, so the code waits for the SAT question Q-BOOT60 or the 24 hour rule. Conflicts with ADR-363, 364, 369, 372 and 382 are listed in the plan; ADR-369 against ADR-363 (5 s wait without link) is settled by ADR-369 itself.
+
+First part (entry 703): on OT-Direct without a thermostat the 60 s without SAT commands after a boot, and the wait for the clock, count from the first message to the boiler. satBootCountStartMs() in SATcontrol.ino gives the start for both; otdOwnFirstFrameMs() in OTDirect.ino gives the time of the first message.
+
+Our own choice, not in entry 703 and accepted by the coordinator (2026-12-24, 05:03): when the first message comes after the start of SAT, the start of SAT counts, as before. The earlier of the two moments counts, so the silence never gets longer than 60 s from the start of SAT.
+
+Unchanged: the Classic, an OTGW32 with a thermostat, and the 360 s wait for a first flow temperature.
+
+Not in the host test: the path over OT-Direct; the bench run has to show it.
 <!-- SECTION:NOTES:END -->

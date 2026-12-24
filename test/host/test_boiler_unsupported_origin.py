@@ -76,6 +76,7 @@ TYPES = [
 CORE_SLICES = [
     (CORE, r"^OpenthermData_t OTdata, delayedOTdata, tmpOTdata;", None),
     (CORE, r"^float OpenthermData_t::f88\(\) \{", None),
+    (CORE, r"^uint16_t OpenthermData_t::u16\(\) \{", None, True),   # TASK-3784: printAndPublishOTframe() reads MsgID 15 with it
     (CORE, r"^PlatformQueue otFrameQueue = nullptr;", r"^static uint32_t otFrameQueueDrops\b"),
     # TASK-2901: the ideal time of the frame being decoded (drainOTFrameQueue() sets it); optional, newer than OLD.
     (CORE, r"^uint32_t otFrameIdealMs = 0;", r"^uint32_t otFrameIdealMs = 0;", True),

@@ -247,8 +247,9 @@ class FrostGuardDecidedPoints(unittest.TestCase):
     def test_monitor_mode_flashing_and_pending_handback_block_it(self):
         j = self.sat.index("static void satFrostGuardService()")
         body = self.sat[j:self.sat.index("\n}\n", j)]
-        for part in ("!_sat_releasePending", "now >= SAT_FROST_BOOT_GRACE_MS", "!monitorMode", "!isFlashing()"):
+        for part in ("!_sat_releasePending", "bootGraceOver", "!monitorMode", "!isFlashing()"):
             self.assertIn(part, body)
+        self.assertIn("bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;", body)   # TASK-3786
 
     def test_cs30_repeats_at_the_sat_cs_period_not_before(self):
         fg = FrostGuard

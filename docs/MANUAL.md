@@ -1668,7 +1668,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 - No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
-**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s; the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
+**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s. On an OTGW32 without a thermostat the 60 s count from the first message to the boiler, so a slow start does not make them longer. In that time the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 
@@ -2057,9 +2057,9 @@ SAT estimates boiler power output and tracks cumulative energy consumption.
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satboilercapacity` | 24.0 | 1-100 kW | Highest heat output of the boiler. 24.0 counts as not filled in: then the maximum the boiler reports (MsgID 15) is used, when it reports one |
+| `satboilercapacity` | 24.0 | 1-100 kW | Highest heat output of the boiler. When the boiler reports its maximum (MsgID 15), that value wins: the firmware also saves it in this setting after a few minutes, at most once an hour. A typed value applies only when the boiler has not reported MsgID 15 since the last restart; 24.0 counts as not filled in |
 | `satdhwcapacity` | 0.0 | 0-100 kW | Capacity used instead of `satboilercapacity` while the boiler reports DHW active. Set it when your boiler reports modulation relative to a separate DHW limit. 0 = use the boiler capacity |
-| `satboilerminpower` | 0.0 | 0-100 kW | Lowest heat output of the boiler while it burns (data sheet: minimum output). `sat/power` = minimum + modulation % x (maximum - minimum). 0 = unknown: the minimum the boiler reports (MsgID 15), else 20 % of the maximum as an estimate. For an on/off boiler set it equal to the maximum. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1 |
+| `satboilerminpower` | 0.0 | 0-100 kW | Lowest heat output of the boiler while it burns (data sheet: minimum output). `sat/power` = minimum + modulation % x (maximum - minimum). When the boiler reports its minimum (MsgID 15), that value wins: the firmware also saves it in this setting after a few minutes, at most once an hour. A typed value applies only when the boiler has not reported MsgID 15 since the last restart; 0 = unknown: 20 % of the maximum as an estimate, never 0 kW. For an on/off boiler set it equal to the maximum. If your boiler reports the modulation as a percentage of its maximum, set it to 0.1; that works only when the boiler reports no minimum itself (MsgID 15). If it does report one, power, energy and the gas estimate read too high at low fire |
 | `satboilerratedkw` | 0.0 | 0-200 kW | Rated boiler gas input. Enables the estimated gas input (> 0) and is its upper limit; it is not the multiplier. 0 = estimate off |
 | `satboilerefficiency` | 0.92 | 0.5-1.0 | Boiler efficiency. Estimated gas input (`energy_estimated_kwh`) = `sat/power` / efficiency |
 | `satminconsumption` | 0.0 | 0-8 m³/h | Gas consumption at minimum modulation. With `satmaxconsumption`, it sets `sat/consumption` and `sat/consumption_dhw`. 0 = off |

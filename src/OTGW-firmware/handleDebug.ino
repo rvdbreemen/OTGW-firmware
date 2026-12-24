@@ -200,6 +200,7 @@ static void dumpDebugInfo() {
            (unsigned)(state.heapdiag.iRestLowHeapCount ? state.heapdiag.iRestLowHeapMinBlock : 0), (unsigned)state.heapdiag.iRestLowHeapLastBlock);
     Debugf(PSTR("web_cut: %u (last: free %u, DRAM block %u)\r\n"), (unsigned)state.heapdiag.iWebCutCount,
            (unsigned)state.heapdiag.iWebCutLastFree, (unsigned)state.heapdiag.iWebCutLastDramBlock);
+    Debugf(PSTR("web_shift: %u\r\n"), (unsigned)state.heapdiag.iWebShiftCount);
     Debugf(PSTR("webfile_503: %lu\r\n"), (unsigned long)state.heapdiag.iWebfile503Count);
     Debugf(PSTR("webconn_503: %lu\r\n"), (unsigned long)state.heapdiag.iWebConn503Count);
     Debugf(PSTR("weback_abort: %lu\r\n"), (unsigned long)state.heapdiag.iWebAckAbortCount);

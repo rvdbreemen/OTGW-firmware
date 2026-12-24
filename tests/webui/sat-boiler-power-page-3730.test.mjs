@@ -12,17 +12,18 @@ const STATUS = { boiler_capacity: 24, boiler_min_power: 0, power_max_kw: 35, pow
 const SET = { ui_onboarded: b(false), satenabled: b(false), sat_onboarded: b(false), ui_locationoptout: b(false), mqttenable: b(false), satsource: i(1), satsystem: i(0),
   satmanufacturer: i(0), satcoefficient: f(2), satweatherlat: f(52.1), satweatherlon: f(6.2), satboilercapacity: f(24), satboilerminpower: f(0) };
 
-async function toBoiler(width) {
+async function toBoiler(width, status = STATUS) {
   const h = await startPage({ width, api: (m, p) => {
     if (p.endsWith('/v2/settings')) return m === 'POST' ? {} : { settings: SET };
-    if (p.endsWith('/v2/sat/status')) return STATUS;
+    if (p.endsWith('/v2/sat/status')) return status;
     return undefined; } });
   const act = async (attr, v) => { assert.ok(await h.until(`!!document.querySelector('[${attr}="${v}"]')`, 20000), v); await h.evalJs(`document.querySelector('[${attr}="${v}"]').click()`); };
   for (const a of ['begin', 'to-mqtt', 'loc-keep', 'finish', 'sat-yes']) await act('data-act', a);
   assert.ok(await h.until(`!!document.getElementById('satOnbBetaOk')`, 8000), 'SAT wizard open');
   await h.evalJs(`var c = document.getElementById('satOnbBetaOk'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }))`);
   for (const a of ['beta-ok', 'begin', 'to-mfr', 'to-boiler']) await act('data-sa', a);
-  assert.ok(await h.until(`/35\\.0/.test(document.getElementById('satOnbBack').textContent)`, 8000), 'the step names what the boiler reports');
+  if (status.power_max_boiler_kw) assert.ok(await h.until(`/35\\.0/.test(document.getElementById('satOnbBack').textContent + ' ' + (document.getElementById('satOnbPmax') || {}).value)`, 8000), 'the step names what the boiler reports');
+  else assert.ok(await h.until(`!!document.getElementById('satOnbPmax')`, 8000), 'the step is open');
   h.act = act;
   h.fill = async (w, v) => {
     if (await h.evalJs(`document.getElementById('satOnbP${w}Unk').checked`)) await h.evalJs(`document.getElementById('satOnbP${w}Unk').click()`);
@@ -34,23 +35,39 @@ async function toBoiler(width) {
   return h;
 }
 
-test('wizard: both boxes left on "I do not know" write no boiler value', { skip }, async () => {
+// The boiler reports nothing: the fields are open.
+const SILENT = { ...STATUS, power_max_kw: 24, power_max_source: 'estimate', power_min_kw: 4.8, power_min_source: 'estimate', power_max_boiler_kw: 0, power_min_boiler_kw: 0 };
+
+test('wizard: the boiler reports both values: read-only, no box to tick, nothing written (TASK-3783)', { skip }, async () => {
   const h = await toBoiler(375);
   try {
-    if (process.env.SHOT_DIR && h.shot) await h.shot(process.env.SHOT_DIR + '/3730-wizard-375.png');
+    const seen = JSON.parse(await h.evalJs(`JSON.stringify(['max','min'].map(function (w) { var e = document.getElementById('satOnbP' + w); return [e.value, e.readOnly, !!document.getElementById('satOnbP' + w + 'Unk')]; }))`));
+    assert.deepEqual(seen, [['35.0', true, false], ['8.8', true, false]]);
+    assert.match(await h.evalJs(`document.getElementById('satOnbBack').innerText`), /Reported by your boiler\. SAT uses this value\./);
+    if (process.env.SHOT_DIR && h.shot) await h.shot(process.env.SHOT_DIR + '/3783-wizard-reported-375.png');
     await h.finish();
     assert.deepEqual(h.boiler(), [['satenabled', 'true']]);
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
 });
 
+test('wizard: both boxes left on "I do not know": the minimum is written as 20 % of 24 kW, never 0 (TASK-3783 AC6)', { skip }, async () => {
+  const h = await toBoiler(375, SILENT);
+  try {
+    if (process.env.SHOT_DIR && h.shot) await h.shot(process.env.SHOT_DIR + '/3783-wizard-unknown-375.png');
+    await h.finish();
+    assert.deepEqual(h.boiler(), [['satboilerminpower', '4.8'], ['satenabled', 'true']]);
+    assert.deepEqual(h.exceptions, []);
+  } finally { await h.close(); }
+});
+
 test('wizard: a bad value closes Continue; good values are written once, with a point, before satenabled', { skip }, async () => {
-  const h = await toBoiler(1280);
+  const h = await toBoiler(1280, SILENT);
   try {
     const off = () => h.evalJs(`document.getElementById('satOnbPwrGo').disabled`);
     await h.fill('max', '101'); assert.equal(await off(), true);
     await h.fill('max', '28'); await h.fill('min', '6,5'); assert.equal(await off(), false);
-    if (process.env.SHOT_DIR && h.shot) await h.shot(process.env.SHOT_DIR + '/3730-wizard-desktop.png');
+    if (process.env.SHOT_DIR && h.shot) await h.shot(process.env.SHOT_DIR + '/3783-wizard-typed-desktop.png');
     await h.finish();
     assert.deepEqual(h.boiler(), [['satboilercapacity', '28'], ['satboilerminpower', '6.5'], ['satenabled', 'true']]);
     assert.deepEqual(h.exceptions, []);

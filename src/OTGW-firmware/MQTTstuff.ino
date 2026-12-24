@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.797
+**  Version  : v2.0.0-beta.813
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -202,11 +202,10 @@ bool dripDueWithinMs(uint32_t windowMs) {
 static bool isDripDeferred() {
   if (isStatusBurstActive()) return true;
   // Post-burst cooldown window still open?
-  // Use signed diff for millis() rollover safety.
-  if (burstCooldownUntilMs != 0 && (long)(millis() - burstCooldownUntilMs) < 0) {
-    return true;
-  }
-  return false;
+  // Unsigned and bounded: the end lies at most one cooldown ahead. A signed difference took an end of more than 24.8 days
+  // ago for a coming one and held the drip (TASK-3786).
+  const uint32_t ahead = (uint32_t)(burstCooldownUntilMs - millis());
+  return burstCooldownUntilMs != 0 && ahead != 0 && ahead <= STATUS_BURST_COOLDOWN_MS;
 }
 
 // MQTT auto-discovery verification implementation lives below the MQTTclient +
@@ -826,6 +825,17 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
 
   { nullptr, nullptr, nullptr } // sentinel
 };
+
+// The setting behind a sub-command name ("flow_offset" -> "SATflowoffset"), or nullptr when the name is unknown or has its own
+// handler. POST /api/v2/sat/settings/<name> uses the same names (TASK-3733).
+static const char* satMqttSettingKey(const char* cmd) {
+  for (size_t i = 0; ; i++) {
+    SatMqttCmdEntry e;
+    memcpy_P(&e, &kSatMqttCmds[i], sizeof(SatMqttCmdEntry));
+    if (e.cmd == nullptr) return nullptr;  // sentinel
+    if (strcasecmp(cmd, e.cmd) == 0) return e.settingKey;
+  }
+}
 
 // Returns true when the sub-command was found in the table and dispatched.
 // kSatMqttCmds is PROGMEM; copy each row into a stack-local before reading

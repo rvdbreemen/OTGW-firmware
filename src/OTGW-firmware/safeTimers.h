@@ -99,6 +99,15 @@
 #define TIMER_TYPE_4                  3
 
 
+// Picks argument i of a timer macro. constexpr: the compiler fills in the interval and the type of a timer, so they need no
+// start-up code and no 8 B guard each (TASK-3787). An interval that comes from a setting is still read at run time.
+template <typename... Args>
+constexpr uint32_t getParam(uint32_t i, Args... args)
+{
+  const uint32_t params[] = { (uint32_t)args... };
+  return params[i];
+} // getParam()
+
 #define DECLARE_TIMER_MIN(timerName, ...) \
                       static uint32_t timerName##_interval = (getParam(0, __VA_ARGS__, 0) * 60 * 1000),\
                                       timerName##_due  = millis()                           \
@@ -160,30 +169,32 @@
 
 #define DUE(timerName)                ( __Due__(timerName##_due, timerName##_interval, timerName##_type) )
 
-// jitter_min/jitter_max come from getParam(2)/getParam(3) on the timer's
-// varargs. getParam walks i+1 args, so getParam(3,...) reads the 4th vararg.
-// Callers may pass as few as 1 vararg (interval only), so the DECLARE_TIMER_*
-// macros MUST pad these getParam calls with enough trailing-zero sentinels
-// (currently ", 0, 0, 0") that index 3 always lands on a real 0 and never
-// reads past the supplied varargs. Without that padding getParam(3) hits
-// undefined behaviour and returns stack garbage as jitter_max, which pushed
-// timerWD/timerWDBlink due-times far into the future and bricked the watchdog
-// feed + LED heartbeat (TASK-789). Do not shrink the sentinel padding.
+// jitter_min and jitter_max are arguments 2 and 3 of the timer macro. A caller may give only the interval, so the
+// DECLARE_TIMER_* macros add ", 0, 0, 0": argument 3 is then always a real 0. Do not remove those zeros: without them
+// getParam(3, ...) reads past the end, and the watchdog timers once got a due time far in the future (TASK-789).
 uint32_t __JitterOffset__(uint32_t jitter_min, uint32_t jitter_max) {
   if (jitter_max <= jitter_min) return 0;
   return random(jitter_min, jitter_max);
 }
 
 
+// TASK-3786: a timer may stay unread for weeks (SAT switched off, MQTT off). A signed difference calls a due time of more
+// than 24.8 days ago "in the future", so the timer then stayed silent for up to 24.8 days more. Both differences here are
+// unsigned: only a due time at most interval + TIMER_MAX_LEAD_MS ahead is still to come, any other one has passed.
+// The lead is for the due times that are set further ahead than one interval: the start jitter of timer5min (at most 60 s)
+// and the back-off of timerMQTTwaitforretry (at most 15 s with an interval of 3 s).
+#define TIMER_MAX_LEAD_MS   60000UL
+
 uint32_t __Due__(uint32_t &timer_due, uint32_t timer_interval, byte timerType)
 {
   uint32_t now = millis();
-  if ((int32_t)(now - timer_due) >= 0) 
+  const uint32_t ahead = timer_due - now;
+  if (ahead == 0 || ahead > timer_interval + TIMER_MAX_LEAD_MS)
   {
     // --- SPIRAL OF DEATH PROTECTION ---
     // If we are significantly behind (e.g. > 10 intervals), don't try to catch up or execute.
     // Reset the timer to now + interval to allow the main loop to recover.
-    if ((int32_t)(now - timer_due) > (int32_t)(10 * timer_interval)) {
+    if ((now - timer_due) > 10 * timer_interval) {
        timer_due = now + timer_interval;
        return 0;
     }
@@ -243,19 +254,6 @@ uint32_t __Once__(uint32_t timer_due)
   else return 1;
 } // __Once__()
 
-// process variadic from macro's
-uint32_t getParam(uint32_t i, ...) 
-{
-  uint32_t parm = 0, p;
-  va_list vl;
-  va_start(vl,i);
-  for (p=0; p<=i; p++)
-  {
-    parm=va_arg(vl,uint32_t);
-  }
-  va_end(vl);
-  return parm;
-} // getParam()
 
 #endif
 

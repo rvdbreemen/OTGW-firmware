@@ -1130,9 +1130,9 @@
       "onb_boiler_max": "Maximum (kW)",
       "onb_boiler_min": "Minimum (kW)",
       "onb_boiler_unknown": "I don't know",
-      "onb_boiler_max_auto": "SAT uses what the boiler reports, otherwise 24 kW.",
-      "onb_boiler_min_auto": "SAT uses what the boiler reports, otherwise 20 % of the maximum.",
-      "onb_boiler_reports": "Your boiler reports {{value}} kW. Tick \"I don't know\" to use it.",
+      "onb_boiler_max_auto": "SAT uses 24 kW, unless the boiler reports its maximum.",
+      "onb_boiler_min_auto": "SAT uses 20 % of the maximum, unless the boiler reports its minimum.",
+      "onb_boiler_reports": "Reported by your boiler. SAT uses this value.",
       "onb_boiler_range": "Enter {{lo}} to {{hi}} kW, or tick \"I don't know\".",
       "onb_row_boiler_power": "Boiler power",
       "onb_boiler_row_value": "{{min}} to {{max}} kW",
@@ -1421,6 +1421,8 @@
       "ip_field_ip_address": "IP address",
       "ip_field_subnet_mask": "subnet mask",
       "ip_group_err": "{{group}} {{field}}: {{reason}}",
+      "num_err": "{{field}}: \"{{value}}\" is not a number. Nothing was saved.",
+      "num_err_whole": "{{field}}: enter a whole number. Nothing was saved.",
       "label": {
         "remotetelemetry": "Remote telemetry",
         "boardmode": "Hardware board",
@@ -6074,6 +6076,9 @@
   function satPwrMinHigh(typed, d) {
     return !!(d && d.power_max_kw > 0 && satKwParse(typed) > satKw1(d.power_max_kw));
   }
+  // TASK-3783: what the boiler itself reports (MsgID 15) in kW, 0 when it does not. It wins over the setting (TASK-3784),
+  // so the page shows it read-only and never writes it: the firmware stores it.
+  function satPwrReported(which, d) { return satKw1(d && d['power_' + which + '_boiler_kw']); }
   // Wizard state from a sat/status answer: 24 (maximum) and 0 (minimum) mean "not filled in".
   function satOnbBoilerPrefill(d) {
     var max = satKw1(d.boiler_capacity), min = satKw1(d.boiler_min_power);
@@ -6084,17 +6089,20 @@
     return (unknown || ('' + text).trim() === '') ? fallback : satKwParse(text);
   }
   function satOnbBoilerCheck(s) {
-    var max = satOnbBoilerValue(s.pmax, s.pmaxUnk, null), min = satOnbBoilerValue(s.pmin, s.pminUnk, null);
+    var max = satPwrReported('max', s.pwrStatus) ? null : satOnbBoilerValue(s.pmax, s.pmaxUnk, null);
+    var min = satPwrReported('min', s.pwrStatus) ? null : satOnbBoilerValue(s.pmin, s.pminUnk, null);
     var maxBad = max !== null && !(max >= 1 && max <= 100), minBad = min !== null && !(min >= 0.1 && min <= 100);
-    // With the maximum unknown the firmware uses what the boiler reports (MsgID 15), else 24.
-    var top = max !== null ? max : satKw1(s.pwrStatus && s.pwrStatus.power_max_boiler_kw) || 24;
-    return { ok: !maxBad && !minBad, maxBad: maxBad, minBad: minBad, warn: !maxBad && !minBad && min !== null && min > top };
+    return { ok: !maxBad && !minBad, maxBad: maxBad, minBad: minBad, warn: !maxBad && !minBad && min !== null && min > satOnbBoilerTop(s) };
   }
+  // The maximum that counts: what the boiler reports, else the typed one, else 24.
+  function satOnbBoilerTop(s) { return satPwrReported('max', s.pwrStatus) || satOnbBoilerValue(s.pmax, s.pmaxUnk, 24); }
   // The settings Finish writes: per box, only what differs from the stored value. While the stored value of a box is
   // not known, only a box the user touched is written, so a failed request never replaces a typed value.
+  // "I don't know" is 24 (not set) for the maximum and 20 % of the maximum for the minimum (Robert, TASK-3783).
   function satOnbBoilerWrites(s) {
     var kv = [];
-    [['max', 'satboilercapacity', s.pmax, s.pmaxUnk, 24], ['min', 'satboilerminpower', s.pmin, s.pminUnk, 0]].forEach(function (f) {
+    [['max', 'satboilercapacity', s.pmax, s.pmaxUnk, 24], ['min', 'satboilerminpower', s.pmin, s.pminUnk, satKw1(satOnbBoilerTop(s) * 0.2)]].forEach(function (f) {
+      if (satPwrReported(f[0], s.pwrStatus)) return;
       var val = satOnbBoilerValue(f[2], f[3], f[4]), had = s.stored ? s.stored[f[0]] : undefined;
       if (had === undefined ? !!s.touched[f[0]] : val !== had) kv.push([f[1], '' + val]);
     });
@@ -6125,7 +6133,24 @@
       lines[i].textContent = txt || ''; lines[i].hidden = txt === null;
     }
     var warns = (root || document).querySelectorAll('[data-pwr-warn]');
-    for (var j = 0; j < warns.length; j++) warns[j].hidden = !satPwrMinHigh(curVal('satboilerminpower'), d);
+    for (var j = 0; j < warns.length; j++) warns[j].hidden = satPwrReported('min', satLastData) > 0 || !satPwrMinHigh(curVal('satboilerminpower'), d);
+    ['satboilercapacity', 'satboilerminpower'].forEach(function (k) { satPwrLock(root, k); });
+  }
+  // TASK-3783: while the boiler reports a value its row shows that value and cannot be edited. An edit that was not saved
+  // yet is dropped: it would never be used.
+  function satPwrLock(root, k) {
+    var row = root && root.dataset && root.dataset.key ? root : (root || document).querySelector('.srow[data-key="' + k + '"]');
+    var inp = row && row.dataset.key === k ? row.querySelector('input') : null, rep = satPwrReported(k === 'satboilercapacity' ? 'max' : 'min', satLastData);
+    if (!inp) return;
+    if (rep > 0) {
+      if (fieldDirty(k)) { delete setDirty[k]; row.classList.remove('dirty'); updateSaveBar(); }
+      inp.readOnly = true; inp.style.opacity = '.55'; inp.value = rep.toFixed(1);
+    } else if (inp.readOnly) {
+      // the firmware may have saved the reported value after this page read the settings (TASK-3784)
+      var now = satLastData && satLastData[k === 'satboilercapacity' ? 'boiler_capacity' : 'boiler_min_power'];
+      if (now !== undefined && now !== null) setData[k].value = satKw1(now);
+      inp.readOnly = false; inp.style.opacity = ''; inp.value = curVal(k);
+    }
   }
   function satBoilerRowExtras(k, lbl, row) {
     var line = document.createElement('span'); line.className = 'shint'; line.setAttribute('data-pwr', k === 'satboilercapacity' ? 'max' : 'min');
@@ -6201,7 +6226,10 @@
       });
     } else {
       input = document.createElement('input');
-      input.type = (type === 'p') ? 'password' : (type === 'i') ? 'number' : 'text';
+      // TASK-3733: a whole number is typed in a text field too. A number field drops a comma before the page sees it
+      // (Chrome in English turns a typed "45,5" into 455), so saveSettings() could not refuse it.
+      input.type = (type === 'p') ? 'password' : 'text';
+      if (type === 'i') input.inputMode = 'numeric';
       input.value = curVal(k);
       if (type === 'p') input.placeholder = '••••••••';
       if (NOTSET_PIN_KEYS[k]) input.placeholder = t('settings.pin_not_set');   // TASK-3120
@@ -6218,11 +6246,11 @@
       });
     }
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
-    if (k === 'satboilercapacity' || k === 'satboilerminpower') satBoilerRowExtras(k, lbl, row);   // TASK-3730
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
     input.setAttribute('aria-label', labelFor(k));   // TASK-3525: every control has a name (WCAG 4.1.2)
     if (hint) input.setAttribute('aria-describedby', 'shint-' + k);
     row.appendChild(input);
+    if (k === 'satboilercapacity' || k === 'satboilerminpower') satBoilerRowExtras(k, lbl, row);   // TASK-3730; needs the input in the row (TASK-3783)
     return row;
   }
   // TASK-985/1230: Webhook test actions, appended to the Webhook settings group by
@@ -6281,6 +6309,13 @@
       if (!/^\d{1,3}$/.test(p[i]) || +p[i] > 255) return t('settings.ip_err_octet', { n: i + 1, value: p[i] });
     }
     return '';
+  }
+  // TASK-3733: the text to post for an edited number field, or null when it is not a number. A decimal comma becomes a
+  // point: the firmware before this task read "0,69" as 0. type: 'f' a decimal number, 'i' a whole number.
+  function numText(type, v) {
+    var s = ('' + v).trim();
+    if (type === 'i') return /^[+-]?\d+$/.test(s) ? s : null;
+    return /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(s) ? s.replace(',', '.') : null;
   }
   // Checks each interface that is set to static: IP, mask and gateway are required, DNS
   // is optional but must be valid when filled. get(k) returns the effective value, or
@@ -6367,14 +6402,25 @@
     }
     var keys = Object.keys(setDirty);
     if (!keys.length) { updateSaveBar(); return; }
-    // TASK-3730: a decimal comma in a kW field, or the firmware reads 8,5 as 8
-    ['satboilercapacity', 'satboilerminpower'].forEach(function (k) { if (k in setDirty) setDirty[k] = ('' + setDirty[k]).trim().replace(',', '.'); });
     // TASK-1230: refuse the whole save (post nothing) when an edited IP field has a bad
     // octet (any mode; stored values are not re-checked) or a static group is incomplete.
     var ipErr = '', ipCat = '', ipKey = '';
     keys.forEach(function (k) { var v = ('' + setDirty[k]).trim(); if (!ipErr && IP_KEY_RE.test(k) && v && ipv4Err(v)) { ipErr = t('settings.ip_group_err', { group: groupT(subFor(k)), field: labelFor(k), reason: ipv4Err(v) }); ipCat = catFor(k); ipKey = k; } });
     if (!ipErr) { ipErr = ipGroupsErr(function (k) { return setData[k] ? curVal(k) : undefined; }); ipCat = 'network'; }
     if (ipErr) { bleToast(ipErr, true); revealSettingsGroup(ipCat, ipKey); return; }
+    // TASK-3733: refuse the whole save when a number field holds something else. Only typed fields: a select holds its own values.
+    var numBad = '';
+    keys.forEach(function (k) {
+      var ty = setData[k] && setData[k].type;
+      if ((ty !== 'f' && ty !== 'i') || ENUM_OPTS[k]) return;   // a cleared S0 pin is -1 here already
+      var n = numText(ty, setDirty[k]);
+      if (n !== null) setDirty[k] = n; else if (!numBad) numBad = k;
+    });
+    if (numBad) {
+      bleToast(setData[numBad].type === 'i' ? t('settings.num_err_whole', { field: labelFor(numBad) })
+        : t('settings.num_err', { field: labelFor(numBad), value: setDirty[numBad] }), true, 4000);
+      revealSettingsGroup(catFor(numBad), numBad); return;
+    }
     // TASK-1012: intercept satenabled false->on for a not-yet-onboarded SAT. Do NOT
     // enable now — run the wizard, which enables at Finish. Strip the key from this save.
     var satEnabling = ('satenabled' in setDirty) && ('' + setDirty.satenabled) === 'true' &&
@@ -6389,14 +6435,17 @@
     var chain = Promise.resolve();
     keys.forEach(function (k) {
       chain = chain.then(function () {
+        // TASK-3783: a row that became read-only during this save has lost its edit (satPwrLock): leave it out, send the rest
+        if (!(k in setDirty)) return;
+        var sent = setDirty[k];
         return fetch(APIGW + 'v2/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: k, value: setDirty[k] })
+          body: JSON.stringify({ name: k, value: sent })
         }).then(function (r) {
           // audit fix: only treat as saved when the HTTP status is OK; a 401/403
           // (auth/CSRF) or 4xx/5xx must NOT report success or clear the dirty mark.
           if (!r.ok) throw new Error('save ' + k + ' -> HTTP ' + r.status);
-          if (setData[k]) setData[k].value = setDirty[k];
+          if (setData[k]) setData[k].value = sent;
           if (k === 'boardmode') dropDeviceInfo();   // TASK-3709: the flag follows the stored board
         });
       });
@@ -10575,6 +10624,7 @@
             .then(function (s0) { return [h0, s0]; });
         }).then(function (res) {
         var h = (res[0] && res[0].health) || res[0] || {}, s = res[1] || {};
+        takeBoilerStatus(res[1]);   // TASK-3783: the last answer before Finish says which values the boiler reports
         health = {
           ot: !!h.otgwconnected,
           otAge: (typeof h.boiler_age_s === 'number' && h.boiler_age_s >= 0) ? h.boiler_age_s : null,
@@ -10600,13 +10650,12 @@
 
     // TASK-3730: step 3, the boiler's maximum and minimum heat output.
     function boilerField(which, label, val, unk) {
-      var d = st.pwrStatus, rep = d ? Number(d['power_' + which + '_boiler_kw']) : 0, note = '';
-      if (unk) note = rep > 0 ? satH('sat.onb_boiler_reports', { value: rep.toFixed(1) }) : satH('sat.onb_boiler_' + which + '_auto');
+      var rep = satPwrReported(which, st.pwrStatus), note = rep > 0 ? satH('sat.onb_boiler_reports') : unk ? satH('sat.onb_boiler_' + which + '_auto') : '';
       return '<div style="margin-bottom:14px"><label for="satOnbP' + which + '" style="font-weight:600;font-size:12px;color:var(--text);display:block;margin-bottom:6px">' + label + '</label>' +
-        '<input id="satOnbP' + which + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(unk ? '' : val) + '"' + (unk ? ' disabled' : '') +
-        ' style="width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:11px 12px;font-weight:500;font-size:13.5px' + (unk ? ';opacity:.55' : '') + '">' +
-        '<label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500;font-size:12.5px;color:var(--text)">' +
-        '<input type="checkbox" id="satOnbP' + which + 'Unk"' + (unk ? ' checked' : '') + ' style="width:18px;height:18px;flex:0 0 auto"> <span>' + satH('sat.onb_boiler_unknown') + '</span></label>' +
+        '<input id="satOnbP' + which + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(rep > 0 ? rep.toFixed(1) : unk ? '' : val) + '"' + (rep > 0 ? ' readonly' : unk ? ' disabled' : '') +
+        ' style="width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:11px 12px;font-weight:500;font-size:13.5px' + (unk || rep > 0 ? ';opacity:.55' : '') + '">' +
+        (rep > 0 ? '' : '<label style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500;font-size:12.5px;color:var(--text)">' +
+        '<input type="checkbox" id="satOnbP' + which + 'Unk"' + (unk ? ' checked' : '') + ' style="width:18px;height:18px;flex:0 0 auto"> <span>' + satH('sat.onb_boiler_unknown') + '</span></label>') +
         (note ? '<p style="font:400 11.5px/1.45 inherit;color:var(--muted);margin:0">' + note + '</p>' : '') + '</div>';
     }
     function boilerMsg(c) {
@@ -10631,15 +10680,19 @@
     function satStatusOnce() {
       return fetchWithRetry(APIGW + 'v2/sat/status', undefined, 2).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     }
+    function takeBoilerStatus(d) {
+      if (!d) return;
+      st.pwrStatus = d;
+      if (d.boiler_capacity !== undefined) satOnbBoilerAdopt(st, satOnbBoilerPrefill(d));
+    }
     function loadBoiler() {
       satStatusOnce().then(function (d) {
         if (!d) return;
-        st.pwrStatus = d;
-        if (d.boiler_capacity !== undefined) satOnbBoilerAdopt(st, satOnbBoilerPrefill(d));
+        takeBoilerStatus(d);
         if (st.screen === 'boiler') {
           var a = document.activeElement, id = a && back.contains(a) ? a.id : '';
           render();
-          if (id) { var again = back.querySelector('#' + id); if (again) again.focus(); }
+          if (id) { var again = back.querySelector('#' + id) || back.querySelector('#' + id.replace(/Unk$/, '')); if (again) again.focus(); }
         }
       });
     }
@@ -10773,7 +10826,7 @@
           var c = satOnbBoilerCheck(st), go = back.querySelector('#satOnbPwrGo'), msg = back.querySelector('#satOnbPwrMsg');
           msg.innerHTML = boilerMsg(c); go.disabled = !c.ok; go.style.opacity = c.ok ? '' : '.5';
         });
-        unk.addEventListener('change', function () {
+        if (unk) unk.addEventListener('change', function () {   // no box while the boiler reports the value
           st['p' + w + 'Unk'] = unk.checked; st.touched[w] = true; render();
           var again = back.querySelector('#satOnbP' + w + (unk.checked ? 'Unk' : '')); if (again) again.focus();
         });

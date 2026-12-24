@@ -528,6 +528,11 @@ paths:
 
         Posting `SATbleenable` with `true` on a board without PSRAM is refused
         with HTTP 409 and nothing is stored (TASK-2025).
+
+        A decimal setting (type `f` in the GET) takes a decimal point or a
+        decimal comma: `"0,69"` is stored as 0.69. A value that is not one number
+        is refused with HTTP 400 and nothing is stored: `"55abc"` was read as 55
+        before (TASK-3733).
       operationId: updateSettings
       requestBody:
         required: true
@@ -4533,6 +4538,10 @@ paths:
         answers on the bus (TASK-795): the SAT simulation is a bench mode for a
         unit without a boiler.
 
+        A decimal setting takes a decimal point or a decimal comma. A value that
+        is not one number is refused with HTTP 400 and nothing is stored: `55abc`
+        was read as 55 before (TASK-3733).
+
         See the [SAT section of the MQTT reference](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/api/MQTT.md#sat-smart-autotune-thermostat)
         for the full list of setting names and valid payload formats.
       operationId: setSatSetting
@@ -5120,13 +5129,13 @@ components:
           description: "Estimated cumulative energy (kWh)"
         boiler_capacity:
           type: number
-          description: "Configured boiler capacity (kW)"
+          description: "Configured boiler capacity (kW). Overwritten with the MsgID 15 maximum when the boiler reports one, at most once an hour (TASK-3784)"
         dhw_capacity:
           type: number
           description: "Capacity (kW) used while the boiler reports DHW active; 0 = use boiler_capacity"
         boiler_min_power:
           type: number
-          description: "Configured lowest boiler output (kW); 0 = unknown"
+          description: "Configured lowest boiler output (kW); 0 = unknown. Overwritten with the MsgID 15 minimum when the boiler reports one, at most once an hour (TASK-3784)"
         power_min_kw:
           type: number
           description: "Lowest boiler output (kW) used for power_kw"
@@ -5136,11 +5145,11 @@ components:
         power_min_source:
           type: string
           enum: [setting, boiler, estimate]
-          description: "Origin of power_min_kw: the setting, the boiler (MsgID 15) or an estimate (20 % of the maximum)"
+          description: "Origin of power_min_kw, in this order: the boiler (MsgID 15), the setting, or an estimate (20 % of the maximum)"
         power_max_source:
           type: string
           enum: [setting, boiler, estimate]
-          description: "Origin of power_max_kw: the setting, the boiler (MsgID 15) or the default of 24 kW"
+          description: "Origin of power_max_kw, in this order: the boiler (MsgID 15), the setting, or the default of 24 kW"
         power_min_boiler_kw:
           type: number
           description: "Lowest output the boiler itself reports (kW, MsgID 15); 0 = not reported"
