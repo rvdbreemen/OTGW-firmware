@@ -1,7 +1,7 @@
 ---
 id: "ADR-394"
 title: "A new request on a port that was just closed opens at once instead of waiting two minutes"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal for TASK-3812"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed 2026-12-24 02:37 in the coordinator session (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' He gave this in advance and did not read this text. For the repair in 2.0.0 he answered 'Ja, in 2.0.0 (Recommended)', interactive about 09:04; that question described alternative A, the technique changed after it. The coordinator read this text in full and agreed, 2026-12-24 09:22"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -181,6 +186,7 @@ No conflict found with an Accepted decision.
 - ADR-188 and ADR-240 count connections in `tcp_active_pcbs`. A finished connection is not in that list, so the count does not change.
 - ADR-189 and ADR-295 break off connections that are still active. This decision touches only finished ones.
 - No file in `docs/adr` has another rule about TIME-WAIT.
+- Open branches: all were searched for changes in this area (`tcp_tw_pcbs`, `tcp_input`, raw listeners, the length of the wait). Only the 1.x line has a ping listener of its own, for another chip.
 
 ## Related Decisions
 

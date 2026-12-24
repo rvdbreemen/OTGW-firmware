@@ -17652,7 +17652,7 @@
       "title": "A new request on a port that was just closed opens at once instead of waiting two minutes",
       "path": "ADR-394-a-new-request-on-a-port-that-was-just-closed-opens-at-once-instead-of-waiting-two-minutes.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new...",
       "topics": [

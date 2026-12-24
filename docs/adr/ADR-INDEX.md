@@ -370,4 +370,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-391 | Accepted | - | The queue becomes a ring of 2,048 B in which every line takes only the room it needs. |
 | ADR-392 | Accepted | - | The linker leaves these parts out or places them in flash. |
 | ADR-393 | Accepted | - | We give the firmware its own new (std::nothrow) that asks for memory and returns null when there is none, and the web... |
-| ADR-394 | Proposed | - | The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new... |
+| ADR-394 | Accepted | - | The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new... |
