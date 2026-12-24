@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.838
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -636,6 +636,9 @@ void setup() {
 #else
   const bool hwFirst = false;   // fixed boards: today's order
 #endif
+  // A persisted Classic can never become OT-Direct in this boot, so its PIC queues are created before the WiFi stack,
+  // which keeps its heap layout as it was. Every other board creates them below, when the mode is known.
+  if (settings.iBoardMode == 1 || settings.iBoardMode == 3) setupPICQueues();
   if (!hwFirst) bootStartWiFi(forceWifiPortal);
 #if HAS_RUNTIME_HW_DETECT
   resolveHardwareMode(earlyI2c);
@@ -646,6 +649,7 @@ void setup() {
   initOTDirect();         // initialize OT-direct GPIO (OTGW32 only)
   #endif
 #endif
+  setupPICQueues();   // no-op in OT-Direct mode and when they already exist
   if (hwFirst) bootStartWiFi(forceWifiPortal);
   // [boot-net-order:end]
 
@@ -730,9 +734,8 @@ void setup() {
   // TASK-865.6 (ADR-123 Phase-1): hand the PIC UART to its dedicated FreeRTOS
   // task. Started AFTER resetOTGW()/detectPIC() so boot-time control I/O
   // (resetPic/find/version readout) has already run loop-side; from here the
-  // task is the sole runtime owner of OTGWSerial byte I/O. On an OTDirect combo
-  // boot the task immediately parks (picSerialTaskShouldPark) and never touches
-  // the closed UART. No-op on a no-PIC build.
+  // task is the sole runtime owner of OTGWSerial byte I/O. No-op on an OTDirect
+  // combo boot (the UART is closed there) and on a no-PIC build.
   startPICSerialTask();
   // TASK-865.13 (ADR-123 Phase-4): start the dedicated webhook sender task. It
   // owns the blocking HTTPClient send off the loop; evalWebhook() and the REST

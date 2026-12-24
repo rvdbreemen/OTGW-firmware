@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-23T18:35:37Z'
+updated_date: '2026-12-24T11:45:47Z'
 field_updated_at:
-  content: '2026-12-23T18:35:37.284Z'
+  content: '2026-12-24T11:45:47.732Z'
 labels:
   - firmware
   - heap
@@ -41,4 +41,8 @@ On a unit that runs OT-Direct the firmware still creates the picSerial task (409
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-23: ADR-366 accepted. Robert, interactive, 19:29, in the coordinator session, passed on by the coordinator: "Ja, accepteren (Recommended)". Recorded with adr-kit on lane/adr-365-366; the ADR text lost its Proposed state there, the code stays on lane/heap-pressure. Tests, build and bench follow after TASK-3741, TASK-3742 and TASK-3743.
+
+2026-12-24, TASK-3688 put on eab86695c (beta.835) as beta.838. The code of cecda7d01 and the test of 8f6775f0f applied without conflicts. Between 59f94d16d and eab86695c nothing changed in the PIC queues, their task or their users; the boot order block is the same. No test and no build has run on this base yet: both wait until RC2 is out.
+
+AC2, who uses the queues and the task, read in the source of this commit, and what happens when they do not exist: enqueuePICTx() returns false (its callers: the PIC command queue logs an error, the port 25238 bridge returns first in OT-Direct mode, the diagnose menu needs isPICEnabled(), the PR=A probe is behind !isOTDirectEnabled()). drainOTRawQueue() returns at once. The raw chunk sender and the TX drain run only in the task. waitForPICTaskParked() returns at once without a task. detectPIC() at run time (telnet key p) is behind isOTDirectEnabled(), resetOTGW() behind isPICEnabled().
 <!-- SECTION:NOTES:END -->

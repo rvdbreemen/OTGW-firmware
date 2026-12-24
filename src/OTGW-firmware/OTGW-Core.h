@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : Header file: OTGW-Core.h
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.838
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -736,8 +736,12 @@ extern PlatformQueue otRawQueue;  // raw-byte producer(task)->consumer(loop) que
 // drainOTFrameQueue(); no CR/LF is ever synthesised on this path.
 void drainOTRawQueue();
 
+// setupPICQueues: create otTxQueue and otRawQueue once the hardware mode is known; no-op in OT-Direct mode.
+// Without them enqueuePICTx() returns false and drainOTRawQueue() does nothing.
+void setupPICQueues();
+
 // startPICSerialTask — create the dedicated PIC-UART task exactly once (ADR-044),
-// called once from setup(). No-op on builds without a PIC (HAS_PIC==0): the
+// called once from setup(). No-op in OT-Direct mode and on builds without a PIC (HAS_PIC==0): the
 // function and its single call site exist so the abstraction is unconditional,
 // but the body creates nothing.
 void startPICSerialTask();

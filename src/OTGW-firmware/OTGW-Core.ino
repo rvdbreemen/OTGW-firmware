@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.838
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -465,6 +465,15 @@ void setupOTConcurrency() {
   if (otFrameQueue == nullptr) {
     otFrameQueue = platformQueueCreate(OT_FRAME_QUEUE_DEPTH, sizeof(OTFrameMsg));
   }
+}
+
+// setupPICQueues: create the two PIC-UART queues, unless this board runs OT-Direct (no PIC, nothing would ever
+// read them: about 5.3 kB of heap). Call it only when the hardware mode is known, and before the web server, MQTT
+// and the PIC task start. The gate is isOTDirectEnabled(), not isPICEnabled(): a Classic whose PIC did not answer
+// at boot still needs the TX queue for the PR=A probe that finds a late PIC (doTaskEvery60s). Safe to call again.
+void setupPICQueues() {
+#if HAS_PIC
+  if (isOTDirectEnabled()) return;
   // TASK-865.6: PIC-UART TX queue (loop-side producers -> dedicated task writer).
   if (otTxQueue == nullptr) {
     otTxQueue = platformQueueCreate(OT_TX_QUEUE_DEPTH, sizeof(OTTxMsg));
@@ -473,6 +482,7 @@ void setupOTConcurrency() {
   if (otRawQueue == nullptr) {
     otRawQueue = platformQueueCreate(OT_RAW_QUEUE_DEPTH, sizeof(OTRawMsg));
   }
+#endif
 }
 
 // enqueueOTFrame — producer-side. Copy the line (null-terminated), enqueue by
@@ -869,7 +879,8 @@ static uint32_t g_picRawDropTotal = 0;        // loop-side cumulative, for conte
 static void reportPendingPICRxErrors() {
   if (g_picBannerPending) {
     g_picBannerPending = false;  // clear first: a banner completing meanwhile re-arms it
-    applyPICBannerInfo();
+    // A banner that detectPIC() saw but did not count: this boot chose OT-Direct, the UART is closed (guard as in processOT())
+    if (!isOTDirectEnabled()) applyPICBannerInfo();
   }
   if (g_picRxOverrunPending) {
     g_picRxOverrunPending = false;
@@ -937,11 +948,13 @@ bool picSerialTaskShouldPark() {
 }
 
 // startPICSerialTask — create the dedicated PIC task once (ADR-044). On a no-PIC
-// build the body is empty; on a combo that boots into OTDirect the task is still
-// created but immediately parks (picSerialTaskShouldPark()==true), so it never
-// touches the closed UART — it just sleeps.
+// build the body is empty. On a combo that boots into OT-Direct no task is created: it would only sleep, and its
+// stack costs 4 kB. The mode is final here, no code switches OT-Direct to PIC without a restart. Gate on
+// isOTDirectEnabled(), never on isPICEnabled(): a missed boot ETX leaves the PIC "unavailable" while this task must
+// read its banner (ADR-060).
 void startPICSerialTask() {
 #if HAS_PIC
+  if (isOTDirectEnabled()) return;               // no PIC on this board: no reader needed
   if (g_picSerialTask != nullptr) return;        // create exactly once
   g_picSerialTask = platformTaskCreatePinned(
       picSerialTaskBody, "picSerial", 4096, nullptr, 1);
