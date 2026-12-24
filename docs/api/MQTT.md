@@ -1221,6 +1221,8 @@ OTGW32-specific commands are nested under the `otgw32/` sub-topic. All commands 
 | `otgw32/room_temp` | `"20.8"` | Push room temperature to OT-direct engine |
 | `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine |
 
+Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808). The value you sent before stays in force: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sensor stays away.
+
 **Example** -- Push room temperature to OTGW32:
 ```bash
 mosquitto_pub -h mqtt-broker -t "OTGW/set/otgw-AABBCCDDEEFF/otgw32/room_temp" -m "20.8"

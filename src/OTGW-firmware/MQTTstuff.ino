@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.834
+**  Version  : v2.0.0-beta.835
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -881,6 +881,16 @@ static bool dispatchSatMqttCmd(const char* cmd, const char* payload) {
   return false;
 }
 
+// TASK-3808: true when the whole message is one number (white space around it is allowed). atof() made 0 of "unavailable", and 0 C
+// then went to the boiler as the room temperature or the room setpoint.
+static bool mqttPayloadNumber(const char* text, float& number) {
+  char* end = nullptr;
+  number = strtof(text, &end);
+  if (end == text || !isfinite(number)) return false;
+  while (isspace((unsigned char)*end)) end++;
+  return *end == '\0';
+}
+
 // handles MQTT subscribe incoming stuff
 static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, bool retained) {
 
@@ -1053,13 +1063,16 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
             char otgw32Cmd[20];
             if (readMQTTTopicToken(topicCursor, otgw32Cmd, sizeof(otgw32Cmd))) {
               MQTTDebugTf(PSTR("MQTT OTGW32 cmd: %s [%s]\r\n"), otgw32Cmd, msgPayload);
-              float val = atof(msgPayload);
-              if (strcasecmp_P(otgw32Cmd, PSTR("room_temp")) == 0) {
-                otdMqttSetRoomTemp(val);
-              } else if (strcasecmp_P(otgw32Cmd, PSTR("room_setpoint")) == 0) {
-                otdMqttSetRoomSetpoint(val);
-              } else {
+              const bool isRoomTemp = strcasecmp_P(otgw32Cmd, PSTR("room_temp")) == 0;
+              float val = 0.0f;
+              if (!isRoomTemp && strcasecmp_P(otgw32Cmd, PSTR("room_setpoint")) != 0) {
                 MQTTDebugTf(PSTR("OTGW32: unknown sub-command [%s]\r\n"), otgw32Cmd);
+              } else if (!mqttPayloadNumber(msgPayload, val)) {
+                MQTTDebugTf(PSTR("OTGW32: %s ignored, not one number\r\n"), otgw32Cmd);
+              } else if (isRoomTemp) {
+                otdMqttSetRoomTemp(val);
+              } else {
+                otdMqttSetRoomSetpoint(val);
               }
             } else {
               MQTTDebugTln(F("MQTT OTGW32: missing sub-command"));

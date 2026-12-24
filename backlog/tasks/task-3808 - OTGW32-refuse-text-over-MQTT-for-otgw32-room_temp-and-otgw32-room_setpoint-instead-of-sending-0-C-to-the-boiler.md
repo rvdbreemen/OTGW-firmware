@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:29Z'
+updated_date: '2026-12-24T10:19:16Z'
+field_updated_at:
+  content: '2026-12-24T10:19:16.999Z'
 labels:
   - otdirect
   - mqtt
@@ -38,3 +41,9 @@ Robert, interactive in the coordinator session, answer received 08:49 on 2026-12
 - [ ] #4 A test on the real code is red on the old code and green on the fix.
 - [ ] #5 docs/api/MQTT.md says which values are accepted.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+beta.835 (lane-1x, 2026-12-24): mqttPayloadNumber() in MQTTstuff.ino accepts the message for otgw32/room_temp and otgw32/room_setpoint only when the whole text is one finite number; white space around it is allowed. Anything else is ignored with the debug line 'OTGW32: <command> ignored, not one number'. The value that was sent before stays in force, for the room setpoint shown by the test. Behaviour change: '20,5' was read as 20 and '21.5 °C' as 21.5, both are ignored now. Test tests/test_otgw32_room_text_3808.py on the real code: on beta.813 3 of 5 tests fail ('unavailable' queues 0 for MsgID 24 and MsgID 16), with the change 5 of 5 pass. Logs: OTGW-field-data/test-logs/task-3808-beta835. docs/api/MQTT.md and CHANGELOG.md changed. Not done: a build for the ESP32 and a run on a unit. The 5 minute limit for the room temperature is not part of this change, it goes with TASK-3771.
+<!-- SECTION:NOTES:END -->
