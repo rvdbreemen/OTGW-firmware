@@ -75,7 +75,7 @@ class NonFiniteLineKeepsTheValuesOut(unittest.TestCase):
 class Mutants(unittest.TestCase):
     def test_printing_the_current_value_again_is_caught(self):
         s = read(SETTING)
-        bad = s.replace('DebugTln(F("[Settings] Ignoring non-finite value, keeping the current one"));',
+        bad = s.replace('DebugTln(F("[Settings] Ignoring a value that is not a number, keeping the current one"));',
                         'DebugTf(PSTR("[Settings] Ignoring non-finite value [%s], keeping %.2f\\r\\n"), newValue, current);', 1)
         self.assertNotEqual(bad, s, "the mutation did not apply")
         rows, log = run_harness(bad)

@@ -3,13 +3,23 @@ id: TASK-3733
 title: >-
   A setting typed with a decimal comma is stored as another value without any
   message
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-23T10:39:20Z'
+updated_date: '2026-12-24T05:14:14Z'
+field_updated_at:
+  status: '2026-12-23T17:02:47.748Z'
+  assignee: '2026-12-23T17:02:47.748Z'
+  content: '2026-12-24T05:14:14.711Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
 ordinal: 3700000
+workflow_history:
+  - at: '2026-12-23T17:02:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -29,3 +39,13 @@ Start after RC1, done before rc2. Robert, interactive 2026-12-23 11:35: "Ja, vó
 - [ ] #3 A value with a decimal point still works
 - [ ] #4 A wrong value (not a number) gives a visible message and does not change the stored setting
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+beta.809 (lane/task-3733-decimal-comma, on 914e28fa8): clampSettingFloat() reads the whole text as one number, with a decimal point or a decimal comma; anything else keeps the stored value. POST /api/v2/settings and /api/v2/sat/settings/<name> answer 400 'value must be a number' for the 46 decimal settings. The settings page turns a comma into a point, refuses text that is not a number and names the field; nothing of that save is posted.
+
+Tests at the time of this commit: tests/test_settings_decimal_comma_3733.py 12 of 12 (old code: 8 fail), tests/webui/settings-decimal-comma-3733.test.mjs 4 of 4 (old page: 3 fail), 7 more test files green, evaluate.py --quick 0 failed. On beta.783 the same change was green in 35 Python and 36 page test files; the wide run on beta.809 is still running. Not compiled for the ESP32 and not on a unit yet.
+
+Stays as it was: whole-number settings still go through atoi in the firmware (TASK-3782), a value out of range is limited without a message, and a refused value over MQTT gets no answer. New for users: a cleared decimal field is refused, before it was stored as 0.
+<!-- SECTION:NOTES:END -->

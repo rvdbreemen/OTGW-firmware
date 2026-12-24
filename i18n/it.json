@@ -1297,6 +1297,8 @@
     "ip_field_ip_address": "indirizzo IP",
     "ip_field_subnet_mask": "subnet mask",
     "ip_group_err": "{{group}} {{field}}: {{reason}}",
+    "num_err": "{{field}}: \"{{value}}\" non è un numero. Non è stato salvato nulla.",
+    "num_err_whole": "{{field}}: inserire un numero intero. Non è stato salvato nulla.",
     "label": {
       "boardmode": "Scheda hardware",
       "ethdns": "DNS",

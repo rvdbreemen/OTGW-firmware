@@ -528,6 +528,11 @@ paths:
 
         Posting `SATbleenable` with `true` on a board without PSRAM is refused
         with HTTP 409 and nothing is stored (TASK-2025).
+
+        A decimal setting (type `f` in the GET) takes a decimal point or a
+        decimal comma: `"0,69"` is stored as 0.69. A value that is not one number
+        is refused with HTTP 400 and nothing is stored: `"55abc"` was read as 55
+        before (TASK-3733).
       operationId: updateSettings
       requestBody:
         required: true
@@ -4532,6 +4537,10 @@ paths:
         `simulation` set to true is refused with HTTP 409 while a real boiler
         answers on the bus (TASK-795): the SAT simulation is a bench mode for a
         unit without a boiler.
+
+        A decimal setting takes a decimal point or a decimal comma. A value that
+        is not one number is refused with HTTP 400 and nothing is stored: `55abc`
+        was read as 55 before (TASK-3733).
 
         See the [SAT section of the MQTT reference](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/api/MQTT.md#sat-smart-autotune-thermostat)
         for the full list of setting names and valid payload formats.

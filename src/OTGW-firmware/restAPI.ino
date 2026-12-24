@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.808
+**  Version  : v2.0.0-beta.809
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1767,6 +1767,9 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     }
     // All remaining commands require a value
     if (!val) { sendApiError(400, F("Missing value")); return; }
+    // TASK-3733: the names here are those of the MQTT table, which knows the setting behind each name
+    const char* const settingKey = satMqttSettingKey(settingName);
+    if (settingKey != nullptr && settingRefusesText(settingKey, val)) { sendApiError(400, F("value must be a number")); return; }
     // Special handlers
     if (strcasecmp_P(settingName, PSTR("control_mode")) == 0) {
       satHandleControlMode(val);
@@ -1791,10 +1794,11 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     } else if (strcasecmp_P(settingName, PSTR("dhw_setpoint")) == 0) {
       updateSetting("SATdhwsetpoint", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("max_setpoint")) == 0) {
-      if (!satMaxTSetInputOk(strtof(val, nullptr))) { sendApiError(400, F("max_setpoint must be 0 (not chosen) or 20 to 80")); return; }
+      if (!satMaxTSetInputOk(clampSettingFloat(val, NAN, -INFINITY, INFINITY))) {   // NAN: not a number (TASK-3733)
+        sendApiError(400, F("max_setpoint must be 0 (not chosen) or 20 to 80")); return; }
       updateSetting("SATmaxsetpoint", val); handled = true;   // TASK-1373: user Max flow setpoint (MaxTSet), 0 = not chosen
     } else if (strcasecmp_P(settingName, PSTR("min_start_setpoint")) == 0) {   // TASK-3269 (entry 561): 10 to 80, default 22
-      const float msv = strtof(val, nullptr);
+      const float msv = clampSettingFloat(val, NAN, -INFINITY, INFINITY);   // NAN: not a number (TASK-3733)
       if (!(msv >= (float)SAT_MINSTART_MIN && msv <= (float)SAT_MINSTART_MAX)) { sendApiError(400, F("min_start_setpoint must be 10 to 80")); return; }
       updateSetting("SATminstartsetpoint", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_enabled")) == 0) {
@@ -5373,6 +5377,33 @@ static bool isKnownSetting(const char* field) {
   return false;
 }
 
+// TASK-3733: the settings that updateSetting() stores through clampSettingFloat(). postSettings() answers 400 when the
+// posted value is not a number, instead of a 200 for a value that is not stored. tests/test_settings_decimal_comma_3733.py
+// keeps this list equal to the setters.
+static const char* const PROGMEM floatSettings[] = {
+  "locationlat", "locationlon", "otdsetbacktemp", "satareaweight0", "satareaweight1", "satareaweight2",
+  "satareaweight3", "satboilercapacity", "satboilerefficiency", "satboilerminpower", "satboilerratedkw", "satcoefficient",
+  "satdhwcapacity", "satdhwsetpoint", "satflameoffset", "satflowoffset", "satmaxconsumption",
+  "satmaxpressdrop", "satmaxpressure", "satmaxsetpoint", "satminconsumption", "satminpressure",
+  "satminstartsetpoint", "satmodsupdelay", "satmodsupoffset", "satpresetactivity", "satpresetaway",
+  "satpresetcomfort", "satpreseteco", "satpresethome", "satpresetsleep", "satpvboostdeltac",
+  "satpvboostmaxindoorc", "satpwmswitchmargin", "satsimcoolrate", "satsimheatrate", "satsolarminelev",
+  "satsolarminrise", "satsolaroffset", "satsummerthreshold", "sattargettemp", "sattempstep",
+  "satthermalcoeff", "satvalveoffset", "satweatherlat", "satweatherlon",
+};
+
+static bool isFloatSetting(const char* field) {
+  for (size_t i = 0; i < sizeof(floatSettings) / sizeof(floatSettings[0]); i++) {
+    if (strcasecmp(field, floatSettings[i]) == 0) return true;
+  }
+  return false;
+}
+
+// True when the setting is a decimal one and the text is not one number. clampSettingFloat() returns NAN only then.
+static bool settingRefusesText(const char* field, const char* value) {
+  return isFloatSetting(field) && isnan(clampSettingFloat(value, NAN, -INFINITY, INFINITY));
+}
+
 //=======================================================================
 void postSettings()
 {
@@ -5416,6 +5447,13 @@ void postSettings()
     // buffer" are not distinguishable here; one honest 400 covers both rather
     // than guessing at a 413.
     webSend(400, F("application/json"), F("{\"error\":\"Missing or oversized value\"}"));
+    return;
+  }
+
+  // TASK-3733: "abc", "" or "1.234,5" for a number is refused; a decimal comma is accepted (clampSettingFloat). The answer
+  // does not repeat the value: a location is posted here too (ADR-302).
+  if (settingRefusesText(field, newValue)) {
+    sendApiError(400, F("value must be a number"));
     return;
   }
 

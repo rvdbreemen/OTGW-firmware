@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.808
+**  Version  : v2.0.0-beta.809
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -927,17 +927,27 @@ void readSettings(bool show)
 
 
 //=======================================================================
-// Parse a float setting and clamp it to [lo, hi]. A non-finite input ("nan",
-// "inf") keeps the current value: constrain() passes NaN through, and a NaN
-// would be written as 'nan' into settings.ini and the REST JSON (TASK-1243).
+// Parse a float setting and clamp it to [lo, hi]. The whole text must be one number, with a decimal point or a
+// decimal comma (TASK-3733: strtof() stops at a comma, so "0,69" was stored as 0). Anything else keeps the current
+// value, and so does "nan" or "inf": constrain() passes NaN through, and a NaN would be written as 'nan' into
+// settings.ini and the REST JSON (TASK-1243). A caller that must know whether the text is a number passes NAN as the
+// current value: NAN comes back only for a refused text (postSettings()).
 // The line names neither the posted text nor the current value: this function also parses the weather
 // latitude and longitude, and the debug text goes into the remote telemetry stream (a location is
 // recorded at 0.1 degree only). The field and its redacted value are on the echo line of updateSetting().
 static float clampSettingFloat(const char* newValue, float current, float lo, float hi)
 {
-  float v = strtof(newValue, nullptr);
-  if (!isfinite(v)) {
-    DebugTln(F("[Settings] Ignoring non-finite value, keeping the current one"));
+  char num[48];
+  size_t n = 0;
+  for (; newValue[n] != '\0' && n < sizeof(num) - 1; n++) num[n] = (newValue[n] == ',') ? '.' : newValue[n];
+  num[n] = '\0';
+  char* end = nullptr;
+  const float v = strtof(num, &end);
+  bool isNumber = (end != num) && newValue[n] == '\0' && isfinite(v);
+  while (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n') end++;
+  if (*end != '\0') isNumber = false;
+  if (!isNumber) {
+    DebugTln(F("[Settings] Ignoring a value that is not a number, keeping the current one"));
     return current;
   }
   return constrain(v, lo, hi);

@@ -370,6 +370,7 @@ Update a single device setting.
 
 **Error responses**:
 - `400` - Invalid JSON, missing name, unknown setting name, or missing value
+- `400` - A decimal setting (type `f` in the GET) got a value that is not one number, such as `""`, `"abc"` or `"1.234,5"`; body `{"error":{"status":400,"message":"value must be a number"}}`, nothing is stored. A decimal comma is accepted: `"0,69"` is stored as 0.69. Before this, text after a number was cut off (`"55abc"` was stored as 55). `POST /api/v2/sat/settings/<name>` follows the same rule (TASK-3733)
 - `401` - Authentication required
 - `403` - CSRF protection: invalid origin
 - `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)

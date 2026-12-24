@@ -71,3 +71,17 @@ test('typing a pin into the empty field sends that number', { skip }, async () =
     assert.match(post, /"value":"?5"?/, post);
   } finally { await h.close(); }
 });
+
+// TASK-3733: the field is a text field now, so letters reach the page; the firmware would read "abc" as pin 0
+test('text in the pin field is refused and nothing is posted', { skip }, async () => {
+  const h = await startPage({ api: fake(12) });
+  try {
+    await openS0(h);
+    for (const bad of ['abc', '1e1', '1 2', '1,2']) {
+      await h.evalJs(`(function(){ document.getElementById('toast').textContent = ''; var i = document.querySelector('.srow[data-key="s0counterpin"] input'); i.value = '${bad}'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('btnSave').click(); })()`);
+      assert.ok(await h.until(`document.getElementById('toast').textContent !== ''`, 8000), bad + ': a message');
+      assert.equal(await h.evalJs(`document.getElementById('toast').classList.contains('err')`), true, bad + ' is refused');
+      assert.deepEqual(h.log.filter((l) => l.startsWith('POST /api/v2/settings')), [], bad + ' posted something');
+    }
+  } finally { await h.close(); }
+});

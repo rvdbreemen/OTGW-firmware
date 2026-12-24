@@ -1297,6 +1297,8 @@
     "ip_field_ip_address": "διεύθυνση IP",
     "ip_field_subnet_mask": "μάσκα υποδικτύου",
     "ip_group_err": "{{group}} {{field}}: {{reason}}",
+    "num_err": "{{field}}: το \"{{value}}\" δεν είναι αριθμός. Δεν αποθηκεύτηκε τίποτα.",
+    "num_err_whole": "{{field}}: εισαγάγετε ακέραιο αριθμό. Δεν αποθηκεύτηκε τίποτα.",
     "label": {
       "boardmode": "Πλακέτα υλικού",
       "ethdns": "DNS",

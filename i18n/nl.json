@@ -1297,6 +1297,8 @@
     "ip_field_ip_address": "IP-adres",
     "ip_field_subnet_mask": "subnetmasker",
     "ip_group_err": "{{group}} {{field}}: {{reason}}",
+    "num_err": "{{field}}: \"{{value}}\" is geen getal. Er is niets opgeslagen.",
+    "num_err_whole": "{{field}}: vul een heel getal in. Er is niets opgeslagen.",
     "label": {
       "boardmode": "Hardwarebord",
       "ethdns": "DNS",

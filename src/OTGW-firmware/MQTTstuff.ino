@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.808
+**  Version  : v2.0.0-beta.809
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -826,6 +826,17 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
 
   { nullptr, nullptr, nullptr } // sentinel
 };
+
+// The setting behind a sub-command name ("flow_offset" -> "SATflowoffset"), or nullptr when the name is unknown or has its own
+// handler. POST /api/v2/sat/settings/<name> uses the same names (TASK-3733).
+static const char* satMqttSettingKey(const char* cmd) {
+  for (size_t i = 0; ; i++) {
+    SatMqttCmdEntry e;
+    memcpy_P(&e, &kSatMqttCmds[i], sizeof(SatMqttCmdEntry));
+    if (e.cmd == nullptr) return nullptr;  // sentinel
+    if (strcasecmp(cmd, e.cmd) == 0) return e.settingKey;
+  }
+}
 
 // Returns true when the sub-command was found in the table and dispatched.
 // kSatMqttCmds is PROGMEM; copy each row into a stack-local before reading

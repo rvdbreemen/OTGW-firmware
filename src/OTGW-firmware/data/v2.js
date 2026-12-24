@@ -1421,6 +1421,8 @@
       "ip_field_ip_address": "IP address",
       "ip_field_subnet_mask": "subnet mask",
       "ip_group_err": "{{group}} {{field}}: {{reason}}",
+      "num_err": "{{field}}: \"{{value}}\" is not a number. Nothing was saved.",
+      "num_err_whole": "{{field}}: enter a whole number. Nothing was saved.",
       "label": {
         "remotetelemetry": "Remote telemetry",
         "boardmode": "Hardware board",
@@ -6224,7 +6226,10 @@
       });
     } else {
       input = document.createElement('input');
-      input.type = (type === 'p') ? 'password' : (type === 'i') ? 'number' : 'text';
+      // TASK-3733: a whole number is typed in a text field too. A number field drops a comma before the page sees it
+      // (Chrome in English turns a typed "45,5" into 455), so saveSettings() could not refuse it.
+      input.type = (type === 'p') ? 'password' : 'text';
+      if (type === 'i') input.inputMode = 'numeric';
       input.value = curVal(k);
       if (type === 'p') input.placeholder = '••••••••';
       if (NOTSET_PIN_KEYS[k]) input.placeholder = t('settings.pin_not_set');   // TASK-3120
@@ -6304,6 +6309,13 @@
       if (!/^\d{1,3}$/.test(p[i]) || +p[i] > 255) return t('settings.ip_err_octet', { n: i + 1, value: p[i] });
     }
     return '';
+  }
+  // TASK-3733: the text to post for an edited number field, or null when it is not a number. A decimal comma becomes a
+  // point: the firmware before this task read "0,69" as 0. type: 'f' a decimal number, 'i' a whole number.
+  function numText(type, v) {
+    var s = ('' + v).trim();
+    if (type === 'i') return /^[+-]?\d+$/.test(s) ? s : null;
+    return /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(s) ? s.replace(',', '.') : null;
   }
   // Checks each interface that is set to static: IP, mask and gateway are required, DNS
   // is optional but must be valid when filled. get(k) returns the effective value, or
@@ -6390,14 +6402,25 @@
     }
     var keys = Object.keys(setDirty);
     if (!keys.length) { updateSaveBar(); return; }
-    // TASK-3730: a decimal comma in a kW field, or the firmware reads 8,5 as 8
-    ['satboilercapacity', 'satboilerminpower'].forEach(function (k) { if (k in setDirty) setDirty[k] = ('' + setDirty[k]).trim().replace(',', '.'); });
     // TASK-1230: refuse the whole save (post nothing) when an edited IP field has a bad
     // octet (any mode; stored values are not re-checked) or a static group is incomplete.
     var ipErr = '', ipCat = '', ipKey = '';
     keys.forEach(function (k) { var v = ('' + setDirty[k]).trim(); if (!ipErr && IP_KEY_RE.test(k) && v && ipv4Err(v)) { ipErr = t('settings.ip_group_err', { group: groupT(subFor(k)), field: labelFor(k), reason: ipv4Err(v) }); ipCat = catFor(k); ipKey = k; } });
     if (!ipErr) { ipErr = ipGroupsErr(function (k) { return setData[k] ? curVal(k) : undefined; }); ipCat = 'network'; }
     if (ipErr) { bleToast(ipErr, true); revealSettingsGroup(ipCat, ipKey); return; }
+    // TASK-3733: refuse the whole save when a number field holds something else. Only typed fields: a select holds its own values.
+    var numBad = '';
+    keys.forEach(function (k) {
+      var ty = setData[k] && setData[k].type;
+      if ((ty !== 'f' && ty !== 'i') || ENUM_OPTS[k]) return;   // a cleared S0 pin is -1 here already
+      var n = numText(ty, setDirty[k]);
+      if (n !== null) setDirty[k] = n; else if (!numBad) numBad = k;
+    });
+    if (numBad) {
+      bleToast(setData[numBad].type === 'i' ? t('settings.num_err_whole', { field: labelFor(numBad) })
+        : t('settings.num_err', { field: labelFor(numBad), value: setDirty[numBad] }), true, 4000);
+      revealSettingsGroup(catFor(numBad), numBad); return;
+    }
     // TASK-1012: intercept satenabled false->on for a not-yet-onboarded SAT. Do NOT
     // enable now — run the wizard, which enables at Finish. Strip the key from this save.
     var satEnabling = ('satenabled' in setDirty) && ('' + setDirty.satenabled) === 'true' &&
