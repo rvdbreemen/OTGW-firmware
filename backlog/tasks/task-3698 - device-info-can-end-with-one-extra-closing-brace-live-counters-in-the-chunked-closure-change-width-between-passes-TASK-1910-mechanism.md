@@ -6,15 +6,16 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-24T07:51:18Z'
+updated_date: '2026-12-24T09:25:30Z'
 field_updated_at:
   status: '2026-12-24T03:25:19.717Z'
-  content: '2026-12-24T07:51:18.983Z'
+  content: '2026-12-24T09:25:30.914Z'
 labels:
   - bug
   - rest
+milestone: 2.0.0
 dependencies: []
-priority: medium
+priority: high
 ordinal: 3677000
 workflow_history:
   - at: '2026-12-24T03:25:19Z'
@@ -31,10 +32,10 @@ GET /api/v2/device/info can return a complete JSON object followed by one extra 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 tests/test_rest_chunked_determinism.py uses an allow list instead of a list of forbidden calls: in every restSendChunked closure, in all firmware source files, only snapshot values, settings, literals and a short named list of constants and pure helpers are allowed; red on the present code (it names the 13 device/info reads and pid_curve_only), green on the fix
-- [ ] #2 The 13 live reads of device/info are read once into DeviceInfoSnap and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged
+- [ ] #2 The 13 live reads of device/info are read once per answer into a small snapshot of their own and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged
 - [ ] #3 The build is green with the static_assert on the device/info heap floor (limit 7168 B) unchanged, and the static RAM gate is green
-- [ ] #4 Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while hd_pace_sat_no passes 100000 gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix
-- [ ] #5 The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too
+- [ ] #4 Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while counters gain a digit (every digit step counts) gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix, with at least as many digit steps on the fix as on the old code
+- [ ] #5 The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too; for the settings answer it is enough that the answer is broken off when a value changes its length between two pieces
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -83,4 +84,18 @@ Update 2026-12-23 (otgw-architect, read at da671c3f1): restart_needs_power_cut i
 2026-12-24, beta.823 (otgw-heap): a stable build of the code did not compile and did not link. Found by the first full stable trial build (beta.819, 8f3fbf2ec, _VERSION_PRERELEASE commented out). Two of the three causes came in with this task: the declaration of otgw_asyncws_parse_refused existed only in a prerelease (used by DeviceInfoLive, beta.797), and webNoteShift() stood inside the prerelease block (beta.808). The third is TASK-3329 (beta.707): the Arduino build writes the prototype of heapMapWalkInternal(HeapMap&) outside the block, where the type did not exist.
 
 Evidence for beta.823: trial 1 (08:22 to 08:28) compile errors, trial 2 (08:38 to 08:41) link error, trial 3 (08:46 to 08:50) builds: app image 2331824 B, static RAM 226307 B; against the prerelease beta.819 that is 17152 B and 7256 B less. The scan added to tests/test_prerelease_macro_guarded.py is red for each of the three faults and green with the repair. The stable image was only compiled and linked, it never ran on a unit.
+
+2026-12-24 otgw-dev-2: beta.797 is on dev since 06:03 as cc34dc59d (built from c8dc31bdd, same src). Fifteen values of device/info are read once per answer. Zip in the alpha channel 06:04, message 1585523514306330646.
+
+Bench, OTGW Classic S3 (.63), same recipe on both builds, one restart, 1200 s, page open: beta.787 gave 4 broken answers in 12665 with 15 digit steps, each a complete object plus one closing brace; beta.797 gave 0 in 12699 with 15 digit steps. Raw answers kept: OTGW-field-data/bench-63/787 and bench-63/797. If nothing were repaired, 0 of 15 at that rate has a chance of about 1 % (estimate of otgw-bench-63). The host test is the proof, the bench confirms it.
+
+Bench, OTGW32 (.76), beta.797: 1195 answers, 0 broken, 31 of them while a counter gained a digit; the check was shown to report a kept broken answer of beta.787 and an answer with a doubled character in a key. OTGW-field-data/bench-76/797 and bench-76/787/redcheck.
+
+Not seen on any unit: hd_pace_sat_no passing 100000. The highest values were 57768 (787) and 30221 (797), and the counter levelled off near 46000 in an earlier run on .63, so criterion 4 cannot be met as it is written.
+
+Still open in this task: the settings and SAT status answers read some values live. Seen in the code only. The repair (planned as beta.808) also breaks an answer off when a value changes between two pieces. Leftover risk by reading, otgw-architect 2026-12-24: when AsyncTCP cannot allocate its small error event after that (AsyncTCP.cpp:504-508), the request and its snapshot stay in memory until a restart. This already holds for every connection that a client resets.
+
+2026-12-24: priority high, milestone 2.0.0, new texts for AC2, AC4 and AC5. Robert, interactive in the coordinator session between 08:49 and 08:57: "Ja, alles (Recommended)". The texts are written by otgw-docs after the advice in the question that he answered; otgw-dev-2 checks them. Old texts: AC2: The 13 live reads of device/info are read once into DeviceInfoSnap and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged; AC4: Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while hd_pace_sat_no passes 100000 gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix; AC5: The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too
+
+2026-12-24 otgw-docs: beta.808 is on dev since 08:41 (9366793ea, beta.813) and beta.823 since 10:23 (b02d4eb15). Bench of beta.808, ledger 2.0.0-beta.813+55ce1c4, 07:23 on .63 and 07:25 on .76: the settings answer is broken off by the gateway in 8 of 8 forced cases on both units and is never complete and wrong; sat/status is complete and right in 8 of 8. On beta.797 the same recipe went red. No criterion ticked, otgw-dev-2 judges them.
 <!-- SECTION:NOTES:END -->

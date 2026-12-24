@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T07:11:57Z'
+updated_date: '2026-12-24T09:25:26Z'
 field_updated_at:
-  content: '2026-12-24T07:11:57.077Z'
+  content: '2026-12-24T09:25:26.547Z'
 labels:
   - network
   - otdirect
@@ -167,4 +167,6 @@ Not in the host test: the path over OT-Direct; the bench run has to show it.
 2026-12-24, otgw-dev, beta.819, repair of beta.813 (found by otgw-architect). The time of our first message to the boiler came from the timing statistics, which exist only in a prerelease, so a stable build did not compile. It also counted a message of the thermostat that we pass on, so the silent minute (register entry 703) could end too early. It now has its own variable in every build, set only by our own messages that really started, on the timer line and on the RMT line.
 
 Evidence 2026-12-24: tests/test_own_first_frame_stable_3339.py compiles the real code as a stable build and as a prerelease. On beta.813: red, 'otdTiming: undeclared identifier' in the stable build and 1000 instead of 0 for a thermostat that talks first and leaves. On the repair: 16 of 16 green, and 10 other test files green (08:02 to 08:10). Not shown: a whole stable image, and the times on a unit. 4 bytes of static RAM, counted from the source.
+
+2026-12-24 otgw-docs: beta.813 is on dev since 08:41 (9366793ea) and the repair of beta.819 since 10:23 (b02d4eb15, beta.823). Bench S1 on .76, ledger 2.0.0-beta.823+5d0cbb4, 10:18: the silent minute ends 59.999, 60.002 and 60.003 s after our first message to the boiler, the first SAT command follows after 60.015, 60.018 and 60.025 s, none earlier; WiFi and MQTT back after each of the 3 restarts, no crash. No boiler on this unit. No criterion ticked.
 <!-- SECTION:NOTES:END -->

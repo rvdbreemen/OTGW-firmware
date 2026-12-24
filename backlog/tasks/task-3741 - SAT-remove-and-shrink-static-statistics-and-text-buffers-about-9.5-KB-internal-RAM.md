@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T06:50:08Z'
+updated_date: '2026-12-24T09:25:28Z'
 field_updated_at:
-  content: '2026-12-24T06:50:08.805Z'
+  content: '2026-12-24T09:25:28.179Z'
 labels:
   - heap
   - sat
@@ -63,4 +63,8 @@ Red and green, rc1_test: test_sat_static_buffers_3741.py on the code of 30e74b29
 For AC 1, besides the rounding of the temperatures to 1/256 degree (at most 1/512 off, clamped at +-127): a known off gap longer than 6.2 days counts as 6.2 days in the average off time. Register entry 416 (short hot-water burns stay in the cycle list and the 4 h window) still holds for the window and for the last cycle; the removed list of 16 had no reader. Entries 266 and 268 are followed.
 
 2026-12-24, tests on this change (on 55ce1c423, rc1_test queue): test_sat_static_buffers_3741.py Ran 17, OK; 20 files that reach SATcycles.ino green (07:37 to 07:45); evaluate.py --quick 0 failed. The other 24 files and test_sat_lowload_contract.py run on the commit itself; their result goes into the ledger of beta.814. Not verified yet: the build, the measured static RAM (AC 3), the bench (AC 4) and part (c) (AC 2).
+
+2026-12-24: the task stays in RC2 and part (c) is with the SAT session. Robert, interactive in the coordinator session, recorded 09:34: "Erin houden (Recommended)".
+
+2026-12-24 otgw-docs: beta.814, the first part, is on dev since 10:23 (b02d4eb15, beta.823). Static internal RAM of beta.823 is 233563 B, delta 0 against the new limit (6b5a63e6d lowers it from 241843 B; TASK-3787 is in that figure too), ledger 2.0.0-beta.823+5d0cbb4, 09:04. Bench M1 on .76 (OTGW32, no PSRAM), 10:18, 3 boots per build, same script and settings: free heap at rest 66872, 66868 and 66864 B against 59608, 59640 and 59636 B on beta.813, medians 7232 B apart, expected 7272 B. Largest block 31732 B in all six boots. One reading per build on .63 (10:01): 4964 B more free heap. AC2 to AC4 are not ticked: part (c) still changes the code and the figures.
 <!-- SECTION:NOTES:END -->
