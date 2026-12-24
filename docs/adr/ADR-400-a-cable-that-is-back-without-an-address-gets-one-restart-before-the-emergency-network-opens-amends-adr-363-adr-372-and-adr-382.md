@@ -1,7 +1,7 @@
 ---
 id: "ADR-400"
 title: "A cable that is back without an address gets one restart before the emergency network opens (amends ADR-363, ADR-372 and ADR-382)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-24"
 binding: false
 gate: null
@@ -41,7 +41,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-24.
+Accepted, 2026-12-24.
 
 ## Status History
 
@@ -52,6 +52,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Robert typed the order on 2026-12-24 at 19:31, in the coordinator session; this record writes it down"
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive in the coordinator session, 2026-12-24 20:06 (2026-12-24T19:06:33Z): 'Ja, zo bouwen (Recommended)'. The question named the order (chip reset after 1 minute, restart after 2 to 3 minutes, then the emergency network), that the gateway is often out of reach until the restart, and one needless restart when a router needs more than 2 minutes; the option said that a cable that is really out gets no restart. Point 1 to 6, the exception and the times were put to Robert at 19:45. The coordinator read the text in full at 84df28079."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -70,7 +75,7 @@ A cable that stays silent after it was out for a moment has been seen in the fie
 
 When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network chip, then restarts once, and only after that restart opens the emergency network.
 
-**Decision Maker:** Robert van den Breemen, typed in the coordinator session on 2026-12-24. 19:27: "Als het netwerk stil valt, is een reboot niet een optie die we moeten proberen?" 19:28: "Ipv het noodnetwerk gelijk te starten." 19:31: "Ik wil dat je reboot voordat je het nood netwerk aanzet." (I want you to reboot before you switch on the emergency network.) The conditions, the times and the exceptions below are choices by Agent: Claude (otgw-architect). They have not been put to Robert yet.
+**Decision Maker:** Robert van den Breemen, typed in the coordinator session on 2026-12-24. 19:27: "Als het netwerk stil valt, is een reboot niet een optie die we moeten proberen?" 19:28: "Ipv het noodnetwerk gelijk te starten." 19:31: "Ik wil dat je reboot voordat je het nood netwerk aanzet." (I want you to reboot before you switch on the emergency network.) The conditions, the times and the exceptions below are choices by Agent: Claude (otgw-architect). The coordinator put the order, the times, both drawbacks and the exception for a cable that is out to Robert, who answered, interactive, 20:06: "Ja, zo bouwen (Recommended)" (yes, build it like this).
 
 1. **When.** All of these are true:
    - the gateway has left the cable, and not because the cable was judged dead (that case has its own steps in ADR-364);
@@ -96,7 +101,7 @@ When the cable has worked since the last start, is back in and gets no address, 
 
 No link means no restart. The emergency network opens as today: without a stored WiFi network 5 to 10 s after the loss (ADR-363 point 2), with one after about 1 minute of trying. A restart cannot repair a cable that is not there.
 
-**What follows from it:** a cable that is out for 10 s or longer has already opened the setup portal when it comes back. The gateway leaves it open until the restart, about 2 minutes later. Closing it would only take away the one way to reach the gateway. This exception is a reading of Robert's words by the coordinator and the architect. To change it, only this section and point 2 need new text.
+**What follows from it:** a cable that is out for 10 s or longer has already opened the setup portal when it comes back. The gateway leaves it open until the restart, about 2 minutes later. Closing it would only take away the one way to reach the gateway. Robert accepted this exception with the answer of 20:06.
 
 ### What the user can reach while it waits
 
@@ -155,7 +160,7 @@ Nothing has been built or run yet. The host tests use the real code; the first f
 
 ### A. Keep the emergency network open and restart later
 
-The first advice of the architect: open as today, restart after 5 minutes without an address. Not chosen: Robert wants the restart first. It would have spared most gateways a restart when only the router restarts.
+The first advice of the architect: open as today, restart after 5 minutes without an address. Not chosen: Robert wants the restart first. It would have spared most gateways a restart when only the router restarts. Waiting 5 minutes was offered to Robert again at 20:06 and not chosen.
 
 ### B. Restart at once, without the chip reset
 
@@ -163,7 +168,7 @@ Saves about a minute. Not chosen: the reset can repair the cable without stoppin
 
 ### C. Restart also for a cable that is out
 
-Not chosen: it repairs nothing, and it interrupts the heating control for a loose plug. The coordinator tells Robert that this is how the words are read.
+Not chosen: it repairs nothing, and it interrupts the heating control for a loose plug. Offered to Robert at 20:06 ("Altijd herstarten") and not chosen.
 
 ### D. Change nothing
 
@@ -183,7 +188,7 @@ Not chosen: the gateway stays off the cable until somebody restarts it.
 
 **Risks and mitigations**
 
-- *Risk:* the restart does not help either. *Mitigation:* it comes once, and then the emergency network opens.
+- *Risk:* the restart does not help either. That it repairs this fault is not proven: the chip gets a reset but keeps its power, and in the field a gateway has come back after its power was off, without a plain restart being tried first. *Mitigation:* it comes once, and then the emergency network opens.
 - *Risk:* the emergency network never opens because the gateway keeps waiting. *Mitigation:* it waits only while a restart can follow, and the wait ends a little over 3 minutes after the link came back at the latest. While a device holds the restart back, that device is already on the emergency network.
 - *Risk:* a loose plug that makes contact now and then causes more restarts. *Mitigation:* the limit of 3, which clears only after an hour of a working cable.
 

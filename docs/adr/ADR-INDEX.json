@@ -17914,7 +17914,7 @@
       "title": "A cable that is back without an address gets one restart before the emergency network opens (amends ADR-363, ADR-372 and ADR-382)",
       "path": "ADR-400-a-cable-that-is-back-without-an-address-gets-one-restart-before-the-emergency-network-opens-amends-adr-363-adr-372-and-adr-382.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-24",
       "decision_summary": "When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network...",
       "topics": [
