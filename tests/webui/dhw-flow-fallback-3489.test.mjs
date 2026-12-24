@@ -37,10 +37,11 @@ function T(name, fn) {
 
 const E = (v) => ({ value: String(v), epoch: 1700000000 });
 // sup: 'never' (map loaded, 26 absent), 'seen' (map loaded, 26 read by the thermostat), 'fail' (GET answers 500)
-function device({ dhwOn, dhwTemp, sup }) {
+function device({ dhwOn, dhwTemp, sup, noFlow }) {
   const otm = { boilertemperature: E('70.0'), returnwatertemperature: E('55.0'), roomtemperature: E('20.9'), roomsetpoint: E('20.5'), outsidetemperature: E('5.0'),
     flamestatus: E(dhwOn ? 'on' : 'off'), dhwmode: E(dhwOn ? 'on' : 'off'), chmodus: E('off') };
   if (dhwTemp !== undefined) otm.dhwtemperature = E(dhwTemp);
+  if (noFlow) delete otm.boilertemperature;
   return (method, p) => {
     if (p.endsWith('/v2/otgw/otmonitor')) return { otmonitor: otm };
     if (p.endsWith('/v2/otgw/ot-support')) return sup === 'fail' ? { __status: 500 } : { msgids: sup === 'seen' ? [{ id: 26, tsR: 1700000000, tsW: 0, blAR: 0, blAW: 0, blUR: 0, blUW: 0 }] : [{ id: 5, tsR: 1700000000, tsW: 0, blAR: 0, blAW: 0, blUR: 0, blUW: 0 }] };
@@ -57,12 +58,16 @@ const asset = (p, q, s) => {
   if (!fs.existsSync(f)) return false;
   s.writeHead(200, { 'content-type': 'application/json' }); s.end(fs.readFileSync(f)); return true;
 };
+// sup 'pending': the support map request never settles (the harness answers at once, so the page's own fetch is held)
+const PENDING = `;(function(){var f=window.fetch;window.fetch=function(u){return String(u).indexOf('ot-support')>=0?new Promise(function(){}):f.apply(this,arguments)}})();`;
 async function open(scn, lang = 'en', width = 1400) {
-  const h = await startPage({ api: device(scn), asset, beforeScript: `try{localStorage.setItem('otgw.lang','${lang}')}catch(e){}`, width, height: 1000 });
+  const h = await startPage({ api: device(scn), asset, beforeScript: `try{localStorage.setItem('otgw.lang','${lang}')}catch(e){}` + (scn.sup === 'pending' ? PENDING : ''), width, height: 1000 });
   OPEN.push(h);
   assert.ok(await h.until(`!!document.querySelector('.connsum')`, 60000), 'v2.js started');
-  // the otmonitor seed has landed (flow 70) and the support map was asked for (2.6 s after start) and answered or refused
-  assert.ok(await h.until(`document.getElementById('aFlow') && /70/.test(document.getElementById('aFlow').textContent)`, 30000), 'the flow is drawn');
+  // the otmonitor seed has landed (flow 70, or the return 55 when this case has no flow) and the support map was asked for
+  // (2.6 s after start) and answered or refused
+  const [el, val] = scn.noFlow ? ['aRet', '55'] : ['aFlow', '70'];
+  assert.ok(await h.until(`document.getElementById('${el}') && /${val}/.test(document.getElementById('${el}').textContent)`, 30000), 'the seed is drawn');
   assert.ok(await h.until(`true`, 100), 'ok');
   for (let i = 0; i < 60 && !h.log.some((l) => /ot-support/.test(l)); i++) await new Promise((r) => setTimeout(r, 250));
   await new Promise((r) => setTimeout(r, 1200));
@@ -138,3 +143,41 @@ T('G2 the support map is asked once at start, through the queue', async () => {
   const n = h.log.filter((l) => /ot-support/.test(l)).length;
   assert.equal(n, 1, 'one GET of the support map after start (found ' + n + ')');
 });
+
+// TASK-3489 AC2: nothing is shown when the flow is unknown.
+T('F7 hot water on, 26 never seen, flow unknown: the dash, never the label', async () => {
+  const h = await open({ dhwOn: true, sup: 'never', noFlow: true });
+  const p = await places(h);
+  assert.equal(p.va.aDhw, '—'); assert.equal(p.vb.bDhw, '—');
+  assert.doesNotMatch(JSON.stringify(p), FLOWWORDS, 'no flow label anywhere');
+});
+
+// TASK-3489 AC10: before the support map has arrived the dash shows.
+T('F8 support map not loaded yet: the dash, never the label', async () => {
+  const h = await open({ dhwOn: true, sup: 'pending' });
+  const p = await places(h);
+  assert.equal(p.va.aDhw, '—'); assert.equal(p.vb.bDhw, '—');
+  assert.doesNotMatch(JSON.stringify(p), FLOWWORDS, 'no flow label anywhere');
+});
+
+// TASK-3489 AC9: a failed GET is not retried on a timer.
+T('F9 a failed support map GET is not retried', async () => {
+  const h = await open({ dhwOn: true, sup: 'fail' });
+  await new Promise((r) => setTimeout(r, 12000));
+  const n = h.log.filter((l) => /ot-support/.test(l)).length;
+  assert.equal(n, 1, 'one GET after a failure (found ' + n + ')');
+});
+
+// TASK-3489 AC8: the OT support grid and the DHW box agree about msgID 26.
+for (const [sup, seen] of [['seen', true], ['never', false]]) {
+  T(`F10 grid and DHW box agree when 26 is ${sup}`, async () => {
+    const h = await open({ dhwOn: true, sup });
+    const p = await places(h);
+    await h.evalJs(`document.querySelector('.seg[data-page="monitor"]').click()`);
+    await h.evalJs(`document.querySelector('#page-monitor .subtab[data-tab="msupport"]').click()`);
+    await new Promise((r) => setTimeout(r, 1000));
+    const cls = await h.evalJs(`document.querySelector('#supMatrix .mcellq[data-id="26"]').className`);
+    assert.equal(cls.trim() !== 'mcellq' && cls.trim() !== 'mcellq sel', seen, 'grid cell 26 class: ' + cls);
+    assert.equal(p.va.aDhw === '70°', !seen, 'the DHW box shows the labelled flow only when the grid says not seen');
+  });
+}

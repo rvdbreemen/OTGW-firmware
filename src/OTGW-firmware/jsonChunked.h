@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : jsonChunked.h
-**  Version  : v2.0.0-beta.851
+**  Version  : v2.0.0-beta.852
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -78,6 +78,7 @@ extern AsyncWebServerRequest* currentRequest;
 extern bool                   g_responseSent;
 void webApplyHeaders(AsyncWebServerResponse* resp);
 void webNoteShift(const char* route);   // restAPI.ino: counts and logs an answer that was broken off by the check below
+inline void webAnswerNoMemory(AsyncWebServerResponse* resp);   // webServerCompat.h
 
 // Windowing Print sink: receives the FULL response byte stream from a re-run of
 // the emit closure, but only copies the bytes that fall in [winStart, winStart+cap)
@@ -172,6 +173,101 @@ inline void restSendChunked(const char* contentType, RestEmitFn emitFn) {
   if (!resp) return;            // alloc failure: leave unsent (handler may 503)
   webApplyHeaders(resp);
   currentRequest->send(resp);
+  g_responseSent = true;
+}
+
+//=====[ TASK-3788: an answer sent entry by entry ]==============================
+// For an answer that is a list of small entries with live values. Nothing is built twice and nothing is stored: the only thing kept
+// between two pieces is the number of the next entry. Each entry goes out whole, in one piece, so a value that changes halfway cannot
+// break the JSON (restSendChunked() above needs a snapshot for that).
+//
+// ENTRY(out, n) writes entry n, or nothing when it has nothing to say, and returns false past the last one. Entry numbers must not
+// depend on live values. Head and tail are entries too. GUARD is constructed for each piece and gone before the piece is sent.
+//
+// Three outcomes per piece: bytes; 0 when all entries are out, which ends the answer; or a broken connection, when one entry does not
+// fit an empty piece. Waiting for a larger piece is not one of them: the library spends a credit on each call and only acknowledged data
+// gives it back, so it would stop calling and the browser would wait. The static_assert keeps that case out of a normal build.
+static constexpr size_t REST_ENTRY_MAX = 256;                               // longest entry with its comma; the test measures the real one
+static constexpr size_t REST_PIECE_MIN = CONFIG_LWIP_TCP_MSS / 2 - 8;       // write_send_buffs() asks for no smaller piece (3.11.2)
+static_assert(REST_ENTRY_MAX <= REST_PIECE_MIN, "an entry may not fit the smallest piece the web library asks for");
+
+class RestEntryWindow : public Print {
+public:
+  RestEntryWindow(uint8_t* out, size_t cap) : _out(out), _cap(cap) {}
+  size_t write(uint8_t b) override { return write(&b, 1); }
+  size_t write(const uint8_t* buf, size_t size) override {
+    if (_full || size > _cap - _len) { _full = true; return 0; }
+    memcpy(_out + _len, buf, size);
+    _len += size;
+    return size;
+  }
+  using Print::write;
+  size_t length() const { return _len; }
+  bool   full() const { return _full; }
+
+private:
+  uint8_t* _out;
+  size_t   _cap;
+  size_t   _len  = 0;
+  bool     _full = false;
+};
+
+// Puts a comma in front of the first byte, so an entry that writes nothing leaves no comma.
+class RestEntryComma : public Print {
+public:
+  RestEntryComma(Print& out, bool comma) : _out(out), _comma(comma) {}
+  size_t write(uint8_t b) override { return write(&b, 1); }
+  size_t write(const uint8_t* buf, size_t size) override {
+    if (_comma && size > 0) { _comma = false; _out.print(','); }
+    return _out.write(buf, size);
+  }
+  using Print::write;
+
+private:
+  Print& _out;
+  bool   _comma;
+};
+
+typedef bool (*RestEntryFn)(Print& out, uint16_t n);
+
+// One piece: whole entries from `next` on, as many as fit.
+template <RestEntryFn ENTRY, class GUARD>
+size_t restFillEntries(AsyncWebServerRequest* request, uint16_t& next, uint8_t* buf, size_t maxLen) {
+  GUARD guard;
+  (void)guard;
+  RestEntryWindow win(buf, maxLen);
+  for (;;) {
+    const size_t whole = win.length();
+    const bool   more  = ENTRY(win, next);
+    if (win.full()) {
+      if (whole > 0) return whole;                 // this entry comes first in the next piece
+      // abort(), not close(): close() deletes the request, and this answer with it, while this function still runs. After abort() lwIP
+      // reports the error through the event queue and the clean-up comes later.
+      if (request->client()) request->client()->abort();
+      return RESPONSE_TRY_AGAIN;                   // not 0: that would write the closing piece of a complete answer
+    }
+    if (!more) return win.length();
+    next++;
+  }
+}
+
+template <RestEntryFn ENTRY, class GUARD>
+void restSendEntries(const char* contentType) {
+  if (!currentRequest || g_responseSent) return;
+  AsyncWebServerRequest* const request = currentRequest;   // currentRequest is not this request any more when a later piece is asked for
+  uint16_t next = 0;
+  auto filler = [request, next](uint8_t* buf, size_t maxLen, size_t) mutable -> size_t {
+    return restFillEntries<ENTRY, GUARD>(request, next, buf, maxLen);
+  };
+  AsyncWebServerResponse* resp = nullptr;
+  try {
+    resp = request->beginChunkedResponse(contentType, filler);
+    webApplyHeaders(resp);
+  } catch (const std::bad_alloc&) {   // as restOpenStream(): nothing else catches it, and that ends the firmware
+    webAnswerNoMemory(resp);
+    return;
+  }
+  request->send(resp);
   g_responseSent = true;
 }
 

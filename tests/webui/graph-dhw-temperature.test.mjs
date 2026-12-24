@@ -47,6 +47,13 @@ function extractGser(src) {
   return src.slice(a, src.indexOf('];', a) + 2);
 }
 
+// TASK-3489: the real functions that show the boiler flow in the DHW box while msgID 26 was never seen, with a support map that has
+// loaded and is empty. An older v2.js has none of them.
+const HOT_WATER_DISPLAY = SRC.includes('function dhwView(')
+  ? 'var stats = {}, otSup = {}, otSupLoaded = true;\nfunction t(k) { return k; }\n' +
+    ['supState', 'supIsSeen', 'dhwView', 'dhwText'].map((n) => extractFunction(SRC, n)).join('\n')
+  : 'function dhwView() { return { v: null, flow: false }; }\nfunction dhwText() { return "—"; }';
+
 function load() {
   const body =
     'var clock = 0, fakeDate = { now: function () { return clock; } };\n' +
@@ -58,6 +65,7 @@ function load() {
     'function scheduleRender() {}\nfunction isMonitorVisible() { return false; }\nfunction renderGraph() {}\n' +
     'function ts() { return "T"; }\nfunction downloadBlob(blob, name) { csvOut = { blob: blob, name: name }; }\n' +
     extractGser(SRC) + '\n' +
+    HOT_WATER_DISPLAY + '\n' +
     [extractFunction(SRC, 'f88'), extractFunction(SRC, 'applyFrame'), extractFunction(SRC, 'rawFromLine'),
      extractFunction(SRC, 'pushSample'), extractFunction(SRC, 'graphRoomLost'), extractFunction(SRC, 'pushGraphSlot'), extractFunction(SRC, 'graphTrim'),
      extractFunction(SRC, 'windowedSamples'), extractFunction(SRC, 'graphKeys'), extractFunction(SRC, 'gVal'),
@@ -66,6 +74,7 @@ function load() {
     'return { model: model, gHist: function () { return gHist; }, setHist: function (h) { gHist = h; },' +
     ' setClock: function (t) { clock = t; }, keys: function () { return graphKeys(gHist); },' +
     ' feed: function (line) { var raw = rawFromLine(line); if (raw) applyFrame(raw); return raw; },' +
+    ' dhwView: dhwView, dhwText: dhwText,' +
     ' slot: function () { pushGraphSlot(); }, csv: function () { exportCsv(); return csvOut; } };';
   return new Function(body)();
 }
@@ -111,6 +120,22 @@ test('c) CSV: a dhw column, empty in a slot without MsgID 26 and in a device-his
   assert.ok(col > 0, 'the CSV header has a dhw column: ' + lines[0]);
   assert.deepEqual(lines.slice(1).map((l) => l.split(',')[col]), ['', '', '58'],
     'device slot empty (no backfill), live slot before MsgID 26 empty, then 58');
+});
+
+test('e) the boiler flow shown in the DHW box never becomes a DHW value in the graph or the CSV (TASK-3489)', async () => {
+  const h = load();
+  h.setClock(BASE);
+  assert.ok(h.feed(wsLine('BC000030C')), 'status: hot water on, flame on');
+  assert.ok(h.feed(wsLine('BC0194600')), 'MsgID 25: boiler flow 70.0 degrees');
+  assert.deepEqual(h.dhwView(), { v: 70, flow: true }, 'the DHW box shows the flow, marked as flow');
+  assert.equal(h.dhwText(0), '70°');
+  h.slot();
+  assert.equal(h.model.dhw, null, 'showing it stores nothing');
+  assert.equal(h.gHist()[0].flow, 70);
+  assert.equal(h.gHist()[0].dhw, null, 'the graph slot has no DHW temperature');
+  const lines = (await h.csv().blob.text()).split('\n'), head = lines[0].split(',');
+  assert.equal(lines[1].split(',')[head.indexOf('flow')], '70');
+  assert.equal(lines[1].split(',')[head.indexOf('dhw')], '', 'the CSV cell is empty');
 });
 
 test('d) every language pack translates graph.series_dhw', () => {

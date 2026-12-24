@@ -42,6 +42,7 @@ struct AsyncWebServerRequest {
 """
 
 CPP = r"""
+#define CONFIG_LWIP_TCP_MSS 1436   // the value of our sdkconfig; jsonChunked.h works out the smallest piece with it (TASK-3788)
 #include "Arduino.h"
 #include "platform.h"
 #include "jsonChunked.h"
