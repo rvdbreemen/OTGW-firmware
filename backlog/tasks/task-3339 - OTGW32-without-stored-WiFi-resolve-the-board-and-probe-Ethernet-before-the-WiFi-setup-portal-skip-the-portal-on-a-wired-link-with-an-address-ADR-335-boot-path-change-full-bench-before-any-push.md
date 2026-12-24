@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T05:05:49Z'
+updated_date: '2026-12-24T07:11:57Z'
 field_updated_at:
-  content: '2026-12-24T05:05:49.565Z'
+  content: '2026-12-24T07:11:57.077Z'
 labels:
   - network
   - otdirect
@@ -163,4 +163,8 @@ Our own choice, not in entry 703 and accepted by the coordinator (2026-12-24, 05
 Unchanged: the Classic, an OTGW32 with a thermostat, and the 360 s wait for a first flow temperature.
 
 Not in the host test: the path over OT-Direct; the bench run has to show it.
+
+2026-12-24, otgw-dev, beta.819, repair of beta.813 (found by otgw-architect). The time of our first message to the boiler came from the timing statistics, which exist only in a prerelease, so a stable build did not compile. It also counted a message of the thermostat that we pass on, so the silent minute (register entry 703) could end too early. It now has its own variable in every build, set only by our own messages that really started, on the timer line and on the RMT line.
+
+Evidence 2026-12-24: tests/test_own_first_frame_stable_3339.py compiles the real code as a stable build and as a prerelease. On beta.813: red, 'otdTiming: undeclared identifier' in the stable build and 1000 instead of 0 for a thermostat that talks first and leaves. On the repair: 16 of 16 green, and 10 other test files green (08:02 to 08:10). Not shown: a whole stable image, and the times on a unit. 4 bytes of static RAM, counted from the source.
 <!-- SECTION:NOTES:END -->

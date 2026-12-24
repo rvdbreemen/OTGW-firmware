@@ -77,6 +77,7 @@ struct MockOT {
   void begin(void (*)(), void (*)(unsigned long, int)) {}
   unsigned long sendRequest(unsigned long f) { if (g_decided) g_after++; else g_before++; return f | 0x40000000UL; }
   bool isValidResponse(unsigned long) { return true; }
+  bool isReady() { return true; }
   void process() { if (!master && g_thermostat) otSlaveFramePending = true; }
   static unsigned long buildRequest(OpenThermMessageType t, OpenThermMessageID id, unsigned int data) {
     return ((unsigned long)t << 28) | ((unsigned long)id << 16) | data;
@@ -135,7 +136,8 @@ class BootFrames(unittest.TestCase):
         if not init:
             cls.err = "initOTDirect() not found"
             return
-        hs = func("static unsigned long otdBootSend(unsigned long request) {")   # TASK-3522; absent on older code
+        hs = "static void otdNoteOwnFrame(uint32_t) {}   // TASK-3339, tested in test_own_first_frame_stable_3339.py\n"
+        hs += func("static unsigned long otdBootSend(unsigned long request) {")   # TASK-3522; absent on older code
         hs += "\n" + func("static void otdBootHandshake() {")   # absent on the code before TASK-1835
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.816
+**  Version  : v2.0.0-beta.819
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -128,6 +128,11 @@ static void otdTimingHook() {
 static inline void otdTimingHook() {}
 #endif
 // TASK-3522 RMT frame count begin
+// TASK-3339 (register entry 703): millis() of the first message to the boiler that is the gateway's own, since the boot; 0 = none
+// yet. In every build, a stable one too: SAT counts its silence after a boot from here. A frame of the thermostat that is passed
+// on does not count. Written and read by the loop task only (setup() runs in the same task), on a timer line and on an RMT line.
+static uint32_t otdOwnFirstMs = 0;
+static void otdNoteOwnFrame(uint32_t sentMs) { if (otdOwnFirstMs == 0) otdOwnFirstMs = sentMs ? sentMs : 1; }
 #if defined(_VERSION_PRERELEASE)
 // The interrupt above never runs for a frame that RMT plays, so the task that sends the frame counts it. sentUs is taken just
 // before the send; the start bit follows after the lead-in (RMT_LEAD_IN_US, OpenTherm.cpp:27, not exported). Limits: a task
@@ -150,16 +155,24 @@ static void otdTimingNoteRmtFrame(uint32_t sentUs) {
 #endif
 // One blocking request of the boot handshake. A frame that did not start is not counted.
 static unsigned long otdBootSend(unsigned long request) {
-#if defined(_VERSION_PRERELEASE) && defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
-  const uint32_t sentUs = (uint32_t)esp_timer_get_time();
+  const uint32_t sentMs = millis();
+  bool started = otMaster.isReady();                // a timer line refuses only when it is not ready
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
   const uint32_t doneBefore = otMaster.rmtTxFramesDone();
-  const bool timerStarts = !otMaster.rmtTxActive() && otMaster.isReady();   // a timer line refuses only when it is not ready
-  const unsigned long response = otMaster.sendRequest(request);
-  if (timerStarts || otMaster.rmtTxFramesDone() != doneBefore) otdTimingNoteRmtFrame(sentUs);
-  return response;
-#else
-  return otMaster.sendRequest(request);
+  if (otMaster.rmtTxActive()) started = false;      // RMT can refuse after that too: its frame counter tells
+#if defined(_VERSION_PRERELEASE)
+  const uint32_t sentUs = (uint32_t)esp_timer_get_time();
 #endif
+#endif
+  const unsigned long response = otMaster.sendRequest(request);
+#if defined(OPENTHERM_TX_RMT) && defined(SOC_RMT_SUPPORTED) && SOC_RMT_SUPPORTED
+  if (otMaster.rmtTxFramesDone() != doneBefore) started = true;
+#if defined(_VERSION_PRERELEASE)
+  if (started) otdTimingNoteRmtFrame(sentUs);
+#endif
+#endif
+  if (started) otdNoteOwnFrame(sentMs);
+  return response;
 }
 // TASK-3522 RMT frame count end
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
@@ -2550,6 +2563,7 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
   else otdTimingNoteRmtFrame(otdSentUs);
 #endif
   if (otMasterRequestActive) {
+    if (origin == OT_DIRECT_ORIGIN_GATEWAY) otdNoteOwnFrame(millis());   // TASK-3339
     bridgeSentRequest(request, origin);
     otLastAnySendMs = millis();  // MI= gap tracking: covers thermostat-forward and gateway paths
   }
@@ -4168,7 +4182,7 @@ static void setOTDirectMode(OTDirectMode newMode) {
 // --- otdOwnFirstFrameMs begin
 // When the gateway itself first spoke to the boiler since the boot, in ms on the clock of millis(); 0 = not yet, or a thermostat is served.
 // Always 0 on a PIC board: OT-Direct sends nothing there.
-uint32_t otdOwnFirstFrameMs() { return otdThermostatServed() ? 0 : otdTiming.firstFrameUs / 1000UL; }
+uint32_t otdOwnFirstFrameMs() { return otdThermostatServed() ? 0 : otdOwnFirstMs; }
 // --- otdOwnFirstFrameMs end
 
 // ---------------------------------------------------------------------------
