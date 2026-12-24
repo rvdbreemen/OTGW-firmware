@@ -3,7 +3,7 @@
 satUpdatePressure() and show what raises the pressure alarm.
 
 The function under test is NOT re-implemented: the real pressure block is cut out of SATcontrol.ino and compiled with a
-host C++ compiler, as tests/test_sat_pressure_health.py does (its STUBS, extract_block() and _vcvars() are reused). The
+host C++ compiler, as tests/test_sat_pressure_health.py does (its STUBS and extract_block() are reused). The
 fixture tests/fixtures/sat_pressure_gruijter_20261111.csv holds only timestamps, the boiler's MsgID 0 slave-status low
 byte (change-only) and the MsgID 18 values; no other capture data.
 
@@ -33,7 +33,6 @@ Print the whole table: OTGW_REPLAY_VERBOSE=1. Run: python tests/test_sat_pressur
 """
 import csv
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +40,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 import test_sat_pressure_health as base  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "sat_pressure_gruijter_20261111.csv"
@@ -122,18 +122,7 @@ def compile_harness(wd: Path, ino: Path = None):
     finally:
         base.SAT_INO = saved
     exe = wd / "t.exe"
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = base._vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /utf-8 /std:c++17 /EHsc /Fe:"{exe}" /Fo:"{wd}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=wd, capture_output=True, text=True)
-        if r.returncode != 0:
-            raise AssertionError("host compile failed:\n" + r.stdout + r.stderr)
-        return exe
-    return None
+    return hostcc.compile_cpp(cpp, exe, cl_flags=("/utf-8",))
 
 
 def run_exe(exe, rows):

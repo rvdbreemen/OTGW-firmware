@@ -7,11 +7,12 @@ behind the OTGWMIX1 header, in small chunks, as the download route does. decode_
 decode_records() must give back every OT frame with its ms time, every SATTICK line and every event, and the
 records must be stored LZ-coded where that is smaller.
 """
-import base64, os, shutil, subprocess, sys, tempfile, unittest
+import base64, os, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "remote-telemetry"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 import otrec  # noqa: E402
 import decode_all  # noqa: E402
 import test_remote_telemetry_codec as tcc  # noqa: E402
@@ -65,14 +66,11 @@ int main() {
 
 
 def build():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     d = tempfile.mkdtemp(prefix="crfile-")
-    src, exe = os.path.join(d, "f.cpp"), os.path.join(d, "f")
+    src = os.path.join(d, "f.cpp")
     open(src, "w").write(SRC)
-    subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-o", exe, src], check=True)
-    return exe
+    exe = hostcc.compile_cpp(src, os.path.join(d, "f"), gcc_flags=("-O1", "-Wall", "-Wextra"))
+    return str(exe) if exe else None
 
 
 EXE = build()

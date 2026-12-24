@@ -8,20 +8,20 @@ as reserved once a v4.x device is seen?
 The code under test is sliced out of src/OTGW-firmware/OTGW-Core.ino by anchor
 (declaration line up to the matching closing brace), never copied, so a change
 to the firmware is picked up on the next run and an old revision can be tested
-for the old-vs-fix comparison. Compiler: MSVC from Visual Studio 2022 Build
-Tools, located with vswhere like test/host/build_and_run.ps1.
+for the old-vs-fix comparison. Compiler: picked by tests/hostcc.py, MSVC on a
+Windows PC without g++ (OTGW_HOST_CXX pins it).
 Exit code: 0 PASS, 1 FAIL (mismatch against OT spec v4.2), 2 harness error.
 """
 import argparse
-import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
+sys.path.insert(0, str(REPO / "tests"))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 GEN = HERE / "generated"
 SOURCE = "src/OTGW-firmware/OTGW-Core.ino"
 
@@ -66,40 +66,36 @@ def slice_by_anchor(lines, pattern):
 
 
 def find_vcvars():
-    vswhere = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe")
-    if not vswhere.exists():
-        raise SystemExit("vswhere.exe not found: Visual Studio Build Tools required")
-    root = subprocess.run([str(vswhere), "-latest", "-products", "*", "-property", "installationPath"],
-                          capture_output=True, text=True, check=True).stdout.strip()
-    vcvars = Path(root) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
-    if not vcvars.exists():
-        raise SystemExit(f"vcvars64.bat not found under {root}")
-    return vcvars
+    bat = hostcc.vcvars()
+    if not bat:
+        raise SystemExit("no MSVC with the C++ tools found: Visual Studio Build Tools required")
+    return bat
 
 
 def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None, std="c++17"):
-    """TASK-3020: build a C++17 host test with MSVC cl (Windows, via vcvars) or g++/clang++ elsewhere (the NAS runs
-    the suite in python:3.12-alpine + g++). Returns (ok, output). `defines` are NAME or NAME=VALUE strings."""
+    """TASK-3020: build a C++17 host test with the compiler tests/hostcc.py picks (TASK-3646): MSVC cl on a Windows PC
+    without g++, g++/clang++ elsewhere (the NAS runs the suite in python:3.12-alpine + g++). Returns (ok, output). `defines` are NAME or NAME=VALUE strings."""
     exe = Path(exe)
     sources = [str(s) for s in sources]
-    if os.name == "nt":
+    choice = hostcc.choose()
+    if choice is None:
+        raise SystemExit("no C++ compiler: MSVC (Windows) or g++/clang++ required")
+    cc, detail = choice
+    if cc == "cl":
         workdir = Path(workdir or exe.parent)
         fwd = str(workdir).replace("\\", "/")
         bat = workdir / "_compile_host.bat"
         bat.write_text("@echo off\r\n"
-                       f'call "{find_vcvars()}" >nul 2>nul\r\n'
+                       f'call "{detail}" >nul 2>nul\r\n'
                        f"cl /nologo /EHsc /W3 /std:{std} /utf-8 /D_CRT_SECURE_NO_WARNINGS "
                        + "".join(f"/D{d} " for d in defines)
                        + f'/Fo:"{fwd}/" /Fe:"{exe}" ' + " ".join(f'"{s}"' for s in sources) + " "
                        + " ".join(f'/I"{i}"' for i in includes) + "\r\n", encoding="ascii", newline="")
         c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
         return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            c = subprocess.run([cc, f"-std={std}", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
-                                *(f"-D{d}" for d in defines)], capture_output=True, text=True, errors="replace")
-            return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
-    raise SystemExit("no C++ compiler: MSVC (Windows) or g++/clang++ required")
+    c = subprocess.run([cc, f"-std={std}", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
+                        *(f"-D{d}" for d in defines)], capture_output=True, text=True, errors="replace")
+    return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
 
 
 def main():

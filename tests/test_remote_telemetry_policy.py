@@ -8,7 +8,9 @@ The real header is compiled into a small C++ program; nothing is re-implemented 
   5. The telemetry mode (TASK-2906): parsed from a real login reply; full / full+trace / custom / default; back to
      default at mode_until; the simulation switches can never be set.
 """
-import os, shutil, subprocess, tempfile, unittest
+import os, subprocess, tempfile, unittest
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = r'''
@@ -72,20 +74,11 @@ int main() {
 
 
 def run():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
     d = tempfile.mkdtemp(prefix="crpol-")
-    src, exe = os.path.join(d, "p.cpp"), os.path.join(d, "p")
+    src = os.path.join(d, "p.cpp")
     open(src, "w").write(SRC)
-    if not cxx:                                   # no GNU compiler (Windows): the MSVC fallback of the shared helper, or skip
-        import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        from pathlib import Path
-        from test_sat_pwm_override import compile_cpp
-        out = compile_cpp(Path(src), Path(exe + ".exe"))
-        if not out:
-            return None
-        return subprocess.run([str(out)], capture_output=True, text=True, check=True).stdout.split("\n")
-    subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
-    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split("\n")
+    exe = hostcc.compile_cpp(src, os.path.join(d, "p"), gcc_flags=("-Wall", "-Wextra", "-Werror"))
+    return subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.split("\n") if exe else None
 
 
 OUT = run()

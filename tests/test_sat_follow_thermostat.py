@@ -20,11 +20,12 @@ Run: python tests/test_sat_follow_thermostat.py
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"))
@@ -176,36 +177,12 @@ def extract(src: str) -> str:
     return "\n\n".join(out)
 
 
-def _vcvars():
-    vswhere = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / \
-        "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
-    if not vswhere.exists():
-        return None
-    out = subprocess.run([str(vswhere), "-latest", "-products", "*", "-requires",
-                          "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                          "-property", "installationPath"],
-                         capture_output=True, text=True).stdout.strip()
-    bat = Path(out) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat" if out else None
-    return bat if bat and bat.exists() else None
-
-
 def build(workdir: Path):
     body = extract(SAT_INO.read_text(encoding="utf-8"))
     cpp = workdir / "t.cpp"
     cpp.write_text(STUBS + body + MAIN, encoding="utf-8")
     exe = workdir / "t.exe"
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], check=True)
-            return exe
-    bat = _vcvars()
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc /Fe:"{exe}" /Fo:"{workdir}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=workdir, capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
-        return exe
-    return None
+    return hostcc.compile_cpp(cpp, exe)
 
 
 class SatFollowThermostat(unittest.TestCase):

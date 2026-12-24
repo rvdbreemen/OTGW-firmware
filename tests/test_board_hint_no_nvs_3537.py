@@ -24,12 +24,13 @@ Run (this laptop has no host C++ compiler, so use WSL, TASK-3538):
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 INO = Path(os.environ.get("OTGW_FIRMWARE_INO", ROOT / "src/OTGW-firmware/OTGW-firmware.ino"))
@@ -91,13 +92,6 @@ class T1NoFlashOnBootPath(unittest.TestCase):
         self.assertIn("bootBoardModeHint()", setup_before_littlefs(read()))
 
 
-def compiler():
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            return cc
-    return None
-
-
 DRIVER = r"""
 #include <cstdio>
 #include <cstdint>
@@ -129,16 +123,13 @@ int main(int argc, char** argv) {
 class T2Behaviour(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cc = compiler()
-        if not cc:
-            raise unittest.SkipTest("no host C++ compiler (run in WSL, TASK-3538)")
         block = hint_block(read())
         cls.dir = tempfile.TemporaryDirectory()
         cpp, cls.exe = Path(cls.dir.name) / "hint.cpp", Path(cls.dir.name) / "hint"
         cpp.write_text(DRIVER % block, encoding="utf-8")
-        r = subprocess.run([cc, "-std=c++17", "-o", str(cls.exe), str(cpp)], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise AssertionError("host compile failed:\n" + r.stderr[-3000:])
+        cls.exe = hostcc.compile_cpp(cpp, cls.exe)
+        if cls.exe is None:
+            raise unittest.SkipTest("no host C++ compiler (run in WSL, TASK-3538)")
 
     @classmethod
     def tearDownClass(cls):

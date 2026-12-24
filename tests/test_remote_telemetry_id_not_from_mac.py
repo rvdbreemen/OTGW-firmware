@@ -33,7 +33,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from test_sat_pwm_override import _vcvars  # noqa: E402
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 FW = HERE.parent / "src" / "OTGW-firmware"
 DEVICE_H = FW / "RemoteTelemetryDevice.h"
@@ -146,22 +146,10 @@ def identity_source(text):
 
 def build(identity_text):
     """Compile the identity function once; return the exe path and its work dir, or None without a host compiler."""
-    bat = _vcvars()
-    gxx = None if bat else (shutil.which("g++") or shutil.which("clang++"))
-    if not bat and not gxx:
-        return None
     work = Path(tempfile.mkdtemp(prefix="idmac_"))
     (work / "main.cpp").write_text(PRELUDE + policy_source() + identity_text + MAIN, encoding="utf-8")
-    exe = work / "t.exe"
-    if bat:
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++20 /EHsc /Fe:"{exe}" /Fo:"{work}\\\\" "{work / "main.cpp"}"'
-        r = subprocess.run(cmd, shell=True, cwd=work, capture_output=True, text=True)
-    else:
-        r = subprocess.run([gxx, "-std=c++20", "-o", str(exe), str(work / "main.cpp")], cwd=work,
-                           capture_output=True, text=True)
-    if r.returncode:
-        raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
-    return exe, work
+    exe = hostcc.compile_cpp(work / "main.cpp", work / "t.exe", std="c++20")
+    return (exe, work) if exe else None
 
 
 def run(exe, seed):

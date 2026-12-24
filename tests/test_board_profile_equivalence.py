@@ -23,12 +23,13 @@ Run: python tests/test_board_profile_equivalence.py
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 FW_H = Path(os.environ.get("OTGW_FIRMWARE_H", ROOT / "src/OTGW-firmware/OTGW-firmware.h"))
@@ -85,24 +86,15 @@ static ComboPinMap g_map; static ComboPinMap comboActivePinMap(){{return g_map;}
     return prelude + "\n".join(fns) + "\n" + reserved + "\n" + main
 
 
-def compiler():
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            return cc
-    return None
-
-
 class BoardProfileEquivalence(unittest.TestCase):
     def test_maps_0_to_2_match_pre_table_code(self):
-        cc = compiler()
-        if not cc:
-            self.skipTest("no host C++ compiler")
         src = harness_source(FW_H.read_text(encoding="utf-8"), BOARDS_H)
         with tempfile.TemporaryDirectory() as d:
             cpp, exe = Path(d) / "eq.cpp", Path(d) / "eq"
             cpp.write_text(src, encoding="utf-8")
-            r = subprocess.run([cc, "-std=c++17", "-o", str(exe), str(cpp)], capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, "host compile failed:\n" + r.stderr[-3000:])
+            exe = hostcc.compile_cpp(cpp, exe)
+            if exe is None:
+                self.skipTest("no host C++ compiler")
             out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
         got = [ln.strip() for ln in out.splitlines() if ln.strip()]
         for want, have in zip(GOLDEN, got):

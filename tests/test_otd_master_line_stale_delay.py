@@ -29,7 +29,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_sat_pwm_override import _vcvars  # noqa: E402
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 LIB_DIR = REPO / "src" / "libraries" / "OpenTherm"
@@ -136,10 +136,7 @@ int main() {
 
 
 def run_library(cpp_text, h_text):
-    """Compile the given OpenTherm.cpp/.h with the stubs and return {case: {key: int}}, or None without MSVC."""
-    bat = _vcvars()
-    if not bat:
-        return None
+    """Compile the given OpenTherm.cpp/.h with the stubs and return {case: {key: int}}, or None without a host compiler."""
     work = Path(tempfile.mkdtemp(prefix="otlib_"))
     try:
         (work / "stub" / "driver").mkdir(parents=True)
@@ -166,12 +163,10 @@ def run_library(cpp_text, h_text):
         (work / "lib" / "OpenTherm.cpp").write_text(cpp_text, encoding="utf-8")
         (work / "lib" / "OpenTherm.h").write_text(h_text, encoding="utf-8")
         (work / "main.cpp").write_text(MAIN_CPP, encoding="utf-8")
-        exe = work / "t.exe"
-        cmd = (f'call "{bat}" >nul && cl /nologo /std:c++20 /EHsc /I"{work / "stub"}" /I"{work / "lib"}" '
-               f'/Fe:"{exe}" /Fo:"{work}\\\\" "{work / "main.cpp"}" "{work / "lib" / "OpenTherm.cpp"}"')
-        r = subprocess.run(cmd, shell=True, cwd=work, capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
+        exe = hostcc.compile_cpp(work / "main.cpp", work / "t.exe", std="c++20", includes=(work / "stub", work / "lib"),
+                                 sources=(work / "lib" / "OpenTherm.cpp",))
+        if exe is None:
+            return None
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=300).stdout
         res = {}
         for line in out.splitlines():

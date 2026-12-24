@@ -29,8 +29,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_sat_pwm_override import _vcvars  # noqa: E402  (shared MSVC discovery)
-import shutil  # noqa: E402
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 CYCLES_INO = Path(os.environ.get("OTGW_SATCYCLES_INO", REPO / "src" / "OTGW-firmware" / "SATcycles.ino"))
@@ -70,18 +69,12 @@ def extract(src: str) -> str:
 
 
 def compile_cpp(cpp: Path, exe: Path, asan: bool):
-    for cc in ("g++", "clang++"):
-        if shutil.which(cc):
-            cmd = [cc, "-std=c++17"] + (["-fsanitize=address", "-g"] if asan else []) + ["-o", str(exe), str(cpp)]
-            r = subprocess.run(cmd, capture_output=True, text=True)
-            return exe if r.returncode == 0 else None
-    bat = _vcvars()
-    if bat:
-        flags = "/fsanitize=address /Zi " if asan else ""
-        cmd = f'call "{bat}" >nul && cl /nologo /std:c++17 /EHsc {flags}/Fe:"{exe}" /Fo:"{cpp.parent}\\\\" "{cpp}"'
-        r = subprocess.run(cmd, shell=True, cwd=cpp.parent, capture_output=True, text=True)
-        return exe if r.returncode == 0 else None
-    return None
+    if not asan:
+        return hostcc.compile_cpp(cpp, exe)
+    try:
+        return hostcc.compile_cpp(cpp, exe, gcc_flags=("-fsanitize=address", "-g"), cl_flags=("/fsanitize=address", "/Zi"))
+    except (subprocess.CalledProcessError, AssertionError):
+        return None   # this compiler has no address sanitizer: only the sanitizer test is skipped
 
 
 def reference(vals, pct):

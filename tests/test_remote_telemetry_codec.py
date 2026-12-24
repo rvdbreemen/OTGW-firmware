@@ -11,10 +11,11 @@ re-implemented here. Skipped when no C++ compiler is found.
   3. Lines that cannot go as tokens (a string over 127 bytes, a double that is not a float32, an unknown
      conversion) come back exactly through the line raw fallback.
 """
-import datetime, os, random, shutil, struct, subprocess, sys, tempfile, unittest
+import datetime, os, random, struct, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "remote-telemetry"))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 import otrec  # noqa: E402
 import dbg_size_study  # noqa: E402
 
@@ -70,23 +71,11 @@ class Harness:
 
     @classmethod
     def build(cls):
-        cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
         d = tempfile.mkdtemp(prefix="telemetry-")
         src = os.path.join(ROOT, "tests", "remote_telemetry_harness.cpp")
-        if not cxx:
-            # Windows without MinGW: the shared host build helper (MSVC cl via vcvars, TASK-3020)
-            sys.path.insert(0, os.path.join(ROOT, "test", "host"))
-            try:
-                from test_ot_reserved_range import host_cxx_build
-                ok, out = host_cxx_build([src], os.path.join(d, "harness.exe"), workdir=d)
-            except (ImportError, SystemExit):      # no helper or no compiler at all
-                return None
-            if not ok:
-                raise AssertionError("harness did not compile:\n" + out[-3000:])
-            return os.path.join(d, "harness.exe")
-        exe = os.path.join(d, "harness")
-        subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-o", exe, src], check=True)
-        return exe
+        exe = hostcc.compile_cpp(src, os.path.join(d, "harness"), gcc_flags=("-O1", "-Wall", "-Wextra"), workdir=d,
+                                 cl_flags=("/W3", "/utf-8", "/D_CRT_SECURE_NO_WARNINGS"))
+        return str(exe) if exe else None
 
     @classmethod
     def run(cls, lines):

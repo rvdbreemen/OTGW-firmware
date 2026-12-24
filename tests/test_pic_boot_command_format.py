@@ -15,11 +15,12 @@ Run: python tests/test_pic_boot_command_format.py
 """
 import os
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(os.environ.get("OTGW_SRC_DIR", ROOT / "src/OTGW-firmware"))
@@ -49,6 +50,13 @@ static std::vector<std::string> g_queued;
 static void addCommandToQueue(const char* c, size_t n, bool) { g_queued.push_back(std::string(c, n)); }
 static bool isPICEnabled() { return true; }
 struct { struct { bool bEnable; char sCommands[129]; } picBoot; } settings;
+// MSVC and glibc before 2.38 have no strlcpy; the own name avoids a clash where the C library has it.
+#define strlcpy otgw_test_strlcpy
+static size_t strlcpy(char* d, const char* s, size_t n) {
+  size_t l = strlen(s);
+  if (n) { size_t c = l >= n ? n - 1 : l; memcpy(d, s, c); d[c] = 0; }
+  return l;
+}
 """
 
 MAIN = r"""
@@ -63,9 +71,6 @@ int main(int argc, char** argv) {
 
 
 def queued(commands):
-    cc = next((c for c in ("g++", "clang++") if shutil.which(c)), None)
-    if cc is None:
-        raise unittest.SkipTest("no C++ compiler")
     core = (SRC / "OTGW-Core.ino").read_text(encoding="utf-8")
     hdr = (SRC / "OTGW-firmware.h").read_text(encoding="utf-8")
     fmt = cut(hdr, "inline bool otgwCommandFormatOk(const char* s, size_t len)").replace("inline ", "static ", 1)
@@ -73,9 +78,9 @@ def queued(commands):
     with tempfile.TemporaryDirectory() as d:
         cpp, exe = Path(d) / "t.cpp", Path(d) / "t"
         cpp.write_text(code)
-        r = subprocess.run([cc, "-std=c++17", "-w", "-o", str(exe), str(cpp)], capture_output=True, text=True)
-        if r.returncode:
-            raise AssertionError(r.stderr)
+        exe = hostcc.compile_cpp(cpp, exe, gcc_flags=("-w",), cl_flags=("/w",))
+        if exe is None:
+            raise unittest.SkipTest("no C++ compiler")
         out = subprocess.run([str(exe), commands], capture_output=True, text=True, check=True).stdout
     return out.split()
 

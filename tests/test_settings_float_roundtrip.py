@@ -19,7 +19,7 @@ Point OTGW_SETTINGSTUFF_INO at another copy to check an older revision, e.g.
   OTGW_SETTINGSTUFF_INO=old.ino python tests/test_settings_float_roundtrip.py
 (an old copy has no decimals parameter; the driver then calls the 3-argument form).
 
-Needs a host C++ compiler: g++/clang++ on PATH, or MSVC Build Tools (vcvars64.bat).
+Needs a host C++ compiler, picked by tests/hostcc.py (g++, clang++ or MSVC).
 Skipped when none is found.
 Run: python tests/test_settings_float_roundtrip.py
 """
@@ -30,6 +30,8 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 REPO = Path(__file__).resolve().parent.parent
 INO = Path(os.environ.get("OTGW_SETTINGSTUFF_INO",
@@ -95,22 +97,9 @@ def extract(src, start_pat):
     return src[m.start():end]
 
 
-def find_compiler():
-    for exe in ("g++", "clang++"):
-        if shutil.which(exe):
-            return ("gnu", exe)
-    vc = r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-    if os.name == "nt" and os.path.exists(vc):
-        return ("msvc", vc)
-    return None
-
-
 class FloatRoundTrip(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cc = find_compiler()
-        if not cc:
-            raise unittest.SkipTest("no host C++ compiler found")
         src = INO.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
 
         float_fn = extract(src, r"^static void writeJsonFloatKV\(")
@@ -162,17 +151,9 @@ class FloatRoundTrip(unittest.TestCase):
         cls.tmp = Path(tempfile.mkdtemp(prefix="otgw_f_"))
         cpp = cls.tmp / "h.cpp"
         cpp.write_text(code)
-        exe = cls.tmp / "h.exe"
-        if cc[0] == "gnu":
-            r = subprocess.run([cc[1], "-std=c++17", str(cpp), "-o", str(exe)],
-                               capture_output=True, text=True)
-        else:
-            bat = cls.tmp / "b.bat"
-            bat.write_text('@call "%s" >nul 2>&1\r\ncl /nologo /std:c++17 /EHsc /Fe:h.exe h.cpp\r\n' % cc[1])
-            r = subprocess.run(["cmd", "/c", str(bat)], capture_output=True, text=True, cwd=cls.tmp)
-        if r.returncode != 0 or not exe.exists():
-            raise RuntimeError("harness build failed:\n" + r.stdout + r.stderr)
-        cls.exe = exe
+        cls.exe = hostcc.compile_cpp(cpp, cls.tmp / "h.exe")
+        if cls.exe is None:
+            raise unittest.SkipTest("no host C++ compiler found")
 
     @classmethod
     def tearDownClass(cls):

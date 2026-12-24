@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from test_sat_pwm_override import _vcvars  # noqa: E402
+import hostcc  # noqa: E402
 
 REPO = HERE.parent
 FW = REPO / "src" / "OTGW-firmware"
@@ -88,9 +88,9 @@ def handler_code(otd: str) -> str:
 class StableRoute(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.bat = _vcvars()
-        if not cls.bat:
-            raise unittest.SkipTest("no MSVC host compiler")
+        cls.cc = hostcc.choose()
+        if not cls.cc:
+            raise unittest.SkipTest("no host compiler")
         cls.d = Path(tempfile.mkdtemp(prefix="ottiming_route_"))
         cls.addClassCleanup(shutil.rmtree, cls.d, True)
         cls.rest, cls.otd, cls.version = read(FW / "restAPI.ino"), read(FW / "OTDirect.ino"), read(FW / "version.h")
@@ -99,10 +99,13 @@ class StableRoute(unittest.TestCase):
         cls.stable = cls.build(stable_version(cls.version), cls.rest)
 
     @classmethod
-    def cl(cls, args: str):
-        r = subprocess.run(f'call "{cls.bat}" >nul && cl /nologo {args}', shell=True, cwd=cls.d, capture_output=True, text=True)
+    def preprocess(cls, cpp: Path) -> str:
+        """The source text that is left after the #if lines."""
+        name, path = cls.cc
+        cmd = f'call "{path}" >nul && cl /nologo /EP "{cpp.name}"' if name == "cl" else [path, "-std=c++17", "-E", "-P", cpp.name]
+        r = subprocess.run(cmd, shell=name == "cl", cwd=cls.d, capture_output=True, text=True)
         if r.returncode:
-            raise AssertionError("host compile failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
+            raise AssertionError("host preprocess failed:\n" + r.stdout[-3000:] + r.stderr[-1000:])
         return r.stdout
 
     @classmethod
@@ -110,15 +113,14 @@ class StableRoute(unittest.TestCase):
         cls.n += 1
         cpp = cls.d / f"route{cls.n}.cpp"
         cpp.write_text(version + STUBS + route_code(rest) + MAIN, encoding="utf-8")
-        cls.cl(f'/std:c++17 /EHsc /W0 "{cpp.name}"')
-        return cpp.with_suffix(".exe")
+        return hostcc.compile_cpp(cpp, cpp.with_suffix(".exe"), gcc_flags=("-w",), cl_flags=("/W0",))
 
     @classmethod
     def has_handler(cls, version: str, otd: str) -> bool:
         cls.n += 1
         cpp = cls.d / f"handler{cls.n}.cpp"
         cpp.write_text(version + handler_code(otd), encoding="utf-8")
-        return "void handleDebugOtTiming(" in cls.cl(f'/EP "{cpp.name}"')
+        return "void handleDebugOtTiming(" in cls.preprocess(cpp)
 
     @staticmethod
     def call(exe: Path, word: str, method: str = "GET") -> str:

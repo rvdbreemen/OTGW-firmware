@@ -8,7 +8,9 @@
      is pinned and never cut (a new entry that would need its room is refused instead).
   3. An entry larger than the ring is refused; lookups by seq find the first entry at or after it.
 """
-import os, random, shutil, subprocess, struct, tempfile, unittest
+import os, random, subprocess, struct, tempfile, unittest
+
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = r'''
@@ -80,18 +82,11 @@ int main(int, char **argv) {
 
 
 def build():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
     d = tempfile.mkdtemp(prefix="ring-")
-    src, exe = os.path.join(d, "r.cpp"), os.path.join(d, "r")
+    src = os.path.join(d, "r.cpp")
     open(src, "w").write(SRC)
-    if not cxx:                                   # no GNU compiler (Windows): the MSVC fallback of the shared helper, or skip
-        import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        from pathlib import Path
-        from test_sat_pwm_override import compile_cpp
-        out = compile_cpp(Path(src), Path(exe + ".exe"))
-        return str(out) if out else None
-    subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
-    return exe
+    exe = hostcc.compile_cpp(src, os.path.join(d, "r"), gcc_flags=("-O1", "-Wall", "-Wextra", "-Werror"))
+    return str(exe) if exe else None
 
 
 EXE = build()

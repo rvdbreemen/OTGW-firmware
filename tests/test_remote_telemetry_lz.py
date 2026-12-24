@@ -11,11 +11,12 @@ The real header is compiled with the host C++ compiler; nothing is re-implemente
      maximum record size) give the same bytes in C and Python and come back exactly.
   5. The CRC-32: no single flipped bit in an encoded record decodes to wrong data unnoticed.
 """
-import os, random, shutil, subprocess, sys, tempfile, unittest
+import os, random, subprocess, sys, tempfile, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "remote-telemetry"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
 import otrec  # noqa: E402
 
 SRC = r'''
@@ -44,14 +45,11 @@ int main() {
 
 
 def build():
-    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     d = tempfile.mkdtemp(prefix="crlz-")
-    src, exe = os.path.join(d, "lz.cpp"), os.path.join(d, "lz")
+    src = os.path.join(d, "lz.cpp")
     open(src, "w").write(SRC)
-    subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
-    return exe
+    exe = hostcc.compile_cpp(src, os.path.join(d, "lz"), gcc_flags=("-O1", "-Wall", "-Wextra", "-Werror"))
+    return str(exe) if exe else None
 
 
 def harness_records():
