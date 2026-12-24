@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The frost protection goes on when the room temperature falls away while it is heating, until 6 hours after the last reading. A new reading of 7 °C or more stops it, and so does switching that sensor off in the settings. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not start it or make it last longer (TASK-3771)
 - The solar surplus keeps its 6 hours and has its own setting, "Surplus max age". At the update it takes the time your gateway had (TASK-3771)
 - **OTGW32: a room temperature sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most.** After that the thermostat's own value goes to the boiler again; without a thermostat the gateway sends none. A value set with `RT=` stays until `RT=0`, and `otgw32/room_setpoint` has no time limit, as before. A retained `otgw32/room_temp`, which the broker sends again after every reconnect, is ignored: after a restart the first new message counts (TASK-3771)
+- Every gateway now makes its gateway ID (the telemetry ID) at the first start, also a board without extra memory (PSRAM) and a gateway that does not use remote telemetry. Making the ID sends nothing and does not switch remote telemetry on. A gateway that already has an ID keeps it. **For API users:** it is the field `id` under `health.remote_telemetry` in `GET /api/v2/health` (TASK-3833)
 
 ### Removed
 

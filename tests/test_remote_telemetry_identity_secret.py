@@ -33,6 +33,19 @@ PRELUDE = r"""
 static std::map<std::string, std::string> g_nvs;   // survives a "reboot": only the globals below are reset
 static int g_puts = 0;
 static uint32_t g_rand = 0x12345678u;
+// TASK-3833: the salt is read and written with the nvs_* calls, the secret with Preferences; one store.
+typedef int esp_err_t; typedef int nvs_handle_t;
+enum { ESP_OK = 0, ESP_ERR_NVS_NOT_FOUND = 0x1102, NVS_READWRITE = 1 };
+#define DebugTf(...) ((void)0)
+static esp_err_t nvs_open(const char *, int, nvs_handle_t *h) { *h = 1; return ESP_OK; }
+static void nvs_close(nvs_handle_t) {}
+static esp_err_t nvs_commit(nvs_handle_t) { return ESP_OK; }
+static esp_err_t nvs_get_blob(nvs_handle_t, const char *k, void *b, size_t *n) {
+  auto it = g_nvs.find(k);
+  if (it == g_nvs.end()) return ESP_ERR_NVS_NOT_FOUND;
+  *n = it->second.size(); memcpy(b, it->second.data(), *n); return ESP_OK;
+}
+static esp_err_t nvs_set_blob(nvs_handle_t, const char *k, const void *b, size_t n) { g_nvs[k] = std::string((const char *)b, n); g_puts++; return ESP_OK; }
 struct Preferences {
   bool begin(const char *, bool) { return true; }
   void end() {}
@@ -88,8 +101,8 @@ def policy_source():
 
 
 def identity_source(text):
-    start = text.index("static void remoteTelemetryIdentity() {")
-    return text[start:text.index("\n}\n", start) + 3]
+    start = text.index("static bool remoteTelemetryMakeId() {")     # TASK-3833: the ID part, then the rest
+    return text[start:text.index("\n}\n", text.index("static void remoteTelemetryIdentity() {")) + 3]
 
 
 def run(device_text):
