@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program : networkStuff.h
-**  Version  : v2.0.0-beta.784
+**  Version  : v2.0.0-beta.785
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -93,7 +93,7 @@ extern bool              LittleFSupdateIncomplete;   // TASK-1899: read by /api/
 void feedWatchDog();   // defined in OTGW-firmware.ino
 
 void startWiFi(const char* hostname, int timeOut, bool forcePortal = false);
-void resetWiFiSettings(void);
+bool resetWiFiSettings(void);
 void startTelnet();
 void startMDNS(const char *hostname);
 void wifiRadioOff();

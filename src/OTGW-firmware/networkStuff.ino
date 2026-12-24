@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.784
+**  Version  : v2.0.0-beta.785
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -277,21 +277,22 @@ static void configModeCallback(WiFiManager *myWiFiManager)
   oledShowConfigMode(myWiFiManager->getConfigPortalSSID().c_str(), nullptr, oledUrl);
 } // configModeCallback()
 
-void resetWiFiSettings(void)
+// Erases the stored WiFi network, on WiFi, with the own access point open and on the cable. True when it is erased.
+// TASK-3759: WiFi stays on. Switching it off destroys the station object while received data still points to it: that
+// was the crash after "clear WiFi". The erase is refused while the station connects and on a stopped radio (TASK-3718).
+bool resetWiFiSettings(void)
 {
-  // TASK-3718: on the cable the radio is stopped and the mode still reads station. WiFiManager's reset then ends in
-  // esp_wifi_disconnect() on a stopped radio, which fails before the erase (STA.cpp disconnect()): the page would say
-  // "cleared" while the network stays stored. So start the radio, give the start event time, and erase without
-  // switching WiFi off (that would destroy the station object on a unit that keeps running).
-  if (wifiRadioOn()) delay(500);
-  if (state.net.eMode == NET_ETHERNET && WiFi.getMode() != WIFI_OFF) {
-    wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // not a field outage: the unit runs on the cable
-    if (!WiFi.disconnect(false, true)) DebugTln(F("WiFi: the stored network was NOT erased"));
-    return;
+  if (state.net.eMode == NET_ETHERNET) wifiLinkMarkSelf(WIFI_SELF_ETHERNET);   // not a field outage: the unit runs on the cable
+  WiFi.setAutoReconnect(false);   // else a reconnect can write the old network back
+  wifiRadioOn();
+  if (!(WiFi.getMode() & WIFI_STA)) WiFi.enableSTA(true);
+  delay(500);                     // the start event of the radio, and the last answer to the browser
+  for (uint8_t i = 0; i < 5; i++) {
+    if (WiFi.disconnect(false, true)) return true;
+    delay(200);
   }
-  // Is it safe to re-setup this object? other one only lives in startWiFi.
-  WiFiManager manageWiFi;
-  manageWiFi.resetSettings();
+  DebugTln(F("WiFi: the stored network was NOT erased"));
+  return false;
 }
 
 // TASK-1455: skip-portal mark, defined with the WiFi state machine below.

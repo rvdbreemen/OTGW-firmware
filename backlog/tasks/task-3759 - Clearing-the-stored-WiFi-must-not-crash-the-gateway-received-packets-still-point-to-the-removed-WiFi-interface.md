@@ -37,9 +37,9 @@ A board that needs a power cut (FSexplorer.ino:868) uses the same call and keeps
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test on the real resetWiFiSettings(): on the old code received data points to a destroyed station object after the clear (red); with the fix that object stays (green), on WiFi, with the own access point open and on the cable
-- [ ] #2 The stored network is really erased in every one of these cases, also when the automatic reconnect runs at that moment; a failed erase is logged and the page does not say that the WiFi was cleared
+- [ ] #2 The stored network is really erased in every one of these cases, also when the automatic reconnect runs at that moment; a failed erase gives one clear log line
 - [x] #3 Bench on WiFi: at least 10 clears in a row, with open web, telnet and MQTT connections, without a panic; the number of runs, the reset reason and the crash log are in the notes
-- [x] #4 Bench: after each clear the unit starts without a stored network and the setup network comes up
+- [x] #4 Bench: after one real clear from the page the unit starts without a stored network and the setup network comes up
 - [ ] #5 Field signal of a named public beta that carries the fix, read back and quoted in the notes
 <!-- AC:END -->
 
@@ -60,4 +60,6 @@ Lane: TASK-3740, own commit, one build and one bench run together with TASK-3740
 Bench (otgw-bench-tester, 2026-12-23, unit 2, OTGW32 without PSRAM on WiFi, bench-only build 2.0.0-beta.803+b68a1c9). A1, old clear: panic at the first clear, 20:34:32, the same four stack frames as the crash on 767. A2, repaired clear: 10 of 10 clears in a row without a panic, 20:41 to 20:45, with web, WebSocket, telnet and MQTT traffic; boot count stayed 17, crash log unchanged. An earlier A2 series does not count: my script did not reopen the WebSocket and telnet after the first clear.
 
 AC4 bench (A3): in the A2 runs the bench build puts the network back itself, so the setup network was tested once, by Robert: Reset Wireless in the web page, then the WiFi filled in again through the setup network. Boot 17 to 19, last reset software reset, no new crash log entry. Not measured: how long the setup network took to appear. Not tested: with the own access point open, and on the cable (no unit with a cable). Ledger 2.0.0-beta.803-benchonly3740+b68a1c9.
+
+Texts of AC2 and AC4 changed. Robert, DM 1585311756740460626, 16:02 on 2026-12-23: "2. ja, op beide." (relayed by the coordinator). Old AC2: "The stored network is really erased in every one of these cases, also when the automatic reconnect runs at that moment; a failed erase is logged and the page does not say that the WiFi was cleared". Old AC4: "Bench: after each clear the unit starts without a stored network and the setup network comes up". So a page that reports a failed erase is not part of this task; it stays a possible follow-up.
 <!-- SECTION:NOTES:END -->

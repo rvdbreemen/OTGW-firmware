@@ -140,6 +140,7 @@ struct ModelWiFi : FakeWiFi {
   void softAP(const char *, const char *) { wifiMode(g_mode | 2); }                            // AP.cpp:188-198
   void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
   void setAutoReconnect(bool) {}
+  bool enableSTA(bool on) { wifiMode(on ? g_mode | 1 : g_mode & ~1); return true; }   // WiFiGeneric.cpp:634-646
   void persistent(bool) {}
   void scanDelete() {}
   void config(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) {}
@@ -280,7 +281,7 @@ def program():
     for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
         net += func(NET, head, optional=True)
     net += func(NET, "bool wifiRadioOn() {", optional=True) or "bool wifiRadioOn() { return false; }\n"   # TASK-3718
-    net += func(NET, "void resetWiFiSettings(void)\n")
+    net += func(NET, "bool resetWiFiSettings(void)\n", optional=True) or func(NET, "void resetWiFiSettings(void)\n")   # TASK-3759
     for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
                  "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
                  "static void stopAPFallback() {"):
