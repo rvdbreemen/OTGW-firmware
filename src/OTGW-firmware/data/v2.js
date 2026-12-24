@@ -783,6 +783,7 @@
       "sat_rerun_setup": "Re-run setup",
       "sat_rerun_setup_hint": "Starts the setup wizard again. Your current settings stay until you finish it.",
       "sat_room_lost": "Room temperature lost: heating on the curve only",
+      "sat_room_old": "The room temperature sent over MQTT or REST is too old and is not used. Let your sensor repeat its value, for example every minute.",
       "sat_save": "Save settings",
       "sat_setup_title": "Setup wizard",
       "sat_rail_aria": "SAT settings sections",
@@ -1552,6 +1553,7 @@
         "satpvboostmaxdurationmin": "Max duration",
         "satpvboostmaxindoorc": "Max indoor temp",
         "satpvboostthresholdw": "Surplus threshold",
+        "satpvsurplusmaxage": "Surplus max age",
         "satsensorarea0": "Sensor 1",
         "satsensorarea1": "Sensor 2",
         "satsensorarea2": "Sensor 3",
@@ -5363,6 +5365,7 @@
     satpvboostdeltac:    { cat: 'sat', sub: 'PV boost', label: 'Setpoint boost', hint: '°C' },
     satpvboostmaxindoorc:{ cat: 'sat', sub: 'PV boost', label: 'Max indoor temp', hint: '°C' },
     satpvboostmaxdurationmin: { cat: 'sat', sub: 'PV boost', label: 'Max duration', hint: 'Minutes' },
+    satpvsurplusmaxage:  { cat: 'sat', sub: 'PV boost', label: 'Surplus max age', hint: 'Seconds' },   // TASK-3771
     satsimulation:       { cat: 'sat', sub: 'Simulation', label: 'Enable simulation' },
     satsimheatrate:      { cat: 'sat', sub: 'Simulation', label: 'Heat rate', hint: '°C/min' },
     satsimcoolrate:      { cat: 'sat', sub: 'Simulation', label: 'Cool rate', hint: '°C/min' },
@@ -5409,7 +5412,7 @@
       ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satinterval',
                                 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
       ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
-                    'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']]]],
+                    'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage']]]],
     ['extras', '🧪', 'h_mon.sat_topic_extras', null, 'h_mon.sat_topic_extras_desc', [
       ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]]]
   ];
@@ -6945,6 +6948,7 @@
     // TASK-1546: the otmonitor epoch of the room temperature is a rolling counter; a new value means the thermostat reported again
     var re = o.roomtemperature && o.roomtemperature.epoch;
     if (re && re !== model.roomEp) { model.roomEp = re; model.roomAt = Date.now(); }
+    if (o.roomtemperature && o.roomtemperature.value === null && model.room !== null) { model.room = null; changed = true; }   // TASK-3771: an MQTT room temperature that ended
     var fl = on('flamestatus'); if (fl !== null) { model.flame = fl; changed = true; }
     var ch = on('chmodus'); if (ch !== null) { model.ch = ch; changed = true; }
     var dh = on('dhwmode'); if (dh !== null) { model.dhw_on = dh; changed = true; }
@@ -9000,7 +9004,7 @@
       });
     }
     var warns = 0, count = reasons.length;
-    ['satRoomLost', 'satOtLost', 'satOutsideMissing', 'satPushRefused', 'satCsNotDelivered'].forEach(function (id) {
+    ['satRoomLost', 'satRoomOld', 'satOtLost', 'satOutsideMissing', 'satPushRefused', 'satCsNotDelivered'].forEach(function (id) {
       var e = document.getElementById(id); if (e && !e.hidden) { warns++; count++; }
     });
     reasons.forEach(function (r) { if (r.warn) warns++; });
@@ -9155,6 +9159,7 @@
     var pr = document.getElementById('satPushRefused'); if (pr) pr.hidden = !(enabled && d.push_refused);
     var cnd = document.getElementById('satCsNotDelivered'); if (cnd) cnd.hidden = !(enabled && d.cs_not_delivered);   // TASK-3601
     var rl = document.getElementById('satRoomLost'); if (rl) rl.hidden = !(enabled && d.room_temp_lost);
+    var ro = document.getElementById('satRoomOld'); if (ro) ro.hidden = !d.external_temp_expired;   // TASK-3771: also with SAT off, the frost guard uses this temperature
     sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it
     // TASK-3012: in PAUSED_OT / PAUSED_OUTSIDE the headline and sub-line say it; the hint stays for a state that does not cover it (STOPPED, ...)
     var ol = document.getElementById('satOtLost'); if (ol) ol.hidden = !(enabled && d.ot_link_lost) || state === 'paused_ot';

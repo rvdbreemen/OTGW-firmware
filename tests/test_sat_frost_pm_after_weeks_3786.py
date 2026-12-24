@@ -41,7 +41,7 @@ class FrostGuard(unittest.TestCase):
         d = d.replace(old, """    else if (!strcmp(cmd, "frostwrap")) {
       settings.sat.bEnabled = false; settings.sat.bUseExternalTemp = true; settings.sat.iSensorMaxAgeS = 1000000;
       int first = -1, off = 0, passes = 0;
-      auto room = [] { state.sat.bExternalTempValid = true; state.sat.fExternalTemp = 5.0f; state.sat.iExternalTempLastMs = g_ms ? g_ms : 1; };
+      auto room = [] { satHandleExternalTemp("5.0"); };
       const uint32_t t0 = g_ms;      // 1. the guard starts, but not in the first 60 s after boot
       while (!_sat_frostActive && (uint32_t)(g_ms - t0) < 120000u) { room(); loopOnce(); }
       first = _sat_frostActive ? (int)(g_ms / 1000) : -1;

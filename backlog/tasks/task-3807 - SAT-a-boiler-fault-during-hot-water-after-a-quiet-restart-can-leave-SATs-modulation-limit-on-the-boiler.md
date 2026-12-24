@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:27Z'
-updated_date: '2026-12-24T18:37:32Z'
+updated_date: '2026-12-24T19:31:17Z'
 field_updated_at:
   status: '2026-12-24T18:37:32.243Z'
   assignee: '2026-12-24T18:37:32.243Z'
-  content: '2026-12-24T18:37:32.243Z'
+  content: '2026-12-24T19:31:17.351Z'
 labels:
   - sat
   - bug
@@ -25,6 +25,8 @@ workflow_history:
   - at: '2026-12-24T18:37:32Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T19:31:17Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -40,14 +42,20 @@ Before RC3, not a blocker for RC2. Robert, interactive, 15:25 on 2026-12-23: "Ja
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 First step, before any fix: a host test on the real control loop is red on the old code: quiet restart, outside temperature missing, fault bit and hot-water bit together for at least one control tick, both gone before the next one. Expected after the fault: exactly one CS=0, CH=1 and MM=T.
-- [ ] #2 The same test with a missing flow temperature instead of the outside temperature. If this path cannot happen, the notes say why, with file:line.
-- [ ] #3 Both tests are green on the fix, and the existing quiet restart tests stay green: without a fault there is still one hand-back at boot.
-- [ ] #4 The fix is checked against the recorded SAT decisions; the notes name the entries by number.
+- [x] #1 First step, before any fix: a host test on the real control loop is red on the old code: quiet restart, outside temperature missing, fault bit and hot-water bit together for at least one control tick, both gone before the next one. Expected after the fault: exactly one CS=0, CH=1 and MM=T.
+- [x] #2 The same test with a missing flow temperature instead of the outside temperature. If this path cannot happen, the notes say why, with file:line.
+- [x] #3 Both tests are green on the fix, and the existing quiet restart tests stay green: without a fault there is still one hand-back at boot.
+- [x] #4 The fix is checked against the recorded SAT decisions; the notes name the entries by number.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-24 16:29: the coordinator gave this task to lane-1x (it was with the SAT session, which waits on an open dialog).
+
+Change: the hot-water branch of the control tick in SATcontrol.ino clears _sat_quietHandedBack after it sent MM=, only with an OpenTherm command interface. SAT then sends the next hand-back. The suggested place, where state.sat.bActive becomes true, was not used: this line sits next to the command that makes the hand-back necessary.
+
+AC4, compared with the register: entries 220 (maximum modulation during a draw), 221 (no resend during a draw), 643 (a draw goes before the fault stop) and 656 (hand back again after the fault when a temperature is still missing). No conflict found.
+
+lane-1x, 2026-12-24 20:30: tested on the host, not on a unit, and not built for a unit. AC1 to AC3: tests/test_sat_dhw_fault_quiet_handback_3807.py, 15 tests green, for a missing outside temperature and a missing flow temperature; its class OldCodeGoesRed shows the old behaviour on the source without this change; without a fault there is still one hand-back at boot. The list of 78 SAT test files is green, the quiet restart tests among them. tests/test_sat_cold_cut_min_burn.py did not compile with this change, because its stubs did not know _sat_quietHandedBack; the stub was added and its tests on broken variants still find the faults.
 <!-- SECTION:NOTES:END -->

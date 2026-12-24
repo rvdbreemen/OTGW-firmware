@@ -40,7 +40,7 @@ SAT ondersteunt vier systeemtypes: auto-detect, radiatoren, warmtepomp en vloerv
 SAT heeft een ruimtetemperatuurmeting nodig. SAT gebruikt de eerste bron met een bruikbare waarde, in deze volgorde:
 1. BLE-sensor (Xiaomi LYWSD03MMC of BTHome v2; verouderd na 5 minuten zonder update)
 2. Gewogen gemiddelde van de kamersensoren (tot 4 sensoren; als "Meerdere kamersensoren middelen" aan staat en minstens één sensor geldig is)
-3. Externe push via MQTT (`sat/indoor_temp`) of de REST API (alleen met `satexternaltemp` aan; verouderd na `satsensormaxage`, standaard 21600 s = 6 uur)
+3. Externe push via MQTT (`sat/indoor_temp`) of de REST API (alleen met `satexternaltemp` aan; verouderd na `satsensormaxage`, standaard 300 s = 5 minuten)
 4. OpenTherm bericht-ID 24 van uw thermostaat (verouderd na 5 minuten zonder verversing)
 
 ---
@@ -287,7 +287,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 De overdracht reset de PID. Die nullen worden ook op flash opgeslagen, behalve als het verlies komt vóór de eerste kamertemperatuur sinds de boot, of voordat de klok via NTP is gezet. Dan blijft de opgeslagen PID-toestand op flash staan, zodat een ketel die vlak na een boot traag antwoordt de warmstart-toestand niet wist (d06005d7d).
 
-**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de OTGW Classic (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. Zonder kamertemperatuur doet de beveiliging niets, en met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
+**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de OTGW Classic (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. De beveiliging start niet zonder een kamertemperatuur van hooguit 5 minuten oud, ook als je voor de externe een langere tijd koos. Valt de temperatuur weg terwijl de beveiliging verwarmt, dan gaat ze door tot 6 uur na de laatste meting; een nieuwe meting van 7 C of meer stopt haar. Zet je die sensor uit in de instellingen, dan stopt de beveiliging meteen, tenzij de andere sensor nog een geldige temperatuur geeft. Een kamertemperatuur die de MQTT-broker na een nieuwe verbinding opnieuw stuurt (een retained bericht) telt niet voor de beveiliging. Met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
 
 ---
 
@@ -760,12 +760,19 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.woonkamer_temperatuur
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.woonkamer_temperatuur.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/indoor_temp"
           payload_template: "{{ states('sensor.woonkamer_temperatuur') }}"
 ```
+
+De kamertemperatuur is 5 minuten geldig. De tweede trigger herhaalt haar elke minuut, ook als ze niet verandert; zonder die herhaling raakt SAT de kamertemperatuur kwijt zolang de kamer gelijk blijft. Na 5 minuten zonder waarde neemt SAT de volgende bron, en de SAT-pagina meldt dat de temperatuur te oud is. Met `satsensormaxage` (seconden) kies je een langere tijd. De voorwaarde stopt de herhaling als de sensor zelf een uur niets heeft gemeld. Zonder die voorwaarde kan Home Assistant de laatste waarde van een defecte sensor eindeloos herhalen, en de gateway kan dat niet zien. Kies een tijd die langer is dan de langste pauze van je sensor. Bij een MQTT-sensor telt Home Assistant een gelijke waarde alleen als melding met `force_update: true`; zet die regel in de sensor als je hem zelf definieert. Zonder die regel stopt de herhaling ook in een kamer die een uur lang precies gelijk blijft, en dan neemt SAT de volgende bron, of verwarmt het alleen op de stooklijn als die er niet is. Een langere tijd, bijvoorbeeld 3 uur (10800), voorkomt dat meestal, maar dan kan SAT ook zoveel langer doorgaan op de laatste waarde van een defecte sensor. Verstuur de waarde niet als retained: de broker zou na een nieuwe verbinding een oude waarde opnieuw afleveren. Het zonnestroomoverschot heeft een eigen grens, `satpvsurplusmaxage`, standaard 6 uur.
 
 #### Buitentemperatuur doorsturen
 

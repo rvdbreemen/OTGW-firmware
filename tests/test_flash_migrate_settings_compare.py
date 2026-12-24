@@ -127,6 +127,28 @@ class SettingsCompare(unittest.TestCase):
         self.check_loss_named(rc, out)
         self.assertNotIn("OTDchmode", out)
 
+    def check_room_age(self, run):
+        """TASK-3771: the firmware changes the old default 21600 of SATsensormaxage to 300 once. Any other change is a loss."""
+        def f(name, room, pv=None):
+            extra = "" if pv is None else ',\n  "SATpvsurplusmaxage": %d' % pv
+            (self.tmp / name).write_text('{\n  "hostname": "OTGW",\n  "SATsensormaxage": %d%s\n}\n' % (room, extra))
+        f("after.ini", 300, 21600)
+        f("old.ini", 21600)
+        self.check_same_ok(*run("after.ini", "old.ini"))
+        for room, pv in ((3600, None), (21600, 21600)):   # a value the user chose; a file of the new firmware
+            f("old.ini", room, pv)
+            rc, out = run("after.ini", "old.ini")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("SATsensormaxage", out)
+
+    @unittest.skipUnless(os.name == "nt", "cmd only on Windows")
+    def test_bat_the_old_room_age_default_may_change_once(self):
+        self.check_room_age(self.run_bat)
+
+    @unittest.skipUnless(bash(), "no bash")
+    def test_sh_the_old_room_age_default_may_change_once(self):
+        self.check_room_age(self.run_sh)
+
     def test_old_byte_compare_would_have_reported_the_kept_settings(self):
         # the repro of the report: byte for byte the rewritten file differs although nothing was lost
         self.assertNotEqual((self.tmp / "saved.ini").read_bytes(), (self.tmp / "same.ini").read_bytes())

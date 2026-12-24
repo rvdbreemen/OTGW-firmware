@@ -372,6 +372,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-393 | Accepted | - | We give the firmware its own new (std::nothrow) that asks for memory and returns null when there is none, and the web... |
 | ADR-394 | Accepted | - | The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new... |
 | ADR-395 | Accepted | - | A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B. |
+| ADR-396 | Accepted | - | An external room temperature is valid for 5 minutes by default (SATsensormaxage, 300 s), and the solar surplus has it... |
 | ADR-397 | Accepted | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |
 | ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
 | ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |

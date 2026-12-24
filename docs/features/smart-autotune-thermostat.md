@@ -659,6 +659,11 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.living_room_temperature
+      - platform: time_pattern   # valid for 5 minutes: repeat it, also when it did not change
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.living_room_temperature.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
@@ -675,6 +680,8 @@ automation:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/outdoor_temp"
           payload: "{{ states('sensor.outdoor_temperature') }}"
 ```
+
+The condition stops the repeat when the sensor itself has reported nothing for an hour. Without it Home Assistant can repeat the last value of a dead sensor without end, and the gateway cannot see that. Choose a time that is longer than the longest pause of your sensor. For an MQTT sensor Home Assistant counts an unchanged value as a report only with `force_update: true`; put that line in the sensor when you define it yourself. Without it a room that stays exactly the same for an hour also stops the repeat, and SAT then takes the next room source, or heats on the heating curve alone when there is none. A longer time, for example 3 hours (10800), prevents most of that, but SAT can then go on that much longer with the last value of a dead sensor.
 
 Remember to enable `satexternaltemp` in settings for indoor readings, and to push values at least every 5 minutes (indoor) or 10 minutes (outdoor) to prevent staleness fallback.
 
@@ -724,7 +731,7 @@ production happens during heating hours.
    (hysteresis), OR the indoor ceiling is reached, OR a safety guard trips
    (safety_tripped, window_open, dhw_active).
 4. Stale-input expiry: if no `pv_surplus_w` update arrives within
-   `sensor_max_age` seconds (default 6 h), the value is invalidated and the
+   `pv_surplus_max_age` seconds (default 6 h), the value is invalidated and the
    boost deactivates immediately.
 5. Hard cap: after `pv_boost_max_duration_min` minutes of continuous boost,
    the boost deactivates and a 30-minute cooldown blocks re-activation. This
@@ -740,6 +747,7 @@ production happens during heating hours.
 | `satpvboostdeltac` | 1.5 | 0.5-5.0 °C | How much to boost the target |
 | `satpvboostmaxindoorc` | 23.0 | 18.0-28.0 °C | Indoor ceiling; never boost above this |
 | `satpvboostmaxdurationmin` | 240 | 30-1440 min | Max continuous boost before cooldown |
+| `satpvsurplusmaxage` | 21600 | 60-86400 s | How long a pushed surplus stays valid |
 
 ### Limits and non-goals
 

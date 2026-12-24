@@ -111,6 +111,7 @@ static void dumpDebugInfo() {
     Debugf(PSTR("multi_area: %s\r\n"), settings.sat.bMultiArea ? "true" : "false");
     Debugf(PSTR("max_setpoint: %.1f\r\n"), settings.sat.fMaxSetpoint);
     Debugf(PSTR("sensor_max_age_s: %lu\r\n"), (unsigned long)settings.sat.iSensorMaxAgeS);
+    Debugf(PSTR("pv_surplus_max_age_s: %lu\r\n"), (unsigned long)settings.sat.iPvSurplusMaxAgeS);
     Debugf(PSTR("error_monitoring: %s\r\n"), settings.sat.bErrorMonitoring ? "true" : "false");
     Debugf(PSTR("heating_mode: %u\r\n"), (unsigned)settings.sat.iHeatingMode);
     Debugf(PSTR("cycles_per_hour: %u\r\n"), (unsigned)settings.sat.iCyclesPerHour);

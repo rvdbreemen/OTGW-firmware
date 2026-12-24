@@ -2915,10 +2915,21 @@ static float satThermostatRoomTemp()
   return tr;
 }
 
+// TASK-3771: takes the valid flag from an external room temperature older than SATsensormaxage. The frost guard calls it on every evaluation:
+// a value that nobody asks for would look new again when millis() is back at its time, 49.7 days later.
+static void satEndOldExternalTemp()
+{
+  if (!state.sat.bExternalTempValid) return;
+  const uint32_t last = state.sat.iExternalTempLastMs;   // read before millis(): a REST request on another task can store a newer time
+  if ((uint32_t)(millis() - last) <= ((uint32_t)settings.sat.iSensorMaxAgeS * 1000UL)) return;
+  state.sat.bExternalTempValid = false;
+  SATDebugTln(F("SAT: external indoor temp stale, falling back to the next source"));
+}
+
 // TASK-3011: one non-thermostat room source; true with *out set (and _sat_roomSrc) when it has a valid value now.
 // BLE (Task #20, TASK-742: inert without a BLE radio): only the pinned sensor reaches bBleTempValid (TASK-3011); stale after 5 min.
 // Areas (Task #25): the weighted average, NaN when no area is valid. External (MQTT/REST): stale after iSensorMaxAgeS
-// (default 6 h, Python CONF_SENSOR_MAX_VALUE_AGE).
+// (default 5 minutes, TASK-3771, entry 698).
 static bool satTryRoomSource(uint8_t src, float* out)
 {
   switch (src) {
@@ -2940,16 +2951,14 @@ static bool satTryRoomSource(uint8_t src, float* out)
       *out = weighted;
       return true;
     }
-    case SAT_ROOMSRC_EXTERNAL:
-      if (!settings.sat.bUseExternalTemp || !state.sat.bExternalTempValid) return false;
-      if ((millis() - state.sat.iExternalTempLastMs) > ((uint32_t)settings.sat.iSensorMaxAgeS * 1000UL)) {
-        state.sat.bExternalTempValid = false;
-        SATDebugTln(F("SAT: external indoor temp stale, falling back to the next source"));
-        return false;
-      }
+    case SAT_ROOMSRC_EXTERNAL: {
+      if (!settings.sat.bUseExternalTemp) return false;
+      satEndOldExternalTemp();
+      if (!state.sat.bExternalTempValid) return false;
       _sat_roomSrc = 'E';
       *out = state.sat.fExternalTemp;
       return true;
+    }
     default:
       return false;
   }
@@ -3015,8 +3024,9 @@ float satRoomForHistory()
 }
 
 // TASK-3021 (entries 460, 461): the frost guard. While SAT is off and no thermostat is seen on the bus, a room at or below
-// 6.0 C makes the gateway ask the boiler for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. Without a known
-// room temperature it does nothing. One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
+// 6.0 C makes the gateway ask the boiler for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. It never starts without a
+// valid room temperature; when that falls away, a guard that is on goes on until 6 hours after the last reading (ADR-379 point 8).
+// One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
 // PIC (gateway.asm 6.6 readstatus :2712-2742, CH enable only while a CS= is in force) and OT-Direct (otdEffectiveMasterFlags,
 // the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Reference only (ADR-292): Alex's develop
 // ba515c8 demand_control.py:610-622 (on at <= threshold, off at >= threshold + 1, no room -> off) and :815-828 (30 C).
@@ -3031,6 +3041,10 @@ static const float    SAT_FROST_OFF_C         = 7.0f;
 static const uint32_t SAT_FROST_BOOT_GRACE_MS = 60000UL;   // a thermostat that is there gets 60 s to show itself after boot
 static const uint32_t SAT_FROST_USER_CS_MS    = 130000UL;  // a user CS= of 8 C or more counts this long (PIC expiry is up to ~126 s)
 static const uint32_t SAT_FROST_EVAL_MS       = 5000UL;
+// ADR-379 points 4 and 8 (TASK-3771): a reading counts for 5 minutes. When it falls away, a guard that is on goes on until 6 hours
+// after the last reading; that is 5 h 55 min after the last evaluation with a valid temperature, which can be 5 minutes old by then.
+static const uint32_t SAT_FROST_READING_MS    = 300000UL;
+static const uint32_t SAT_FROST_HOLD_MS       = 21600000UL - SAT_FROST_READING_MS;
 
 // --- satFrostGuard begin
 // The hysteresis: on at room <= 6.0, off at room >= 7.0, in between it keeps its state; no room temperature means off.
@@ -3062,11 +3076,12 @@ static bool satFrostOwnerInput(bool satOwns, bool handedBack, bool userCsInForce
 }
 
 // One decision per evaluation. Someone else owning the setpoint (SAT, a user CS=) ends the guard without a CS=0, so their
-// setpoint stays; a thermostat that appears, a room back at 7 C or a lost room temperature end it with CS=0.
+// setpoint stays; a thermostat that appears, a room back at 7 C or a room temperature lost for SAT_FROST_HOLD_MS end it with CS=0.
 static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
 {
   if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
-  const bool want = in.mayAct && !in.thermostat && satFrostGuardStep(in.active, in.room);
+  const bool cold = (in.active && isnan(in.room)) ? in.sinceRoomMs < SAT_FROST_HOLD_MS : satFrostGuardStep(in.active, in.room);
+  const bool want = in.mayAct && !in.thermostat && cold;
   if (!in.active) return want ? SAT_FROST_ENTER : SAT_FROST_NONE;
   if (!want) return SAT_FROST_RELEASE;
   return (in.sinceSendMs >= SAT_CS_REPEAT_MS) ? SAT_FROST_REPEAT : SAT_FROST_NONE;
@@ -3085,28 +3100,59 @@ void satNoteExternalCS(const char* value)
   _sat_frostUserCsSeen  = true;
 }
 
+// TASK-3771: the guard's own copy of the external room temperature. Only a live message writes it: REST, or MQTT without the retained flag. A
+// retained value can be of any age, so it does not start the guard, does not renew its 6 hours and does not take the place of a live one.
+static volatile bool     _sat_frostExtSeen = false;
+static volatile float    _sat_frostExtTemp = 0.0f;
+static volatile uint32_t _sat_frostExtMs   = 0;
+static uint8_t           _sat_frostRoomSrc = 0;   // SAT_ROOMSRC_* of the last valid room temperature
+
+// The user switched off the source of the last valid room temperature: then a guard that is on stops at once instead of after 6 hours
+// (ADR-396, Robert 2026-12-24). Another choice of room source or of BLE sensor is not "switched off".
+static bool satFrostRoomSourceOff()
+{
+  return (_sat_frostRoomSrc == SAT_ROOMSRC_EXTERNAL && !settings.sat.bUseExternalTemp) ||
+         (_sat_frostRoomSrc == SAT_ROOMSRC_BLE      && !settings.sat.bBleEnable);
+}
+
 // The room temperature the guard uses (implementation choice, entries 457/458): only a chosen BLE sensor or the external MQTT
 // sensor, a measured value without simulation or fallback estimate, and without changing _sat_roomSrc
 // (sat/room_temp_source reports SAT's own choice). An explicit primary of BLE or external goes first. No averaged areas and
 // no thermostat MsgID 24: the guard only acts with no thermostat on the bus, and an average over areas can hide a cold room.
-// No room temperature means NAN and the guard does nothing.
+// No room temperature means NAN: the guard does not start. An external value counts for 5 minutes here, also when SATsensormaxage is
+// longer (ADR-379 point 4). Both external times are checked on every evaluation, also when another source is first: a value that nobody
+// asks for would look new again when millis() is back at its time, 49.7 days later.
 static float satFrostRoomTemp()
 {
   const char keepSrc = _sat_roomSrc;
   float v = NAN;
   bool found = false;
+  satEndOldExternalTemp();                 // SAT's value
+  const uint32_t extMs    = _sat_frostExtMs;   // the guard's own; read before millis(), see satExternalTempExpired()
+  const uint32_t extMaxMs = (settings.sat.iSensorMaxAgeS < SAT_FROST_READING_MS / 1000UL) ? settings.sat.iSensorMaxAgeS * 1000UL : SAT_FROST_READING_MS;
+  if (_sat_frostExtSeen && (uint32_t)(millis() - extMs) > extMaxMs) _sat_frostExtSeen = false;
+  auto tryFresh = [&v](uint8_t src) {
+    if (src != SAT_ROOMSRC_EXTERNAL) return satTryRoomSource(src, &v);
+    if (!settings.sat.bUseExternalTemp || !_sat_frostExtSeen) return false;
+    v = _sat_frostExtTemp;
+    return true;
+  };
   const uint8_t primary = settings.sat.iRoomSource;
-  if (primary == SAT_ROOMSRC_BLE || primary == SAT_ROOMSRC_EXTERNAL) found = satTryRoomSource(primary, &v);
+  uint8_t src = primary;
+  if (primary == SAT_ROOMSRC_BLE || primary == SAT_ROOMSRC_EXTERNAL) found = tryFresh(primary);
   static const uint8_t kOrder[2] = { SAT_ROOMSRC_BLE, SAT_ROOMSRC_EXTERNAL };
   for (uint8_t k = 0; k < 2 && !found; k++) {
-    if (kOrder[k] != primary) found = satTryRoomSource(kOrder[k], &v);
+    if (kOrder[k] != primary) { src = kOrder[k]; found = tryFresh(src); }
   }
   _sat_roomSrc = keepSrc;
-  return (found && satRoomTempValid(v)) ? v : NAN;
+  if (!found || !satRoomTempValid(v)) return NAN;
+  _sat_frostRoomSrc = src;
+  return v;
 }
 
 static bool     _sat_frostActive  = false;
 static uint32_t _sat_frostSendMs  = 0;
+static uint32_t _sat_frostRoomMs  = 0;   // last evaluation with a valid room temperature
 static uint32_t _sat_frostEvalMs  = 0;
 
 static bool satFrostSend(const char* cmd)
@@ -3132,6 +3178,8 @@ static void satFrostGuardService()
   in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
                    satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs));
   in.sinceSendMs = now - _sat_frostSendMs;
+  if (!isnan(in.room)) _sat_frostRoomMs = now;
+  in.sinceRoomMs = satFrostRoomSourceOff() ? SAT_FROST_HOLD_MS : now - _sat_frostRoomMs;   // switched off: the hold is over
 
   switch (satFrostGuardDecide(in)) {
     case SAT_FROST_ENTER:
@@ -3148,8 +3196,8 @@ static void satFrostGuardService()
     case SAT_FROST_RELEASE:
       if (satFrostSend("CS=0")) {
         _sat_frostActive = false;
-        if (isnan(in.room)) SATDebugTln(F("SAT: frost guard off: no room temperature, CS=0"));
-        else if (in.thermostat) SATDebugTln(F("SAT: frost guard off: a thermostat is connected, CS=0"));
+        if (in.thermostat) SATDebugTln(F("SAT: frost guard off: a thermostat is connected, CS=0"));
+        else if (isnan(in.room)) SATDebugTln(F("SAT: frost guard off: no room temperature, CS=0"));
         else SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, CS=0\r\n"), in.room);
       }
       break;
@@ -3574,7 +3622,9 @@ static void satConsumeBoilerDetected()
 //=====================================================================
 //=== External Input Handlers (called from MQTT/REST) ===
 //=====================================================================
-bool satHandleExternalTemp(const char* value)
+// retained: the MQTT broker sent it again after a reconnect and does not say how old it is. SAT uses it as a new value (Robert, 2026-12-24);
+// the frost guard does not get it (ADR-396).
+bool satHandleExternalTemp(const char* value, bool retained)
 {
   if (!value || !*value) return false;
   char* endp = nullptr;
@@ -3582,8 +3632,13 @@ bool satHandleExternalTemp(const char* value)
   if (endp == value || *endp != '\0') return false;  // non-numeric input
   if (temp > -50.0f && temp < 100.0f) {
     state.sat.fExternalTemp = temp;
-    state.sat.bExternalTempValid = true;
     state.sat.iExternalTempLastMs = millis();
+    state.sat.bExternalTempValid = true;   // after the time: the loop task may look in between
+    if (!retained) {
+      _sat_frostExtTemp = temp;
+      _sat_frostExtMs   = millis();
+      _sat_frostExtSeen = true;            // last, for the same reason
+    }
     SATTraceTf(PSTR("SAT: external indoor temp set to %.1f°C\r\n"), temp);
     return true;
   }
@@ -3607,7 +3662,7 @@ bool satHandlePvSurplus(const char* value)
 
 // satUpdatePvBoost — TASK-640. Called once per control cycle BEFORE the
 // heating-curve calculation. Owns activation/deactivation logic including:
-//   - stale-input expiry (reuses iSensorMaxAgeS)
+//   - stale-input expiry (iPvSurplusMaxAgeS)
 //   - hold-time before activation
 //   - 20% hysteresis on deactivation
 //   - safety guards (safety_tripped, window_open, dhw_active)
@@ -3626,9 +3681,9 @@ static void satUpdatePvBoost()
 
   uint32_t now = millis();
 
-  // Stale-input expiry (reuses iSensorMaxAgeS for symmetry with other external inputs)
+  // Stale-input expiry: its own limit since TASK-3771
   if (state.sat.bExternalPvSurplusValid &&
-      (now - state.sat.iExternalPvSurplusLastMs) > ((uint32_t)settings.sat.iSensorMaxAgeS * 1000UL)) {
+      (now - state.sat.iExternalPvSurplusLastMs) > (settings.sat.iPvSurplusMaxAgeS * 1000UL)) {
     state.sat.bExternalPvSurplusValid = false;
     SATDebugTln(F("SAT: PV surplus stale, deactivating boost"));
   }
@@ -4629,6 +4684,10 @@ void satDisable(bool persistPid, bool keepPwm)
   // physical thermostat resumes authority -- OTGW is a gateway between thermostat and boiler.
   // (This is the disabled-handover only; while SAT is ENABLED it implements a per-heating-system
   // COLD_SETPOINT cold-cutoff that commands the boiler off on low demand -- see ADR-150 / TASK-891.2.)
+  // TASK-3813 (ADR-344 Verification 6): the CS= from before the hand-back is forgotten here. A hot-water tick after it sends MM= (entry 220), which
+  // makes the shared cache valid again, and satPicCSKeepalive() then repeated the old CS=. Not in satResetCmdCache(): that also runs after a PIC
+  // restart, where the keepalive of a draw must go on (entry 232).
+  state.sat.fLastSentCS = 0.0f;
   if (handedBack) {
     satResetCmdCache();
     SATDebugTln(F("SAT: disabled during an OpenTherm loss, hand-back already sent"));
@@ -5235,6 +5294,14 @@ static const char* satPowerSrcName(SatPowerSrc src)
   return (src == SAT_PSRC_SETTING) ? "setting" : (src == SAT_PSRC_BOILER) ? "boiler" : "estimate";
 }
 
+// TASK-3771: a room temperature came in over MQTT or REST, SAT may use it, and it is too old. By its age as well: the valid flag only
+// falls when SAT asks for this source, and another source can be first.
+static bool satExternalTempExpired() {
+  const uint32_t last = state.sat.iExternalTempLastMs;   // read before millis(): a REST request on another task can store a newer time
+  if (!settings.sat.bUseExternalTemp || last == 0) return false;
+  return !state.sat.bExternalTempValid || (uint32_t)(millis() - last) > settings.sat.iSensorMaxAgeS * 1000UL;
+}
+
 struct SatStatusSnap {
   OTGWState st;                       // frozen copy of every state.* the emit reads
   float    otToutside;                // OTcurrentSystemState.Toutside
@@ -5262,6 +5329,7 @@ struct SatStatusSnap {
   // Settings the firmware changes by itself (thermostat, window, preset, MsgID 15 sync, self-tune), and what is worked out from live
   // values: read once, or a change between two pieces of the answer moves the rest of it and breaks the JSON.
   bool     setEnabled, setSimulation, pidCurveOnly;
+  bool     extTempExpired;           // TASK-3771
   uint8_t  setHeatingMode;
   float    setTargetTemp, setCurveCoeff, setThermalCoeff, setBoilerCapacity, setBoilerMinPower;
   SatPowerRange power;
@@ -5324,6 +5392,7 @@ void satSendStatusJSON()
   snap->otToutside    = OTcurrentSystemState.Toutside;
   snap->otSlaveConfigMemberIDcode = OTcurrentSystemState.SlaveConfigMemberIDcode;
   snap->nowMs         = millis();
+  snap->extTempExpired = satExternalTempExpired();
   snap->setEnabled        = settings.sat.bEnabled;
   snap->setSimulation     = settings.sat.bSimulation;
   snap->setHeatingMode    = settings.sat.iHeatingMode;
@@ -5501,7 +5570,8 @@ void satSendStatusJSON()
     je.field(F("slave_memberid"),       (int32_t)snap->st.sat.iSlaveMemberID);
     je.field(F("max_setpoint_system"),  snap->maxSetpoint);
     je.field(F("max_setpoint_user"),    settings.sat.fMaxTSetUser);   // TASK-1373: 0 = not chosen (default in use)
-    je.field(F("external_temp_valid"),  snap->st.sat.bExternalTempValid);
+    je.field(F("external_temp_valid"),  snap->st.sat.bExternalTempValid && !snap->extTempExpired);
+    je.field(F("external_temp_expired"), snap->extTempExpired);   // TASK-3771
     je.field(F("external_outdoor_valid"), snap->st.sat.bExternalOutdoorValid);
     // PV-surplus boost (TASK-640)
     je.field(F("pv_surplus_w"),         snap->st.sat.fExternalPvSurplusW);
@@ -5653,6 +5723,7 @@ void satSendStatusJSON()
     }
     // SAT Python parity settings (Task #82)
     je.field(F("sensor_max_age"),       (int32_t)settings.sat.iSensorMaxAgeS);
+    je.field(F("pv_surplus_max_age"),   (int32_t)settings.sat.iPvSurplusMaxAgeS);   // TASK-3771
     je.field(F("error_monitoring"),     settings.sat.bErrorMonitoring);
     je.field(F("heating_mode"),         snap->setHeatingMode == 1 ? "eco" : "comfort");
     je.field(F("cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour);
@@ -5896,7 +5967,7 @@ void satPublishMQTT()
   static SATShadowI s_cycles_this_hour, s_4h_cycles, s_current_modulation;
   static SATShadowI s_pwm_ph_not_ignited, s_pwm_ph_last_cmd_on, s_pwm_ph_last_ign_delay, s_pwm_ph_last_flame_on, s_pwm_ph_last_ignited;   // TASK-1880
   static SATShadowI s_pv_boost_threshold_w, s_pv_boost_hold_s, s_pv_boost_max_duration_min;
-  static SATShadowI s_sensor_max_age, s_cycles_per_hour;
+  static SATShadowI s_sensor_max_age, s_pv_surplus_max_age, s_cycles_per_hour;
   static SATShadowI s_zone_count;   // TASK-3102
   static SATShadowI s_control_interval, s_max_modulation;
   static SATShadowI s_heating_system, s_manufacturer_id;
@@ -6095,6 +6166,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/pv_boost_delta_c"),        settings.sat.fPvBoostDeltaC,                 s_pv_boost_delta_c,        SAT_EPS_TEMP, 1, true);
   publishIfChangedF(F("sat/pv_boost_max_indoor_c"),   settings.sat.fPvBoostMaxIndoorC,             s_pv_boost_max_indoor_c,   SAT_EPS_TEMP, 1, true);
   publishIfChangedI(F("sat/pv_boost_max_duration_min"), (int32_t)settings.sat.iPvBoostMaxDurationMin, s_pv_boost_max_duration_min, true);
+  publishIfChangedI(F("sat/pv_surplus_max_age"),      (int32_t)settings.sat.iPvSurplusMaxAgeS,     s_pv_surplus_max_age,      true);   // TASK-3771
 
   if (rt) {   // TASK-3129 run-time topics (pressure, curve, self-tune, power, thermal, solar)
   // ---------------------------------------------------------------------------
@@ -9192,6 +9264,7 @@ static void satControlLoopRun()
     // clears the overshoot, underheat and saturation starts (:268-270, :313-315; entry 108).
     satCycleNoteDhwTick(_sat_tickMs);
     if (hasOTCommandInterface()) satSendMMDuringDhw();   // MM to the maximum for the draw (entry 220, TASK-1539); CS/CH stay as they were, no resend (entry 221)
+    if (hasOTCommandInterface()) _sat_quietHandedBack = false;   // TASK-3807 (entry 656): SAT sent something of its own, so the next hand-back must go out
     satPublishMQTT();   // sat/power carries the DHW-capacity value while DHW runs (TASK-1258)
     return;
   }

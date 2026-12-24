@@ -1151,6 +1151,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
   "pwm_flame_req": false,
   "heating_system": 0,
   "external_temp_valid": false,
+  "external_temp_expired": false,
   "external_outdoor_valid": false,
   "safety_tripped": false
 }
@@ -1193,6 +1194,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `pwm_flame_req` | boolean | Whether PWM is requesting flame |
 | `heating_system` | integer | 0=Radiator, 1=Underfloor |
 | `external_temp_valid` | boolean | Whether an external indoor sensor is active |
+| `external_temp_expired` | boolean | `satexternaltemp` is on, a room temperature came in over MQTT or REST, and it is older than `sensor_max_age` |
 | `external_outdoor_valid` | boolean | Whether an external outdoor sensor is active |
 | `safety_tripped` | boolean | Whether safety shutdown is active |
 | `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
@@ -1229,7 +1231,7 @@ A decimal comma is refused with `400`, as plain text and as a quoted value in JS
 
 #### `POST /api/v2/sat/externaltemp`
 
-Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 6 hours) if not refreshed, falling back to the OT bus room temperature.
+Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 300 s, 5 minutes); SAT then takes the next room source. Every accepted reading starts the time again, so repeat the value, for example every minute, also when it did not change.
 
 **Authentication**: Required (when password is configured)
 
@@ -1251,7 +1253,7 @@ or:
 
 #### `POST /api/v2/sat/externaloutdoor`
 
-Push an external outdoor temperature reading. Expires after `sensor_max_age` if not refreshed, falling back to the OT bus outdoor temperature.
+Push an external outdoor temperature reading. Expires after 1 hour if not refreshed, falling back to the next outside temperature source.
 
 **Authentication**: Required (when password is configured)
 

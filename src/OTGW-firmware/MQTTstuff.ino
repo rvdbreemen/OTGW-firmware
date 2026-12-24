@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.861
+**  Version  : v2.0.0-beta.879
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -698,7 +698,8 @@ static void _satClimateTargetCmd(const char* v) {
     DebugTf(PSTR("MQTT sat/climate_target [%s] dropped (refused or queue full)\r\n"), cmd);
   }
 }
-static void _satExtTempCmd(const char* v)        { satHandleExternalTemp(v); }
+static bool _mqttMsgRetained = false;   // the message being handled is retained (set in the MQTT callback, before the dispatch)
+static void _satExtTempCmd(const char* v)        { satHandleExternalTemp(v, _mqttMsgRetained); }
 static void _satExtOutdoorCmd(const char* v)     { satHandleExternalOutdoor(v); }
 static void _satPvSurplusCmd(const char* v)      { satHandlePvSurplus(v); }                  // TASK-640
 static void _satSunElevationCmd(const char* v)   { satHandleSunElevation(v); }
@@ -844,6 +845,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "pv_boost_delta_c",          "SATpvboostdeltac",       nullptr },
   { "pv_boost_max_indoor_c",     "SATpvboostmaxindoorc",   nullptr },
   { "pv_boost_max_duration_min", "SATpvboostmaxdurationmin", nullptr },
+  { "pv_surplus_max_age",        "SATpvsurplusmaxage",     nullptr },   // TASK-3771
 
   { nullptr, nullptr, nullptr } // sentinel
 };
@@ -1067,6 +1069,8 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
               float val = 0.0f;
               if (!isRoomTemp && strcasecmp_P(otgw32Cmd, PSTR("room_setpoint")) != 0) {
                 MQTTDebugTf(PSTR("OTGW32: unknown sub-command [%s]\r\n"), otgw32Cmd);
+              } else if (isRoomTemp && retained) {   // the broker hands it out after every reconnect and does not say how old it is (TASK-3771)
+                MQTTDebugTln(F("OTGW32: room_temp ignored, the message is retained"));
               } else if (!mqttPayloadNumber(msgPayload, val)) {
                 MQTTDebugTf(PSTR("OTGW32: %s ignored, not one number\r\n"), otgw32Cmd);
               } else if (isRoomTemp) {
@@ -1223,6 +1227,7 @@ static void onMqttMessage(const espMqttClientTypes::MessageProperties& propertie
   // bounded buffer so we hand it a real char* without const_cast surprises.
   char topicBuf[MQTT_TOPIC_MAX_LEN];
   strlcpy(topicBuf, topic ? topic : "", sizeof(topicBuf));
+  _mqttMsgRetained = properties.retain;
   handleMQTTcallback(topicBuf, const_cast<byte*>(payload), (unsigned int)len, properties.retain);
 }
 

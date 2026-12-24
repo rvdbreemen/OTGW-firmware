@@ -31,6 +31,7 @@ REPO = TESTS.parent
 OTD_INO = Path(os.environ.get("OTGW_OTD_INO", REPO / "src" / "OTGW-firmware" / "OTDirect.ino"))
 
 STUBS = r"""
+static void otdRoom24Expire() {}   // TASK-3771: tests/test_room_temp_five_minutes_3771.py
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

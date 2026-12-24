@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:43:24Z'
-updated_date: '2026-12-24T18:40:32Z'
+updated_date: '2026-12-24T21:09:25Z'
 field_updated_at:
   status: '2026-12-24T12:44:51.719Z'
   assignee: '2026-12-24T12:44:51.719Z'
-  content: '2026-12-24T18:40:32.909Z'
+  content: '2026-12-24T21:09:25.733Z'
 labels:
   - sat
   - firmware
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-24T12:44:51Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T21:09:25Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 ---
 
 ## Description
@@ -37,15 +39,16 @@ Robert, interactive, 2026-12-23. 18:38: "Nee, de kamertemperatuur via REST moet 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The default of satsensormaxage is 300 s, and an external room temperature older than 300 s is not used by SAT or by the frost guard, for MQTT and for REST; a host test is red on the old code and green on the fix
-- [ ] #2 A stored value of exactly 21600 becomes 300 once at the update, any other stored value stays, and a 21600 that the user sets afterwards stays; shown by a test
-- [ ] #3 A value that is repeated unchanged within 5 minutes stays valid
-- [ ] #4 The web page says that the external room temperature is too old when it has expired
-- [ ] #5 Settings help, manual, MQTT and REST docs and the release notes say 5 minutes and tell the user to repeat the value, with a Home Assistant example
-- [ ] #6 Robert's decision is in the SAT register and Sergeant D has had the notice before the build
-- [ ] #7 The PV surplus input keeps 6 hours and has its own limit, separate from satsensormaxage; a test shows both
-- [ ] #8 On the OTGW32 the gateway stops using a room temperature from the MQTT room temperature topic for MsgID 24 when it is older than 5 minutes, in the same way as RT=0: a connected thermostat's own value goes to the boiler again, and without a thermostat nothing is sent for MsgID 24. A value set with RT= stays until RT=0, also after an earlier MQTT value (the last sender counts). MsgID 16 is not changed. A host test is red on the old code and green on the fix.
-- [ ] #9 When the user switches off the source of the last valid room temperature (the external value or the Bluetooth sensor) while the frost guard heats, the guard stops at once instead of after 6 hours. Another choice of room source or of Bluetooth sensor is not "switched off". A host test is red on the old code and green on the fix.
+- [x] #1 The default of satsensormaxage is 300 s, and an external room temperature older than 300 s is not used by SAT or by the frost guard, for MQTT and for REST; a host test is red on the old code and green on the fix
+- [x] #2 A stored value of exactly 21600 becomes 300 once at the update, any other stored value stays, and a 21600 that the user sets afterwards stays; shown by a test
+- [x] #3 A value that is repeated unchanged within 5 minutes stays valid
+- [x] #4 The web page says that the external room temperature is too old when it has expired
+- [x] #5 Settings help, manual, MQTT and REST docs and the release notes say 5 minutes and tell the user to repeat the value, with a Home Assistant example
+- [x] #6 Robert's decision is in the SAT register and Sergeant D has had the notice before the build
+- [x] #7 The PV surplus input keeps 6 hours and has its own limit, separate from satsensormaxage; a test shows both
+- [x] #8 On the OTGW32 the gateway stops using a room temperature from the MQTT room temperature topic for MsgID 24 when it is older than 5 minutes, in the same way as RT=0: a connected thermostat's own value goes to the boiler again, and without a thermostat nothing is sent for MsgID 24. A value set with RT= stays until RT=0, also after an earlier MQTT value (the last sender counts). MsgID 16 is not changed. A host test is red on the old code and green on the fix.
+- [x] #9 When the user switches off the source of the last valid room temperature (the external value or the Bluetooth sensor) while the frost guard heats, the guard stops at once instead of after 6 hours. Another choice of room source or of Bluetooth sensor is not "switched off". A host test is red on the old code and green on the fix.
+- [x] #10 On the OTGW32 a retained MQTT room temperature for MsgID 24 changes nothing: not the value in use, not its 5 minutes, not a value set with RT=. A message without the retained flag works as before, and so does room_setpoint. A host test is red on the old code and green on the fix.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -84,4 +87,20 @@ Advice: keep 1 hour in the example, with `force_update: true` as the first remed
 Sources: home-assistant.io, state_object, mqtt ("The last reported state attribute") and sensor.mqtt (`force_update`), read through Context7 on 2026-12-24.
 
 AC9 is new. Robert, interactive in the coordinator session, read back 16:47 on 2026-12-24: "Meteen stoppen", on the question what the frost guard does when the user switches the external or the Bluetooth room sensor off while the guard heats. ADR-396 has this rule. The note of 15:51 above ("at most 6 hours") is about a temperature that stops coming in; it does not hold for a source that the user switches off.
+
+AC10 is new. Robert, interactive in the coordinator session, 20:09 on 2026-12-24, on the question about a retained otgw32/room_temp: "Ja, negeren (Recommended)". After a restart the boiler gets no room temperature over this topic until the next live value. SAT has its own topic and keeps using a retained value for 5 minutes, as it does now. A retained room_setpoint keeps working on purpose, because it is a choice of the user and not a measurement.
+
+From lane-1x, 2026-12-24: committed as beta.871. Host tests only; nothing was built for a unit and nothing ran on one.
+
+AC1, AC2, AC3, AC7, AC8: tests/test_room_temp_five_minutes_3771.py, 33 tests green. AC4: tests/webui/sat-external-room-old-3771.test.mjs green. On the final code, on top of TASK-3813 and TASK-3807, the list of 49 test files around this change is green (logs in OTGW-field-data/_evidence/task-3771_2026-12-24/, one test in tests/test_otd_gateway_alt_slots.py is skipped). Two files (tests/test_sat_frost_guard.py, tests/test_settings_whole_number_3782.py) needed a repair of the test: another way to write the same line, and one more whole-number setting (41 instead of 40). Both were red again on a deliberate fault.
+
+AC9: Loop.test_a_sensor_that_is_switched_off_ends_the_guard_at_once in the same file. On the code before the change exactly the four cases "switched off" were red. The cases that must go on (another room source, another BLE sensor, another source with a valid reading) are in the same test; they were red on a copy in which a choice counts as switched off.
+
+AC10: tests/test_otgw32_room_text_3808.py, through the real onMqttMessage() and the otgw32 branch: test_a_retained_room_temperature_is_ignored_after_every_reconnect and test_a_live_room_temperature_works_before_and_after_a_retained_one were red on the code before the change, green after it. That the MQTT library reads the flag from the message was read in the code; no broker was in the test.
+
+AC5: settings help, manual (English and Dutch), MQTT.md, openapi.yaml, the changelog and the release text say 5 minutes and tell the user to repeat the value; the Home Assistant example was not run in Home Assistant. AC6: SAT register entry 698; the notice to Sergeant D: https://discord.com/channels/812969634638725140/1105556725714649128/1585641045360902165
+
+Limits of the tests. REST and live MQTT share one call in the test. The 49 day fault (an old reading that counts as new when millis() wraps) was only shown in a first version of this change, not in a released build. What a boiler does when the gateway stops sending MsgID 24 was not checked.
+
+Bench check for the build with this change: a retained external room temperature of 5.9 on the SAT topic, no thermostat, SAT off, then a restart of the gateway. The frost guard must stay off.
 <!-- SECTION:NOTES:END -->

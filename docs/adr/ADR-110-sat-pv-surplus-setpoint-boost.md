@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-396"
 ---
 # ADR-110-sat-pv-surplus-setpoint-boost
 

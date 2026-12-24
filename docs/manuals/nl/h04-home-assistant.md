@@ -438,7 +438,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | `sat/target` | Getal, bijv. `21.0` | Stel doelruimtetemperatuur in |
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Stel bedrijfsmodus in; `off` zet SAT uit (hetzelfde als `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | SAT in- of uitschakelen |
-| `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor |
+| `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor; 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | Getal, bijv. `5.2` | Stuur buitentemperatuur van externe bron |
 | `sat/sun_elevation` | Getal, bijv. `32.5` | Stuur de zonhoogte in graden (HA-entiteit `sun`). SAT gebruikt die zolang de waarde jonger is dan 1 uur; anders rekent SAT de zonhoogte uit met breedte- en lengtegraad |
 

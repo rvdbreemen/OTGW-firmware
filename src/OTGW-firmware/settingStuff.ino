@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.861
+**  Version  : v2.0.0-beta.879
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -482,6 +482,7 @@ bool writeSettings(bool show)
   writeJsonFloatKV(file, F("SATareaweight3"), settings.sat.fAreaWeight[3]);
   // SAT Python parity settings (Task #82)
   writeJsonIntKV(file, F("SATsensormaxage"), settings.sat.iSensorMaxAgeS);
+  writeJsonIntKV(file, F("SATpvsurplusmaxage"), settings.sat.iPvSurplusMaxAgeS);   // TASK-3771: its presence also says that the one-time 21600 -> 300 of SATsensormaxage is done
   writeJsonBoolKV(file, F("SATerrormon"), settings.sat.bErrorMonitoring);
   writeJsonIntKV(file, F("SATheatingmode"), settings.sat.iHeatingMode);
   writeJsonIntKV(file, F("SATcyclesperhour"), settings.sat.iCyclesPerHour);
@@ -616,6 +617,7 @@ static bool g_sawSatFollowKey = false;   // TASK-1259: set when SATfollowthermos
 static bool g_sawOtdOhMarkerKey = false;   // TASK-1961: set when OTDohpicdefault is parsed; absent = OH not yet migrated to 1
 static bool g_sawSatBlePinOnlyMarkerKey = false;   // TASK-3011: set when SATblepinonly is parsed; absent = BLE pin/failover not yet migrated
 static bool g_sawSatPwmMarginMarkerKey = false;   // TASK-3151.3: set when SATpwmmargin3 is parsed; absent = margin not yet migrated
+static bool g_sawSatPvAgeKey = false;   // TASK-3771: set when SATpvsurplusmaxage is parsed; absent = SATsensormaxage not yet migrated
 static bool g_sawSatZoneCountKey = false;   // TASK-3102: set when SATzonecount is parsed; absent in an existing file = an install from before the key, which keeps 1
 // TASK-2013: true while readSettings() applies settings.ini. A value loaded from the file is not a user change:
 // SATtargettemp then holds the user's own target (satUserTargetTemp()), so it must not clear a preset that holds the
@@ -663,6 +665,7 @@ void readSettings(bool show)
   g_sawOtdOhMarkerKey = false;   // TASK-1961: same sentinel pattern for the OH=1 migration marker
   g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: same sentinel pattern for the switch margin migration
   g_sawSatBlePinOnlyMarkerKey = false;  // TASK-3011: same sentinel pattern for the BLE pin/failover migration
+  g_sawSatPvAgeKey = false;             // TASK-3771: same sentinel pattern for the 5 minutes of the external room temperature
   g_sawSatZoneCountKey = false;         // TASK-3102: same sentinel pattern for the zone count default
   if (!LittleFS.exists(SETTINGS_FILE))
   {  //create settings file if it does not exist yet.
@@ -803,6 +806,15 @@ void readSettings(bool show)
             settings.sat.sBleMAC, settings.sat.bBlePinNotice ? "kept, needs confirmation" : "none");
   }
   // [sat-blepinonly-migrate:end]
+  // [sat-roomage-migrate:begin] TASK-3771 (entry 698, Robert). An external room temperature is valid for 5 minutes, was 6 hours. A file
+  // without SATpvsurplusmaxage is from before this change: a stored 21600 is the old default and becomes 300 once, any other value is
+  // the user's and stays. The PV surplus used the same setting until now and keeps that value (see the SATsensormaxage setter).
+  if (!g_sawSatPvAgeKey) {
+    if (settings.sat.iSensorMaxAgeS == 21600UL) settings.sat.iSensorMaxAgeS = 300;
+    settingsDirty = true;
+    DebugTln(F("[Settings] file from before SATpvsurplusmaxage: SATsensormaxage checked once (21600 becomes 300)"));
+  }
+  // [sat-roomage-migrate:end]
   // [sat-zonecount-migrate:begin] TASK-3102 (entry 503, Robert Q12 A; entry 459). The default of SATzonecount is now 0 (no extra
   // rooms). A settings file that predates the key has no stored value, so the install ran with the old default 1: it keeps 1 and the
   // key is persisted, so this runs once. A fresh install writes its in-RAM defaults first (readSettings creates the file), so
@@ -1028,7 +1040,7 @@ static const char* const PROGMEM intSettings[] = {
   "s0counterdebouncetime", "s0counterinterval", "s0counterpin", "s0counterpulsekw",
   "satbleinterval", "satblerostercount", "satcyclesperhour", "satflushtreshold", "satheatingmode", "sathpcycle",
   "satinterval", "satmanufacturer", "satmaxmodulation", "satmultiareacount", "satpresatdhwset", "satpresatmaxtset",
-  "satpvboostholds", "satpvboostmaxdurationmin", "satpvboostthresholdw", "satsensormaxage", "satsource",
+  "satpvboostholds", "satpvboostmaxdurationmin", "satpvboostthresholdw", "satpvsurplusmaxage", "satsensormaxage", "satsource",
   "satsummerminhours", "satsystem", "satweatherinterval", "satwindowminsec", "satzonecount", "satzonetimeout",
   "webhooktriggerbit",
 };
@@ -1567,7 +1579,15 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATareaweight2")) == 0) settings.sat.fAreaWeight[2] = clampSettingFloat(newValue, settings.sat.fAreaWeight[2], 0.0f, 10.0f);
   else if (strcasecmp_P(field, PSTR("SATareaweight3")) == 0) settings.sat.fAreaWeight[3] = clampSettingFloat(newValue, settings.sat.fAreaWeight[3], 0.0f, 10.0f);
   // SAT Python parity settings (Task #82)
-  else if (strcasecmp_P(field, PSTR("SATsensormaxage")) == 0)  settings.sat.iSensorMaxAgeS = constrain((uint32_t)atol(newValue), 60UL, 86400UL);
+  else if (strcasecmp_P(field, PSTR("SATsensormaxage")) == 0) {
+    settings.sat.iSensorMaxAgeS = constrain((uint32_t)atol(newValue), (uint32_t)60, (uint32_t)86400);
+    // TASK-3771: in a file from before SATpvsurplusmaxage this value was also the limit of the PV surplus; that key wins in any order
+    if (g_loadingSettingsFile && !g_sawSatPvAgeKey) settings.sat.iPvSurplusMaxAgeS = settings.sat.iSensorMaxAgeS;
+  }
+  else if (strcasecmp_P(field, PSTR("SATpvsurplusmaxage")) == 0) {
+    settings.sat.iPvSurplusMaxAgeS = constrain((uint32_t)atol(newValue), (uint32_t)60, (uint32_t)86400);
+    if (g_loadingSettingsFile) g_sawSatPvAgeKey = true;
+  }
   else if (strcasecmp_P(field, PSTR("SATerrormon")) == 0)      settings.sat.bErrorMonitoring = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATheatingmode")) == 0)   settings.sat.iHeatingMode = constrain(atoi(newValue), 0, 1);
   else if (strcasecmp_P(field, PSTR("SATcyclesperhour")) == 0) settings.sat.iCyclesPerHour = (atoi(newValue) >= 4) ? 4 : 3;  // gas boilers and hybrids: 3 or 4 PWM cycles per hour only (entries 30/52); 2 and lower snap to 3, 5 and higher to 4

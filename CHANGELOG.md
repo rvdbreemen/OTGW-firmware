@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A room temperature that you send over MQTT or REST is valid for 5 minutes; it was 6 hours.** SAT no longer goes on with an old temperature when a sensor stops, and the frost protection no longer starts on one. **Let your sensor repeat its value, for example every minute, also when it did not change:** a sensor that sends only on a change loses its place while the room is steady. The manual has a Home Assistant example. The update changes the old default of 6 hours to 5 minutes once; any other time you chose stays, and you can choose a longer one with "Sensor max age". The SAT page says when the temperature is too old (TASK-3771)
+- The frost protection goes on when the room temperature falls away while it is heating, until 6 hours after the last reading. A new reading of 7 °C or more stops it, and so does switching that sensor off in the settings. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not start it or make it last longer (TASK-3771)
+- The solar surplus keeps its 6 hours and has its own setting, "Surplus max age". At the update it takes the time your gateway had (TASK-3771)
+- **OTGW32: a room temperature sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most.** After that the thermostat's own value goes to the boiler again; without a thermostat the gateway sends none. A value set with `RT=` stays until `RT=0`, and `otgw32/room_setpoint` has no time limit, as before. A retained `otgw32/room_temp`, which the broker sends again after every reconnect, is ignored: after a restart the first new message counts (TASK-3771)
+
 ### Removed
 
 - Prerelease builds only: the debug route `POST /api/v2/debug/psrammalloc` and the field `psram_malloc_limit` in the answer of `debug/restgate`. The measurement they were made for is finished. The limit stays at its default of 4096 (TASK-3692)
@@ -13,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
 - Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
+- OTGW Classic, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
+- SAT: after a restart with a missing temperature, a boiler fault during hot water no longer leaves SAT's limit on the burner power in force after the fault. The boiler goes back to the thermostat in full (TASK-3807)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

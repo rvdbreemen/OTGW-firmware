@@ -74,6 +74,7 @@ static char* dtostrf(double v, int w, int p, char* out) { sprintf(out, "%*.*f", 
 static char g_status[8] = "";
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_status, sizeof g_status, "%s", s); }
 static char g_rsp[48] = "";
+static void otdRoom24OnRt(bool) {}   // TASK-3771: tests/test_room_temp_five_minutes_3771.py has the real one
 static void synthesizeResponse(const char* buf, const char* v) { snprintf(g_rsp, sizeof g_rsp, "%.2s: %s", buf, v); }
 """
 

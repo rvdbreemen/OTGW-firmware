@@ -17772,6 +17772,50 @@
       }
     },
     {
+      "id": "ADR-396",
+      "title": "The solar surplus has its own time limit and an external room temperature is valid for 5 minutes (amends ADR-110)",
+      "path": "ADR-396-the-solar-surplus-has-its-own-time-limit-and-an-external-room-temperature-is-valid-for-5-minutes-amends-adr-110.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "An external room temperature is valid for 5 minutes by default (SATsensormaxage, 300 s), and the solar surplus has it...",
+      "topics": [
+        "sat",
+        "stale inputs"
+      ],
+      "aliases": [
+        "sensor max age",
+        "surplus max age"
+      ],
+      "components": [
+        "SAT PV boost",
+        "SAT room source"
+      ],
+      "symbols": [
+        "iPvSurplusMaxAgeS",
+        "iSensorMaxAgeS",
+        "satFrostRoomSourceOff"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-397",
       "title": "Three repairs in AsyncTCP so a connection is always cleaned up (amends ADR-232 and ADR-393)",
       "path": "ADR-397-three-repairs-in-asynctcp-so-a-connection-is-always-cleaned-up-amends-adr-232-and-adr-393.md",
@@ -20673,6 +20717,12 @@
     {
       "source": "ADR-110",
       "target": "ADR-100",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-110",
+      "target": "ADR-396",
       "type": "related",
       "resolved": true
     },
@@ -30009,6 +30059,18 @@
     {
       "source": "ADR-395",
       "target": "ADR-365",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-396",
+      "target": "ADR-110",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-396",
+      "target": "ADR-379",
       "type": "related",
       "resolved": true
     },
