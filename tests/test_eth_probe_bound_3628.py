@@ -220,7 +220,7 @@ class WiredProbeGate(unittest.TestCase):
         self.assertNotEqual(verdict_findings(self.src.replace(old, "").replace(last, last + old)), [])
 
     def test_mutant_wired_branch_restarts_goes_red(self):
-        old = "    wifiDeadReconnectDone = true;\n    if (!ethResetBegin("
+        old = "    wifiDeadReconnectDone = true;\n    if (wifiArmedGateway != 0) g_rtcEthDead.gateway"
         self.assertEqual(self.src.count(old), 1)
         self.assertNotEqual(verdict_findings(self.src.replace(old, "    doRestart(\"x\");\n" + old)), [])
 
