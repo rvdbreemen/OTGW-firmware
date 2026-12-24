@@ -17,9 +17,43 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 - **Default hostname `OTGW2`** for a fresh install (1.x: `OTGW`). A restored `settings.ini` keeps its hostname.
 - **Web UI.** The v2 web UI replaces the classic web UI of 1.x (ADR-192); the File Manager stays as the recovery page.
 - **SAT is new and off by default.** While SAT is enabled, the gateway refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=` and `TC=` from MQTT, REST and the serial bridge (see below). With SAT off, the gateway behaves as in 1.x.
+- **Your own scripts: check the status code.** When an answer does not fit in memory, a read gets status 503 and an action gets status 500, or the connection is closed (see below).
+- **Your own scripts: send a plain number for a decimal setting.** A value with a unit or other text gets status 400 (see below).
 - **Licence:** GNU GPLv3 (1.x: MIT).
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
+
+### Behaviour change: OTGW32 master mode is only for a boiler without a thermostat (TASK-1728)
+
+When a thermostat sends its first valid message, an OTGW32 in master mode changes to gateway mode, also when you chose master mode yourself. Choosing master mode while a thermostat is connected stores the choice and does not start it.
+
+**Who is affected:** users of an OTGW32 who run master mode with a thermostat on the wires.
+
+**Migration:** none needed when the thermostat may be in control. To keep master mode, first switch off "Enable slave (thermostat) passthrough" (`OTDenableslave`) and then choose master mode. The thermostat then gets no answer.
+
+### Behaviour change: the power that the boiler reports replaces "Boiler capacity" and "Boiler minimum power" (TASK-3784)
+
+When the boiler reports its maximum power and its lowest level (MsgID 15), SAT uses those values before your own settings, and the gateway saves them in `SATboilercapacity` and `SATboilerminpower`, at most once an hour, also while SAT is off. On the web page these fields are read-only while the boiler reports them. This changes the figures for power, energy and gas, not how SAT controls the heating.
+
+**Who is affected:** users who typed their own power values and have a boiler that reports MsgID 15.
+
+**Migration:** none needed. Write down your own values before the update if you want to compare. A typed minimum of 0.1, used to correct figures that were too high at a low flame, no longer works on such a boiler.
+
+### Changed: a decimal setting refuses a value that is not a number (TASK-3733)
+
+`POST /api/v2/settings` and `POST /api/v2/sat/settings/<name>` answer with status 400 when the value for a decimal setting is not one number, for example `55abc`, `55 C` or an empty value. Before, `55abc` was read as 55 and an empty value as 0. Over MQTT such a value is ignored without an answer, and the old value stays.
+
+**Who is affected:** scripts and automations that send a unit or other text behind the number, or an empty value.
+
+**Migration:** send only the number, with a decimal point.
+
+### Changed: a web answer that does not fit in memory is refused, not sent half (TASK-3710)
+
+When the gateway has no memory for the whole answer, a read (`GET`) gets status 503 and an action (`POST`, `PUT`, `DELETE`) gets status 500, or the gateway closes the connection. Until 2.0.0-beta.777 both could get status 200 with half an answer or an empty one.
+
+**Who is affected:** your own scripts and programs that use the REST API.
+
+**Migration:** repeat a read after a 503 or a closed connection, with a short pause. Do not repeat an action blindly after a 500 or a closed connection: it may already have been done, so read the state first.
 
 ### Behaviour change: on OT-Direct in gateway mode `TT=` and `TC=` no longer write MsgID 16 and MsgID 100 to the boiler (ADR-223, TASK-1733)
 
