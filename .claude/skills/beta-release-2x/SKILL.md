@@ -47,21 +47,21 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 ### Phase 0: Preconditions and coordination
 
 0. **Open the build ledger** (Robert, 2026-11-29; the rule is in `docs/guides/agent-build-and-bench.md`, "The build ledger"): `python scripts/buildledger.py open <semver>-beta.N`, and link `OTGW-field-data/_builds/<semver>-beta.N.md` in the tracking task. Every phase below appends its facts as ledger lines (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`; types build, bench, soak, test, decision, waiver, publish, note, issue). **A fact that is not in the ledger is not evidence.** A different binary than the soaked one (a new build, a new githash) is a new `build` line with its own `soak` line, or an explicit `waiver` line that quotes Robert's words verbatim.
-1. **CHECKPOINT 1: one public beta per 3 hours, published 07:00 to 22:00** (Robert 2026-11-27: "Je mag publieke beta's
-   uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots and the four-slot rule
-   of the evening of 2026-11-25 (commits d28999402 and fb4e098c2) and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
-   public beta per 3 hours, and only with a candidate that finished its 60 min soak; a window without a soaked candidate is skipped.
-   **Release train (Robert, 2026-12-16, interactive, TASK-3465).** The public beta leaves on a train: three cut times per day. Robert's words
-   on the cut times: "08:00, 13:00, 18:00". They are inside the window above and 5 hours apart, so the 3 hour rule is not loosened. A candidate
-   that has finished its soak at a cut time goes with that train; one that has not waits for the next cut time (or for an urgent train) and is
-   never published late "on its own". An urgent train is a publish outside the cut times (Robert, interactive, 2026-12-16: "Ja (Recommended)"); it is called by Robert, or
-   by the coordinator for a defect that hurts users, with the evidence named in the notes file, and it obeys the same window and the same 3 hour
-   spacing. T below is the cut time of the train. The offsets T-75 and T-2 below count a 60 min soak; with the 15 min soak of
-   a small change (next paragraphs) the compose step may start later: not decided here. The cut times are written once, here; the publish script
-   and the checklist read them from this place and do not repeat them.
+1. **CHECKPOINT 1: at most one public beta per hour, published 07:00 to 22:00, always the newest build that is ready** (Robert, 2026-12-24, typed in
+   the coordinator session; it replaces the 3 hours of 2026-11-27 and the release train of 2026-12-16 with its cut times). His words:
+   - "Breng als beta uit wat beschikbaar is."
+   - "Ik wil dat je build releases als ze er zijn.  Dus als je ingehaald wordt. Dan brengt je uit wat er op dat moment klaar is. Niet een oudere versie. Die vervalt dan."
+   - "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds." ("mails" is read as builds.)
+
+   What that means:
+   - **Ready** = the newest build of `dev` that passed its bench checks and its 60 min soak. A newer build that is still in its soak is not ready.
+   - **Pick the candidate at the moment of publishing**, not earlier: compare all ready builds again just before the tag. Prepared notes or a finished dry
+     run are no reason to publish an older build.
+   - **An overtaken candidate lapses.** When a newer build is ready, the older one is not published any more, also not later as a reserve.
+   - Publish as soon as a build is ready and 1 hour has passed since the previous public beta. Nothing ready: no beta, and no older one in its place.
    T is the publish time. Every firmware task keeps its own
    `2.0.0-beta.N` bump and its #alpha-testing zip (alpha track); only the daily release gets a
-   GitHub prerelease and a #beta-testing post. Candidate: origin/dev HEAD at compose time (T-75, see
+   GitHub prerelease and a #beta-testing post. Candidate to build: origin/dev HEAD at compose time (T-75, see
    below), published as the release build that ran at least 1 h on the bench unit (.63) with MQTT
    connected, without a restart (bootcount = flash + 2, no crashlog, heap not trending down). Robert 2026-11-03: "Soak terugbrengen naar zinvol minimum. Beta
    testers zijn er ook om problemen te ontdekken." (was 8 h).
@@ -116,8 +116,8 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    **Compose shortly before, publish at the slot** (Robert 2026-11-15: "de release kort van
    tevoren samenstelt. Zodat elke user de nieuwst mogelijke release krijgt. Geen vertraging na de
    soak van een 1 uur."). The soak runs on the RELEASE BUILD itself, so the soak end is the
-   publish moment. Timeline for publish time T (07:00 to 22:00, at least 3 hours after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
-   built and soaked earlier, publish at the first slot after its 60 min soak passed (docs-only commit, tag, draft,
+   publish moment. Timeline for publish time T (07:00 to 22:00, at least 1 hour after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
+   built and soaked earlier and no newer build is ready, publish as soon as its 60 min soak and the hour since the previous beta have passed (docs-only commit, tag, draft,
    verify, publish, posts; no rebuild):
    - all day: the notes draft and the Discord post draft are kept current after every push
      (one owner, the comms session), so composing takes minutes, not an hour;
@@ -386,7 +386,7 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
 3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
    Only the maintainer can waive the 60 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 60 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).
-   **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 3 hours of the last published 2.x beta; a dry run only reports it. It does not check the cut times of the release train. For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report. An urgent train is no exception to the window.
+   **The script checks the publish window** (CHECKPOINT 1): a real run is refused outside 07:00 to 22:00 (Europe/Amsterdam) and within 1 hour of the last published 2.x beta; a dry run only reports it. It does not check whether a newer build is ready: do that yourself (CHECKPOINT 1). For the hotfix exception of Phase 0, or on Robert's words, pass `--window-exception "<reason>"`: the reason goes into the ledger, the `PUBLISHED` line and the report.
 4. The ledger is `_builds/<semver>-beta.N+<githash>.md`; the script finds it by the zip in the build directory (TASK-3472). No copy under another name.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
@@ -455,7 +455,7 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    ```
    Add the row to `.claude/alpha-build-ledger.local.md` (for a note: "zip already
    posted as alpha beta.N" and both message ids).
-2. **#beta-testing announcement** (sent without showing it first under the 3-hour rule
+2. **#beta-testing announcement** (sent without showing it first under the rule of CHECKPOINT 1
    above; show it first only when it announces something new to weigh). One post per release; when two betas go out within 3 h, they may be
    combined in one message, newest release link first.
    Channel `914498730001072149`, via `mcp__discord-mcp__send_message` (the webhook

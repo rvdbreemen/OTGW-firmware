@@ -6,8 +6,8 @@ release notes file, the tag and a short theme. Steps (each prints one line, any 
 irreversible):
 
   1. preflight    tag is a beta (not the stable), gh is logged in, the release commit is on origin/dev
-  1b. window      a real run starts between 07:00 and 22:00 (Europe/Amsterdam) and at least 3 hours after the last published 2.x
-                  beta (Robert, 2026-11-27); --window-exception "<reason>" records an exception; a dry run only reports
+  1b. window      a real run starts between 07:00 and 22:00 (Europe/Amsterdam) and at least 1 hour after the last published 2.x
+                  beta (Robert, 2026-12-24); --window-exception "<reason>" records an exception; a dry run only reports
   2. verdict      the soak verdict file says PASS for at least 60 minutes (class small, the 15 minute soak of TASK-3466, never applies to
                   the binary that is published: the soaked binary is the published binary), and its sha256, when given, matches
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
@@ -76,10 +76,11 @@ REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
 MIN_SOAK_MINUTES = 60
 EM_DASH = "—"
-# The publish window (Robert, 2026-11-27: "Je mag publieke beta's uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur.").
+# The publish window (Robert, 2026-12-24, typed: "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds."
+# "mails" is read as builds). It was 3 hours from 2026-11-27.
 # Checked when the run starts; the publish itself follows a few minutes later.
 WINDOW_START, WINDOW_END = datetime.time(7, 0), datetime.time(22, 0)
-MIN_SPACING = datetime.timedelta(hours=3)
+MIN_SPACING = datetime.timedelta(hours=1)
 WINDOW_ZONE = "Europe/Amsterdam"
 # TASK-3573: every beta body tells a unit on the old flash layout to do the one-time USB step first (the update page refuses
 # the image otherwise; a raw upload would leave the unit in safeboot). Added by make_body when the notes lack it.
@@ -810,7 +811,7 @@ def last_public_beta(tools, tag):
     """(tag, published_at) of the newest published beta of the same major version, other than tag itself; None when there is none."""
     rows = tools.api_json(f"repos/{tools.slug}/releases?per_page=100")
     if not isinstance(rows, list):
-        raise Refuse("publish window: GitHub gave no list of releases, the 3 hour spacing cannot be checked")
+        raise Refuse("publish window: GitHub gave no list of releases, the 1 hour spacing cannot be checked")
     major, best = tag.split(".")[0], None
     for r in rows:
         name = r.get("tag_name") or ""
@@ -819,7 +820,7 @@ def last_public_beta(tools, tag):
         try:
             when = datetime.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
         except (KeyError, AttributeError, ValueError):
-            raise Refuse(f"publish window: release {name} has no readable published_at, the 3 hour spacing cannot be checked") from None
+            raise Refuse(f"publish window: release {name} has no readable published_at, the 1 hour spacing cannot be checked") from None
         if best is None or when > best[1]:
             best = (name, when)
     return best
@@ -831,7 +832,7 @@ def window_problems(now, last):
     if not WINDOW_START <= now.time().replace(second=0, microsecond=0) <= WINDOW_END:
         out.append(f"it is {now:%H:%M} (UTC{now:%z}), public betas are published between {WINDOW_START:%H:%M} and {WINDOW_END:%H:%M}")
     if last is not None and now - last[1] < MIN_SPACING:
-        out.append(f"{last[0]} was published at {last[1].astimezone(now.tzinfo):%Y-%m-%d %H:%M}, less than 3 hours ago; the next one may go "
+        out.append(f"{last[0]} was published at {last[1].astimezone(now.tzinfo):%Y-%m-%d %H:%M}, less than 1 hour ago; the next one may go "
                    f"from {(last[1] + MIN_SPACING).astimezone(now.tzinfo):%Y-%m-%d %H:%M}")
     return out
 
@@ -1214,7 +1215,7 @@ def main(argv=None, gh_cmd=None):
                     help="the maintainer's words, quoted verbatim, that allow a PASS soak under 60 min for this one publish; "
                          "recorded in the step output, the build ledger and the PUBLISHED line (soak_class small stays refused)")
     ap.add_argument("--window-exception", default=None,
-                    help="publish outside 07:00 to 22:00 or within 3 hours of the last public beta: the reason (a hotfix for a public beta "
+                    help="publish outside 07:00 to 22:00 or within 1 hour of the last public beta: the reason (a hotfix for a public beta "
                          "that breaks or crashes units) or the maintainer's words, quoted verbatim; recorded in the step output, the build "
                          "ledger, the PUBLISHED line and the report")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")
