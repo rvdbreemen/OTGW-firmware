@@ -112,14 +112,14 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 
 Firmware 2.0 supports exactly two hardware configurations:
 
-1. **The OTGW Classic with an ESP32-S3 module.** The NodoShop OTGW with the PIC co-processor (a small extra chip that speaks OpenTherm for the module) and a LOLIN S3 Mini in the module socket. The PIC talks OpenTherm; the ESP32-S3 is connected to it by a serial link. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
-2. **The OpenTherm Gateway OTGW32.** A board with an ESP32-S3 that speaks OpenTherm itself, with its own connections to the boiler and to the thermostat (OT-Direct: the ESP32 does the work that the PIC does on the Classic). There is no PIC on this board. Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available.
+1. **The Original OTGW with an ESP32-S3 module.** The NodoShop OTGW with the PIC co-processor (a small extra chip that speaks OpenTherm for the module) and a LOLIN S3 Mini in the module socket. The PIC talks OpenTherm; the ESP32-S3 is connected to it by a serial link. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+2. **The OpenTherm Gateway OTGW32.** A board with an ESP32-S3 that speaks OpenTherm itself, with its own connections to the boiler and to the thermostat (OT-Direct: the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC on this board. Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available.
 
 Both use the same release zip: download the file whose name contains `esp32-combo`, for example `OTGW-firmware-esp32-combo-<version>-flash.zip`. The firmware finds out by itself which of the two it is on.
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
-| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+| | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | OpenTherm interface | PIC co-processor, serial link | The ESP32-S3 itself (OT-Direct), no PIC |
 | PIC firmware and PIC updates | Yes | No PIC, so none |
@@ -135,7 +135,7 @@ Both use the same release zip: download the file whose name contains `esp32-comb
 
 **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Firmware 2.0 supports it, but so far it has only run on a bench, without a thermostat and without a real boiler on the bus (simulated boiler and master mode). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, you are among the first. Please send what you see, with a capture if you can (see [Reporting a problem](docs/manuals/en/ch07-troubleshooting.md)): it is how the gaps in the list above get closed.
 
-More: [OTGW32 hardware configuration](docs/manuals/en/ch11-otgw32-hardware.md) and [Differences between an OTGW Classic with PIC and an OTGW32](docs/manuals/en/ch12-classic-vs-otgw32.md) (Dutch: [OTGW32 hardwareconfiguratie](docs/manuals/nl/h11-otgw32-hardware.md) en [Verschillen](docs/manuals/nl/h12-classic-versus-otgw32.md)).
+More: [OTGW32 hardware configuration](docs/manuals/en/ch11-otgw32-hardware.md) and [Differences between an Original OTGW with PIC and an OTGW32](docs/manuals/en/ch12-classic-vs-otgw32.md) (Dutch: [OTGW32 hardwareconfiguratie](docs/manuals/nl/h11-otgw32-hardware.md) en [Verschillen](docs/manuals/nl/h12-classic-versus-otgw32.md)).
 
 ### Migrating from ESP8266 (1.x)
 

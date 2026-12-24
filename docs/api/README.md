@@ -246,7 +246,7 @@ The `otd*` fields are only present when `otdirectavailable` is `true` (OTGW32 bu
 
 The ESP32-S3 chip/memory fields feed the Debug screen (all integers, bytes unless noted):
 - `psram_found`: `1` when PSRAM is present, `0` when absent
-- `status_pixel_gpio`: GPIO of the LOLIN on-board RGB status pixel the firmware drives (`47` on an S3 Mini, `8` on an S3 Mini Pro), `0` when none, for example on an OTGW32 (combo and Classic builds only)
+- `status_pixel_gpio`: GPIO of the LOLIN on-board RGB status pixel the firmware drives (`47` on an S3 Mini, `8` on an S3 Mini Pro), `0` when none, for example on an OTGW32 (`esp32-combo` and `esp32-classic` builds only)
 - `psram_size`: total PSRAM size (0 when absent)
 - `psram_free`: free PSRAM
 - `flash_size`: flash chip size
@@ -869,7 +869,7 @@ difference between its device time and the previous timed line's has elapsed
 once). Lines without these columns keep the 750 ms interval, and lines starting
 with `#` are skipped (ADR-209).
 Replayed frames take the same decode, state and MQTT publish path as live
-frames. This works on every board: PIC (OTGW Classic) and OT-Direct (OTGW32).
+frames. This works on every board: PIC (Original OTGW) and OT-Direct (OTGW32).
 A replayed frame is no evidence about the boiler on the bus, though: it sets no
 "does not implement" verdict and no acknowledged bit in
 `GET /api/v2/otgw/ot-support`, and it does not switch SAT simulation off. It

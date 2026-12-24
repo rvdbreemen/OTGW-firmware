@@ -85,8 +85,8 @@ Volledige specificatie: `docs/opentherm specification/OpenTherm-Protocol-Specifi
 | **C4** | C4-model: architectuurvisualisatiemethode in vier niveaus: Context, Container, Component, Code. Zie `docs/c4/`. |
 | **CH** | Central Heating: ruimteverwarming (de CV). |
 | **DHW** | Domestic Hot Water: warmwatervoorziening (sanitair warm water). |
-| **1.x-lijn** | De onderhoudsbranch `otgw-1.x.x`, firmware voor de Wemos D1 mini. Terug naar 1.x betekent de Wemos D1 mini terugplaatsen in de OTGW Classic. |
-| **ESP32** | Espressif ESP32-S3 op de LOLIN S3 Mini, draait op 240 MHz en ondersteunt BLE; gebruikt door de 2.x-firmware in de OTGW Classic. |
+| **1.x-lijn** | De onderhoudsbranch `otgw-1.x.x`, firmware voor de Wemos D1 mini. Terug naar 1.x betekent de Wemos D1 mini terugplaatsen in de Original OTGW. |
+| **ESP32** | Espressif ESP32-S3 op de LOLIN S3 Mini, draait op 240 MHz en ondersteunt BLE; gebruikt door de 2.x-firmware in de Original OTGW. |
 | **Frame Bridge** | Abstractielaag (ADR-087) die een uniforme OpenTherm frame-interface biedt, ongeacht of het onderliggende transport de PIC UART (PIC-gatewaymodus) of OTDirect (OT-Direct-modus) is. |
 | **F8.8** | OpenTherm-getal met vaste komma: 16 bits, waarvan 8 bit geheel en 8 bit breuk (resolutie 1/256 ≈ 0,004). |
 | **HA** | Home Assistant: open source domotica-platform, primaire integratiedoelstelling. |
@@ -96,13 +96,13 @@ Volledige specificatie: `docs/opentherm specification/OpenTherm-Protocol-Specifi
 | **mDNS** | Multicast DNS: zorgt dat het apparaat bereikbaar is als `<hostname>.local`. Poort 5353 UDP. |
 | **MQTT** | Message Queuing Telemetry Transport: lichtgewicht publish/subscribe-protocol voor IoT. Poort 1883 TCP. |
 | **NTP** | Network Time Protocol: tijdsynchronisatie via internet. Poort 123 UDP. |
-| **OLED** | Organic Light Emitting Diode: optioneel klein display op de I2C-header van de OTGW Classic, aangestuurd via I2C (SSD1306). |
+| **OLED** | Organic Light Emitting Diode: optioneel klein display op de I2C-header van de Original OTGW, aangestuurd via I2C (SSD1306). |
 | **OT** | OpenTherm: communicatieprotocol tussen thermostaat en cv-ketel. |
 | **OTGW** | OpenTherm Gateway: de hardware die de OT-bus afluistert en stuurt; hier ook: het hele project. |
 | **OTDirect** | De directe OT-businterface van de firmware, gebruikt in OT-Direct-modus op hardware zonder PIC. Ondersteunt gateway, monitor, bypass, master en loopback operating modes (ADR-064). |
 | **OPV** | Overshoot Protection Value. SAT-kalibratieparameter (ADR-076) die overshoot van de aanvoertemperatuur bij branderstart beperkt door het initiële setpoint-boost te begrenzen. |
 | **OTA** | Over-The-Air: firmware-update via WiFi. |
-| **PIC** | Microchip PIC16F-microcontroller op het Nodoshop OTGW Classic-bord; verzorgt de OT-buscommunicatie in PIC-gatewaymodus. |
+| **PIC** | Microchip PIC16F-microcontroller op het Nodoshop Original OTGW-bord; verzorgt de OT-buscommunicatie in PIC-gatewaymodus. |
 | **PID** | Proportioneel-Integrerend-Differentiërend: regelalgoritme gebruikt door SAT voor ruimtetemperatuurregeling. |
 | **platform.h** | Platform abstraction header (ADR-061), in `src/libraries/Platform/src/`. Biedt `platformXxx()`-shims en typedefs die platformspecifieke code achter een enkele interface houden; de `HAS_*`-capability flags komen uit `boards.h`. |
 | **PROGMEM** | Flash-geheugenopslag voor constante tekenreeksen; via `F()` en `PSTR()` in code. De regel komt uit de 1.x-lijn en geldt ook op 2.x. |
@@ -110,7 +110,7 @@ Volledige specificatie: `docs/opentherm specification/OpenTherm-Protocol-Specifi
 | **S0** | Pulsteller-interface (DIN 43864) voor energiemeters; geeft pulsen per kWh. |
 | **SAT** | Smart Autotune Thermostat: ingebedde PID-ruimtetemperatuurregelaar in de firmware. |
 | **SimpleTelnet** | Meegeleverde multi-client Telnet-bibliotheek (1.0.0) met zowel streaming- als regel-invoer (CLI) modus. Vervangt de eerdere TelnetStream- en ESPTelnet-bibliotheken. Gebruikt voor de debugconsole op poort 23 en de PIC-seriële TCP-brug op poort 25238. Locatie: `src/libraries/SimpleTelnet/`. |
-| **SSD1306** | I2C OLED-displaycontroller, 128×64 pixels; voor het optionele OLED op de I2C-header van de OTGW Classic. |
+| **SSD1306** | I2C OLED-displaycontroller, 128×64 pixels; voor het optionele OLED op de I2C-header van de Original OTGW. |
 | **TCP** | Transmission Control Protocol: verbindingsgericht transportprotocol. |
 | **TRV** | Thermostatic Radiator Valve: thermostatische radiatorkraan. |
 | **UDP** | User Datagram Protocol: verbindingsloos transportprotocol (NTP, mDNS). |
@@ -220,7 +220,7 @@ De firmware opent de volgende netwerk-poorten. Alle diensten zijn beschikbaar op
 | Beschrijving | URL |
 |-------------|-----|
 | GitHub-repository | `https://github.com/rvdbreemen/OTGW-firmware` |
-| NodoShop OTGW-hardware (OTGW Classic) | `https://www.nodo-shop.nl/nl/opentherm-gateway` |
+| NodoShop OTGW-hardware (Original OTGW) | `https://www.nodo-shop.nl/nl/opentherm-gateway` |
 | Firmware releases | `https://github.com/rvdbreemen/OTGW-firmware/releases` |
 | Wijzigingslogboek | `CHANGELOG.md` in de repository |
 
@@ -275,9 +275,9 @@ Het volledige wijzigingslogboek staat in `CHANGELOG.md` in de repository. Hieron
 Dit is een grote versiesprong met uitgebreide nieuwe functionaliteit:
 
 **Nieuw:**
-- ESP32-S3-lijn: 2.0.0 draait op de Nodoshop OTGW Classic met een LOLIN S3 Mini in de Wemos D1 mini-voet; de PIC blijft zitten. Eén `esp32-combo`-image detecteert de PIC bij het opstarten. De 1.x-firmware voor de Wemos D1 mini (ESP8266) gaat door als eigen onderhoudslijn
+- ESP32-S3-lijn: 2.0.0 draait op de Nodoshop Original OTGW met een LOLIN S3 Mini in de Wemos D1 mini-voet; de PIC blijft zitten. Eén `esp32-combo`-image detecteert de PIC bij het opstarten. De 1.x-firmware voor de Wemos D1 mini (ESP8266) gaat door als eigen onderhoudslijn
 - SAT (Smart Autotune Thermostat): volledig PID-regelalgoritme met stooklijnadvies, multi-zone, drukbewaking, zomerschemaschakelaar, BLE-sensoren
-- Optioneel OLED-display via SSD1306 op de I2C-header van de OTGW Classic
+- Optioneel OLED-display via SSD1306 op de I2C-header van de Original OTGW
 - AP-fallback modus (alle builds vanaf beta.401): tijdelijk access point bij onbereikbaar WiFi (paragraaf 6.1.3)
 - PlatformIO-ondersteuning voor de ESP32-S3-build
 

@@ -2,9 +2,9 @@
 
 ### Supported Hardware
 
-#### OTGW Classic with LOLIN S3 Mini (NodoShop)
+#### Original OTGW with LOLIN S3 Mini (NodoShop)
 
-The 2.x firmware runs on the NodoShop OTGW Classic with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each Classic signal lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+The 2.x firmware runs on the NodoShop Original OTGW with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each signal of the Original OTGW lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
 
 Characteristics:
 
@@ -21,7 +21,7 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 #### The OpenTherm Gateway OTGW32
 
-The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
@@ -34,7 +34,7 @@ A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave
 | Slave in (from thermostat) | D6 | 13 |
 | Slave out (to thermostat) | D7 | 11 |
 
-Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
+Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an Original OTGW whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
 
 **Restarting and updating this board.** On a tester's unit a restart by software left the gateway silent until the power was removed, and the boiler fired on its own during that time. The cause is not known yet. Therefore the firmware does not restart this board by itself, and it refuses a restart or an update from the web page:
 
@@ -55,13 +55,13 @@ In the web UI, Settings, System, **Hardware board** tells the firmware which boa
 
 | Option | Value | Use it for |
 |---|---|---|
-| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
-| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |
-| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On a Classic, a PIC that answers switches it to Classic; on any other module it falls back to Auto-detect. |
+| Auto-detect (default) | 0 | The Original OTGW and the OTGW32. A PIC that answers means an Original OTGW (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Original OTGW. |
+| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On an Original OTGW, a PIC that answers switches it to Original OTGW; on any other module it falls back to Auto-detect. |
 
-When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either a Classic whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
+When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either an Original OTGW whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
 
 ### Hardware Capability Flags (boards.h)
 
@@ -73,15 +73,15 @@ The `boards.h` header defines compile-time capability flags that control which c
 | `HAS_DIRECT_OT` | 1 | OT-Direct mode, used only on hardware without a PIC. Includes OTDirect.ino and the opentherm_library. |
 | `HAS_ETH_CAPABLE` | 1 | Ethernet support, used only with Ethernet hardware. Includes Ethernet.ino and the EthernetESP32 library. |
 
-The `esp32-combo` image compiles in both the PIC path and the OT-Direct path and picks one at boot (`HAS_RUNTIME_HW_DETECT`). On the OTGW Classic it detects the PIC and runs in PIC gateway mode. `build.bat` (Windows) or `./build.sh` (Linux/macOS) builds this image.
+The `esp32-combo` image compiles in both the PIC path and the OT-Direct path and picks one at boot (`HAS_RUNTIME_HW_DETECT`). On the Original OTGW it detects the PIC and runs in PIC gateway mode. `build.bat` (Windows) or `./build.sh` (Linux/macOS) builds this image.
 
 Application code guards platform-specific blocks with `#if HAS_PIC`, `#if HAS_DIRECT_OT`, and `#if HAS_ETH_CAPABLE`. User-facing runtime checks use the helper functions `isPICEnabled()` and `isOTDirectEnabled()`, which add a runtime detection layer on top of the compile-time flag.
 
 ### GPIO Pin Maps
 
-The following table lists the GPIO assignments defined in `boards.h` for the OTGW Classic. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole. The firmware detects at boot whether a Mini or a Mini Pro is fitted. Application code uses the `PIN_*` constants and never references hole labels or raw GPIO numbers directly.
+The following table lists the GPIO assignments defined in `boards.h` for the Original OTGW. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole. The firmware detects at boot whether a Mini or a Mini Pro is fitted. Application code uses the `PIN_*` constants and never references hole labels or raw GPIO numbers directly.
 
-#### OTGW Classic with LOLIN S3 Mini / S3 Mini Pro
+#### Original OTGW with LOLIN S3 Mini / S3 Mini Pro
 
 | Function | Socket hole | S3 Mini GPIO | S3 Mini Pro GPIO | Notes |
 |---|---|---|---|---|
@@ -117,13 +117,13 @@ The OTGW needs its own power supply. It does not get its power from the OpenTher
 
 | Board | Power supply |
 |---|---|
-| OTGW Classic, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
-| OTGW Classic, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
+| Original OTGW, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
+| Original OTGW, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
 | OTGW32 | 5 V over USB-C |
 
-For the Classic, use a USB supply of 1 A or more: the last Nodo Shop manual for version 2.3 asks for 1 A, and the WiFi module draws extra current. Other Nodo Shop manuals, also the one for version 2.13, name 500 mA. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+For the Original OTGW, use a USB supply of 1 A or more: the last Nodo Shop manual for version 2.3 asks for 1 A, and the WiFi module draws extra current. Other Nodo Shop manuals, also the one for version 2.13, name 500 mA. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
 
-> **Classic: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
+> **Original OTGW: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
 ### ESP32-S3 Partition Table
 
@@ -144,11 +144,11 @@ The ESP32-S3 firmware uses a custom partition layout for 4 MB flash (ADR-191). T
 
 #### Ethernet
 
-The OTGW Classic has no Ethernet. The Ethernet settings in the web UI apply only to Ethernet hardware.
+The Original OTGW has no Ethernet. The Ethernet settings in the web UI apply only to Ethernet hardware.
 
 #### OLED Display (SSD1306)
 
-A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the OTGW Classic. The firmware looks for it at I2C address 0x3C at start-up and skips all display code when none answers. The display shows five pages of information, cycled by a button press (a press on a sleeping display wakes it on page 1; one more press after page 5 turns it off):
+A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the Original OTGW. The firmware looks for it at I2C address 0x3C at start-up and skips all display code when none answers. The display shows five pages of information, cycled by a button press (a press on a sleeping display wakes it on page 1; one more press after page 5 turns it off):
 
 1. Network (WiFi network name or Ethernet, IP address, MQTT broker and status)
 2. OpenTherm status (hardware mode, bus state, flame, temperatures)
@@ -166,7 +166,7 @@ Up to 16 DS18B20 sensors can be connected on a single 1-Wire bus to a configurab
 
 > **Moving from a Wemos D1 mini (1.x) to an S3 Mini (2.x): set the pin again.** The setting is a GPIO number, not a hole label, and the same hole has a different GPIO number on the S3. If you restore your 1.x settings or keep the old number, the 1-Wire bus moves to another hole and the sensors disappear. Example: a sensor on hole D7 is GPIO 13 on the Wemos but GPIO 11 on the S3 Mini. The same applies to the S0 counter pin and the GPIO output pin.
 
-| Socket hole | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Free for a sensor on the Classic? |
+| Socket hole | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Free for a sensor on the Original OTGW? |
 |---|---|---|---|---|
 | D6 | 12 | **13** | 39 | Yes |
 | D7 | 13 | **11** | 38 | Yes |

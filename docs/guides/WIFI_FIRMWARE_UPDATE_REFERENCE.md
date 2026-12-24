@@ -111,7 +111,7 @@ Unlike phones and PCs, the unit has room for only one firmware, so there is no a
 
 ## 4. Order when you update without migrating
 
-On a unit that is still on the old layout, update the firmware first and the filesystem second. Older firmware looks for the classic `index.html` at `/`. A new filesystem on old firmware therefore shows the File Explorer there; the web UI is still at `/v2.html`.
+On a unit that is still on the old layout, update the firmware first and the filesystem second. Older firmware looks for the old page `index.html` at `/`. A new filesystem on old firmware therefore shows the File Explorer there; the web UI is still at `/v2.html`.
 
 ### Firmware and web files from different releases (ADR-215)
 

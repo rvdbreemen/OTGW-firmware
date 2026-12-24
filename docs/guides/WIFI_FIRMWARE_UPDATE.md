@@ -57,4 +57,4 @@ The gateway has room for one firmware only, so there is no automatic return to t
 - **Updater (safeboot)**: the small program that installs the firmware.
 - **Web files**: what the web UI is made of (called the filesystem in the reference).
 - **Flash layout**: how the flash memory is divided.
-- **PIC**: the chip on the Classic board that handles the OpenTherm messages.
+- **PIC**: the chip on the Original OTGW board that handles the OpenTherm messages.

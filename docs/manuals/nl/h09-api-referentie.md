@@ -445,15 +445,15 @@ Apparaatinformatie opvragen (firmware, hardware, netwerk). Geen authenticatie ve
 }
 ```
 
-De ESP32-S3 chip- en geheugenvelden voeden het Debug-scherm (alle integers, bytes tenzij anders vermeld): `psram_found` (`1` als PSRAM aanwezig is, `0` als afwezig), `status_pixel_gpio` (GPIO van de RGB-statuspixel op de LOLIN die de firmware aanstuurt, `47` op een S3 Mini of `8` op een S3 Mini Pro, `0` als er geen is; alleen combo- en Classic-builds), `psram_size` (totale PSRAM, 0 indien afwezig), `psram_free` (vrije PSRAM), `flash_size` (grootte flash-chip), `internal_free` (vrij intern, niet-PSRAM heap), `internal_maxblk` (grootste vrije interne heap-blok) en `chip_model_est` (string; best-effort ESP32-S3 package-onderdeelnummer afgeleid uit flash + PSRAM, bijvoorbeeld `"ESP32-S3FH4R2"`, of `"ESP32-S3FN8"` zonder PSRAM).
+De ESP32-S3 chip- en geheugenvelden voeden het Debug-scherm (alle integers, bytes tenzij anders vermeld): `psram_found` (`1` als PSRAM aanwezig is, `0` als afwezig), `status_pixel_gpio` (GPIO van de RGB-statuspixel op de LOLIN die de firmware aanstuurt, `47` op een S3 Mini of `8` op een S3 Mini Pro, `0` als er geen is; alleen builds `esp32-combo` en `esp32-classic`), `psram_size` (totale PSRAM, 0 indien afwezig), `psram_free` (vrije PSRAM), `flash_size` (grootte flash-chip), `internal_free` (vrij intern, niet-PSRAM heap), `internal_maxblk` (grootste vrije interne heap-blok) en `chip_model_est` (string; best-effort ESP32-S3 package-onderdeelnummer afgeleid uit flash + PSRAM, bijvoorbeeld `"ESP32-S3FH4R2"`, of `"ESP32-S3FN8"` zonder PSRAM).
 
-`board` is de weergavenaam van het firmware-image (`"Nodoshop OTGW Combo (ESP32-S3)"` voor de esp32-combo-build). `hardware_type` is de machineleesbare hardware-slug: `"otgw-classic"` op een OTGW Classic, waar de firmware in PIC-gatewaymodus draait.
+`board` is de weergavenaam van het firmware-image (`"Nodoshop OTGW Combo (ESP32-S3)"` voor de esp32-combo-build). `hardware_type` is de machineleesbare hardware-slug: `"otgw-classic"` op een Original OTGW, waar de firmware in PIC-gatewaymodus draait.
 
 In OT-Direct-modus (alleen op hardware zonder PIC): het veld `otdirectavailable` is `true` en aanvullende `otd*`-velden zijn aanwezig (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC-gatewaymodus is alleen `otdirectavailable: false` aanwezig.
 
 Het veld `otcommandinterface` is een string met de actieve OT-interface: `"PIC"`, `"OT-Direct"` of `"None"` (compatibiliteitsopmerking: eerdere versies retourneerden een boolean).
 
-Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De OTGW Classic heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren (TASK-581); `networkmode` weerspiegelt het momenteel actieve transport.
+Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De Original OTGW heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren (TASK-581); `networkmode` weerspiegelt het momenteel actieve transport.
 
 Wanneer het apparaat in AP-fallback-modus draait (het vangnet voor onbereikbare WiFi; in alle builds vanaf beta.401, daarvoor alleen in prerelease-builds), is `apfallback: true` aanwezig en bevat `ssid` de AP-SSID.
 
@@ -906,7 +906,7 @@ Tenzij anders vermeld zijn alle gepubliceerde onderwerpen retained.
 | `otgw-firmware/uptime` | Uptime in seconden (niet retained) |
 | `otgw-firmware/reboot_count` | Aantal herstarts |
 | `otgw-firmware/reboot_reason` | Reden laatste herstart |
-| `otgw-firmware/hardware_type` | Hardware-slug (`otgw-classic` op de OTGW Classic) |
+| `otgw-firmware/hardware_type` | Hardware-slug (`otgw-classic` op de Original OTGW) |
 | `otgw-firmware/hardware_mode` | Hardwaremodus (`pic` of `otdirect`) |
 | `otgw-firmware/network_mode` | Netwerkmodus (`wifi`, `ethernet` of `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | MsgIDs waarop de ketel Unknown-DataID antwoordde, als `<id>R` (lezen) en `<id>W` (schrijven), bijvoorbeeld `14W,24R` (retained) |

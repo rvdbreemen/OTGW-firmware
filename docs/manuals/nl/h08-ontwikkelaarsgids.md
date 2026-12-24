@@ -147,7 +147,7 @@ De MQTT Home Assistant-auto-discoverymetadata staat in `src/OTGW-firmware/MQTTHa
 
 ### 8.3 Boardhardwarevarianten
 
-De ondersteunde 2.x-hardware is de NodoShop OTGW Classic met een LOLIN S3 Mini in de Wemos D1 mini-socket; de PIC blijft zitten. De boarddefinities staan in `src/libraries/Platform/src/boards.h`. Elke PlatformIO-omgeving zet precies één `BOARD_*`-preprocessorvlag in `platformio.ini`, en `boards.h` vertaalt die vlag naar `HAS_*`-capability-vlaggen.
+De ondersteunde 2.x-hardware is de NodoShop Original OTGW met een LOLIN S3 Mini in de Wemos D1 mini-socket; de PIC blijft zitten. De boarddefinities staan in `src/libraries/Platform/src/boards.h`. Elke PlatformIO-omgeving zet precies één `BOARD_*`-preprocessorvlag in `platformio.ini`, en `boards.h` vertaalt die vlag naar `HAS_*`-capability-vlaggen.
 
 **Deze vlaggen zijn boardniveau, niet MCU-niveau.** De aanwezigheid van een PIC, Ethernet-hardware of een directe OpenTherm-interface is een eigenschap van het specifieke Nodoshop-printboard, niet van de MCU-familie. Applicatiecode test alleen de `HAS_*`-vlaggen, nooit de ruwe `BOARD_*`-macro's.
 
@@ -155,12 +155,12 @@ De ondersteunde 2.x-hardware is de NodoShop OTGW Classic met een LOLIN S3 Mini i
 
 Vier compilatietijdvlaggen in `boards.h` beschrijven de hardwaremogelijkheden van het board:
 
-| Vlag | Type | OTGW Classic + S3 Mini | Betekenis |
+| Vlag | Type | Original OTGW + S3 Mini | Betekenis |
 |------|------|------------------------|-----------|
 | `HAS_PIC` | `0` / `1` | `1` | Board heeft een PIC-co-processor die de OpenTherm-bus afhandelt via UART |
 | `HAS_DIRECT_OT` | `0` / `1` | `0` | OT-Direct-engine meegecompileerd (alleen gebruikt op hardware zonder PIC) |
-| `HAS_ETH_CAPABLE` | `0` / `1` | `0` | Ethernet-ondersteuning meegecompileerd (alleen met Ethernet-hardware; de Classic heeft die niet) |
-| `HAS_OLED_CAPABLE` | `0` / `1` | `1` | Optionele SSD1306 128x64 I2C-OLED op de I2C-header van de Classic (runtime-probe op adres `0x3C`) |
+| `HAS_ETH_CAPABLE` | `0` / `1` | `0` | Ethernet-ondersteuning meegecompileerd (alleen met Ethernet-hardware; de Original OTGW heeft die niet) |
+| `HAS_OLED_CAPABLE` | `0` / `1` | `1` | Optionele SSD1306 128x64 I2C-OLED op de I2C-header van de Original OTGW (runtime-probe op adres `0x3C`) |
 
 De uitgeleverde `esp32-combo`-image linkt beide OpenTherm-engines in en kiest er één bij het opstarten; hij zet `HAS_RUNTIME_HW_DETECT=1` en maakt de keuze tussen PIC en OT-Direct tijdens runtime in plaats van tijdens het compileren.
 
@@ -193,8 +193,8 @@ De twee vaste single-engine targets doen geen runtime hardwaredetectie; elk link
 | Target (`--target`) | Hardware | OpenTherm-engine |
 |---|---|---|
 | `esp32` | Zonder PIC | Alleen OTDirect |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | PIC (OTGWSerial via UART) |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine gekozen bij boot | Beide engines ingelinkt |
+| `esp32-classic` | Original OTGW + LOLIN S3 Mini | PIC (OTGWSerial via UART) |
+| `esp32-combo` | Original OTGW + LOLIN S3 Mini, engine gekozen bij boot | Beide engines ingelinkt |
 
 `esp32-combo` is het target dat gebouwd en uitgeleverd wordt, en het enige dat op `dev` gebouwd wordt. Bouw het met de wrapper, zonder target-argument:
 
@@ -211,12 +211,12 @@ De `esp32-combo`-binary linkt beide OT-engines en kiest er één bij het opstart
 | `iBoardMode` | Modus | Hardware |
 |---|---|---|
 | `0` | AUTO | herprobeer PIC vs OTDirect (en S3 Mini vs S3 Mini Pro) bij boot |
-| `1` | Force PIC | LOLIN S3 Mini in de Classic-socket |
+| `1` | Force PIC | LOLIN S3 Mini in de socket van de Original OTGW |
 | `2` | OT-Direct-modus | alleen op hardware zonder PIC; probeert eenmaal per boot, en een PIC die antwoordt corrigeert de modus naar `1` of `3` |
-| `3` | Force PIC | LOLIN S3 Mini Pro in de Classic-socket |
+| `3` | Force PIC | LOLIN S3 Mini Pro in de socket van de Original OTGW |
 | `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini met DIYLESS OpenTherm-shields (ADR-357): draait alleen als het moduletype uit de eFuse een LOLIN S3 Mini is (ESP32-S3FH4R2, `platformModuleKind()`), de IMU van de Pro ontbreekt en geen PIC antwoordt; een PIC corrigeert naar `1`/`3`, een andere module zet terug naar `0`. De OT-lijnen komen uit de boardprofieltabel in `boards.h`. |
 
-De S3 Mini Pro onderscheidt zich van de gewone S3 Mini door zijn onboard QMI8658C IMU. De Pro herbedraadt zijn Classic I2C-headers en heeft een andere Classic pin map nodig; `state.hw.bClassicPro` legt het resultaat vast. AUTO probeert tot 3 keer per boot de PIC te vinden. Een gevonden PIC wordt vastgelegd als `1` (S3 Mini) of `3` (S3 Mini Pro). Een misser draait alleen die boot OT-Direct, behalve op een LOLIN-module (een Classic waarvan de PIC niet antwoordde): daar start OT-Direct niet. Een misser wordt nooit naar `iBoardMode` geschreven, zodat de volgende boot opnieuw probeert (ADR-201). Niets in de firmware schrijft uit zichzelf `2`.
+De S3 Mini Pro onderscheidt zich van de gewone S3 Mini door zijn onboard QMI8658C IMU. De Pro herbedraadt de I2C-headers van de Original OTGW en heeft een andere pin map nodig; `state.hw.bClassicPro` legt het resultaat vast. AUTO probeert tot 3 keer per boot de PIC te vinden. Een gevonden PIC wordt vastgelegd als `1` (S3 Mini) of `3` (S3 Mini Pro). Een misser draait alleen die boot OT-Direct, behalve op een LOLIN-module (een Original OTGW waarvan de PIC niet antwoordde): daar start OT-Direct niet. Een misser wordt nooit naar `iBoardMode` geschreven, zodat de volgende boot opnieuw probeert (ADR-201). Niets in de firmware schrijft uit zichzelf `2`.
 
 #### PSRAM
 
@@ -242,7 +242,7 @@ De ESP32-S3-partitietabel `partitions_otgw_esp32.csv` geldt voor elk 4 MB-target
 | ADR | Onderwerp |
 |-----|-----------|
 | ADR-127 | Eén `esp32-combo`-binary met runtime PIC/OT-Direct-bootdetectie; de vaste targets `esp32` en `esp32-classic` blijven bestaan |
-| ADR-158 | LOLIN S3 Mini Pro Classic-variant (IMU-gedetecteerd) |
+| ADR-158 | variant met LOLIN S3 Mini Pro voor de Original OTGW (IMU-gedetecteerd) |
 | ADR-201 | Combo-detectie legt alleen een positief PIC-oordeel vast en probeert elke boot opnieuw |
 | ADR-130 | PIC-UART FreeRTOS-task |
 | ADR-146 | Streaming JsonEmit-writer (ArduinoJson verwijderd) |
@@ -260,7 +260,7 @@ De OTGW-firmware bevindt zich tussen de OpenTherm-verwarmingsbus en het domotica
 
 #### Niveau 2: Container (`c4-container.md`)
 
-De 2.x-firmware draait op een ESP32-S3 (LOLIN S3 Mini) in de NodoShop OTGW Classic. De PIC16F-co-processor handelt de OpenTherm-bus af; de ESP32-S3 praat ermee via UART op 9600 baud.
+De 2.x-firmware draait op een ESP32-S3 (LOLIN S3 Mini) in de NodoShop Original OTGW. De PIC16F-co-processor handelt de OpenTherm-bus af; de ESP32-S3 praat ermee via UART op 9600 baud.
 
 #### Niveau 3: Component (`c4-component.md`)
 

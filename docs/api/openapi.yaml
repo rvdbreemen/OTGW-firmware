@@ -838,7 +838,7 @@ paths:
 
         The field set is **board-conditional and non-exhaustive**:
         - PIC fields (`picavailable`, `picfwversion`, `picdeviceid`, `picfwtype`,
-          `otgwmode`) appear only on PIC/Classic hardware.
+          `otgwmode`) appear only on the Original OTGW.
         - OT-Direct fields (`otd*`) appear only while OT-Direct runs; in PIC mode
           only `otdirectavailable: false` is present.
         - Diagnostic counters (`perf_*`, `hd_*`, `disc_*`) and per-interface
@@ -960,16 +960,16 @@ paths:
                         description: Ethernet link is up
                       picavailable:
                         type: boolean
-                        description: PIC co-processor present (PIC/Classic hardware only)
+                        description: PIC co-processor present (Original OTGW only)
                       picfwversion:
                         type: string
-                        description: PIC firmware version (PIC/Classic hardware only)
+                        description: PIC firmware version (Original OTGW only)
                       picdeviceid:
                         type: string
-                        description: PIC device ID (PIC/Classic hardware only)
+                        description: PIC device ID (Original OTGW only)
                       picfwtype:
                         type: string
-                        description: PIC firmware type (PIC/Classic hardware only)
+                        description: PIC firmware type (Original OTGW only)
                       compiled:
                         type: string
                       hostname:
@@ -987,7 +987,7 @@ paths:
                         description: '1 when PSRAM is present, 0 when absent (ESP32-S3)'
                       status_pixel_gpio:
                         type: integer
-                        description: 'GPIO of the LOLIN on-board RGB status pixel the firmware drives (47 on an S3 Mini, 8 on an S3 Mini Pro), 0 when none (OTGW32). Combo and Classic builds only.'
+                        description: 'GPIO of the LOLIN on-board RGB status pixel the firmware drives (47 on an S3 Mini, 8 on an S3 Mini Pro), 0 when none (OTGW32). `esp32-combo` and `esp32-classic` builds only.'
                       psram_size:
                         type: integer
                         description: Total PSRAM size in bytes (0 when absent)
@@ -1745,7 +1745,7 @@ paths:
         around. Each line is
         one frame in the PIC's text format, for example `T10010A00`. Replayed
         frames take the same decode, state and MQTT publish path as live frames,
-        on every board: PIC (OTGW Classic) and OT-Direct (OTGW32) alike. A
+        on every board: PIC (Original OTGW) and OT-Direct (OTGW32) alike. A
         replayed frame is no evidence about the boiler on the bus, though: it
         sets no "does not implement" verdict and no acknowledged bit in
         `GET /v2/otgw/ot-support`, and it does not switch SAT simulation off. It
@@ -4909,7 +4909,7 @@ components:
           description: "TASK-1695: text of the last refused external command (first 12 characters, empty when none)"
         ext_bridge_dropped:
           type: integer
-          description: "ADR-217: lines the Classic port 25238 bridge dropped whole since boot while SAT was enabled because they held a non-text byte or were longer than 128 bytes (blocked commands count in ext_cmd_refused)"
+          description: "ADR-217: lines the Original OTGW port 25238 bridge dropped whole since boot while SAT was enabled because they held a non-text byte or were longer than 128 bytes (blocked commands count in ext_cmd_refused)"
         fallback_reason:
           type: integer
           description: "Fallback reason code"

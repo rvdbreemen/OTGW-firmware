@@ -160,7 +160,7 @@ From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is o
 
 #### OpenTherm Gateway (PIC)
 
-These settings apply to the OTGW Classic with its PIC. On hardware without a PIC they have no effect.
+These settings apply to the Original OTGW with its PIC. On hardware without a PIC they have no effect.
 
 | Setting | Description | Default |
 |---|---|---|
