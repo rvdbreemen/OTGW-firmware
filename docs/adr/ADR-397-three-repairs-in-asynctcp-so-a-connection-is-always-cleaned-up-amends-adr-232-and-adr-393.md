@@ -105,14 +105,28 @@ We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of A
 
 ### Verification
 
-None of this has run yet.
+State on 2026-12-24: the host test and the early break test on the bench have run, both with a good result. The bench test without free memory has not run yet.
 
 The old build (beta.855) has had the early break test twice, on 2026-12-24, both reported by a bench tester:
 
 - **With the gateway at rest:** 0 B lost after 80 broken connections. The task was idle, so it probably handled "new connection" before the break arrived.
 - **With normal requests at the same time: the loss is there.** 80 connections that were closed in the ordinary way cost 0 B. 80 broken connections then cost 14440 B, on average 180.5 B per attempt, in four steps of 3208, 3604, 4024 and 3604 B. After 130 s nothing had come back; a restart gave it back. The largest free block went from 31732 to 17396 B. The limits were written down before the first broken connection.
 
-The average is below 196 B because not every attempt has to hit the short moment in which the fault occurs. The run does not show which object stays behind; that it is this one is read in the code. The new build has not had this test yet.
+The average is below 196 B because not every attempt has to hit the short moment in which the fault occurs. The run does not show which object stays behind; that it is this one is read in the code.
+
+**The new build (beta.861, a71e7f471) had the same test on the same gateway on 2026-12-24, with the same script and load.** The limits were written down before the run: less than 500 B lost, and at least 15 attempts while the web server task was busy.
+
+| | beta.855 | beta.861 |
+|---|---|---|
+| Free memory lost after 80 broken connections | 14440 B | 44 B |
+| Attempts while the web server task was busy (estimate from the laptop) | 52 | 39 |
+| Largest free block at the end | 17396 B | 31732 B |
+
+The gateway did not restart and the crash log stayed empty. The free memory moves by about 2300 B between two readings, so 44 B is no measurable loss.
+
+What this does not show: it is one run on one gateway with extra memory (PSRAM) and without OpenTherm traffic. It shows the repair of the early break, not what the gateway does when there is no free memory.
+
+The host test passed on the same build: 21 of 21, as reported by the developer session.
 
 - Host test `tests/test_espasyncws_accept_patch.py`, on the whole real `AsyncTCP.cpp`. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that stays behind and the lost place. The third one must leave nothing behind and must not call a callback twice.
 - `tests/test_asynctcp_accept_patch.py`: the steps of the patch and the check on the content.
