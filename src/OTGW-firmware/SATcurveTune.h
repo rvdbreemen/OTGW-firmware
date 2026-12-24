@@ -200,17 +200,24 @@ struct SatTuneHist {
   SatTuneStep s[SAT_CT_HIST_N];
 };
 
-// TASK-3508: ONE text buffer (here, not in SATcontrol.ino, so the host tests that cut out the glue block get it too) for the step history (file load, file save, MQTT), loop task only. ADR-090 guard (RAII): a nested or
-// second caller gets no buffer and skips, it never overwrites the text another caller is using.
-static char _sat_tuneHistBuf[SAT_CT_HIST_BUF];
-static bool _sat_tuneHistBufBusy = false;
-struct SatTuneHistBufLock {
-  bool locked = false;
-  SatTuneHistBufLock() { if (!_sat_tuneHistBufBusy) { _sat_tuneHistBufBusy = true; locked = true; } }
-  ~SatTuneHistBufLock() { if (locked) _sat_tuneHistBufBusy = false; }
-  SatTuneHistBufLock(const SatTuneHistBufLock&) = delete;
-  SatTuneHistBufLock& operator=(const SatTuneHistBufLock&) = delete;
+// TASK-3741 (c): ONE text buffer for every SAT text that is built or parsed in one go: the self-tune window file (save, restore), the
+// step history (file load, file save, MQTT), the heating-curve recommendation file (load) and the climate attributes (MQTT). Here, not in
+// SATcontrol.ino, so the host tests that cut out the glue block get it too. ADR-090 guard (RAII): loop task only; a nested second user or
+// a caller on another task gets no buffer (buf == nullptr) and skips, so it never overwrites the text another user is working on. The task
+// is checked first, so only the loop task ever touches the busy flag. Each user keeps its own length limit (SAT_CT_FILE_BUF and so on).
+#define SAT_TEXT_BUF 1280
+static char _sat_textBuf[SAT_TEXT_BUF];
+static bool _sat_textBufBusy = false;
+// A caller that would lose data by a refused load asks this first and tries again on the next pass (satSimEndRestore(), the tuner start).
+static inline bool satTextBufFree() { return platformOnLoopTask() && !_sat_textBufBusy; }
+struct SatTextBufLock {
+  char* buf = nullptr;
+  SatTextBufLock() { if (satTextBufFree()) { _sat_textBufBusy = true; buf = _sat_textBuf; } }
+  ~SatTextBufLock() { if (buf) _sat_textBufBusy = false; }
+  SatTextBufLock(const SatTextBufLock&) = delete;
+  SatTextBufLock& operator=(const SatTextBufLock&) = delete;
 };
+static_assert(SAT_CT_HIST_BUF <= SAT_TEXT_BUF, "the step history does not fit in the shared SAT text buffer");
 
 // TASK-1881: what REST and MQTT show of the tuner, copied by satCurveTuneGetProgress() on the loop task into state.sat.
 struct SatTuneProgress {

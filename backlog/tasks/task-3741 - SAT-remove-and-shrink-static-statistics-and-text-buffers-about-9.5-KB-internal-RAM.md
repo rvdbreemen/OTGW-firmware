@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:51:30Z'
-updated_date: '2026-12-24T06:50:08Z'
+updated_date: '2026-12-24T10:06:09Z'
 field_updated_at:
-  content: '2026-12-24T06:50:08.805Z'
+  content: '2026-12-24T10:06:09.210Z'
 labels:
   - heap
   - sat
@@ -18,6 +18,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3700000
+workflow_history:
+  - at: '2026-12-24T10:06:07Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -29,7 +32,7 @@ RAM 1. All boards. (a) _win4h: 360 to 240 slots and 24 to 16 bytes per record, 8
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host tests compare the old and the new statistics and tail values on the same random, equal, empty and wrapped rings: identical results, except a stated rounding of the packed temperatures
-- [ ] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
+- [x] #2 The shared text buffer is used on the loop task only, and a test or guard proves it
 - [ ] #3 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [ ] #4 Bench on an OTGW32: idle free internal heap before and after, same settings, 3 boots per arm
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
@@ -63,4 +66,8 @@ Red and green, rc1_test: test_sat_static_buffers_3741.py on the code of 30e74b29
 For AC 1, besides the rounding of the temperatures to 1/256 degree (at most 1/512 off, clamped at +-127): a known off gap longer than 6.2 days counts as 6.2 days in the average off time. Register entry 416 (short hot-water burns stay in the cycle list and the 4 h window) still holds for the window and for the last cycle; the removed list of 16 had no reader. Entries 266 and 268 are followed.
 
 2026-12-24, tests on this change (on 55ce1c423, rc1_test queue): test_sat_static_buffers_3741.py Ran 17, OK; 20 files that reach SATcycles.ino green (07:37 to 07:45); evaluate.py --quick 0 failed. The other 24 files and test_sat_lowload_contract.py run on the commit itself; their result goes into the ledger of beta.814. Not verified yet: the build, the measured static RAM (AC 3), the bench (AC 4) and part (c) (AC 2).
+
+2026-12-24, part (c), beta.833 (SAT session): one buffer of 1280 B (_sat_textBuf, SATcurveTune.h) replaces five static buffers, 4544 B together, measured per symbol in the ELF of beta.823 (5d0cbb4da). Expected 3264 B less static RAM, by calculation; the build with beta.834 has to confirm it. AC2: SatTextBufLock gives the buffer only on the loop task and to one user at a time; tests/test_sat_shared_text_buffer_3741.py proves it, with three mutants of the guard that go red.
+
+Tests of part (c), 2026-12-24, on f703d708d or 5e07b5a9e with the change on top (the SAT sources are the same in both): new test 12 of 12 (09:57), red on beta.823 and on the first version with a message per check; test_sat_sim_end_restore.py 7 of 7; trace of 8 scenarios, 7597 commands to the boiler, identical before and after (10:00; that program has no file system); 72 files that touch the changed names and 32 that reach SATtypes.h green (10:04 to 11:05). The red proof came after the source change, on copies of the old code. otgw-architect read the source. Evidence: OTGW-field-data/_evidence/task-3741c/. Not tested: a build, the linker map, a real unit.
 <!-- SECTION:NOTES:END -->

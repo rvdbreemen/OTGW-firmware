@@ -48,6 +48,7 @@ using std::isfinite; using std::isnan;
 #define PSTR(x) x
 #define snprintf_P snprintf
 @DEFS@
+static bool platformOnLoopTask() { return true; }   // STUB (TASK-3741): one thread; SATcurveTune.h calls it
 #include "@HDR@"
 @BLOCK@
 int main(int argc, char** argv) {

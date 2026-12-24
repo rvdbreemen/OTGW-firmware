@@ -6163,10 +6163,10 @@ void satPublishMQTT()
         float st = 0.0f, sb = 0.0f;
         histChanged |= publishIfChangedF(F("sat/curve_tune/steps/confidence"), satTuneConfidence(tp.hist, st, sb), s_ct_conf, 0.005f, 2, false);
       }
-      SatTuneHistBufLock lk;
-      if (lk.locked) {
-        satTuneHistFormat(tp.hist, _sat_tuneHistBuf, sizeof(_sat_tuneHistBuf));
-        publishJsonAttrIfChanged(F("sat/curve_tune/steps/history"), _sat_tuneHistBuf, s_ct_hist_hb, histChanged, false);
+      SatTextBufLock lk;
+      if (lk.buf) {
+        satTuneHistFormat(tp.hist, lk.buf, SAT_CT_HIST_BUF);
+        publishJsonAttrIfChanged(F("sat/curve_tune/steps/history"), lk.buf, s_ct_hist_hb, histChanged, false);
       }
     }
     char topic[56];
@@ -6435,39 +6435,44 @@ void satPublishMQTT()
   // Climate entity extra_state_attributes JSON blob (Task #72). Aggregates 13
   // fields; we don't try to track individual change — heartbeat-only suffices.
   // ---------------------------------------------------------------------------
-  {
-    static char climAttrBuf[512];
+  {   // TASK-3741: the buffer is given back right after this text
+  SatTextBufLock lk;   // TASK-3741: refused = nothing sent, the topic stays due for the next pass
+  if (lk.buf) {
+    constexpr size_t climAttrLen = 512;   // same limit as before TASK-3741
+    static_assert(climAttrLen <= SAT_TEXT_BUF, "climate attributes");
+    char* const climAttrBuf = lk.buf;
     char fBuf[16];
     int pos = 0;
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR("{"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR("{"));
     dtostrf(settings.sat.fHeatingCurveCoeff, 1, 2, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR("\"optimal_coefficient\":%s"), fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"coefficient_derivative\":0.0"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR("\"optimal_coefficient\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"coefficient_derivative\":0.0"));
     dtostrf(SAT_MIN_SETPOINT, 1, 1, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"minimum_setpoint\":%s"), fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"boiler_flame_timing\":%.1f"), state.sat.fLastCycleDuration);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"minimum_setpoint\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"boiler_flame_timing\":%.1f"), state.sat.fLastCycleDuration);
     dtostrf(satGetFlowTemp(), 1, 1, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"boiler_temperature_cold\":%s"), fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"boiler_temperature_tracking\":false"));
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"boiler_temperature_derivative\":0.0"));
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"error_source\":\"main\""));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"boiler_temperature_cold\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"boiler_temperature_tracking\":false"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"boiler_temperature_derivative\":0.0"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"error_source\":\"main\""));
     dtostrf(state.sat.fError, 1, 2, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"error_pid\":%s"), fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"integral_enabled\":true"));
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"derivative_enabled\":true"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"error_pid\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"integral_enabled\":true"));
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"derivative_enabled\":true"));
     dtostrf(state.sat.fRawDerivative, 1, 4, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"derivative_raw\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"derivative_raw\":%s"), fBuf);
     dtostrf(state.sat.fKp, 1, 4, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"current_kp\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"current_kp\":%s"), fBuf);
     dtostrf(state.sat.fKi, 1, 6, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"current_ki\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"current_ki\":%s"), fBuf);
     dtostrf(state.sat.fKd, 1, 2, fBuf);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos, PSTR(",\"current_kd\":%s"), fBuf);
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos, PSTR(",\"current_kd\":%s"), fBuf);
     bool relModEnabled = !(satGetManufacturerQuirks() & SAT_QUIRK_NO_REL_MOD);
-    pos += snprintf_P(climAttrBuf + pos, sizeof(climAttrBuf) - pos,
+    pos += snprintf_P(climAttrBuf + pos, climAttrLen - pos,
                       PSTR(",\"relative_modulation_enabled\":%s}"),
                       relModEnabled ? "true" : "false");
     publishJsonAttrIfChanged(F("sat/climate_attributes"), climAttrBuf, s_climate_attrs_hb, /*anyChanged=*/false, false);
+  }
   }
 
   // Weather data (Task #50) — uses its own helpers internally.
@@ -7759,6 +7764,7 @@ static void satTuneCloseDay(SatTune& t, float coeff, uint32_t tickMs, SatTuneDay
 // p = day-part 0..3 (255 = no clock), h = mean curve shape. k = counted hours since the last step.
 // A version-1, -2 or -3 file is dropped on restore. The partial counters of the current day are not kept: at the decision they are zero.
 #define SAT_CT_FILE_BUF 1280  // 12 one-hour blocks at the widest values are 1059 bytes (1 s tick interval, host test: round trip at the limits)
+static_assert(SAT_CT_FILE_BUF <= SAT_TEXT_BUF, "the self-tune window file does not fit in the shared SAT text buffer");
 static void satTuneFormat(const SatTune& t, float coeff, char* out, size_t n)
 {
   int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"coeff\":%.2f,\"n\":%u,\"k\":%u"), (unsigned)SAT_CT_FILE_VERSION, (double)coeff,
@@ -8038,9 +8044,10 @@ static void satTuneSaveWindow()
 {
   if (settings.sat.bSimulation) return;
   if (_sat_tune.winDays == 0) { satTuneFileRemove(); return; }
-  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1.25 KB, off the loop task stack (loop task only, not re-entered)
-  satTuneFormat(_sat_tune, settings.sat.fHeatingCurveCoeff, buf, sizeof(buf));
-  satTuneFileWrite(buf);
+  SatTextBufLock lk;   // ADR-260: 1.25 KB, off the loop task stack
+  if (!lk.buf) { SATDebugTln(F("SATTUNER save skipped: text buffer in use")); return; }
+  satTuneFormat(_sat_tune, settings.sat.fHeatingCurveCoeff, lk.buf, SAT_CT_FILE_BUF);
+  satTuneFileWrite(lk.buf);
 }
 
 // TASK-3508: (re)load the step history from flash; an absent or invalid file gives an empty history. In simulation the RAM
@@ -8050,28 +8057,29 @@ static void satTuneHistLoad()
   satTuneHistClear(_sat_tuneHist);
   _sat_tuneHistFor = settings.sat.bSimulation ? 1 : 0;
   if (settings.sat.bSimulation) return;
-  SatTuneHistBufLock lk;
-  if (!lk.locked) { _sat_tuneHistFor = -1; return; }   // buffer in use: try again on the next pass
-  if (!satTuneHistFileRead(_sat_tuneHistBuf, sizeof(_sat_tuneHistBuf))) return;
-  if (!satTuneHistParse(_sat_tuneHistBuf, _sat_tuneHist)) SATDebugTln(F("SATTUNES history file invalid, starting empty"));
+  SatTextBufLock lk;
+  if (!lk.buf) { _sat_tuneHistFor = -1; return; }   // buffer in use: try again on the next pass
+  if (!satTuneHistFileRead(lk.buf, SAT_CT_HIST_BUF)) return;
+  if (!satTuneHistParse(lk.buf, _sat_tuneHist)) SATDebugTln(F("SATTUNES history file invalid, starting empty"));
 }
 
 static void satTuneHistSave()
 {
   if (settings.sat.bSimulation) return;
-  SatTuneHistBufLock lk;
-  if (!lk.locked) return;   // the next step or manual change writes the file again
-  satTuneHistFormat(_sat_tuneHist, _sat_tuneHistBuf, sizeof(_sat_tuneHistBuf));
-  satTuneHistFileWrite(_sat_tuneHistBuf);
+  SatTextBufLock lk;
+  if (!lk.buf) return;   // the next step or manual change writes the file again
+  satTuneHistFormat(_sat_tuneHist, lk.buf, SAT_CT_HIST_BUF);
+  satTuneHistFileWrite(lk.buf);
 }
 
 // Once per boot, when the tuner first starts outside simulation: take the window back from flash if it belongs to the
 // current coefficient; otherwise the file is stale and goes.
 static void satTuneRestoreWindow()
 {
-  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1.25 KB, off the loop task stack (loop task only, not re-entered)
-  if (!satTuneFileRead(buf, sizeof(buf))) return;
-  const uint8_t days = satTuneParse(buf, _sat_tune, settings.sat.fHeatingCurveCoeff);
+  SatTextBufLock lk;   // ADR-260: 1.25 KB, off the loop task stack
+  if (!lk.buf) { SATDebugTln(F("SATTUNER restore skipped: text buffer in use")); return; }
+  if (!satTuneFileRead(lk.buf, SAT_CT_FILE_BUF)) return;
+  const uint8_t days = satTuneParse(lk.buf, _sat_tune, settings.sat.fHeatingCurveCoeff);
   SATDebugTf(PSTR("SATTUNER restored=%u coeff=%.2f\r\n"), (unsigned)days, (double)settings.sat.fHeatingCurveCoeff);
   if (days == 0) satTuneFileRemove();
 }
@@ -8230,6 +8238,7 @@ static void satCurveTuneService(uint32_t nowMs)
     _sat_tuneRunning = false;
     satTuneForgetFile();                              // no-op when entering simulation; leaving it drops the pre-simulation file
   }
+  if (!_sat_tuneRunning && !satTextBufFree()) return;   // TASK-3741: the start reads the window file once per boot; without the buffer start on the next pass
   if (!_sat_tuneRunning) {                            // (re)start with an empty window
     satTuneReset(_sat_tune);
     _sat_tuneManualPending = false;
@@ -8860,6 +8869,7 @@ static void satSimEndRestore()
 {
   static bool s_wasSim = false;
   if (settings.sat.bSimulation == s_wasSim) return;
+  if (!settings.sat.bSimulation && !satTextBufFree()) return;   // TASK-3741: satHCRLoadState() needs it; try again on the next pass, or simulated data stays in RAM
   s_wasSim = settings.sat.bSimulation;
   if (s_wasSim) return;   // entering a run: nothing to keep, the files stay untouched
   satPidReset();

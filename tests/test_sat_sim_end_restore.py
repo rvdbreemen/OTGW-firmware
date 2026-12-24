@@ -45,6 +45,8 @@ using std::isnan; using std::isfinite; using std::isinf;
 #define SATDebugTln(s) ((void)0)
 struct { struct { bool bSimulation = false; } sat; } settings;
 static char g_log[256] = "";
+static bool g_bufFree = true;   // TASK-3741: the shared SAT text buffer, read by satHCRLoadState()
+static bool satTextBufFree() { return g_bufFree; }
 static void note(const char* s) { strcat(g_log, s); strcat(g_log, ","); }
 static void satPidReset() { note("reset"); }
 static uint8_t satLoadPidState() { note("loadpid"); return 1; }
@@ -53,10 +55,11 @@ static const char* satHeatingCurveRecommendation() { note("rec"); return "ok"; }
 """
 
 MAIN = r"""
-// argv[1]: a sequence of the simulation flag per pass, e.g. "0110" = off, on, on, off
+// argv[1]: a sequence of the simulation flag per pass, e.g. "0110" = off, on, on, off; "x" = off while another user holds the text buffer
 int main(int argc, char** argv) {
   for (const char* p = argv[1]; *p; p++) {
     settings.sat.bSimulation = *p == '1';
+    g_bufFree = *p != 'x';
     satSimEndRestore();
     strcat(g_log, "|");
   }
@@ -101,6 +104,10 @@ class SimEndRestore(unittest.TestCase):
         # first pass already in simulation (the flag was persisted): the end still reloads the real files
         self.assertEqual(self.run_seq("110"), ["", "", "reset,loadpid,loadhcr,rec,"])
 
+    def test_a_held_text_buffer_at_the_end_reloads_on_the_next_free_pass(self):
+        # TASK-3741: a refused load must not count as done, or the simulated data stays in RAM and is written over the real file
+        self.assertEqual(self.run_seq("011xx00"), ["", "", "", "", "", "reset,loadpid,loadhcr,rec,", ""])
+
     def test_two_runs_reload_after_each(self):
         self.assertEqual(self.run_seq("10101").count("reset,loadpid,loadhcr,rec,"), 2)
 
@@ -115,6 +122,7 @@ import test_sat_pid_persist as pp  # noqa: E402  (its env OTGW_SAT_INO / OTGW_SA
 
 LOOP_MAIN = r"""
 static int g_hcrLoads = 0, g_recs = 0;
+static bool satTextBufFree() { return true; }
 static void satApplyControlStateReset() {}
 static void satCurveTuneService(uint32_t) {}
 static void satRetryRelease() {}
