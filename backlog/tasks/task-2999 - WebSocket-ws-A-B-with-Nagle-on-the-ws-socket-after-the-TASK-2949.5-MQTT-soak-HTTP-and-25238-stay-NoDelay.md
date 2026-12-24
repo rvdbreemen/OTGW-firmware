@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
-updated_date: '2026-12-24T13:26:46Z'
+updated_date: '2026-12-24T13:40:12Z'
 field_updated_at:
-  content: '2026-12-24T13:26:46.118Z'
+  content: '2026-12-24T13:40:12.030Z'
 labels:
   - mqtt
   - websocket
@@ -48,4 +48,6 @@ What landed is a prerelease switch at run time (wsnagle, default 0, for /ws conn
 Old text of AC1: A/B build pair: arm ws-nagle (setNoDelay(false) on the /ws client at connect) vs control, one source difference, proven by objdump and different sha256
 
 Old text of AC2: n=3 boots per arm on a bench unit (otgw-bench-tester, NAS method): hd_min_free_heap, largest free block, web_sndq_hwm, largest drop inside one loop() with a /ws client connected
+
+Correction, 2026-12-24 otgw-docs: the run gives the numbers for TASK-2954, but it does not close AC3 of that task. AC3 names another unit (.61) and this run is on .76. A new text for AC3 is with Robert.
 <!-- SECTION:NOTES:END -->
