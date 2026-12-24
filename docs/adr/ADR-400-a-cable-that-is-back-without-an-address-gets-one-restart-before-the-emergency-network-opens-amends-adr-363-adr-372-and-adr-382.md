@@ -77,6 +77,8 @@ When the cable has worked since the last start, is back in and gets no address, 
 
 **Decision Maker:** Robert van den Breemen, typed in the coordinator session on 2026-12-24. 19:27: "Als het netwerk stil valt, is een reboot niet een optie die we moeten proberen?" 19:28: "Ipv het noodnetwerk gelijk te starten." 19:31: "Ik wil dat je reboot voordat je het nood netwerk aanzet." (I want you to reboot before you switch on the emergency network.) The conditions, the times and the exceptions below are choices by Agent: Claude (otgw-architect). The coordinator put the order, the times, both drawbacks and the exception for a cable that is out to Robert, who answered, interactive, 20:06: "Ja, zo bouwen (Recommended)" (yes, build it like this).
 
+**Two additions, 2026-12-24.** Agent otgw-dev found by reading that the first text restarts for nothing in two cases: a short WiFi drop hours after the cable came back, and a cable that keeps dropping for a moment. The rule for WiFi that was up for 60 s (Must) and the 60 s without an address before a restart without a reset (point 4) repair that. Robert approved both, with the price of one needless restart in a rare case, by Discord DM (direct message) 1585744993467760731, 20:44: "Ja op alle drie" (yes to all three; the third was a criterion of the task). The reason of its own and the rule about the mark of ADR-211 follow from the decision and are choices by Agent: Claude (otgw-architect).
+
 1. **When.** All of these are true:
    - the gateway has left the cable, and not because the cable was judged dead (that case has its own steps in ADR-364);
    - the cable has had an address since the last start;
@@ -92,8 +94,8 @@ When the cable has worked since the last start, is back in and gets no address, 
    | The cable is out: two checks in a row without a link, not by our own reset | the emergency network opens |
    | No restart is possible any more | the emergency network opens |
    | Still no address | the restart of point 4 |
-3. **Chip reset.** After 60 s with a link and without an address, as in ADR-382. Not shorter: some switches pass no traffic in the first 30 s after a cable is put in, and the address comes only after that. No reset starts later than 2 minutes after the link came back.
-4. **Restart.** As soon as the reset has failed, also when the chip looks good. When no reset could start, for whatever reason, the restart comes without it, 3 minutes after the link came back. A reset that still runs at that moment ends first; it takes about 1 minute at most. Without an address only: with one, nothing restarts. The restart counts in the count of ADR-364.
+3. **Chip reset.** After 60 s with a link and without an address, as in ADR-382. Not shorter: some switches pass no traffic in the first 30 s after a cable is put in, and the address comes only after that. No reset starts later than 2 minutes after the link came back, counted as under Must.
+4. **Restart.** As soon as the reset has failed, also when the chip looks good, but only when that reset began while point 1 held. When no reset could start, for whatever reason, the restart comes without it, after 3 minutes counted in the same way, and only when no address was seen in the last 60 s. If one was seen, the emergency network opens at 3 minutes; when the address then stays away for 60 s, the restart still comes, unless a device is on the emergency network. A reset that still runs at that moment ends first; it takes about 1 minute at most. Without an address only: with one, nothing restarts. The restart counts in the count of ADR-364.
 5. **After the restart.** Still no address: the emergency network opens by the normal start rules, and no restart follows for this reason. Point 1 is then false, because the cable has had no address since that start. So this cannot repeat itself without a cable that worked in between, and then the limit of 3 still holds.
 6. **A device on the emergency network** still holds the restart back, now or in the last 60 s (ADR-386).
 
@@ -107,7 +109,7 @@ No link means no restart. The emergency network opens as today: without a stored
 
 | | From the return of the cable to the restart | After the restart, still no address |
 |---|---|---|
-| How long | about 2 minutes, at most a little over 3, longer only while a device is on the emergency network | the setup portal opens 5 to 15 s into the start; the access point about 1 minute later than that |
+| How long | about 2 minutes, at most a little over 3. Longer while a device is on the emergency network, or when the cable keeps dropping: then the emergency network opens at 3 minutes | the setup portal opens 5 to 15 s into the start; the access point about 1 minute later than that |
 | Web page, MQTT, telnet, port 25238 | not reachable | not reachable over the cable |
 | Emergency network | only when it was already open | reachable |
 | Heating | thermostat, boiler and SAT (Smart Autotune Thermostat) go on; values that come in over MQTT stand still | the restart itself interrupts it for about half a minute |
@@ -120,9 +122,10 @@ The times are calculated from the code, not measured.
 
 - Ask the conditions of point 1 in one function, used by both places that open the emergency network and by the restart. When they differ, the gateway can wait for a restart that never comes.
 - Remember in working memory that the cable has had an address. A restart must clear it: point 5 depends on that.
-- Count the 2 and the 3 minutes from the moment the link came back. A link that is down at one check, or by our own reset, does not start them again.
+- Count the 2 and the 3 minutes from the moment the link came back or, when that is later, from the end of the last WiFi connection that was up at every check for 60 s. A shorter WiFi connection does not start them again. The price: WiFi that has just connected and drops for a moment within its first 60 s, more than 3 minutes after the cable came back, costs one needless restart. A link that is down at one check, or by our own reset, does not start them again.
 - Look again right before the restart whether there is an address or WiFi.
 - Write the record of ADR-364 before the restart, inside its limit of writes per start.
+- Give this restart its own reason, so that a field report shows which rule asked for it, and do not write the mark of ADR-211: the next start would then skip the emergency network.
 - Write one log line when the emergency network waits, and one with the reason when it opens.
 
 ### Must Not
@@ -152,6 +155,9 @@ Nothing has been built or run yet. The host tests use the real code; the first f
 - The address comes back while the emergency network waits: it does not open, and the gateway is back on the cable. With a link that keeps dropping: it opens after 3 minutes.
 - Cable stays out: emergency network at the times of today, no restart.
 - Address or WiFi comes back during the wait, also just before the restart: no restart.
+- WiFi drops for 5 s, hours after the cable came back without an address: no restart, also when a chip reset ends during that drop.
+- WiFi that connects for 10 s every 2 minutes: the clocks go on, and the restart comes at the first check after 3 minutes at which WiFi is not connected.
+- A link that keeps dropping, with an address in between, for some simulated hours: never more restarts than the count of ADR-364 allows, and the emergency network is open after that.
 - Count at 3, or a board that may not restart: the emergency network opens at once.
 - A device on the portal: the restart waits until 60 s after it has left.
 - Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back. Our test bench has no gateway with a cable.

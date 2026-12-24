@@ -17942,9 +17942,10 @@
         "must": [
           "Ask the conditions of point 1 in one function, used by both places that open the emergency network and by the restart. When they differ, the gateway can wait for a restart that never comes.",
           "Remember in working memory that the cable has had an address. A restart must clear it: point 5 depends on that.",
-          "Count the 2 and the 3 minutes from the moment the link came back. A link that is down at one check, or by our own reset, does not start them again.",
+          "Count the 2 and the 3 minutes from the moment the link came back or, when that is later, from the end of the last WiFi connection that was up at every check for 60 s. A shorter WiFi connection does not start them again. The price: WiFi t...",
           "Look again right before the restart whether there is an address or WiFi.",
           "Write the record of ADR-364 before the restart, inside its limit of writes per start.",
+          "Give this restart its own reason, so that a field report shows which rule asked for it, and do not write the mark of ADR-211: the next start would then skip the emergency network.",
           "Write one log line when the emergency network waits, and one with the reason when it opens."
         ],
         "must_not": [
@@ -17969,6 +17970,9 @@
           "The address comes back while the emergency network waits: it does not open, and the gateway is back on the cable. With a link that keeps dropping: it opens after 3 minutes.",
           "Cable stays out: emergency network at the times of today, no restart.",
           "Address or WiFi comes back during the wait, also just before the restart: no restart.",
+          "WiFi drops for 5 s, hours after the cable came back without an address: no restart, also when a chip reset ends during that drop.",
+          "WiFi that connects for 10 s every 2 minutes: the clocks go on, and the restart comes at the first check after 3 minutes at which WiFi is not connected.",
+          "A link that keeps dropping, with an address in between, for some simulated hours: never more restarts than the count of ADR-364 allows, and the emergency network is open after that.",
           "Count at 3, or a board that may not restart: the emergency network opens at once.",
           "A device on the portal: the restart waits until 60 s after it has left.",
           "Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back. Our test bench has no gateway with a cable."
