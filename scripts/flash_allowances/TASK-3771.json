@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3771",
+  "bytes": 1430,
+  "reason": "ADR-396: an external room temperature is valid for 5 minutes, with a setting of its own for the solar surplus. Largest parts: updateSetting +313 B, satFrostGuardService +215 B, satEndOldExternalTemp +111 B, texts about 408 B. Estimate per task, not a measurement: read from the symbols and texts of the two .elf files of 2.0.0-beta.861+a71e7f4 and 2.0.0-beta.883+240132f. The whole app image grew 7344 B (2359440 B against 2352096 B) with seven tasks in one build; about 1630 B of that could not be assigned to one task and is not in this number.",
+  "agreed": "The Boss, 2026-12-25 00:41: agreed above 1024 B, the reason is the function itself"
+}
