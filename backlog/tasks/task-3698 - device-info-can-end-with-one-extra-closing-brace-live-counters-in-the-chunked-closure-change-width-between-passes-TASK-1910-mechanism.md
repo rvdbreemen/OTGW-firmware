@@ -3,13 +3,13 @@ id: TASK-3698
 title: >-
   device/info can end with one extra closing brace: live counters in the chunked
   closure change width between passes (TASK-1910 mechanism)
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-24T09:30:30Z'
+updated_date: '2026-12-24T09:34:31Z'
 field_updated_at:
-  status: '2026-12-24T03:25:19.717Z'
-  content: '2026-12-24T09:30:30.061Z'
+  status: '2026-12-24T09:34:31.079Z'
+  content: '2026-12-24T09:34:31.079Z'
 labels:
   - bug
   - rest
@@ -23,6 +23,11 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T09:30:30Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-24T09:34:30Z'
+    checked: {ac: [5]}
+  - at: '2026-12-24T09:34:31Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -37,7 +42,7 @@ GET /api/v2/device/info can return a complete JSON object followed by one extra 
 - [x] #2 The 13 live reads of device/info are read once per answer into a small snapshot of their own and pid_curve_only once into the SAT status snapshot; the JSON keys and values are otherwise unchanged
 - [x] #3 The build is green with the static_assert on the device/info heap floor (limit 7168 B) unchanged, and the static RAM gate is green
 - [x] #4 Bench, same recipe on old code and on the fix, raw bytes kept: device/info in a tight loop while counters gain a digit (every digit step counts) gives at least one body that is a complete object plus one closing brace on the old code, and no invalid body on the fix, with at least as many digit steps on the fix as on the old code
-- [ ] #5 The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too; for the settings answer it is enough that the answer is broken off when a value changes its length between two pieces
+- [x] #5 The closures of the history, settings and debug dump answers are traced completely for live values and the result is recorded per closure with file:line; a live volatile value found there is frozen too; for the settings and history answers it is enough that the answer is broken off when a value changes between two pieces
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -116,4 +121,20 @@ Settings, restAPI.ino:4933: the 14 values that the firmware changes by itself ar
 Not proven: hd_pace_sat_no passing 100000 was not seen on a unit. The leftover risk that otgw-architect named on 2026-12-24 (a failed allocation in AsyncTCP after a broken-off answer) is not repaired here.
 
 2026-12-24 10:31 otgw-docs: AC1 to AC4 ticked; the ledger lines were read back and tests/test_rest_chunked_determinism.py ran green on dev (11 of 11). AC5 is not ticked yet. The trace is complete, but the history answer reads its slots from the live ring and is broken off when a slot is written again during a long read (graphHistoryStuff.ino, comment above sendGraphHistory). The text of AC5 allows breaking off instead of freezing only for the settings answer.
+
+2026-12-24: AC5 has a new end, the history answer follows the same rule as the settings answer. Robert, interactive in the coordinator session between 10:31 and 10:33: "Ja, zelfde regel (Recommended)". Old end: "for the settings answer it is enough that the answer is broken off when a value changes its length between two pieces". With that AC5 is met by the trace of otgw-dev-2 above; this replaces the note of 10:31 that AC5 is not ticked yet.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The larger REST answers no longer break when a counter or another value changes while the answer is being sent. Before, device/info could end with one extra closing brace, or hold a doubled character. Values that change by themselves are read once per answer, and an answer that still shifts is broken off, so the client gets a failed request and never a complete answer with wrong content. Public in 2.0.0-beta.813 (64cf3c4d9).
+
+AC1: tests/test_rest_chunked_determinism.py works with an allow list. Red on d3835bb90, where it names 15 live reads of device/info and the source of pid_curve_only; green on beta.823 and again on dev on 2026-12-24, 11 of 11.
+AC2: struct DeviceInfoLive (restAPI.ino:3773) and snap->pidCurveOnly (SATcontrol.ino:5335). The keys of device/info on .63 are the same as on beta.787 (ledger 2.0.0-beta.797+c8dc31b, 05:38).
+AC3: same ledger, 05:15: build exit 0, static RAM 241827 B with a limit of 241843 B; the limit of 7168 B in the static_assert is unchanged.
+AC4: .63, same recipe, 20 minutes each. beta.787: 4 broken answers in 12665, 15 digit steps. beta.797: 0 in 12699, 15 digit steps (same ledger, 06:02). beta.813: 0 in 13569, 15 digit steps (ledger 2.0.0-beta.813+55ce1c4, 09:03).
+AC5: the trace per closure, with file and line, is in the notes. A settings answer with a save during it was broken off in 8 of 8 forced cases on .63 and on .76, never complete and wrong (ledger of 813, 07:23 and 07:25).
+
+Not proven: hd_pace_sat_no passing 100000 was never seen on a unit. That the history answer is broken off was read in the code, not seen on a unit. The leftover risk in AsyncTCP that otgw-architect named (a failed allocation after a broken-off answer keeps its memory until a restart) is not repaired here; TASK-3235 covers it. No waiver. The texts of AC2, AC4 and AC5 were changed with Robert's answers of 2026-12-24; the old texts are in the notes.
+<!-- SECTION:FINAL_SUMMARY:END -->
