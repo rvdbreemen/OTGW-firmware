@@ -5065,5 +5065,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-24"
+  },
+  {
+    "id": "bug-8713",
+    "timestamp": "2026-12-24T08:50:00+01:00",
+    "error_message": "stable trial build of beta.819: 'otgw_asyncws_parse_refused' / 'HeapMap' was not declared in this scope; undefined reference to webNoteShift(char const*)",
+    "file": "src/OTGW-firmware/restAPI.ino, src/OTGW-firmware/heapMapDiag.h",
+    "root_cause": "declaration, body or type exists only inside #if defined(_VERSION_PRERELEASE) and is used in every build; the Arduino build also writes prototypes of guarded .ino functions outside the #if",
+    "fix": "moved the extern and webNoteShift() out of the block, forward declaration of struct HeapMap; scan for the three kinds in tests/test_prerelease_macro_guarded.py",
+    "tags": [
+      "stable-build",
+      "prerelease",
+      "arduino-prototype",
+      "TASK-3698",
+      "TASK-3329"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-24T08:50:00+01:00"
   }
 ]

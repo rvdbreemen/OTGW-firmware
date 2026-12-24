@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-22T03:35:37Z'
-updated_date: '2026-12-24T03:25:19Z'
+updated_date: '2026-12-24T07:51:18Z'
 field_updated_at:
   status: '2026-12-24T03:25:19.717Z'
-  content: '2026-12-24T03:25:19.717Z'
+  content: '2026-12-24T07:51:18.983Z'
 labels:
   - bug
   - rest
@@ -79,4 +79,8 @@ Two more live values, found by otgw-architect on 2026-12-22 while reading releas
 Update 2026-12-23 (otgw-architect, read at da671c3f1): restart_needs_power_cut is on dev now (restAPI.ino:4067), next to settings_reboot_pending (restAPI.ino:4064). Both belong to the live values named above; the fix has to cover both.
 
 2026-12-24 otgw-dev-2, beta.797 (lane/live-fields): fifteen values of device/info are read once per answer, as const fields of DeviceInfoLive, a small block of its own because DeviceInfoSnap has almost no room under 7168 B. The fifteen are the thirteen of the description, restart_needs_power_cut and has_output_pin (it follows settings.iBoardMode at once after a save). Host evidence, MSVC: tests/test_rest_chunked_determinism.py on d3835bb90 fails 3 of 10 (each of the 15 values breaks the answer at byte 5609), on the change 10 of 10; evaluate.py --quick 112 passed, 0 failed. Seen on units with beta.787: a broken answer at 04:05:20 (hd_pace_ovr_no 9 to 10) and 2 of 465 answers that were valid JSON with one doubled character. Still open: the build, the static RAM gate, the bench, and sat/status, settings and the debug dump, which follow in a separate change. No criterion is ticked.
+
+2026-12-24, beta.823 (otgw-heap): a stable build of the code did not compile and did not link. Found by the first full stable trial build (beta.819, 8f3fbf2ec, _VERSION_PRERELEASE commented out). Two of the three causes came in with this task: the declaration of otgw_asyncws_parse_refused existed only in a prerelease (used by DeviceInfoLive, beta.797), and webNoteShift() stood inside the prerelease block (beta.808). The third is TASK-3329 (beta.707): the Arduino build writes the prototype of heapMapWalkInternal(HeapMap&) outside the block, where the type did not exist.
+
+Evidence for beta.823: trial 1 (08:22 to 08:28) compile errors, trial 2 (08:38 to 08:41) link error, trial 3 (08:46 to 08:50) builds: app image 2331824 B, static RAM 226307 B; against the prerelease beta.819 that is 17152 B and 7256 B less. The scan added to tests/test_prerelease_macro_guarded.py is red for each of the three faults and green with the repair. The stable image was only compiled and linked, it never ran on a unit.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.819
+**  Version  : v2.0.0-beta.823
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -76,6 +76,10 @@ static inline uint8_t restCapBase() {
 static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
 #endif
 
+// TASK-3285: connections the patched ESPAsyncWebServer request parse refused on a low heap (defined in the patched WebRequest.cpp).
+// In every build: device/info reads it (TASK-3698).
+extern uint32_t otgw_asyncws_parse_refused;
+
 #if defined(_VERSION_PRERELEASE)
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
@@ -90,8 +94,6 @@ static uint32_t      g_restAdmFree = 0;          // free internal heap at admiss
 static uint32_t      g_restAdmMs = 0;
 static int8_t        g_restPendingRow = -1;      // the endpoint row of the request in flight, set when its handler returned
 static uint16_t      g_restRmaxN1Last = 0;
-// TASK-3285: connections the patched ESPAsyncWebServer request parse refused on a low heap (defined in the patched WebRequest.cpp).
-extern uint32_t otgw_asyncws_parse_refused;
 static void restGateReleaseNote();               // defined below (restSlotRelease() calls it)
 #endif
 
@@ -309,7 +311,6 @@ void webNoteCut(size_t stored, const WebHeapNow& heap) {
           (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
 }
 
-#if defined(_VERSION_PRERELEASE)
 // jsonChunked.h, RestPieces::fill(): an answer in pieces was broken off, because a value in the part already sent had changed. Expected
 // around a save of the settings; at any other time a closure reads a value live that belongs in its snapshot. Its own counter:
 // iWebCutCount means that memory ran out. The route comes from the request itself, uriCompat() is another request by now.
@@ -318,6 +319,7 @@ void webNoteShift(const char* route) {
   DebugTf(PSTR("Web answer broken off, a value changed while it was sent: %s count=%u\r\n"), route, (unsigned)state.heapdiag.iWebShiftCount);
 }
 
+#if defined(_VERSION_PRERELEASE)
 // Debug flag "restcut" (POST /api/v2/debug/flags {"name":"restcut","value":N}): the first answer above N bytes is cut, once, so the
 // repeat succeeds. The debug routes are left out, or the answer to that POST would use it up.
 bool webForcedCut(size_t total) {
