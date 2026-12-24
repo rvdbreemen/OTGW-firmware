@@ -253,9 +253,11 @@ BAT = REPO / "flash_otgw.bat"
 class BatMigrateRestore(unittest.TestCase):
     """The same scenarios for flash_otgw.bat: the real :migrate_restore .. :summary_migrate region runs in a harness."""
 
-    def run_scenario(self, scenario):
+    def run_scenario(self, scenario, unit_mac="10:20:BA:21:B4:F8"):
         text = Path(os.environ.get("OTGW_FLASH_BAT", BAT)).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
         region = text[text.index("\n:migrate_restore\n") + 1:text.index("\n:summary_migrate\n") + 1]
+        if "\n:read_host_mac\n" in text:   # TASK-3789: the restore checks which unit answers; that subroutine is elsewhere in the file
+            region += "exit /b 0\n" + text[text.index("\n:read_host_mac\n") + 1:text.index("\n:verify_usb_mac\n") + 1]
         unit = Unit(scenario)
         unit.flashed = True            # the harness starts after the flash: the unit answers with defaults
         unit.settings = DEFAULTS
@@ -269,7 +271,8 @@ class BatMigrateRestore(unittest.TestCase):
             (backup / "settings.ini").write_bytes(SAVED.encode())
             harness = ("@echo off\nsetlocal enabledelayedexpansion\n"
                        'set "ARG_HOST=127.0.0.1:%d"\nset "BACKUP_DIR=%s"\nset "CURL_AUTH="\nset "MIGRATE_KEEP_FILES="\n'
-                       "call :migrate_restore\nexit /b !ERRORLEVEL!\n\n" % (srv.server_address[1], backup)) + region
+                       'set "ARG_PASSWORD="\nset "UNIT_MAC=%s"\n'
+                       "call :migrate_restore\nexit /b !ERRORLEVEL!\n\n" % (srv.server_address[1], backup, unit_mac)) + region
             (tmp / "harness.bat").write_text(harness.replace("\n", "\r\n"), encoding="utf-8", newline="")
             env = dict(os.environ, OTGW_RESTORE_GAP="0", OTGW_RESTORE_STEP="0", OTGW_RESTORE_BACKOFF="0 0 0 0 0")
             r = subprocess.run(["cmd", "/c", str(tmp / "harness.bat")], capture_output=True, text=True, env=env, cwd=str(tmp), timeout=240)
@@ -282,6 +285,12 @@ class BatMigrateRestore(unittest.TestCase):
         rc, out, unit = self.run_scenario("baseline")
         self.assertEqual(rc, 0, out)
         self.assertEqual(unit.settings, SAVED, out)
+
+    def test_another_unit_at_the_address_gets_no_settings(self):   # TASK-3789
+        rc, out, unit = self.run_scenario("baseline", unit_mac="10:20:BA:00:00:01")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("is a different one", out)
+        self.assertEqual((unit.uploads, unit.settings), ([], DEFAULTS), out)
 
     def test_uploads_answered_503_are_retried(self):
         rc, out, unit = self.run_scenario("flaky_503")

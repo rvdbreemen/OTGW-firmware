@@ -40,6 +40,18 @@ N1_U = N1_JE.replace("je WiFi-login en je instellingen", "uw WiFi-login en uw in
 N2_U = N2_JE.replace("je instellingen", "uw instellingen").replace("tot je ze repareert", "tot u ze repareert")
 N3_U = N3_JE.replace("je instellingen", "uw instellingen").replace("vraagt je RESET", "vraagt u RESET")
 N4 = "Optie 4 is de fabrieksreset."
+# TASK-3789: an update that stopped half way.
+RECOVER_EN = ("If an update that keeps your settings stops half way, remove the USB cable and all other power for 10 seconds, "
+              "connect the unit again and run the tool again from the same folder with the same choices: it finds the "
+              "settings it saved in the backup folder and finishes the update. If the unit has other settings by then, it "
+              "asks which ones to keep; if they cannot be read, it asks before it uses the saved ones. --settings-from saved "
+              "or --settings-from unit answers this beforehand.")
+RECOVER_JE = ("Stopt een update die je instellingen behoudt halverwege, haal dan de USB-kabel en alle andere voeding 10 "
+              "seconden los, sluit de unit weer aan en start het programma opnieuw vanuit dezelfde map met dezelfde keuzes: "
+              "het vindt de bewaarde instellingen in de map backup en maakt de update af. Heeft de unit dan andere "
+              "instellingen, dan vraagt het welke je wilt houden; zijn ze niet te lezen, dan vraagt het eerst of het de "
+              "bewaarde mag gebruiken. --settings-from saved of --settings-from unit geeft dat antwoord vooraf.")
+RECOVER_U = RECOVER_JE.replace("die je instellingen", "die uw instellingen").replace("welke je wilt", "welke u wilt")
 
 # Claims that were true for the old menu and are wrong now.
 OLD_EN = [re.compile(p, re.I) for p in (r"Option 1 keeps your WiFi login but resets", r"Choose 2 \(factory reset\)",
@@ -157,6 +169,16 @@ class DocsAgreeWithTheMenu(unittest.TestCase):
     def test_the_dutch_manual_says_it(self):
         self.assertSays("docs/manuals/nl/h02-hardware-installatie.md", read("docs/manuals/nl/h02-hardware-installatie.md"),
                         N1_U, N2_U, N3_U, N4)
+
+    def test_the_recovery_of_an_update_that_stopped_half_way(self):
+        en, nl = readmes()
+        self.assertSays("zip README.txt", en, RECOVER_EN)
+        self.assertSays("zip README_NL.txt", nl, RECOVER_JE)
+        for rel in ("docs/MANUAL.md", "docs/manuals/en/ch02-hardware-setup.md"):
+            self.assertSays(rel, read(rel), RECOVER_EN)
+        self.assertSays("Dutch manual", read("docs/manuals/nl/h02-hardware-installatie.md"), RECOVER_U)
+        for rel in ("flash_otgw.sh", "flash_otgw.bat"):
+            self.assertRegex(read(rel), r"--settings-from saved\^?\|unit", rel + " --help")
 
     def test_the_banner_the_docs_quote_is_the_text_of_the_web_ui(self):
         self.assertIn("The web files do not match the firmware", read("src/OTGW-firmware/data/v2.js"))

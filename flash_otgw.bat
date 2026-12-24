@@ -109,6 +109,8 @@ set "ARG_MODE_SET=0"
 set "ARG_HOST="
 set "ARG_PASSWORD="
 set "ARG_NOBACKUP=0"
+REM saved or unit: which settings to keep when an earlier update of this unit did not finish (TASK-3789)
+set "ARG_SETTINGS_FROM="
 set "ARG_NOFS=0"
 set "ARG_CONFIRM_RESET=0"
 set "KEEP_SETTINGS=0"
@@ -243,6 +245,12 @@ REM Every 2.0.0 target is an ESP32-S3, so default the board when the filename di
 REM not carry the token (raw .pio firmware.bin/littlefs.bin, or a custom name).
 if "%ARG_BOARD%"=="" set "ARG_BOARD=esp32"
 
+REM TASK-3789: --settings-from on a route that puts no settings back: say so, do not reset them silently
+if defined ARG_SETTINGS_FROM if not "%KEEP_SETTINGS%"=="1" (
+    echo [ERROR] --settings-from works only with an update that keeps the settings. Nothing was written.
+    goto :otgw_fail2
+)
+
 if /I "%ARG_BOARD%"=="esp32"   goto board_esp32
 echo [ERROR] Unknown board: %ARG_BOARD% (expected esp32)
 exit /b 1
@@ -280,26 +288,18 @@ echo ------------------------------------------------------------
 echo.
 
 REM ---- Step 5c: the settings are saved from the unit first (migrate, update with a host) ----
-if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
-    call :use_unit_ip
-    if errorlevel 1 goto :otgw_fail1
-)
+REM and the USB board must be the --host unit (TASK-3258): after the backup and before any write. The backup needs no USB and the unit
+REM answers now; esptool read_mac resets the board, and a slow-booting unit would refuse the backup for about 10 s afterwards (bench
+REM 2026-12-04). TASK-3789: an earlier update that did not finish is recognised here too.
 if "%KEEP_SETTINGS%"=="1" (
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
     set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_tune_steps.json /dallas_labels.ini /sat_markers.json /sat_pwm_state.json /reboot_count.txt /reboot_log.txt"
-    call :migrate_backup
+    call :settings_to_keep
+    if errorlevel 3 goto :otgw_quit
+    if errorlevel 2 goto :otgw_fail2
     if errorlevel 1 goto :otgw_fail1
-)
-
-REM ---- Step 5c2: the USB board must be the --host unit (TASK-3258) ----------
-REM After the backup and before any write: the backup needs no USB and the unit answers now; esptool read_mac resets the board, and a
-REM slow-booting unit would refuse the backup for about 10 s afterwards (bench 2026-12-04).
-if "%ARG_MIGRATE%"=="1" if not "%ARG_HOST%"=="" (
-    call :verify_usb_host
-    if errorlevel 1 goto :otgw_fail1
-)
-if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
+) else if "%ARG_MIGRATE%"=="1" if not "%ARG_HOST%"=="" (
     call :verify_usb_host
     if errorlevel 1 goto :otgw_fail1
 )
@@ -326,6 +326,12 @@ if "%ARG_UPDATE%"=="1" if "%ARG_CONFIRM_RESET%"=="1" if "%KEEP_SETTINGS%"=="0" i
     if errorlevel 1 exit /b !ERRORLEVEL!
 )
 
+REM ---- Step 5f: from here until the settings are read back this update counts as unfinished (TASK-3789) ----
+if "%KEEP_SETTINGS%"=="1" (
+    call :mark_unfinished
+    if errorlevel 1 goto :otgw_fail1
+)
+
 REM ---- Step 6: run esptool --------------------------------------------------
 echo.
 echo [STEP] Running esptool write_flash...
@@ -340,7 +346,7 @@ if "%ARG_MIGRATE%"=="1" (
     "%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% --before default_reset --after hard_reset write_flash -z -e 0x0 "%BIN_FILE%"
 )
 if errorlevel 1 (
-    echo [ERROR] write_flash failed.
+    call :write_failed
     goto :otgw_fail1
 )
 
@@ -371,6 +377,49 @@ exit /b 1
 
 :otgw_fail2
 exit /b 2
+
+:otgw_quit
+exit /b 0
+
+:write_failed
+REM TASK-3789: what to do after a write that failed; the text depends on what the write does to the settings. flash_otgw.sh has the
+REM same words; tests/test_flash_unfinished_update_3789.py checks both.
+echo.
+if "%ARG_MIGRATE%"=="0" if "%ARG_UPDATE%"=="0" goto :wf_factory
+echo [ERROR] The write did not finish. The unit may not start now.
+if "%KEEP_SETTINGS%"=="1" goto :wf_saved
+if "%ARG_MIGRATE%"=="1" goto :wf_reset
+if defined FS_FILE goto :wf_reset
+echo         This update does not touch the settings on the unit.
+goto :wf_again
+:wf_reset
+echo         No copy of the settings was saved: this choice resets them.
+:wf_again
+echo         Remove the USB cable and all other power for 10 seconds, connect the
+echo         unit again and run this tool with the same choices.
+goto :wf_checks
+:wf_saved
+echo         Your settings are saved on this computer:
+echo           !BACKUP_DIR!
+echo         To finish the update:
+echo           1. Remove the USB cable and all other power for 10 seconds.
+echo           2. Connect the unit again and run this tool again from this folder,
+echo              with the same choices. It uses the saved settings above.
+echo         Keep the folder until the update is done. It can contain passwords:
+echo         do not share it.
+goto :wf_checks
+:wf_factory
+echo [ERROR] The factory reset did not finish. The unit may not start now.
+echo         Remove the USB cable and all other power for 10 seconds, connect the
+echo         unit again and run the factory reset again.
+:wf_checks
+echo         Fails again? Check these points:
+echo           1. Close other programs that use the USB port (OTmonitor, Arduino,
+echo              a serial monitor).
+echo           2. Use a USB data cable, or try another USB port.
+echo           3. More than one board connected? Add --port COM5.
+echo           4. Write slower: add --baud 115200.
+exit /b 1
 
 :summary_update
 echo    Mode:     UPDATE  no-erase, WiFi credentials preserved
@@ -532,13 +581,13 @@ set "UI_PORT="
 for /f "tokens=2 delims=:" %%P in ("%ARG_HOST%") do set "UI_PORT=:%%P"
 set "UI_TMP=%TEMP%\otgw-unitip-%RANDOM%%RANDOM%"
 set "UNIT_IP="
-curl.exe -s -f --max-time 5 !CURL_AUTH! -o "!UI_TMP!.info" "http://%ARG_HOST%/api/v2/device/info"
+for /f %%C in ('curl.exe -s --max-time 5 !CURL_AUTH! -o "!UI_TMP!.info" -w "%%{http_code}" "http://%ARG_HOST%/api/v2/device/info"') do call :save_code %%C
 REM TASK-2966: PowerShell stays here, a JSON field read (as verify_usb_host does for the MAC address).
 if exist "!UI_TMP!.info" for /f "delims=" %%I in ('powershell -NoProfile -Command "if ((Get-Content -Raw '!UI_TMP!.info') -match 'ipaddress\W+([0-9]{1,3}(\.[0-9]{1,3}){3})') { $matches[1] }"') do set "UNIT_IP=%%I"
 del "!UI_TMP!.info" >nul 2>&1
 if "!UNIT_IP!"=="" (
-    echo [ERROR] Could not read the IP address of the unit from http://%ARG_HOST%/api/v2/device/info. Its name stops working during the update. Nothing was written.
-    echo         Give the IP address instead.
+    set "SAVE_ERR=Could not read the IP address of the unit from http://%ARG_HOST%/api/v2/device/info. Its name stops working during the update. Nothing was written."
+    set "SAVE_ERR2=Give the IP address instead."
     exit /b 1
 )
 echo [INFO] Using !UNIT_IP!!UI_PORT! instead of %ARG_HOST%: the hostname resets during the update
@@ -582,6 +631,12 @@ if /I "%~1"=="--migrate"  ( set "ARG_MIGRATE=1" & set "ARG_MODE_SET=1" & shift &
 if /I "%~1"=="--host"     ( set "ARG_HOST=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--password" ( set "ARG_PASSWORD=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--no-backup" ( set "ARG_NOBACKUP=1" & shift & goto parse_args )
+if /I "%~1"=="--settings-from" (
+    if /I "%~2"=="saved" ( set "ARG_SETTINGS_FROM=saved" & shift & shift & goto parse_args )
+    if /I "%~2"=="unit"  ( set "ARG_SETTINGS_FROM=unit" & shift & shift & goto parse_args )
+    echo [ERROR] --settings-from needs saved or unit. Nothing was written.
+    exit /b 2
+)
 if /I "%~1"=="--help"     ( set "ARG_HELP=1" & exit /b 0 )
 if /I "%~1"=="-h"         ( set "ARG_HELP=1" & exit /b 0 )
 echo [ERROR] Unknown argument: %~1
@@ -800,6 +855,11 @@ REM the settings came from the other unit, and the write went to the wrong board
 REM and the MAC of the board esptool opens (read_mac), and stops before any write when the host MAC is unknown, esptool sees more
 REM than one candidate port and no --port was given, or the MACs differ. On a match ESPTOOL_PORT_ARGS is pinned to the verified
 REM port, so the write cannot go to another board. read_mac opens the port and resets the board.
+call :read_host_mac
+goto :verify_usb_mac
+
+:read_host_mac
+REM HOST_MAC = the MAC address the unit at ARG_HOST gives, empty when it gives none.
 set "CURL_AUTH="
 if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
 set "VU_TMP=%TEMP%\otgw-usbcheck-%RANDOM%%RANDOM%"
@@ -808,6 +868,9 @@ curl.exe -s -f --max-time 5 !CURL_AUTH! -o "!VU_TMP!.info" "http://%ARG_HOST%/ap
 REM TASK-2966: PowerShell stays here, a JSON field read; batch has no JSON parser and findstr cannot cut one value out of the one-line device/info answer.
 if exist "!VU_TMP!.info" for /f "delims=" %%M in ('powershell -NoProfile -Command "if ((Get-Content -Raw '!VU_TMP!.info') -match 'macaddress\W+([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})') { $matches[1].ToUpper() }"') do set "HOST_MAC=%%M"
 del "!VU_TMP!.info" >nul 2>&1
+exit /b 0
+
+:verify_usb_mac
 if "!HOST_MAC!"=="" (
     echo [ERROR] Could not read "macaddress" from http://%ARG_HOST%/api/v2/device/info, so the USB board cannot be checked against the unit. Nothing was written.
     exit /b 1
@@ -837,6 +900,303 @@ if /I not "!USB_MAC!"=="!HOST_MAC!" if /I not "!USB_ETH_MAC!"=="!HOST_MAC!" (
 )
 echo [OK] USB board on !USB_PORT! is the unit at %ARG_HOST% ^(MAC !USB_MAC!^); the write is pinned to this port
 set "ESPTOOL_PORT_ARGS=--port !USB_PORT!"
+set "UNIT_MAC=!HOST_MAC!"
+exit /b 0
+
+REM ---- TASK-3789: an update that did not finish ------------------------------
+REM unfinished.txt lies in the folder with the saved settings from just before the write until the settings were read back. It has the
+REM MAC address of the unit, its address and the start time. The MAC decides: an IP address can belong to another unit by now.
+
+:settings_to_keep
+REM Before a write that replaces the filesystem: afterwards BACKUP_DIR is the folder with the settings to put back, the USB board is the
+REM unit and ESPTOOL_PORT_ARGS is pinned to it. Exit 1 = stop, 2 = no usable answer, 3 = quit.
+call :read_unit_settings
+if not errorlevel 1 goto :keep_from_unit
+set "RESUMED="
+call :resume_unfinished
+if errorlevel 1 exit /b !ERRORLEVEL!
+if defined RESUMED exit /b 0
+call :read_unit_settings
+if errorlevel 1 goto :save_error
+:keep_from_unit
+call :verify_usb_host
+if errorlevel 1 exit /b 1
+goto :choose_settings
+
+:read_unit_settings
+set "SAVE_ERR="
+set "SAVE_ERR2="
+set "SAVE_DENIED="
+call :use_unit_ip
+if errorlevel 1 exit /b 1
+goto :migrate_backup
+
+:count_kept
+REM An empty file and the HTML upload page (it starts with "<") are no runtime file.
+set "IS_L="
+if not "%~z1"=="0" set /p "IS_L=" < "%~1"
+set "IS_BAD="
+if "%~z1"=="0" set "IS_BAD=1"
+if "!IS_L:~0,1!"=="<" set "IS_BAD=1"
+if defined IS_BAD ( del "%~1" >nul 2>&1 ) else ( set /a KEPT+=1 )
+exit /b 0
+
+:is_settings
+REM 0 = the file starts as a settings file. A unit without a readable filesystem answers every path with 200 and its HTML upload page
+REM (FSexplorer.ino handleFile).
+set "IS_L="
+if exist "%~1" set /p "IS_L=" < "%~1"
+if "!IS_L:~0,1!"=="{" exit /b 0
+exit /b 1
+
+:save_code
+REM The HTTP code of a read for the save. 401 or 403: the unit wants its password, never go on with an older copy then.
+set "SAVE_CODE=%~1"
+if "%~1"=="401" set "SAVE_DENIED=1"
+if "%~1"=="403" set "SAVE_DENIED=1"
+exit /b 0
+
+:save_error
+echo [ERROR] !SAVE_ERR!
+if defined SAVE_ERR2 echo         !SAVE_ERR2!
+exit /b 1
+
+:find_unfinished
+REM Sets UF_DIR to the folder of the oldest unfinished update of the given MAC (no MAC: of any unit), empty when there is none; UF_HOST and
+REM UF_STARTED come from its unfinished.txt.
+set "UF_DIR="
+set "UF_HOST="
+set "UF_STARTED="
+for /d %%D in ("%SCRIPT_DIR%backup\*") do call :check_unfinished "%%~fD" "%~1"
+exit /b 0
+
+:check_unfinished
+if not exist "%~1\settings.ini" exit /b 0
+for %%S in ("%~1\settings.ini") do if "%%~zS"=="0" exit /b 0
+call :read_marker "%~1"
+if errorlevel 1 exit /b 0
+if not "%~2"=="" if /I not "!MK_mac!"=="%~2" exit /b 0
+if defined UF_DIR if "!MK_started!" GEQ "!UF_STARTED!" exit /b 0
+set "UF_DIR=%~1"
+set "UF_HOST=!MK_host!"
+set "UF_STARTED=!MK_started!"
+exit /b 0
+
+:read_marker
+set "MK_mac="
+set "MK_host="
+set "MK_started="
+if not exist "%~1\unfinished.txt" exit /b 1
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%~1\unfinished.txt") do set "MK_%%A=%%B"
+exit /b 0
+
+:mark_unfinished
+REM Just before the write. First the marker for the copy in use, then the older markers of this unit go: one marker per unit.
+call :read_marker "!BACKUP_DIR!"
+if not defined MK_started set "MK_started=!STAMP:~0,4!-!STAMP:~4,2!-!STAMP:~6,2! !STAMP:~9,2!:!STAMP:~11,2!:!STAMP:~13,2!"
+> "!BACKUP_DIR!\unfinished.txt" (
+    echo # The update of this unit did not finish. The flash tool uses this file to finish it.
+    echo mac=!UNIT_MAC!
+    echo host=!ARG_HOST!
+    echo started=!MK_started!
+)
+call :read_marker "!BACKUP_DIR!"
+if not "!MK_mac!"=="!UNIT_MAC!" (
+    echo [ERROR] Could not write !BACKUP_DIR!\unfinished.txt. Nothing was written to the unit.
+    exit /b 1
+)
+for /d %%D in ("%SCRIPT_DIR%backup\*") do if /I not "%%~nxD"=="!BACKUP_NAME!" (
+    call :read_marker "%%~fD"
+    if /I "!MK_mac!"=="!UNIT_MAC!" del "%%~fD\unfinished.txt" >nul 2>&1
+)
+exit /b 0
+
+:use_copy
+REM BACKUP_DIR = the folder with the settings to put back.
+set "BACKUP_DIR=%~1"
+set "BACKUP_NAME=%~nx1"
+exit /b 0
+
+:choose_settings
+REM The settings are saved and the USB board is the unit. When an earlier update of this unit did not finish, the unit may run on
+REM defaults: ask which settings to keep.
+call :find_unfinished "!UNIT_MAC!"
+if not defined UF_DIR (
+    if "%ARG_SETTINGS_FROM%"=="saved" (
+        echo [ERROR] --settings-from saved: there is no unfinished update of this unit. Nothing was written.
+        exit /b 2
+    )
+    exit /b 0
+)
+set "CMP_COUNT=1"
+set "CS_TMP=%TEMP%\otgw-count-%RANDOM%%RANDOM%"
+call :compare_settings "!UF_DIR!\settings.ini" "!BACKUP_DIR!\settings.ini" > "!CS_TMP!"
+set "CS_RC=!ERRORLEVEL!"
+set "CMP_COUNT="
+set "CS_N="
+set /p "CS_N=" < "!CS_TMP!"
+del "!CS_TMP!" >nul 2>&1
+if not "!CS_RC!"=="0" (
+    echo [ERROR] Could not compare the settings on the unit with !UF_DIR!\settings.ini. Nothing was written.
+    exit /b 1
+)
+if "!CS_N!"=="0" (
+    echo [OK] The settings on the unit match the copy from the earlier update.
+    REM put back by hand: the runtime files ^(labels, SAT state^) are only in that copy
+    for %%F in (%MIGRATE_KEEP_FILES%) do (
+        set "LP=%%F"
+        set "LP=!LP:/=\!"
+        if exist "!UF_DIR!\keep!LP!" if not exist "!BACKUP_DIR!\keep!LP!" copy /Y "!UF_DIR!\keep!LP!" "!BACKUP_DIR!\keep!LP!" >nul
+    )
+    if exist "!UF_DIR!\keep\dallas_labels.ini" (
+        fc /b "!UF_DIR!\keep\dallas_labels.ini" "!BACKUP_DIR!\keep\dallas_labels.ini" >nul 2>&1
+        if errorlevel 1 (
+            echo [INFO] The sensor names on the unit differ from that copy. The names on the unit are kept.
+            echo         The earlier names are in: !UF_DIR!\keep\dallas_labels.ini
+        )
+    )
+    exit /b 0
+)
+if defined ARG_SETTINGS_FROM goto :settings_chosen
+echo [INFO] An earlier update of this unit did not finish (!UF_STARTED:~0,16!).
+echo         The settings from before that update are still saved:
+echo           !UF_DIR!
+echo         !CS_N! of them differ from the settings on the unit now.
+echo         Settings you changed after !UF_STARTED:~0,16! are only on the unit.
+echo.
+echo  Which settings do you want to keep?
+echo    1) The saved settings from before that update   (recommended)
+echo    2) The settings that are on the unit now
+echo    Q) Quit
+call :ask_init
+set "CS_TRIES=0"
+:ask_settings
+if /I "!IN_REDIR!"=="True" (
+    echo.
+    echo [ERROR] An earlier update of this unit did not finish ^(!UF_STARTED:~0,16!^), and there is
+    echo         no terminal to ask which settings to keep. Nothing was written.
+    echo         Add --settings-from saved   the settings from before that update
+    echo         or  --settings-from unit    the settings on the unit now
+    exit /b 2
+)
+set "CS_ANS="
+set /p "CS_ANS= Choose 1, 2 or Q [1]: "
+if not defined CS_ANS (
+    if /I "!IN_REDIR!"=="Answers" (
+        echo.
+        echo [ERROR] No answer received ^(input closed^). Nothing was written.
+        exit /b 2
+    )
+    set "CS_ANS=1"
+)
+if "!CS_ANS!"=="1" ( set "ARG_SETTINGS_FROM=saved" & goto :settings_chosen )
+if "!CS_ANS!"=="2" ( set "ARG_SETTINGS_FROM=unit" & goto :settings_chosen )
+if /I "!CS_ANS!"=="Q" ( echo  Quit. Nothing was written. & exit /b 3 )
+set /a CS_TRIES+=1
+if !CS_TRIES! GEQ 2 (
+    echo [ERROR] Invalid choice. Nothing was written.
+    exit /b 2
+)
+echo  Please type 1, 2 or Q.
+goto :ask_settings
+:settings_chosen
+if "!ARG_SETTINGS_FROM!"=="saved" (
+    call :use_copy "!UF_DIR!"
+    echo [INFO] Using the saved settings from before the earlier update: !BACKUP_DIR!
+) else (
+    echo [INFO] Using the settings that are on the unit now: !BACKUP_DIR!
+)
+exit /b 0
+
+:resume_unfinished
+REM The settings could not be read from the unit (SAVE_ERR). Goes on only when the USB board is the unit of an unfinished update. Sets
+REM RESUMED when BACKUP_DIR is that copy; returns 0 without it when the unit answers after all.
+if defined SAVE_DENIED goto :save_error
+if "%ARG_SETTINGS_FROM%"=="unit" goto :save_error
+call :find_unfinished
+if not defined UF_DIR goto :save_error
+echo [WARN] The settings could not be read from the unit at %ARG_HOST%.
+echo [STEP] Checking whether the USB board is the unit of an update that did not finish
+call :read_usb_board
+if errorlevel 1 exit /b 1
+if "%ARG_PORT%"=="" if defined NPORTS if !NPORTS! GTR 1 (
+    echo [ERROR] esptool found !NPORTS! candidate USB ports and --port was not given. Nothing was written.
+    echo         Run again with --port ^<the port of that unit^>. Find it by unplugging the other board^(s^).
+    exit /b 1
+)
+set "RU_OK=1"
+if "!USB_MAC!"=="" set "RU_OK="
+if "!USB_PORT!"=="" set "RU_OK="
+if not defined RU_OK (
+    echo [ERROR] Could not read the port and MAC of the USB board from the esptool output. Nothing was written.
+    exit /b 1
+)
+call :find_unfinished "!USB_MAC!"
+if not defined UF_DIR (
+    call :save_error
+    echo         The USB board on !USB_PORT! ^(MAC !USB_MAC!^) has no update that did not finish.
+    exit /b 1
+)
+REM The unit may only be restarting (a stopped run ends with a reset). Then its own settings can still be read, and the user must choose.
+echo [INFO] The unit restarts now. Waiting up to 90 seconds for its settings...
+set "RU_STEP=3"
+if defined OTGW_RESTORE_STEP set "RU_STEP=!OTGW_RESTORE_STEP!"
+set /a RU_PINGS=RU_STEP+1
+set "RU_TMP=%TEMP%\otgw-poll-%RANDOM%%RANDOM%"
+for /l %%I in (1,1,15) do (
+    set "SAVE_CODE="
+    for /f %%C in ('curl.exe -s --max-time 3 !CURL_AUTH! -o "!RU_TMP!" -w "%%{http_code}" "http://%ARG_HOST%/settings.ini"') do call :save_code %%C
+    call :is_settings "!RU_TMP!"
+    set "RU_NOT=!ERRORLEVEL!"
+    del "!RU_TMP!" >nul 2>&1
+    if defined SAVE_DENIED goto :save_error
+    if "!SAVE_CODE:~0,1!"=="2" (
+        if "!RU_NOT!"=="0" exit /b 0
+        goto :resume_ask
+    )
+    ping -n !RU_PINGS! 127.0.0.1 >nul
+)
+:resume_ask
+echo [OK] The USB board is the unit of the update that did not finish (!UF_STARTED:~0,16!).
+if "%ARG_SETTINGS_FROM%"=="saved" goto :resume_copy
+echo         The settings on the unit cannot be read now, so they cannot be saved first.
+echo         Settings you changed after !UF_STARTED:~0,16! will be lost.
+call :ask_init
+if /I "!IN_REDIR!"=="True" (
+    echo.
+    echo [ERROR] No answer received. Nothing was written.
+    call :later_hint
+    echo         No keyboard? Also add --settings-from saved.
+    exit /b 2
+)
+set "RU_ANS="
+set /p "RU_ANS= Put back the settings saved then? Type Y to go on: "
+if /I not "!RU_ANS!"=="Y" (
+    echo.
+    echo  Stopped. Nothing was written.
+    call :later_hint
+    exit /b 3
+)
+:resume_copy
+echo [INFO] Using the settings saved then: !UF_DIR!
+call :use_copy "!UF_DIR!"
+call :read_marker "!BACKUP_DIR!"
+set "UNIT_MAC=!MK_mac!"
+set "RESUMED=1"
+set "ESPTOOL_PORT_ARGS=--port !USB_PORT!"
+REM A name stops working when the filesystem is written: then the address of the first run. A typed IP address may be the newer one.
+echo %ARG_HOST%| findstr /R "[^0-9.:]" >nul
+if not errorlevel 1 set "ARG_HOST=!UF_HOST!"
+exit /b 0
+
+:later_hint
+set "LH_MODE=--update"
+if "%ARG_MIGRATE%"=="1" set "LH_MODE=--migrate"
+echo         The saved settings are in:
+echo           !UF_DIR!
+echo         To put them back later, connect the unit with USB and run:
+echo           flash_otgw.bat !LH_MODE! --host ^<address of your unit^>
+echo         Add the other options you used now, for example --port.
 exit /b 0
 
 :migrate_backup
@@ -847,17 +1207,32 @@ if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
 REM TASK-2966: PowerShell stays here, a locale-independent timestamp; %DATE% depends on the regional settings and wmic is gone on Windows 11 24H2.
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%T"
 REM no colon in the folder name (host:port), as flash_otgw.sh
-set "BACKUP_DIR=%SCRIPT_DIR%backup\%ARG_HOST::=_%-!STAMP!"
+set "BACKUP_BASE=%ARG_HOST::=_%-!STAMP!"
+set "BACKUP_NAME=!BACKUP_BASE!"
+set "BK_N=1"
+:backup_name
+REM TASK-3789: never write into an earlier copy
+if exist "%SCRIPT_DIR%backup\!BACKUP_NAME!" (
+    set /a BK_N+=1
+    set "BACKUP_NAME=!BACKUP_BASE!-!BK_N!"
+    goto :backup_name
+)
+set "BACKUP_DIR=%SCRIPT_DIR%backup\!BACKUP_NAME!"
 mkdir "!BACKUP_DIR!" >nul 2>&1
 echo [STEP] Saving settings from http://%ARG_HOST% to !BACKUP_DIR!
-curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings.ini" "http://%ARG_HOST%/settings.ini"
-if errorlevel 1 (
-    echo [ERROR] Could not download settings.ini from http://%ARG_HOST%/ . Stopped, nothing written.
-    exit /b 1
+set "SAVE_CODE="
+for /f %%C in ('curl.exe -s --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings.ini" -w "%%{http_code}" "http://%ARG_HOST%/settings.ini" ^|^| echo failed') do call :save_code %%C
+REM exactly three digits, the first a 2: a download that broke off gives 200failed
+if not "!SAVE_CODE:~0,1!!SAVE_CODE:~3!"=="2" set "SAVE_ERR=Could not download settings.ini from http://%ARG_HOST%/ . Stopped, nothing written."
+if not defined SAVE_ERR for %%A in ("!BACKUP_DIR!\settings.ini") do set "BACKUP_SIZE=%%~zA"
+if not defined SAVE_ERR if "!BACKUP_SIZE!"=="0" set "SAVE_ERR=settings.ini downloaded empty. Stopped, nothing written."
+if not defined SAVE_ERR (
+    call :is_settings "!BACKUP_DIR!\settings.ini"
+    if errorlevel 1 set "SAVE_ERR=The unit gave no settings file. Stopped, nothing written."
 )
-for %%A in ("!BACKUP_DIR!\settings.ini") do set "BACKUP_SIZE=%%~zA"
-if "!BACKUP_SIZE!"=="0" (
-    echo [ERROR] settings.ini downloaded empty. Migration stopped, nothing written.
+if defined SAVE_ERR (
+    del "!BACKUP_DIR!\settings.ini" >nul 2>&1
+    rmdir "!BACKUP_DIR!" >nul 2>&1
     exit /b 1
 )
 echo [OK] Saved settings.ini (!BACKUP_SIZE! bytes)
@@ -872,7 +1247,7 @@ for %%F in (%MIGRATE_KEEP_FILES%) do (
     if errorlevel 1 (
         del "!BACKUP_DIR!\keep!LP!" >nul 2>&1
     ) else (
-        for %%S in ("!BACKUP_DIR!\keep!LP!") do if %%~zS EQU 0 (del "!BACKUP_DIR!\keep!LP!" >nul 2>&1) else (set /a KEPT+=1)
+        call :count_kept "!BACKUP_DIR!\keep!LP!"
     )
 )
 echo [OK] Saved !KEPT! of !KEPT_ALL! runtime files ^(SAT state, labels, reboot log^); a missing file is skipped
@@ -890,6 +1265,25 @@ set /a RGAP1=OTGW_RESTORE_GAP+1
 set /a RSTEP1=OTGW_RESTORE_STEP+1
 call :wait_for_host
 if errorlevel 1 exit /b 1
+REM TASK-3789: the address can belong to another unit by now (a host name or a new DHCP lease): never put these settings on that one.
+set "MR_TRY=0"
+:restore_mac
+set /a MR_TRY+=1
+call :read_host_mac
+if "!HOST_MAC!"=="" if !MR_TRY! LSS 5 (
+    ping -n !RSTEP1! 127.0.0.1 >nul
+    goto :restore_mac
+)
+set "MR_BAD="
+if /I not "!HOST_MAC!"=="!UNIT_MAC!" set "MR_BAD=The unit at %ARG_HOST% is a different one."
+if "!HOST_MAC!"=="" set "MR_BAD=Could not check which unit is at %ARG_HOST%."
+if defined MR_BAD (
+    echo [ERROR] !MR_BAD! Your settings were not put back.
+    echo         Saved settings: !BACKUP_DIR!
+    echo         Check the address of your unit in your router. Run this tool again from
+    echo         this folder with the same choices and that address.
+    exit /b 1
+)
 echo [STEP] Restoring settings.ini
 call :restore_cycle
 if errorlevel 1 (
@@ -903,12 +1297,16 @@ if errorlevel 1 (
         exit /b 1
     )
 )
+REM the settings were read back: this update is done
+del "!BACKUP_DIR!\unfinished.txt" >nul 2>&1
 exit /b 0
 
 
 :hand_hint
 echo         By hand:  curl.exe -F "upload=@!BACKUP_DIR!\settings.ini;filename=settings.ini" "http://%ARG_HOST%/upload?path=/"
 echo         then open http://%ARG_HOST%/ReBoot and compare http://%ARG_HOST%/settings.ini with !BACKUP_DIR!\settings.ini
+echo         Or run this tool again from this folder with the same choices: it uses
+echo         the saved settings above.
 exit /b 0
 
 
@@ -990,13 +1388,14 @@ REM format (new keys, defaults, number precision), so every saved key must come 
 REM value (numbers as numbers); new keys are fine. Only key names are printed, never values.
 REM A retired key (a setting the firmware no longer has) may be missing after the restore.
 REM TASK-3771: SATsensormaxage 21600 from a file without SATpvsurplusmaxage becomes 300 once; that is no loss.
+REM With CMP_COUNT=1 it prints only how many saved keys differ (TASK-3789); exit 2 = a file cannot be read.
 REM PSModulePath is cleared so Windows PowerShell 5.1 finds its own modules when started from pwsh 7.
 set "CMP_A=%~1"
 set "CMP_B=%~2"
 set "PSModulePath="
 REM TASK-2966: PowerShell stays here, compares two settings.ini JSON files key by key; cmd has no JSON parser. Runs with the PSModulePath cleared (TASK-3220). No -ExecutionPolicy Bypass: the policy only governs script files and this is an inline -Command
 REM (the other PowerShell calls in this file never had it), and that flag is the one a tester's Defender flagged in TASK-1711.
-powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $a = Get-Content -Raw -LiteralPath $env:CMP_A | ConvertFrom-Json; $b = Get-Content -Raw -LiteralPath $env:CMP_B | ConvertFrom-Json } catch { Write-Output ('[ERROR] Cannot read the settings files: ' + $_.Exception.Message); exit 2 }; $bad = @(); $retired = @('OTDchmode', 'OTDflowtemp', 'OTDflowmax', 'OTDroomsetpoint', 'OTDgradient', 'OTDexponent', 'OTDoffset', 'OTDroomcomp', 'OTDkp', 'OTDki', 'OTDkboost', 'OTDhysteresisenable', 'OTDhysteresis'); foreach ($p in $a.PSObject.Properties) { $q = $b.PSObject.Properties[$p.Name]; if ($null -eq $q) { if ($retired -contains $p.Name) { continue }; $bad += ($p.Name + ' (missing)'); continue }; $x = $p.Value; $y = $q.Value; if ($p.Name -eq 'SATsensormaxage' -and $null -eq $a.PSObject.Properties['SATpvsurplusmaxage'] -and $x -eq 21600 -and $y -eq 300) { continue }; $nx = ($x -is [ValueType]) -and -not ($x -is [bool]); $ny = ($y -is [ValueType]) -and -not ($y -is [bool]); if ($nx -and $ny) { if ([math]::Abs([double]$x - [double]$y) -gt 1e-6 * [math]::Max(1, [math]::Abs([double]$x))) { $bad += $p.Name } } elseif ([string]$x -cne [string]$y) { $bad += $p.Name } }; if ($bad.Count) { Write-Output ('[ERROR] Settings changed after the restore: ' + ($bad -join ', ')); exit 1 }; Write-Output '[OK] Settings restored and verified (every saved key is back with the same value)'; exit 0"
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; try { $a = Get-Content -Raw -LiteralPath $env:CMP_A | ConvertFrom-Json; $b = Get-Content -Raw -LiteralPath $env:CMP_B | ConvertFrom-Json } catch { Write-Output ('[ERROR] Cannot read the settings files: ' + $_.Exception.Message); exit 2 }; $bad = @(); $retired = @('OTDchmode', 'OTDflowtemp', 'OTDflowmax', 'OTDroomsetpoint', 'OTDgradient', 'OTDexponent', 'OTDoffset', 'OTDroomcomp', 'OTDkp', 'OTDki', 'OTDkboost', 'OTDhysteresisenable', 'OTDhysteresis'); foreach ($p in $a.PSObject.Properties) { $q = $b.PSObject.Properties[$p.Name]; if ($null -eq $q) { if ($retired -contains $p.Name) { continue }; $bad += ($p.Name + ' (missing)'); continue }; $x = $p.Value; $y = $q.Value; if ($p.Name -eq 'SATsensormaxage' -and $null -eq $a.PSObject.Properties['SATpvsurplusmaxage'] -and $x -eq 21600 -and $y -eq 300) { continue }; $nx = ($x -is [ValueType]) -and -not ($x -is [bool]); $ny = ($y -is [ValueType]) -and -not ($y -is [bool]); if ($nx -and $ny) { if ([math]::Abs([double]$x - [double]$y) -gt 1e-6 * [math]::Max(1, [math]::Abs([double]$x))) { $bad += $p.Name } } elseif ([string]$x -cne [string]$y) { $bad += $p.Name } }; if ($env:CMP_COUNT) { Write-Output $bad.Count; exit 0 }; if ($bad.Count) { Write-Output ('[ERROR] Settings changed after the restore: ' + ($bad -join ', ')); exit 1 }; Write-Output '[OK] Settings restored and verified (every saved key is back with the same value)'; exit 0" <nul
 exit /b %ERRORLEVEL%
 
 
@@ -1088,6 +1487,8 @@ echo                                            settings.ini, writes the *-migra
 echo                                            (WiFi kept), then restores and checks settings.ini.
 echo     --password ^<pw^>   admin password, when the unit has one set
 echo     --no-backup         migrate or update without saving settings (they return to defaults)
+echo     --settings-from saved^|unit   only after an update that did not finish: keep the saved settings from
+echo                         before that update, or the settings on the unit now; without it the tool asks
 echo     --bin ^<x-migrate-0x0.bin^>  pick the board's migration image when several are present
 echo.
 echo   --update checks the unit's partition table first and refuses when it needs --migrate.

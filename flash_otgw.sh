@@ -28,8 +28,9 @@ set -o pipefail 2>/dev/null || true
 # value (numbers as numbers); new keys are fine. Only key names are printed, never values.
 # A retired key (a setting the firmware no longer has) may be missing after the restore.
 RETIRED_KEYS="OTDchmode OTDflowtemp OTDflowmax OTDroomsetpoint OTDgradient OTDexponent OTDoffset OTDroomcomp OTDkp OTDki OTDkboost OTDhysteresisenable OTDhysteresis"
+# With "count" as third argument it prints only how many saved keys differ (TASK-3789); exit 2 = a file cannot be read.
 compare_settings() {
-    awk -v A="$1" -v B="$2" -v RK="$RETIRED_KEYS" '
+    awk -v A="$1" -v B="$2" -v MODE="${3:-}" -v RK="$RETIRED_KEYS" '
     function load(f, m,   line, k, v, n) {
         n = 0
         while ((getline line < f) > 0) {
@@ -43,7 +44,7 @@ compare_settings() {
     }
     function isnum(s) { return s ~ /^-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$/ }
     BEGIN {
-        if (load(A, a) == 0 || load(B, b) == 0) { print "[ERROR] Cannot read the settings files."; exit 2 }
+        if (load(A, a) == 0 || load(B, b) == 0) { if (MODE != "count") print "[ERROR] Cannot read the settings files."; exit 2 }
         bad = ""
         n = split(RK, rk, " "); for (i = 1; i <= n; i++) retired[rk[i]] = 1
         for (k in a) {
@@ -56,6 +57,7 @@ compare_settings() {
                 if (d > 1e-6 * t) bad = bad (bad != "" ? ", " : "") k
             } else if (a[k] != b[k]) bad = bad (bad != "" ? ", " : "") k
         }
+        if (MODE == "count") { print (bad == "" ? 0 : split(bad, bk, ", ")); exit 0 }
         if (bad != "") { print "[ERROR] Settings changed after the restore: " bad; exit 1 }
         print "[OK] Settings restored and verified (every saved key is back with the same value)"
         exit 0
@@ -99,6 +101,7 @@ ARG_MIGRATE=0
 ARG_HOST=""
 ARG_PASSWORD=""
 ARG_NOBACKUP=0
+ARG_SETTINGS_FROM="" # saved | unit: which settings to keep when an earlier update of this unit did not finish (TASK-3789)
 ARG_UPDATE=0
 ARG_NOFS=0         # menu option 2: update the firmware only, never the filesystem image
 ARG_CONFIRM_RESET=0 # menu option 3: ask for the word RESET before the filesystem image resets the settings
@@ -164,6 +167,10 @@ One-time layout migration (ADR-191, TASK-1223.8):
   --host <ip|name>     The unit's address (needed unless --no-backup).
   --password <pw>      Admin password, when the unit has one set.
   --no-backup          Migrate or update without saving settings (they return to defaults).
+  --settings-from saved|unit
+                       Only after an update that did not finish: keep the saved
+                       settings from before that update, or the settings on the
+                       unit now. Without it the tool asks.
   --bin <x-migrate-0x0.bin>  With --migrate: pick the board's migration image
                        when several are present (they are board-specific).
 
@@ -208,6 +215,11 @@ while [ $# -gt 0 ]; do
         --host)     ARG_HOST="$2";  shift 2 ;;
         --password) ARG_PASSWORD="$2"; shift 2 ;;
         --no-backup) ARG_NOBACKUP=1; shift ;;
+        --settings-from)
+            case "${2:-}" in
+                saved|unit) ARG_SETTINGS_FROM="$2"; shift 2 ;;
+                *) err "--settings-from needs saved or unit. Nothing was written."; exit 2 ;;
+            esac ;;
         --update)   ARG_UPDATE=1; ARG_MODE_SET=1; shift ;;
         --factory)  ARG_UPDATE=0; ARG_MODE_SET=1; shift ;;
         --yes|-y)   ARG_YES=1;      shift ;;
@@ -453,7 +465,7 @@ ensure_esptool() {
     unzip -q -o "$zip_path" -d "$TOOLS_DIR"
 
     local found
-    found="$(find "$TOOLS_DIR" -maxdepth 4 -type f -name esptool 2>/dev/null | head -n 1)"
+    found="$(find "$TOOLS_DIR" -maxdepth 4 -type f -name esptool 2>/dev/null | head -n 1)" || true   # set -e: the message below must still appear
     if [ -z "$found" ]; then
         err "Extracted archive did not contain an esptool binary."
         exit 1
@@ -466,6 +478,43 @@ ensure_esptool() {
 }
 
 ensure_esptool
+
+# TASK-3789: what to do after a write that failed. $1 = what the write does to the settings: saved (a copy is in $backup), kept
+# (firmware only), reset (no copy) or factory. flash_otgw.bat has the same words; tests/test_flash_unfinished_update_3789.py.
+write_failed() {
+    echo >&2
+    if [ "$1" = "factory" ]; then err "The factory reset did not finish. The unit may not start now."
+    else err "The write did not finish. The unit may not start now."; fi
+    case "$1" in
+        saved) cat >&2 <<EOF
+        Your settings are saved on this computer:
+          $backup
+        To finish the update:
+          1. Remove the USB cable and all other power for 10 seconds.
+          2. Connect the unit again and run this tool again from this folder,
+             with the same choices. It uses the saved settings above.
+        Keep the folder until the update is done. It can contain passwords:
+        do not share it.
+EOF
+            ;;
+        kept) echo "        This update does not touch the settings on the unit." >&2 ;;
+        reset) echo "        No copy of the settings was saved: this choice resets them." >&2 ;;
+    esac
+    if [ "$1" != "saved" ]; then
+        echo "        Remove the USB cable and all other power for 10 seconds, connect the" >&2
+        if [ "$1" = "factory" ]; then echo "        unit again and run the factory reset again." >&2
+        else echo "        unit again and run this tool with the same choices." >&2; fi
+    fi
+    cat >&2 <<EOF
+        Fails again? Check these points:
+          1. Close other programs that use the USB port (OTmonitor, Arduino,
+             a serial monitor).
+          2. Use a USB data cable, or try another USB port.
+          3. More than one board connected? Add --port /dev/ttyACM0.
+          4. Write slower: add --baud 115200.
+EOF
+    exit 1
+}
 
 # Opens the board esptool picks (read_mac resets it). $1 = port arguments, $2 = baud. Sets usb_nports, usb_port, usb_mac and
 # usb_out; exit 1 when esptool fails.
@@ -505,10 +554,13 @@ identify_erase_board() {
 # "macaddress") and the MAC of the board esptool opens (read_mac), and refuses before any write when the host MAC is unknown,
 # esptool sees more than one candidate port and no --port was given, or the MACs differ. On a match port_args (the caller's
 # local) is pinned to the verified port, so the write cannot go to another board. read_mac opens the port and resets the board.
+host_mac() {     # the MAC address the unit at $ARG_HOST gives, empty when it gives none (never an error: set -e)
+    curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
+        | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F' || true
+}
 verify_usb_unit_is_host() {
     local hostmac out nports usbmac port
-    hostmac="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
-        | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F')" || true   # set -e: the message below must still appear
+    hostmac="$(host_mac)"
     if [ -z "$hostmac" ]; then
         err "Could not read \"macaddress\" from http://$ARG_HOST/api/v2/device/info, so the USB board cannot be checked against the unit. Nothing was written."
         exit 1
@@ -534,6 +586,7 @@ verify_usb_unit_is_host() {
     fi
     ok "USB board on $port is the unit at $ARG_HOST (MAC $usbmac); the write is pinned to this port"
     port_args="--port $port"
+    UNIT_MAC="$usbmac"
 }
 
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
@@ -541,26 +594,243 @@ verify_usb_unit_is_host() {
 MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_tune_steps.json" "/dallas_labels.ini" "/sat_markers.json" "/sat_pwm_state.json" "/reboot_count.txt" "/reboot_log.txt")
 
 # Saves settings.ini and the KEEP_LIST files from the unit at $ARG_HOST into a new folder under backup/ (sets `backup`, uses the
-# caller's `auth`). Stops with exit 1 and writes nothing when settings.ini cannot be read. Used by --migrate and by the default
-# update (menu option 1, --update --host).
+# caller's `auth`). When settings.ini cannot be read, SAVE_ERR has the message and nothing is written.
 settings_save() {
-    backup="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
+    local base n=1 code
+    base="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
+    backup="$base"
+    while [ -e "$backup" ]; do n=$((n + 1)); backup="$base-$n"; done      # never write into an earlier copy
     mkdir -p "$backup"
     step "Saving settings from http://$ARG_HOST to $backup"
-    curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" "http://$ARG_HOST/settings.ini" \
-        || { err "Could not download settings.ini. Stopped, nothing written."; exit 1; }
-    [ -s "$backup/settings.ini" ] || { err "settings.ini downloaded empty. Stopped, nothing written."; exit 1; }
+    code="$(curl -s --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" -w '%{http_code}' "http://$ARG_HOST/settings.ini")" || code="${code:-000}-"
+    case "$code" in 401|403) SAVE_DENIED=1 ;; esac
+    case "$code" in
+        2??) if [ ! -s "$backup/settings.ini" ]; then SAVE_ERR="settings.ini downloaded empty. Stopped, nothing written."
+             # a unit without a readable filesystem answers every path with 200 and its HTML upload page (FSexplorer.ino handleFile)
+             elif [ "$(head -c 1 "$backup/settings.ini")" != "{" ]; then SAVE_ERR="The unit gave no settings file. Stopped, nothing written."; fi ;;
+        *)   SAVE_ERR="Could not download settings.ini. Stopped, nothing written." ;;
+    esac
+    if [ -n "$SAVE_ERR" ]; then rm -f "$backup/settings.ini"; rmdir "$backup" 2>/dev/null || true; return 0; fi
     ok "Saved settings.ini ($(wc -c < "$backup/settings.ini") bytes)"
     kept=0
     for kf in "${MIGRATE_KEEP_FILES[@]}"; do
         mkdir -p "$backup/keep$(dirname "$kf")"
-        if curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/keep$kf" "http://$ARG_HOST$kf" && [ -s "$backup/keep$kf" ]; then
+        if curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/keep$kf" "http://$ARG_HOST$kf" && [ -s "$backup/keep$kf" ] \
+           && [ "$(head -c 1 "$backup/keep$kf")" != "<" ]; then      # "<": the HTML upload page instead of a missing file
             kept=$((kept + 1))
         else
             rm -f "$backup/keep$kf"
         fi
     done
     ok "Saved $kept of ${#MIGRATE_KEEP_FILES[@]} runtime files (SAT state, labels, reboot log); a missing file is skipped"
+}
+
+# ---- TASK-3789: an update that did not finish ---------------------------------
+# unfinished.txt lies in the folder with the saved settings from just before the write until the settings were read back. It has the MAC
+# address of the unit, its address and the start time. The MAC decides: an IP address can belong to another unit by now.
+SAVE_ERR=""
+SAVE_DENIED=0       # 1 = the unit answers but wants its password: never go on with an older copy then
+UNIT_MAC=""
+marker_get() { sed -n "s/^$2=//p" "$1/unfinished.txt" 2>/dev/null | tr -d '\r' | head -n 1 || true; }
+
+# Prints the folder of the oldest unfinished update of MAC $1 (empty $1: of any unit), nothing when there is none.
+find_unfinished() {
+    local d t best="" best_t=""
+    for d in "$SCRIPT_DIR"/backup/*/; do
+        d="${d%/}"
+        if [ ! -f "$d/unfinished.txt" ] || [ ! -s "$d/settings.ini" ]; then continue; fi
+        if [ -n "$1" ] && [ "$(marker_get "$d" mac)" != "$1" ]; then continue; fi
+        t="$(marker_get "$d" started)"
+        if [ -z "$best" ] || [[ "$t" < "$best_t" ]]; then best="$d"; best_t="$t"; fi
+    done
+    printf '%s' "$best"
+}
+
+# Just before the write. First the marker for the copy in use, then the older markers of this unit go: one marker per unit.
+mark_unfinished() {
+    local d t
+    t="$(marker_get "$backup" started)"
+    if ! printf '%s\n' "# The update of this unit did not finish. The flash tool uses this file to finish it." "mac=$UNIT_MAC" "host=$ARG_HOST" \
+        "started=${t:-$(date '+%Y-%m-%d %H:%M:%S')}" > "$backup/unfinished.txt"; then
+        err "Could not write $backup/unfinished.txt. Nothing was written to the unit."
+        exit 1
+    fi
+    for d in "$SCRIPT_DIR"/backup/*/; do
+        d="${d%/}"
+        if [ "$d" != "$backup" ] && [ -f "$d/unfinished.txt" ] && [ "$(marker_get "$d" mac)" = "$UNIT_MAC" ]; then rm -f "$d/unfinished.txt"; fi
+    done
+}
+
+# The settings are saved and the USB board is the unit. When an earlier update of this unit did not finish, the unit may run on
+# defaults: ask which settings to keep. Changes `backup` to the earlier folder for "saved".
+choose_settings() {
+    local old when n c="" rc=0 tries=0
+    old="$(find_unfinished "$UNIT_MAC")"
+    if [ -z "$old" ]; then
+        if [ "$ARG_SETTINGS_FROM" = "saved" ]; then
+            err "--settings-from saved: there is no unfinished update of this unit. Nothing was written."
+            exit 2
+        fi
+        return 0
+    fi
+    when="$(marker_get "$old" started)"; when="${when%:*}"
+    if ! n="$(compare_settings "$old/settings.ini" "$backup/settings.ini" count)"; then
+        err "Could not compare the settings on the unit with $old/settings.ini. Nothing was written."
+        exit 1
+    fi
+    if [ "$n" = "0" ]; then
+        ok "The settings on the unit match the copy from the earlier update."
+        for kf in "${MIGRATE_KEEP_FILES[@]}"; do     # put back by hand: the runtime files (labels, SAT state) are only in that copy
+            if [ -s "$old/keep$kf" ] && [ ! -f "$backup/keep$kf" ]; then mkdir -p "$backup/keep$(dirname "$kf")"; cp "$old/keep$kf" "$backup/keep$kf"; fi
+        done
+        if [ -s "$old/keep/dallas_labels.ini" ] && ! cmp -s "$old/keep/dallas_labels.ini" "$backup/keep/dallas_labels.ini"; then
+            info "The sensor names on the unit differ from that copy. The names on the unit are kept."
+            echo "        The earlier names are in: $old/keep/dallas_labels.ini"
+        fi
+        return 0
+    fi
+    if [ -z "$ARG_SETTINGS_FROM" ]; then
+        info "An earlier update of this unit did not finish ($when)."
+        echo "        The settings from before that update are still saved:"
+        echo "          $old"
+        echo "        $n of them differ from the settings on the unit now."
+        echo "        Settings you changed after $when are only on the unit."
+        echo
+        echo " Which settings do you want to keep?"
+        echo "   1) The saved settings from before that update   (recommended)"
+        echo "   2) The settings that are on the unit now"
+        echo "   Q) Quit"
+        while [ -z "$ARG_SETTINGS_FROM" ]; do
+            printf ' Choose 1, 2 or Q [1]: '
+            ask_line c && rc=0 || rc=$?
+            if [ "$rc" = "3" ]; then
+                echo
+                err "An earlier update of this unit did not finish ($when), and there is"
+                echo "        no terminal to ask which settings to keep. Nothing was written." >&2
+                echo "        Add --settings-from saved   the settings from before that update" >&2
+                echo "        or  --settings-from unit    the settings on the unit now" >&2
+                exit 2
+            fi
+            if [ "$rc" = "1" ]; then echo; err "No answer received (input closed). Nothing was written."; exit 2; fi
+            case "$c" in
+                ''|1) ARG_SETTINGS_FROM="saved" ;;
+                2)    ARG_SETTINGS_FROM="unit" ;;
+                q|Q)  echo " Quit. Nothing was written."; exit 0 ;;
+                *)    tries=$((tries + 1))
+                      if [ "$tries" -ge 2 ]; then err "Invalid choice. Nothing was written."; exit 2; fi
+                      echo " Please type 1, 2 or Q." ;;
+            esac
+        done
+    fi
+    if [ "$ARG_SETTINGS_FROM" = "saved" ]; then
+        backup="$old"
+        info "Using the saved settings from before the earlier update: $backup"
+    else
+        info "Using the settings that are on the unit now: $backup"
+    fi
+}
+
+# The settings could not be read from the unit (SAVE_ERR). Goes on only when the USB board is the unit of an unfinished update. Sets
+# RESUMED=1 when `backup` is that copy; returns without it when the unit answers after all.
+resume_unfinished() {
+    local old when i body c="" rc=0 given="$ARG_HOST"
+    if [ "$SAVE_DENIED" = "1" ] || [ "$ARG_SETTINGS_FROM" = "unit" ] || [ -z "$(find_unfinished "")" ]; then err "$SAVE_ERR"; exit 1; fi
+    warn "The settings could not be read from the unit at $given."
+    step "Checking whether the USB board is the unit of an update that did not finish"
+    read_usb_board "$port_args" "$baud"
+    if [ -z "$ARG_PORT" ] && [ "${usb_nports:-1}" -gt 1 ]; then
+        err "esptool found $usb_nports candidate USB ports and --port was not given. Nothing was written."
+        echo "        Run again with --port <the port of that unit>. Find it by unplugging the other board(s)." >&2
+        exit 1
+    fi
+    if [ -z "$usb_mac" ] || [ -z "$usb_port" ]; then
+        printf '%s\n' "$usb_out" >&2
+        err "Could not read the port and MAC of the USB board from the esptool output. Nothing was written."
+        exit 1
+    fi
+    old="$(find_unfinished "$usb_mac")"
+    if [ -z "$old" ]; then
+        err "$SAVE_ERR"
+        echo "        The USB board on $usb_port (MAC $usb_mac) has no update that did not finish." >&2
+        exit 1
+    fi
+    # The unit may only be restarting (a stopped run ends with a reset). Then its own settings can still be read, and the user must choose.
+    info "The unit restarts now. Waiting up to 90 seconds for its settings..."
+    for i in $(seq 1 15); do
+        body="$(curl -s --max-time 3 ${auth[@]+"${auth[@]}"} -w '\n%{http_code}' "http://$ARG_HOST/settings.ini")" || body=""
+        case "$body" in
+            *$'\n'401|*$'\n'403) err "$SAVE_ERR"; exit 1 ;;
+            "{"*$'\n'2??) return 0 ;;
+            *$'\n'2??) break ;;     # it runs, but it has no settings file
+        esac
+        sleep "${OTGW_RESTORE_POLL_STEP:-3}"
+    done
+    when="$(marker_get "$old" started)"; when="${when%:*}"
+    ok "The USB board is the unit of the update that did not finish ($when)."
+    if [ "$ARG_SETTINGS_FROM" != "saved" ]; then
+        echo "        The settings on the unit cannot be read now, so they cannot be saved first."
+        echo "        Settings you changed after $when will be lost."
+        printf ' Put back the settings saved then? Type Y to go on: '
+        ask_line c && rc=0 || rc=$?
+        case "$c" in
+            y|Y) ;;
+            *) echo
+               if [ "$rc" = "0" ]; then echo " Stopped. Nothing was written."
+               else err "No answer received. Nothing was written."; fi
+               echo "        The saved settings are in:"
+               echo "          $old"
+               echo "        To put them back later, connect the unit with USB and run:"
+               if [ "$ARG_MIGRATE" = "1" ]; then i="--migrate"; else i="--update"; fi
+               echo "          ./flash_otgw.sh $i --host <address of your unit>"
+               echo "        Add the other options you used now, for example --port."
+               if [ "$rc" = "0" ]; then exit 0; fi
+               echo "        No keyboard? Also add --settings-from saved."
+               exit 2 ;;
+        esac
+    fi
+    info "Using the settings saved then: $old"
+    backup="$old"; UNIT_MAC="$usb_mac"; port_args="--port $usb_port"; RESUMED=1
+    # A name stops working when the filesystem is written: then the address of the first run. A typed IP address may be the newer one.
+    case "$ARG_HOST" in *[!0-9.:]*) ARG_HOST="$(marker_get "$old" host)" ;; esac
+}
+
+# The hostname goes back to the default when the filesystem is written, so a restore must not depend on a name: when --host is not an
+# IP address (digits, dots, an optional :port), read the unit's "ipaddress" from device/info and use that for the rest of the run.
+use_unit_ip() {
+    case "$ARG_HOST" in *[!0-9.:]*) ;; *) return 0 ;; esac
+    local port="" ip body
+    case "$ARG_HOST" in *:[0-9]*) port=":${ARG_HOST##*:}" ;; esac
+    body="$(curl -s --max-time 5 ${auth[@]+"${auth[@]}"} -w '\nhttp=%{http_code}' "http://$ARG_HOST/api/v2/device/info")" || true
+    case "$body" in *http=401|*http=403) SAVE_DENIED=1 ;; esac
+    ip="$(printf '%s\n' "$body" | sed -n 's/.*"ipaddress"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n 1)"
+    if [ -z "$ip" ]; then
+        SAVE_ERR="Could not read the IP address of the unit from http://$ARG_HOST/api/v2/device/info. Its name stops working during the update. Nothing was written.
+        Give the IP address instead."
+        return 0
+    fi
+    info "Using $ip$port instead of $ARG_HOST: the hostname resets during the update"
+    ARG_HOST="$ip$port"
+}
+
+read_unit_settings() {
+    SAVE_ERR=""; SAVE_DENIED=0
+    use_unit_ip
+    if [ -z "$SAVE_ERR" ]; then settings_save; fi
+}
+
+# Before a write that replaces the filesystem: afterwards `backup` is the folder with the settings to put back, the USB board is the
+# unit and port_args is pinned to it. A host name is replaced by the IP address first: the name resets with the filesystem.
+settings_to_keep() {
+    RESUMED=0
+    read_unit_settings
+    if [ -n "$SAVE_ERR" ]; then
+        resume_unfinished
+        if [ "$RESUMED" = "1" ]; then return 0; fi
+        read_unit_settings
+        if [ -n "$SAVE_ERR" ]; then err "$SAVE_ERR"; exit 1; fi
+    fi
+    verify_usb_unit_is_host
+    choose_settings
 }
 
 # Puts the saved settings back after the filesystem write: waits for a SETTLED unit, retries the upload, reads settings.ini back
@@ -582,6 +852,8 @@ settings_restore() {
     hand_hint() {
         echo "        By hand:  curl -F \"upload=@$backup/settings.ini;filename=settings.ini\" \"http://$ARG_HOST/upload?path=/\"" >&2
         echo "        then open http://$ARG_HOST/ReBoot and compare http://$ARG_HOST/settings.ini with $backup/settings.ini" >&2
+        echo "        Or run this tool again from this folder with the same choices: it uses" >&2
+        echo "        the saved settings above." >&2
     }
     bootcount_of() { sed -n 's/.*"bootcount"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1; }
     unit_settled() {
@@ -663,6 +935,21 @@ settings_restore() {
         return 0
     }
     wait_for_host
+    # The address can belong to another unit by now (a host name or a new DHCP lease): never put these settings on that one.
+    local now_mac="" n
+    for n in 1 2 3 4 5; do
+        now_mac="$(host_mac)"
+        if [ -n "$now_mac" ]; then break; fi
+        sleep "$RESTORE_POLL_STEP"
+    done
+    if [ -z "$now_mac" ] || [ "$now_mac" != "$UNIT_MAC" ]; then
+        if [ -z "$now_mac" ]; then err "Could not check which unit is at $ARG_HOST. Your settings were not put back."
+        else err "The unit at $ARG_HOST is a different one. Your settings were not put back."; fi
+        echo "        Saved settings: $backup" >&2
+        echo "        Check the address of your unit in your router. Run this tool again from" >&2
+        echo "        this folder with the same choices and that address." >&2
+        exit 1
+    fi
     step "Restoring settings.ini"
     RESTORE_LAST_ERROR=""
     POWER_CUT=0
@@ -677,6 +964,7 @@ settings_restore() {
         hand_hint
         exit 1
     fi
+    rm -f "$backup/unfinished.txt"      # the settings were read back: this update is done
 }
 
 # ---- Migration (TASK-1223.8): its own path, then exit -----------------------
@@ -716,17 +1004,21 @@ migrate_flow() {
     else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
     [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
 
-    if [ "$ARG_NOBACKUP" != "1" ]; then settings_save; fi
-
     # TASK-3258: after the backup and before any write. The backup needs no USB and the unit answers now; esptool read_mac resets the board,
     # and a slow-booting unit would refuse the backup for ~10 s afterwards (bench 2026-12-04: curl rc 7 at t+0, rc 0 at t+9.8 s).
-    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host
+    if [ "$ARG_NOBACKUP" != "1" ]; then settings_to_keep
+    else
+        flag_needs_saved_settings
+        if [ -n "$ARG_HOST" ]; then verify_usb_unit_is_host; fi
+    fi
 
+    local after_fail="reset"
+    if [ "$ARG_NOBACKUP" != "1" ]; then after_fail="saved"; mark_unfinished; fi
     step "Writing $(basename "$first") @0x0 and $(basename "$rest") @$MIGRATE_REST_OFFSET (NVS kept)"
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" \
         --before default_reset --after hard_reset \
-        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest"
+        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest" || write_failed "$after_fail"
 
     [ "$ARG_NOBACKUP" = "1" ] && { ok "Migration done. Settings are at defaults."; exit 0; }
 
@@ -743,6 +1035,9 @@ migrate_flow() {
     echo "============================================================"
     exit 0
 }
+flag_needs_saved_settings() {     # --settings-from on a route that puts no settings back: say so, do not reset them silently
+    if [ -n "$ARG_SETTINGS_FROM" ]; then err "--settings-from works only with an update that keeps the settings. Nothing was written."; exit 2; fi
+}
 [ "$ARG_MIGRATE" = "1" ] && migrate_flow
 
 # ---- Update without erase (TASK-2028): its own path, then exit --------------
@@ -751,23 +1046,6 @@ migrate_flow() {
 # the script or in build/, then the raw .pio outputs. The unit's partition table must be the safeboot layout,
 # otherwise the app would land at the wrong offset and the unit would not boot. No erase and no write at NVS
 # (0x9000), so the WiFi credentials stay.
-# The hostname goes back to the default when the filesystem is written, so a restore must not depend on a name: when --host is not an
-# IP address (digits, dots, an optional :port), read the unit's "ipaddress" from device/info and use that for the rest of the run.
-use_unit_ip() {
-    case "$ARG_HOST" in *[!0-9.:]*) ;; *) return 0 ;; esac
-    local port="" ip
-    case "$ARG_HOST" in *:[0-9]*) port=":${ARG_HOST##*:}" ;; esac
-    ip="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
-        | sed -n 's/.*"ipaddress"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n 1)" || true   # set -e: the message below must still appear
-    if [ -z "$ip" ]; then
-        err "Could not read the IP address of the unit from http://$ARG_HOST/api/v2/device/info. Its name stops working during the update. Nothing was written."
-        echo "        Give the IP address instead." >&2
-        exit 1
-    fi
-    info "Using $ip$port instead of $ARG_HOST: the hostname resets during the update"
-    ARG_HOST="$ip$port"
-}
-
 update_flow() {
     local app="" fs="" f keep=0 auth=() backup=""
     [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
@@ -801,9 +1079,9 @@ update_flow() {
     # The MAC check also pins port_args, so only the checked board is opened.
     [ -n "$ARG_HOST" ] && [ "$ARG_NOBACKUP" != "1" ] && [ -n "$fs" ] && keep=1
     if [ "$keep" = "1" ]; then
-        use_unit_ip
-        settings_save
-        verify_usb_unit_is_host
+        settings_to_keep
+    else
+        flag_needs_saved_settings
     fi
 
     step "Reading the partition table of the unit"
@@ -836,14 +1114,16 @@ update_flow() {
         [ "$ARG_CONFIRM_RESET" = "1" ] && confirm_reset
     fi
 
-    local writes=()
+    local writes=() after_fail="kept"
+    if [ "$keep" = "1" ]; then after_fail="saved"; mark_unfinished
+    elif [ -n "$fs" ]; then after_fail="reset"; fi
     [ -n "$app" ] && writes+=("$APP_OFFSET" "$app")
     [ -n "$fs" ]  && writes+=("$FS_OFFSET" "$fs")
     if [ "$keep" = "1" ]; then step "Writing without erase (WiFi login kept, settings saved and put back)"
     else step "Writing without erase (WiFi credentials kept)"; fi
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after hard_reset \
-        write_flash -z "${writes[@]}"
+        write_flash -z "${writes[@]}" || write_failed "$after_fail"
     [ "$keep" = "1" ] && settings_restore
     echo
     echo "============================================================"
@@ -859,6 +1139,7 @@ update_flow() {
     exit 0
 }
 [ "$ARG_UPDATE" = "1" ] && update_flow
+flag_needs_saved_settings
 
 # ---- Step 3: locate firmware bin -------------------------------------------
 find_bin() {
@@ -990,7 +1271,7 @@ confirm_erase
 step "Running esptool write_flash..."
 "$ESPTOOL_BIN" --chip "$ESPTOOL_CHIP" $PORT_ARGS --baud "$ARG_BAUD" \
     --before default_reset --after hard_reset \
-    write_flash -z -e 0x0 "$BIN_FILE"
+    write_flash -z -e 0x0 "$BIN_FILE" || write_failed factory
 
 echo
 echo "============================================================"
