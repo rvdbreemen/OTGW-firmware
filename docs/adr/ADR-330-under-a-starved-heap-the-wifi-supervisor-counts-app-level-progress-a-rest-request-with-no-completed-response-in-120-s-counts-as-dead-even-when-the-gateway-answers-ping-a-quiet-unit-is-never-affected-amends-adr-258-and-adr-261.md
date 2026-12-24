@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-354"
   - "ADR-364"
+  - "ADR-393"
 topics:
   - "wifi"
   - "supervisor"

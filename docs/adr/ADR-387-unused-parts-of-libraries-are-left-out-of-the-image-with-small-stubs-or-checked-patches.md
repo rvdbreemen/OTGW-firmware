@@ -15,6 +15,8 @@ related:
   - "ADR-301"
   - "ADR-370"
   - "ADR-390"
+  - "ADR-392"
+  - "ADR-393"
 topics:
   - "firmware size"
   - "libraries"
