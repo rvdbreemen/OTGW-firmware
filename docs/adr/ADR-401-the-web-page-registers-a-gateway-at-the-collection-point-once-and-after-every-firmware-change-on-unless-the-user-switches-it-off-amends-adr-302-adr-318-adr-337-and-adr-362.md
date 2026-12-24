@@ -58,6 +58,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert van den Breemen decided each main point on 2026-12-24, typed and interactive in the coordinator session between 21:51 and 22:59; see the table in the Decision. For the text itself: typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it in full at 8467de496 and approved it, 2026-12-24 23:00. After that only the two answers of 22:59 were added."
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Status unchanged. Point 2 now says what the server really sees, as measured; Robert approved the sentence of the step, interactive 00:54 (2026-12-24T23:54:46Z): 'Ja, deze zin (Recommended)'. One known consequence added by otgw-architect, on the word of the coordinator."
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -92,6 +97,7 @@ The user's browser sends one small, fixed record about the gateway to the collec
 | 22:55, interactive | "Overal zelfde lijst (Recommended)" | Every board shows the same list, also a board without PSRAM |
 | 22:59, interactive | "Ja, akkoord (Recommended)" | Three added sentences: the 24 months, switch off first and then the private message, and removal within 7 days for registrations too |
 | 22:59, interactive | "Ja, in handleiding (Recommended)" | The Discord name of the maintainer stands in the manual, not on the screen |
+| 00:54 on 2026-12-25, interactive | "Ja, deze zin (Recommended)" | The step says: the server also sees your internet address, your operating system, and the type, version and language of your browser |
 
 The rest of this record is technique, chosen by the design run of TASK-3835 and TASK-3836, by the coordinator and by Agent: Claude (otgw-architect).
 
@@ -125,7 +131,7 @@ The user sees the name "registration", because the page already has a tab "Stati
 | Wired option | `wired` | `yes` or `no` |
 | Remote telemetry consent | `consent` | `yes`, `no`, `not_asked` or `not_possible` (no PSRAM) |
 
-With it go the telemetry ID and, added by the server, the time. The server also sees the internet address of the user, the type and version of the browser, and the address of the page, which is the address of the gateway in the home network (ADR-318, point 4).
+With it go the telemetry ID and, added by the server, the time. The server also sees the internet address of the user, the operating system, and the type, version and language of the browser. It does not see the address of the page, which is the address of the gateway in the home network: a plain request would carry it in the Origin header, so the page sends from a worker made from a `data:` URL, and then that header is `null`. When the worker cannot start, nothing is sent. Measured in Chromium, Firefox, WebKit, Chrome and Edge on 2026-12-24 against a local server; not measured on a phone, a real gateway or through the tunnel.
 
 ### 3. The ID
 
@@ -162,7 +168,7 @@ A user asks for removal in a private message on Discord to the maintainer, with 
 - Accept a change of `statistics` or `statisticsreported` over REST only with a `source` of `wizard`, `card` or `settings`. A settings file that is posted back could otherwise answer for the user.
 - Store `reported` only when it equals the version that runs.
 - Read the switch again from the gateway before a report after an upgrade: another browser may have switched it off.
-- Send without cookies, without a referrer and without a cache, as ADR-318.
+- Send without cookies, without a referrer and without a cache, as ADR-318, and only from the `data:` worker, so that the address of the gateway is not sent.
 - Clear `reported` when the user makes a new ID.
 - Say in the step and in the card what is sent, that the ID is shared with remote telemetry and where to switch it off. Every board shows the same list, also without PSRAM. Settings says how long a registration stays and how to have it removed.
 - Say in the manual that the server keeps the time of each report, that the connection passes Cloudflare, which can read it, and that the data is pseudonymous. The manual also names the Discord account to write to; the screen says "the maintainer".
@@ -234,6 +240,7 @@ Rejected: a download is not a gateway, and it tells nothing about the board or t
 - A gateway that switched Ethernet off after crashed starts (ADR-369) says that it has no wired option. This is rare and accepted.
 - A gateway that still runs but gets no new firmware for 24 months drops out of the count.
 - Asking for removal needs a Discord account.
+- Somebody who switches sharing off, has the registration removed and later switches sharing on again is registered only after the next change of version, because the gateway still remembers this version as reported. Known and accepted (2026-12-25).
 - Somebody who ignores the button in the header is never counted.
 - After a new ID, the old and the new registration can still be matched by location and board. Whoever does not want that switches sharing off first.
 

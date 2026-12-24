@@ -17996,7 +17996,7 @@
       "path": "ADR-401-the-web-page-registers-a-gateway-at-the-collection-point-once-and-after-every-firmware-change-on-unless-the-user-switches-it-off-amends-adr-302-adr-318-adr-337-and-adr-362.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-24",
+      "date": "2026-12-25",
       "decision_summary": "The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist...",
       "topics": [
         "privacy",
@@ -18026,7 +18026,7 @@
           "Accept a change of statistics or statisticsreported over REST only with a source of wizard, card or settings. A settings file that is posted back could otherwise answer for the user.",
           "Store reported only when it equals the version that runs.",
           "Read the switch again from the gateway before a report after an upgrade: another browser may have switched it off.",
-          "Send without cookies, without a referrer and without a cache, as ADR-318.",
+          "Send without cookies, without a referrer and without a cache, as ADR-318, and only from the data: worker, so that the address of the gateway is not sent.",
           "Clear reported when the user makes a new ID.",
           "Say in the step and in the card what is sent, that the ID is shared with remote telemetry and where to switch it off. Every board shows the same list, also without PSRAM. Settings says how long a registration stays and how to have it rem...",
           "Say in the manual that the server keeps the time of each report, that the connection passes Cloudflare, which can read it, and that the data is pseudonymous. The manual also names the Discord account to write to; the screen says \"the mai...",
