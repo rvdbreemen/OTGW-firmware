@@ -3,12 +3,13 @@ id: TASK-2999
 title: >-
   WebSocket /ws A/B with Nagle on the ws socket (after the TASK-2949.5 MQTT
   soak; HTTP and 25238 stay NoDelay)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
-updated_date: '2026-12-24T21:39:05Z'
+updated_date: '2026-12-24T21:51:42Z'
 field_updated_at:
-  content: '2026-12-24T21:39:05.619Z'
+  content: '2026-12-24T21:51:42.106Z'
+  status: '2026-12-24T21:51:42.106Z'
 labels:
   - mqtt
   - websocket
@@ -23,6 +24,9 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-24T21:36:59Z'
     checked: {ac: [1, 3, 4]}
+  - at: '2026-12-24T21:51:42Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -91,3 +95,25 @@ AC1 and AC3 ticked by otgw-docs from the build ledger of beta.855 and the script
 
 Ledger lines behind the ticks, file OTGW-field-data/_builds/2.0.0-beta.855+3ede088.md. AC1: lines 72 to 81, ten runs of one image, each with the value of wsnagle, the githash and the sha256; a.py and b.py read the value back over /api/v2/debug/restgate, and b.py stops when it differs. AC3: lines 78 to 81, p50, p95 and max per pass for each setting. otgw-docs ticked AC1 and AC3 first and checked these lines and scripts afterwards, 22:37 on 2026-12-24.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Nagle stays off on the live log connection of the web page (/ws). The A/B on beta.855 showed no benefit, and Robert rejected ADR-267 (on dev in 6c05c9d6d). MQTT keeps Nagle (ADR-266). No firmware change came from this task.
+
+Robert, typed in the coordinator session on 2026-12-24: 22:34 "5 ja 6 ja 7 ja", point 5 = reject ADR-267 and close AC4; 22:44 "Gebruik geen Nagle", about the web page connection.
+
+Evidence, by line of the build ledger OTGW-field-data/_builds/2.0.0-beta.855+3ede088.md, bench unit .76 (OTGW32 without PSRAM):
+- AC1: lines 72 to 81. Ten runs of one image (githash 3ede088, one sha256), each line with the value of wsnagle, read back from the gateway before the run.
+- AC2: lines 72 to 77, summary in line 82. Three restarts per setting, one slow reader. Lowest free heap 65252, 55564 and 55196 B without Nagle, 60660, 57148 and 53584 B with Nagle, limit 10240 B. The averages are 1540 B apart, the runs within one setting up to 10056 B: no difference shown.
+- AC3: lines 78 to 81. Arrival on /ws minus telnet, p95 per pass: -23, -34, -30, -37 ms without Nagle, -31, -28, -33, 0 ms with Nagle, limit 250 ms.
+- AC4: the words of Robert above. Asked with the numbers in the chat, not by DM. Nagle is not chosen, so the second half does not apply.
+
+Not shown:
+- The speed was measured with a normal reader, not with the slow one, and against telnet, not against the moment the gateway made the line. It is a comparison of two channels, not the full delay.
+- With the slow reader the longest send queue was 16 buffers with and without Nagle. So this reader never showed a case where Nagle helps; another kind of slow reader could.
+- Four replayed lines per second, SAT off, no page open, no real boiler, not on the Classic. The laptop CPU was at or near 100 % in the memory runs.
+- It is the state of beta.855. TASK-3235 (beta.861) changed the network library afterwards.
+
+The test switch wsnagle is still in the firmware, default 0 (off).
+<!-- SECTION:FINAL_SUMMARY:END -->
