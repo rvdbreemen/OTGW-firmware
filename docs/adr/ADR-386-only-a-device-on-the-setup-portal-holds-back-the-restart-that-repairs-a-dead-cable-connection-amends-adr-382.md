@@ -15,6 +15,7 @@ related:
   - "ADR-369"
   - "ADR-372"
   - "ADR-382"
+  - "ADR-400"
 topics:
   - "ethernet"
   - "setup portal"
