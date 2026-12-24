@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.786
+**  Version  : v2.0.0-beta.787
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -952,6 +952,16 @@ static void linkDeadRecordVerdict(uint8_t deadProbes, uint8_t nextStep, bool fol
           ok ? "stored" : "NOT stored, the flash write failed");
   if (ok && !follow && linkDeadVerdicts == 1) linkDeadRecordChip();
 }
+
+// Is a dead verdict on record, and not only a chip reset that came before one? It is what a tester's unit has to show, and
+// the restart after it is the moment at which the wire can still have no address.
+static bool linkDeadRecordHoldsVerdict()
+{
+  LinkDeadRecord r;
+  linkDeadRecordSnapshot(&r);
+  return linkDeadRecordValid(r)
+      && (r.first.deadProbes >= WIFI_PROBE_FAILS_TO_ACT || r.latest.deadProbes >= WIFI_PROBE_FAILS_TO_ACT);
+}
 // [link-dead-record:end]
 
 static bool linkProbeIsWired() { return linkProbeWired; }
@@ -1477,9 +1487,9 @@ void ethAwayPoll(bool linkUp, bool hasAddress)
     if (r.away.restart) ethDeadRestart();
   }
   if (!ethAwayWantsReset(r.away, now, linkUp, hasAddress, ethWireIsHeld(), mayRead, linkLwipSlow(), getHeapHealth() == HEAP_HEALTHY)) return;
-  if (!r.away.stored) {   // once per boot, so that an earlier dead verdict stays readable
+  if (!r.away.stored) {   // at most once per boot, and never over a dead verdict, of this boot or an earlier one
     r.away.stored = true;
-    linkDeadRecordVerdict(0, LINK_DEAD_STEP_CHIP, false, true);
+    if (!linkDeadRecordHoldsVerdict()) linkDeadRecordVerdict(0, LINK_DEAD_STEP_CHIP, false, true);
   }
   r.away.restart = false;
   if (r.resets < 0xFF) r.resets++;
