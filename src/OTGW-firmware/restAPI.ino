@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.860
+**  Version  : v2.0.0-beta.861
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2411,6 +2411,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.beginObject(F("restgate"));
     je.field(F("cap_eff"), (uint32_t)restEffectiveInflightCap());
     je.field(F("inflight"), (uint32_t)restInFlight);
+    je.field(F("webfiles"), (uint32_t)webFileInFlight);                  // TASK-3235: 0 at rest, or a place for a page file is lost
     je.field(F("freeheap"), (uint32_t)platformFreeHeap());
     je.field(F("maxblock"), (uint32_t)platformMaxFreeBlock());
     je.field(F("boot_blk_prewifi"), state.heapdiag.iBootBlkPreWifi);     // TASK-3652: readable on a boot where device/info is 503

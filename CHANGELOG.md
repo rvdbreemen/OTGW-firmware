@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
+- Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
 
 ## [2.0.0-beta.855] - 2026-12-24
 

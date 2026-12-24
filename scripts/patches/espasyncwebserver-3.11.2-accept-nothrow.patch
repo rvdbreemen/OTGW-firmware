@@ -1,0 +1,13 @@
+OTGW-firmware patch on ESPAsyncWebServer 3.11.2 (ADR-393, TASK-3235). Not from upstream.
+
+--- a/src/WebServer.cpp
++++ b/src/WebServer.cpp
+@@ -47,7 +47,7 @@
+         return;
+       }
+       c->setRxTimeout(3);
+-      AsyncWebServerRequest *r = new AsyncWebServerRequest((AsyncWebServer *)s, c);
++      AsyncWebServerRequest *r = new (std::nothrow) AsyncWebServerRequest((AsyncWebServer *)s, c);  // OTGW-firmware patch (ADR-393)
+       if (r == NULL) {
+         c->abort();
+         delete c;

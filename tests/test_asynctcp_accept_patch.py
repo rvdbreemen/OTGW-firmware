@@ -51,7 +51,7 @@ static int g_aborts = 0;
 static void tcp_abort(tcp_pcb *) { g_aborts++; }
 static bool g_fail_event = false, g_fail_client = false;
 static int g_clients_alive = 0, g_queued = 0;
-enum { LWIP_TCP_ACCEPT = 1, LWIP_TCP_RECV = 2 };
+enum { LWIP_TCP_ACCEPT = 1, LWIP_TCP_RECV = 2, LWIP_TCP_ERROR = 3 };
 struct AsyncServer;
 struct AsyncClient {
   tcp_pcb *_pcb;
@@ -75,6 +75,7 @@ struct queue_mutex_guard {};
 static lwip_tcp_event_packet_t *g_last = nullptr;
 static void _prepend_async_event(lwip_tcp_event_packet_t *e) { g_queued++; g_last = e; }
 static void _free_event(lwip_tcp_event_packet_t *e) { delete e; }
+struct { void push_back(lwip_tcp_event_packet_t *e) { delete e; } } _error_reserve;   // TASK-3235; tested in test_espasyncws_accept_patch.py
 struct AsyncTCP_detail { static int8_t tcp_accept(void *arg, tcp_pcb *pcb, int8_t err); };
 
 /*TCP_ACCEPT*/
@@ -133,10 +134,11 @@ def slice_accept(src):
 
 
 def reverse_patch(text):
-    """Plain 3.4.10 from the patched text: the stored hunks applied backwards."""
-    for old, new in ap._hunks(ap.PATCH_FILE.read_text(encoding="utf-8")):
-        assert text.count(new) == 1, "patched block not found once"
-        text = text.replace(new, old)
+    """Plain 3.4.10 from the patched text: the stored patches applied backwards, the last one first."""
+    for _before, patch_file, _after in reversed(ap.STAGES):
+        for old, new in ap._hunks(patch_file.read_text(encoding="utf-8")):
+            assert text.count(new) == 1, "patched block not found once"
+            text = text.replace(new, old)
     return text
 
 
@@ -158,12 +160,8 @@ def source_under_test():
     if not LIBDEPS.is_file():
         return None, None
     text = LIBDEPS.read_text(encoding="utf-8").replace("\r\n", "\n")
-    h = ap._sha(text)
-    if h == ap.BASE_SHA256:
-        return ap.apply_patch(text, ap.PATCH_FILE.read_text(encoding="utf-8")), "libdeps 3.4.10 + patch in memory"
-    if h == ap.PATCHED_SHA256:
-        return text, "libdeps, already patched"
-    raise AssertionError(f"libdeps AsyncTCP.cpp is neither 3.4.10 nor patched (sha256 {h[:12]})")
+    patched = ap.patched_text(text)   # raises for a file that is not one of the known states
+    return patched, "libdeps, already patched" if patched == text else "libdeps, missing patches applied in memory"
 
 
 class Contract(unittest.TestCase):
@@ -210,20 +208,28 @@ class HashGate(unittest.TestCase):
     def test_base_is_patched_then_left_alone(self):
         self.f.write_bytes(self.base.encode("utf-8"))
         self.assertEqual(ap.ensure_patched(self.f), "applied")
-        self.assertEqual(ap._sha(self.f.read_text(encoding="utf-8")), ap.PATCHED_SHA256)
+        self.assertEqual(ap._sha(self.f.read_text(encoding="utf-8")), ap.FINAL_SHA256)
         self.assertEqual(ap.ensure_patched(self.f), "already")
+
+    def test_a_build_folder_from_before_task_3235_gets_the_second_patch(self):
+        first = ap.apply_patch(self.base, ap.PATCH_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(ap._sha(first), ap.PATCHED_SHA256)
+        self.f.write_bytes(first.encode("utf-8"))
+        self.assertEqual(ap.ensure_patched(self.f), "applied")
+        self.assertEqual(ap._sha(self.f.read_text(encoding="utf-8")), ap.FINAL_SHA256)
 
     def test_crlf_copy_keeps_crlf(self):
         self.f.write_bytes(self.base.replace("\n", "\r\n").encode("utf-8"))
         self.assertEqual(ap.ensure_patched(self.f), "applied")
         raw = self.f.read_bytes()
         self.assertIn(b"\r\n", raw)
-        self.assertEqual(ap._sha(raw.decode("utf-8").replace("\r\n", "\n")), ap.PATCHED_SHA256)
+        self.assertEqual(ap._sha(raw.decode("utf-8").replace("\r\n", "\n")), ap.FINAL_SHA256)
 
     def test_unknown_file_stops_the_build(self):
         self.f.write_bytes((self.base + "// moved upstream\n").encode("utf-8"))
-        with self.assertRaises(ap.PatchError):
+        with self.assertRaises(ap.PatchError) as stop:
             ap.ensure_patched(self.f)
+        self.assertIn(f"Delete the folder {self.f.parent.parent} and build again", str(stop.exception))
 
     def test_missing_file_stops_the_build(self):
         with self.assertRaises(ap.PatchError):

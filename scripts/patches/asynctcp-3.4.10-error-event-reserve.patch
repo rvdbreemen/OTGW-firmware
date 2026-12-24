@@ -1,0 +1,98 @@
+OTGW-firmware patch on AsyncTCP 3.4.10 + 7befe25 (TASK-3235). Not from upstream.
+
+1. tcp_accept() reserves the "connection broken" event. No memory for it: the connection is refused.
+2. tcp_error() uses the reserved event and leaves a waiting accept event in the queue.
+3. ~AsyncClient() removes an error event that still points at the client, and frees an unused reserve.
+
+--- a/src/AsyncTCP.cpp
++++ b/src/AsyncTCP.cpp
+@@ -265,12 +265,23 @@
+   }
+ }
+ 
+-static size_t _remove_events_for_client(AsyncClient *client) {
++// OTGW-firmware patch (TASK-3235): one event per accepted connection, allocated in tcp_accept(), where the connection can still be
++// refused. tcp_error() uses it, so "connection broken" also reaches the web server when there is no memory at that moment.
++static SimpleIntrusiveList<lwip_tcp_event_packet_t> _error_reserve;  // guarded by _async_queue_mutex
++
++static lwip_tcp_event_packet_t *_take_error_reserve(AsyncClient *client) {
++  queue_mutex_guard guard;
++  return _error_reserve.remove_if([=](lwip_tcp_event_packet_t &pkt) {
++    return pkt.client == client;
++  });
++}
++
++static size_t _remove_events_for_client(AsyncClient *client, bool keep_accept = false) {
+   lwip_tcp_event_packet_t *removed_event_chain;
+   {
+     queue_mutex_guard guard;
+     removed_event_chain = _async_queue.remove_if([=](lwip_tcp_event_packet_t &pkt) {
+-      return pkt.client == client;
++      return pkt.client == client && !(keep_accept && pkt.event == LWIP_TCP_ACCEPT);
+     });
+   }
+ 
+@@ -496,12 +507,16 @@
+   AsyncClient *client = reinterpret_cast<AsyncClient *>(arg);
+   if (client && client->_pcb) {
+     // The pcb has already been freed by LwIP; do not attempt to clear the callbacks!
+-    _remove_events_for_client(client);
++    // OTGW-firmware patch (TASK-3235): a waiting accept event stays. Without it nobody owns the client and it is never deleted.
++    _remove_events_for_client(client, true);
+     client->_pcb = nullptr;
+   }
+ 
+   // enqueue event to be processed in the async task for the user callback
+-  lwip_tcp_event_packet_t *e = new (std::nothrow) lwip_tcp_event_packet_t{LWIP_TCP_ERROR, client};
++  lwip_tcp_event_packet_t *e = _take_error_reserve(client);
++  if (!e) {  // an outgoing connection has no reserve
++    e = new (std::nothrow) lwip_tcp_event_packet_t{LWIP_TCP_ERROR, client};
++  }
+   if (!e) {
+     async_tcp_log_e("Failed to allocate event packet");
+     return;
+@@ -768,6 +783,13 @@
+ AsyncClient::~AsyncClient() {
+   if (_pcb) {
+     _close();
++  } else if (_async_queue_mutex) {
++    // OTGW-firmware patch (TASK-3235): after abort() an error event for this client still waits in the queue. Remove it through the
++    // LwIP thread, so a tcp_error() that runs right now has finished. _close() would call the disconnect callback a second time.
++    _tcp_close(&_pcb, this);
++  }
++  if (_async_queue_mutex) {
++    delete _take_error_reserve(this);
+   }
+ }
+ 
+@@ -1568,9 +1590,19 @@
+     return ERR_ABRT;
+   }
+ 
++  // OTGW-firmware patch (TASK-3235): reserve the error event now, see _error_reserve.
++  lwip_tcp_event_packet_t *reserve = new (std::nothrow) lwip_tcp_event_packet_t{LWIP_TCP_ERROR, nullptr};
++  if (!reserve) {
++    _free_event(e);
++    async_tcp_log_e("_accept failed: couldn't allocate error event");
++    tcp_abort(pcb);
++    return ERR_ABRT;
++  }
++
+   AsyncClient *c = new (std::nothrow) AsyncClient(pcb);
+   if (!c) {
+     _free_event(e);
++    _free_event(reserve);
+     async_tcp_log_e("_accept failed: couldn't allocate client");
+     tcp_abort(pcb);
+     return ERR_ABRT;
+@@ -1579,8 +1611,10 @@
+   c->setNoDelay(server->_noDelay);
+   e->client = c;
+   e->accept.server = server;
++  reserve->client = c;
+ 
+   queue_mutex_guard guard;
++  _error_reserve.push_back(reserve);
+   _prepend_async_event(e);
+   return ERR_OK;
+ }

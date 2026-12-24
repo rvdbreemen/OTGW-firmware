@@ -2878,6 +2878,12 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
                 if rc != 0:
                     print_error("BLE memory check failed (scripts/check_ble_iram.py): see the lines above")
                     sys.exit(1)
+                # ADR-393 / TASK-3235: new (std::nothrow) must be ours, the one of libstdc++ can restart the unit.
+                rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_nothrow_new.py"),
+                                   str(elf_src.with_suffix(".map"))])
+                if rc != 0:
+                    print_error("operator new check failed (scripts/check_nothrow_new.py): see the lines above")
+                    sys.exit(1)
 
     # ESP32 extras needed for merged binary (esp32 + esp32-classic: both ESP32-S3,
     # both carry a separate bootloader + partition table). Keyed on the presence
