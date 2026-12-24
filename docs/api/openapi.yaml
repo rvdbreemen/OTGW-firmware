@@ -177,7 +177,7 @@ paths:
                           consent_ver: {type: integer, description: Version of the consent text the user agreed to, 0 = never}
                           consent_at: {type: integer, description: Unix seconds of that Yes, 0 = unknown}
                           psram: {type: boolean, description: The board has PSRAM; without it nothing is sent}
-                          id: {type: string, description: The telemetry ID shown in the web UI}
+                          id: {type: string, description: 'The telemetry ID, 10 characters. Every gateway makes it at boot, also without PSRAM and without remote telemetry. Empty when it cannot be stored'}
                           connects: {type: integer}
                           connect_fails: {type: integer}
                           heap_skips: {type: integer, description: Attempts skipped for lack of free heap}

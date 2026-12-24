@@ -3,14 +3,15 @@ id: TASK-3833
 title: >-
   Every gateway makes its telemetry id at boot, also without PSRAM and without
   remote telemetry
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-24T21:21:28Z'
+updated_date: '2026-12-24T22:06:21Z'
 field_updated_at:
-  content: '2026-12-24T21:21:28.421Z'
   assignee: '2026-12-24T21:21:28.421Z'
+  content: '2026-12-24T22:06:21.024Z'
+  status: '2026-12-24T22:06:21.024Z'
 labels:
   - telemetry
   - registration
@@ -23,6 +24,9 @@ ordinal: 3789000
 workflow_history:
   - at: '2026-12-24T21:20:30Z'
     status: To Do
+  - at: '2026-12-24T22:06:21Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -44,10 +48,26 @@ TASK-3834 and TASK-3835 are reserved for the registration step and the server si
 - [ ] #6 The host test is red on the code before the change and green after it. Bench: a board without PSRAM (.76) shows the id and shows the same id after a restart; .63 keeps the id it has. Compare only as equal or not equal; the id itself is not written down
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Test first: the real functions cut from the source against a store that can fail; red on the old code. 2. Split remoteTelemetryIdentity(): remoteTelemetryMakeId() makes only the id, remoteTelemetrySetup() calls it at every boot before the opt-in. 3. Repair the two failure cases (store cannot be written, new id that cannot be stored). 4. Guide, API text, changelog. 5. Build with a slot, then bench on .76 and .63.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Read by otgw-docs in RemoteTelemetryDevice.h on dev (e0279b913), not run: remoteTelemetryIdentity() is called at two places, the start of the recorder and the reset of the id. The same function also makes the login secret, so AC3 needs the two parts split. It does not check whether prefs.putBytes() has stored the random value: when that write fails, the next boot makes another id, which AC5 forbids. The id is the first 50 bits of SHA-256 over the MAC address and that random value; a full erase of the flash gives a new id.
 
 Owner otgw-heap, build beta.873 (the coordinator, 2026-12-24 22:21).
+
+2026-12-24 22:49 (otgw-heap): code in beta.873. tests/test_remote_telemetry_id_at_boot_3833.py: 6 of 9 fail on the code before the change, 9 of 9 pass after it, none skipped. The five existing tests around the id pass (3, 1, 3, 4 and 2 tests). Host tests with stand-ins for the store and the hash; not run on a unit, not built yet.
+
+Store: the salt is read with nvs_get_blob, because Preferences gives the same answer for 'no salt yet' and 'cannot be read'. No salt yet: make it and store it. Any other error, or a salt that cannot be stored: empty id. Before, a salt that could not be stored gave another id at every boot.
+
+New id on request: the id and the login secret both change. When the old salt cannot be removed, the old id and its secret both stay. Login secret (AC4), by reading: remoteTelemetrySecret is used only in the login and enrolment bodies to the collection point and in RemoteTelemetryDevice.h itself, not in REST, MQTT or debug text.
+
+Random source: at the end of setup() the radio normally runs, and then Espressif guarantees true random numbers. On a gateway with only a cable the radio may be off; then the source is start noise plus the second source that is always on, without that guarantee. Accepted: the salt makes the id unique and not traceable, it is no password.
+
+For the web page (not in this change): rtel.id_none says 'it appears after the first time you turn this on', which is no longer true; proposal 'not available: the gateway could not save it', hidden until the first health answer. A board without PSRAM has no telemetry card, so its id needs a row on the registration page.
 <!-- SECTION:NOTES:END -->

@@ -65,11 +65,11 @@ class TelemetryId(unittest.TestCase):
 
     def test_b_device_uses_the_id_not_the_mac(self):
         d = (FW / "RemoteTelemetryDevice.h").read_text(encoding="utf-8")
-        i = d.index("static void remoteTelemetryIdentity() {")
+        i = d.index("static bool remoteTelemetryMakeId() {")
         f = d[i:d.index("\n}\n", i)]
         self.assertNotIn('PSTR("otgw-%02x', f, "the MAC is no longer the identity")
-        self.assertIn('prefs.getBytes("idsalt", salt, sizeof(salt))', f)
-        self.assertIn('prefs.putBytes("idsalt", salt, sizeof(salt));', f)
+        self.assertIn('nvs_get_blob(nvs, "idsalt", salt, &len)', f)
+        self.assertIn('nvs_set_blob(nvs, "idsalt", salt, sizeof(salt));', f)
         self.assertIn("mbedtls_sha256(in, sizeof(in), digest, 0);", f)
         self.assertIn("rtel::telemetryIdFromDigest(digest, remoteTelemetryUid);", f)
         self.assertLess(f.index("memcpy(in, mac, sizeof(mac));"), f.index("mbedtls_sha256("))

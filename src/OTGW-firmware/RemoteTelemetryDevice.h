@@ -36,6 +36,7 @@
 #include "esp_heap_caps.h"
 #include "mbedtls/platform.h"
 #include "mbedtls/sha256.h"   // TASK-3010: the telemetry ID
+#include "nvs.h"               // TASK-3833: tells "no salt yet" from "the salt cannot be read"
 #include "esp_app_desc.h"
 #include <sys/time.h>
 #include <new>                        // placement new for RemoteTelemetryBufs (TASK-2901 poc.19)
@@ -1643,7 +1644,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.dropped = remoteTelemetryDroppedRecords;
   h.refusedLost = remoteTelemetryRefusedLost;                // TASK-3363
   h.tlsRefused = remoteTelemetryTlsRefused;
-  strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
+  strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010; TASK-3833: made at boot, empty only when NVS fails
   h.ringWhy = remoteTelemetryRingWhy;
   h.stopped = remoteTelemetryStopped;
   h.blocked = remoteTelemetryBlockedNow;
@@ -2067,12 +2068,14 @@ static void remoteTelemetryApplyResetId() {
   remoteTelemetryResetIdPending = false;
   if (remoteTelemetryOptIn() == 1) return;
   Preferences prefs;
+  bool removed = false;
   if (prefs.begin("telemetry", false)) {
-    prefs.remove("idsalt");
-    prefs.remove("secret");
+    removed = prefs.remove("idsalt");
+    if (removed) prefs.remove("secret");                   // TASK-3833: an ID that stays keeps its secret, else the next login is refused
     prefs.end();
   }
   remoteTelemetryIdentity();
+  if (!removed) { DebugTln(F("telemetry: id not reset, the store cannot be written")); return; }
   DebugTln(F("telemetry: id reset by the user; the old device record stays on the server until the retention deletes it"));
 }
 // ---- reset id end ----
@@ -2306,27 +2309,52 @@ static void remoteTelemetryScrubWordsInit() {
   remoteTelemetryRefreshSettingWords();                     // F1: before the first record, like the MAC and the host name
 }
 
-static void remoteTelemetryIdentity() {
-  remoteTelemetryScrubWordsInit();
+// TASK-3833: the telemetry ID alone. Every gateway makes it at boot, also without PSRAM and without remote telemetry; it needs no
+// recorder and no login secret, and opens no connection. False = the salt cannot be read or kept: the ID is empty then, never a
+// different one at each boot. A salt that exists but cannot be read is not replaced.
+static bool remoteTelemetryMakeId() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
-  Preferences prefs;
-  if (!prefs.begin("telemetry", false)) return;
   // TASK-3010 (option B): the identity is not the MAC but SHA-256(MAC || a random 16-byte secret kept in NVS), first
   // 50 bits in base32 (rtel::telemetryIdFromDigest). A full flash erase drops the secret and so gives a new ID.
   uint8_t salt[16];
-  if (prefs.getBytes("idsalt", salt, sizeof(salt)) != sizeof(salt)) {
-    for (size_t i = 0; i < sizeof(salt); i += 4) {
-      const uint32_t r = platformHardwareRandom();
-      memcpy(salt + i, &r, 4);
+  size_t len = sizeof(salt);
+  nvs_handle_t nvs;
+  esp_err_t err = nvs_open("telemetry", NVS_READWRITE, &nvs);
+  if (err == ESP_OK) {
+    err = nvs_get_blob(nvs, "idsalt", salt, &len);
+    if (err == ESP_ERR_NVS_NOT_FOUND) {
+      for (size_t i = 0; i < sizeof(salt); i += 4) {
+        const uint32_t r = platformHardwareRandom();
+        memcpy(salt + i, &r, 4);
+      }
+      len = sizeof(salt);
+      err = nvs_set_blob(nvs, "idsalt", salt, sizeof(salt));
+      if (err == ESP_OK) err = nvs_commit(nvs);
     }
-    prefs.putBytes("idsalt", salt, sizeof(salt));
+    nvs_close(nvs);
+  }
+  if (err != ESP_OK || len != sizeof(salt)) {
+    remoteTelemetryUid[0] = 0;
+    DebugTf(PSTR("telemetry: no ID, the store cannot be used (%d)\r\n"), (int)err);
+    return false;
   }
   uint8_t in[sizeof(mac) + sizeof(salt)], digest[32];
   memcpy(in, mac, sizeof(mac));
   memcpy(in + sizeof(mac), salt, sizeof(salt));
   mbedtls_sha256(in, sizeof(in), digest, 0);
   rtel::telemetryIdFromDigest(digest, remoteTelemetryUid);
+  return true;
+}
+
+// The ID plus what only remote telemetry and the recorder need: the words to mask and the login secret.
+static void remoteTelemetryIdentity() {
+  remoteTelemetryScrubWordsInit();
+  Preferences prefs;
+  if (!remoteTelemetryMakeId() || !prefs.begin("telemetry", false)) {
+    remoteTelemetrySecret[0] = 0;                          // no login without an ID
+    return;
+  }
   // TASK-2901: getString() returns nvs_get_str's length, which counts the NUL (33 for the 32-character secret).
   // The old check against 32 failed on every boot, so each boot replaced the enrolled secret (409 on .63).
   size_t got = prefs.getString("secret", remoteTelemetrySecret, sizeof(remoteTelemetrySecret));
@@ -2339,6 +2367,7 @@ static void remoteTelemetryIdentity() {
 }
 
 void remoteTelemetrySetup() {
+  if (!remoteTelemetryUid[0]) remoteTelemetryMakeId();     // TASK-3833: always, before the opt-in; a resumed recording has made it already
   remoteTelemetryReadConfig();                             // TASK-2937: only a host override for the bench
   if (!remoteTelemetryCfg.host[0]) strlcpy(remoteTelemetryCfg.host, REMOTE_TELEMETRY_DEFAULT_HOST, sizeof(remoteTelemetryCfg.host));
   const uint8_t o = remoteTelemetryOptIn();
