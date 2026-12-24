@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- OTGW32 on a cable: `/api/v2/device/info` shows how often the network chip was reset since the start (`eth_chip_resets`), how many of those resets worked (`eth_chip_resets_ok`), what started the last one (`eth_chip_reset_trigger`) and which chip registers were wrong (`eth_chip_bad`) (TASK-3740)
+- OTGW32 on a cable: `/api/v2/device/info` shows when the network router last answered over the cable, how low the memory got (`eth_link_log`) and which parts of the network chip still move (`eth_chip_log`). Useful in a report after the cable went silent (TASK-3740)
+
+### Fixed
+
+- Clearing the stored WiFi no longer crashes a gateway that runs on WiFi. WiFi stays on until the restart, and a busy connection attempt cannot keep the old network stored: the gateway tries the erase up to five times and logs one line when it fails (TASK-3759).
+- OTGW32 on a cable: when the network chip stops working while the link still shows as up, the gateway now resets that chip and goes on over the cable, without a restart. A chip that lost its setup is found within about 15 seconds; a chip that stops receiving is found by extra pings to the router. Before, the gateway waited 8 minutes and then moved to WiFi or restarted (TASK-3740). Tested with the real code on a computer, not yet with a real cable
+- OTGW32: when the cable has a link but the gateway gets no address, while it runs on WiFi or on its own access point, it now resets the network chip after a minute, at most once in 15 minutes. If that does not help, the chip is bad and WiFi is not connected, the gateway restarts, at most three times (TASK-3740)
+- OTGW32 on a cable: the check for a silent cable now also works on a network whose router does not answer ping, while memory is low, and directly after the cable was pulled and put back (TASK-3740)
+
 ## [2.0.0-beta.777] - 2026-12-24
 
 ### Added

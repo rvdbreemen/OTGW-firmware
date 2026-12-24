@@ -484,6 +484,7 @@ static bool buildWebhookJob(bool s, WebhookJob& j) { j.stateOn = s; return true;
 static bool platformQueueSend(void*, const void*) { g_hooks++; return true; }
 static bool webhookInitialized = false, webhookLastState = false, webhookRedeliver = false; static volatile bool webhookInFlight = false;
 static bool webhookTaskReady() { return true; }
+static bool g_ethReset = false; bool ethResetBusy() { return g_ethReset; }   // TASK-3740
 
 @@CODE@@
 
@@ -510,6 +511,11 @@ int main() {
   CHECK(g_pumps == 5 && g_stops == 1, "the MQTT engine is still pumped, and stopped once");
   zero(); state.net.eMode = NET_ETHERNET; pass(); pass();
   CHECK(g_publishes == 2 && g_connectSteps == 2 && g_sends == 2 && g_wsSends == 2 && g_hooks > 0, "control: on the wire everything is sent, a stale AP flag does not matter");
+  zero(); g_ethReset = true;
+  for (int i = 0; i < 5; i++) pass();
+  CHECK(g_publishes == 0 && g_connectSteps == 0 && g_sends == 0 && g_wsSends == 0 && g_hooks == 0, "chip reset on the wire: nothing is sent");
+  zero(); g_ethReset = false; pass(); pass();
+  CHECK(g_publishes == 2 && g_connectSteps == 2 && g_sends == 2 && g_wsSends == 2, "after the chip reset everything is sent again");
   return fails ? 1 : 0;
 }
 """

@@ -845,7 +845,7 @@ paths:
           renews: milliseconds from the switch until a DNS server was back,
           measured at the 5 s check; 0 when no renew was needed yet).
         - Dead wired link (OTGW32 only, strings): `eth_dead_check` is `armed` once
-          the gateway of the wired network has answered ping while the wire is in
+          the gateway of the wired network has answered ping or ARP while the wire is in
           use, else `off`. After 8 unanswered probes in a row (one a minute) and no
           MQTT, REST or port 25238 traffic the unit writes a record that survives a
           power cycle: `eth_dead_first` (first dead verdict of that boot) and
@@ -856,12 +856,29 @@ paths:
           witness last showed life, -1 = never), `post_fail`, `heap`, `block`,
           `begins`, `renews`, `dns_lost`, `blips`, `step` (what followed the verdict:
           0 = nothing, no stored WiFi and three restarts used up; 1 = switch to the
-          stored WiFi; 2 = restart). A restart because that WiFi could not be reached
+          stored WiFi; 2 = restart; 3 = reset of the network chip in place, TASK-3740,
+          with `probes` 0 = its registers were wrong or, with `wired` 0, the wire had
+          a link but no address, 3 = nothing came in, 8 = the 8 minute check). A restart because that WiFi could not be reached
           leaves `step` at 1; the reboot reason shows it. No addresses or names.
           `eth_wire_held` (boolean): the unit left a dead wire for WiFi and does not
           go back to it until the cable is replugged or the unit restarts.
           `eth_dead_restarts` (number): restarts by this check that count toward its
           limit of 3; back to 0 after an hour of a live wire and at a power cycle.
+          `eth_chip_resets` and `eth_chip_resets_ok` (numbers, since boot, up to 255):
+          resets of the network chip without a restart of the gateway, and how many
+          of them brought the wire back. `eth_chip_reset_trigger`: what started the
+          last one (0 = none, 1 = wrong registers, 2 = nothing came in, 3 = the
+          8 minute check, 4 = WiFi or the access point in use, link up and no
+          address for 60 s, at most once in 15 minutes). `eth_chip_bad`: the registers that were wrong at the last
+          detection, as a bit mask: 1 VERSIONR, 2 PHYCFGR, 4 the MAC address, 8 Sn_MR,
+          16 Sn_RXBUF_SIZE, 32 SIMR, 64 Sn_SR, 128 a read error (TASK-3740).
+          `eth_link_log` and `eth_chip_log` (only on a unit with a W5500, since boot,
+          times in seconds of uptime, 0 = never; TASK-3740). `eth_link_log`: `answered`
+          (last probe that the wired gateway answered), `low_heap` (first time the free
+          heap was under 8192 B), `min_heap` (lowest free heap at the 5 s check, bytes)
+          and `to_wifi` (last change from the wire to WiFi). `eth_chip_log`: registers of
+          socket 0 as `name=value@time of its last change`: `rx_rd`, `rx_rsr`, `tx_fsr`,
+          `tx_rd`, `tx_wr`, `cr` and `ir`, or `none` when they were not read yet.
           `eth_dead_chip` is the state of the W5500 at `eth_dead_first`, or `none`
           (no verdict, or a record of a firmware that did not read the chip):
           `state` (1 = the read started and never came back, 2 = read, 3 = not

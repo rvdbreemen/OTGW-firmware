@@ -350,8 +350,8 @@ class Diyless(Base):
         self.assertRegex(out[0], r"^HTTP 409 Nothing changed\. ")
         out = self.run_("resetwifi", "diyless", "powercut=1")
         self.assertRegex(out[0], r"^HTTP 200 Wi-Fi cleared: remove the power")
-        # TASK-3723: WiFi goes fully off and the board runs on, so mDNS must end first
-        self.assertEqual(out[1:], ["MDNS end", "WIFI cleared"])
+        # TASK-3759: WiFi stays on, so the station object that mDNS points to stays too and mDNS can run on
+        self.assertEqual(out[1:], ["WIFI cleared"])
 
     def test_safeboot_is_refused_before_the_boot_partition(self):
         out = self.run_("safeboot", "diyless")

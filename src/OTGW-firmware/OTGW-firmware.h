@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.783
+**  Version  : v2.0.0-beta.797
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -172,6 +172,7 @@ inline const char* CSTR(char* x) { return x ? x : ""; }
 #include "Hardwaretypes.h"
 #include "Networktypes.h"
 #include "LinkDeadRecord.h"      // TASK-3628: record of a dead wired link, kept over a power cycle
+#include "EthChipReset.h"        // TASK-3740: reset of a W5500 that lost its setup or went silent
 #include "PICtypes.h"
 #include "OTBustypes.h"
 // MQTTtypes.h merged into MQTTstuff.h (ADR-081). Include MQTTstuff.h here so
@@ -374,6 +375,21 @@ void linkDeadRecordSnapshot(LinkDeadRecord *out);   // TASK-3628: copy of the re
 bool linkLwipSlow();                     // TASK-3628: the lwIP thread owes an answer, do not call into it now
 bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
+extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit
+bool ethResetBusy();                     // TASK-3740: the W5500 is being reset, the wire carries nothing now
+void ethAwayPoll(bool linkUp, bool hasAddress);   // TASK-3740 (ADR-382): every 5 s while the wire is not in use
+void ethForgetWifiDns();                 // TASK-3740: a new WiFi connection brings its own DNS server
+bool ethChipMayRead();                   // TASK-3740: the loop may take the SPI lock of the Ethernet driver now
+bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);   // TASK-3740: true = a reset started, leave the link alone
+void ethResetInfo(EthResetInfo *out);    // TASK-3740: the counters for device/info
+bool ethLogCopy(EthLog *out);            // TASK-3740: the log of the chip and the check; false without a chip
+EthChipSample ethChipTake(bool linkUp);  // TASK-3740, from here on: the driver side in Ethernet.ino
+bool ethChipRxPointer(uint16_t *pointer);
+uint8_t ethResetStep(uint32_t nowMs);
+void ethResetCameBack(bool works);
+void ethLeaveLostWire();
+bool ethLinkIsUp();
+bool ethHasAddress();
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock
 const char *wifiReasonName(uint8_t reason);    // TASK-1446: wifi_err_reason_t name, "?" when unknown
@@ -815,7 +831,7 @@ inline bool isNetworkUp() {
 // the webhook send only while this is true; the web server itself keeps serving over the AP.
 inline bool isUplinkUp() {
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
-  if (state.net.eMode == NET_ETHERNET) return true;  // Ethernet: link was verified by loopEthernet()
+  if (state.net.eMode == NET_ETHERNET) return !ethResetBusy();  // link verified by loopEthernet(); TASK-3740: not during a chip reset
 #endif
   return (WiFi.status() == WL_CONNECTED);            // station link only; the AP fallback is not an uplink
 }

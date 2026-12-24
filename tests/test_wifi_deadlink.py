@@ -98,6 +98,7 @@ static bool     g_gwIcmp = true;          // the gateway answers ping when traff
 static bool     g_traffic = true;         // the link passes traffic
 static int      g_forced = 0, g_begins = 0, g_apFallback = 0;
 static uint32_t g_forcedAt[16];
+static int g_apClients = 0;                // devices on our own access point (TASK-3740)
 struct FakeIp { std::string toString() const { return "192.168.88.63"; } };
 struct FakeWiFi {
   int status() {
@@ -107,6 +108,7 @@ struct FakeWiFi {
   void begin() { g_begins++; if (g_wifiStatus != WL_CONNECTED) g_connectAt = g_dhcpWorks ? g_ms + 3000 : 0; }
   bool disconnect(bool = false, bool = false, unsigned long = 100) { g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; return true; }
   FakeIp localIP() { return FakeIp(); }
+  int softAPgetStationNum() { return g_apClients; }
 };
 static FakeWiFi WiFi;
 static int g_gwReads = 0;
@@ -140,6 +142,36 @@ static bool wifiCredsStored = false;
 static bool g_wireHeld = false;
 static bool ethWireIsHeld() { return g_wireHeld; }
 static void ethHoldWireAndUseWiFi() { g_wireHeld = true; state.net.eMode = NET_WIFI; ev("held_switch"); }
+#endif
+// TASK-3740: the reset of the W5500. Off here (no state on the heap); test_eth_chip_reset_3740.py compiles the real one in.
+#if __has_include("@RESET_H@")
+#include "@RESET_H@"
+extern EthReset *ethReset;
+bool ethResetBusy();
+bool ethChipMayRead();
+bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);
+void ethResetInfo(EthResetInfo *out); void ethAwayPoll(bool linkUp, bool hasAddress); void ethForgetWifiDns();
+#ifdef ETH_LOG_TEXT_SIZE   // ADR-382; the code before it has no log
+bool ethLogCopy(EthLog *out);
+#endif
+EthChipSample ethChipTake(bool linkUp);
+bool ethChipRxPointer(uint16_t *pointer);
+uint8_t ethResetStep(uint32_t nowMs);
+void ethResetCameBack(bool works);
+void ethLeaveLostWire();
+bool ethLinkIsUp();
+bool ethHasAddress();
+#ifndef REAL_ETHERNET
+EthReset *ethReset = nullptr;
+EthChipSample ethChipTake(bool) { return EthChipSample(); }
+bool ethChipRxPointer(uint16_t *) { return false; }
+uint8_t ethResetStep(uint32_t) { return ETH_RESET_GOES_ON; }
+void ethResetCameBack(bool) {}
+void ethLeaveLostWire() {}
+void ethForgetWifiDns() { printf("FORGETDNS|%u\n", (unsigned)(g_ms / 1000)); }   // ADR-382: recorded
+bool ethLinkIsUp() { return false; }
+bool ethHasAddress() { return false; }
+#endif
 #endif
 
 // ---- TASK-3628: the lwIP thread, the driver task, the flash slot and the witness stamps ------------
@@ -274,6 +306,10 @@ static bool restartNeedsPowerCut() { return g_powerCut; }
 static void dumpRtc(const char *tag);
 static void doRestart(const char *reason) {
   printf("RESTART|%u|%s\n", (unsigned)(g_ms / 1000), reason);
+#ifdef LINK_DEAD_RECORD_SLOT
+  if (g_nvsLen) { const LinkDeadRecord *k = (const LinkDeadRecord *)g_nvs;
+    printf("REC|first=%u|first_probes=%u|latest=%u|latest_probes=%u\n", (unsigned)k->first.bootCount, (unsigned)k->first.deadProbes, (unsigned)k->latest.bootCount, (unsigned)k->latest.deadProbes); }
+#endif
   dumpRtc("RTC");
   printf("SUM|forced=%d|restarts=1|begun=%d|ap=%d|viol=%d|wired=%d|unbound=%d|binds=%d\n", g_forced, g_begun, g_apFallback, g_violations, g_echoesWired, g_unbound, g_binds);
   for (int i = 0; i < g_forced && i < 16; i++) printf("FORCEDAT|%u\n", (unsigned)(g_forcedAt[i] / 1000));
@@ -447,6 +483,8 @@ def parse(out):
             rows["SUM"] = {p.split("=")[0]: int(p.split("=")[1]) for p in parts[1:]}
         elif k == "FORCEDAT":
             rows["FORCEDAT"].append(int(parts[1]))
+        elif k == "FORGETDNS":
+            rows.setdefault("FORGETDNS", []).append(int(parts[1]))
         else:
             rows[k] = parts[1] if len(parts) > 1 else ""
     return rows
@@ -454,6 +492,7 @@ def parse(out):
 
 MAGIC = 0x4F544452
 STATE_STUBS = STATE_STUBS.replace("@RECORD_H@", (FW_DIR / "LinkDeadRecord.h").as_posix())
+STATE_STUBS = STATE_STUBS.replace("@RESET_H@", (FW_DIR / "EthChipReset.h").as_posix())
 
 
 class WifiDeadLinkStateMachine(unittest.TestCase):
@@ -717,7 +756,7 @@ class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
         self.assertEqual(r["SUM"]["begun"], 9, "one probe per minute for 10 minutes, the first one interval after boot")
         self.assertEqual(r["SUM"]["wired"], 27, "3 echoes per probe")
         self.assertEqual(r["SUM"]["binds"], 9, "every wired probe is bound")
-        armed = self.logs(r, "Eth: gateway answers ping, dead-link check armed")
+        armed = self.logs(r, "Eth: gateway answers, dead-link check armed")   # ping or ARP (ADR-382)
         self.assertEqual(len(armed), 1)
         self.assertLessEqual(armed[0] - 20, 70)
         self.assertEqual(self.logs(r, "WiFi:"), [], "a WiFi line while the wire is the active link")
@@ -736,7 +775,7 @@ class WiredDeadLinkCheck(WifiDeadLinkStateMachine):
         dead_at = 20 + 5 * MIN
         self.assertGreaterEqual(verdicts[0] - dead_at, 8 * MIN - 60, "verdict before 8 dead probes")
         self.assertLessEqual(verdicts[0] - dead_at, 9 * MIN + 30)
-        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering ping")), 1)
+        self.assertEqual(len(self.logs(r, "Eth: gateway stopped answering")), 1)
 
     def test_wired_witness_holds_the_verdict(self):
         self.need()
@@ -811,10 +850,22 @@ static u16_t swap16(u16_t x) { return (u16_t)((x << 8) | (x >> 8)); }
 #define ip_addr_get_ip4_u32(a) ((a)->addr)
 #define ip_addr_set_ip4_u32_val(a, v) do { (a).addr = (v); (a).type = 0; } while (0)
 struct raw_pcb; typedef u8_t (*raw_recv_fn)(void *, struct raw_pcb *, struct pbuf *, const ip_addr_t *);
-struct raw_pcb { raw_recv_fn recv; void *arg; };
+struct raw_pcb { raw_recv_fn recv; void *arg; u8_t netif_idx; };
+// the interface of the wire (TASK-3740): its input function and the ARP question
+struct ip4_addr_t { u32_t addr; };
+#define ip4_addr_get_u32(a) ((a)->addr)
+#define ip4_addr_set_u32(a, v) ((a)->addr = (v))
+struct netif; typedef err_t (*netif_input_fn)(struct pbuf *, struct netif *);
+struct netif { int id; netif_input_fn input; u8_t hwaddr[6]; ip4_addr_t ip; };
+#define netif_ip4_addr(n) (&(n)->ip)
+static int g_passed = 0, g_arpAsked = 0; static u32_t g_arpFor = 0;
+static err_t tcpip_input(struct pbuf *, struct netif *) { g_passed++; return 0; }
+static netif g_wire = { 7, tcpip_input, { 2, 1, 2, 3, 4, 5 }, { 0x4D05A8C0 } };
+static netif *netif_get_by_index(u8_t i) { NEED_LOCK(); return i == 7 ? &g_wire : nullptr; }
+static err_t etharp_request(netif *, const ip4_addr_t *ip) { NEED_LOCK(); g_arpAsked++; g_arpFor = ip->addr; return 0; }
 static raw_pcb g_pcb; static int g_pcbLive = 0, g_failNew = 0, g_failPbuf = 0, g_pbufLive = 0, g_sent = 0;
 static u8_t g_lastSent[64]; static u32_t g_lastDst = 0;
-static raw_pcb *raw_new(u8_t proto) { NEED_LOCK(); if (proto != IP_PROTO_ICMP || g_failNew) return nullptr; g_pcbLive++; g_pcb.recv = nullptr; return &g_pcb; }
+static raw_pcb *raw_new(u8_t proto) { NEED_LOCK(); if (proto != IP_PROTO_ICMP || g_failNew) return nullptr; g_pcbLive++; g_pcb.recv = nullptr; g_pcb.netif_idx = 0; return &g_pcb; }
 static void raw_recv(raw_pcb *p, raw_recv_fn f, void *a) { NEED_LOCK(); p->recv = f; p->arg = a; }
 static void raw_remove(raw_pcb *p) { NEED_LOCK(); p->recv = nullptr; g_pcbLive--; }
 static err_t raw_sendto(raw_pcb *, pbuf *p, const ip_addr_t *d) { NEED_LOCK(); g_sent++; memcpy(g_lastSent, p->payload, p->len); g_lastDst = d->addr; return 0; }

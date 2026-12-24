@@ -140,6 +140,7 @@ struct ModelWiFi : FakeWiFi {
   void softAP(const char *, const char *) { wifiMode(g_mode | 2); }                            // AP.cpp:188-198
   void softAPdisconnect(bool off) { wifiMode(g_mode | 2); if (off) wifiMode(g_mode & ~2); }    // WiFiAP.cpp:80-88: switches the AP on first
   void setAutoReconnect(bool) {}
+  bool enableSTA(bool on) { wifiMode(on ? g_mode | 1 : g_mode & ~1); return true; }   // WiFiGeneric.cpp:634-646
   void persistent(bool) {}
   void scanDelete() {}
   void config(IPAddress, IPAddress, IPAddress, IPAddress, IPAddress) {}
@@ -195,6 +196,10 @@ static bool ethDnsRemember() { return false; }
 static bool ethDnsRestoreIfLost() { return false; }
 static void ethDnsRenewIfEmpty() {}
 static void ethDnsRenewReset() {}
+// ADR-382, recorded: the log sample at every check, the DNS server of WiFi only while the wire is not in use
+static unsigned g_logSamples = 0, g_keptDns = 0;
+static void ethLogSample() { g_logSamples++; }
+static void ethKeepWifiDns() { g_keptDns++; if (state.net.eMode == NET_ETHERNET) printf("BAD|WiFi DNS server put back on the wire\n"); }
 static bool uplink() { return state.net.eMode == NET_ETHERNET ? g_ethIp : g_wifiStatus == WL_CONNECTED; }
 static void sendMQTTData(const char *, const char *v, bool) { printf("MQTT|%.1f|%s|%s\n", sec(), v, uplink() ? "delivered" : "lost"); }
 enum EthernetLinkStatus { Unknown, LinkON, LinkOFF };
@@ -245,8 +250,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(k, "save")) g_userSave = true;
     else if (!strcmp(k, "telnet_r")) { if (WiFi.status() != WL_CONNECTED) startWiFi("otgw", 240); }
     else if (!strcmp(k, "run")) { const uint32_t end = g_ms + (uint32_t)n * 1000; while (g_ms < end) tick(); }
-    else if (!strcmp(k, "show")) printf("SHOW|%s|net=%s|radio=%d|ap=%d|sta=%d|portal=%d|portal_open=%d|mdns=%d|dead=%d|stopped=%d|saved=%d\n", v, state.net.eMode == NET_ETHERNET ? "cable" : "wifi",
-        g_mode != 0, (g_mode & 2) != 0, g_wifiStatus == WL_CONNECTED, s_wifiPortal != nullptr, s_wifiPortal != nullptr && s_wifiPortal->active, mdns.running, g_dead, g_stopped, g_saved);
+    else if (!strcmp(k, "show")) printf("SHOW|%s|net=%s|radio=%d|ap=%d|sta=%d|portal=%d|portal_open=%d|mdns=%d|dead=%d|stopped=%d|saved=%d|logs=%u|keptdns=%u\n", v, state.net.eMode == NET_ETHERNET ? "cable" : "wifi",
+        g_mode != 0, (g_mode & 2) != 0, g_wifiStatus == WL_CONNECTED, s_wifiPortal != nullptr, s_wifiPortal != nullptr && s_wifiPortal->active, mdns.running, g_dead, g_stopped, g_saved, g_logSamples, g_keptDns);
     else return 2;
   }
   return 0;
@@ -263,6 +268,7 @@ def program():
              "sSubnet[16] = \"\", sGateway[16] = \"\", sDns1[16] = \"\", sDns2[16] = \"\"; };")
     st = one(st, "const char *sHostname = \"otgw\"; };", "const char *sHostname = \"otgw\"; char sHTTPpasswd[16] = \"\"; };")
     st = one(st, "static FakeWiFi WiFi;\n", MODEL)
+    st = one(st, "void ethLeaveLostWire() {}\n", "")   # TASK-3740: the real one below; the chip reset stays off here
     for head in ("static void startAPFallback()", "static void stopAPFallback()", "struct FakePortal { int unused; };",
                  "static FakePortal *s_wifiPortal", "static void loopWifiPortal()", "static bool wifiBootConnectPending"):
         st, n = re.subn(r"(?m)^" + re.escape(head) + r".*\n", "", st)
@@ -271,14 +277,15 @@ def program():
     eth = line(ETH, r"[^\n]*\bETH_LINK_DOWN_SAMPLES\b\s*(?:=|\d)") + line(ETH, r"static\s+uint8_t\s+ethLinkDownSamples")
     eth += line(ETH, r"static bool\s+ethWireHeld", optional=True) + line(ETH, r"static volatile bool ethLinkDropped", optional=True)
     eth += func(ETH, "static bool ethHoldUpdate(bool linkUp) {", optional=True)   # TASK-3628, tested in test_eth_dead_recovery_3628.py
-    eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {") + func(ETH, "void loopEthernet() {")
+    eth += func(ETH, "static void switchToEthernet() {") + func(ETH, "static void switchToWiFi() {")
+    eth += func(ETH, "void ethLeaveLostWire() {", optional=True) + func(ETH, "void loopEthernet() {")
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"static bool wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
     net += line(NET, r"static bool s_wifiRadioStopped", optional=True)   # TASK-3718
     for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {"):   # not in the old code
         net += func(NET, head, optional=True)
     net += func(NET, "bool wifiRadioOn() {", optional=True) or "bool wifiRadioOn() { return false; }\n"   # TASK-3718
-    net += func(NET, "void resetWiFiSettings(void)\n")
+    net += func(NET, "bool resetWiFiSettings(void)\n", optional=True) or func(NET, "void resetWiFiSettings(void)\n")   # TASK-3759
     for head in ("void applyWifiStaticIp()\n", "static void loopWifiPortal() {",
                  "void startWiFi(const char* hostname, int timeOut, bool forcePortal)\n", "static void startAPFallback() {",
                  "static void stopAPFallback() {"):
@@ -306,6 +313,7 @@ class NetSwitch(unittest.TestCase):
         r = subprocess.run([str(NetSwitch.exe), *steps.split()], capture_output=True, text=True, timeout=60)
         self.assertIn(r.returncode, (0, 3), r.stdout + r.stderr)
         self.out = steps + "\n" + r.stdout
+        self.assertNotIn("BAD|", r.stdout)
         return [ln.split("|") for ln in r.stdout.splitlines()]
 
     def shown(self, rows, tag):

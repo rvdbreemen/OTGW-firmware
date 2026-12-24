@@ -179,11 +179,11 @@ class RealRebootPaths(unittest.TestCase):
             self.assertIn("page=1", self.out[tag], self.out[tag])
             self.assertIn("restFinalize,requestDeferredReboot,", self.out[tag])
 
-    # TASK-3723: mDNS keeps a pointer to the WiFi interface, so it ends before the reset takes the WiFi down
-    def test_a_board_that_runs_on_ends_mdns_before_the_wifi_reset(self):
+    # TASK-3759: the clear leaves WiFi on, so mDNS keeps a valid interface; the answer goes out first
+    def test_a_board_that_runs_on_answers_before_the_wifi_reset(self):
         line = self.out["CLEAR"]
         self.assertIn("requests=0", line, line)
-        self.assertRegex(line, r"order=webSendP,mdns\.end,resetWiFiSettings,$", line)
+        self.assertRegex(line, r"order=webSendP,resetWiFiSettings,$", line)
 
     # TASK-1746
     def test_teardown_stops_the_listener_before_anything_else(self):

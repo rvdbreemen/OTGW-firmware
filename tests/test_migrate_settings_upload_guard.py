@@ -217,7 +217,8 @@ class Wiring(unittest.TestCase):
         body = RA[i:i + 1200]
         self.assertLess(body.index("settingsRebootPending()"), body.index("bodyCompat()"))
         self.assertIn("sendApiError(409,", body[body.index("settingsRebootPending()"):body.index("bodyCompat()")])
-        self.assertIn('je.field(F("settings_reboot_pending"), settingsRebootPending());', RA)
+        self.assertIn('je.field(F("settings_reboot_pending"), live->settingsReboot);', RA)
+        self.assertRegex(RA, r"settingsReboot\s*=\s*settingsRebootPending\(\);")
 
     def test_the_upload_temp_is_removed_at_boot_and_not_readable(self):
         BOOT = (SRC / "OTGW-firmware.ino").read_text(encoding="utf-8").replace("\r\n", "\n")

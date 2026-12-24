@@ -217,6 +217,16 @@ static bool ethInitialized = false;
 static bool ethModePubPending = false;
 static void wifiStartFreshAttempt() {}   // TASK-3724, tested in test_net_switch_model.py
 static void deriveEthMAC() {}
+static void deriveEthMAC(uint8_t *) {}
+// TASK-3740: no chip reset here (test_eth_chip_reset_3740.py)
+static void ethResetInit(const uint8_t *) {}
+static bool ethResetBusy() { return false; }
+static bool ethChipPoll(bool, bool, bool) { return false; }
+// ADR-382, recorded: how often, and how often while the wire was in use
+static unsigned g_logSamples = 0, g_keptDns = 0, g_awayPolls = 0, g_onWire = 0;
+static void ethLogSample() { g_logSamples++; }
+static void ethKeepWifiDns() { g_keptDns++; if (state.net.eMode == NET_ETHERNET) g_onWire++; }
+void ethAwayPoll(bool, bool) { g_awayPolls++; if (state.net.eMode == NET_ETHERNET) g_onWire++; }
 """
 
 MAIN = r"""
@@ -311,11 +321,11 @@ int main(int argc, char **argv) {
   } else {
     return 3;
   }
-  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u|leftat=%u|c_blips=%u|c_gotip=%u|c_restorems=%u|dnsbackat=%u|gotipev=%d\n",
+  printf("SUM|begins=%d|configs=%d|releases=%d|acks=%d|starts=%d|eth=%d|dns=%lu|maxpass=%u|switchat=%u|hasip=%d|renews=%d|sent=%d|dnssets=%d|c_begins=%u|c_renews=%u|c_lost=%u|leftat=%u|c_blips=%u|c_gotip=%u|c_restorems=%u|dnsbackat=%u|gotipev=%d|logs=%u|keptdns=%u|away=%u|onwire=%u\n",
          g_begins, g_configs, g_releases, g_acks, g_dhcpStarts, state.net.eMode == NET_ETHERNET ? 1 : 0,
          (unsigned long)g_dns, (unsigned)g_maxPass, (unsigned)g_switchAt, g_hasIP ? 1 : 0, g_renews, g_renewSent, g_dnsSets,
          (unsigned)ethBeginCalls, (unsigned)ethDnsRenewsTotal, (unsigned)ethDnsLostAtSwitch, (unsigned)g_leftAt, (unsigned)ethLinkBlips,
-         (unsigned)ethDnsFromGotIp, (unsigned)ethDnsRestoreMs, (unsigned)g_dnsBackAt, g_gotIpEvents);
+         (unsigned)ethDnsFromGotIp, (unsigned)ethDnsRestoreMs, (unsigned)g_dnsBackAt, g_gotIpEvents, g_logSamples, g_keptDns, g_awayPolls, g_onWire);
   return 0;
 }
 """
@@ -329,7 +339,8 @@ def cut(src):
     b = src.find("String getEthernetIPString() {")
     if a < 0 or b < 0:
         raise AssertionError("Ethernet.ino: startEthernet() .. getEthernetIPString() not found")
-    return src[a:b]
+    c, d = src.find("// [eth-chip-reset:start]"), src.find("// [eth-chip-reset:end]")   # TASK-3740
+    return src[a:c] + src[d:b] if a < c < d < b else src[a:b]
 
 
 class Base(unittest.TestCase):
@@ -415,6 +426,16 @@ class DhcpStartedOnce(Base):
         s = self.run_sc("wifi_gap_round2")["SUM"]
         self.assertEqual(s["releases"], 0)
         self.assertEqual((s["eth"], s["dns"]), (1, DNS_ETH), "the unit runs on the wire without a DNS server")
+
+    def test_the_calls_for_a_wire_that_is_not_in_use(self):
+        """ADR-382: the log samples at every check; the DNS server of WiFi and the watch of the wire only off the wire."""
+        for sc in ("link_later", "cable_out_and_in"):
+            with self.subTest(sc=sc):
+                s = self.run_sc(sc)["SUM"]
+                self.assertGreater(s["keptdns"], 0)
+                self.assertGreater(s["away"], 0)
+                self.assertGreater(s["logs"], s["keptdns"])
+                self.assertEqual(s["onwire"], 0)
 
     def test_no_loop_pass_waits_on_dhcp(self):
         for sc in ("boot_slow", "boot_very_slow", "link_later", "cable_out_and_in"):

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.783
+**  Version  : v2.0.0-beta.797
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -25,7 +25,6 @@ static SPIClass ethSPI(FSPI);
 // W5500 driver + MAC address
 // TASK-3628: no reset pin for the driver (its default -1), so it gives no pulse of its own; ethResetPulse() gives ours.
 static W5500Driver w5500Driver(PIN_SPI_CS, PIN_SPI_INT);
-static uint8_t ethMac[6] = {0};
 
 // Network management state
 static bool ethInitialized = false;
@@ -39,12 +38,12 @@ static bool ethModePubPending = false;
 // Sets bit 1 of the first octet to mark it as local, ensuring it
 // differs from the WiFi MAC while remaining unique per device.
 //=======================================================================
-static void deriveEthMAC() {
+static void deriveEthMAC(uint8_t *mac) {
   uint64_t mac64 = ESP.getEfuseMac();
   for (int i = 0; i < 6; i++) {
-    ethMac[5 - i] = (mac64 >> (8 * i)) & 0xFF;
+    mac[5 - i] = (mac64 >> (8 * i)) & 0xFF;
   }
-  ethMac[0] |= 0x02;  // locally-administered bit
+  mac[0] |= 0x02;  // locally-administered bit
 }
 
 //=======================================================================
@@ -134,8 +133,9 @@ static bool ethHoldUpdate(bool linkUp) {
   return false;
 }
 
-// TASK-3628 (ADR-364 point 5.4): one reset pulse per boot, right before the driver starts. The W5500 needs RSTn low for
-// at least 500 us and then 1 ms of rest; the pulse of the ESP-IDF driver is short and has no rest after it.
+// TASK-3628 (ADR-364 point 5.4): one reset pulse at boot, right before the driver starts, and one per chip reset at
+// runtime (TASK-3740). The W5500 needs RSTn low for at least 500 us and then 1 ms of rest; the pulse of the ESP-IDF driver
+// is short and has no rest after it.
 static void ethResetPulse() {
   pinMode(PIN_SPI_RST, OUTPUT);
   digitalWrite(PIN_SPI_RST, LOW);
@@ -144,7 +144,7 @@ static void ethResetPulse() {
   delayMicroseconds(1200);
 }
 
-static bool startEthernet(uint16_t waitMs) {
+static bool startEthernet(uint16_t waitMs, uint8_t *mac) {
   if (!ethBegun) {
     ethBegun = true;
     ethCountUp(ethBeginCalls);
@@ -165,12 +165,12 @@ static bool startEthernet(uint16_t waitMs) {
       dns.fromString(settings.eth.sDNS);
       // If DNS is 0.0.0.0, use gateway as DNS
       if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
-      Ethernet.begin(ethMac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
+      Ethernet.begin(mac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
       DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
               ip.toString().c_str(), gw.toString().c_str());
       waitMs = 0;
     } else {
-      Ethernet.begin(ethMac, 0UL);   // DHCP; returns at once
+      Ethernet.begin(mac, 0UL);   // DHCP; returns at once
     }
   }
 
@@ -338,6 +338,126 @@ void ethHoldWireAndUseWiFi() {
   switchToWiFi();
 }
 
+// The cable is out, or looks like it: fall back to WiFi and come back when link and address are there.
+void ethLeaveLostWire() {
+  DebugTln(F("Ethernet: link lost, falling back to WiFi"));
+  switchToWiFi();
+}
+
+// [eth-chip-reset:start]
+//=======================================================================
+// TASK-3740 (ADR-372): the driver steps of a chip reset. The rules and the state machine are in EthChipReset.h, the
+// triggers and what follows a failure in networkStuff.ino. The driver stays installed: esp_eth_stop() and esp_eth_start()
+// through its handle, nothing else. Its events carry that handle as data, so events that we post do the same.
+// A post waits for nothing: a full event queue is tried again in the next loop pass.
+//=======================================================================
+EthReset *ethReset = nullptr;
+ESP_EVENT_DEFINE_BASE(OTGW_ETH_RESET_EVENT);   // our own event behind STOP; its id is the number of the attempt
+static void ethOnResetMarker(void *, esp_event_base_t, int32_t id, void *) {   // runs in the IDF event task
+  if (ethReset) ethReset->markerHandled = (uint32_t)id;
+}
+
+static bool ethPostDriverEvent(int32_t id) {
+  esp_eth_handle_t handle = Ethernet.getEthHandle();
+  return esp_event_post(ETH_EVENT, id, &handle, sizeof(handle), 0) == ESP_OK;
+}
+
+static bool ethResetSaid(PGM_P what, esp_err_t err) {
+  if (err == ESP_OK) return true;
+  DebugTf(PSTR("Eth: chip reset, %s failed (0x%X)\r\n"), what, (unsigned)err);
+  return false;
+}
+
+// Every 5 s, whatever transport is in use.
+static void ethLogSample() {
+  if (!ethReset) return;
+  const uint32_t nowS = platformUptimeSeconds();
+  ethLogHeap(ethReset->log, nowS, platformFreeHeap());
+  uint8_t b[10], c[2];
+  if (ethResetBusy() || !ethChipMayRead()) return;
+  if (w5500Driver.read(0x20, 0x08, b, sizeof(b)) || w5500Driver.read(0x01, 0x08, c, sizeof(c))) return;
+  ethLogRegisters(ethReset->log, nowS, b, c[0], c[1]);
+}
+
+bool ethLinkIsUp()   { return Ethernet.linkStatus() == LinkON; }
+bool ethHasAddress() { return Ethernet.hasIP(); }
+
+// One sample of the registers that the driver sets up. ethChipMayRead() first.
+EthChipSample ethChipTake(bool linkUp) {
+  return ethChipSample([](uint32_t offset, uint32_t control, void *data, uint32_t size) {
+    return w5500Driver.read(offset, control, data, size);
+  }, ethReset->mac, linkUp);
+}
+
+// The receive read pointer. False: the read failed.
+bool ethChipRxPointer(uint16_t *pointer) {
+  uint8_t b[2] = {0, 0};
+  if (w5500Driver.read(ETH_CHIP_RX_POINTER, 0x08, b, sizeof(b))) return false;
+  *pointer = (uint16_t)((b[0] << 8) | b[1]);
+  return true;
+}
+
+struct EthResetOps {
+  bool stop()                          { return ethResetSaid(PSTR("driver stop"), esp_eth_stop(Ethernet.getEthHandle())); }
+  bool postDown()                      { return ethPostDriverEvent(ETHERNET_EVENT_DISCONNECTED); }
+  bool postStop()                      { return ethPostDriverEvent(ETHERNET_EVENT_STOP); }
+  bool postMarker(uint32_t nr)         { return esp_event_post(OTGW_ETH_RESET_EVENT, (int32_t)nr, nullptr, 0, 0) == ESP_OK; }
+  bool markerHandled(uint32_t nr)      { return ethReset->markerHandled == nr; }
+  bool setUp() {
+    esp_eth_mac_t *mac = nullptr;
+    if (!ethResetSaid(PSTR("driver access"), esp_eth_get_mac_instance(Ethernet.getEthHandle(), &mac)) || !mac) return false;
+    ethResetPulse();
+    return ethResetSaid(PSTR("chip setup"), mac->init(mac))
+        && ethResetSaid(PSTR("address setup"), mac->set_addr(mac, ethReset->mac));
+  }
+  bool start()                         { return ethResetSaid(PSTR("driver start"), esp_eth_start(Ethernet.getEthHandle())); }
+  bool ready()                         { return ethLinkAndAddress(); }
+  bool registersGood()                 { return ethChipMayRead() && ethChipTake(true).bad == 0; }
+};
+
+// One step of a reset that runs; returns ETH_RESET_GOES_ON or how it ended.
+uint8_t ethResetStep(uint32_t nowMs) {
+  EthResetOps ops;
+  return ethResetTick(ethReset->m, ops, nowMs);
+}
+
+// The reset has ended and the wire stays in use. The link that dropped was our own: no lost cable, no replug.
+void ethResetCameBack(bool works) {
+  ethLinkDownSamples = 0;
+  ethLinkDropped     = false;
+  if (!works || linkLwipSlow()) return;
+  ethDnsRemember();        // as at a switch to the wire: name lookups work before MQTT asks for one
+  ethDnsRestoreIfLost();
+}
+
+// ADR-382: lwIP has one DNS table for all interfaces and empties it when DHCP starts on the wire, so at every link-up of a
+// wire that is not in use. Keep the server of the present WiFi connection and put it back. The table does not say who filled
+// it, so nothing is taken over while the wire has an address. Every 5 s, also during a chip reset.
+void ethForgetWifiDns() { if (ethReset) ethReset->wifiDns = 0; }
+static void ethKeepWifiDns() {
+  if (!ethReset || WiFi.status() != WL_CONNECTED || linkLwipSlow()) return;
+  const uint32_t dns = (uint32_t)Ethernet.dnsServerIP();
+  if (dns != 0) {
+    if (ethReset->wifiDns == 0 && !Ethernet.hasIP()) ethReset->wifiDns = dns;
+  } else if (ethReset->wifiDns != 0) {
+    Ethernet.setDnsServerIP(IPAddress(ethReset->wifiDns));
+    DebugTln(F("WiFi: DNS server was cleared by the wired link, restored"));
+  }
+}
+
+// Only for a unit with a W5500: the state lives on the heap, allocated once.
+static void ethResetInit(const uint8_t *mac) {
+  ethReset = new (std::nothrow) EthReset();
+  if (!ethReset) return;
+  memcpy(ethReset->mac, mac, sizeof(ethReset->mac));
+  if (!ethResetSaid(PSTR("event handler"), esp_event_handler_register(OTGW_ETH_RESET_EVENT, ESP_EVENT_ANY_ID, ethOnResetMarker, nullptr))) {
+    delete ethReset;       // without the event no reset can pass its wait: leave it off
+    ethReset = nullptr;
+  }
+}
+
+// [eth-chip-reset:end]
+
 //=======================================================================
 // initEthernet() — called once from setup() after I2C init.
 // Same sequence as the OT-Thing reference (main.cpp setup()):
@@ -349,15 +469,17 @@ void ethHoldWireAndUseWiFi() {
 //=======================================================================
 void initEthernet() {
   ethSPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
-  deriveEthMAC();
+  uint8_t mac[6];
+  deriveEthMAC(mac);
   DebugTf(PSTR("Ethernet MAC: %02X:%02X:%02X:%02X:%02X:%02X\r\n"),
-          ethMac[0], ethMac[1], ethMac[2], ethMac[3], ethMac[4], ethMac[5]);
+          mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-  bool linkReady = startEthernet(1000);
+  bool linkReady = startEthernet(1000, mac);
   state.hw.bEthernetPresent = (Ethernet.hardwareStatus() == EthernetHardwareFound);
   DebugTf(PSTR("Ethernet: W5500 %s\r\n"),
           state.hw.bEthernetPresent ? "found" : "not found");
   if (!state.hw.bEthernetPresent) return;
+  ethResetInit(mac);   // TASK-3740
 
   if (linkReady) {
     switchToEthernet();
@@ -380,12 +502,17 @@ void loopEthernet() {
 
   DECLARE_TIMER_SEC(timerEthCheck, 5, CATCH_UP_MISSED_TICKS);
   if (!DUE(timerEthCheck)) return;
+  ethLogSample();
+  const bool wired = (state.net.eMode == NET_ETHERNET);
+  if (!wired) ethKeepWifiDns();
+  if (wired && ethResetBusy()) return;   // TASK-3740: the link that drops during a chip reset is our own doing
 
   // Drain the pending mode publish once MQTT has reconnected
   if (ethModePubPending && state.mqtt.bConnected) {
     sendMQTTData(F("otgw-firmware/network/mode"), state.net.eMode == NET_ETHERNET ? F("ethernet") : F("wifi"), true);
     ethModePubPending = false;
   }
+  if (ethResetBusy()) return;            // the same while WiFi is in use; the publish above goes on then
 
   bool linkUp = (Ethernet.linkStatus() == LinkON);
   state.net.bEthernetLink = linkUp;
@@ -402,6 +529,11 @@ void loopEthernet() {
     }
   }
 
+  // TASK-3740 (ADR-372): a chip that lost its setup or answers nothing can read as "link down". So ask the chip before the
+  // wire is left; a pulled cable leaves its registers good.
+  if (state.net.eMode == NET_ETHERNET
+      && ethChipPoll(linkUp, Ethernet.hasIP(), !linkUp && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES)) return;
+
   const bool held = ethHoldUpdate(linkUp);   // TASK-3628
   if (linkUp && !held && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
@@ -412,9 +544,9 @@ void loopEthernet() {
     }
   } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
-    DebugTln(F("Ethernet: link lost, falling back to WiFi"));
-    switchToWiFi();
+    ethLeaveLostWire();
   }
+  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, Ethernet.hasIP());
 
   // Keep DHCP lease alive when on Ethernet
   // TASK-3628: the DNS reads below enter the lwIP thread and wait for it without a limit, so not while it owes an answer.
@@ -436,8 +568,10 @@ String getEthernetIPString() {
 
 String getEthernetMACString() {
   char buf[18];
+  uint8_t mac[6];
+  deriveEthMAC(mac);
   snprintf_P(buf, sizeof(buf), PSTR("%02X:%02X:%02X:%02X:%02X:%02X"),
-             ethMac[0], ethMac[1], ethMac[2], ethMac[3], ethMac[4], ethMac[5]);
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return String(buf);
 }
 

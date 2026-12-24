@@ -105,10 +105,18 @@ static bool startEthernet(uint16_t) { return false; }
 static void ethDnsRenewReset() {}
 static void ethDnsRenewIfEmpty() {}
 static bool ethHoldUpdate(bool) { return false; }   // TASK-3628: no held wire here (test_eth_dead_recovery_3628.py)
+static bool ethResetBusy() { return false; }        // TASK-3740: no chip reset here (test_eth_chip_reset_3740.py)
+static bool ethChipPoll(bool, bool, bool) { return false; }
+// ADR-382, recorded: while the wire is in use none of the two may run
+static int g_logSamples = 0, g_offWire = 0, g_onWire = 0;
+static void ethLogSample() { g_logSamples++; }
+static void ethKeepWifiDns() { (state.net.eMode == NET_ETHERNET ? g_onWire : g_offWire)++; }
+void ethAwayPoll(bool, bool) { (state.net.eMode == NET_ETHERNET ? g_onWire : g_offWire)++; }
 @@COUNTERS@@
 @@HELPERS@@
 @@SWITCH_ETH@@
 @@SWITCH_WIFI@@
+@@LEAVE@@
 @@LOOP@@
 #ifndef HAVE_GOTIP
 static void ethOnGotIp(arduino_event_t *) {}
@@ -158,7 +166,9 @@ int main() {
   printf("slow_calls=%d after_slow_restored=%d ", slowCalls, g_dns == DNS1);
   // 8. a cable pulled in that state is still noticed.
   g_lwipSlow = true; g_link = LinkOFF; loopEthernet(); loopEthernet();
-  printf("slow_cable_back_on_wifi=%d\n", state.net.eMode == NET_WIFI);
+  printf("slow_cable_back_on_wifi=%d ", state.net.eMode == NET_WIFI);
+  loopEthernet();   // now off the wire
+  printf("off_wire_calls=%d on_wire_calls=%d log_samples=%d\n", g_offWire, g_onWire, g_logSamples);
   return 0;
 }
 """
@@ -181,6 +191,7 @@ def build(eth_text, workdir, name):
             re.search(r"^static IPAddress ethDnsKnown[^\n]*\n", eth_text, re.M).group(0),
             braced(eth_text, r"^static (?:void|bool) ethDnsRemember\(\)\s*\{"),
             braced(eth_text, r"^static (?:void|bool) ethDnsRestoreIfLost\(\)\s*\{")))),
+        "@@LEAVE@@": braced(eth_text, r"^void ethLeaveLostWire\(\)\s*\{"),   # TASK-3740
         "@@SWITCH_ETH@@": braced(eth_text, r"^static void switchToEthernet\(\)\s*\{"),
         "@@SWITCH_WIFI@@": braced(eth_text, r"^static void switchToWiFi\(\)\s*\{"),
         "@@LOOP@@": braced(eth_text, r"^void loopEthernet\(\)\s*\{"),
@@ -230,6 +241,12 @@ class EthernetDnsKept(unittest.TestCase):
         self.assertEqual(self.f["slow_calls"], "0", self.out)
         self.assertEqual(self.f["after_slow_restored"], "1", self.out)
         self.assertEqual(self.f["slow_cable_back_on_wifi"], "1", self.out)
+
+    def test_the_wifi_server_is_only_kept_off_the_wire(self):
+        """ADR-382: ethKeepWifiDns() and ethAwayPoll() write the one DNS table too, so never while the wire is in use."""
+        self.assertEqual(self.f["on_wire_calls"], "0", self.out)
+        self.assertGreater(int(self.f["off_wire_calls"]), 0, self.out)
+        self.assertGreater(int(self.f["log_samples"]), 10, self.out)
 
     def test_set_dns_is_never_written(self):
         self.assertEqual(self.f["steady_sets"], "0", self.out)

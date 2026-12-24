@@ -16,7 +16,7 @@
 
 #define LINK_DEAD_RECORD_VERSION     2       // 1 = without the chip state at the end
 #define LINK_DEAD_RECORD_SLOT        97      // platformRtcWrite() slot (NVS key "s97"); 96 is the portal state
-#define LINK_DEAD_RECORD_MAX_WRITES  3       // verdicts stored per boot: the storage is flash. Plus one write for the chip state
+#define LINK_DEAD_RECORD_MAX_WRITES  3       // records stored per boot: the storage is flash. Plus one write for the chip state
 
 #define LINK_DEAD_AGE_NEVER   0xFFFF         // no such event since boot
 #define LINK_DEAD_AGE_MAX     0xFFFE         // this many seconds or more
@@ -30,6 +30,7 @@
 #define LINK_DEAD_STEP_NONE    0             // none: no stored WiFi and the restart cap is reached
 #define LINK_DEAD_STEP_WIFI    1             // hold the wire and switch to the stored WiFi
 #define LINK_DEAD_STEP_RESTART 2             // no stored WiFi: restart
+#define LINK_DEAD_STEP_CHIP    3             // TASK-3740: reset of the W5500. deadProbes tells why: 0 registers, 3 silent wire, 8 verdict
 
 struct LinkDeadEntry {
   uint32_t uptimeS;        // since boot, at the verdict
@@ -167,13 +168,13 @@ static inline bool linkDeadRecordFromV1(LinkDeadRecord &r)
   return linkDeadRecordValid(r);
 }
 
-// Adds a verdict; verdicts counts the dead verdicts of this boot. The first one replaces what an earlier boot left,
-// later ones only move "latest". Returns true when the record must be stored (the first MAX_WRITES of a boot).
-static inline bool linkDeadRecordAdd(LinkDeadRecord &r, LinkDeadEntry e, uint8_t &verdicts)
+// Adds an entry; verdicts numbers the entries of this boot. The first one replaces what an earlier boot left, later ones
+// only move "latest". follow: the step after a chip reset that did not help, it keeps the number of that reset.
+static inline void linkDeadRecordAdd(LinkDeadRecord &r, LinkDeadEntry e, uint8_t &verdicts, bool follow)
 {
-  if (verdicts < 0xFF) verdicts++;
+  if (!follow && verdicts < 0xFF) verdicts++;
   e.verdictNr = verdicts;
-  if (verdicts == 1) {
+  if (verdicts == 1 && !follow) {
     memset(&r, 0, sizeof(r));
     r.version   = LINK_DEAD_RECORD_VERSION;
     r.entrySize = (uint8_t)sizeof(LinkDeadEntry);
@@ -181,7 +182,6 @@ static inline bool linkDeadRecordAdd(LinkDeadRecord &r, LinkDeadEntry e, uint8_t
     linkChipClear(r.chip, LINK_CHIP_STARTED);
   }
   r.latest = e;
-  return verdicts <= LINK_DEAD_RECORD_MAX_WRITES;
 }
 
 static inline int linkDeadAgeOut(uint16_t age) { return (age == LINK_DEAD_AGE_NEVER) ? -1 : (int)age; }
