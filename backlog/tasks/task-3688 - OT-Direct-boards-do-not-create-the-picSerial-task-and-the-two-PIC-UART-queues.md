@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T11:45:47Z'
+updated_date: '2026-12-24T11:51:22Z'
 field_updated_at:
-  content: '2026-12-24T11:45:47.732Z'
+  content: '2026-12-24T11:51:22.439Z'
 labels:
   - firmware
   - heap
@@ -45,4 +45,6 @@ On a unit that runs OT-Direct the firmware still creates the picSerial task (409
 2026-12-24, TASK-3688 put on eab86695c (beta.835) as beta.838. The code of cecda7d01 and the test of 8f6775f0f applied without conflicts. Between 59f94d16d and eab86695c nothing changed in the PIC queues, their task or their users; the boot order block is the same. No test and no build has run on this base yet: both wait until RC2 is out.
 
 AC2, who uses the queues and the task, read in the source of this commit, and what happens when they do not exist: enqueuePICTx() returns false (its callers: the PIC command queue logs an error, the port 25238 bridge returns first in OT-Direct mode, the diagnose menu needs isPICEnabled(), the PR=A probe is behind !isOTDirectEnabled()). drainOTRawQueue() returns at once. The raw chunk sender and the TX drain run only in the task. waitForPICTaskParked() returns at once without a task. detectPIC() at run time (telnet key p) is behind isOTDirectEnabled(), resetOTGW() behind isPICEnabled().
+
+Waiver AC7 (Robert, 2026-12-24, interactive, 12:49, passed on by the coordinator): "Ja, laten vervallen (Recommended)". Waived text: "Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, MQTT debug on, same settings and same clients: the telnet lines packet not queued and Subscribe ... FAILED and the largest free block are counted per boot for both images." Reason: beta.829 changed how MQTT refuses, so the counts no longer say anything about this task. Risk that stays: a rare MQTT problem shows less quickly in three starts. The three starts at rest and the largest free block are still measured (AC5). Follow-up task: none.
 <!-- SECTION:NOTES:END -->

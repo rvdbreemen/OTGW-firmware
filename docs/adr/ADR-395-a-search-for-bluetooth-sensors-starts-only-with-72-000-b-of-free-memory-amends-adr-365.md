@@ -36,6 +36,8 @@ format: "canonical"
 
 Proposed, 2026-12-24. The number is not final: point 1 under Verification comes first.
 
+**Decision Maker:** User: Robert van den Breemen. Robert answered on 2026-12-24, interactive, 12:49, passed on by the coordinator: "Ja, 72.000 na meting (Recommended)". So this record becomes Accepted after that measurement, when BLE costs 49,400 B or less. Until then the code keeps 60,000 B.
+
 ## Status History
 
 ```yaml
