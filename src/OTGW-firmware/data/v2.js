@@ -2601,7 +2601,7 @@
     return !!bm && String(bm.value) === '0' && boardIsPic === false && boardModuleKind === 'flash-psram';
   }
   function boardBanner() {
-    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.setAttribute('role', 'note');
+    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.id = 'boardBanner'; p.setAttribute('role', 'note');
     p.textContent = t('settings.board_banner_lolin_nopic');
     return p;
   }
@@ -6289,7 +6289,7 @@
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
     input.setAttribute('aria-label', labelFor(k));   // TASK-3525: every control has a name (WCAG 4.1.2)
-    if (hint) input.setAttribute('aria-describedby', 'shint-' + k);
+    if (hint) input.setAttribute('aria-describedby', 'shint-' + k + (k === 'boardmode' && boardBannerShown() ? ' boardBanner' : ''));   // TASK-3819: the notice under the row
     row.appendChild(input);
     if (k === 'satboilercapacity' || k === 'satboilerminpower') satBoilerRowExtras(k, lbl, row);   // TASK-3730; needs the input in the row (TASK-3783)
     return row;
@@ -10196,7 +10196,7 @@
       var f = (S.focusId || keepId) && viewEl.querySelector('#' + (S.focusId || keepId));
       S.focusId = '';
       // a rebuild drops the focused control: give the focus to the new state, never to the page behind the dialog
-      if (!f && had) f = viewEl.querySelector('.loc-looking') || viewEl.querySelector('.loc-warn button') || viewEl.querySelector('#locTitle') || viewEl.querySelector('button, input, select');
+      if (!f && had) f = viewEl.querySelector('.loc-looking') || viewEl.querySelector('[data-loc="retry"]') || viewEl.querySelector('#locTitle') || viewEl.querySelector('button, input, select');
       if (f && f.focus) f.focus();
     }
     function readInputs() {
@@ -10566,7 +10566,7 @@
       if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
       else if (lh) st.locMount = locMount(lh, {
         embedded: true,
-        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; } },
+        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
         onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
         onLater: function () { st.screen = 'mqtt'; render(); }
       });
@@ -11378,7 +11378,7 @@
   // Answers carry the consent contract: a No from the question is final (source "prompt"), a switch-off here is source "settings",
   // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
   var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
-  var rtel = null, rtelBusy = false, rtelErr = '', rtelNeedLoc = false;
+  var rtel = null, rtelBusy = false, rtelWant = false, rtelErr = '', rtelNeedLoc = false;   // rtelWant: the choice being sent, valid while rtelBusy
   // Robert, 2026-12-10 ("to avoid discussions with users"): a board without PSRAM has no Remote telemetry card at all. TASK-3214 had the card say
   // so (title + notice); now nothing is rendered, and a card that was shown goes away when health says psram false.
   function rtelCardShown() { return !!rtel && rtel.psram !== false; }
@@ -11489,15 +11489,17 @@
       d.appendChild(node); card.appendChild(d); return d;
     }
     var lab = document.createElement('label'); lab.className = 'rtel-switch';
-    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on; cb.disabled = rtelBusy;
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = rtelBusy ? rtelWant : on; cb.disabled = rtelBusy;
     var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
     lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
     // Off to On never posts by itself: the same consent text as the question and the wizard comes first (flip review S3), so a stored consent always
     // means the text was shown. A No (or Esc) leaves the switch off and posts nothing. Turning off stays direct.
     function rtelSwitch(value) {
-      rtelBusy = true; rtelErr = ''; cb.checked = value; cb.disabled = true;
+      rtelBusy = true; rtelWant = value; rtelErr = '';
+      var sw = document.getElementById('rtelSwitch') || cb;   // TASK-3819: a health answer may have redrawn the card while a dialog was open
+      sw.checked = value; sw.disabled = true;
       rtelPost(value, 'settings').then(function () { rtelRefreshSoon(); },
-        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); cb.checked = !value; refreshRtelCard(); });
+        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); refreshRtelCard(); });
     }
     cb.addEventListener('change', function () {
       if (rtelBusy) return;

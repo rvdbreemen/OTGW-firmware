@@ -3,9 +3,15 @@ id: TASK-3819
 title: >-
   Web UI: keyboard focus after saving a location, the telemetry switch after
   Yes, and the board notice for screen readers
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
+updated_date: '2026-12-24T12:06:13Z'
+field_updated_at:
+  status: '2026-12-24T12:06:13.258Z'
+  assignee: '2026-12-24T12:06:13.258Z'
+  content: '2026-12-24T12:06:13.259Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -15,6 +21,9 @@ ordinal: 3775000
 workflow_history:
   - at: '2026-12-24T12:01:55Z'
     status: To Do
+  - at: '2026-12-24T12:06:13Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -33,3 +42,9 @@ Robert, interactive in the coordinator session, 12:58 on 2026-12-24: "Ja, in 2.0
 - [ ] #4 When the board notice is shown, the Hardware board select names it in aria-describedby (v2.js:2598, :6287).
 - [ ] #5 Each of 1 to 4 has a page test that is red on the code before the change.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-24 otgw-webui: code and page test (tests/webui/focus-switch-notice-3819.test.mjs) are in beta.841 on lane/webui-841. Written, NOT RUN yet: only node --check. The runs on the new and the old page follow after RC2.
+<!-- SECTION:NOTES:END -->
