@@ -577,7 +577,7 @@ Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 2
 | POST | `/api/v2/sat/ble/label` | BLE-sensorlabel zetten via `{"mac": "...", "label": "..."}` (alleen ESP32) |
 | POST / DELETE | `/api/v2/sat/ble/forget` | BLE-roster-slot wissen via `{"mac": "..."}` (alleen ESP32) |
 | POST / PUT | `/api/v2/sat/ble/bindkey` | Encrypted-MiBeacon bindkey per sensor zetten via `{"mac": "...", "key": "<32 hex>"}` (alleen ESP32). Als het MAC-adres nieuw is wordt er een roster-slot voor toegewezen; een lege `key` wist de opgeslagen bindkey. De bindkey is een **alleen-schrijven geheim**: gevalideerd (leeg of exact 32 hex-tekens, anders 400), nooit gelogd, nooit teruggegeven (roster/discovery tonen alleen een `has_bindkey`/`has_key`-boolean). HTTP 507 wanneer de roster vol is. |
-| POST / PUT | `/api/v2/sat/ble/rescan` | Zonder body: een actieve-scan-burst starten om geadverteerde namen te verversen (alleen ESP32). |
+| POST / PUT | `/api/v2/sat/ble/rescan` | Zonder body: sensoren zoeken. Start de scanner tot de volgende herstart als er geen sensor is gekozen (alleen ESP32). |
 
 ##### POST /api/v2/sat/settings/{naam}
 

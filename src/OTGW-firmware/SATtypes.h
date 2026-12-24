@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.838
+**  Version  : v2.0.0-beta.840
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -676,7 +676,7 @@ struct SATSection {
   // persisted unconditionally so settings.json round-trips across platforms
   // (zero/empty on ESP8266, which has no BLE radio). ~360 B of settings/RAM on
   // ESP8266 — matches the already-unconditional remainder of SATSection.
-  bool     bBleEnable         = true;          // TASK-975: BLE sensors scan by default on boards with PSRAM. Without PSRAM a fresh install starts with BLE off (TASK-1693, applyBleNoPsramDefault()). Existing installs keep their persisted value.
+  bool     bBleEnable         = true;          // TASK-975: BLE is allowed by default on boards with PSRAM; the scanner starts only when it is used (bleNeeded(), SATble.ino). Without PSRAM a fresh install starts with BLE off (TASK-1693, applyBleNoPsramDefault()). Existing installs keep their persisted value.
   bool     bBleRiskAck        = false;         // TASK-995: on a NO-PSRAM board, BLE only actually scans once the user has accepted the instability risk (PSRAM boards ignore this — psramFound() gates instead). See bleActive() in SATble.ino.
   bool     bBleFailover       = false;         // TASK-762, TASK-3011: when the pinned sensor (sBleMAC) goes stale, fall back to a fresh sensor the user assigned to an area. Default off (Robert, Q2 A)
   uint8_t  iRoomSource        = 0;             // TASK-3011: SAT_ROOMSRC_* primary room temperature source, default auto (0)

@@ -102,6 +102,9 @@ static BLERuntime         _bleRuntime[SAT_BLE_MAX_ROSTER] = {};
 static NimBLEScan*        _pBLEScan          = nullptr;
 static uint32_t           _bleLastPublishMs  = 0;
 static bool               _bleInitialized    = false;
+static volatile bool      _bleSearchWanted   = false;  // the user started a search (REST rescan, async_tcp); lasts until the restart
+static uint32_t           _bleStartRetryMs   = 0;      // millis() of the last late start refused for lack of heap, 0 = none
+static bool               _bleStartFailed    = false;  // NimBLE did not start; it cannot be started again before a restart
 static bool               _bleFailoverActive = false;  // TASK-762: pinned sensor stale, running on a fallback slot
 // TASK-508: BLE host task sets this when it allocates a new roster slot;
 // satBLELoop() drains it (loop task) and triggers settingsDirty=true.
@@ -628,12 +631,49 @@ static inline bool bleActive() {
   return settings.sat.bBleEnable && psramFound();
 }
 
+// bleNeeded: is there a reason to run the scanner? The BLE stack costs about 48 kB of internal heap and nothing frees it
+// before a restart, so it starts only for a sensor the user chose, or for a search the user started. "Chosen" is a pin, a
+// BLE MAC on an area (a DS18B20 address has no colons), or a roster sensor with a name or a key. A roster entry alone does
+// not count: the scan fills the roster by itself with any sensor nearby.
+static bool bleNeeded() {
+  if (_bleSearchWanted || settings.sat.sBleMAC[0] != '\0') return true;
+  for (int i = 0; i < 4; i++) {
+    if (strchr(settings.sat.sSensorArea[i], ':') != nullptr) return true;
+  }
+  for (int i = 0; i < SAT_BLE_MAX_ROSTER; i++) {
+    if (settings.sat.sBleMac[i][0] == '\0') continue;
+    if (settings.sat.sBleLabel[i][0] != '\0' || settings.sat.sBleBindkey[i][0] != '\0') return true;
+  }
+  return false;
+}
+
+// A start after boot needs room. NimBLEDevice::init() ignores a failed nimble_port_init() and then waits for the host
+// without a time limit, so a start without enough heap would hang the loop task. The floor is the measured cost (about
+// 48 kB, bench .63 on beta.706) plus 11 kB for the rest of the firmware; that unit has about 68 kB free without BLE.
+#define BLE_LATE_START_MIN_FREE  60000
+#define BLE_LATE_START_RETRY_MS  60000UL
+
+// Why the scanner runs or not, for scan_state in GET /api/v2/sat/ble/discovery: the web UI tells it to the user.
+static const char* bleScanState() {
+  if (!bleActive())         return "off";          // BLE is switched off, or the board has no PSRAM
+  if (_bleInitialized)      return "running";
+  if (_bleStartFailed)      return "failed";       // NimBLE did not start, only a restart helps
+  if (!bleNeeded())         return "idle";         // no sensor chosen and no search started
+  if (_bleStartRetryMs != 0) return "low_memory";  // refused for lack of heap, satBLELoop() tries again every 60 s
+  return "starting";                               // satBLELoop() has not looked at it yet
+}
+
 //=====================================================================
 void satBLEInit()
 {
-  if (!bleActive()) return;
+  if (_bleStartFailed || !bleActive() || !bleNeeded()) return;
 
-  NimBLEDevice::init("");
+  if (!NimBLEDevice::init("")) {
+    // NimBLE leaves the controller half started, so a next init() fails as well
+    _bleStartFailed = true;
+    DebugTln(F("SAT BLE: the Bluetooth stack did not start, restart the gateway to try again"));
+    return;
+  }
   _pBLEScan = NimBLEDevice::getScan();
   // wantDuplicates=true: callback fires for every advertisement, not just first
   _pBLEScan->setScanCallbacks(&_bleScanCallbacks, true);
@@ -663,15 +703,15 @@ void satBLEInit()
 }
 
 //=====================================================================
-// TASK-895: POST /api/v2/sat/ble/rescan handler. The scan is passive and
-// continuous (OT-Thing parity), so there is no radio action to take here —
-// names are captured from passive advertisements as they arrive. Kept as a
-// safe no-op so the REST route + UI "Rescan" button stay wired; the UI
-// re-fetches /discovery after the 200, which is the user-visible refresh.
+// POST /api/v2/sat/ble/rescan handler: the user looks for sensors. Without a
+// chosen sensor the scanner is not running yet; satBLELoop() starts it on this
+// flag (loop task, this handler runs on async_tcp). It then scans until the next
+// restart; after that it runs only when a sensor was chosen. When the scanner
+// already runs there is nothing to do: the scan is passive and continuous.
 //=====================================================================
 void satBLERescanRequest()
 {
-  // intentionally empty: passive-continuous scan needs no re-trigger
+  _bleSearchWanted = true;
 }
 
 //=====================================================================
@@ -710,8 +750,16 @@ void satBLELoop()
 {
   if (!bleActive()) return;
 
-  // Lazy init: if BLE was enabled at runtime via settings change
+  // Late start: BLE was enabled, a sensor was chosen or a search was started after boot
   if (!_bleInitialized) {
+    if (_bleStartFailed || !bleNeeded()) return;
+    if (_bleStartRetryMs != 0 && (millis() - _bleStartRetryMs) < BLE_LATE_START_RETRY_MS) return;
+    if (platformFreeHeap() < BLE_LATE_START_MIN_FREE) {
+      DebugTf(PSTR("SAT BLE: not started, %lu B free and it needs %lu B, largest block %lu B, next try in 60 s\r\n"),
+              (unsigned long)platformFreeHeap(), (unsigned long)BLE_LATE_START_MIN_FREE, (unsigned long)platformMaxFreeBlock());
+      _bleStartRetryMs = millis();
+      return;
+    }
     satBLEInit();
     if (!_bleInitialized) return;
   }
@@ -1064,6 +1112,8 @@ void satBLERosterSendJSON()
     je.field(F("ble_enable"),         settings.sat.bBleEnable);
     je.field(F("risk_ack"),           settings.sat.bBleRiskAck);
     je.field(F("active"),             bleActive());
+    je.field(F("scanning"),           _bleInitialized);   // false: BLE is allowed, but no sensor was chosen and no search was started
+    je.field(F("scan_state"),         bleScanState());
     je.field(F("dropped_since_full"), (int32_t)_bleRosterFullCount);
     je.field(F("selected_mac"),       settings.sat.sBleMAC);
     je.field(F("name_prefix"),        settings.sat.sBleNamePrefix);    // TASK-895

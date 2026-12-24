@@ -362,8 +362,8 @@ When reporting a bug on GitHub, include the crash log output. The `summary` fiel
 The S3 Mini supports BLE (Bluetooth Low Energy) temperature sensor scanning. If BLE sensors are not appearing:
 
 1. Confirm BLE scanning is enabled in Settings.
-2. BLE sensors are polled on a timer-guarded interval. Allow at least one full scan cycle after enabling.
-3. Check the Telnet debug log for BLE scan results.
+2. Press **Rescan** on the Sensors page and wait a minute. Without a chosen sensor the scanner does not run until you do.
+3. Check the Telnet debug log. A line `SAT BLE: not started` means that less than 60 kB of memory was free: restart the gateway and press **Rescan** soon after.
 
 Does the gateway hang or become unreachable after you switched BLE on? See section 7.12a.
 
