@@ -403,6 +403,11 @@ struct EthLog {
   uint32_t changedS[ETH_LOG_REGISTERS];      // uptime of the last change of each value
   uint16_t value[ETH_LOG_REGISTERS];         // Sn_RX_RD, Sn_RX_RSR, Sn_TX_FSR, Sn_TX_RD, Sn_TX_WR, Sn_CR, Sn_IR of socket 0
   bool     read;                             // the registers were read at least once
+  bool     hasAddress;                       // TASK-3831: the wire has an address now
+  bool     phyKnown;                         // phycfgr is of the last look, from a chip that answered
+  uint8_t  phycfgr;
+  uint32_t addressLostS;                     // uptime of the last loss of the address, 0 = never
+  uint32_t phyReadS;                         // uptime of the last good read of phycfgr, 0 = never
 };
 
 static inline void ethLogHeap(EthLog &l, uint32_t nowS, uint32_t freeHeap)
@@ -434,6 +439,42 @@ static inline void ethLogRegisterText(char *out, size_t size, const EthLog &l)
            (unsigned)l.value[2], (unsigned long)l.changedS[2], (unsigned)l.value[3], (unsigned long)l.changedS[3],
            (unsigned)l.value[4], (unsigned long)l.changedS[4], (unsigned)l.value[5], (unsigned long)l.changedS[5],
            (unsigned)l.value[6], (unsigned long)l.changedS[6]);
+}
+
+// TASK-3831: the address of the wire. Looked at every 5 s, so a loss that is over within one look is not seen.
+static inline void ethLogAddress(EthLog &l, uint32_t nowS, bool has)
+{
+  if (l.hasAddress && !has) l.addressLostS = nowS;
+  l.hasAddress = has;
+}
+
+// b: the common registers 0x2E (PHYCFGR) to 0x39 (VERSIONR). A chip that does not answer reads as all ones or all zeros, and
+// then the version is not 4. answered = false: not read this time. Then the link is unknown, an old value would be a guess.
+#define ETH_LOG_PHY_BYTES       12
+#define ETH_LOG_CHIP_ID_OFFSET  11
+static inline void ethLogPhy(EthLog &l, uint32_t nowS, const uint8_t *b, bool answered)
+{
+  if (answered && b[ETH_LOG_CHIP_ID_OFFSET] == 0x04) {
+    l.phycfgr  = b[0];
+    l.phyReadS = nowS;
+    l.phyKnown = true;
+    return;
+  }
+  l.phyKnown = false;
+}
+
+// "address=yes lost=0 link=up speed=100 duplex=full read=1234". PHYCFGR: bit 0 link, bit 1 100 Mbit/s, bit 2 full duplex.
+static inline void ethLogCableText(char *out, size_t size, const EthLog &l)
+{
+  const char *link = "unknown", *speed = "unknown", *duplex = "unknown";
+  if (l.phyKnown) {
+    const bool up = l.phycfgr & 0x01;
+    link   = up ? "up" : "down";
+    speed  = !up ? "none" : (l.phycfgr & 0x02) ? "100" : "10";
+    duplex = !up ? "none" : (l.phycfgr & 0x04) ? "full" : "half";
+  }
+  snprintf(out, size, "address=%s lost=%lu link=%s speed=%s duplex=%s read=%lu", l.hasAddress ? "yes" : "no",
+           (unsigned long)l.addressLostS, link, speed, duplex, (unsigned long)l.phyReadS);
 }
 
 static inline void ethLogLinkText(char *out, size_t size, const EthLog &l)

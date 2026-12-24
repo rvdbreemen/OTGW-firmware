@@ -525,6 +525,102 @@ class FieldLog(Base):
         self.assertEqual(log["min_heap"], (6000,))
 
 
+class CableLog(Base):
+    """TASK-3831: eth_cable_log in device/info. Has the cable an address, when was it lost, and what does the chip say of the link."""
+
+    def cable(self, r):
+        lines = [ln.split("|", 1)[1] for ln in r["OUT"].splitlines() if ln.startswith("LOGCABLE|")]
+        self.assertEqual(len(lines), 1, "no eth_cable_log\n" + r["OUT"][-1500:])
+        d = dict(x.split("=") for x in lines[0].split())
+        self.assertEqual(list(d), ["address", "lost", "link", "speed", "duplex", "read"])
+        return {k: int(v) if v.isdigit() else v for k, v in d.items()}
+
+    def phy(self, d):
+        return d["link"], d["speed"], d["duplex"]
+
+    def lost_at(self, d, at):
+        self.assertTrue(at <= d["lost"] <= at + 8, (d, at))
+
+    UP = ("up", 100, "full")
+    DOWN = ("down", "none", "none")
+    UNKNOWN = ("unknown", "unknown", "unknown")
+
+    def test_a_cable_that_works(self):
+        d = self.cable(self.go(ALIVE + "run=60"))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("yes", 0, self.UP))
+        self.assertGreaterEqual(d["read"], 350)
+
+    def test_the_address_is_lost_and_the_link_stays(self):
+        """The flag of the library still says yes for 120 s."""
+        for wait in (15, 60, 200):
+            r = self.go(ALIVE + "lease=0,run=%d" % wait)
+            d = self.cable(r)
+            self.assertEqual((d["address"], self.phy(d)), ("no", self.UP), wait)
+            self.lost_at(d, self.t(r, "lease=0"))
+
+    def test_the_address_comes_back(self):
+        r = self.go(ALIVE + "lease=0,run=30,lease=1,run=300")
+        d = self.cable(r)
+        self.assertEqual(d["address"], "yes")
+        self.lost_at(d, self.t(r, "lease=0"))
+
+    def test_on_wifi(self):
+        r = self.go(ALIVE + "cable=0,run=300", stored=1, up=1)
+        d = self.cable(r)
+        self.assertEqual((r["STATE"]["wired"], d["address"], self.phy(d)), (0, "no", self.DOWN))
+        self.lost_at(d, self.t(r, "cable=0"))
+        self.assertGreaterEqual(d["read"], 590)
+
+    def test_on_the_own_network_with_a_cable_without_an_address(self):
+        """The case of the field: the cable is seen and gets no address."""
+        r = self.go(ALIVE + "cable=0,run=300,traffic=0,cable=1,run=45", stored=1, up=0)
+        d = self.cable(r)
+        self.assertEqual((r["STATE"]["wired"], d["address"], self.phy(d)), (0, "no", self.UP))
+        self.lost_at(d, self.t(r, "cable=0"))
+
+    def test_never_an_address(self):
+        d = self.cable(self.go("cable=0,link=0,boot=0,run=300", stored=1, up=1))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("no", 0, self.DOWN))
+
+    def test_a_fixed_address_stays_without_a_cable(self):
+        d = self.cable(self.go(ALIVE + "cable=0,run=120", static=1, stored=1, up=1))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("yes", 0, self.DOWN))
+
+    def test_the_speed_of_the_chip(self):
+        for value, want in ((1, ("up", 10, "half")), (3, ("up", 100, "half")), (5, ("up", 10, "full"))):
+            self.assertEqual(self.phy(self.cable(self.go(ALIVE + "phy=%d,run=15" % value))), want)
+
+    def test_no_guess_when_the_chip_does_not_answer(self):
+        for fault in (ZEROS, ONES):
+            r = self.go(ALIVE + "stays=1,fault=%d,run=20" % fault, stored=1, up=1)
+            d = self.cable(r)
+            self.assertEqual(self.phy(d), self.UNKNOWN, fault)
+            self.assertTrue(self.t(r, "fault=%d" % fault) - 6 <= d["read"] <= self.t(r, "fault=%d" % fault), d)
+
+    def test_no_guess_when_the_chip_may_not_be_read(self):
+        r = self.go(ALIVE + "driver=0,run=60")
+        d = self.cable(r)
+        self.assertEqual(self.phy(d), self.UNKNOWN)
+        self.assertLessEqual(d["read"], self.t(r, "driver=0") + 6)
+
+    def test_the_wrong_variants_are_seen(self):
+        for name, old, new, script, kw, judge in (
+                ("only the flag", "Ethernet.hasIP() && (uint32_t)Ethernet.localIP() != 0", "Ethernet.hasIP()",
+                 ALIVE + "lease=0,run=60", {}, lambda d, r: d["address"] == "no"),
+                ("only on the wire", "  ethLogAddress(log,", "  if (state.net.eMode == NET_ETHERNET) ethLogAddress(log,",
+                 ALIVE + "cable=0,run=300,cable=1,run=15", dict(stored=1, up=1),   # an address again, and still on WiFi
+                 lambda d, r: (r["STATE"]["wired"], d["address"]) == (0, "yes")),
+                ("read also when it may not", "mayRead && !w5500Driver.read(0x2E", "!w5500Driver.read(0x2E",
+                 ALIVE + "driver=0,run=60", {}, lambda d, r: d["link"] == "unknown")):
+            with self.subTest(name):
+                self.assertEqual(er.ETH.count(old), 1, old)
+                good = self.go(script, **kw)
+                self.assertTrue(judge(self.cable(good), good), "the real code")
+                with tempfile.TemporaryDirectory() as tmp:
+                    r = er.run(er.build(er.ETH.replace(old, new), er.NET, tmp, "v"), script, **kw)
+                self.assertFalse(judge(self.cable(r), r), "the wrong variant was not seen")
+
+
 class FixedAddressReplug(Base):
     """A fixed address goes back to the wire at link up. The gateway that answered before the pull still counts."""
 
@@ -910,6 +1006,22 @@ int main() {
         && go(b, 0, 200000, true, false, false, true, true, true) == -1 && go(c, 0, 200000, true, false, false, true, false, false) == -1); }
   }
 
+  // TASK-3831: the address of the wire and what the chip says of the link
+  { EthLog l = {}; ethLogAddress(l, 5, false); const bool never = l.addressLostS == 0; ethLogAddress(l, 10, true); ethLogAddress(l, 15, false);
+    ethLogAddress(l, 20, false); check("the time of the loss, not of every look", never && l.addressLostS == 15 && !l.hasAddress);
+    ethLogAddress(l, 25, true); check("the time stays when the address is back", l.addressLostS == 15 && l.hasAddress); }
+  { EthLog l = {}; uint8_t b[ETH_LOG_PHY_BYTES] = {0}; char t[ETH_LOG_TEXT_SIZE];
+    auto says = [&](const char *want) { ethLogCableText(t, sizeof(t), l); return std::string(t) == want; };
+    b[0] = 0xFF; b[ETH_LOG_CHIP_ID_OFFSET] = 4; ethLogPhy(l, 30, b, true);
+    check("the link of the chip", says("address=no lost=0 link=up speed=100 duplex=full read=30"));
+    ethLogPhy(l, 35, b, false); check("no old value when it was not read", says("address=no lost=0 link=unknown speed=unknown duplex=unknown read=30"));
+    ethLogPhy(l, 40, b, true); b[ETH_LOG_CHIP_ID_OFFSET] = 0xFF; ethLogPhy(l, 45, b, true);
+    check("a chip that does not answer", says("address=no lost=0 link=unknown speed=unknown duplex=unknown read=40"));
+    b[ETH_LOG_CHIP_ID_OFFSET] = 4; b[0] = 0xFB; ethLogPhy(l, 50, b, true); const bool half = says("address=no lost=0 link=up speed=100 duplex=half read=50");
+    b[0] = 0xFD; ethLogPhy(l, 50, b, true); check("speed and duplex", half && says("address=no lost=0 link=up speed=10 duplex=full read=50"));
+    b[0] = 0xFE; ethLogPhy(l, 55, b, true); check("speed and duplex only with a link", says("address=no lost=0 link=down speed=none duplex=none read=55"));
+    l.addressLostS = l.phyReadS = 0xFFFFFFFFu; l.phyKnown = false; ethLogCableText(t, sizeof(t), l); check("the text fits", strlen(t) + 1 < sizeof(t)); }
+
   // after a failure
   for (int i = 0; i < 192; i++) {
     EthResetMachine m; memset(&m, 0, sizeof(m)); m.trigger = (uint8_t)(1 + i / 64); m.linkWasDown = i & 32;
@@ -1000,6 +1112,11 @@ RULE_MUTANTS = [
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return !lwipSlow && heapHealthy;", "each gate"),
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return chipMayBeRead && heapHealthy;", "each gate"),
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return chipMayBeRead && !lwipSlow;", "each gate"),
+    ("  if (l.hasAddress && !has) l.addressLostS = nowS;", "  if (!has) l.addressLostS = nowS;", "the time of the loss, not of every look"),
+    ("  l.phyKnown = false;\n", "", "no old value when it was not read"),
+    ("answered && b[ETH_LOG_CHIP_ID_OFFSET] == 0x04", "answered", "a chip that does not answer"),
+    ("(l.phycfgr & 0x02)", "(l.phycfgr & 0x04)", "speed and duplex"),
+    ("speed  = !up ? \"none\" : ", "speed  = ", "speed and duplex only with a link"),
 ]
 
 

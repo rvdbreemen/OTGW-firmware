@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- OTGW32 with a network chip: `/api/v2/device/info` shows with `eth_cable_log` whether the network cable has an address, when it was lost, and the link and speed as the network chip reports them. It works also while the gateway uses WiFi. Nothing else changes (TASK-3831)
+
 ### Changed
 
 - OTGW32: at a start the gateway first looks for a network cable, for at most 5 seconds, and then waits at most 10 seconds for an address. With a cable that works, WiFi does not start. The boiler control runs during the wait. An OTGW32 without the Ethernet chip and the OTGW Classic do not wait (TASK-3339)

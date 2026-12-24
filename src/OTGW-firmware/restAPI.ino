@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.868
+**  Version  : v2.0.0-beta.869
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4024,6 +4024,8 @@ void sendDeviceInfoV2()
       je.field(F("eth_link_log"), (const char *)text);
       ethLogRegisterText(text, sizeof(text), *ethLog);
       je.field(F("eth_chip_log"), (const char *)text);
+      ethLogCableText(text, sizeof(text), *ethLog);   // TASK-3831
+      je.field(F("eth_cable_log"), (const char *)text);
     }
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds

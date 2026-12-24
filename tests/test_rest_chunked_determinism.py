@@ -274,7 +274,7 @@ class DeviceInfoOverThePieceBorders(unittest.TestCase):
 # ---- part 4: every answer in pieces, every name it reads ---------------------------------------------------------------
 PURE = set("""
 CCONOFF CSTR F PSTR dBmtoQuality dtostrf fabsf isnan linkDeadChipText linkDeadEntryText linkDeadRecordValid ethLogLinkText
-ethLogRegisterText platformModuleKindFrom platformModuleKindSlug platformModuleNameFrom platformResetRawLabel roundf
+ethLogRegisterText ethLogCableText platformModuleKindFrom platformModuleKindSlug platformModuleNameFrom platformResetRawLabel roundf
 satPowerSrcName satPrimaryRoomSourceName satReportedLastCycleClass satSunElevationSource satTuneConfidence satTuneHistAt
 satTuneReasonName signal_quality_perc_quad snprintf_P strcmp_P strlcpy strnlen verifyOutcomeLabel
 satBLESendStatusJSON satEmitStatusLive satEmitStatusZones

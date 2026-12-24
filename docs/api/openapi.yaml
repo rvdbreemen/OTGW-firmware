@@ -893,6 +893,13 @@ paths:
           and `to_wifi` (last change from the wire to WiFi). `eth_chip_log`: registers of
           socket 0 as `name=value@time of its last change`: `rx_rd`, `rx_rsr`, `tx_fsr`,
           `tx_rd`, `tx_wr`, `cr` and `ir`, or `none` when they were not read yet.
+          `eth_cable_log` (same units and times, looked at every 5 s, also while WiFi or the
+          setup network is in use; TASK-3831): `address` (`yes` or `no`: the cable has an
+          address now), `lost` (last time it lost one; a loss of less than 5 s can be
+          missed), `link` (`up`, `down`), `speed` (`10`, `100`, `none`) and `duplex`
+          (`half`, `full`, `none`) as the W5500 itself reports them, or `unknown` when it
+          was not read or gave no valid answer, and `read` (last valid answer). A fixed
+          address stays `yes` without a cable. The address itself is not in this field.
           `eth_dead_chip` is the state of the W5500 at `eth_dead_first`, or `none`
           (no verdict, or a record of a firmware that did not read the chip):
           `state` (1 = the read started and never came back, 2 = read, 3 = not

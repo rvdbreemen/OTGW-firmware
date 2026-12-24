@@ -127,6 +127,12 @@ static bool    g_faultStays = false, g_quietNet = false, g_gwPings = true, g_ini
 static uint8_t g_ownMac[6] = {0};
 static int     g_pulses = 0, g_calls = 0;     // driver calls in this loop pass
 static uint32_t g_driverSeenMs = 0;
+// TASK-3831: what the PHY of the chip reports in PHYCFGR with a cable in: bit 0 link, bit 1 100 Mbit/s, bit 2 full duplex.
+static uint8_t  g_phy = 7;
+// A lease that is lost while the link stays up: the address in lwIP is empty at once, the library's flag only when ESP-IDF
+// sends "lost IP", 120 s later (esp_netif_lwip.c:1465 and 1476, CONFIG_ESP_NETIF_IP_LOST_TIMER_INTERVAL).
+static bool     g_leaseGone = false;
+static uint32_t g_lostIpAt = 0;
 static bool chipAnswers() { return g_fault != CHIP_ZEROS && g_fault != CHIP_ONES; }
 static void chipDefaults() { memset(g_chip, 0, sizeof(g_chip)); g_chip[0][0x39] = 4; g_chip[0][0x2E] = 0xB8; g_chip[1][0x1E] = 2; }
 static void chipInit()  { g_chip[1][0] = 0xB4; g_chip[1][0x1E] = 16; g_chip[0][0x18] = 0; g_chip[1][3] = 0; }
@@ -149,7 +155,10 @@ struct W5500DriverStub {
     else if (g_ms - g_driverSeenMs >= 6000) bad("SPI read while the driver task may hold the lock");
     if ((control != 0 && control != 8) || offset + size > 64) { bad("register address"); return true; }
     if (!chipAnswers()) memset(data, g_fault == CHIP_ONES ? 0xFF : 0x00, size);
-    else memcpy(data, &g_chip[control >> 3][offset], size);
+    else {
+      memcpy(data, &g_chip[control >> 3][offset], size);
+      if (control == 0 && offset <= 0x2E && offset + size > 0x2E && g_cable) ((uint8_t *)data)[0x2E - offset] |= g_phy;
+    }
     return false;
   }
 } w5500Driver;
@@ -223,6 +232,8 @@ static void worldTick() {   // every loop pass
     }
   }
   if (g_leaseAt && g_ms >= g_leaseAt && wirePasses(true)) { g_leaseAt = 0; g_ethHasIp = true; g_dns = 7; }
+  if (!g_ethHasIp || g_leaseAt) { g_leaseGone = false; g_lostIpAt = 0; }
+  if (g_lostIpAt && g_ms >= g_lostIpAt) g_ethHasIp = false;
   if (g_ms / 1000 != lastS) { lastS = g_ms / 1000; if (wirePasses(false) && !g_quietNet) rxPointer(70); }
 }
 static bool oneCall() { if (++g_calls > 1) bad("two driver calls in one loop pass"); return true; }
@@ -302,7 +313,7 @@ struct EthStub {
   bool hasIP() { return g_ethHasIp; }
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
   int hardwareStatus() { return EthernetHardwareFound; }
-  IPAddress localIP() { return IPAddress(1); }
+  IPAddress localIP() { return IPAddress(g_ethHasIp && !g_leaseGone ? 1 : 0); }
   IPAddress gatewayIP() { return IPAddress(g_ethHasIp ? g_ethGateway : 0); }
   esp_netif_t *netif() { return (esp_netif_t *)&g_ethGateway; }
   IPAddress dnsServerIP() { return IPAddress(g_dns); }
@@ -399,6 +410,9 @@ static void dumpChip() {
     printf("REC|first=%u|first_probes=%u|latest=%u|latest_probes=%u\n", (unsigned)k->first.bootCount, (unsigned)k->first.deadProbes, (unsigned)k->latest.bootCount, (unsigned)k->latest.deadProbes); }
   EthLog l; char text[ETH_LOG_TEXT_SIZE];
   if (ethLogCopy(&l)) { ethLogLinkText(text, sizeof(text), l); printf("LOGLINK|%s\n", text); ethLogRegisterText(text, sizeof(text), l); printf("LOGCHIP|%s\n", text); }
+#ifdef ETH_LOG_CHIP_ID_OFFSET
+  if (ethLogCopy(&l)) { ethLogCableText(text, sizeof(text), l); printf("LOGCABLE|%s\n", text); }
+#endif
 #endif
 }
 #else
@@ -420,6 +434,8 @@ static int script(char *s) {
     else if (!strcmp(step, "traffic")) g_ethTraffic = v;
     else if (!strcmp(step, "cable")) g_cable = v;                       // seen by the driver at its next poll
     else if (!strcmp(step, "link")) linkChange(v, true);
+    else if (!strcmp(step, "phy")) g_phy = (uint8_t)v;
+    else if (!strcmp(step, "lease")) { g_leaseGone = !v; g_lostIpAt = v ? 0 : g_ms + 120000; }
     else if (!strcmp(step, "quiet")) g_quietNet = v;
     else if (!strcmp(step, "gwpings")) g_gwPings = v;
     else if (!strcmp(step, "arp")) g_gwArp = v;                         // the gateway answers an ARP question
