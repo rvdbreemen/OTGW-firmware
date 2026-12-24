@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:52:15Z'
-updated_date: '2026-12-24T08:22:02Z'
+updated_date: '2026-12-24T08:35:36Z'
 field_updated_at:
-  content: '2026-12-24T08:22:02.422Z'
+  content: '2026-12-24T08:35:36.667Z'
 labels:
   - heap
   - firmware
@@ -55,4 +55,6 @@ Added to this task: the second SAT marker buffer (2561 B, boards without PSRAM),
 Old text of AC2: The ADR-185 amendment is accepted by Robert before part (d) is pushed
 
 Old text of AC3: A BLE scan on a PSRAM board still finds the sensors
+
+2026-12-24: this task stays in RC2. Robert, interactive in the coordinator session, recorded 09:34 on 2026-12-24: "Erin houden (Recommended)".
 <!-- SECTION:NOTES:END -->
