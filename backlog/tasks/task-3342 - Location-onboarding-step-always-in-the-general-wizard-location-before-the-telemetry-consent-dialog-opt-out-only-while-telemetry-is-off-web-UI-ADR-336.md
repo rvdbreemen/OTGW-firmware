@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-24T08:21:55Z'
+updated_date: '2026-12-24T11:55:09Z'
 field_updated_at:
-  content: '2026-12-24T08:21:55.383Z'
+  content: '2026-12-24T11:55:09.527Z'
 labels:
   - webui
   - remote-telemetry
@@ -101,4 +101,6 @@ Not met as written:
 Waiver AC1 (Robert, interactive 09:11 on 2026-12-24): "Ja, zo goed (Recommended)" for "The copy and the step are designed by otgw-ux-designer first; the agreed copy is quoted in the task notes before the first code commit". The English texts stay as they are on the page.
 
 AC2, AC4 and AC6 (otgw-webui, 2026-12-24 04:54): location-gate-3342 25 of 25 in headless Chrome, with new checks: nothing is posted and telemetry stays on while the location dialog is shown (M10), and the wizard has the location step with SAT on and with SAT off (M5). Language tests green, 12 screenshots (6 before, 6 after, 375 px and 1280 px, no real location), evaluate.py --quick 112 passed, 0 failed on cd110d539. Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-3342/.
+
+Waiver AC1, completed (otgw-webui, 2026-12-24 12:55). Risk that stays: the designer's texts were written before the code (COPY-location-ux.md, 9 December), but the notes do not quote them and no agreement on them was recorded. The page differs from them in a few places, and nobody recorded a check of every text on the page against that file, so a small unintended difference in wording can remain. Follow-up task: none.
 <!-- SECTION:NOTES:END -->
