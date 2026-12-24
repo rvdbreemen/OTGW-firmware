@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- OTGW32 with a network chip: a gateway that crashes twice in a row, each time within two minutes after a start, leaves Ethernet off and uses WiFi until the power was off, instead of restarting again and again. The telnet log says so when you connect (TASK-3339)
+- OTGW32 with a fixed address for the cable: the start no longer waits up to 3 seconds for a cable that is not there. It can start on WiFi and go to the cable a few seconds later, as a gateway without a fixed address already does (TASK-3339)
+- OTGW32 with a network cable that makes bad contact: after a lost cable the gateway goes back to it only when it has been good for 30 seconds, so a short return no longer closes the WiFi setup page. A cable that is lost three times in 30 seconds is left for WiFi or the setup page (TASK-3485)
+
 ## [2.0.0-beta.835] - 2026-12-24
 
 Second release candidate (RC2) of 2.0.0.

@@ -82,6 +82,7 @@ struct IPAddress {
   operator uint32_t() const { return v; }
   bool operator==(const IPAddress &o) const { return v == o.v; }
   bool operator!=(const IPAddress &o) const { return v != o.v; }
+  int operator[](int i) const { return (v >> (8 * i)) & 0xFF; }
   bool fromString(const char *s) { v = (uint32_t)strtoul(s, nullptr, 16); return true; }   // the test stores hex
   std::string toString() const { return "addr"; }
 };
@@ -118,7 +119,7 @@ static int      g_renewLose = 0;          // TASK-3649: the answers to the first
 static uint32_t g_dnsBackAt = 0;          // model time the table got a server again after the switch (the truth)
 // TASK-3649: the Arduino got-IP event. arduino-esp32 3.3.5 posts it when the address is bound and runs every callback
 // in one task, in order (NetworkEvents.cpp:108-140). The model calls the callback at the bind, synchronously.
-enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2, ARDUINO_EVENT_ETH_CONNECTED = 3 };
 struct arduino_event_t { arduino_event_id_t event_id; };
 static void (*g_gotIpCb)(arduino_event_t *) = nullptr;
 static int g_gotIpEvents = 0;
@@ -179,6 +180,9 @@ struct EthStub {
     if (g_link) dhcpStart();
     return true;
   }
+  bool config(IPAddress, IPAddress, IPAddress, IPAddress dns) {   // a fixed address (TASK-3339): stops the DHCP client, no wait
+    g_static = true; g_hasIP = true; g_dhcp = D_OFF; g_dns = dns.v; return true;
+  }
   int begin(uint8_t *, unsigned long timeout) {
     g_begins++;
     if (g_netif) config(); else { g_netif = true; if (g_link) dhcpStart(); }
@@ -201,6 +205,8 @@ struct EthStub {
 } Ethernet;
 struct EspStub { uint64_t getEfuseMac() { return 0x112233445566ULL; } } ESP;
 static void wifiLinkMarkSelf(int) {}
+static bool ethOffByGuard() { return false; }   // TASK-3339, tested in test_boot_guard_3339.py
+static void bootGuardDrop() {}
 // TASK-3723: the real one (networkStuff.ino) also ends mDNS, tested in test_net_switch_model.py
 static void wifiRadioOff() { WiFi.disconnect(); WiFi.mode(WIFI_OFF); }
 static bool wifiRadioOn() { return false; }   // TASK-3718, tested in test_wifi_radio_stop_3718.py
@@ -302,7 +308,7 @@ int main(int argc, char **argv) {
   } else if (!strcmp(sc, "no_dns_option")) { // the DHCP server sends no DNS servers at all
     g_ackDns = 0; initEthernet(); runTo(600000);
   } else if (!strcmp(sc, "static_no_dns")) {     // a fixed address without any DNS server: there is no lease to renew
-    settings.eth.bStaticIP = true; strcpy(settings.eth.sGateway, "0"); initEthernet(); runTo(300000);
+    settings.eth.bStaticIP = true; strcpy(settings.eth.sGateway, "0"); initEthernet(); g_dns = 0; ethDnsKnown = 0; runTo(300000);
   } else if (!strcmp(sc, "no_dns_then_cable_again")) {   // the limit counts per switch to the wire
     g_ackDns = 0; initEthernet(); runTo(200000); g_linkDownAt = 201000; g_linkUpAt = 230000; runTo(500000);
   } else if (!strcmp(sc, "dns_lost_later")) {    // a server was seen first: that is the restore of TASK-3629, not a renew

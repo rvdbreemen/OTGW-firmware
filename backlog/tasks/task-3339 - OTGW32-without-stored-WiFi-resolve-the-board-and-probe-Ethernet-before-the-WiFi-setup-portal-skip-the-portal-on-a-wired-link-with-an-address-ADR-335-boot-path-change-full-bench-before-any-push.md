@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T12:59:13Z'
+updated_date: '2026-12-24T14:31:37Z'
 field_updated_at:
-  content: '2026-12-24T12:59:13.447Z'
+  content: '2026-12-24T14:31:37.212Z'
 labels:
   - network
   - otdirect
@@ -171,4 +171,14 @@ Evidence 2026-12-24: tests/test_own_first_frame_stable_3339.py compiles the real
 2026-12-24 otgw-docs: beta.813 is on dev since 08:41 (9366793ea) and the repair of beta.819 since 10:23 (b02d4eb15, beta.823). Bench S1 on .76, ledger 2.0.0-beta.823+5d0cbb4, 10:18: the silent minute ends 59.999, 60.002 and 60.003 s after our first message to the boiler, the first SAT command follows after 60.015, 60.018 and 60.025 s, none earlier; WiFi and MQTT back after each of the 3 restarts, no crash. No boiler on this unit. No criterion ticked.
 
 2026-12-24 otgw-docs: Q-BOOT60 is decided, nobody waits for the 24 hour rule any more. Robert, interactive in the coordinator session, read back 02:27 on 2026-12-24: "A: vanaf eerste bericht (Recommended)". The 60 s without SAT commands after a restart count from our first message to the boiler. Sergeant D gets a notice and can correct it.
+
+2026-12-24, otgw-dev: step A is beta.847 (guard and chip start), step B (the wait before WiFi) is beta.848. Read by otgw-architect: no error found in the source.
+
+Effects to know: (1) every crash in the first 120 s counts, whatever its cause. (2) The flag stands until initEthernet() has looked for the chip, so an OTGW32 without the chip that crashes twice before that point also closes the guard; it then only says "Ethernet is off". (3) A unit with only a cable has no network while the guard is closed, until the power was off (ADR-369). (4) With a fixed address the start waits at most 1 s instead of 3 s, so such a unit can start on WiFi and go to the cable at the next 5 s check; step B repairs that.
+
+To check on the linked build: check_rtc_layout.py, and nm of beta.835 against beta.847: g_rtcRebootReason has to stay at 0x50000220, and for every other RTC record that moves, what the first start after an update loses.
+
+Not proven: a real crash, that the RTC record survives it, and a real W5500.
+
+Tests of beta.847, 2026-12-24: test_boot_guard_3339.py 18 of 18 green on beta.847 and 12 of 18 red by assertion on beta.836 (7 wrong variants of the guard all go red); 22 more test files that name the changed functions or documents are green; evaluate.py --quick 0 failed. The full test run of the RC3 candidate still has to follow.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.847
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -374,6 +374,11 @@ uint32_t otgwStreamLastRxMs();           // TASK-3628: millis() of the last port
 bool linkDeadCheckArmed();               // TASK-3628: the dead-link check of the wire is armed
 void linkDeadRecordSnapshot(LinkDeadRecord *out);   // TASK-3628: copy of the record; reads flash on the first call only
 bool linkLwipSlow();                     // TASK-3628: the lwIP thread owes an answer, do not call into it now
+bool ethOffByGuard();                    // TASK-3339 (ADR-369): the boot-loop guard keeps Ethernet off until the power was off
+void bootGuardBegin();
+void bootGuardBoard();
+void bootGuardDrop();
+void bootGuardTick();
 bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit

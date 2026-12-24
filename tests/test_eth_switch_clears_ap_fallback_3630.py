@@ -76,6 +76,7 @@ static bool wifiRadioOn() { return false; }   // TASK-3718, tested in test_wifi_
 static void startMDNS(const char*) { g_mdns++; }
 static void startMQTT() { g_mqtt++; }
 static void startWebSocket() { g_ws++; }
+static void ethLossesClear() {}   // TASK-3485, tested in test_wire_return_30s_3485.py
 @@BODY@@
 int main() {
   state.net.eMode = NET_WIFI;

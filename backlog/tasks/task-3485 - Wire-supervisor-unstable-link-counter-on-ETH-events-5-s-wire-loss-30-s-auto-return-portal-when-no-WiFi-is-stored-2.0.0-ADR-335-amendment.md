@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-24T13:19:09Z'
+updated_date: '2026-12-24T14:12:35Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-24T13:19:09.900Z'
+  content: '2026-12-24T14:12:35.201Z'
 labels:
   - network
   - otdirect
@@ -61,4 +61,18 @@ Not shown and still open: no unit of ours has the W5500 chip, so nothing here ha
 2026-12-24 otgw-docs: beta.816 is on dev since 10:23 (b02d4eb15, beta.823). Bench W1 on .63 (Classic, WiFi only), ledger 2.0.0-beta.823+5d0cbb4, 10:01: 2 restarts, first HTTP answer and MQTT after 8.0 s each time, the same as on beta.813, stored WiFi each time, no setup network, no cable or portal line. This is a part of AC5, not ticked. Settings equal before and after the update on .63 (161, 09:48) and .76 (174, 09:54). Not checked: a cable, WiFi lost, the setup portal.
 
 2026-12-24 otgw-docs: new texts for AC1 (cases b and c: after 5 to 10 s, was "at 5 s") and AC4 (each with the reason, was "with the reason and the counter"). Robert, interactive in the coordinator session, 14:16: "Ja, beide aanpassen (Recommended)". Nothing is ticked: the flap counter and the 30 s before the return to the cable are not built, and the bench criteria stay open.
+
+beta.836 (otgw-dev, 2026-12-24), ADR-363 points 3 and 4. After a loss the gateway goes back to the cable only when the link has been up for 30 s; the first cable after a start does not wait. Three losses inside 30 s, counted from the first one, count as an unstable cable and it is left for WiFi or the setup portal. The poll runs every 5 s, so leaving comes up to 5 s after the third loss, and a normal lost cable is still left after 5 to 10 s. The driver looks at the link every 2 s: a shorter break is not seen.
+
+The setup portal still closes when the cable has been good for 30 s, also when somebody is using it. AC3 asks for exactly that.
+
+AC1 stays open: case b asks for 5 s (now 5 to 10 s), and for case f Robert decided on 2026-12-24 (interactive, 08:49, relayed by the coordinator: "Ja, meteen weg (Recommended)") that the 30 s limit counts only for the return; otgw-docs changes that text. AC2 stays open too.
+
+Separate change for static RAM only (TASK-3718 code): the retry of a WiFi radio that did not start uses a plain time instead of DECLARE_TIMER_SEC, 8 bytes less. Tests cover that a failed start is tried again; no test covers that the tries are 5 s apart.
+
+Not proven: nothing of this ran on hardware, no unit of ours has the W5500. For the tester with a cable: does MQTT stay connected in the 30 s that WiFi and the cable both have an address, and what does "WiFi: start after the cable held the loop for N ms" say.
+
+2026-12-24, otgw-dev, tests only on top of beta.836 (bf48ab32b), after the read of otgw-architect: the exact limits of the 30 s (29.999 s no, 30 s yes, also over the wrap of the counter) and two wrong variants that were missing (no clearing of the lost-cable count at the switch to the cable, no restart of the 30 s when the check comes before the event). tests/test_wire_return_30s_3485.py: 53 tests, all green.
+
+Effects of beta.836 to know: (a) after a reset of the network chip while WiFi or the setup page is in use, the way back to the cable also takes 30 s, because the reset itself counts as a lost cable. (b) The window for three losses is fixed: losses at 0, 20, 31 and 40 s start a new count at 31 s, so they do not count as three in 30 s. Not tested: a chip reset off the cable followed by the 30 s.
 <!-- SECTION:NOTES:END -->

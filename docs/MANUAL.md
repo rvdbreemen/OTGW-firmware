@@ -2286,7 +2286,9 @@ You do not need Wi-Fi to run the gateway.
 2. Find the address: in your router's list of devices, look for the device that appeared when you connected the gateway, or open the Network page on the gateway's display if one is fitted.
 3. Open `http://<IP-address>/`.
 
-**When the cable is lost.** With a saved Wi-Fi network the gateway goes on over Wi-Fi. Without one it opens the setup network of section 6.1.1 after 5 to 10 seconds, and closes it again when the cable is back. If the network chip of the gateway has stopped working, the gateway can restart up to three times to repair it. It does that also while the setup network is open, but not while a device is connected to it or was connected in the last 60 seconds.
+**If the gateway crashes twice in a row, each time within two minutes after a start,** an OTGW32 with a network chip leaves Ethernet off and uses Wi-Fi, so that it does not keep restarting. The telnet log (port 23) says `Ethernet is off` when you connect. Switch the power off and on to use the cable again. A restart or an update does not do that.
+
+**When the cable is lost.** With a saved Wi-Fi network the gateway goes on over Wi-Fi. Without one it opens the setup network of section 6.1.1 after 5 to 10 seconds. It goes back to the cable when the cable has been good for 30 seconds, and closes the setup network then, also when somebody is using it. A cable that loses its connection three times in 30 seconds counts as lost. The gateway checks the connection every 2 seconds, so it can miss a shorter interruption. If the network chip of the gateway has stopped working, the gateway can restart up to three times to repair it. It does that also while the setup network is open, but not while a device is connected to it or was connected in the last 60 seconds.
 
 **Updating the firmware needs Wi-Fi or USB.** The updater cannot use the cable. Over the network it takes two passes:
 

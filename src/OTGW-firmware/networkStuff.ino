@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.847
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1420,7 +1420,7 @@ static uint8_t linkProbeStep(uint32_t now)
 // [eth-reset-run:start]
 // TASK-3740 (ADR-372): the part of the chip reset that runs from the loop.
 // Every 5 s from loopEthernet() while the wire is the active link: the two early triggers. leaving: the link read down at
-// two checks in a row and WiFi would take over now; then one bad sample is enough. True: a reset started.
+// two checks in a row, or was lost three times in 30 s (TASK-3485), and WiFi would take over now; then one bad sample is enough. True: a reset started.
 bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving)
 {
   if (!ethReset || !linkProbeWired) return false;
@@ -1770,10 +1770,13 @@ void loopWifi() {
 #endif
   // TASK-3718: a radio that did not start when the cable went (switchToWiFi()) is started here; without it neither the
   // station nor the fallback access point can come up. Costs one flag test when the radio runs.
-  DECLARE_TIMER_SEC(timerRadioStart, 5, SKIP_MISSED_TICKS);
-  if (DUE(timerRadioStart) && wifiRadioOn() && wifiBootConnectPending != WIFI_PENDING_START) {   // the begin() of switchToWiFi() did nothing on the stopped radio
-    platformWifiPreferStrongestAp();
-    WiFi.begin();
+  static uint32_t radioTryMs = 0;   // a plain time: DECLARE_TIMER_SEC takes 8 bytes of static RAM more
+  if (s_wifiRadioStopped && (uint32_t)(millis() - radioTryMs) >= 5000) {
+    radioTryMs = millis();
+    if (wifiRadioOn() && wifiBootConnectPending != WIFI_PENDING_START) {   // the begin() of switchToWiFi() did nothing on the stopped radio
+      platformWifiPreferStrongestAp();
+      WiFi.begin();
+    }
   }
   if (wifiBootConnectPending == WIFI_PENDING_START) {   // TASK-3485: wifiStartPortalInstead()
     if (s_wifiRadioStopped) return;   // tried again every 5 s above; nothing starts the radio once the portal is open
@@ -1987,6 +1990,9 @@ static void sendTelnetBanner(const char* ip)
   if (state.net.bAPFallback) {
     _debugPrintf_P(PSTR("         AP-Fallback active: %s\r\n"), state.net.sAPSSID);
   }
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (ethOffByGuard()) debugTelnet.println(F("         Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));   // ADR-369
+#endif
   printWifiLinkBanner();   // TASK-1446: Link + Drop lines (WiFi station record, also while wired)
   _debugPrintf_P(PSTR("  Heap : free %u  frag %u%%  minFree %u  maxBlk %u  sketchFree %u\r\n"),
     (unsigned)platformFreeHeap(),

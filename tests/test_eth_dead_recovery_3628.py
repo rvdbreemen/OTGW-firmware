@@ -93,15 +93,16 @@ struct IPAddress {
   IPAddress(int, int, int, int) : v(0) {}
   operator uint32_t() const { return v; }
   bool operator==(const IPAddress &o) const { return v == o.v; }
+  int operator[](int i) const { return (v >> (8 * i)) & 0xFF; }
   bool fromString(const char *) { v = 1; return true; }
   std::string toString() const { return "addr"; }
 };
 static bool g_link = true, g_ethHasIp = false, g_ethBegun = false;   // g_link: the view of the library, set by its events
 static bool g_cable = true;                                          // the cable itself
-enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2, ARDUINO_EVENT_ETH_CONNECTED = 3 };
 struct arduino_event_t { arduino_event_id_t event_id; };
 typedef void (*EventCb)(arduino_event_t *);
-static EventCb g_cb[3] = {nullptr, nullptr, nullptr};
+static EventCb g_cb[4] = {nullptr, nullptr, nullptr, nullptr};
 struct NetworkStub { int onEvent(EventCb cb, arduino_event_id_t id) { g_cb[id] = cb; return 1; } } Network;
 static void fire(arduino_event_id_t id) { arduino_event_t e = {id}; if (g_cb[id]) g_cb[id](&e); }
 
@@ -191,6 +192,7 @@ static void evRun() {
     } else if (e.id == ETHERNET_EVENT_CONNECTED) {
       g_link = true; g_netifUp = g_netif;
       if (settings.eth.bStaticIP) g_ethHasIp = !g_staticLost; else { g_leaseAt = g_ms + 2000; g_dns = 0; }
+      fire(ARDUINO_EVENT_ETH_CONNECTED);
     } else {
       g_link = g_netifUp = false; g_leaseAt = 0;
       if (!settings.eth.bStaticIP) g_ethHasIp = false;
@@ -265,6 +267,7 @@ static esp_err_t esp_eth_get_mac_instance(esp_eth_handle_t, esp_eth_mac_t **out)
 static void linkChange(bool up, bool withEvent) {
   g_link = g_cable = g_drvLink = g_netifUp = up;
   if (up) chipOpen(); else chipClose();
+  if (up && withEvent) fire(ARDUINO_EVENT_ETH_CONNECTED);   // TASK-3485
   if (!up) { if (withEvent) fire(ARDUINO_EVENT_ETH_DISCONNECTED); if (!settings.eth.bStaticIP) g_ethHasIp = false; }
   else if (g_ethBegun && !settings.eth.bStaticIP) g_ethHasIp = g_ethTraffic;
 }
@@ -294,6 +297,7 @@ struct EthStub {
   }
   void begin(uint8_t *mac, unsigned long) { boot(mac); g_ethHasIp = g_link && g_ethTraffic; if (g_ethHasIp) g_dns = 7; }
   void begin(uint8_t *mac, IPAddress, IPAddress, IPAddress, IPAddress) { boot(mac); g_ethHasIp = true; g_dns = 7; }
+  bool config(IPAddress, IPAddress, IPAddress, IPAddress) { g_ethHasIp = true; g_dns = 7; return true; }   // a fixed address (TASK-3339)
   esp_eth_handle_t getEthHandle() { return &g_fsm; }
   bool hasIP() { return g_ethHasIp; }
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
@@ -306,6 +310,8 @@ struct EthStub {
   int maintain() { return 0; }
 } Ethernet;
 static bool platformDhcpRenew(esp_netif_t *) { return false; }
+static bool ethOffByGuard() { return false; }   // TASK-3339, tested in test_boot_guard_3339.py
+static void bootGuardDrop() {}
 static void startMDNS(const char *) {}
 static struct { void end() {} } MDNS;
 static void applyWifiStaticIp() {}               // tested in test_eth_to_wifi_static_ip_3713.py
@@ -682,7 +688,9 @@ class EndOfTheHold(Base):
         self.state(r, wired=1, held=0, online=1, gw=0, verdicts=SILENT + 1)
         t = [t for t, v in r["PUB"] if v == "ethernet" and t > at(r, "replug")[0]]
         self.assertEqual(len(t), 1)
-        self.assertLessEqual(t[0] - at(r, "replug")[0], 15)
+        # TASK-3485 (ADR-363 point 4): only after 30 s of steady link, then at the next poll. WiFi carries the unit until then.
+        self.assertGreaterEqual(t[0] - at(r, "replug")[0], 30)
+        self.assertLessEqual(t[0] - at(r, "replug")[0], 40)
 
     def test_quick_replug_that_the_poll_never_sees(self):
         self.back("replug_event")
@@ -793,7 +801,7 @@ class ResetPulse(Base):
     def test_no_stop_or_second_begin_at_runtime(self):
         code = re.sub(r"//[^\n]*", "", ETH)
         self.assertNotIn("Ethernet.end(", code)
-        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 2, "static and DHCP, both in the first-run part")
+        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 1, "one begin for DHCP and for a fixed address (TASK-3339)")
 
 
 class Mutants(Base):   # self.exe is the real code
@@ -810,7 +818,7 @@ class Mutants(Base):   # self.exe is the real code
                     lambda r: len(r["SWITCH"]) == 1 and not r["STATE"]["wired"], stored=1, up=1, static=1)
 
     def test_disconnect_event_ignored(self):
-        self.mutant("eth", "== ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;", "== ARDUINO_EVENT_ETH_DISCONNECTED) {}",
+        self.mutant("eth", "  ethLinkDropped = true;\n  ethNoteLoss();", "  ethNoteLoss();",
                     "replug_event", lambda r: r["STATE"]["wired"] == 1, stored=1, up=1)
 
     def test_down_sample_ignored(self):
