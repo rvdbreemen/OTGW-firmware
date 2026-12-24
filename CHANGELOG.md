@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- Prerelease builds only: the debug route `POST /api/v2/debug/psrammalloc` and the field `psram_malloc_limit` in the answer of `debug/restgate`. The measurement they were made for is finished. The limit stays at its default of 4096 (TASK-3692)
+
 ### Fixed
 
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
@@ -21,10 +25,6 @@ Public beta of 2.0.0. RC2 (beta.835) stays the latest release candidate.
 - OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have. About 10 kB more stays free (measured on one unit with test build beta.840) (TASK-3688, ADR-366)
 - The OTmonitor values of the gateway go to the browser one by one, not from one large piece of memory. When memory is short, a web answer goes out in smaller pieces (TASK-3788)
 - Web page: the keyboard focus stays on a visible button after you save a location in the first setup, and on "Try again" after a save that failed. The remote telemetry switch follows your answer at once, and a screen reader reads the notice about the board type (TASK-3819)
-
-### Removed
-
-- Prerelease builds only: the debug route `POST /api/v2/debug/psrammalloc` and the field `psram_malloc_limit` in the answer of `debug/restgate`. The measurement they were made for is finished. The limit stays at its default of 4096 (TASK-3692)
 
 ### Fixed
 
