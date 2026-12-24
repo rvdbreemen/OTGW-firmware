@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.836
+**  Version  : v2.0.0-beta.847
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -18,6 +18,7 @@
 
 #include <SPI.h>
 #include <EthernetESP32.h>
+#include "BootEarlyPath.h"
 
 // SPI bus instance (FSPI on ESP32-S3)
 static SPIClass ethSPI(FSPI);
@@ -47,9 +48,8 @@ static void deriveEthMAC(uint8_t *mac) {
 }
 
 //=======================================================================
-// Start the Ethernet library ONCE and wait at most waitMs for link and address.
-// Returns true when the link is up and the interface has an address.
-// The first call installs the ESP-IDF W5500 driver, which resets the chip
+// Start the Ethernet library ONCE. Never waits for link or address.
+// The call installs the ESP-IDF W5500 driver, which resets the chip
 // (RST pin + MR.RST) and polls VERSIONR for up to 100 ms before it accepts
 // it; Ethernet.hardwareStatus() reports the outcome, cable or not.
 //
@@ -190,48 +190,36 @@ static void ethResetPulse() {
   delayMicroseconds(1200);
 }
 
-static bool startEthernet(uint16_t waitMs, uint8_t *mac) {
-  if (!ethBegun) {
-    ethBegun = true;
-    ethCountUp(ethBeginCalls);
-    Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
-    Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
-    Network.onEvent(ethOnConnected, ARDUINO_EVENT_ETH_CONNECTED);         // TASK-3485
-    ethResetPulse();
-    w5500Driver.setSPI(ethSPI);
-    w5500Driver.setSpiFreq(10);  // 10 MHz
-    w5500Driver.setPhyAddress(0);
-    Ethernet.init(w5500Driver);
+static void ethBeginOnce(uint8_t *mac) {
+  if (ethBegun) return;
+  ethBegun = true;
+  ethCountUp(ethBeginCalls);
+  Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
+  Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
+  Network.onEvent(ethOnConnected, ARDUINO_EVENT_ETH_CONNECTED);         // TASK-3485
+  ethResetPulse();
+  w5500Driver.setSPI(ethSPI);
+  w5500Driver.setSpiFreq(10);  // 10 MHz
+  w5500Driver.setPhyAddress(0);
+  Ethernet.init(w5500Driver);
+  Ethernet.begin(mac, 0UL);    // returns at once; DHCP starts when the link comes up
+  if (!settings.eth.bStaticIP || Ethernet.hardwareStatus() != EthernetHardwareFound) return;
 
-    if (settings.eth.bStaticIP) {
-      // Static IP configuration
-      IPAddress ip, gw, sn, dns;
-      ip.fromString(settings.eth.sIPaddress);
-      gw.fromString(settings.eth.sGateway);
-      sn.fromString(settings.eth.sSubnet);
-      dns.fromString(settings.eth.sDNS);
-      // If DNS is 0.0.0.0, use gateway as DNS
-      if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
-      Ethernet.begin(mac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
-      DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
-              ip.toString().c_str(), gw.toString().c_str());
-      waitMs = 0;
-    } else {
-      Ethernet.begin(mac, 0UL);   // DHCP; returns at once
-    }
-  }
-
-  const uint32_t waitStart = millis();
-  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < waitMs) delay(10);
-
-  if (!ethLinkAndAddress()) {
-    DebugTln(F("Ethernet: no link or no address yet"));
-    return false;
-  }
-
-  DebugTf(PSTR("Ethernet: IP=%s, link=UP\r\n"),
-          Ethernet.localIP().toString().c_str());
-  return true;
+  // A fixed address goes in with config(). The begin() that takes the address waits up to 3 s for the link (ADR-369). Empty
+  // fields get what that begin() gave them: gateway and DNS end in .1, the mask is a /24.
+  IPAddress ip, gw, sn, dns;
+  const IPAddress none(0, 0, 0, 0);
+  ip.fromString(settings.eth.sIPaddress);
+  gw.fromString(settings.eth.sGateway);
+  sn.fromString(settings.eth.sSubnet);
+  dns.fromString(settings.eth.sDNS);
+  if (gw == none) gw = IPAddress(ip[0], ip[1], ip[2], 1);
+  if (sn == none) sn = IPAddress(255, 255, 255, 0);
+  if (dns == none) dns = gw;
+  if (Ethernet.config(ip, gw, sn, dns))
+    DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"), ip.toString().c_str(), gw.toString().c_str());
+  else
+    DebugTln(F("Ethernet: the fixed address was NOT set"));   // no address: the unit stays on WiFi, or DHCP gives one
 }
 
 //=======================================================================
@@ -508,29 +496,36 @@ static void ethResetInit(const uint8_t *mac) {
 // [eth-chip-reset:end]
 
 //=======================================================================
-// initEthernet() — called once from setup() after I2C init.
-// Same sequence as the OT-Thing reference (main.cpp setup()):
-// 1. Starts the SPI bus and derives the MAC
-// 2. Starts the W5500 driver and waits up to 1 s for link and address; the driver
-//    install verifies the chip, so presence is known even without a cable
-// 3. If cable is in and the address is there, switches away from WiFi;
-//    otherwise loopEthernet() switches when it arrives (DHCP keeps running)
+// The SPI bus, the MAC and the W5500 driver. The driver install verifies the chip, so presence is known without a cable.
 //=======================================================================
-void initEthernet() {
+static bool ethStartChip() {
   ethSPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
   uint8_t mac[6];
   deriveEthMAC(mac);
   DebugTf(PSTR("Ethernet MAC: %02X:%02X:%02X:%02X:%02X:%02X\r\n"),
           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-
-  bool linkReady = startEthernet(1000, mac);
+  ethBeginOnce(mac);
   state.hw.bEthernetPresent = (Ethernet.hardwareStatus() == EthernetHardwareFound);
   DebugTf(PSTR("Ethernet: W5500 %s\r\n"),
           state.hw.bEthernetPresent ? "found" : "not found");
-  if (!state.hw.bEthernetPresent) return;
-  ethResetInit(mac);   // TASK-3740
+  if (state.hw.bEthernetPresent) ethResetInit(mac);   // TASK-3740
+  else bootGuardDrop();
+  return state.hw.bEthernetPresent;
+}
 
-  if (linkReady) {
+//=======================================================================
+// initEthernet(): called once at the end of setup().
+// Starts the W5500 and waits up to 1 s for link and address; switches away from WiFi when both are there. Otherwise
+// loopEthernet() switches when they arrive. Does nothing while the boot-loop guard keeps Ethernet off (ADR-369).
+//=======================================================================
+void initEthernet() {
+  if (ethOffByGuard()) return;
+  if (!ethStartChip()) return;
+
+  const uint32_t waitStart = millis();
+  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < 1000) delay(10);
+  if (ethLinkAndAddress()) {
+    DebugTf(PSTR("Ethernet: IP=%s, link=UP\r\n"), Ethernet.localIP().toString().c_str());
     switchToEthernet();
   } else {
     DebugTln(F("Ethernet: W5500 present, no link or address yet, staying on WiFi"));
@@ -658,6 +653,38 @@ void linkDeadReadChip(LinkDeadChip &c) {
     return w5500Driver.read(offset, control, data, size);
   });
 }
+
+// [boot-wire:start]
+//=======================================================================
+// TASK-3339 (ADR-369, ADR-335 Decision 5): the guard against a restart loop. The rules are in BootEarlyPath.h. After two crashes
+// in a row, each within 120 s of a start with Ethernet, Ethernet stays off until the power was off.
+//=======================================================================
+static RTC_NOINIT_ATTR BootEarlyGuard g_rtcBootGuard;
+
+// The magic word is checked too: a board that can not be an OTGW32 never sets the record up.
+bool ethOffByGuard() { return g_rtcBootGuard.magic == BOOT_GUARD_MAGIC && !bootGuardAllows(g_rtcBootGuard); }
+
+// Before resolveHardwareMode(): a crash counts from the start of OT-Direct on.
+void bootGuardBegin() {
+  bootGuardNormalise(g_rtcBootGuard, bootResetKind(platformIsResetButtonOrPowerOn(), platformExccause()));
+  if (!ethOffByGuard()) bootGuardEnterEarly(g_rtcBootGuard);
+}
+
+// This start does not use Ethernet: a crash is not its doing.
+void bootGuardDrop() { g_rtcBootGuard.pending = 0; }
+
+// After resolveHardwareMode(): the board is known.
+void bootGuardBoard() {
+  if (!isConfirmedOtgw32()) bootGuardDrop();
+  else if (ethOffByGuard()) SetupDebugln(F("Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));
+}
+
+// From loop(). Only a start that set the flag can clear the count, so Ethernet that is off stays off.
+void bootGuardTick() {
+  if (g_rtcBootGuard.magic != BOOT_GUARD_MAGIC || g_rtcBootGuard.pending != 1) return;
+  if (bootGuardStableDue(millis())) bootGuardStable(g_rtcBootGuard);
+}
+// [boot-wire:end]
 
 #endif // HAS_ETH_CAPABLE
 

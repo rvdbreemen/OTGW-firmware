@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.836
+**  Version  : v2.0.0-beta.847
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1990,6 +1990,9 @@ static void sendTelnetBanner(const char* ip)
   if (state.net.bAPFallback) {
     _debugPrintf_P(PSTR("         AP-Fallback active: %s\r\n"), state.net.sAPSSID);
   }
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (ethOffByGuard()) debugTelnet.println(F("         Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));   // ADR-369
+#endif
   printWifiLinkBanner();   // TASK-1446: Link + Drop lines (WiFi station record, also while wired)
   _debugPrintf_P(PSTR("  Heap : free %u  frag %u%%  minFree %u  maxBlk %u  sketchFree %u\r\n"),
     (unsigned)platformFreeHeap(),

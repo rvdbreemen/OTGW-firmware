@@ -81,6 +81,8 @@ U hebt geen WiFi nodig om de gateway te gebruiken.
 2. Zoek het adres op: kijk in de apparatenlijst van uw router naar het apparaat dat erbij kwam toen u de gateway aansloot, of open de netwerkpagina op het display van de gateway als dat er is.
 3. Open `http://<IP-adres>/`.
 
+**Als de gateway twee keer achter elkaar crasht, steeds binnen twee minuten na een start,** laat een OTGW32 met een netwerkchip Ethernet uit en gebruikt hij WiFi, zodat hij niet blijft herstarten. In het telnet-log (poort 23) staat dan `Ethernet is off` zodra u verbinding maakt. Haal de spanning eraf en zet hem er weer op om de kabel weer te gebruiken. Een herstart of een update is daarvoor niet genoeg.
+
 **Als de kabel wegvalt.** Met een opgeslagen WiFi-netwerk gaat de gateway verder via WiFi. Zonder opgeslagen netwerk opent hij na 5 tot 10 seconden het installatienetwerk uit paragraaf 6.1.1. Hij gaat terug naar de kabel als die 30 seconden goed is geweest, en sluit het installatienetwerk dan, ook als iemand het gebruikt. Een kabel die in 30 seconden drie keer de verbinding verliest, telt als weggevallen. De gateway controleert de verbinding elke 2 seconden en kan een kortere onderbreking dus missen. Werkt de netwerkchip van de gateway niet meer, dan kan de gateway tot drie keer herstarten om dat te herstellen. Dat gebeurt ook terwijl het installatienetwerk open is, maar niet zolang er een apparaat mee verbonden is of dat in de laatste 60 seconden was.
 
 **Voor een firmware-update is WiFi of USB nodig.** De updater kan de kabel niet gebruiken. Via het netwerk gaat het in twee rondes:

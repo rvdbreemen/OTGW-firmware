@@ -49,6 +49,9 @@ static void SetupDebugf(const char*, ...) {}
 static void resolveHardwareMode(bool) { L("R"); }
 static void detectPIC() { L("P"); }
 static void initOTDirect() { L("D"); }
+#define HAS_ETH_CAPABLE 1
+static void bootGuardBegin() { L("g"); }
+static void bootGuardBoard() { L("b"); }
 @@START_FN@@
 static void order(bool earlyI2c, bool forceWifiPortal) {
   (void)earlyI2c;
@@ -101,10 +104,10 @@ class Order(unittest.TestCase):
         self.assertEqual(self.need()["classic"], "qWhR")
 
     def test_a_possible_otgw32_resolves_the_hardware_before_wifi(self):
-        self.assertEqual(self.need()["otgw32"], "qRWh")
+        self.assertEqual(self.need()["otgw32"], "qgRbWh")   # g = the guard, b = the guard once the board is known (ADR-369)
 
     def test_the_forced_portal_flag_reaches_startwifi_in_both_orders(self):
-        self.assertEqual(self.need()["otgw32force"], "qRW!h")
+        self.assertEqual(self.need()["otgw32force"], "qgRbW!h")
 
     def test_a_fixed_board_build_keeps_todays_order(self):
         self.need()
@@ -136,7 +139,7 @@ class Mutants(unittest.TestCase):
 
     def test_wifi_first_on_every_board_goes_red(self):
         f = self.mutant("const bool hwFirst = isOtgw32HardwarePossible();", "const bool hwFirst = (isOtgw32HardwarePossible(), false);", "m2")
-        self.assertNotEqual(f["otgw32"], "qRWh")
+        self.assertNotEqual(f["otgw32"], "qgRbWh")
 
     def test_startwifi_twice_goes_red(self):
         f = self.mutant("  if (hwFirst) bootStartWiFi(forceWifiPortal);", "  bootStartWiFi(forceWifiPortal);", "m3")
@@ -144,7 +147,7 @@ class Mutants(unittest.TestCase):
 
     def test_startwifi_dropped_on_the_otgw32_path_goes_red(self):
         f = self.mutant("  if (hwFirst) bootStartWiFi(forceWifiPortal);", "", "m4")
-        self.assertNotEqual(f["otgw32"], "qRWh")
+        self.assertNotEqual(f["otgw32"], "qgRbWh")
 
 
 if __name__ == "__main__":

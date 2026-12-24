@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.836
+**  Version  : v2.0.0-beta.847
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -637,6 +637,9 @@ void setup() {
   const bool hwFirst = false;   // fixed boards: today's order
 #endif
   if (!hwFirst) bootStartWiFi(forceWifiPortal);
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst) bootGuardBegin();   // TASK-3339: from here on a crash counts
+#endif
 #if HAS_RUNTIME_HW_DETECT
   resolveHardwareMode(earlyI2c);
 #else
@@ -645,6 +648,9 @@ void setup() {
   #if HAS_DIRECT_OT
   initOTDirect();         // initialize OT-direct GPIO (OTGW32 only)
   #endif
+#endif
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst) bootGuardBoard();
 #endif
   if (hwFirst) bootStartWiFi(forceWifiPortal);
   // [boot-net-order:end]
@@ -1391,6 +1397,9 @@ void loop()
     safebootMarkAppValid();
     s_appConfirmed = true;
   }
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  bootGuardTick();   // TASK-3339: 120 s of uptime clear the crash count
+#endif
 
   if (!isFlashing()) {
     // Only run these tasks when NOT flashing firmware (ESP or PIC)

@@ -93,6 +93,7 @@ struct IPAddress {
   IPAddress(int, int, int, int) : v(0) {}
   operator uint32_t() const { return v; }
   bool operator==(const IPAddress &o) const { return v == o.v; }
+  int operator[](int i) const { return (v >> (8 * i)) & 0xFF; }
   bool fromString(const char *) { v = 1; return true; }
   std::string toString() const { return "addr"; }
 };
@@ -296,6 +297,7 @@ struct EthStub {
   }
   void begin(uint8_t *mac, unsigned long) { boot(mac); g_ethHasIp = g_link && g_ethTraffic; if (g_ethHasIp) g_dns = 7; }
   void begin(uint8_t *mac, IPAddress, IPAddress, IPAddress, IPAddress) { boot(mac); g_ethHasIp = true; g_dns = 7; }
+  bool config(IPAddress, IPAddress, IPAddress, IPAddress) { g_ethHasIp = true; g_dns = 7; return true; }   // a fixed address (TASK-3339)
   esp_eth_handle_t getEthHandle() { return &g_fsm; }
   bool hasIP() { return g_ethHasIp; }
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
@@ -308,6 +310,8 @@ struct EthStub {
   int maintain() { return 0; }
 } Ethernet;
 static bool platformDhcpRenew(esp_netif_t *) { return false; }
+static bool ethOffByGuard() { return false; }   // TASK-3339, tested in test_boot_guard_3339.py
+static void bootGuardDrop() {}
 static void startMDNS(const char *) {}
 static struct { void end() {} } MDNS;
 static void applyWifiStaticIp() {}               // tested in test_eth_to_wifi_static_ip_3713.py
@@ -797,7 +801,7 @@ class ResetPulse(Base):
     def test_no_stop_or_second_begin_at_runtime(self):
         code = re.sub(r"//[^\n]*", "", ETH)
         self.assertNotIn("Ethernet.end(", code)
-        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 2, "static and DHCP, both in the first-run part")
+        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 1, "one begin for DHCP and for a fixed address (TASK-3339)")
 
 
 class Mutants(Base):   # self.exe is the real code
