@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
-updated_date: '2026-12-24T20:13:16Z'
+updated_date: '2026-12-24T21:39:05Z'
 field_updated_at:
-  content: '2026-12-24T20:13:16.804Z'
+  content: '2026-12-24T21:39:05.619Z'
 labels:
   - mqtt
   - websocket
@@ -21,6 +21,8 @@ ordinal: 1124000
 workflow_history:
   - at: '2026-12-24T20:13:16Z'
     checked: {ac: [2]}
+  - at: '2026-12-24T21:36:59Z'
+    checked: {ac: [1, 3, 4]}
 ---
 
 ## Description
@@ -31,10 +33,10 @@ Robert's decision 2026-11-21 (relayed by the coordinator): 'Volg het advies. MQT
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One image carries both arms: wsnagle 0 and wsnagle 1. Before each run the value is read back from /api/v2/debug and stands in the build ledger with the githash and the sha256.
+- [x] #1 One image carries both arms: wsnagle 0 and wsnagle 1. Before each run the value is read back from /api/v2/debug and stands in the build ledger with the githash and the sha256.
 - [x] #2 On an OTGW32 without PSRAM, 3 restarts per arm, the arms in turn, with one slow /ws reader and no other page load: lowest free heap (hd_min_free_heap), largest free block and ws_txpbuf_max per run. wsnagle is not kept over a restart, so it is set again before the /ws client connects.
-- [ ] #3 Live-update latency per arm: /ws frame timestamp vs the same value on MQTT/telnet, p50/p95, with build githashes and config per run
-- [ ] #4 Decision to Robert by DM (via the coordinator) with the numbers; if Nagle on /ws is chosen, ADR-267 updated and the setting placed in one spot with a comment citing the ADR and numbers
+- [x] #3 Live-update latency per arm: /ws frame timestamp vs the same value on MQTT/telnet, p50/p95, with build githashes and config per run
+- [x] #4 Decision to Robert by DM (via the coordinator) with the numbers; if Nagle on /ws is chosen, ADR-267 updated and the setting placed in one spot with a comment citing the ADR and numbers
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -82,4 +84,10 @@ Limits:
 Evidence: OTGW-field-data/bench-76/2999/ (a.jsonl, b_calc.out, pilot.out, pilot2.out, restore.out). The *.local files hold private values.
 
 AC2 ticked by otgw-docs after reading a.py and a.jsonl: six restarts (boot 397 to 402), order 0 1 1 0 0 1, wsnagle written and read back after each restart and before the /ws client connects, one slow reader, and the three values per run. Not ticked: AC1, AC3 (its text asks for the time stamp of the frame against MQTT or telnet, and p50 and p95 per run are in b_calc.out), AC4 (decision of Robert).
+
+AC4: decided. Robert, typed in the coordinator session, 22:34 on 2026-12-24: "5 ja 6 ja 7 ja". Point 5 was: reject ADR-267 (Nagle on the web page socket) and close AC4 of this task, asked with the numbers of beta.855 on .76. It was asked in the chat, not by DM. Nagle is not chosen, so the second half of AC4 does not apply. Limits: the slow reader of this run never showed a case where Nagle helps, and TASK-3235 has changed the network library since.
+
+AC1 and AC3 ticked by otgw-docs from the build ledger of beta.855 and the scripts. AC1: one image, wsnagle written and read back over /api/v2/debug/restgate before each run; each ledger line holds the value, the githash and the sha256. AC3: part B, 4 runs of 2 passes: the moment a log line arrives on /ws against the same line on telnet, p50 and p95 per pass, with githash and wsnagle per ledger line. It is the arrival at the reader, a comparison between two channels and not the full delay. The task is not Done yet: the new status of ADR-267 has to be on dev first.
+
+Ledger lines behind the ticks, file OTGW-field-data/_builds/2.0.0-beta.855+3ede088.md. AC1: lines 72 to 81, ten runs of one image, each with the value of wsnagle, the githash and the sha256; a.py and b.py read the value back over /api/v2/debug/restgate, and b.py stops when it differs. AC3: lines 78 to 81, p50, p95 and max per pass for each setting. otgw-docs ticked AC1 and AC3 first and checked these lines and scripts afterwards, 22:37 on 2026-12-24.
 <!-- SECTION:NOTES:END -->
