@@ -79,16 +79,23 @@ Maintainer decision (Robert, 2026-11-29): per build one file is the single truth
 
 ## Find the source line of a crash address
 
-Use `gdb`, with the `.elf` of exactly the same build (same githash):
+Use the `.elf` of exactly the same build (same githash), and give `addr2line` the address **twice**. Read the last answer:
+
+```bash
+A2L=/d/DevData/platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-addr2line.exe
+"$A2L" -e firmware.elf 0x42032470 0x42032470
+```
+
+Our version (2.43.1) often answers `??:?` for the first address of a call, although the line is in the file. In a sample of 53 functions a single look-up missed the line for 11 to 16 of them, in each of three builds; the second answer was right. **One empty answer does not mean that the ELF is wrong.** The cause is not known.
+
+`gdb` gives the same lines and does not need the address twice:
 
 ```bash
 GDB=/d/DevData/platformio/packages/tool-xtensa-esp-elf-gdb/bin/xtensa-esp32s3-elf-gdb.exe
 "$GDB" -batch -ex "info line *0x42032470" firmware.elf
 ```
 
-Do not use `addr2line` for this. For our own functions, such as `setup()` and `loop()`, it answers `??:?` although the line is in the file. **An empty answer from `addr2line` does not mean that the ELF is wrong.** Seen in ELF files from beta.574 to beta.802 (2026-12-24, TASK-3798 measurement); the cause is not known.
-
-`gdb` does not find a line for every address either: in a sample of 354 function addresses, 68 had none.
+About one function in five has no line in either tool. The ones that we looked at are in closed libraries, such as WiFi and Bluetooth.
 
 ## Field proof
 
