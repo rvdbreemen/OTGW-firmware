@@ -121,6 +121,7 @@ public:
     response = 0; status = OpenThermResponseStatus::NONE;
   }
   void process() {}
+  void end() { busy = true; }        // TASK-1728: a closed port is never ready, as OpenTherm::end()
   bool isReady() { return !busy && (!waiting || answered); }
   bool sendRequestAsync(unsigned long request) {
     if (!isReady()) return false;
