@@ -140,6 +140,8 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
         // A handler may answer { __reset: true } to close the connection without any response, as the
         // device's busy path does on a starved heap (TASK-2910, webAbortCurrentRequest).
         if (r && r.__reset) { if (q.socket.resetAndDestroy) q.socket.resetAndDestroy(); else q.socket.destroy(); return; }
+        // A handler may answer { __raw: (request, response) => ... } to write the answer itself, e.g. one that breaks off halfway.
+        if (r && typeof r.__raw === 'function') { r.__raw(q, s); return; }
         // A handler may answer { __status: 500 } to make the request fail with that HTTP status.
         // apiConnClose: answer /api/ with Connection: close, as the device's async web server does, so the browser
         // keeps no idle API socket that it would silently resend a reset GET on (TASK-2914).
