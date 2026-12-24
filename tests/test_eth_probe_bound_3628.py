@@ -31,13 +31,52 @@ P_START, P_END = "// TASK-1450 probe begin", "// TASK-1450 probe end"
 B_START, B_END = "// [eth-probe-bind:start]", "// [eth-probe-bind:end]"
 
 FAKE = r"""
-struct netif { int id; };
 struct esp_netif_obj; typedef struct esp_netif_obj esp_netif_t;
-static netif g_wire = { 7 }; static const netif *g_bound = nullptr; static int g_binds = 0, g_implNull = 0;
-static void raw_bind_netif(raw_pcb *, const netif *n) { NEED_LOCK(); g_bound = n; g_binds++; }
+static const netif *g_bound = nullptr; static int g_binds = 0, g_implNull = 0;
+static void raw_bind_netif(raw_pcb *p, const netif *n) { NEED_LOCK(); g_bound = n; g_binds++; p->netif_idx = (u8_t)n->id; }
 static void *esp_netif_get_netif_impl(esp_netif_t *) { return g_implNull ? nullptr : &g_wire; }
 """
 MAIN = r"""
+static const u32_t GW = 0x0105A8C0;
+// A received frame as the driver task hands it to the interface: no lock held. Returns the result of a probe that saw it.
+struct Frame { u8_t b[60]; };
+static Frame arpFrame() {
+  Frame f; memset(&f, 0, sizeof(f));
+  const u8_t kind[10] = { 0x08, 0x06, 0, 1, 0x08, 0, 6, 4, 0, 2 }, gwMac[6] = { 2, 9, 9, 9, 9, 9 };
+  memcpy(f.b, g_wire.hwaddr, 6); memcpy(f.b + 6, gwMac, 6); memcpy(f.b + 12, kind, 10); memcpy(f.b + 22, gwMac, 6);
+  memcpy(f.b + 28, &GW, 4); memcpy(f.b + 32, g_wire.hwaddr, 6); memcpy(f.b + 38, &g_wire.ip.addr, 4);
+  return f;
+}
+static void hear(Frame f, u16_t len = 60) { pbuf p = { f.b, len, len }; g_wire.input(&p, &g_wire); }
+static unsigned probe(Frame f, bool bind = true, u16_t len = 60) {
+  platformGatewayProbeBegin(GW, 10);
+  if (bind) platformGatewayProbeBindTo((esp_netif_t *)0x1000);
+  platformGatewayProbeSend(10);
+  hear(f, len);
+  return platformGatewayProbeEnd();
+}
+static void arp() {
+  const u8_t all[6] = { 255, 255, 255, 255, 255, 255 };
+  Frame f = arpFrame();
+  int asked = g_arpAsked; const int passed = g_passed;
+  printf("ARP_REPLY|%u\n", probe(f));
+  printf("ARP_ASKED|%d|%d\n", g_arpAsked - asked, g_arpFor == GW ? 1 : 0);
+  printf("ARP_PASSED|%d\n", g_passed - passed);
+  printf("ARP_RESTORED|%d\n", g_wire.input == tcpip_input ? 1 : 0);
+  asked = g_arpAsked;
+  printf("ARP_WIFI|%u|%d\n", probe(f, false), g_arpAsked - asked);   // not bound: a probe of WiFi
+  hear(f); platformGatewayProbeBegin(GW, 10); platformGatewayProbeBindTo((esp_netif_t *)0x1000);
+  printf("ARP_BEFORE|%u\n", platformGatewayProbeEnd());             // heard before the probe
+  f = arpFrame(); f.b[21] = 1; printf("ARP_REQUEST|%u\n", probe(f));                        // the gateway asks for us
+  f = arpFrame(); memcpy(f.b, all, 6); memcpy(f.b + 32, all, 6); memcpy(f.b + 38, &GW, 4);
+  printf("ARP_GRATUITOUS|%u\n", probe(f));                          // a reply that nobody asked for
+  f = arpFrame(); memcpy(f.b, all, 6); printf("ARP_BROADCAST|%u\n", probe(f));
+  f = arpFrame(); f.b[37]++; printf("ARP_OTHER_MAC|%u\n", probe(f));
+  f = arpFrame(); f.b[41]++; printf("ARP_OTHER_IP|%u\n", probe(f));
+  f = arpFrame(); f.b[31]++; printf("ARP_OTHER_SENDER|%u\n", probe(f));
+  f = arpFrame(); f.b[13] = 0; printf("ARP_IP_FRAME|%u\n", probe(f));
+  printf("ARP_SHORT|%u\n", probe(arpFrame(), true, 41));
+}
 int main() {
   esp_netif_t *eth = (esp_netif_t *)0x1000;
   printf("NO_PCB|%d\n", platformGatewayProbeBindTo(eth) ? 1 : 0);
@@ -49,10 +88,26 @@ int main() {
   printf("BOUND_TO_WIRE|%d\n", g_bound == &g_wire ? 1 : 0);
   printf("BINDS|%d\n", g_binds);
   platformGatewayProbeEnd();
+  arp();
   printf("LOCK|%d|%d\n", g_lockViolations, g_lock);
   return 0;
 }
 """
+
+
+# (text in platform_esp32.h, replacement, the line that must change)
+ARP_MUTANTS = [
+    ("6, 4, 0x00, 0x02 };", "6, 4, 0x00, 0x01 };", "ARP_REQUEST"),
+    ("  return memcmp(f + 28, &target, 4) == 0            // from the gateway\n", "  return true\n", "ARP_OTHER_SENDER"),
+    ("      && memcmp(f, nif->hwaddr, 6) == 0 ", "      ", "ARP_BROADCAST"),
+    ("      && memcmp(f + 32, nif->hwaddr, 6) == 0\n", "", "ARP_OTHER_MAC"),
+    ("\n      && memcmp(f + 38, &own, 4) == 0;", ";", "ARP_OTHER_IP"),
+    ("p->len < 42", "p->len < 14", "ARP_SHORT"),
+    ("    if (wire != nullptr && wire->input == platformGatewayProbeInput) wire->input = tcpip_input;\n", "", "ARP_RESTORED"),
+    ("      (void)etharp_request(wire, &gw);", "      ", "ARP_ASKED"),
+    ("    s.arpReply  = 0;\n", "", "ARP_REQUEST"),
+    ("  return tcpip_input(p, nif);\n", "  return 0;\n", "ARP_PASSED"),
+]
 
 
 def run_shim(src, workdir, name):
@@ -122,6 +177,28 @@ class Shim(unittest.TestCase):
     def test_nothing_to_bind_reports_false_and_binds_nothing(self):
         r = self.need()
         self.assertEqual((r["NO_PCB"], r["NULL_HANDLE"], r["NO_IMPL"], r["BINDS_BEFORE"]), ("0", "0", "0", "0"))
+
+    def test_an_arp_reply_to_us_is_an_answer(self):
+        r = self.need()
+        self.assertEqual((r["ARP_REPLY"], r["ARP_ASKED"], r["ARP_PASSED"]), ("128", "1|1", "1"))
+
+    def test_the_input_function_is_back_after_the_probe(self):
+        self.assertEqual(self.need()["ARP_RESTORED"], "1")
+
+    def test_other_frames_are_no_answer(self):
+        r = self.need()
+        names = ("BEFORE", "REQUEST", "GRATUITOUS", "BROADCAST", "OTHER_MAC", "OTHER_IP", "OTHER_SENDER", "IP_FRAME", "SHORT")
+        self.assertEqual({n: r["ARP_" + n] for n in names}, dict.fromkeys(names, "0"))
+
+    def test_a_probe_of_wifi_asks_and_hears_no_arp(self):
+        self.assertEqual(self.need()["ARP_WIFI"], "0|0")
+
+    def test_every_arp_rule_has_a_mutant_that_turns_it_red(self):
+        self.need()
+        for i, (old, new, key) in enumerate(ARP_MUTANTS):
+            with self.subTest(key, i=i):
+                self.assertEqual(self.src.count(old), 1, old)
+                self.assertNotEqual(run_shim(self.src.replace(old, new), self.tmp.name, "arp%d" % i)[key], self.r[key])
 
     def test_the_bind_runs_under_the_core_lock(self):
         self.assertEqual(self.need()["LOCK"], "0|0")

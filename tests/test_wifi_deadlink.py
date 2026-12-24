@@ -98,6 +98,7 @@ static bool     g_gwIcmp = true;          // the gateway answers ping when traff
 static bool     g_traffic = true;         // the link passes traffic
 static int      g_forced = 0, g_begins = 0, g_apFallback = 0;
 static uint32_t g_forcedAt[16];
+static int g_apClients = 0;                // devices on our own access point (TASK-3740)
 struct FakeIp { std::string toString() const { return "192.168.88.63"; } };
 struct FakeWiFi {
   int status() {
@@ -107,6 +108,7 @@ struct FakeWiFi {
   void begin() { g_begins++; if (g_wifiStatus != WL_CONNECTED) g_connectAt = g_dhcpWorks ? g_ms + 3000 : 0; }
   bool disconnect(bool = false, bool = false, unsigned long = 100) { g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; return true; }
   FakeIp localIP() { return FakeIp(); }
+  int softAPgetStationNum() { return g_apClients; }
 };
 static FakeWiFi WiFi;
 static int g_gwReads = 0;
@@ -148,7 +150,7 @@ extern EthReset *ethReset;
 bool ethResetBusy();
 bool ethChipMayRead();
 bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving);
-void ethResetInfo(EthResetInfo *out);
+void ethResetInfo(EthResetInfo *out); void ethAwayPoll(bool linkUp, bool hasAddress); void ethForgetWifiDns(); bool ethLogCopy(EthLog *out);
 EthChipSample ethChipTake(bool linkUp);
 bool ethChipRxPointer(uint16_t *pointer);
 uint8_t ethResetStep(uint32_t nowMs);
@@ -838,10 +840,22 @@ static u16_t swap16(u16_t x) { return (u16_t)((x << 8) | (x >> 8)); }
 #define ip_addr_get_ip4_u32(a) ((a)->addr)
 #define ip_addr_set_ip4_u32_val(a, v) do { (a).addr = (v); (a).type = 0; } while (0)
 struct raw_pcb; typedef u8_t (*raw_recv_fn)(void *, struct raw_pcb *, struct pbuf *, const ip_addr_t *);
-struct raw_pcb { raw_recv_fn recv; void *arg; };
+struct raw_pcb { raw_recv_fn recv; void *arg; u8_t netif_idx; };
+// the interface of the wire (TASK-3740): its input function and the ARP question
+struct ip4_addr_t { u32_t addr; };
+#define ip4_addr_get_u32(a) ((a)->addr)
+#define ip4_addr_set_u32(a, v) ((a)->addr = (v))
+struct netif; typedef err_t (*netif_input_fn)(struct pbuf *, struct netif *);
+struct netif { int id; netif_input_fn input; u8_t hwaddr[6]; ip4_addr_t ip; };
+#define netif_ip4_addr(n) (&(n)->ip)
+static int g_passed = 0, g_arpAsked = 0; static u32_t g_arpFor = 0;
+static err_t tcpip_input(struct pbuf *, struct netif *) { g_passed++; return 0; }
+static netif g_wire = { 7, tcpip_input, { 2, 1, 2, 3, 4, 5 }, { 0x4D05A8C0 } };
+static netif *netif_get_by_index(u8_t i) { NEED_LOCK(); return i == 7 ? &g_wire : nullptr; }
+static err_t etharp_request(netif *, const ip4_addr_t *ip) { NEED_LOCK(); g_arpAsked++; g_arpFor = ip->addr; return 0; }
 static raw_pcb g_pcb; static int g_pcbLive = 0, g_failNew = 0, g_failPbuf = 0, g_pbufLive = 0, g_sent = 0;
 static u8_t g_lastSent[64]; static u32_t g_lastDst = 0;
-static raw_pcb *raw_new(u8_t proto) { NEED_LOCK(); if (proto != IP_PROTO_ICMP || g_failNew) return nullptr; g_pcbLive++; g_pcb.recv = nullptr; return &g_pcb; }
+static raw_pcb *raw_new(u8_t proto) { NEED_LOCK(); if (proto != IP_PROTO_ICMP || g_failNew) return nullptr; g_pcbLive++; g_pcb.recv = nullptr; g_pcb.netif_idx = 0; return &g_pcb; }
 static void raw_recv(raw_pcb *p, raw_recv_fn f, void *a) { NEED_LOCK(); p->recv = f; p->arg = a; }
 static void raw_remove(raw_pcb *p) { NEED_LOCK(); p->recv = nullptr; g_pcbLive--; }
 static err_t raw_sendto(raw_pcb *, pbuf *p, const ip_addr_t *d) { NEED_LOCK(); g_sent++; memcpy(g_lastSent, p->payload, p->len); g_lastDst = d->addr; return 0; }

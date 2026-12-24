@@ -73,8 +73,8 @@ struct FakeWiFi {
              "struct FakePortal { bool process() { return false; } bool getConfigPortalActive() { return true; }\n"
              "  ~FakePortal() { ev(\"portal_stopped\"); } };")
     s = swap(s, "static void loopWifiPortal() { g_portalTicks++; }\n", "static void loopWifiPortal();\n")
-    s = swap(s, "    if (g_ethTraffic) g_probeMask |=", "    if (wireEcho()) g_probeMask |=")
-    s = swap(s, "static FakeWiFi WiFi;\n", "static FakeWiFi WiFi;\nstatic bool wireEcho();\n")
+    s = swap(s, "    if (g_ethTraffic) g_probeMask |=", "    if (wireArp()) g_probeMask |= 0x80;\n    if (wireEcho()) g_probeMask |=")
+    s = swap(s, "static FakeWiFi WiFi;\n", "static FakeWiFi WiFi;\nstatic bool wireEcho();\nstatic bool wireArp();\n")
     s = swap(s, "static void startMQTT() {}\n", "static int g_mqttStarts = 0;\nstatic void startMQTT() { g_mqttStarts++; }\n")
     s = swap(s, "static uint32_t linkProbeWiredGateway() { return g_ethGateway; }\n", "uint32_t linkProbeWiredGateway();\n")
     s = swap(s, "static esp_netif_t *linkProbeWiredNetif() { return (esp_netif_t *)&g_ethGateway; }\n",
@@ -160,6 +160,9 @@ static int      g_stopFails = 0, g_startFails = 0;
 static uint32_t g_pollAt = 0, g_leaseAt = 0, g_evHoldUntil = 0;
 static size_t   g_evCap = 32;
 struct QueuedEvent { esp_event_base_t base; int32_t id; };
+// lwIP has one DNS table for all interfaces. The start of DHCP on an interface empties it (esp_netif_lwip.c:1619), its
+// lease fills it: 7 = the server of the wire, 9 = the one of WiFi.
+static uint32_t g_dns = 0, g_wifiDns = 9;
 static std::deque<QueuedEvent> g_evq;
 static struct { esp_event_base_t base; esp_event_handler_t fn; } g_evHandler = {nullptr, nullptr};
 static esp_err_t esp_event_handler_register(esp_event_base_t base, int32_t, esp_event_handler_t fn, void *) {
@@ -187,7 +190,7 @@ static void evRun() {
       if (!settings.eth.bStaticIP || g_staticLost) g_ethHasIp = false;
     } else if (e.id == ETHERNET_EVENT_CONNECTED) {
       g_link = true; g_netifUp = g_netif;
-      if (settings.eth.bStaticIP) g_ethHasIp = !g_staticLost; else g_leaseAt = g_ms + 2000;
+      if (settings.eth.bStaticIP) g_ethHasIp = !g_staticLost; else { g_leaseAt = g_ms + 2000; g_dns = 0; }
     } else {
       g_link = g_netifUp = false; g_leaseAt = 0;
       if (!settings.eth.bStaticIP) g_ethHasIp = false;
@@ -197,9 +200,17 @@ static void evRun() {
 }
 static bool wirePasses(bool out) { return g_fsm == 1 && g_link && g_ethTraffic && chipPasses(out); }
 static bool wireEcho() { if (!wirePasses(true) || !g_gwPings) return false; rxPointer(60); return true; }
+// the ARP reply of the gateway, addressed to us: it needs both directions, as an echo does (platformGatewayProbeEnd() bit 7)
+static bool g_gwArp = false;
+static bool wireArp() { if (!wirePasses(true) || !g_gwArp) return false; rxPointer(60); return true; }
 static void worldTick() {   // every loop pass
-  static uint32_t lastS = 0;
+  static uint32_t lastS = 0, dnsSeen = 99, begins = 0; static bool online = false;
   g_calls = 0;
+  if ((uint32_t)g_begins != begins) { begins = g_begins; if (WiFi.status() != WL_CONNECTED) g_dns = 0; }
+  const bool up = WiFi.status() == WL_CONNECTED;
+  if (up && !online) g_dns = g_wifiDns;
+  online = up;
+  if (g_dns != dnsSeen) { dnsSeen = g_dns; printf("DNS|%u|%u|%d\n", (unsigned)(g_ms / 1000), (unsigned)g_dns, up ? 1 : 0); }
   if (g_fsm == 1 && g_ms >= g_pollAt) {
     g_pollAt = g_ms + 2000;
     const bool up = g_fault == CHIP_ONES || (g_fault != CHIP_ZEROS && g_cable);
@@ -209,7 +220,7 @@ static void worldTick() {   // every loop pass
       drvPost(up ? ETHERNET_EVENT_CONNECTED : ETHERNET_EVENT_DISCONNECTED);
     }
   }
-  if (g_leaseAt && g_ms >= g_leaseAt && wirePasses(true)) { g_leaseAt = 0; g_ethHasIp = true; }
+  if (g_leaseAt && g_ms >= g_leaseAt && wirePasses(true)) { g_leaseAt = 0; g_ethHasIp = true; g_dns = 7; }
   if (g_ms / 1000 != lastS) { lastS = g_ms / 1000; if (wirePasses(false) && !g_quietNet) rxPointer(70); }
 }
 static bool oneCall() { if (++g_calls > 1) bad("two driver calls in one loop pass"); return true; }
@@ -280,8 +291,8 @@ struct EthStub {
     memcpy(g_ownMac, mac, 6); chipInit(); memcpy(&g_chip[0][9], mac, 6); g_chip[0][0x2E] |= 0x40;
     if (g_link) chipOpen();
   }
-  void begin(uint8_t *mac, unsigned long) { boot(mac); g_ethHasIp = g_link && g_ethTraffic; }
-  void begin(uint8_t *mac, IPAddress, IPAddress, IPAddress, IPAddress) { boot(mac); g_ethHasIp = true; }
+  void begin(uint8_t *mac, unsigned long) { boot(mac); g_ethHasIp = g_link && g_ethTraffic; if (g_ethHasIp) g_dns = 7; }
+  void begin(uint8_t *mac, IPAddress, IPAddress, IPAddress, IPAddress) { boot(mac); g_ethHasIp = true; g_dns = 7; }
   esp_eth_handle_t getEthHandle() { return &g_fsm; }
   bool hasIP() { return g_ethHasIp; }
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
@@ -289,8 +300,8 @@ struct EthStub {
   IPAddress localIP() { return IPAddress(1); }
   IPAddress gatewayIP() { return IPAddress(g_ethHasIp ? g_ethGateway : 0); }
   esp_netif_t *netif() { return (esp_netif_t *)&g_ethGateway; }
-  IPAddress dnsServerIP() { return IPAddress(7); }
-  void setDnsServerIP(IPAddress) {}
+  IPAddress dnsServerIP() { return IPAddress(g_dns); }
+  void setDnsServerIP(IPAddress a) { g_dns = (uint32_t)a; }
   int maintain() { return 0; }
 } Ethernet;
 static bool platformDhcpRenew(esp_netif_t *) { return false; }
@@ -346,7 +357,7 @@ static void runFor(uint32_t seconds) {
     loopWifi();
     loopEthernet();
 #ifdef ETH_CHIP_BAD_MAC
-    if (ethResetBusy() && isUplinkUp()) bad("the wire counts as up during a chip reset");
+    if (ethResetBusy() && state.net.eMode == NET_ETHERNET && isUplinkUp()) bad("the wire counts as up during a chip reset");
 #endif
     if (g_lookupMs && !g_ethTraffic && state.net.eMode == NET_ETHERNET && g_ms >= g_nextLookupMs) {
       g_ms += g_lookupMs;
@@ -371,6 +382,10 @@ static void dumpChip() {
   EthResetInfo i; ethResetInfo(&i);
   printf("CHIP|resets=%u|ok=%u|last=%u|bad=%u|busy=%d|pulses=%d|mqtt=%d|writes=%d\n", (unsigned)i.resets, (unsigned)i.succeeded,
          (unsigned)i.lastTrigger, (unsigned)i.badRegisters, ethResetBusy() ? 1 : 0, g_pulses, g_mqttStarts, g_nvsWrites);
+#ifdef ETH_LOG_TEXT_SIZE
+  EthLog l; char text[ETH_LOG_TEXT_SIZE];
+  if (ethLogCopy(&l)) { ethLogLinkText(text, sizeof(text), l); printf("LOGLINK|%s\n", text); ethLogRegisterText(text, sizeof(text), l); printf("LOGCHIP|%s\n", text); }
+#endif
 }
 #else
 static void dumpChip() { printf("CHIP|resets=0|ok=0|last=0|bad=0|busy=0|pulses=%d|mqtt=%d|writes=%d\n", g_pulses, g_mqttStarts, g_nvsWrites); }
@@ -393,6 +408,14 @@ static int script(char *s) {
     else if (!strcmp(step, "link")) linkChange(v, true);
     else if (!strcmp(step, "quiet")) g_quietNet = v;
     else if (!strcmp(step, "gwpings")) g_gwPings = v;
+    else if (!strcmp(step, "arp")) g_gwArp = v;                         // the gateway answers an ARP question
+    else if (!strcmp(step, "othergw")) g_ethGateway = 0x0205A8C0;       // the cable goes into another network
+    else if (!strcmp(step, "clients")) g_apClients = v;
+    else if (!strcmp(step, "wifiup")) { g_dhcpWorks = v; if (v) g_connectAt = g_ms + 1000; }   // the stored network is in reach again
+    else if (!strcmp(step, "powercut")) g_powerCut = v;
+    else if (!strcmp(step, "nopcb")) g_pcbFail = v;
+    else if (!strcmp(step, "wifitraffic")) g_traffic = v;
+    else if (!strcmp(step, "wifidns")) { g_wifiDns = (uint32_t)v; g_wifiStatus = WL_DISCONNECTED; g_connectAt = g_ms + 5000; }   // a drop, then another server
     else if (!strcmp(step, "stopfails")) g_stopFails = v;
     else if (!strcmp(step, "startfails")) g_startFails = v;
     else if (!strcmp(step, "evhold")) g_evHoldUntil = g_ms + 1000UL * v;
@@ -400,7 +423,7 @@ static int script(char *s) {
     else if (!strcmp(step, "driver")) g_driverRuns = v;
     else if (!strcmp(step, "driverus")) g_driverUs = (uint32_t)v;
     else if (!strcmp(step, "lwipstuck")) { g_lwipStuck = v; if (!v) g_ackCount++; }
-    else if (!strcmp(step, "heap")) g_heap = (HeapHealthLevel)v;
+    else if (!strcmp(step, "heap")) { g_heap = (HeapHealthLevel)v; g_freeHeap = v ? 6000 : 56448; }
     else if (!strcmp(step, "maxblock")) g_maxBlock = (uint32_t)v;
     else if (!strcmp(step, "rest")) g_restWitness = v;
     else if (!strcmp(step, "reg")) g_chip[v >> 16][(v >> 8) & 0xFF] = (uint8_t)v;
