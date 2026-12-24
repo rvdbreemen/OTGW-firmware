@@ -106,8 +106,8 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    release commit on top of the candidate, after the soak, so that the notes can state the soak result (Robert, 2026-12-22, "Voer uit zoals jij voorstelt", TASK-3667; replaces
    the docs inside the candidate commit of 2026-11-25). No second build and no second soak: the tag goes on the docs-only commit, the asset is the soaked binary, and
    `beta_publish.py --build-commit <candidate>` proves both: the sha256 of the `.ino.bin` equals the soaked one, and nothing under `src/`, `libraries/`, `scripts/` of the build, `build.py` or
-   `platformio.ini` changed between the two commits. It refuses when another firmware commit landed in between: the coordinator therefore gives the docs-only commit its
-   push slot before the next firmware push. Non-destructive 15 min task checks
+   `platformio.ini` changed between the two commits. Newer firmware on `dev` is no problem: the release commit branches off from the build commit and is then merged into `dev`
+   ("The release commit when `dev` has moved on", Phase 2). Non-destructive 15 min task checks
    run during the 60 min soak; destructive ones run first, before the soak starts.
    **Who starts it** (Robert 2026-11-14, standing permission: "Ik wil dat je de release van een beta
    gewoon uitvoert"): the coordinator invokes this skill itself at T-75 (push the candidate), and
@@ -121,13 +121,13 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    verify, publish, posts; no rebuild):
    - all day: the notes draft and the Discord post draft are kept current after every push
      (one owner, the comms session), so composing takes minutes, not an hour;
-   - **T-75: candidate** = the newest firmware commit on `dev` that passed its own bench. No freeze for the developers' own work; only the push
-     order counts: the docs-only commit goes first, later firmware lands in the next release.
+   - **T-75: candidate** = the newest firmware commit on `dev` that passed its own bench. No freeze: firmware that lands later goes
+     into the next release and does not block this one (Phase 2, "The release commit when `dev` has moved on").
    - **T-70 to T-62: build** that candidate (Phase 3.1, from a worktree at the commit if
      the tree moved on).
    - **T-62: flash** the release build on the bench unit (.63) and run the Phase 3 checks: this
      flash starts the 1 h soak (soak end = T-2 at the latest).
-   - **T-2 to T: soak verdict**, fill the soak numbers into the notes from the ledger line, commit and push the docs-only release commit (Phase 1 + 2).
+   - **T-2 to T: soak verdict**, fill the soak numbers into the notes from the ledger line, make the docs-only release commit on the build commit, merge and push it (Phase 1 + 2).
    - **T: at once** tag THE RELEASE COMMIT (not HEAD; `git tag -a ... <commit>`),
      draft, verify, publish, posts (Phase 4.2-6). No rebuild after the soak: the soaked binary is
      the published binary (sha256 of the bench artifact = the release asset).
@@ -228,6 +228,16 @@ from the file at create time.
      candidate's number (beta.237, beta.250). Commit as `docs(release): v<semver>-beta.N release
      notes, CHANGELOG rollover and README (TASK-NNN)`.
 2. Check: `grep -E "PRERELEASE|SEMVER_FULL" src/OTGW-firmware/version.h`.
+   **The release commit when `dev` has moved on** (the way of beta.777: release commit 7cfba4e6f, merge f74c4f5f3). In a worktree of your own:
+   1. Branch from the build commit: `git switch -c lane/release-beta.N <build commit>`. Commit the notes, the CHANGELOG rollover and the README there. The last
+      of these commits is THE RELEASE COMMIT; write down its hash.
+   2. `git fetch origin && git merge origin/dev`. Merge, never rebase and never cherry-pick: the release commit must keep its hash and its parent, or the newer
+      firmware ends up between the build commit and the release commit and the script refuses.
+   3. Check `CHANGELOG.md` by hand, also when git reports no conflict. The section of this release stays as it is in the release commit. Under
+      `## [Unreleased]` only the entries stay that are not in this release: `git diff <build commit> origin/dev -- CHANGELOG.md` shows them.
+   4. `git diff --stat origin/dev HEAD` shows only the release docs. Then push the merge in the coordinator's slot: `git push origin HEAD:dev`. When `dev` moved again,
+      repeat steps 2 to 4; the release commit stays the same.
+   5. Tag the release commit itself, not the merge: `--release-commit <release commit> --build-commit <build commit>`.
 3. CHANGELOG: rename `## [Unreleased]` to `## [<semver>-beta.N] - <date>`, add an
    empty `## [Unreleased]` above it, update the link refs at the bottom. This must
    happen BEFORE the tag (memory: CHANGELOG Unreleased rollover).
@@ -376,7 +386,7 @@ What this does not check (say so in the report when it matters):
 #### Running Phase 4 and 5 with `scripts/beta_publish.py` (how beta.635 and beta.636 went out)
 
 The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish and the read-backs in one run; the manual commands of Phase 4 and 5 are the fallback. Order that worked on 2026-12-16 (beta.636):
-1. Soak the release binary (the verdict file below), push the docs-only release commit with the coordinator's slot (plain `git push origin HEAD:dev`).
+1. Soak the release binary (the verdict file below), make the docs-only release commit, merge `origin/dev` into it when `dev` has moved on (Phase 2) and push with the coordinator's slot (plain `git push origin HEAD:dev`).
 2. `--dry-run` first, then the real run with `--yes-publish` (a real run refuses until two dry runs on two different betas are in `beta-publish-dryruns.tsv`):
    ```bash
    python scripts/beta_publish.py --tag v<semver>-beta.N --release-commit <docs commit> --build-commit <commit the soaked build came from> \
