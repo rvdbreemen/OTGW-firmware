@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
+- **Bluetooth sensors: the gateway searches only when you ask for it.** On an OTGW Classic with an ESP32-S3 module (a board with PSRAM), Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 48 kB more memory stays free (measured on one unit with beta.706) (TASK-3691, ADR-365)
+- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have (TASK-3688, ADR-366)
 
 ### Fixed
 
