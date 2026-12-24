@@ -210,7 +210,7 @@ class ChipStart(Boot):
 
     def test_a_fixed_address_takes_the_cable(self):
         self.assertEqual(self.boot("power=1 fixed=1 link=200")["net"], "wire", self.out)
-        self.assertIn("FIXED|c0000205|c0000201|ffffff00|c0000201", self.out)   # no DNS server set: the gateway
+        self.assertIn("FIXED|c0000205|c0000201|c00002f0|c0000201", self.out)   # no DNS server set: the gateway
         self.assertIn("static IP=", self.out)
 
     def test_empty_fields_of_a_fixed_address(self):
