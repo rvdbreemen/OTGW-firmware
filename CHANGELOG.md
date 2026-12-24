@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Bluetooth sensors: the gateway searches only when you ask for it.** On an OTGW Classic with an ESP32-S3 module (a board with PSRAM), Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 48 kB more memory stays free (measured on one unit with beta.706) (TASK-3691, ADR-365)
+- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have (TASK-3688, ADR-366)
+- The OTmonitor values of the gateway go to the browser one by one, not from one large piece of memory. When memory is short, a web answer goes out in smaller pieces (TASK-3788)
+- Web page: the keyboard focus stays on a visible button after you save a location, the remote telemetry switch follows your answer at once, and a screen reader reads the notice about the board type (TASK-3819)
+
 ### Fixed
 
 - OTGW32 with a network chip: a gateway that crashes twice in a row, each time within two minutes after a start, leaves Ethernet off and uses WiFi until the power was off, instead of restarting again and again. The telnet log says so when you connect (TASK-3339)
@@ -21,9 +28,6 @@ Second release candidate (RC2) of 2.0.0.
 - **SAT routes of the REST API:** a quoted value with a decimal comma, `{"value":"0,69"}`, is now read in full; it was cut off at the comma. `POST /api/v2/sat/settings/<name>` stores 0.69. The routes for the target, the room, outdoor and area temperature and the PV surplus answer 400 for a comma, as they already did for plain text (a target of `"20,5"` was stored as 20). A quoted value without its closing quote gets 400 (TASK-3782)
 - The firmware uses less memory: SAT shares one text buffer, and unused and double buffers are gone (TASK-3741, TASK-3742)
 - Boards without extra memory (PSRAM) give the memory that was reserved for Bluetooth back to the rest of the firmware. Bluetooth does not run on these boards (TASK-3743)
-- OpenTherm Gateway OTGW32: master mode is now only for a boiler without a thermostat, also when you chose that mode yourself. When a thermostat is connected the gateway runs in gateway mode. Choosing master mode while a thermostat is connected stores the choice and does not start it. To keep master mode with a thermostat wired, first switch off "Enable slave (thermostat) passthrough" and then choose master mode; the thermostat then gets no answer. When master mode already runs, switching it off works at once (TASK-1728)
-- **Bluetooth sensors: the gateway searches only when you ask for it.** On an OTGW Classic with an ESP32-S3 module (a board with PSRAM), Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 48 kB more memory stays free (measured on one unit with beta.706) (TASK-3691, ADR-365)
-- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have (TASK-3688, ADR-366)
 
 ### Fixed
 
