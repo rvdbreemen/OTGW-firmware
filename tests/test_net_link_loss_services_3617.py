@@ -455,10 +455,11 @@ static void DebugTln(const char*) {}
 static uint32_t millis() { return 1000; }
 static uint32_t platformFreeHeap() { return 90000; }
 static uint32_t platformMaxFreeBlock() { return 31732; }
+static bool platformHasPsram() { return false; }
 enum { WL_CONNECTED = 3, WL_DISCONNECTED = 6 };
 enum NetMode { NET_WIFI, NET_ETHERNET };
 struct { int st = WL_DISCONNECTED; int status() { return st; } } WiFi;
-struct { struct { NetMode eMode = NET_WIFI; bool bAPFallback = false; } net; struct { uint32_t iWsAllocFail = 0; } heapdiag; } state;
+struct { struct { NetMode eMode = NET_WIFI; bool bAPFallback = false; } net; struct { uint32_t iWsAllocFail = 0, iMqttDropsTotal = 0; } heapdiag; } state;
 struct { struct { bool bEnabled = true; char sURLon[8] = "on"; char sURLoff[8] = "off"; } webhook; struct { bool bEnable = true; } mqtt; } settings;
 // what reaches the network layer
 static int g_publishes = 0, g_connectSteps = 0, g_sends = 0, g_wsSends = 0, g_hooks = 0, g_pumps = 0, g_stops = 0;
@@ -482,6 +483,7 @@ static int g_queueObj; static void* webhookQueue = &g_queueObj;
 static bool g_bit = false; static bool evalTriggerBit() { return g_bit; }
 static bool buildWebhookJob(bool s, WebhookJob& j) { j.stateOn = s; return true; }
 static bool platformQueueSend(void*, const void*) { g_hooks++; return true; }
+static char MQTTPubNamespace[] = "ns";   // mqttPublishRaw(): the online status topic (TASK-3703)
 static bool webhookInitialized = false, webhookLastState = false, webhookRedeliver = false; static volatile bool webhookInFlight = false;
 static bool webhookTaskReady() { return true; }
 static bool g_ethReset = false; bool ethResetBusy() { return g_ethReset; }   // TASK-3740
@@ -531,7 +533,7 @@ class ApFallbackIsSilent(unittest.TestCase):
         hdr = src("OTGW_FW_H", "OTGW-firmware.h")
         parts = [braced(hdr, r"^inline bool isNetworkUp\(\)\s*\{"), braced(hdr, r"^inline bool isUplinkUp\(\)\s*\{"),
                  edge_code(), braced(WEBHOOK, r"^void evalWebhook\(\)\s*\{"),
-                 braced(MQTT, r"^bool mqttPublishRaw\([^)]*\)\s*\{"), braced(MQTT, r"^bool mqttIsConnected\(\)\s*\{"),
+                 braced(MQTT, r"^static bool mqttHasRoom\([^)]*\)\s*\{"), braced(MQTT, r"^bool mqttPublishRaw\([^)]*\)\s*\{"), braced(MQTT, r"^bool mqttIsConnected\(\)\s*\{"),
                  braced(WS, r"^bool hasWebSocketClients\(\)\s*\{"),
                  braced(WS, r"^static AsyncWebSocket::SendStatus wsTextAllNoThrow\(const char\* msg\)\s*\{")]
         self.assertTrue(all(parts), "a gated function was not found")

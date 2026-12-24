@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.828
+**  Version  : v2.0.0-beta.829
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -348,10 +348,32 @@ void verifyAccessorLogLine(const char* ramMessage) {
 // is therefore obsolete). QoS 0 (fire-and-forget, matches the old behaviour).
 // Returns true when the publish was queued (packetId != 0). packetId 0 means
 // the client was not connected or the Outbox was out of memory.
+//
+// TASK-3703: without PSRAM a publish also needs room. The measure is the total free heap plus a block that holds this packet, not
+// one large block: that block can stay at 7668-8180 B for a whole boot with 30 kB free. The floor is one REST request (14336,
+// REST_RMAX in restGateDiag.h), the critical heap line (3072, HEAP_CRITICAL_THRESHOLD) and one full TCP send buffer of the broker
+// connection (4 segments of about 1600 B). SUBSCRIBE, PINGREQ and the acks do not pass here: only EMC_MIN_FREE_MEMORY
+// (platformio.ini) holds them. With PSRAM nothing changes: the client measures the PSRAM block there.
+// The retained "online" status needs only the block: without it Home Assistant shows every entity as unavailable.
+// Every refusal while the client is connected counts in hd_mqtt_drops, also one by the library.
+// mqttHasRoom() is the one place that decides; the discovery drip asks it before it composes a config (discoveryCanPublishNow()).
 // ---------------------------------------------------------------------------
+static bool mqttHasRoom(uint32_t need, bool isStatus) {
+  constexpr uint32_t PUBLISH_FREE_FLOOR = 14336U + 3072U + 4U * 1600U;   // 23808 B, see above
+  constexpr uint32_t PUBLISH_BLOCK_ROOM = 512U;                          // header, allocator and the outbox node
+  if (platformHasPsram()) return true;
+  return (isStatus || platformFreeHeap() >= PUBLISH_FREE_FLOOR + need) && platformMaxFreeBlock() >= need + PUBLISH_BLOCK_ROOM;
+}
+
 bool mqttPublishRaw(const char* topic, const uint8_t* payload, size_t len, bool retain) {
   if (!isUplinkUp()) return false;   // TASK-3617: no PUBLISH into the outbox while the link is down
+  const bool isStatus = (topic == MQTTPubNamespace);                     // publishBirthOnline() is its only caller here
+  if (!mqttHasRoom((uint32_t)(strlen(topic) + len), isStatus)) {
+    if (MQTTclient.connected()) state.heapdiag.iMqttDropsTotal++;
+    return false;
+  }
   uint16_t packetId = MQTTclient.publish(topic, /*qos=*/0, retain, payload, len);
+  if (packetId == 0 && MQTTclient.connected()) state.heapdiag.iMqttDropsTotal++;
   feedWatchDog();
   return packetId != 0;
 }
@@ -1876,12 +1898,12 @@ static espMqttClientTypes::DisconnectReason lastMqttDisconnectReason =
 void PrintMQTTError(){
   MQTTDebugln();
   // TASK-1664: a publish or subscribe that espMqttClient refuses while the link
-  // is up is not a disconnect. The library refuses a packet when the largest
-  // free block is below EMC_MIN_FREE_MEMORY (16 KB), as in the onConnect burst.
+  // is up is not a disconnect. mqttPublishRaw() refuses a packet when the heap
+  // has no room for it, the library when the largest free block is below EMC_MIN_FREE_MEMORY.
   // Printing lastMqttDisconnectReason here would repeat a stale reason.
   if (MQTTclient.connected()) {
-    MQTTDebugTf(PSTR("Error: MQTT packet not queued (connected, maxblk=%u)\r\n"),
-                (unsigned)platformMaxFreeBlock());
+    MQTTDebugTf(PSTR("Error: MQTT packet not queued (connected, maxblk=%u free=%u)\r\n"),
+                (unsigned)platformMaxFreeBlock(), (unsigned)platformFreeHeap());
     return;
   }
   switch (lastMqttDisconnectReason)
@@ -1922,13 +1944,13 @@ void PrintMQTTError(){
 // that reached 2.9 KB, below CRITICAL. onMqttConnect now sends only the birth
 // and the two command subscriptions; connStageTick() sends the rest in five
 // portions. A portion goes only when the previous one has left the outbox, the
-// largest block is clear of espMqttClient's 16 KB refusal floor, and the
+// largest block is large enough for a burst, and the
 // previous portion is CONN_STAGE_GAP_MS old; after CONN_STAGE_MAX_WAIT_MS it
 // goes anyway, so nothing is skipped. Runs in the loop task (espMqttClient is
 // pumped from handleMQTT(), UseInternalTask::NO), like onMqttConnect itself.
 static void mqttV2MigrationOnConnect();
 constexpr uint32_t CONN_STAGE_MAX_OUTBOX   = 2;        // packets still queued from the previous portion
-constexpr uint32_t CONN_STAGE_MIN_BLOCK    = 20480U;   // bytes; espMqttClient refuses below 16 KB
+constexpr uint32_t CONN_STAGE_MIN_BLOCK    = 20480U;   // bytes; bulk only, single publishes: mqttPublishRaw()
 constexpr uint32_t CONN_STAGE_GAP_MS       = 200;      // a send dip lasted 50-150 ms in the trace
 constexpr uint32_t CONN_STAGE_MAX_WAIT_MS  = 5000;     // then send anyway
 static uint8_t  sConnStage   = 0;   // 0 = idle, 1..5 = next portion to send
@@ -1998,7 +2020,7 @@ static void connStageTick() {
       break;
     default: {
       // TASK-3000: the two support lists (up to a few hundred bytes each) in a portion of their own, after the outbox drained.
-      // A list this portion could not send (heap, a forced portion under the 16 KB floor) is marked for the minute tick.
+      // A list this portion could not send (heap, a forced portion that mqttPublishRaw() refuses) is marked for the minute tick.
       const uint8_t all  = OT_SUPPORT_LIST_BOILER | OT_SUPPORT_LIST_THERMOSTAT | OT_SUPPORT_LIST_OVERRIDE;
       const uint8_t done = publishOtSupportMsgidLists(all);
       clearOtSupportListsDirty(done);
@@ -2071,8 +2093,8 @@ bool mqttConnectPaceHold() {
 // --- end connStage -----------------------------------------------------------
 
 // TASK-1778 begin: a SUBSCRIBE that espMqttClient refuses at connect is retried. The library refuses every
-// packet while its largest free block (max of heap and PSRAM) is below EMC_MIN_FREE_MEMORY = 16384 B
-// (espMqttClient Helpers.h, Packets/Packet.cpp), which a board without PSRAM reaches in the connect burst.
+// packet while its largest free block (max of heap and PSRAM) is below EMC_MIN_FREE_MEMORY = 2048 B
+// (platformio.ini; espMqttClient Helpers.h, Packets/Packet.cpp), which a board without PSRAM reaches in the connect burst.
 // With a clean session a refused command SUBSCRIBE left every MQTT command dead until the next reconnect.
 static bool     mqttSubCmdPending   = false;   // <namespace>/# not subscribed yet
 static bool     mqttSubHaPending    = false;   // homeassistant/status not subscribed yet
@@ -3208,7 +3230,15 @@ void loopMQTTDiscovery()
         return;  // one config per tick
       }
       heapDripTickEnd(msgId, success, heapTopics0);
-      if (success) {
+      if (step == DripStepResult::Incomplete) {
+        // TASK-3703: a config was refused DRIP_MAX_TRIES times with room for it. Left pending, this id would send all its configs
+        // again and hold up the ids behind it; not marked, the next OT frame would queue it again. So it waits for the next full
+        // discovery: a restart, more than 5 minutes offline, a rediscovery by hand or by a settings change, or the daily
+        // re-announce (ADR-170, when it is on). That can take a day, so this line is always logged.
+        setMQTTConfigDone(msgId);
+        bitClear(MQTTautoCfgPendingMap[group], bit);
+        DebugTf(PSTR("[drip] OT ID %d incomplete, waits for the next full discovery\r\n"), msgId);
+      } else if (success) {
         setMQTTConfigDone(msgId);
         bitClear(MQTTautoCfgPendingMap[group], bit);
         MQTTDebugTf(PSTR("[drip] OT ID %d published OK\r\n"), msgId);
@@ -3331,8 +3361,12 @@ static bool buildDiscoveryDeviceBlock(char *dest, size_t destSize, HaDiscoveryCo
 // composers' floor) ends the call and stays the next slot (g->failed), so a heap dip mid-id is retried instead of
 // marking the rest of the id done. A slot that fails while publishing is possible (an entity that does not apply)
 // is passed, as before.
+// TASK-3703: the drip waits, without an attempt, until the largest config has room, so a long dip adds nothing to
+// hd_mqtt_drops. A publish that is refused all the same is seen by that counter (the heap looks fine again afterwards: the
+// composer has freed its buffer). That slot is retried next tick, DRIP_MAX_TRIES times in all, then given up.
 static bool discoveryCanPublishNow() {
-  return MQTTclient.connected() && canPublishMQTT() && platformFreeHeap() >= HA_DISCOVERY_STREAM_HEAP_MIN;
+  return MQTTclient.connected() && mqttHasRoom(DISCOVERY_PUBLISH_NEED, false) && canPublishMQTT()
+         && platformFreeHeap() >= HA_DISCOVERY_STREAM_HEAP_MIN;
 }
 static bool discSlot(DiscoveryEmitGate *g) {
   if (g == nullptr) return true;
@@ -3340,18 +3374,31 @@ static bool discSlot(DiscoveryEmitGate *g) {
   if (idx < g->skip) return false;            // done in an earlier tick
   if (g->published || g->failed) { g->more = true; return false; }
   g->next = idx + 1;
+  g->drops = state.heapdiag.iMqttDropsTotal;
   return true;
 }
 // isConfig = false for the empty retained clears of retired entities: they end the tick but do not carry the
 // device block, so they do not count as the first config (ADR-140).
 static bool discNote(DiscoveryEmitGate *g, bool ok, bool isConfig = true) {
   if (g == nullptr) return ok;
-  if (ok) {
+  const bool refused = state.heapdiag.iMqttDropsTotal != g->drops;
+  if (refused && !(ok && isConfig)) {         // an empty clear reports ok even when it was refused
+    if (g->tries + 1 >= DRIP_MAX_TRIES) {     // passed like a slot that was sent, so the rest of the id still goes out
+      g->gaveUp = true;
+      g->published = true;
+      return true;
+    }
+    g->refused = true;
+    g->failed = true;
+    g->next = (uint16_t)(g->next - 1);        // retry this slot next tick
+  } else if (ok) {
     g->published = true;
     if (isConfig) g->cfgSent = true;
   } else if (!discoveryCanPublishNow()) {
     g->failed = true;
     g->next = (uint16_t)(g->next - 1);        // retry this slot next tick
+  } else {
+    g->tries = 0;                             // passed: the refusals were about this slot, not the next one
   }
   return ok;
 }
@@ -3826,7 +3873,8 @@ bool doAutoConfigureMsgidImpl(byte OTid, bool isFirst, DiscoveryEmitGate *gate)
 // tick sends one discovery config (Robert 2026-11-07: "one mqtt discovery message at a time ... 1 second apart").
 //   More  : a slot published and later slots remain; the cursor moved on.
 //   Done  : the id has no slots left; *success is the old whole-id verdict (any slot OK; id 244: all OK).
-//   Retry : the call stopped at a guard (session lock, broker, heap) before any slot; nothing changed.
+//   Retry : the call stopped at a guard (session lock, broker, heap) before any slot, or a slot was refused; same slot next tick.
+//   Incomplete : no slots left, but at least one config was given up after DRIP_MAX_TRIES refusals.
 // The cursor belongs to one id: a different id, markAllMQTTConfigPending() or an MQTT drop resets it.
 DripStepResult doAutoConfigureMsgidStep(byte OTid, bool isFirst, DiscoveryDripCursor &cursor, bool *success,
                                         bool *configSent)
@@ -3839,24 +3887,33 @@ DripStepResult doAutoConfigureMsgidStep(byte OTid, bool isFirst, DiscoveryDripCu
     cursor.otid = (int16_t)OTid;
     cursor.next = 0;
     cursor.acc  = allOrNothing;
+    cursor.tries = 0;
   }
   DiscoveryEmitGate gate;
   gate.skip = cursor.next;
   gate.next = cursor.next;
+  gate.tries = cursor.tries & ~DRIP_LOST;
   const bool r = doAutoConfigureMsgidImpl(OTid, isFirst, &gate);
   if (!gate.ran) return DripStepResult::Retry;
   if (configSent != nullptr) *configSent = gate.cfgSent;
   if (gate.failed) {                 // discovery could not publish: the failed slot is the next one, nothing judged
+    if (gate.next != cursor.next) cursor.tries &= DRIP_LOST;   // slots before it did not apply: a new slot starts at 0
+    if (gate.refused) cursor.tries++;
     cursor.next = gate.next;
     return DripStepResult::Retry;
+  }
+  cursor.tries &= DRIP_LOST;
+  if (gate.gaveUp) {
+    cursor.tries |= DRIP_LOST;
+    DebugTf(PSTR("[drip] OT ID %d slot %u refused %u times, given up\r\n"), OTid, (unsigned)(gate.next - 1), (unsigned)DRIP_MAX_TRIES);
   }
   cursor.acc = allOrNothing ? (cursor.acc && r) : (cursor.acc || r);
   cursor.next = gate.next;
   if (gate.more) return DripStepResult::More;
   if (success != nullptr) *success = cursor.acc;
-  cursor.otid = -1;
-  cursor.next = 0;
-  return DripStepResult::Done;
+  const bool lost = (cursor.tries & DRIP_LOST) != 0;
+  cursor = DiscoveryDripCursor();
+  return lost ? DripStepResult::Incomplete : DripStepResult::Done;
 }
 
 void sensorAutoConfigure(byte dataid, bool finishflag, const char *cfgSensorId = nullptr) {

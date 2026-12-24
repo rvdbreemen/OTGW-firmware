@@ -18,6 +18,8 @@ Checked:
   device      the full device block (ADR-140) rides the first step of id 0;
   interrupt   a drip of id 0 cut off by another id restarts id 0 and still sends every id-0 publish;
   drop        a config that fails while the publish gate closes is retried (no Done), the rest still goes out;
+  memory      a config refused for lack of memory is retried, wherever in ids 0 and 255 the dip falls; a long dip adds no
+              refusals; a config that never passes is given up after five tries and the id is not Done (TASK-3703);
   shift       a zone that stops, or bSeparateSources switched off, during an id's drip skips no config.
 
 Not covered here: loopMQTTDiscovery() itself (timer, pending bitmap, dripDeviceInfoPending); the bench run does.
@@ -29,6 +31,7 @@ Run:  python tests/test_discovery_drip_per_entity.py
 Red:  OTGW_DISC_REV=HEAD~1 python tests/test_discovery_drip_per_entity.py   (a revision before TASK-1699)
 """
 import os
+import re
 import sys
 import unittest
 from collections import Counter
@@ -99,6 +102,50 @@ class DiscoveryDripPerEntity(unittest.TestCase):
         d = drop[0]
         self.assertGreaterEqual(int(d["retries"]), 3, d)
         self.assertEqual((d["complete"], d["success"]), ("1", "1"), d)
+
+    # TASK-3703: a refusal for lack of memory must not pass a config, or Home Assistant misses that entity until the next
+    # full discovery. DripStepResult: 1 = Done, 3 = Incomplete.
+    def mem(self, *kinds):
+        rows = [d for d in H.LAST_DRIP if d["kind"] == "DRIPMEM" and d["case"] in kinds]
+        self.assertTrue(rows, "no memory cases in the harness output")
+        return rows
+
+    def test_memory_dip_mid_id_loses_nothing(self):
+        for d in self.mem("heap", "block", "flicker"):
+            with self.subTest(case=d["case"], id=d["id"], at=d["at"]):
+                self.assertEqual((d["complete"], d["result"], d["success"]), ("1", "1", "1"), d)
+
+    def test_a_long_dip_adds_no_refusals(self):
+        for d in self.mem("heap", "block"):
+            with self.subTest(case=d["case"], id=d["id"], at=d["at"]):
+                self.assertEqual(d["drops"], "0", d)
+        for d in self.mem("flicker"):
+            with self.subTest(case="flicker", id=d["id"], at=d["at"]):
+                self.assertEqual(d["drops"], "3", d)
+
+    def test_a_config_that_never_passes_is_given_up(self):
+        # Five tries per config, everything else of the id still goes out, and the id does not end as Done.
+        for d in self.mem("never"):
+            with self.subTest(id=d["id"]):
+                self.assertGreater(int(d["hit"]), 0, d)
+                self.assertEqual((d["complete"], d["result"]), ("1", "3"), d)
+                self.assertEqual(int(d["drops"]), 5 * int(d["hit"]), d)
+
+    def test_an_entity_that_does_not_apply_is_still_passed(self):
+        d = self.mem("notapply")[0]
+        self.assertGreater(int(d["hit"]), 0, d)
+        self.assertEqual((d["complete"], d["result"], d["success"], d["drops"]), ("1", "1", "1", "0"), d)
+
+    def test_the_room_asked_for_covers_every_config(self):
+        need = int(re.search(r"DISCOVERY_PUBLISH_NEED = (\d+);", H.read(H.MQTT_H, REV))[1])
+        big = max(self.pubs, key=lambda p: len(p["topic"]) + 2 * len(p["raw"]))   # the composer's buffer and the client's copy
+        size = len(big["topic"]) + 2 * len(big["raw"])
+        print(f"\n  largest config: {len(big['raw'])} B on a {len(big['topic'])} B topic, {size} of {need} B")
+        self.assertLessEqual(size, need, big["topic"])
+
+    def test_the_drip_marks_an_incomplete_id(self):
+        body = H.construct(H.read(H.MQTT_INO, REV).splitlines(), r"^void loopMQTTDiscovery\(\)\s*$")
+        self.assertRegex(body, r"(?s)step == DripStepResult::Incomplete\) \{.*?setMQTTConfigDone\(msgId\);.*?incomplete.*?\} else if \(success\)")
 
     def test_slot_numbers_that_change_mid_id_skip_nothing(self):
         shift = [d for d in H.LAST_DRIP if d["kind"] == "DRIPSHIFT"]

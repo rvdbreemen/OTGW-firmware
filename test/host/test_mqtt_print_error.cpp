@@ -23,6 +23,7 @@ static bool g_connected = false;
 struct FakeClient { bool connected() const { return g_connected; } };
 static FakeClient MQTTclient;
 static unsigned platformMaxFreeBlock() { return 12000; }
+static unsigned platformFreeHeap() { return 31000; }     // TASK-3703: the line names both
 
 #define F(s) (s)
 #define PSTR(s) (s)
@@ -48,7 +49,7 @@ int main() {
   g_log.clear(); g_connected = true;
   lastMqttDisconnectReason = espMqttClientTypes::DisconnectReason::TCP_DISCONNECTED;
   PrintMQTTError();
-  check("P1", has("not queued") && !has("TCP disconnected"));
+  check("P1", has("not queued") && has("maxblk=12000 free=31000") && !has("TCP disconnected"));
 
   g_log.clear(); g_connected = false;
   lastMqttDisconnectReason = espMqttClientTypes::DisconnectReason::MQTT_NOT_AUTHORIZED;

@@ -588,6 +588,10 @@ struct DiscoveryEmitGate {
   bool     cfgSent   = false;  // that publish was a config (not an empty retained clear)
   bool     failed    = false;  // a slot failed while discovery could not publish; it is retried next tick
   bool     more      = false;  // a slot after the published one exists
+  uint32_t drops     = 0;      // iMqttDropsTotal when the current slot started (TASK-3703)
+  uint8_t  tries     = 0;      // times the first slot of this call was refused in earlier ticks
+  bool     refused   = false;  // the failed slot was refused for lack of memory
+  bool     gaveUp    = false;  // that was its last try: the slot is passed and the id is incomplete
 };
 // The drip's position inside one OT id. Reset when the drip moves to another id, on markAllMQTTConfigPending()
 // and when MQTT is down.
@@ -595,8 +599,14 @@ struct DiscoveryDripCursor {
   int16_t  otid = -1;          // id the cursor belongs to, -1 = none
   uint16_t next = 0;           // first slot not done yet
   bool     acc  = false;       // anyOk so far (id 244: allOk so far)
+  uint8_t  tries = 0;          // refusals of slot `next`; DRIP_LOST is set once a slot was given up (one byte: it fills the padding)
 };
-enum class DripStepResult : uint8_t { More, Done, Retry };
+constexpr uint8_t DRIP_MAX_TRIES = 5;      // TASK-3703: a config MQTT refuses this often is given up
+constexpr uint8_t DRIP_LOST      = 0x80;
+enum class DripStepResult : uint8_t { More, Done, Retry, Incomplete };
+// Room the drip wants before it composes a config: the largest one (1260 B in the host test) twice, in the composer's buffer and
+// in the client's queue, plus its topic, with a margin for longer names. tests/test_discovery_drip_per_entity.py checks it.
+constexpr uint32_t DISCOVERY_PUBLISH_NEED = 3072;
 // Free heap below which a discovery composer does not publish (MQTTHaDiscovery.cpp STREAM_HEAP_MIN); the drip waits
 // above it rather than letting a slot fail (TASK-1699).
 constexpr uint32_t HA_DISCOVERY_STREAM_HEAP_MIN = 4000;

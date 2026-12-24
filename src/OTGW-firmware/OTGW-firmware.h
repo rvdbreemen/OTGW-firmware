@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.828
+**  Version  : v2.0.0-beta.829
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -658,7 +658,7 @@ struct HeapDiagSection {                 // state.heapdiag — cumulative heap-p
   uint32_t iWsAllocFail            = 0; // TASK-3119: /ws broadcasts dropped because textAll() threw std::bad_alloc (also counted in iWsDropsTotal)
   uint32_t iWsDisconnects           = 0; // TASK-3017: /ws disconnects of accepted clients (incl. the AsyncTCP rx timeout close)
   uint32_t iWsDropsTotal            = 0; // lifetime WebSocket messages dropped: refused at heap CRITICAL, or not queued for every client (a full client queue, TASK-3017)
-  uint32_t iMqttDropsTotal          = 0; // lifetime MQTT messages dropped due to heap pressure
+  uint32_t iMqttDropsTotal          = 0; // lifetime MQTT messages dropped for memory: canPublishMQTT(), or refused in mqttPublishRaw() while connected (TASK-3703)
   uint32_t iEnteredLowCount         = 0; // transitions into HEAP_LOW tier (from HEALTHY)
   uint32_t iEnteredWarningCount     = 0; // transitions into HEAP_WARNING tier
   uint32_t iEnteredCriticalCount    = 0; // transitions into HEAP_CRITICAL tier

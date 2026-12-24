@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.h
-**  Version  : v2.0.0-beta.828
+**  Version  : v2.0.0-beta.829
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -101,14 +101,14 @@ void     satPublishDeferredClear(); // satPublishMQTT() clears it at the start o
 // (TASK-2949.1) sets the final value from the measured cost per written packet.
 // kMqttPaceOn is the cut-1 switch: false makes satOutboxFull() exactly the code before this cut.
 // MQTT_PACE_MAX_WAIT_MS bounds the wait: after it, one SAT ask per 500 ms publishes without a yes, in a pass or outside one (TASK-3103).
-// MQTT_PACE_MIN_BLOCK is 17408 = 16384 + 1024: 16384 is EMC_MIN_FREE_MEMORY (src/libraries/espMqttClient/src/Config.h:32), below it the
-// client refuses to write (Packets/Packet.cpp:315, measure = largest free block, Helpers.h:18); the 1024 B above it is the room for
-// the allocations between the pacer's yes and the client's own check (a margin, not a measurement; calibration is TASK-3103).
+// MQTT_PACE_MIN_BLOCK is 17408 = 16384 + 1024, from when EMC_MIN_FREE_MEMORY was the library default 16384. Since TASK-3703 the firmware
+// sets that gate to 2048 (platformio.ini) and mqttPublishRaw() refuses on total free heap instead. The pacer stays at 17408 on purpose:
+// bulk publishers slow down while the memory is split (calibration is TASK-3103).
 // Loop task only: mqttPaceAllows() and the liveness statics in SATmqttPublish.cpp are not atomic.
 // ---------------------------------------------------------------------------
 static constexpr bool     kMqttPaceOn           = true;
 static constexpr uint32_t MQTT_PACE_MAX_OUTBOX  = 6;
-static constexpr uint32_t MQTT_PACE_MIN_BLOCK   = 17408;   // bytes; 16384 (Config.h:32 EMC_MIN_FREE_MEMORY, refusal Packet.cpp:315) + 1024 margin
+static constexpr uint32_t MQTT_PACE_MIN_BLOCK   = 17408;   // bytes; bulk publishers only; a single publish: mqttPublishRaw()
 static constexpr uint32_t MQTT_PACE_MAX_WAIT_MS = 5000;
 bool     mqttPaceAllows();          // MQTTstuff.ino: outbox and largest free block both allow a deferrable publish
 bool     mqttPaceSatEnabled();      // MQTTstuff.ino: state.debug.bPaceSat, the prerelease runtime switch of the SAT gate (default true)

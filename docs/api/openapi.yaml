@@ -844,6 +844,10 @@ paths:
         - Diagnostic counters (`perf_*`, `hd_*`, `disc_*`) and per-interface
           network fields (`wifi_current_*`, `eth_current_*`) are also present;
           they are covered by `additionalProperties` rather than enumerated here.
+        - `hd_mqtt_drops` (integer, since boot; telnet key `z` resets it): MQTT
+          messages dropped because of memory while the broker was connected, or
+          while the heap was critical. The same number as the MQTT topic
+          `otgw-firmware/stats/mqtt_drops`.
         - Ethernet counters since boot (OTGW32 only, integers): `eth_begins`
           (Ethernet library starts, 1 on a healthy boot), `eth_dns_renews` (DHCP
           lease renews asked because the DNS server read 0.0.0.0) and
