@@ -8,13 +8,18 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-17T12:33:32Z'
+updated_date: '2026-12-24T01:27:46Z'
+field_updated_at:
+  content: '2026-12-24T01:27:46.616Z'
 labels:
   - sat
 milestone: 2.0.0
 dependencies:
   - TASK-3180
 ordinal: 1249000
+workflow_history:
+  - at: '2026-12-24T01:27:46Z'
+    checked: {ac: [1, 4, 5, 7, 8]}
 ---
 
 ## Description
@@ -25,14 +30,14 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Setting SATminstartsetpoint (float, default 22) in SATtypes.h, settingStuff.ino write/read, REST settings list, MQTT setting command and retained setting topic, settingsHelp.h, web UI (data/v2.js), status JSON
+- [x] #1 Setting SATminstartsetpoint (float, default 22) in SATtypes.h, settingStuff.ino write/read, REST settings list, MQTT setting command and retained setting topic, settingsHelp.h, web UI (data/v2.js), status JSON
 - [ ] #2 The floor is applied only on the pre-flame branches (!satIsFlameOn()), never inside satPwmFlameOffHold (it is called again after flame-on on the no-return path, SATcontrol.ino:1725 and satContinuousSetpoint): the PWM ON hold (:1715-1721), PWM ON without overshoot protection (:1714, prevCS), the continuous start hold (satContinuousSetpoint :2559-2565) and continuous without overshoot protection. The no-return window (entry 263: keeps the previous CS, :1720 and :2561), the TASK-1942 flood and a relight after a resumed pause (entry 593) are listed in the plan with their decision; a floor in the entry-263 window is a possible conflict and is not added without the coordinator's OK
 - [ ] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
-- [ ] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
-- [ ] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
+- [x] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
+- [x] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
 - [ ] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
-- [ ] #7 Design (coordinator 2026-12-04 23:03): ONE value for all heating systems. Range: SAT_MIN_SETPOINT 10 (SATcontrol.ino:140) to SAT_MAXTSET_MAX 80 (SATtypes.h:541), the bounds of the max flow setpoint setting (settingStuff.ino:930); at run time the CS keeps the existing ceiling satEffectiveMaxSetpoint (SATcontrol.ino:425). Step 0.1, the CS resolution (satQuantizeTenths in satSendCS, SATcontrol.ino:700). Trigger: satIsFlameOn() (our reading of entry 596's "until the flame lights"). The no-return window of entry 263 gets no floor until Sergeant D says otherwise
-- [ ] #8 Stack rule (Sergeant D's decision, Q-MINSP2a option A, register entry 640; first written as our reading by the coordinator 23:03): the pre-flame floor is max(cold setpoint, user value), so entry 7's floor stays and the default 22 changes nothing for anyone. No question is left for him; the code follows entry 640
+- [x] #7 Design (coordinator 2026-12-04 23:03): ONE value for all heating systems. Range: SAT_MIN_SETPOINT 10 (SATcontrol.ino:140) to SAT_MAXTSET_MAX 80 (SATtypes.h:541), the bounds of the max flow setpoint setting (settingStuff.ino:930); at run time the CS keeps the existing ceiling satEffectiveMaxSetpoint (SATcontrol.ino:425). Step 0.1, the CS resolution (satQuantizeTenths in satSendCS, SATcontrol.ino:700). Trigger: satIsFlameOn() (our reading of entry 596's "until the flame lights"). The no-return window of entry 263 gets no floor until Sergeant D says otherwise
+- [x] #8 Stack rule (Sergeant D's decision, Q-MINSP2a option A, register entry 640; first written as our reading by the coordinator 23:03): the pre-flame floor is max(cold setpoint, user value), so entry 7's floor stays and the default 22 changes nothing for anyone. No question is left for him; the code follows entry 640
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -67,4 +72,16 @@ Evidence (this session, 2026-12-17, wt-3269): tests/test_sat_min_start_setpoint_
 2026-12-17 PUSHED to origin/dev as 0811b1800 (the plumbing rebase of 074f9476c onto ef2ac90fd; git diff of src/ and tests/ between the two is empty; the soaked beta.642 image carries githash 074f947). Bench (otgw-bench-tester, unit .63, beta.642+074f947, 12:29 to 13:30, reported by the coordinator): bootcount flash+2 and constant, crashlog false, 0 poll errors, the SAT simulation ran 3 cycles. Stated plainly: the entry-672 pre-flame floor is proven on HOST tests of the real SATcontrol.ino code only; the bench run shows that the build boots and runs 60 minutes clean, it does NOT show the 3269 fix on hardware.
 
 Open observations from that bench run, cause NOT established: one HTTP 503 on the first SAT GET (rest_503 0 to 1) and lost_cut 0 to 7 on remote telemetry. No AC of TASK-3269 is closed or ticked on these two; the TASK-3499 instrumentation (hd_min_* device/info fields) is the way to learn more about the 503.
+
+2026-12-24, judged by otgw-dev by reading code, logs, ledgers and notes; no test was run again for this.
+Ticked:
+- AC1 "Setting SATminstartsetpoint": SATtypes.h:585, settingStuff.ino:429 (write) and :1408 (read), restAPI.ino:1788, :2802, :5145 and :5272, MQTTstuff.ino:766, SATcontrol.ino:5415 (status) and :6290 (retained topic), settingsHelp.h:137, data/v2.js:5263 and :5354.
+- AC4 "Host tests on the real control code": 37 tests OK with the fix, 6 fail on the old code, six mutants red (notes of 2026-12-17).
+- AC5 "ADR": ADR-332 Accepted 2026-12-16, amends ADR-199 (link in ADR-199:17, note in docs/adr/README.md:772); docs: firmware-sat-spec.md:3787, manuals en ch05:137 and nl h05:142, MQTT.md:520, openapi.yaml:5076.
+- AC7 "Design": range 10 to 80 and default 22 in settingStuff.ino:1408 and restAPI.ino:1790; tests test_default_is_22_and_the_range_is_10_to_80. The no-return window has a floor now, by later decisions: register entries 672 and 681, ADR-359.
+- AC8 "Stack rule": SATcontrol.ino:1332 to 1335, register entry 640.
+Still open:
+- AC2: the code part is met (floor only with the flame off, SATcontrol.ino:1825, :1838, :1845, :2804, :2824). The criterion also wants the flood of TASK-1942 and the relight of entry 593 listed in the plan with their decision. I did not find them in the plan.
+- AC3 "Never lifted": tests show it for the PWM OFF phase, the cold cutoff and hot water. SAT off and the frost guard are in the text too, and I have no test for those. I add one or a citation later.
+- AC6: bench.
 <!-- SECTION:NOTES:END -->
