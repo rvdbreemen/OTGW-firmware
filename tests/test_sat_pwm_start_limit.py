@@ -414,10 +414,12 @@ def extract_ring(src: str):
     # SAT_MAX_CYCLES_PER_HOUR comes again with the cycles cut (after the ring): the ring uses a renamed copy
     size = cls_harness._grab(r"^static const uint8_t SAT_MAX_CYCLES_PER_HOUR\s*=\s*(\d+);", src, "ring size").group(1)
     a = cls_harness._grab(r"^//=== Per-hour (?:cycle|PWM start) counter helpers", src, "per-hour ring block").start()
-    b = src.index("\n//=== ", a) + 1   # the next section (TASK-3741)
+    # up to the end of the last function of the block: what follows it belongs to the 4 h window (TASK-3741)
+    last = r"^uint8_t satCycleGetCyclesThisHour\(\)\s*\{.*?^\}\n"
+    b = cls_harness._grab(last, src, "satCycleGetCyclesThisHour").end()
     globs = ["static const uint8_t SAT_RING_N = %s;" % size] + [g.replace("SAT_MAX_CYCLES_PER_HOUR", "SAT_RING_N") for g in globs]
     src = src[:a] + src[a:b].replace("SAT_MAX_CYCLES_PER_HOUR", "SAT_RING_N") + src[b:]
-    b = src.index("\n//=== ", a) + 1   # the next section (TASK-3741)
+    b = cls_harness._grab(last, src, "satCycleGetCyclesThisHour").end()
     acc = re.findall(r"^uint32_t satCycleGetFlame(?:On|Off)StartMs\(\)\s*\{[^}]*\}", src, re.M)
     skip = cls_harness._grab(r"^void satCycleSkipAutoSwitch\(\)\s*\{.*?^\}", src, "satCycleSkipAutoSwitch").group(0)
     return "\n".join(globs) + "\n" + src[a:b] + "\n", "\n".join(acc) + "\n" + skip + "\n"
