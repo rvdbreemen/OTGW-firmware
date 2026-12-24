@@ -374,3 +374,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-395 | Accepted | - | A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B. |
 | ADR-397 | Accepted | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |
 | ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
+| ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
