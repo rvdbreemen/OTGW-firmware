@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.ino
-**  Version  : v2.0.0-beta.906
+**  Version  : v2.0.0-beta.917
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -80,7 +80,7 @@ void graphHistoryTick()
                                elapsedTrackedSeconds(currentTrackedSeconds(), trAt));
   s.mod     = graphHistEncMod (OTcurrentSystemState.RelModLevel, graphHistSeen(17));
   // Outside follows the browser rule (v2.js): weather API when valid, else MsgID 27. TASK-1937: valid means fresh,
-  // SAT's rule (bValid only ever goes true, so after the fetch stops the last value would be written forever).
+  // SAT's rule. Since TASK-3856 bValid also goes off when the last fetch is too old; the age check here covers the time until that happens.
   const bool wxFresh = state.sat.weather.bValid && state.sat.weather.iLastUpdateMs != 0 &&
                        (uint32_t)(millis() - state.sat.weather.iLastUpdateMs) < GRAPH_HIST_WEATHER_VALID_MS;
   if (wxFresh) s.outside = graphHistEncTemp(state.sat.weather.fTemperature, true);

@@ -702,7 +702,7 @@ hex characters with no separators.
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
-| `sat/ble/<mac>/temp` | `"20.50"` | no | Per-sensor temperature (°C, two decimals) |
+| `sat/ble/<mac>/temp` | `"20.50"` | no | Per-sensor temperature (°C, two decimals). Not published until the sensor has sent a temperature, or when its last one is more than 5 minutes old. |
 | `sat/ble/<mac>/rh` | `"55.20"` | no | Per-sensor humidity (%, two decimals) |
 | `sat/ble/<mac>/bat` | `"85"` | no | Per-sensor battery level (%) |
 | `sat/ble/<mac>/rssi` | `"-72"` | no | Per-sensor RSSI (dBm) |

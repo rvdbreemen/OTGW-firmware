@@ -3829,7 +3829,9 @@ paths:
         Streams the BLE roster as JSON (TASK-508). Each roster slot lists the
         discovered MAC, persistent label, last temperature/humidity, RSSI,
         and selection state. ESP32-only endpoint; the entire `/v2/sat/ble/*`
-        family returns 404 from the SAT handler on ESP8266 builds.
+        family returns 404 from the SAT handler on ESP8266 builds. `temp` is
+        left out until the sensor has sent a temperature, and when its last
+        temperature is more than 5 minutes old.
       operationId: getSatBleDiscovery
       responses:
         '200':

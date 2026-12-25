@@ -6791,7 +6791,7 @@
         var bh = (s.hum !== undefined) ? s.hum : s.humidity;
         if (bt !== undefined || bh !== undefined) {
           var val = document.createElement('div'); val.className = 'ble-val';
-          val.textContent = (bt !== undefined ? bt + '°' : '') + (bh !== undefined ? '  ' + (Math.round(bh * 10) / 10) + '%' : '');
+          val.textContent = (bt !== undefined ? bt + '°' : '—') + (bh !== undefined ? '  ' + (Math.round(bh * 10) / 10) + '%' : '');
           row.appendChild(val);
         }
         // TASK-931: bindkey state — encrypted Xiaomi MiBeacon sensors show a lock
