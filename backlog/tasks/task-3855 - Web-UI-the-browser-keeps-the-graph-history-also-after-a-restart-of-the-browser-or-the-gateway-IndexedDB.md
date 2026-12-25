@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T10:32:23Z'
-updated_date: '2026-12-25T10:32:28Z'
+updated_date: '2026-12-25T11:30:14Z'
 field_updated_at:
-  content: '2026-12-25T10:32:28.578Z'
+  content: '2026-12-25T11:30:14.599Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -21,6 +21,8 @@ ordinal: 3811000
 workflow_history:
   - at: '2026-12-25T10:32:26Z'
     status: To Do
+  - at: '2026-12-25T11:30:14Z'
+    checked: {ac: [13]}
 ---
 
 ## Description
@@ -56,12 +58,21 @@ Order: after TASK-3854, before RC3. Related: TASK-3108 asks to keep the graph ov
 - [ ] #10 Every sensor that is present is stored and shown again: Dallas, Bluetooth, S0 and others
 - [ ] #11 Points of 5 seconds are kept for 24 hours and points at the resolution of the gateway for 7 days; older ones are removed; the size of one day is measured and is in the notes
 - [ ] #12 No settings, passwords or keys are stored; the notes list every field that is
-- [ ] #13 An ADR for the store in the browser is accepted before the code goes to dev
+- [x] #13 An ADR for the store in the browser is accepted before the code goes to dev
 - [ ] #14 Tested on desktop Chrome, on Firefox and on Safari on iOS; the notes name the versions and what was not tested
+- [ ] #15 While a simulation runs (the replay of a recording or the simulated boiler of SAT), the gateway stores an empty step in its own graph history; a test is red on the old code and green on the new code
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 11:32, coordinator: implementer otgw-webui, after TASK-3854. ADR check (otgw-docs, by searching all ADRs for IndexedDB and localStorage): no ADR covers this. The ones that name localStorage are about a preference or an update cache. A permanent store of measurements, with a retention time, a key per gateway and a rule for merging, is a new choice of architecture, so an ADR is needed that also says how it relates to ADR-193 and ADR-245.
+
+Robert, interactive in the coordinator session, 2026-12-25 (asked 11:46, answered by 12:26): ADR-405 "Accepteren (Recommended)", with in the question that the address of a Bluetooth sensor is kept in the browser and that the 7-day button also shows without PSRAM. On the simulation: "Ja, leeg opslaan (Recommended)": the firmware stores empty steps while a simulation runs.
+
+2026-12-25 12:28, coordinator: the empty steps in the firmware are for otgw-dev-2, build number 906; the page stays with otgw-webui. Criterion 13 stays open until the accepted ADR-405 is on dev (now on lane/adr-405).
+
+Correction, 2026-12-25 12:30: ADR-405 is Accepted and on dev since eef21d0cf (12:27).
+
+Criterion 13: ADR-405 is Accepted on dev in eef21d0cf; the source on dev has no IndexedDB code yet.
 <!-- SECTION:NOTES:END -->

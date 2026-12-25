@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-25T10:32:34Z'
+updated_date: '2026-12-25T11:28:43Z'
 field_updated_at:
   labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-25T10:32:34.186Z'
+  content: '2026-12-25T11:28:43.419Z'
 labels:
   - webui
   - sat
@@ -78,4 +78,6 @@ Likely, NOT proven: the tab was hidden during the gaps. This fits the missing re
 Points for the implementer (otgw-docs, from reading, not run). (1) tests/webui/poll-spread-hidden.test.mjs demands today that a hidden tab asks nothing; that part must change with this order. (2) On hide the page also drops the values of the Dallas sensors and the weather (gDallas, dropWeatherOutside in the visibilitychange listener); with a tab that keeps asking, that reason is gone. (3) Browsers slow down the timers of a hidden tab, and can stop the page. How much differs per browser and is not checked here: the filling of the hole from the history stays needed. (4) mergeGraphHistory skips the points that the page already has, so loading the history again is not enough by itself. (5) loadGraphHistory does not load again within 10 minutes after a good load (GHIST_RELOAD_MS).
 
 The history of the gateway does not hold the Dallas sensors or the hot water temperature. A hole in those lines after sleep or a frozen tab therefore cannot be filled from the gateway. TASK-3855 keeps the values that the page did receive, over a reload; it does not fill such a hole either.
+
+2026-12-25 12:28: lines for the temperatures of Bluetooth sensors are a task of their own, TASK-3857.
 <!-- SECTION:NOTES:END -->
