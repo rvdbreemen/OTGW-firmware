@@ -1,7 +1,7 @@
 ---
 id: "ADR-405"
 title: "The browser keeps the graph history per gateway in IndexedDB, 24 hours fine and 7 days at the step of the gateway (amends ADR-193 and ADR-245)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -38,7 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -49,6 +49,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive in the coordinator session, 2026-12-25 12:26 (2026-12-25T11:26:14Z), on ADR-405, with the hardware address of Bluetooth sensors in the browser named in the question: 'Accepteren (Recommended)'. On the empty steps during a simulation (point 9), same time: 'Ja, leeg opslaan (Recommended)'."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -68,7 +73,7 @@ The browser gives no guarantee. It keeps the data per address (scheme, name or I
 
 The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of 5 seconds, and 7 days in the step of the gateway.
 
-**Decision Maker:** Robert van den Breemen, in the coordinator session on 2026-12-25. He asked for the study at 11:21 (2026-12-25T10:21:01Z). At 11:30 (2026-12-25T10:30:35Z) he chose "In 2.0.0 vóór RC3" and, for the periods, "24 uur fijn + 7 dagen (Recommended)". At 11:30 (2026-12-25T10:30:47Z) he added: "Ook Dallas sensors en andere sensors uitlezen als die er zijn natuurlijk." (read the Dallas and other sensors too, when they are there). The rules below are choices by Agent: Claude (otgw-architect), based on that study.
+**Decision Maker:** Robert van den Breemen, in the coordinator session on 2026-12-25. He asked for the study at 11:21 (2026-12-25T10:21:01Z). At 11:30 (2026-12-25T10:30:35Z) he chose "In 2.0.0 vóór RC3" and, for the periods, "24 uur fijn + 7 dagen (Recommended)". At 11:30 (2026-12-25T10:30:47Z) he added: "Ook Dallas sensors en andere sensors uitlezen als die er zijn natuurlijk." (read the Dallas and other sensors too, when they are there). At 12:26 (2026-12-25T11:26:14Z) he accepted this record and chose for point 9 "Ja, leeg opslaan (Recommended)" (yes, store it empty). The other rules below are choices by Agent: Claude (otgw-architect), based on that study.
 
 1. **A copy, never the source.** The history of the gateway stays the basis (ADR-193). When the store is blocked, full or empty, the page works as it does today and shows no error window.
 2. **One set per gateway.** Every record carries the chip number of the gateway (`chipid`). The page stores and shows nothing from the store before it knows that number.

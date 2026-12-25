@@ -18119,7 +18119,7 @@
       "title": "The browser keeps the graph history per gateway in IndexedDB, 24 hours fine and 7 days at the step of the gateway (amends ADR-193 and ADR-245)",
       "path": "ADR-405-the-browser-keeps-the-graph-history-per-gateway-in-indexeddb-24-hours-fine-and-7-days-at-the-step-of-the-gateway-amends-adr-193-and-adr-245.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of...",
       "topics": [
