@@ -315,8 +315,9 @@ class ColdCutoffLoop(unittest.TestCase):
               '    else if (!strcmp(cmd, "minstart")) { }\n'
         cmd += '    else if (!strcmp(cmd, "saton")) { settings.sat.bEnabled = atoi(a) != 0; ev("SAT", "%d", atoi(a)); }\n'
         # the frost guard reads only a BLE or an external sensor, and only with no thermostat on the bus
-        cmd += '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; state.sat.bExternalTempValid = true; ' \
-               'state.sat.fExternalTemp = (float)v; state.sat.iExternalTempLastMs = millis(); state.otBus.bThermostatState = false; }\n'
+        # through the function that REST and MQTT call: the guard keeps its own copy of the value, and only that function writes it (TASK-3771)
+        cmd += '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; if (!satHandleExternalTemp(a)) return 2; ' \
+               'state.otBus.bThermostatState = false; }\n'
         cls.driver = d.replace(old, cmd + old)
         cls.exe = cls.build("t")
 
