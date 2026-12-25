@@ -13,7 +13,7 @@
 The OTDirect module operates as a cooperative OpenTherm stack layered on the project's existing asynchronous framework:
 
 1. **Hardware Interface**: Two independent OpenTherm instances (master and slave) using GPIO pins and ISR-based Manchester encoding
-2. **Asynchronous Scheduling**: Non-blocking frame scheduler with configurable polling intervals (status every 800ms, temps every 10s, slow queries every 60s)
+2. **Asynchronous Scheduling**: Non-blocking frame scheduler with configurable polling intervals (about one frame per second; status every 2 s, flow temperature every 10 s, slow queries every 10 min)
 3. **Frame Bridging**: 32-bit OT frames formatted as 9-char hex strings ("B%08lX") and fed to `processOT()`, reusing the entire existing parser/MQTT/REST/WebSocket stack
 4. **Command Emulation**: Text-based command interface (XX=value) matching PIC firmware, translating to OpenTherm frames or local state changes
 5. **Boot selection**: the module is compiled when `HAS_DIRECT_OT` is set. On the OTGW32 target `initOTDirect()` always runs; on the combo image (ADR-127) `setup()` calls it only when no PIC answers (auto mode, for that boot), or when `settings.iBoardMode` forces OT-Direct. While OT-Direct is active the PIC UART is closed and the PIC task parks (`isOTDirectEnabled()`).
@@ -58,12 +58,13 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
 - **Behavior**:
   - Calls `otMaster.process()` and `otSlave.process()` to drive ISR-based TX/RX state machines
   - Checks if async master request completed (`otMasterRequestActive && otMaster.isReady()`), calls `handleMasterResponse()`
+  - `otdBetweenFrames()` applies a saved OTDmode and runs the commands of other tasks. It runs at the start of the pass and again right after `handleMasterResponse()`: with a silent boiler the next request starts in the same pass, so the start of a pass alone would never find a free moment
   - Detects thermostat connectivity from pending slave frames
   - Handles pending thermostat frames based on mode:
     - **Master mode**: `handleMasterModeSlaveFrame()` - respond from cache instead of forwarding
     - **Monitor mode**: Forward unmodified without overrides
     - **Gateway mode**: Check UI/SR tables, apply value overrides, forward to boiler
-  - Schedules next periodic master request (every 100ms, skipped in monitor mode)
+  - Schedules next periodic master request (looks every 10 ms, skipped in monitor mode)
   - Emits PS=1 summary line if pending
   - Updates state.otd stats once per second and expires the CS= and C2= overrides of 8 C or more after 63.5 s without a refresh (below 8 C they stay, TASK-1917) and the SC= override after 63.5 s (PIC `CommandExpiry` parity; the CS= expiry is skipped while SAT owns the control setpoint)
   - Publishes flame ratio metrics every 60s
@@ -108,14 +109,15 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
   - Host test: `test/host/build_and_run_override_reply.ps1 -OldVsFix` compares the code with and without the TASK-1178 fix
 
 #### `static void scheduleMasterRequest()`
-- **Purpose**: Pick next message to send (priority: commands, then schedule round-robin)
+- **Purpose**: Pick next message to send: queued commands and the schedule table take turns (ADR-378)
 - **Behavior**:
   - Returns early if master busy (`otMasterRequestActive`)
   - Returns early if MI= minimum gap not satisfied
-  - Dequeues and sends commands from ring buffer (command queue takes priority)
-  - Waits for MI= (`otMinIntervalMs`, from the start of the previous send) and for the 100 ms MWT from the end of the previous conversation (`OTD_MWT_MS`, `otdLastConvEndMs` stamped by `handleMasterResponse()`, OT spec v4.2 :1100, TASK-1954)
-  - Round-robins through schedule table (`otScheduleIdx`), skipping disabled entries. While the bus is offline (`!state.otBus.bOnline`) only MsgID 0 is sent, at its normal 800 ms interval (TASK-1802: a boiler gets a frame within the spec's 1.15 s after a failed one, as on the PIC; the old 5 s retry left it 5-6 s without a frame). MsgIDs 70 and 71 poll every 10 s instead of 60 s when the slave reports a ventilation/HRV application (`otIsVentSlave()`):
-    - Status (MsgID 0): always ready, uses `buildStatusRequest()` with current flags
+  - Sends a command from the ring buffer, unless the previous turn was a command too and the table has an entry due
+  - Waits for MI= (`settings.otd.iMsgInterval`, at most 1000 ms; 500 ms while `satNoReturnFloodActive()`; from the start of the previous send) and for the 100 ms MWT from the end of the previous conversation (`OTD_MWT_MS`, `otdLastConvEndMs` stamped by `handleMasterResponse()`, OT spec v4.2 :1100, TASK-1954)
+  - Of the entries that are due, the one furthest past its interval goes out (largest age / interval, TASK-3773), skipping disabled entries. When nothing is due and the last frame is 1 s old, MsgID 0 fills the turn, so the boiler gets a frame within the spec's 1.15 s, also after a failed one. While the bus is offline (`!state.otBus.bOnline`) only MsgID 0 is sent. MsgIDs 70 and 71 poll every 10 s when the slave reports a ventilation/HRV application (`otIsVentSlave()`)
+  - After a boot every entry is due at once, and the age of an entry that was never asked counts from there, so it gets its turn on a boiler that answers every ID too. An ID that answered Unknown-DataID is not asked again in that first round; after it, it is asked again after 30 s, until the third time disables it. All entries start level (due, and no more than that) when the boiler has been away and nothing was read for 10 s, or when the scheduler itself sent nothing for 10 s (monitor mode). What goes out:
+    - Status (MsgID 0): uses `buildStatusRequest()` with current flags; a changed flag takes the next turn of the table, and so does a status that was not sent for 3 s (4 s while commands wait)
     - Read entries: sent on interval with READ_DATA
     - Write entries: sent only if `valueSet=true` (cache populated), uses cached value with WRITE_DATA
   - Updates `entry.lastSentMs` only on successful async send (timer advances only on send, not on collision)
@@ -457,7 +459,7 @@ struct OTScheduleEntry {        // 8 bytes (TASK-3742)
   uint32_t lastSentMs;           // Timestamp of last send
   uint16_t cachedValue;          // f8.8 or raw
   uint8_t  msgId;                // Message ID 0-127
-  uint8_t  intervalIdx      : 2; // One of four poll intervals; intervalMs() gives the time
+  uint8_t  intervalIdx      : 3; // One of six poll intervals; intervalMs() gives the time
   bool     disabled         : 1; // Auto-set on 3× UNKNOWN_DATA_ID
   bool     isWrite          : 1; // true=periodic WRITE, false=READ
   bool     valueSet         : 1; // true=cache populated (write entries only)
@@ -664,15 +666,20 @@ static uint8_t otUnknownCounters[32];     // 128 MsgIDs × 2 bits = 32 bytes
 
 | Interval Name           | Duration  | Purpose |
 |-------------------------|-----------|---------|
-| OT_STATUS_INTERVAL_MS   | 800 ms    | MsgID 0 status polling (mandatory, ≤1s per OT spec) |
-| OT_TEMP_INTERVAL_MS     | 10 s      | Temperature, modulation, pressure reads |
-| OT_SLOW_INTERVAL_MS     | 60 s      | Config, diagnostics, boundaries, counters |
-| OT_WRITE_INTERVAL_MS    | 15 s      | Periodic writes (keep boiler values alive) |
+| OT_FRAME_GAP_MS         | 1 s       | Longest gap between two frames; MI= can make it shorter |
+| OT_FLOOD_GAP_MS         | 500 ms    | Gap during SAT's start-up flood |
+| OT_STATUS_INTERVAL_MS   | 2 s       | MsgID 0 (OT_STATUS_FIRST_MS, 3 s, until the unknown IDs are out of the table) |
+| OT_TEMP_INTERVAL_MS     | 10 s      | MsgID 25, flow temperature |
+| OT_MID_INTERVAL_MS      | 15 s      | MsgIDs 28 and 17, and the write of MsgID 1 |
+| OT_WRITE_INTERVAL_MS    | 30 s      | Other periodic writes, and MsgID 18 |
+| OT_READ_INTERVAL_MS     | 60 s      | Other temperatures |
+| OT_SLOW_INTERVAL_MS     | 600 s     | Config, diagnostics, boundaries, counters |
+| OT_UNKNOWN_RETRY_MS     | 30 s      | An ID that answered Unknown-DataID, after the first round |
 | OT_VENT_FAST_INTERVAL_MS | 10 s     | MsgID 70/71 poll when the slave is a ventilation/HRV unit |
 | OT_CSC2_EXPIRY_MS / OT_SC_EXPIRY_MS | 63.5 s / 63.5 s | CS=/C2= (8 C or more) and SC= overrides expire without a refresh; CS=/C2= below 8 C never expire |
 | OT_DHW_PUSH_TIMEOUT_MS  | 30 s      | DHW push state machine timeout |
 | FLAME_BUF_SIZE          | 180 min   | 3-hour rolling window (flame ratio) |
-| Loop schedule check     | 100 ms    | Scheduler polling interval |
+| Loop schedule check     | 10 ms     | Scheduler polling interval |
 | Status update           | 1 s       | `updateOTDirectStatus()` cadence |
 
 ## Known Constraints & Edge Cases

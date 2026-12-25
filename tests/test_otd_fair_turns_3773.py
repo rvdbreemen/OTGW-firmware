@@ -12,6 +12,7 @@ OTDirect.ino>; the MI= cases from 800 up are red there. Not covered: a real boil
 Run: python tests/test_otd_fair_turns_3773.py
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,12 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 import test_otd_status_priority as prio  # noqa: E402
 
 SAT_LIMIT_MS = 60000
+# twice the interval of MsgID 0: 1.6 s at 800 ms, 4 s at the 2 s of TASK-3774
+_SRC = prio.ofr.OTD_INO.read_text(encoding="utf-8")
+STATUS_MS = int(re.search(r"uint32_t OT_STATUS_INTERVAL_MS\s*=\s*(\d+)", _SRC).group(1))
+STATUS_MAX_MS = 2 * STATUS_MS
+# TASK-3774: 3 s until every ID has been asked, so for a while after a reset as well
+FIRST_MS = int((re.search(r"uint32_t OT_STATUS_FIRST_MS\s*=\s*(\d+)", _SRC) or re.search(r"uint32_t OT_STATUS_INTERVAL_MS\s*=\s*(\d+)", _SRC)).group(1))
 
 MAIN = r"""
 static uint32_t g_last[128], g_gap[128], g_count[128], g_reqAt = 0, g_readyAt = 0;
@@ -59,7 +66,7 @@ static void report(int entries) {
 // hour in which the scheduler was not called (monitor mode); reset = after the REAL loop of resetTransientState(), an hour after the boot;
 // blips = 10 minutes with one failed MsgID 0 every 20 s. full: also the 11 write entries, all with a value.
 int main(int, char** argv) {
-  otMinIntervalMs = (uint32_t)atoi(argv[1]);
+  otMinIntervalMs = settings.otd.iMsgInterval = (uint16_t)atoi(argv[1]);
   const char what = argv[2][0]; const bool full = argv[3][0] == '1';
   otCurrentMode = OTD_MODE_MASTER;
   for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, 60000, true);
@@ -123,20 +130,26 @@ class FairTurns(unittest.TestCase):
         self.assertLess(self.go(1000, "steady")[-1]["gap25"], SAT_LIMIT_MS, "SAT hands back after 60 s without MsgID 25")
 
     def test_at_a_gap_of_100_ms_the_short_intervals_stay_short(self):
+        # STATUS_MAX_MS and the 16 s: guards against getting worse, no requirement
         # the burst of the 60 s group stretches everything a little; the model says 1.4 s and 14.8 s with all entries active
         for case in ("steady", "offline"):
             for full in (False, True):
                 with self.subTest(case=case, full=full):
                     r = self.go(100, case, full)[-1]
-                    self.assertLessEqual(r["gap0"], 1600)
+                    self.assertLessEqual(r["gap0"], STATUS_MAX_MS)
                     self.assertLessEqual(r["gap25"], 16000, "TASK-1981: the 60 s group does not hold back MsgID 25")
 
     def test_after_a_time_without_turns_the_old_values_do_not_go_first(self):
         for case in ("offline", "away", "reset"):
-            for mi, most0, most25 in ((100, 1600, 16000), (1000, 10000, SAT_LIMIT_MS)):
+            for mi, most25 in ((100, 16000), (1000, SAT_LIMIT_MS)):
                 with self.subTest(case=case, mi=mi):
                     r = self.go(mi, case)[-1]
-                    self.assertLessEqual(r["gap0"], most0)
+                    # At one frame per second this table asks for three times what fits, so everything stretches; the status may not stretch more
+                    # than half as much again as the slowest group. Absolute times with the real table: tests/test_otd_slow_sending_3774.py.
+                    if mi == 100: self.assertLessEqual(r["gap0"], 2 * FIRST_MS if case == "reset" else STATUS_MAX_MS)
+                    else:
+                        self.assertLessEqual(r["gap0"] / FIRST_MS, 1.5 * r["slow"] / 60000)
+                        self.assertLessEqual(r["gap0"], 15000)   # guards against getting worse, no requirement
                     self.assertLessEqual(r["gap25"], most25)
                     self.assertGreaterEqual(r["least"], 1)
 

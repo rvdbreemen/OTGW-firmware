@@ -89,7 +89,7 @@ def span(src, start_re, end_re):
 def slices(src):
     parts = [
         "static void otdNoteOwnFrame(uint32_t) {}\n",   # TASK-3339, for sendMasterRequestAsync(); tests/test_own_first_frame_stable_3339.py
-        span(src, r"^static constexpr uint32_t OT_STATUS_INTERVAL_MS\b", r"^static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS\b"),
+        span(src, r"^static constexpr uint32_t OT_(?:FRAME_GAP|STATUS_INTERVAL)_MS\b", r"^static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS\b"),
         span(src, r"^static uint16_t otBoilerCache\[128\];", r"^static void handleSlaveRequest\("),
         span(src, r"^static bool otdCsOverrideActive\(\)", r"^static unsigned long buildStatusRequest\(\)"),
     ]
@@ -102,6 +102,8 @@ def slices(src):
     if "// --- otdPush end" in src:   # TASK-1845: handleMasterResponse() feeds the boiler's answers to the push functions
         s = _find(src, r"^static uint8_t otOperModeDHW\b").start()
         parts.append(src[s:src.index("// --- otdPush end")])
+    if "static void otdBetweenFrames() {" in src:   # TASK-3774
+        parts.append(construct(src, r"^static void otdBetweenFrames\(\)\s*\{"))
     parts.append(construct(src, r"^void loopOTDirect\(\)\s*\{"))
     parts.append(construct(src, r"^static unsigned long buildOTResponse\([^)]*\)\s*\{"))
     parts.append(construct(src, r"^static unsigned long applyResponseModifiers\(unsigned long response\)\s*\{"))
@@ -155,7 +157,7 @@ static uint32_t millis() { return g_now; }
 static uint32_t g_schedLast = 0;
 static bool dueFor(const char* name) {
   if (strcmp(name, "timerOTSchedule") != 0) return false;
-  if (g_now - g_schedLast < 100) return false;
+  if (g_now - g_schedLast < @SCHED_MS@) return false;
   g_schedLast = g_now;
   return true;
 }
@@ -204,7 +206,8 @@ static FakeOT otMaster, otSlave;
 // so the TASK-1707 cases above behave exactly as before; tests/test_otd_return_temp_slot.py turns it on.
 static struct { struct { bool bOnline; SatBoilerFeed feedTret; } otBus; struct { bool bThermostatConnected; } otd;
                 struct { bool bActive; } sat; } state;
-static struct { struct { bool bEnableSlave; int iMode; } otd; struct { bool bSimulation; } sat; } settings;
+static struct { struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000; } otd; struct { bool bSimulation; } sat; } settings;
+static bool satNoReturnFloodActive() { return false; }   // TASK-3774: tested in tests/test_otd_slow_sending_3774.py
 static bool g_satEnabled = false, g_ret28Unsupported = false;
 // TASK-1759 R9: from g_invalidFrom on (0 = never), the boiler answers DATA_INVALID 0xDEAD for MsgID 17 and 25.
 static uint32_t g_invalidFrom = 0;
@@ -266,6 +269,7 @@ static void otdPushOnBoilerStatus(uint8_t slaveLB);
 
 # TASK-1759: the real SatBoilerFeed / satFeedFresh, filled in here so every user of PRE gets it
 PRE = PRE.replace("@FEED_H@", FEED_H.read_text(encoding="utf-8"))
+PRE = PRE.replace("@SCHED_MS@", re.search(r"DECLARE_TIMER_MS\(timerOTSchedule,\s*(\d+),", OTD_INO.read_text(encoding="utf-8")).group(1))
 
 MAIN = r"""
 // ---- boiler model --------------------------------------------------------------
@@ -563,14 +567,15 @@ class GatewayAltSlots(unittest.TestCase):
 
     def test_S1_standalone_runs_own_schedule(self):
         r = self.rows["S1"]
-        # TASK-1804 Bug 4 (in TASK-1954's lane): MsgID 0 goes first whenever it is due, so it runs at its own 800 ms
-        # interval: 450 frames in the 360 s run (measured; 297 before, when the round-robin held it back behind the other
-        # due entries). The band catches both "no MsgID 0" and a return of the hold-back; the MWT is tested in
-        # tests/test_otd_mwt.py, the priority in tests/test_otd_status_priority.py.
-        # TASK-3773: MsgID 0 takes its turn by age / interval like the rest, so the 60 s burst stretches it a little: 421 frames measured.
-        self.assertGreater(r["status0"], 400, "without a thermostat the gateway is the only master and sends MsgID 0")
-        self.assertLessEqual(r["status0"], 451, "at most one MsgID 0 per 800 ms interval")
-        self.assertGreater(r["bframes"], 1000)
+        # TASK-3774: MsgID 0 is due every 3 s while the unknown IDs are being found, which takes longer than this run of 360 s. A status
+        # that is 3 s old goes first (ADR-378), so one about every 3 s: at least 118 in this run, and at most one per 2 s.
+        # All frames: never more than 1.15 s apart (at least 313) and never closer than the 1 s gap (at most 361). Before, MsgID 0 ran
+        # at 800 ms and there were more than 1000 frames. The priority is tested in tests/test_otd_status_priority.py, the longest gap
+        # in tests/test_otd_slow_sending_3774.py.
+        self.assertGreaterEqual(r["status0"], 118, "without a thermostat the gateway is the only master and sends MsgID 0")
+        self.assertLessEqual(r["status0"], 181, "at most one MsgID 0 per 2 s")
+        self.assertGreaterEqual(r["bframes"], 313)
+        self.assertLessEqual(r["bframes"], 361)
 
     @unittest.skipUnless(REF_INO, "OTGW_OTD_REF not set")
     def test_S1_standalone_identical_to_reference(self):

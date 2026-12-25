@@ -436,7 +436,7 @@ struct OTDirectSettingsSection {
   bool     bEnableSlave       = true;          // Enable slave interface in master mode
   bool     bSummerMode        = false;         // SM= summer mode bit
   bool     bFailSafe          = true;          // FS= fail-safe setback
-  uint16_t iMsgInterval       = 100;           // MI= inter-message gap (ms, 100-1275)
+  uint16_t iMsgInterval       = 1000;          // MI= inter-message gap (ms, 100-1275)
   bool     bHasBypassRelay    = false;         // Persisted: bypass relay fitted (user-declared)
   
 

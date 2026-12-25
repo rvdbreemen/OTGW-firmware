@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""TASK-1804 Bug 4 (moved to TASK-1954's lane): MsgID 0 goes first whenever it is due.
+"""TASK-1804 Bug 4 (moved to TASK-1954's lane): the boiler gets a frame within the 1.15 s of the spec, whatever is due.
+
+TASK-3774 (ADR-378): MsgID 0 no longer goes first whenever it is due and its interval is 2 s; the spec asks for a frame, not for a status, within
+1.15 s (v4.2 :1101). So this test now measures any two frames, and that MsgID 0 keeps coming. The text below is the history.
 
 The scheduler sends one frame per call, round-robin from the entry after the last one it sent. MsgID 0 (status, due
 every OT_STATUS_INTERVAL_MS = 800 ms) only came round when the scan wrapped, so a chain of due entries held it back:
@@ -37,8 +40,8 @@ int main(int argc, char** argv) {
   for (int k = 0; k < 13 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = schedEntry((uint8_t)(20 + k), 10000, false);
   if (burst) for (int k = 0; k < 81 && n < OT_SCHEDULE_SIZE; k++) otSchedule[n++] = schedEntry((uint8_t)(100 + k), 60000, false);
   state.otBus.bOnline = true;
-  uint32_t reqAt = 0, readyAt = 0, lastStatus = 0, maxStatusGap = 0, statusSends = 0;
-  for (g_now = 1000; g_now < 181000; g_now += 1) {
+  uint32_t reqAt = 0, readyAt = 0, lastStatus = 0, maxStatusGap = 0, statusSends = 0, lastAny = 0, maxGap = 0, firstGap = 0;
+  for (g_now = 1000; g_now < 601000; g_now += 1) {   // the first round ends within 300 s
     if (otMasterRequestActive) {
       if (g_now - reqAt >= 50) {                       // the boiler answers; handleMasterResponse() ends the conversation
         otMasterRequestActive = false;
@@ -52,14 +55,17 @@ int main(int argc, char** argv) {
     scheduleMasterRequest();
     if (g_sent != before) {
       reqAt = g_now; otLastAnySendMs = g_now;
+      if (lastAny && g_now - lastAny > maxGap) maxGap = g_now - lastAny;
+      lastAny = g_now;
       const uint32_t f = g_sentFrames[before < 64 ? before : 63];
       if (((f >> 16) & 0xFF) == 0) {
-        if (lastStatus && g_now > 10000 && g_now - lastStatus > maxStatusGap) maxStatusGap = g_now - lastStatus;
+        uint32_t &worst = g_now > 300000 ? maxStatusGap : firstGap;
+        if (lastStatus && g_now - lastStatus > worst) worst = g_now - lastStatus;
         lastStatus = g_now; statusSends++;
       }
     }
   }
-  printf("sent=%d status=%u maxstatusgap=%u\n", g_sent, (unsigned)statusSends, (unsigned)maxStatusGap);
+  printf("sent=%d status=%u maxstatusgap=%u firstgap=%u maxgap=%u\n", g_sent, (unsigned)statusSends, (unsigned)maxStatusGap, (unsigned)firstGap, (unsigned)maxGap);
   return 0;
 }
 """
@@ -103,13 +109,20 @@ class StatusPriority(unittest.TestCase):
         print(case, out.strip())
         return {k: int(v) for k, v in (kv.split("=") for kv in out.split())}
 
-    def test_the_10_s_tier_does_not_hold_back_msgid_0(self):
-        self.assertLessEqual(self.run_case("tier10")["maxstatusgap"], 1150, "spec v4.2 :1101 master interval")
+    def test_the_10_s_tier_does_not_hold_back_a_frame_or_the_status(self):
+        r = self.run_case("tier10")
+        self.assertLessEqual(r["maxgap"], 1150, "spec v4.2 :1101 master interval")
+        # 1150 ms is the spec; the limits of the status below guard against getting worse, no requirement (measured: 3 s)
+        self.assertLessEqual(r["maxstatusgap"], 6000)
+        self.assertLessEqual(r["firstgap"], 9000, "the first round: MsgID 0 is due every 3 s and 13 values of 10 s are new")
 
-    def test_the_60_s_burst_does_not_hold_back_msgid_0(self):
+    def test_the_60_s_burst_does_not_hold_back_a_frame_or_the_status(self):
+        # more is due than one frame per second can carry, so every interval stretches by about the same factor
         r = self.run_case("burst")
-        self.assertLessEqual(r["maxstatusgap"], 1150)
-        self.assertGreaterEqual(r["sent"] - r["status"], 300, "the other entries still go out (old code: about 360)")
+        self.assertLessEqual(r["maxgap"], 1150)
+        self.assertLessEqual(r["maxstatusgap"], 9000)   # guards against getting worse, no requirement
+        self.assertLessEqual(r["firstgap"], 15000, "this table asks for three times what fits; the real one is in tests/test_otd_slow_sending_3774.py")
+        self.assertGreaterEqual(r["sent"] - r["status"], 100, "the other entries still go out")
 
 
 if __name__ == "__main__":

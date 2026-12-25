@@ -31,6 +31,16 @@ On a board with extra memory (PSRAM) Bluetooth started at every restart. It now 
 
 **Migration:** press **Rescan** on the Sensors page and choose the sensor. A script sends `POST /api/v2/sat/ble/rescan` once after each restart. The search starts only with 72,000 B of free memory.
 
+### Behaviour change: an OTGW32 without a thermostat sends about one OpenTherm message per second (ADR-378, TASK-3774)
+
+In standalone master mode the OTGW32 sent up to 10 messages per second. It now sends one per second, like the PIC. Every value still comes in, but less often: boiler status every 2 to 4 s, flow temperature about every 10 to 15 s, return temperature and modulation about every 15 to 23 s, the other temperatures about once a minute, and configuration and counters about every 10 minutes. After a restart the last values can take some minutes to appear.
+
+The message interval (`MI=`, setting `OTDmsginterval`) has a new default of 1000 ms. A stored 100, the old default, becomes 1000 once at the first start; every other value stays. A value above 1000 works as 1000.
+
+**Who is affected:** OTGW32 units in standalone master mode, and automations that expect a new value every few seconds.
+
+**Migration:** none needed. Set the message interval back to 100 after the update to send faster; that value then stays.
+
 ### Changed: a whole-number setting refuses other text (TASK-3782)
 
 `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` answer with status 400 when a whole-number setting gets a value that is not a whole number. `5.0` is accepted as 5. `5.7`, which was read as 5, and `1.000` are refused. Before, an empty value or letters were stored as 0 or as the lowest allowed value. Over MQTT such a value is ignored without an answer, and the old value stays.

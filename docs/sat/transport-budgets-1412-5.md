@@ -149,6 +149,9 @@ because the simulation keeps CS off the bus.
 
 ### 4.4 OT-Direct: code-derived, not measured
 
+**Outdated since TASK-3774 (ADR-378).** As master OT-Direct now sends about one frame per second in fair turns, commands and schedule
+take turns, and the default gap is 1000 ms (500 ms during SAT's start-up flood). The numbers below describe the code before that change.
+
 No capture has OT-Direct against a real boiler. From the code at the worktree HEAD:
 
 - MsgID 25 is read every 10 s (`OT_TEMP_INTERVAL_MS`, OTDirect.ino:59, 148), in a round-robin over the schedule

@@ -442,8 +442,11 @@ static bool otdWriteRefused = false;   // TASK-1804 B3e: the PM= branch sets it 
 static void otCmdSkipTombstones() {}   // TASK-1992: ring tombstones, tested in tests/test_otd_sim_exit_stale_writes.py
 static void otDirectBridgeProcessStatus(const char* s) { printf("%lu STATUS %s\n", (unsigned long)g_ms, s); }
 static void synthesizeResponse(char*, const char*) {}
-static bool otMasterRequestActive = false; static uint32_t otLastAnySendMs = 0; static uint32_t otMinIntervalMs = 100; static uint8_t otScheduleIdx = 0;
-static const uint32_t OT_OFFLINE_RETRY_MS = 30000, OT_VENT_FAST_INTERVAL_MS = 10000, OT_SLOW_INTERVAL_MS = 60000;
+static bool otMasterRequestActive = false; static uint32_t otLastAnySendMs = 0; static uint32_t otMinIntervalMs = 1000; static uint8_t otScheduleIdx = 0;
+static struct { struct { uint16_t iMsgInterval = 1000; } otd; } settings;
+static bool satNoReturnFloodActive() { return false; }   // the flood has its own test: tests/test_otd_slow_sending_3774.py
+static uint8_t getUnknownCount(uint8_t) { return 0; }
+static const uint32_t OT_OFFLINE_RETRY_MS = 30000, OT_VENT_FAST_INTERVAL_MS = 10000;
 #ifndef IS_MASTER_MODE
 #define IS_MASTER_MODE() (true)
 #endif
@@ -454,7 +457,7 @@ static unsigned long otCmdQueue[4]; static uint8_t otCmdTail = 0; static const i
 static uint32_t g_busyUntil = 0;
 static bool sendMasterRequestAsync(unsigned long frame, int) {
   if (g_ms < g_busyUntil) return false;
-  printf("%lu REQ %s %lu\n", (unsigned long)g_ms, ((frame >> 16) & 1) ? "W" : (frame == 0xFFFF0000UL ? "S" : "R"), frame & 0xFFFF);
+  printf("%lu REQ %s %lu\n", (unsigned long)g_ms, frame == 0xFFFF0000UL ? "S" : (((frame >> 16) & 1) ? "W" : "R"), frame & 0xFFFF);
   otLastAnySendMs = g_ms; g_busyUntil = g_ms + 100;   // MWT 100 ms; the model answers within it (spec: slave answers in 20..400 ms)
   return true;
 }
@@ -477,11 +480,7 @@ int main() {
 
 def build_otd_source():
     o = _read(OTD_INO)
-    consts = o[o.index("static constexpr uint32_t OT_STATUS_INTERVAL_MS"):o.index("static constexpr uint32_t OT_WRITE_INTERVAL_MS")]
-    consts = consts.split("\n")
-    wanted = [l for l in consts if "OT_STATUS_INTERVAL_MS" in l or "OT_TEMP_INTERVAL_MS" in l]
-    c2 = o[o.index("static constexpr uint32_t OT_WRITE_INTERVAL_MS"):]
-    wanted.append(c2.split("\n")[0])
+    wanted = [m.group(0) for m in re.finditer(r"^static constexpr uint32_t OT_(?!VENT|OFFLINE)\w+_(?:GAP|INTERVAL|FIRST|RETRY)_MS .*$", o, re.M)]
     start = o.index("struct OTScheduleEntry {")
     end = o.index("static constexpr uint8_t OT_SCHEDULE_SIZE")
     end = o.index("\n", end) + 1
@@ -513,51 +512,87 @@ class OtDirectPm(unittest.TestCase):
     def tearDownClass(cls):
         cls.dir.cleanup()
 
-    def sim(self, script):
+    def sim(self, script, exe=None):
         if not self.exe:
             self.skipTest("no host C++ compiler")
-        out = subprocess.run([str(self.exe)], input="\n".join(script) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
+        out = subprocess.run([str(exe or self.exe)], input="\n".join(script) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
         return [l.split() for l in out]
 
     def reads25(self, rows, a=0, b=10**12):
         return [int(r[0]) for r in rows if r[1] == "REQ" and r[2] == "R" and r[3] == "25" and a <= int(r[0]) < b]
 
-    def pm25_latencies(self, slow_tier_enabled):
-        """Latency (ms) from each of ten PM=25 commands, 2 s apart (the flood), to the MsgID 25 read on the bus. Steady state, 60 s in,
-        PM=25 at an arbitrary phase of the 10 s poll. The slow tier (60 s interval, roughly 80 entries) is what a boiler that answers
-        Unknown-DataID to those IDs has switched off by itself."""
-        t0 = 61234
+    PM_AT = [61234 + 2000 * i for i in range(10)]      # ten PM=25, 2 s apart (the flood), at an arbitrary phase of the 1 s turns
+
+    def pm25_turns(self, slow_tier_enabled, exe=None):
+        """Every breach of the order that Robert chose (ADR-378), as text. PM=25 takes the next turn. Only a status (MsgID 0) that is 3 s
+        old goes before it, and then exactly one frame. Steady state, 60 s in. The slow tier is what a boiler that answers
+        Unknown-DataID to those IDs has switched off by itself. The command queue is empty here."""
         script = ["run 60000"] + ([] if slow_tier_enabled else ["disableslow"])
-        for i in range(10):
-            script += ["run %d" % (t0 + 2000 * i), "pm 25"]
-        script += ["run 90000"]
-        rows = self.sim(script)
-        sent = self.reads25(rows, t0)
-        lat = []
-        for a in [t0 + 2000 * i for i in range(10)]:
-            nxt = [x for x in sent if x >= a]
-            self.assertTrue(nxt, a)
-            lat.append(nxt[0] - a)
-        return lat
+        for t in self.PM_AT:
+            script += ["run %d" % t, "pm 25"]
+        rows = [(int(r[0]), r[2], r[3]) for r in self.sim(script + ["run 90000"], exe) if r[1] == "REQ"]
+        bad, after_status = [], 0
+        for a, b in zip(rows, rows[1:]):
+            if b[0] >= self.PM_AT[0] and b[0] - a[0] < 1000:
+                bad.append("two frames %d ms apart at %d" % (b[0] - a[0], b[0]))
+        for t in self.PM_AT:
+            last_status = max(x[0] for x in rows if x[1] == "S" and x[0] < t)
+            wire = [x for x in rows if x[0] >= t]
+            n = next((k for k, x in enumerate(wire) if x[1:] == ("R", "25")), None)
+            if n is None:
+                bad.append("PM=25 at %d never went out" % t)
+                continue
+            before = wire[:n]
+            due = wire[0][0] - last_status >= 3000
+            if any(x[1] != "S" for x in before):
+                bad.append("another MsgID before PM=25 at %d: %s" % (t, before))
+            if len(before) != (1 if due else 0):
+                bad.append("%d frames before PM=25 at %d, status due: %s" % (len(before), t, due))
+            if not due and wire[n][0] - t > 1150:
+                bad.append("PM=25 at %d waited %d ms with no status due" % (t, wire[n][0] - t))
+            after_status += due
+        if not 0 < after_status < len(self.PM_AT):
+            bad.append("the run has to hold both cases, status due in %d of %d" % (after_status, len(self.PM_AT)))
+        return bad
 
-    def test_pm25_goes_out_within_a_communication_interval_when_the_slow_poll_tier_is_idle(self):
-        # OpenTherm v4.2 section 4.3.1: the master communicates at least every 1.15 s (MCI max); a PM=25 read goes out within that
-        lat = self.pm25_latencies(False)
-        self.assertLessEqual(max(lat), 1150, lat)
+    def test_pm25_takes_the_next_turn_after_an_old_status_when_the_slow_poll_tier_is_idle(self):
+        self.assertEqual(self.pm25_turns(False), [])
 
-    def test_pm25_goes_out_within_a_communication_interval_also_in_the_slow_poll_burst(self):
-        # TASK-1981: the scheduler serves the faster tiers before the 60 s slow-poll tier, so a PM=25 (lastSentMs = 0 on the 10 s
-        # entry) no longer waits behind the slow entries that are due (was up to ~9 s, characterized here before the fix). It goes out
-        # within the spec's 1.15 s master communication interval (OpenTherm v4.2 section 4.3.1), as with the slow tier idle.
-        lat = self.pm25_latencies(True)
-        self.assertLessEqual(max(lat), 1150, lat)
+    def test_pm25_takes_the_next_turn_after_an_old_status_also_with_the_whole_table_due(self):
+        # TASK-1981: PM=25 does not wait behind the slow entries (was up to about 9 s)
+        self.assertEqual(self.pm25_turns(True), [])
 
-    def test_without_pm25_the_msgid25_read_is_only_every_10_s_on_ot_direct(self):
-        rows = self.sim(["run 120000"])
-        sent = self.reads25(rows, 20000)
+    # A turn is 1 s (ADR-378). The 1.15 s of OpenTherm v4.2 section 4.3.1 is the longest time between ANY two frames, not a limit for one MsgID;
+    # it is used above only for the case in which PM=25 has the very next turn.
+    STATUS_RULE = "    if (e.msgId == 0 && e.lastSentMs != 0 && age >= OT_STATUS_FIRST_MS) { entry = &e; break; }"
+    WRONG = {
+        "two_frames": ("  static bool twice = false;\n",
+                       "    if (e.msgId == 0 && e.lastSentMs != 0 && (age >= OT_STATUS_FIRST_MS ? (twice = true) : (twice && !(twice = false)))) { entry = &e; break; }",
+                       r"^2 frames before PM=25"),
+        "another_msgid": ("", "    if ((e.msgId == 0 || e.msgId == 28) && e.lastSentMs != 0 && age >= OT_STATUS_FIRST_MS) { entry = &e; break; }",
+                          r"^another MsgID before PM=25"),
+    }
+
+    def test_the_two_wrong_orders_are_seen(self):
+        src, head = build_otd_source(), "  const unsigned long status = buildStatusRequest();\n"
+        self.assertEqual((src.count(self.STATUS_RULE), src.count(head)), (1, 1))
+        for name, (decl, rule, want) in self.WRONG.items():
+            with self.subTest(name):
+                cpp = Path(self.dir.name) / (name + ".cpp")
+                cpp.write_text(src.replace(self.STATUS_RULE, rule).replace(head, decl + head), encoding="utf-8")
+                exe = compile_cpp(cpp, Path(self.dir.name) / (name + ".exe"))
+                if not exe:
+                    self.skipTest("no host C++ compiler")
+                bad = self.pm25_turns(True, exe)
+                self.assertTrue([b for b in bad if re.search(want, b)], bad)
+
+    def test_without_pm25_the_msgid25_read_is_only_every_10_to_15_s_on_ot_direct(self):
+        # TASK-3774: one frame per second and all reads of the table active, the most there can be to send
+        rows = self.sim(["run 900000"])
+        sent = self.reads25(rows, 120000)
         gaps = [b - a for a, b in zip(sent, sent[1:])]
         self.assertTrue(gaps)
-        self.assertLessEqual(max(gaps), 11000)   # TASK-3773: fair turns, 10.6 s measured in the 60 s burst (10.1 s before)
+        self.assertLessEqual(max(gaps), 16000)
         self.assertGreaterEqual(min(gaps), 10000)
 
     def test_pm_for_an_unscheduled_id_is_a_one_shot_read(self):

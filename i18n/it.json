@@ -1175,7 +1175,7 @@
       "otdenableslave": "Mantieni attiva l'interfaccia del termostato (slave) in modalità Master. Predefinito attivo.",
       "otdsummermode": "Imposta il bit modalità estate nello stato del master (SM=). È la caldaia a decidere cosa fare.",
       "otdfailsafe": "Sicurezza di guasto FS=, memorizzata e restituita come sul PIC, dove sceglie un avvio in modalità monitor dopo un reset del watchdog. Nessun effetto su OT-Direct.",
-      "otdmsginterval": "Intervallo minimo tra i messaggi OpenTherm in ms, da 100 a 1275. Predefinito 100.",
+      "otdmsginterval": "Tempo tra due messaggi OpenTherm in ms, da 100 a 1275. Predefinito 1000, circa un messaggio al secondo. Oltre 1000 vale come 1000.",
       "satovershootprotection": "In PWM, il SAT forza il setpoint di mandata (CS) per mantenere il bruciatore al livello più basso. Predefinito attivo.",
       "satpushsetpoint": "Invia l'obiettivo del SAT al display del termostato (TC=). La pagina SAT lo segnala se il termostato rifiuta. Predefinito disattivato.",
       "satfollowthermostat": "Una modifica del setpoint sul termostato a parete diventa l'obiettivo del SAT. Richiede il SAT abilitato.",

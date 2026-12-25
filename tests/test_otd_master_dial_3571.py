@@ -96,8 +96,9 @@ static OTDirectMode otCurrentMode = OTD_MODE_MASTER;
 static uint8_t otMasterStatusFlags = 0x01, otOverrideHB = 0;
 static bool otChModeOff = false, otPushSpoof = false, otHideReports = false;
 static bool otMasterRequestActive = false, otThermostatSeen = false, otdWriteRefused = false;
-static uint32_t otLastThermostatMs = 0, otCSLastCommandMs = 0, otMinIntervalMs = 100, otLastAnySendMs = 0, otdLastConvEndMs = 0;
+static uint32_t otLastThermostatMs = 0, otCSLastCommandMs = 0, otMinIntervalMs = 1000, otLastAnySendMs = 0, otdLastConvEndMs = 0;
 static constexpr uint32_t OTD_MWT_MS = 100;
+static bool satNoReturnFloodActive() { return false; }
 static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS = 10000;
 static bool otIsVentSlave() { return false; }
 static uint16_t otBoilerCache[128]; static bool otBoilerCacheValid[128];
@@ -252,13 +253,14 @@ def build_source(mutant=""):
     s = follow.STUBS
     s = swap(s, "struct State { SatState sat; MqttState mqtt; };",
              "struct State { SatState sat; MqttState mqtt; OtdState otd; OtBusState otBus; };", "SAT stubs")
+    s = swap(s, "struct Settings { SatSettings sat; };", "struct OtdSettings { uint16_t iMsgInterval = 1000; };\nstruct Settings { SatSettings sat; OtdSettings otd; };", "SAT stubs")
     s = swap(s, "struct SatState { ", "struct SatState { bool bFallbackActive=false; ", "SAT stubs")
     s = swap(s, "static uint32_t millis() { return 0; }", "static uint32_t millis() { return g_now; }", "SAT stubs")
     s = swap(s, "static bool satIsEnabled() { return settings.sat.bEnabled; }", "bool satIsEnabled();", "SAT stubs")
     s = swap(s, "static void satTCNoteAdopted(float) { }", "static void satTCNoteAdopted(float);", "SAT stubs")
     out += [s, OTD_STUBS]
     out += [re.search(r"^static constexpr uint32_t %s .*$" % n, otd, re.M).group(0) + "\n"
-            for n in ("OT_STATUS_INTERVAL_MS", "OT_TEMP_INTERVAL_MS", "OT_SLOW_INTERVAL_MS", "OT_WRITE_INTERVAL_MS")]
+            for n in re.findall(r"^static constexpr uint32_t (OT_(?!VENT)\w+_(?:GAP|INTERVAL|FIRST|RETRY)_MS) ", otd, re.M)]
     out += [
         span(otd, "struct OTScheduleEntry {", "sizeof(otSchedule[0]);"),
         span(otd, "static constexpr uint8_t OT_CMD_QUEUE_SIZE", "static unsigned long otSlaveFrame = 0;"),

@@ -2017,6 +2017,7 @@ bool satPwmIsIdle() { return _pwm_idle; }
 static bool     _flood_active   = false;
 static uint32_t _flood_startMs  = 0;
 static int16_t  _flood_lastStep = -1;
+bool satNoReturnFloodActive() { return _flood_active; }   // TASK-3774: OT-Direct sends twice as fast meanwhile
 
 // Same gates as the 3 s suppression refresh, except the hot-water check: the relight after a draw can come before the control tick
 // clears bDhwActive, so only the live boiler bits (fault, DHW active) count.

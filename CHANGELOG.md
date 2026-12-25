@@ -12,6 +12,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **For API users:** `/api/v2/settings` has three new keys for the registration of a gateway: `statistics`, `statisticsasked` and `statisticsreported`. A POST needs `source`; see the API reference (TASK-3835)
+- **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)
+
+### Fixed
+
+- OTGW32 without a thermostat: a message interval (`MI=`) of 800 ms or more no longer stops the reading of everything except the boiler status. Before, no flow temperature came in, and SAT gave the boiler back (TASK-3773)
 
 ## [2.0.0-beta.883] - 2026-12-25
 

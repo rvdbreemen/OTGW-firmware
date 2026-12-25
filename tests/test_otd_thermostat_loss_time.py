@@ -142,10 +142,10 @@ def build_gap_source(src):
     import test_otd_offline_retry as ofr
     full = ofr.build_source()
     full = full[:full.index(ofr.MAIN)]
-    old = "struct { struct { bool bSummerMode = false; bool bEnableSlave = false; } otd; } settings;"
+    old = "struct { struct { bool bSummerMode = false; bool bEnableSlave = false; uint16_t iMsgInterval = 1000; } otd; } settings;"
     assert old in full, "scheduler prelude changed: settings stub"
     full = full.replace(old, "struct { struct { bool bSummerMode = false; bool bEnableSlave = false; "
-                             "uint8_t iSetbackTimeout = 30; } otd; } settings;")
+                             "uint8_t iSetbackTimeout = 30; uint16_t iMsgInterval = 1000; } otd; } settings;")
     # the prelude stubs the own-frames gate as always true; use the real one (markers in OTDirect.ino)
     stub = "static bool otdOwnFramesAllowed(bool, bool) { return true; }"
     assert full.count(stub) == 1, "scheduler prelude changed: otdOwnFramesAllowed stub"

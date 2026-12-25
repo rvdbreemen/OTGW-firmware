@@ -29,8 +29,8 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 
 SRC = msq.OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
 
-OLD_SETTINGS = "struct { struct { bool bSummerMode = false; bool bEnableSlave = false; } otd; } settings;"
-NEW_SETTINGS = ("struct { struct { bool bSummerMode = false; bool bEnableSlave = false; } otd;\n"
+OLD_SETTINGS = "struct { struct { bool bSummerMode = false; bool bEnableSlave = false; uint16_t iMsgInterval = 1000; } otd; } settings;"
+NEW_SETTINGS = ("struct { struct { bool bSummerMode = false; bool bEnableSlave = false; uint16_t iMsgInterval = 1000; } otd;\n"
                 "         struct { bool bSimulation = false; } sat; } settings;")
 OLD_STATE_TAIL = "         struct { bool bOnline = true; } otBus; } state;"
 NEW_STATE_TAIL = ("         struct { bool bOnline = true; } otBus;\n"

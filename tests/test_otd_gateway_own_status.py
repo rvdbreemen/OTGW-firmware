@@ -56,7 +56,7 @@ def markers(src, name):
 
 def slices(src):
     parts = [
-        between(src, r"^static constexpr uint32_t OT_STATUS_INTERVAL_MS\b", r"^static bool otChModeOff = false;.*$"),
+        between(src, r"^static constexpr uint32_t OT_(?:FRAME_GAP|STATUS_INTERVAL)_MS\b", r"^static bool otChModeOff = false;.*$"),
         between(src, r"^struct OTScheduleEntry \{", r"^static constexpr uint8_t OT_SCHEDULE_SIZE = sizeof.*$"),
         between(src, r"^static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS\b", r";.*$"),
         markers(src, "otdEffectiveMasterFlags") or "",
@@ -93,7 +93,10 @@ static struct { struct { bool bOnline; } otBus; struct { bool bThermostatConnect
 static uint32_t g_now = 0;
 static uint32_t millis() { return g_now; }
 static bool otMasterRequestActive = false;
-static uint32_t otMinIntervalMs = 100;
+static uint32_t otMinIntervalMs = 1000;   // before TASK-3774
+static struct { struct { uint16_t iMsgInterval = 1000; } otd; } settings;
+static bool satNoReturnFloodActive() { return false; }
+static uint8_t getUnknownCount(uint8_t) { return 0; }
 static uint32_t otLastAnySendMs = 0;
 static constexpr uint8_t OT_CMD_QUEUE_SIZE = 12;
 static uint32_t otCmdQueue[OT_CMD_QUEUE_SIZE];
@@ -189,11 +192,12 @@ class Compiled(unittest.TestCase):
 
     def test_G2_gateway_without_thermostat_keeps_own_status(self):
         r = self.rows["G2"]
-        self.assertGreater(r["own_status"], 300, "without a thermostat the gateway is the only master and must send MsgID 0")
+        self.assertGreater(r["own_status"], 100, "without a thermostat the gateway is the only master and must send MsgID 0")
+        self.assertGreater(r["own_status"] + r["own_other"], 300, "about one frame per second")
 
     def test_G3_master_mode_status_has_ch_off(self):
         r = self.rows["G3"]
-        self.assertGreater(r["own_status"], 300)
+        self.assertGreater(r["own_status"], 100)
         self.assertEqual(r["own_hb"] & 1, 0, "TASK-1684: master mode without SAT or CS override sends CH off")
 
 

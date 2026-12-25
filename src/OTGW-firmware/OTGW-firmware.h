@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.896
+**  Version  : v2.0.0-beta.897
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -522,6 +522,7 @@ void satControlLoop();
 // safety-tripped SAT is still the owner, it just is not commanding, and handing
 // TSet back to the heating curve in that window is how the two used to fight.
 bool satOwnsControlSetpoint();
+bool satNoReturnFloodActive();   // TASK-3774: the start-up flood of SAT runs
 // TASK-3017: one /ws client as device/info shows it (webSocketStuff.ino webSocketSnapshotClients, async_tcp only).
 struct WsClientSnap { uint32_t id; const char* status; uint16_t queueLen; uint32_t statusAgeS; uint32_t ageS; };
 uint8_t webSocketSnapshotClients(WsClientSnap* out, uint8_t max, uint32_t now);

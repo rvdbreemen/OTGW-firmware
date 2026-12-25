@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirecttypes.h
-**  Version  : v2.0.0-beta.896
+**  Version  : v2.0.0-beta.897
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -114,7 +114,7 @@ struct OTDirectSettingsSection {
   bool     bEnableSlave       = true;  // Enable slave interface in master mode
   bool     bSummerMode        = false; // SM= summer mode (bit5 of master status)
   bool     bFailSafe          = true;  // FS= stored and answered like the PIC; no effect on OT-Direct (TASK-1950)
-  uint16_t iMsgInterval       = 100;   // MI= minimum inter-message gap (ms, 100-1275)
+  uint16_t iMsgInterval       = 1000;  // MI= minimum inter-message gap (ms, 100-1275); above 1000 it works as 1000 (TASK-3774)
   bool     bHasBypassRelay    = false; // Persisted: bypass relay fitted on this board (user-declared, TASK-933 P2)
   // --- TASK-584: ventilation override persistence ---
   bool     bVentEnable        = false; // Ventilation control enabled (OT MsgID 70 HB bit0)

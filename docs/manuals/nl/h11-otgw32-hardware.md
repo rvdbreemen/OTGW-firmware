@@ -43,6 +43,8 @@ De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In 
 
 Verschijnt er later een thermostaat, dan schakelt het apparaat zelf van masterstand naar gatewaystand en blijven de commando's die u gaf (`CS=`, `HW=`, `TT=` enzovoort) gelden. Dat gebeurt ook als u zelf voor masterstand koos. De opgeslagen stand verandert niet. Gaat de thermostaat weer weg, dan blijft het apparaat in gatewaystand en vraagt het na ongeveer 3 seconden de ketel zelf uit.
 
+In masterstand zendt het apparaat ongeveer één bericht per seconde, net als de PIC. Elke waarde komt aan de beurt: de ketelstatus elke 2 tot 4 seconden, de aanvoertemperatuur ongeveer elke 10 tot 15 seconden, de retourtemperatuur en de modulatie ongeveer elke 15 tot 23 seconden, de meeste andere temperaturen ongeveer elke minuut en tellers ongeveer elke 10 minuten. Na een herstart kan het enkele minuten duren voordat alle waarden er zijn. De tijd tussen twee berichten stelt u in met **Berichtinterval** (`MI=`, 100 tot 1275 ms, standaard 1000). Met een lagere waarde zendt het apparaat sneller; een waarde boven 1000 werkt als 1000.
+
 Kiest u masterstand terwijl er een thermostaat is aangesloten, dan wordt die keuze opgeslagen en blijft gatewaystand draaien. Wilt u masterstand met een aangesloten thermostaat, zet dan eerst **Thermostaat doorgeven (slave-passthrough)** uit en kies daarna masterstand. De thermostaat krijgt dan geen antwoord. Draait masterstand al, dan werkt het uitzetten meteen.
 
 ### 11.3 Eerste installatie en bijwerken

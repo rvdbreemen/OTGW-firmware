@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.896
+**  Version  : v2.0.0-beta.897
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -540,6 +540,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("OTDsummermode"), settings.otd.bSummerMode);
   writeJsonBoolKV(file, F("OTDfailsafe"), settings.otd.bFailSafe);
   writeJsonIntKV(file, F("OTDmsginterval"), settings.otd.iMsgInterval);
+  writeJsonBoolKV(file, F("OTDmsginterval1000"), kOtdOhMarkerValue);   // TASK-3774: marker, the one-time change of a stored 100 is done
   // TASK-933 P2: persist the user-declared bypass-relay-fitted flag so it survives
   // a reboot (the POST dispatch + GET emit already existed; without this line the
   // flag reset to false every boot and the bypass-mode logic could never stay on).
@@ -615,6 +616,7 @@ static bool g_sawLocationLat = false;    // TASK-3341 (ADR-336): set when locati
 static bool g_sawLocationLon = false;    // TASK-3341: same for locationlon
 static bool g_sawSatFollowKey = false;   // TASK-1259: set when SATfollowthermostat is parsed; its absence means "default to the push-setpoint value"
 static bool g_sawOtdOhMarkerKey = false;   // TASK-1961: set when OTDohpicdefault is parsed; absent = OH not yet migrated to 1
+static bool g_sawOtdMsgIntervalMarkerKey = false;   // TASK-3774: set when OTDmsginterval1000 is parsed; absent = a stored 100 not yet changed
 static bool g_sawSatBlePinOnlyMarkerKey = false;   // TASK-3011: set when SATblepinonly is parsed; absent = BLE pin/failover not yet migrated
 static bool g_sawSatPwmMarginMarkerKey = false;   // TASK-3151.3: set when SATpwmmargin3 is parsed; absent = margin not yet migrated
 static bool g_sawSatPvAgeKey = false;   // TASK-3771: set when SATpvsurplusmaxage is parsed; absent = SATsensormaxage not yet migrated
@@ -663,6 +665,7 @@ void readSettings(bool show)
   g_sawLocationLat = false;      // TASK-3341: same sentinel pattern for the new location keys (they win over the old SATweather keys)
   g_sawLocationLon = false;
   g_sawOtdOhMarkerKey = false;   // TASK-1961: same sentinel pattern for the OH=1 migration marker
+  g_sawOtdMsgIntervalMarkerKey = false;   // TASK-3774: same sentinel pattern for the new MI= default
   g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: same sentinel pattern for the switch margin migration
   g_sawSatBlePinOnlyMarkerKey = false;  // TASK-3011: same sentinel pattern for the BLE pin/failover migration
   g_sawSatPvAgeKey = false;             // TASK-3771: same sentinel pattern for the 5 minutes of the external room temperature
@@ -782,6 +785,14 @@ void readSettings(bool show)
     DebugTln(F("[Settings] no OTDohpicdefault marker: OH= set to 1 once (PIC default)"));
   }
   // [otd-oh-migrate:end]
+  // [otd-msginterval-migrate:begin] TASK-3774 (ADR-378): the default gap is 1000 ms. Every save wrote OTDmsginterval, so a stored 100 is the
+  // old default: it becomes 1000 once. Any other value is a user choice and stays, and so does a 100 set after this boot.
+  if (!g_sawOtdMsgIntervalMarkerKey) {
+    if (settings.otd.iMsgInterval == 100) settings.otd.iMsgInterval = 1000;
+    settingsDirty = true;
+    DebugTln(F("[Settings] no OTDmsginterval1000 marker: a stored MI= of 100 becomes 1000 once"));
+  }
+  // [otd-msginterval-migrate:end]
 #endif
   // [sat-pwmmargin-migrate:begin] TASK-3151.3 (Robert 2026-11-28 08:57 and the coordinator, ADR-306: thermo-nova's 3.0 is the new
   // default). Since TASK-1888 every save wrote SATpwmswitchmargin, so a stored 1.5 or 2.0 is an old default (TASK-2005 moved 1.5
@@ -1706,6 +1717,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("OTDsummermode")) == 0)    settings.otd.bSummerMode = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("OTDfailsafe")) == 0)      settings.otd.bFailSafe = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("OTDmsginterval")) == 0)   settings.otd.iMsgInterval = constrain(atoi(newValue), 100, 1275);
+  else if (strcasecmp_P(field, PSTR("OTDmsginterval1000")) == 0) g_sawOtdMsgIntervalMarkerKey = true;   // TASK-3774: key presence = done
   else if (strcasecmp_P(field, PSTR("OTDhasbypassrelay")) == 0) settings.otd.bHasBypassRelay = EVALBOOLEAN(newValue);
   // --- TASK-584: ventilation override persistence ---
   else if (strcasecmp_P(field, PSTR("OTDventenable")) == 0)      settings.otd.bVentEnable = EVALBOOLEAN(newValue);

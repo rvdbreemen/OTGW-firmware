@@ -9,7 +9,7 @@ REAL code, cut from OTDirect.ino and compiled on the host: the command ring, otC
 otdNoteCmdSent (when present), enqueueWriteCommand, scheduleMasterRequest (master / loopback consumer) and
 otdAltScheduleIndex + otdAltSlotTaken (gateway consumer, the slot of a thermostat request). STUBBED: everything the mode-switch harness
 tests/test_otd_mode_switch_queue_reset.py stubs (its prelude is reused), plus a real OpenTherm::buildRequest, one
-enabled write schedule entry (MsgID 71, 15 s) and setOverride().
+enabled write schedule entry (MsgID 71, every 30 s: ADR-378) and setOverride().
 Old-vs-fix: OTGW_OTD_INO=<older OTDirect.ino> python tests/test_otd_write_once.py
 Run: python tests/test_otd_write_once.py
 """
@@ -58,13 +58,13 @@ int main(int argc, char** argv) {
     if (alt) otdAltSlotTaken(0x00120000UL); else scheduleMasterRequest();
   }
   const int first10s = sentWrites(71);
-  for (int k = 0; k < 300; k++) {                                 // up to 40 s: the 15 s refresh comes twice
+  for (int k = 0; k < 600; k++) {                                 // up to 70 s: the 30 s refresh comes twice
     g_now += 100;
     if (alt) otdAltSlotTaken(0x00120000UL); else scheduleMasterRequest();
   }
   int firstTwo71 = 0;
   for (int i = 0; i < 2 && i < g_sent; i++) if (((g_sentFrames[i] >> 16) & 0xFF) == 71) firstTwo71++;
-  printf("first10s=%d upto40s=%d firsttwo71=%d\n", first10s, sentWrites(71), firstTwo71);
+  printf("first10s=%d upto70s=%d firsttwo71=%d\n", first10s, sentWrites(71), firstTwo71);
   return 0;
 }
 """
@@ -123,10 +123,10 @@ class WriteOnce(unittest.TestCase):
         out = subprocess.run([str(self.exe), consumer], capture_output=True, text=True, check=True).stdout
         return dict(kv.split("=") for kv in out.split())
 
-    def test_master_one_write_then_refresh_every_15s(self):
+    def test_master_one_write_then_refresh_every_30s(self):
         r = self.run_case("sched")
         self.assertEqual(r["first10s"], "1", "VS=15 puts one WRITE 71 on the bus, not two")
-        self.assertEqual(r["upto40s"], "3", "the schedule refresh follows every 15 s")
+        self.assertEqual(r["upto70s"], "3", "the schedule refresh follows every 30 s (ADR-378, the other writes)")
 
     def test_gateway_alt_slot_next_slot_goes_to_another_entry(self):
         # Gateway mode fills every alternative slot with the most overdue schedule entry (otdAltScheduleIndex), as the

@@ -87,8 +87,8 @@ def pre():
              '  if (strcmp(name, "timerOTSchedule") != 0) return false;\n')
     p = swap(p, "struct { bool bThermostatConnected; } otd;",
              "struct { bool bThermostatConnected; OTRemoteOverrideMode eOverrideMode; uint16_t iOverrideF88; } otd;")
-    p = swap(p, "struct { bool bEnableSlave; int iMode; } otd;",
-             "struct { bool bEnableSlave = true; int iMode = 1; bool bAutoDetect = true, bSummerMode = false; int iVentSetpoint = 0;\n"
+    p = swap(p, "struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000; } otd;",
+             "struct { bool bEnableSlave = true; int iMode = 1; uint16_t iMsgInterval = 1000; bool bAutoDetect = true, bSummerMode = false; int iVentSetpoint = 0;\n"
              "    uint8_t iDhwOverride = 0xFF; float fDhwSetpoint = 0, fMaxChSetpoint = 0; bool bIgnoreTransitions = true, bOverrideHB = true;\n"
              "    char sUnknownIds[64] = \"\"; } otd;")
     p = swap(p, "  bool isReady() { return !waiting || answered; }\n", "  bool isReady() { return open && (!waiting || answered); }   // as the library: a closed port is not ready\n")
@@ -233,6 +233,7 @@ static Win window(size_t from, size_t to) {
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "late";
+  if (argc > 2) settings.otd.iMsgInterval = (uint16_t)atoi(argv[2]);
   stream();
   g_now = 1000;
   settings.otd.iDhwOverride = 0; settings.otd.fDhwSetpoint = 55; settings.otd.fMaxChSetpoint = 65; settings.otd.iVentSetpoint = 35;
@@ -295,11 +296,12 @@ int main(int argc, char** argv) {
     g_boiler = true; g_thermostat = true; g_nextT = g_now + 1; run(3600000);
     g_thermostat = false; while (state.otd.bThermostatConnected) run(1);
     const uint32_t t0 = g_now; const size_t n0 = otMaster.sent.size(); run(60000);
-    uint32_t last[2] = { t0, t0 }, gap[2] = { 0, 0 };
+    uint32_t last[2] = { t0, t0 }, gap[2] = { 0, 0 }, frameGap = 0;
+    for (size_t i = n0 + 1; i < otMaster.sent.size(); i++) if (otMaster.sentAt[i] - otMaster.sentAt[i - 1] > frameGap) frameGap = otMaster.sentAt[i] - otMaster.sentAt[i - 1];
     for (size_t i = n0; i < otMaster.sent.size(); i++) { const uint8_t id = idOf(otMaster.sent[i]); if (id != 0 && id != 25) continue;
       const int k = id ? 1 : 0; if (otMaster.sentAt[i] - last[k] > gap[k]) gap[k] = otMaster.sentAt[i] - last[k]; last[k] = otMaster.sentAt[i]; }
     for (int k = 0; k < 2; k++) if (g_now - last[k] > gap[k]) gap[k] = g_now - last[k];
-    printf("loss_frames=%d loss_gap0=%u loss_gap25=%u\n", (int)(otMaster.sent.size() - n0), (unsigned)gap[0], (unsigned)gap[1]);
+    printf("loss_frames=%d loss_gap0=%u loss_gap25=%u loss_framegap=%u\n", (int)(otMaster.sent.size() - n0), (unsigned)gap[0], (unsigned)gap[1], (unsigned)frameGap);
     return 0;
   }
   if (mode == "choosemon") { applyOTDirectMode(OTD_MODE_MONITOR); settings.otd.iMode = OTD_MODE_MONITOR; run(500); }
@@ -508,8 +510,8 @@ class LateThermostat(unittest.TestCase):
             raise unittest.SkipTest("no C++ compiler")
         return exe
 
-    def go(self, mode, exe=None):
-        p = subprocess.run([str(exe or self.exe), mode], capture_output=True, text=True, timeout=60)
+    def go(self, mode, exe=None, mi=1000):
+        p = subprocess.run([str(exe or self.exe), mode, str(mi)], capture_output=True, text=True, timeout=60)
         if p.returncode:      # a crash is never a red result
             raise RuntimeError("harness exit %d: %s" % (p.returncode, p.stderr))
         r = {}
@@ -531,8 +533,10 @@ class LateThermostat(unittest.TestCase):
 
     def test_3773_after_an_hour_with_a_thermostat_the_old_values_do_not_go_first(self):
         r = self.go("losshour")
-        self.assertGreater(r["loss_frames"], 60, r)
-        self.assertLessEqual(r["loss_gap0"], 2000, r)
+        # TASK-3774: one frame per second, and MsgID 0 every 2 s, or 3 s while IDs are still unknown (before: more than 60 frames and 2 s)
+        self.assertGreaterEqual(r["loss_frames"], 55, r)
+        self.assertLessEqual(r["loss_framegap"], 1150, r)   # between any two frames (spec v4.2 :1101)
+        self.assertLessEqual(r["loss_gap0"], 3000, r)       # between two status frames (ADR-378)
         self.assertLessEqual(r["loss_gap25"], 16000, r)
 
     # --- AC 1 -------------------------------------------------------------------------------------------------------
@@ -581,15 +585,18 @@ class LateThermostat(unittest.TestCase):
 
     # --- AC 4 -------------------------------------------------------------------------------------------------------
     def test_ac4_own_frames_again_when_the_thermostat_is_gone_and_followed_again_when_it_is_back(self):
-        r = self.go("late")
-        self.assertGreater(r["gone_own_after5s"], 5, r)
-        self.assertEqual((r["back_own0"], r["back_own"]), (0, 0), r)
-        self.assertGreater(r["back_followed"], 10, r)
+        for mi in (1000, 100):
+            with self.subTest(mi=mi):
+                r = self.go("late", mi=mi)
+                self.assertGreater(r["gone_own_after5s"], 5, r)
+                self.assertEqual((r["back_own0"], r["back_own"]), (0, 0), r)
+                self.assertGreater(r["back_followed"], 10, r)
 
     def test_ac4_the_return_check_can_go_red_when_only_the_one_second_tick_sees_it(self):
         if alt.OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n").count(TICK[0]) != 1:
             self.skipTest("code from before the fix")
-        self.assertGreater(self.go("late", self.build("tick", TICK))["back_own"], 0)
+        # At MI=100: with the default of 1000 ms (TASK-3774) no own frame falls in the second that this spoiled code is late.
+        self.assertGreater(self.go("late", self.build("tick", TICK), mi=100)["back_own"], 0)
 
     def test_ac1_no_own_frame_in_the_pass_of_the_switch(self):
         r = self.go("samepass")

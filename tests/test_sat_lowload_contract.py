@@ -252,8 +252,8 @@ DELEGATED = {
     # OT-Direct transport: no MI=500 from SAT, and the PM= branch plus the schedule that serves PM=25, on their own code (OTDirect.ino)
     "LL-018h": [("test_sat_no_return_ignition", "NoReturnIgnition", ["test_mi500_never_on_ot_direct"]),
                 ("test_pic_pm_chain", "PmChain", ["test_not_armed_on_ot_direct"]),
-                ("test_sat_no_return_startup", "OtDirectPm", ["test_pm25_goes_out_within_a_communication_interval_when_the_slow_poll_tier_is_idle",
-                "test_pm25_goes_out_within_a_communication_interval_also_in_the_slow_poll_burst", "test_without_pm25_the_msgid25_read_is_only_every_10_s_on_ot_direct",
+                ("test_sat_no_return_startup", "OtDirectPm", ["test_pm25_takes_the_next_turn_after_an_old_status_when_the_slow_poll_tier_is_idle",
+                "test_pm25_takes_the_next_turn_after_an_old_status_also_with_the_whole_table_due", "test_without_pm25_the_msgid25_read_is_only_every_10_to_15_s_on_ot_direct",
                 "test_pm_for_an_unscheduled_id_is_a_one_shot_read", "test_pm_takes_0_to_255_like_the_pic"])],
     # LL-019 (TASK-1412.9): the whole phase-anchor and start-count suites run, not a subset: every test of test_sat_pwm_anchors (anchors,
     # ignition wait, relight, DHW interruptions, per-source start counting, millis rollover) and test_sat_pwm_start_limit (limit windows,
@@ -548,20 +548,21 @@ class LowLoadContract(unittest.TestCase):
 
     # TASK-1981: OT-Direct transport, not SAT control, so the PIC decides (coordinator rule 2026-11-15): SendPriorityMsg
     # (gateway.asm 6.6 :3436-3441) is checked before the alternatives list, so the PM= message goes in the next free slot and
-    # repeats until answered (HandleResponse :2431-2434). Since the faster tiers go before the slow-poll burst this holds.
-    @ll("LL-018", "contract", "scheduleMasterRequest() (OTDirect.ino): a PM=25 sets the 10 s entry due; the faster tiers go before the 60 s slow-poll burst",
+    # repeats until answered (HandleResponse :2431-2434). On OT-Direct a status that is 3 s old goes first (ADR-378, Robert's choice), then
+    # PM=; without an old status PM= has the very next turn.
+    @ll("LL-018", "contract", "scheduleMasterRequest() (OTDirect.ino): a PM=25 makes the MsgID 25 entry 16 intervals late, so it goes before every other value; only a status of 3 s old goes first",
         task="TASK-1981")
-    def test_ll018j_ot_direct_pm25_goes_out_within_one_communication_interval_in_the_full_schedule(self):
+    def test_ll018j_ot_direct_pm25_takes_the_next_turn_after_an_old_status_in_the_full_schedule(self):
         import test_sat_no_return_startup as nrs
         cls = nrs.OtDirectPm
         cls.setUpClass()
         try:
             if not cls.exe:
                 raise InfrastructureError("no host C++ compiler")
-            lat = cls("test_pm_takes_0_to_255_like_the_pic").pm25_latencies(True)
+            bad = cls("test_pm_takes_0_to_255_like_the_pic").pm25_turns(True)
         finally:
             cls.tearDownClass()
-        self.assertLessEqual(max(lat), 1150, lat)
+        self.assertEqual(bad, [])
 
     @ll("LL-018", "contract", "satNoReturnTemp, satReturnFresh, satApplyPWM no-return start-up window (SATcontrol.ino, via test_sat_no_return_startup)",
         task="TASK-1412.12 (entries 217, 263; Conf-1371 answered by entry 263, confirmed by Sergeant D in entry 265): Data-Invalid / stale return counts as missing after 5 minutes; "
