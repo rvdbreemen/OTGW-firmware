@@ -3,14 +3,14 @@ id: TASK-3691
 title: >-
   BLE only when it is used: start NimBLE for a chosen sensor or an explicit
   search
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-25T17:03:22Z'
+updated_date: '2026-12-25T17:11:02Z'
 field_updated_at:
-  content: '2026-12-25T17:03:22.480Z'
-  status: '2026-12-25T17:03:22.480Z'
+  status: '2026-12-25T17:11:02.047Z'
+  content: '2026-12-25T17:11:02.047Z'
 labels:
   - firmware
   - heap
@@ -30,6 +30,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1]}
+  - at: '2026-12-25T17:11:02Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -82,3 +85,17 @@ Limit: only the app was changed, the web files stayed those of beta.883. The uni
 - New code: every case gives the expected result. It starts for a pinned sensor, a sensor on an area, one with a name, one with a key, and a search by the user. It does not start with Bluetooth switched off or without PSRAM.
 Limit: the Bluetooth library is a stand-in in this test. The start on a unit is shown by #2, #3 and #6.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Bluetooth starts only when it is used: with a chosen sensor (pinned, on an area, or with a name or a key), or after a search by the user. ADR-365 and ADR-395, both accepted by Robert. Public in 2.0.0-beta.883. Done on the word of the coordinator, 2026-12-25 18:11.
+#1: the same cases on the real code before and after the change: the old code is red on all six cases that were named before the run, the new code gives every expected result (OTGW-field-data/_evidence/task-3691/old_new.log).
+#2: the unit with a chosen sensor started the scanner by itself after 3 of 3 starts and saw 3 sensors (bench-63/840/c1.out).
+#3: Rescan started the scanner without a restart (c2.out); the memory comes back after a restart; manual chapter 5, English and Dutch.
+#4: tests/test_ble_only_when_used.py, 7 of 7 in the full test run of beta.883.
+#5: ADR-365, Robert, interactive, 2026-12-23 19:29.
+#6: 3 starts per arm on an Original OTGW with S3 module and PSRAM: at least 45852 B more free memory (40000 asked), largest block 47092 B on every start (20480 asked).
+The task has no Definition of Done list.
+Limits: the host tests use a stand-in for the Bluetooth library. A failed Bluetooth start was never seen on a unit. A search followed by a restart was not done as one run.
+<!-- SECTION:FINAL_SUMMARY:END -->
