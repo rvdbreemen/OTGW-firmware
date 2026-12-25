@@ -436,7 +436,7 @@ class Build:
                 raise AssertionError("lwIP does not compile:\n" + r.stdout[-3000:] + r.stderr[-1000:])
             cls.objs = [objdir / f"{f.stem}.obj" for f in files]
         else:
-            c = {"g++": "gcc", "clang++": "clang"}[cc]
+            c = "clang" if cc.startswith("clang") else "gcc"   # the C compiler that goes with the choice of hostcc
             for f in files:
                 subprocess.run([c, "-w", "-c", *(f"-I{i}" for i in cls.incs), "-o", str(objdir / f"{f.stem}.o"), str(f)], check=True)
             cls.objs = [objdir / f"{f.stem}.o" for f in files]

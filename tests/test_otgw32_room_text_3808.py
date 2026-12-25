@@ -73,6 +73,7 @@ typedef unsigned char byte;
 #define strlcpy(d, s, n) snprintf(d, n, "%s", s)
 namespace espMqttClientTypes { struct MessageProperties { uint8_t qos; bool dup; bool retain; uint16_t packetId; }; }
 static bool _mqttMsgRetained;
+static void appProgressNote() {}   // TASK-2038: a web request was answered or a message came in
 static bool handleDiscoveryVerifyMessage(const char*, unsigned) { return false; }
 static void handleMQTTcallback(char* topicCursorBuf, byte* payload, unsigned int length, bool retained) {   // the topic here is only the sub-command
   const char* topicCursor = topicCursorBuf; const std::string m((const char*)payload, length); const char* msgPayload = m.c_str();
