@@ -5,7 +5,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T01:25:20Z'
-updated_date: '2026-12-20T11:23:16Z'
+updated_date: '2026-12-25T08:54:04Z'
+field_updated_at:
+  content: '2026-12-25T08:54:04.893Z'
 labels:
   - opentherm
 milestone: 2.0.0
@@ -41,6 +43,8 @@ AC3 evidence: findings.md section 3 holds the symbol list (34 symbols, one per b
 AC4 evidence: findings.md section 5 lists 8 facts needed before code: pin level to line level on OTGW32 (schematic or scope), push pull or open drain, glitch at the pad switch to RMT, other digitalWrite users of the out pin, pad hand back per frame for DIYLESS and Smart Power, TASK-3522 baseline and Alternative B result first, RAM on a no PSRAM unit, and the conflict between the GPIO47 relay statement and the OT Thing hwdef.h line 19 comment (Nodo schematic not found). Not decided.
 
 Status In Review, not Done: ACs ticked by the spike author from the findings file; the coordinator reviews. Nothing built, flashed or benched in this task. Follow-on TASK-3534.1 (3 local commits on lane poc-rmt-spike) goes to otgw-dev.
+
+2026-12-25: the RMT change is offered to the maintainer of the OT Thing firmware after the stable release 2.0.0. Robert, interactive in the coordinator session, about 08:00: "Na stable 2.0.0 (Recommended)". Robert reads the text first; nothing is sent before that.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

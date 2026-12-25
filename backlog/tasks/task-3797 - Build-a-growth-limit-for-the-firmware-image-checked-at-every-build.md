@@ -4,9 +4,9 @@ title: 'Build: a growth limit for the firmware image, checked at every build'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:08Z'
-updated_date: '2026-12-24T01:31:10Z'
+updated_date: '2026-12-25T08:53:32Z'
 field_updated_at:
-  content: '2026-12-24T01:31:10.250Z'
+  content: '2026-12-25T08:53:32.978Z'
 labels:
   - flash-size
   - build
@@ -52,4 +52,6 @@ Starting situation: Robert agreed to growth for all RC2 work that was already ru
 
 <!-- SECTION:NOTES:BEGIN -->
 AC9: ADR-390 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+
+2026-12-25 otgw-dev: From the split of beta.883 against beta.861 (2026-12-25): the app image grew 7344 B with seven tasks in one build. The six reason files in scripts/flash_allowances/ (TASK-2038, 3339, 3771, 3812, 3832, 3833; commit 75f724479, on dev with beta.883) add up to 5530 B. With TASK-3831 (about 180 B, under the 256 B that need a file) and about 1630 B that cannot be assigned to one task, the total is 7340 B. A check that compares the sum of the files with the real growth would therefore say FAIL on this build, although every task above 256 B has its file. The repair is to raise the baseline to beta.883 at its public beta. The coordinator agreed to that on 2026-12-25 at 01:00. Evidence: OTGW-field-data/_comms/size-883_2026-12-25.md and size-883-symbols_2026-12-25.txt. The figures per task are estimates.
 <!-- SECTION:NOTES:END -->

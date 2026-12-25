@@ -6,12 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-04T21:27:00Z'
-updated_date: '2026-12-19T13:39:29Z'
+updated_date: '2026-12-25T08:54:16Z'
+field_updated_at:
+  content: '2026-12-25T08:54:16.328Z'
 labels:
   - opentherm
   - pic
   - 1.x
-milestone: 1.8.0
+milestone: 1.9.0
 dependencies: []
 priority: low
 ordinal: 751000
@@ -28,3 +30,9 @@ ordinal: 751000
 - [ ] #1 Host test on 1.x compiles the real bitmap block: red on otgw-1.x.x HEAD for a PIC A after another B, green on the fix
 - [ ] #2 1.x boiler support file format bumped so wrong bits from older builds are not loaded
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-25 about 08:55, on TASK-1611, TASK-1975 and TASK-3274: "Alle drie later (Recommended)". They leave 1.8.0 and go to the next 1.x version, 1.9.0.
+<!-- SECTION:NOTES:END -->

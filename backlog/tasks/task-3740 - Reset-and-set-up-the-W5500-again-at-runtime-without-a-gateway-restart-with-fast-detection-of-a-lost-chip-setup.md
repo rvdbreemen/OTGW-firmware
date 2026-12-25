@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-24T08:22:32Z'
+updated_date: '2026-12-25T08:53:49Z'
 field_updated_at:
-  content: '2026-12-24T08:22:32.733Z'
   status: '2026-12-24T08:22:32.732Z'
+  content: '2026-12-25T08:53:49.270Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -159,4 +159,21 @@ Not ticked: #3, #4: need a unit; no result that I can name.
 Not ticked: #6, #8: open; need a tester with a cable and a public beta.
 
 Raw results: OTGW-field-data/_comms/task-3740-wip-20261223/round-787/repreb/3740.txt (92 tests OK) and red_oldcode_test_eth_chip_reset_3740.txt (old code, 19 tests: 43 failures, 1 error).
+
+2026-12-25 05:37, a field report about a silent gateway on a cable, summarised, and what it does not prove.
+| Moment | beta.767, 23 December | beta.767, 24 December |
+|---|---|---|
+| Last address renewal, answered | 15:41:06 | 13:29:50 |
+| Gateway silent | about 16:01 | 13:49:27 |
+| Renewal that was due | 16:14:26 | about 14:03, not in the log |
+| Next line of the router log | 19:10:24, after a restart | 19:40:15, after the power was cut |
+
+- On 24 December the cable was pulled and put back during the silence. The gateway saw the link, the router offered no address.
+- beta.855 runs since 24 December 20:09. At 05:32 on 25 December: no silence, eth_chip_resets 0 and eth_chip_bad 0.
+
+Limits: what this does not show
+1. The search in the router log shows only answers of the router, not a DISCOVER itself. A request that never arrived and one that got no answer look the same. So it does not prove that the gateway sent nothing.
+2. 9 hours and 23 minutes on beta.855 without a silence proves nothing yet: on 24 December beta.767 ran 15 hours and 20 minutes before it went silent.
+3. Both counters at 0 means that the chip reset of this task has done nothing yet on that gateway. It is no field signal for AC2 or AC8.
+4. The cause of the silence is not known. The report fits more than one explanation.
 <!-- SECTION:NOTES:END -->

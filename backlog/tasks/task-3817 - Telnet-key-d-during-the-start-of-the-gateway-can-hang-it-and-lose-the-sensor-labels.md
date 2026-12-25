@@ -3,9 +3,15 @@ id: TASK-3817
 title: >-
   Telnet key d during the start of the gateway can hang it and lose the sensor
   labels
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-24T11:55:04Z'
+updated_date: '2026-12-25T08:53:46Z'
+field_updated_at:
+  status: '2026-12-25T08:53:46.673Z'
+  assignee: '2026-12-25T08:53:46.673Z'
+  content: '2026-12-25T08:53:46.673Z'
 labels:
   - bug
   - firmware
@@ -17,6 +23,9 @@ ordinal: 3773000
 workflow_history:
   - at: '2026-12-24T11:55:05Z'
     status: To Do
+  - at: '2026-12-25T08:53:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -38,3 +47,9 @@ From otgw-heap. Robert, interactive in the coordinator session, 12:52 on 2026-12
 - [ ] #4 The comments in loopDallasLabels() and loopSatMarkers() match the code
 - [ ] #5 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25: picked up by otgw-heap on base 240132f1c, worktree wt-3817, branch lane/task-3817. The code of the description is still there. Found while reading: after an upload of the labels or markers file the loop task can read the file before it is closed; it then sees an empty file, and the names in memory are empty until the next restart. That belongs to AC3 and is repaired in this task.
+<!-- SECTION:NOTES:END -->

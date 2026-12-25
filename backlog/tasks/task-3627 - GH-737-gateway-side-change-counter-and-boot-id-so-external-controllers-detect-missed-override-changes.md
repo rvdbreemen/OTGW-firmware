@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:24:08Z'
-updated_date: '2026-12-24T08:36:09Z'
+updated_date: '2026-12-25T08:54:26Z'
 field_updated_at:
-  content: '2026-12-24T08:36:09.901Z'
+  content: '2026-12-25T08:54:26.636Z'
 labels:
   - enhancement
   - needs-maintainer-ok
@@ -48,4 +48,6 @@ GitHub issue https://github.com/rvdbreemen/OTGW-firmware/issues/737 (MrBambix, 2
 2026-12-24: otgw-architect checked the revised design: it fits after four changes (OTGW-field-data/_comms/gh737_review_architect_2026-12-24.md).
 
 2026-12-24: the answer is posted on #737 at 08:35 UTC (https://github.com/rvdbreemen/OTGW-firmware/issues/737#issuecomment-8026752471): the design fits after four changes, a draft pull request is welcome for a release after 2.0.0.
+
+2026-12-25: a draft pull request for this request is open, https://github.com/rvdbreemen/OTGW-firmware/pull/750. TASK-3852 is its review.
 <!-- SECTION:NOTES:END -->

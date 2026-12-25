@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-24T21:57:53Z'
+updated_date: '2026-12-25T08:54:42Z'
 field_updated_at:
-  content: '2026-12-24T21:57:53.535Z'
+  content: '2026-12-25T08:54:42.752Z'
 labels:
   - telemetry
   - registration
@@ -64,3 +64,11 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [ ] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-25 02:00, on the six new texts of the registration in Dutch and English: "Ja, alle zes (Recommended)".
+
+Robert, interactive in the coordinator session, 2026-12-25 00:54, on the text reg.seen: "Ja, deze zin (Recommended)". The sentence: "De server ziet ook je internetadres, je besturingssysteem, en het type, de versie en de taal van je browser." If a phone turns out to send its model too, that is added.
+<!-- SECTION:NOTES:END -->

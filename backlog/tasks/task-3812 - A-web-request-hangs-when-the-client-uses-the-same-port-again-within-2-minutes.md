@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-24T18:37:02Z'
+updated_date: '2026-12-25T08:54:35Z'
 field_updated_at:
-  content: '2026-12-24T18:37:02.819Z'
   status: '2026-12-24T18:37:02.819Z'
+  content: '2026-12-25T08:54:35.829Z'
 labels:
   - network
   - rest-api
@@ -58,4 +58,8 @@ Robert, interactive in the coordinator session, answer received about 09:04 on 2
 2026-12-24, otgw-dev-2: source and host test written on lane/task-3812, on top of 0cc592a32, not committed and not run yet. The way is that of ADR-394. The test compiles the real lwIP source of the framework, so the same packets run with and without the repair. It runs after the full test run of RC3; then otgw-architect reads the source.
 
 2026-12-24, from The Boss (16:28): the 7.1 s without an answer on the OTGW Classic test unit this afternoon fits one unanswered request of the old script, which uses random Windows ports. With only new ports, 240 of 240 requests were answered on beta.855. Not proven, because the port of that request was not recorded.
+
+2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: parts 1, 2 and 3 PASS. 66 of 66 reuses answered, tcp_reopened 0 to 61, no refused syn, MQTT and port 25238 stayed up. File: r3812.out.
+
+Static RAM: Robert, interactive in the coordinator session, 2026-12-25 00:54, on the candidate 2.0.0-beta.883 that uses 64 B more than the baseline of 224184 B: "Ja, 64 bytes erbij (Recommended)". The new baseline is 224248 B; the ceiling of 241843 B stays.
 <!-- SECTION:NOTES:END -->

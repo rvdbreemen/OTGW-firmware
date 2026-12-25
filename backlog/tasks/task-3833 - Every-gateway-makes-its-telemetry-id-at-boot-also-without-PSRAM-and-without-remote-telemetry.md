@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-24T22:06:21Z'
+updated_date: '2026-12-25T08:53:29Z'
 field_updated_at:
-  assignee: '2026-12-24T21:21:28.421Z'
-  content: '2026-12-24T22:06:21.024Z'
   status: '2026-12-24T22:06:21.024Z'
+  assignee: '2026-12-24T21:21:28.421Z'
+  content: '2026-12-25T08:53:29.676Z'
 labels:
   - telemetry
   - registration
@@ -70,4 +70,6 @@ New id on request: the id and the login secret both change. When the old salt ca
 Random source: at the end of setup() the radio normally runs, and then Espressif guarantees true random numbers. On a gateway with only a cable the radio may be off; then the source is start noise plus the second source that is always on, without that guarantee. Accepted: the salt makes the id unique and not traceable, it is no password.
 
 For the web page (not in this change): rtel.id_none says 'it appears after the first time you turn this on', which is no longer true; proposal 'not available: the gateway could not save it', hidden until the first health answer. A board without PSRAM has no telemetry card, so its id needs a row on the registration page.
+
+2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: PASS. Id equal after the update and after one more restart, telemetry switch and "asked" unchanged. File: id3833.out.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-24T01:33:25Z'
+updated_date: '2026-12-25T08:54:47Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-24T01:33:25.205Z'
+  content: '2026-12-25T08:54:47.570Z'
 labels:
   - ot-direct
   - firmware
@@ -61,4 +61,14 @@ Old text of AC1: Sergeant D has answered the question about a slower flame statu
 AC6: Robert, interactive 19:10 on 2026-12-23: "Ja, accepteren (Recommended)"; the ADR is Accepted on dev.
 
 AC1: the notice to Sergeant D is message 1585467636454785136 (2026-12-24, 02:22), read back by the coordinator.
+
+2026-12-25 otgw-dev-2: Tests missed at the first commit (0ea746e8d): test_otd_write_once.py, test/host/test_override_reply.cpp, test_otd_pm_chain_tsp.py, test_sat_no_return_startup.py and test_sat_lowload_contract.py also use the OT-Direct code. Found on 2026-12-25 in the round for TASK-3775. The repairs go into the commit of TASK-3774 at the rebase.
+
+From now on the round for a change in OTDirect.ino holds every test file that uses its code: `git grep -lE "OTDirect\.ino|OTD_INO|test_otd_" -- "tests/*.py" "test/host/*.py"` (only names that begin with test_), plus tests/test_sat_max_tset.py and tests/test_hostcc.py. The list of today is OTGW-field-data/_evidence/task-3775-3776/otd_round_files.txt.
+
+PM=25 on OT-Direct (The Boss, 2026-12-25 06:50): a status (MsgID 0) of 3 s old goes before PM=, by the rule Robert chose. The old test limit of 1150 ms for PM=25 was our own reading of the 1.15 s in the OpenTherm specification, which is the time between any two frames. The test now checks the order: PM=25 has the very next turn, or exactly one status goes before it. Written, not run yet.
+
+Known exception, accepted by Robert (2026-12-25, interactive, relayed by The Boss at 07:40): "Accepteren (Recommended)". The case: the gateway is the master, its command queue is never empty, the boiler knows every ID, and one answer of MsgID 25 (boiler water temperature) is lost. The time between two valid values of MsgID 25 is then 88 s, above SAT's limit of 60 s. Without the priority for a status older than 3 s it would be 66 s. Without a queue that is always full it is 41 s at the longest. These figures come from the host test, not from a gateway. ADR-378 names the case under Consequences.
+
+Robert, interactive in the coordinator session, 2026-12-25 00:54, on the boiler status (message 0) and ADR-378: "A: voorrang na 3 seconden (Recommended)". The status is sent at most every 3 s, or 4 s when commands are waiting.
 <!-- SECTION:NOTES:END -->

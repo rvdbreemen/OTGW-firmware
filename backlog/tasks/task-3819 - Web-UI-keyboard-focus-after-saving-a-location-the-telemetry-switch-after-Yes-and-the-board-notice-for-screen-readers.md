@@ -3,15 +3,15 @@ id: TASK-3819
 title: >-
   Web UI: keyboard focus after saving a location, the telemetry switch after
   Yes, and the board notice for screen readers
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
-updated_date: '2026-12-24T22:16:17Z'
+updated_date: '2026-12-25T08:52:56Z'
 field_updated_at:
-  status: '2026-12-24T12:06:13.258Z'
+  status: '2026-12-25T08:52:56.660Z'
   assignee: '2026-12-24T12:06:13.258Z'
-  content: '2026-12-24T22:16:17.026Z'
+  content: '2026-12-25T08:52:56.660Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -24,6 +24,10 @@ workflow_history:
   - at: '2026-12-24T12:06:13Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T08:52:56Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
 ---
 
 ## Description
@@ -36,13 +40,13 @@ Robert, interactive in the coordinator session, 12:58 on 2026-12-24: "Ja, in 2.0
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After a failed save or a failed opt-out in the location dialog the focus is on "Try again" (now on the title: `.loc-warn button` matches nothing, v2.js:10155).
-- [ ] #2 After a save in the setup wizard the focus is on a visible control, never on the page body (the saved view has no control, v2.js:10124).
-- [ ] #3 After Yes in the consent dialog the visible Remote telemetry switch is on and disabled at once, also when a health answer redrew the card while the dialog was open (v2.js:11453, the old switch is the one that changes).
-- [ ] #4 When the board notice is shown, the Hardware board select names it in aria-describedby (v2.js:2598, :6287).
-- [ ] #5 Each of 1 to 4, 6 and 7 has a page test that is red on the code before the change.
-- [ ] #6 After the answer on a Remote telemetry choice (Yes accepted, Yes refused, or switched off) the keyboard focus is on the switch again, unless the user went to another control.
-- [ ] #7 After a save, Cancel or an opt-out in the dialog of the Location card the keyboard focus is on the button of that card.
+- [x] #1 After a failed save or a failed opt-out in the location dialog the focus is on "Try again" (now on the title: `.loc-warn button` matches nothing, v2.js:10155).
+- [x] #2 After a save in the setup wizard the focus is on a visible control, never on the page body (the saved view has no control, v2.js:10124).
+- [x] #3 After Yes in the consent dialog the visible Remote telemetry switch is on and disabled at once, also when a health answer redrew the card while the dialog was open (v2.js:11453, the old switch is the one that changes).
+- [x] #4 When the board notice is shown, the Hardware board select names it in aria-describedby (v2.js:2598, :6287).
+- [x] #5 Each of 1 to 4, 6 and 7 has a page test that is red on the code before the change.
+- [x] #6 After the answer on a Remote telemetry choice (Yes accepted, Yes refused, or switched off) the keyboard focus is on the switch again, unless the user went to another control.
+- [x] #7 After a save, Cancel or an opt-out in the dialog of the Location card the keyboard focus is on the button of that card.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +59,17 @@ AC6 and AC7 are new. Robert, interactive in the coordinator session, 14:16 on 20
 AC5, AC6 and AC7: sharper text from otgw-webui, 2026-12-24 19:29, for the same two criteria that Robert approved at 14:16. The page test for AC6 and AC7 is now part of AC5.
 
 2026-12-24, otgw-webui, beta.867: criteria 6 and 7. focus-switch-notice-3819.test.mjs 14 of 14 on the new page, 6 red on the page of RC3. On a copy of the new page without only the two lines for Cancel, the Cancel and opt-out cases are red. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
+
+2026-12-25 otgw-docs, evidence from otgw-webui, on dev with beta.867 (5a890f661):
+- #1 "After a failed save or a failed opt-out": cases A1 and A2 green; red on the page before beta.841.
+- #2 "After a save in the setup wizard": case A3 green; red on the page before beta.841.
+- #3 "After Yes in the consent dialog": case A4 green; red on the page before beta.841.
+- #4 "When the board notice is shown": case A6 green; red on the page before beta.841.
+- #5 "Each of 1 to 4, 6 and 7 has a page test": see the other lines.
+- #6 "After the answer on a Remote telemetry choice": three F1 cases green, all three red on the page of RC3; the fourth case (the user went to another control, the focus stays there) is green on both.
+- #7 "After a save, Cancel or an opt-out": three F2 cases green, all three red on the page of RC3.
+
+Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-841/old-3819.log (13:46, 5 of 7 red) and new-3819.log; tests-867/new-focus-2.log, old-focus-2.log, nocancel-focus.log
+
+Not verified: a real screen reader, Firefox, Safari, a real gateway.
 <!-- SECTION:NOTES:END -->
