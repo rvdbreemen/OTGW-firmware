@@ -1,13 +1,14 @@
 ---
 id: TASK-3837
 title: The manual and the API docs explain the registration of a gateway
-status: To Do
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T21:49:56Z'
-updated_date: '2026-12-24T22:50:01Z'
+updated_date: '2026-12-25T16:28:48Z'
 field_updated_at:
-  content: '2026-12-24T22:50:01.019Z'
+  content: '2026-12-25T16:28:48.522Z'
+  status: '2026-12-25T16:28:48.522Z'
 labels:
   - docs
   - registration
@@ -21,6 +22,13 @@ ordinal: 3793000
 workflow_history:
   - at: '2026-12-24T21:49:58Z'
     status: To Do
+  - at: '2026-12-25T16:00:03Z'
+    checked: {ac: [6]}
+  - at: '2026-12-25T16:28:46Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-25T16:28:48Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -41,12 +49,12 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The manual in English and Dutch holds every point of "Longer explanation".
-- [ ] #2 The API docs hold the new settings keys, `source`, and the answers 400 and 409.
-- [ ] #3 Every line that says that nothing is sent is corrected.
-- [ ] #4 The registration has its own field list; docs/telemetry/field-list.md stays about recordings.
-- [ ] #5 The changelog has a line for users.
-- [ ] #6 The guide of remote telemetry says that a user asks for removal in a private message on Discord, and names no other way
+- [x] #1 The manual in English and Dutch holds every point of "Longer explanation".
+- [x] #2 The API docs hold the new settings keys, `source`, and the answers 400 and 409.
+- [x] #3 Every line that says that nothing is sent is corrected.
+- [x] #4 The registration has its own field list; docs/telemetry/field-list.md stays about recordings.
+- [x] #5 The changelog has a line for users.
+- [x] #6 The guide of remote telemetry says that a user asks for removal in a private message on Discord, and names no other way
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -71,4 +79,32 @@ Not decided: whether the own address of the page still reaches the server. Do no
 Correction by the coordinator, 23:49 on 2026-12-24. This replaces the sentence about the request log above: the log keeps the user agent, which names the browser, its version and the operating system. So the manual says: "The request log of the server keeps the time, the type and version of the browser and the operating system for 7 days."
 
 The own address of the page does not reach the server any more. Reported by the coordinator as measured on the real page in three browsers with a local receiver; otgw-docs has not seen that measurement. Read its evidence before the manual says it. The text on the screen follows after an answer of Robert, expected on 2026-12-25.
+
+2026-12-25 otgw-docs, evidence opened and read back. #6: docs/guides/remote-telemetry.md, docs/guides/remote-telemetry-faq.md and docs/releases/RELEASE_NOTES_2.0.0.md now say: turn off remote telemetry and the registration, then send the gateway ID in a private message on Discord. The old ways (a GitHub issue, the support channel) are gone from these three files, searched after the change. The account is named only in the manual.
+Also done for beta.895: a section "Gateway registration" in chapter 3 of the manual, English and Dutch, with the time of each report, Cloudflare and "pseudonymous", and a line in the table of chapter 5 on where the location goes. Source: ADR-401 and the texts of the page (reg.* in v2.js and i18n/nl.json).
+Not in it yet: the request log of the server. Its settings have to be read again first; dashboard-builder has the question.
+#1 to #5 stay open: "Longer explanation" was not compared point by point, and the API docs, the field list and the changelog are not done.
+
+2026-12-25, answer of dashboard-builder, read on the live server at 16:59, after the registrations went live: the request log keeps the time, the browser text as sent, the address on the server that was called, the result, how long it took and an error text, for 7 days (the oldest row was 7 days and 1 hour old). None of the newest 4000 rows holds an internet address. The manual now says so, with "about 7 days". Not known: what Cloudflare keeps.
+
+2026-12-25 otgw-docs, evidence opened and read back. After v2.0.0-beta.895, still for the same texts.
+#1: every point of "Longer explanation" compared with the section "Gateway registration" in chapter 3, English and Dutch. Added: the server at the home of the maker, that reports show when a gateway was updated, the household that place, board and ID can point to, how to register without a place, that the two switches are independent, and to write down the ID before an erase.
+#2: docs/api/README.md and docs/api/openapi.yaml had the three keys, `source`, 400 and 409 since TASK-3835; now chapter 9 of the manual has them too, English and Dutch. Compared with postStatistics() in restAPI.ino.
+#3: "nothing is sent" is now "no recording is sent" where it was about boards without PSRAM or a pending consent: API README, openapi.yaml, chapter 9 (English and Dutch), the guide and the FAQ. Searched after the change; what is left is about SAT, MQTT or the registration itself. The answer to remotetelemetryresetid in the docs says that a registration under the old ID stays.
+#4: docs/telemetry/registration-fields.md, written from regRecord() and regSend() in v2.js; the 11 fields are the 11 columns the server filled at 17:03 today. field-list.md is not changed.
+#5: CHANGELOG.md, section 2.0.0-beta.895, "Added".
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The registration of a gateway is explained in the manual (chapters 3, 5 and 9, English and Dutch), the API docs, the guide and FAQ of remote telemetry, the release notes of 2.0.0 and a field list of its own.
+#1: "Gateway registration", chapter 3, compared point by point with the design.
+#2: API README, openapi.yaml and chapter 9, compared with postStatistics() in restAPI.ino.
+#3: the lines are changed, searched after the change.
+#4: docs/telemetry/registration-fields.md; its 11 fields equal the columns of the row of the first real registration.
+#5: CHANGELOG.md, 2.0.0-beta.895.
+#6: commit 6b1904282.
+Checks: build_manual.py --check, openapi.yaml loads as YAML, push_check.py.
+Not tested: nobody outside the project has read the texts yet. What Cloudflare keeps is not known, and the field list says so. The removal within 7 days is work by hand; it has not been needed yet.
+<!-- SECTION:FINAL_SUMMARY:END -->

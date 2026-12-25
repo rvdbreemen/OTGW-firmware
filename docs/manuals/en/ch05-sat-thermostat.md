@@ -342,13 +342,14 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 
 **Upgrading a unit that had the opt-out set while its place was stored:** the opt-out empties the stored place at the first start that reads it (read from the code, not seen on a real unit).
 
-**What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
+**What is sent where.** Four flows touch the location. They are separate; none of them is switched on by another.
 
 | Flow | From, to | When | What it carries |
 |---|---|---|---|
 | Weather request | The gateway to `api.open-meteo.com`, plain HTTP, so not encrypted (`SATweather.ino:94-110`) | Only while `satweatherenable` is on. First fetch about 5 minutes after boot, then every `satweatherinterval` seconds (default 900, so 96 requests a day per gateway) | Your saved latitude and longitude with 4 decimals, exactly as stored (`SATweather.ino:392`), plus the list of weather fields asked for. It is **not** rounded to 0.1 degree. Open-Meteo also sees your public IP address, as any web server does |
 | Place search | Your browser (not the gateway) to the geocoding and IP-location services named in ADR-318 | In the web UI since v2.0.0-beta.558 (TASK-3227): a location dialog. It looks up a rough place from your public internet address (GeoJS), searches a place or postcode (Open-Meteo geocoding), or takes coordinates you type. The **Use my device location** tab asks your browser's own geolocation. Coordinates are saved with 2 decimals, about 1 km (`v2.js` `locFmt`, `satDetectLocation`) | What you type in the search box, and the address of the web UI page. The gateway sends nothing for this; only the coordinates you pick are saved on the gateway |
 | Remote telemetry | The gateway to the telemetry server of the firmware maker, HTTPS | Only if you answered Yes in the consent dialog | The location only rounded to 0.1 degree, about 11 km (`localRecording.h:75-84`). The weather readings in it carry no coordinates. See the [remote telemetry guide](../../guides/remote-telemetry.md) |
+| Gateway registration (from v2.0.0-beta.895) | Your browser (not the gateway) to the server of the firmware maker, HTTPS | After you finish the setup wizard or press **OK** on the registration card, and once after each firmware update, unless you turned it off | The location only rounded to 0.1 degree, about 11 km, or empty when none is set. See "Gateway registration" in chapter 3 |
 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 

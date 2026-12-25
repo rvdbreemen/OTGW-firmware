@@ -130,7 +130,7 @@ Returns the current health status of the device.
 | `ask` | boolean | The web UI should show the consent dialog |
 | `consent_ver` | integer | Version of the consent text the user agreed to, 0 = never |
 | `consent_at` | integer | Unix seconds of that Yes, 0 = unknown |
-| `psram` | boolean | The board has PSRAM; without it nothing is sent |
+| `psram` | boolean | The board has PSRAM; without it no recording is sent |
 | `id` | string | The telemetry ID shown in the web UI (at most 15 characters) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Connections made, connections that failed, attempts skipped for lack of free heap |
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
@@ -384,7 +384,7 @@ Update a single device setting.
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
+`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
 
 **Registration settings** (TASK-3835, ADR-401): the web page, not the gateway, sends a registration once and after each firmware change. The gateway only keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, sharing is on), `statisticsasked` (boolean, the user answered once) and `statisticsreported` (release without the part after `+`, empty when none). All three are absent while NVS is not read yet or cannot be read; a client must then ask nothing and send nothing.
 

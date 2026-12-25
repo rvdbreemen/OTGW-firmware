@@ -7,12 +7,17 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T21:16:48Z'
-updated_date: '2026-12-22T08:57:16Z'
+updated_date: '2026-12-25T15:36:24Z'
+field_updated_at:
+  content: '2026-12-25T15:36:24.009Z'
 labels:
   - sat pic diagnostics
 dependencies: []
 priority: high
 ordinal: 3598000
+workflow_history:
+  - at: '2026-12-25T15:36:24Z'
+    checked: {ac: [3, 5]}
 ---
 
 ## Description
@@ -25,9 +30,9 @@ On a PIC board SAT cannot tell whether its CS= reaches the boiler: the PIC ackno
 <!-- AC:BEGIN -->
 - [x] #1 A host test cut from the real source shows the warning set after 120 s without an R or B MsgID 1 frame while SAT holds CH=1 and CS>=8, and cleared by the next such frame
 - [ ] #2 The same test shows no warning on OT-Direct, with SAT off, with CH=0, or with CS below 8
-- [ ] #3 The warning is visible in the SAT status (REST /api/v2/sat and MQTT), in the web UI SAT panel, and as one telnet line per change
+- [x] #3 The warning is visible in the SAT status (REST /api/v2/sat and MQTT), in the web UI SAT panel, and as one telnet line per change
 - [x] #4 Replay of a capture in which the thermostat stops sending MsgID 1 sets the warning; a capture with regular MsgID 1 does not
-- [ ] #5 The duration without delivery reaches remote telemetry as a SATCSND debug line (on each change and every 60 s while it holds), recorded like SATTUNEH; the SATTICK format stays unchanged because the recorder matches it verbatim (RemoteTelemetryDevice.h:596)
+- [x] #5 The duration without delivery reaches remote telemetry as a SATCSND debug line (on each change and every 60 s while it holds), recorded like SATTUNEH; the SATTICK format stays unchanged because the recorder matches it verbatim (RemoteTelemetryDevice.h:596)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -38,4 +43,9 @@ Evidence 2026-12-20 (beta.674, build OTGW-firmware-esp32-combo-2.0.0-beta.674+09
 Landed on origin/dev as abcaca7cf (beta.674), pushed 2026-12-20 00:07 on Robert's "push naar origin/dev". Open: AC2 gates executed, AC3 live REST/MQTT/UI/telnet, AC5 SATCSND in the recording; need a bench run via the coordinator.
 
 2026-12-22 otgw-docs: reply posted on GitHub #709, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7943883612 (2026-12-22T08:44:18Z), Robert "A. Ja, zoals het er staat (Recommended)" (interactive 09:41). It asks JacobLotz for one heating session of an hour or more on 2.0.0-beta.706 with remote telemetry on, whether the warning line appeared, and the OpenTherm setting of the thermostat.
+
+2026-12-25 otgw-docs, evidence opened and read back. Both by otgw-bench-63 on an Original OTGW with S3 module, 2.0.0-beta.883+240132f, 2026-12-25 16:26 to 16:34 (two lines in the ledger of that build; raw output in OTGW-field-data/bench-63/3601ac35/). Setup: the built-in replay, SAT simulation off for the test only, one made-up outside temperature over the test broker. No SAT command reached the PIC.
+#3: 120 s after SAT began to hold CH=1 and a flow setpoint of 33.9, the warning was true in GET /api/v2/sat and on MQTT (sat/cs_not_delivered), and visible on the SAT page. One telnet line at that change. After SAT simulation went on again it was off in all three places, with one telnet line.
+#5: the local recording, made by the recorder that also feeds remote telemetry, holds the SATCSND lines at 120, 180 and 240 s and the line for "off". SATTICK lines are still recorded (10 in this run). Limit: the lines were not read back on the server.
+Three earlier tries that day were invalid because of the test setup; the reasons are in criteria.md. Not shown: that a real MsgID 1 message ends the warning. #2 stays open: its cases were not run.
 <!-- SECTION:NOTES:END -->

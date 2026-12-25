@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-24T14:27:00Z'
+updated_date: '2026-12-25T14:39:19Z'
 field_updated_at:
-  content: '2026-12-24T14:27:00.393Z'
+  content: '2026-12-25T14:39:19.678Z'
 labels:
   - firmware
   - heap
@@ -21,6 +21,10 @@ ordinal: 3677000
 workflow_history:
   - at: '2026-12-23T18:35:39Z'
     checked: {ac: [5]}
+  - at: '2026-12-25T14:37:48Z'
+    checked: {ac: [6]}
+  - at: '2026-12-25T14:39:19Z'
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -32,11 +36,11 @@ BLE scanning is on by default on boards with PSRAM and costs about 46 kB of inte
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 NimBLE starts only when SATbleenable is true and the board has PSRAM and one of these holds: a pinned sensor MAC, a BLE MAC on an area, a roster sensor the user gave a name or key, or a search the user started. Host test on the real source, red on the old code
-- [ ] #2 A unit with a pinned sensor behaves as before after the update, without a user action
-- [ ] #3 The user starts a search with the existing Rescan action; the memory comes back after a restart, and this is documented
-- [ ] #4 A failed NimBLE start is logged, not marked as started and not tried again before a restart, because NimBLE leaves the controller half started; a start refused for lack of heap is tried again every 60 s
+- [x] #2 A unit with a pinned sensor behaves as before after the update, without a user action
+- [x] #3 The user starts a search with the existing Rescan action; the memory comes back after a restart, and this is documented
+- [x] #4 A failed NimBLE start is logged, not marked as started and not tried again before a restart, because NimBLE leaves the controller half started; a start refused for lack of heap is tried again every 60 s
 - [x] #5 The amending ADR is accepted by Robert before the push
-- [ ] #6 Bench Classic S3 with PSRAM without a chosen sensor, 3 boots per arm: free internal heap at least 40000 B higher, and a largest block of at least 20480 B on every boot
+- [x] #6 Bench Classic S3 with PSRAM without a chosen sensor, 3 boots per arm: free internal heap at least 40000 B higher, and a largest block of at least 20480 B on every boot
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +59,16 @@ Open: the longest time between two answers after Rescan was 7.1 s. The first ans
 849 (c40e03ae5): own test 7 of 7 green, red on the limit of 60000 (15:24); evaluate.py --quick 113 passed, 0 warnings, 0 failed. For the release notes: a start close to 72000 B is calculated and not tested on a unit.
 
 Page part, beta.845 (otgw-webui): the Bluetooth card on the Sensors page reads scan_state (ADR-365 point 5). It says Scanning only while the search runs; too little memory, a failed start and Bluetooth switched off each have their own line, in English, nl, de, el and it. Firmware without scan_state shows the card as before. Test: tests/webui/ble-scan-state-3691.test.mjs; the results are in the commit message.
+
+2026-12-25 otgw-docs, evidence opened and read back. #6: PASS by otgw-bench-63 on an Original OTGW with S3 module and PSRAM (build ledger 2.0.0-beta.883+240132f, line of 2026-12-25 15:21; raw output in OTGW-field-data/bench-63/3691ac6/). No sensor chosen, Bluetooth on, 3 starts per arm, read 6 minutes after each start, no page open:
+- 2.0.0-beta.883: 92548, 92496 and 92572 B free, largest block 47092 B each time, scanner idle.
+- 2.0.0-beta.835, the last build before the change: 46640, 46644 and 46540 B free, largest block 31732 B, scanner running with 3 sensors seen.
+Smallest difference 45852 B (40000 asked); the lowest single reading of the new build is still 43132 B above the highest of the old one. Largest block 47092 B (20480 asked).
+Limit: only the app was changed, the web files stayed those of beta.883. The unit is back on beta.883 with equal settings and an empty crash log.
+
+2026-12-25 otgw-docs, evidence opened and read back. The host test is tests/test_ble_only_when_used.py, 7 of 7 in the full test run of 2.0.0-beta.883; it runs the real functions of SATble.ino with a stand-in for the Bluetooth library.
+#2: the unit has a chosen sensor in its settings. After the change to 2.0.0-beta.840 the scanner ran by itself after 3 of 3 starts and saw 3 sensors, with the same memory in use as before the change (OTGW-field-data/bench-63/840/c1.out). In the test the scanner starts at boot for a selected sensor, a sensor on an area, and one with a name or a key. Limit: the room temperature that SAT takes from the sensor was not compared before and after.
+#3: Rescan started the scanner on the unit without a restart (c2.out): from idle to running, 3 sensors found after 2 minutes. The memory comes back after a restart: in the run of #6 the scanner had been running, and after the restart without a chosen sensor 92548 B was free. A search is kept in working memory only, so it ends with a restart. Manual chapter 5, English and Dutch; the Dutch text now also has the sentence about 72 kB. Limit: a search followed by a restart was not done as one run.
+#4, case by case: failed_start (not marked as started), starts_after_failure (no second try, also after two times 60 s), search_low_heap (no start with 30000 B), too_soon and retry (again after 60 s). That a failed start is logged was read in satBLEInit(), the test does not check it. A failed start was never seen on a unit.
+#1 stays open until the run on the old source is there.
 <!-- SECTION:NOTES:END -->

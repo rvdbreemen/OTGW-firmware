@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-25T10:32:39Z'
+updated_date: '2026-12-25T13:42:54Z'
 field_updated_at:
   status: '2026-12-25T10:32:39.475Z'
-  content: '2026-12-25T10:32:39.475Z'
+  content: '2026-12-25T13:42:54.891Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -74,4 +74,8 @@ Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a bo
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
 
 2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
+
+2026-12-25, otgw-ux-designer: the boiler power row that is off screen when the report ends shows the new value (35) on the page of a real gateway (.63, 2.0.0-beta.883+240132f), in Chrome and Firefox. The status answers were changed in the browser. Not shown: that the firmware saves the value that a real boiler reports. That needs a device on the boiler side that answers MsgID 15; .63 has none (otgw-bench-63, 2026-12-25).
+
+Source: OTGW-field-data/_comms/ux/review_3795_3819_3822_3823_real_883_2026-12-25.md, evidence in _comms/ux/real-883-2026-12-25/. This is not a field signal for the Done rule.
 <!-- SECTION:NOTES:END -->

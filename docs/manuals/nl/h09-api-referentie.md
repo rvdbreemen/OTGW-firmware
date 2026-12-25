@@ -139,7 +139,7 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `ask` | boolean | De webinterface moet het toestemmingsvenster tonen |
 | `consent_ver` | integer | Versie van de toestemmingstekst waarmee de gebruiker akkoord ging, 0 = nooit |
 | `consent_at` | integer | Unix-seconden van dat Ja, 0 = onbekend |
-| `psram` | boolean | De print heeft PSRAM; zonder wordt er niets verzonden |
+| `psram` | boolean | De print heeft PSRAM; zonder wordt er geen opname verzonden |
 | `id` | string | Het telemetrie-ID zoals de webinterface het toont (hooguit 15 tekens) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Gemaakte verbindingen, mislukte verbindingen, pogingen overgeslagen door te weinig vrije heap |
 | `sent`, `failed`, `last_status` | integer | Geaccepteerde uploads, mislukte uploads, laatste HTTP-status van een upload |
@@ -210,7 +210,9 @@ De firmware valideert elk veld afzonderlijk en coalesceert flash-schrijfbewerkin
 
 `POST /api/v2/settings` met `{"name":"remotetelemetry","value":true,"consentVersion":1}` zet het aan. Een Aan moet `consentVersion` meesturen gelijk aan de versie van de toestemmingstekst die het apparaat verwacht (nu `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); een ontbrekende of andere versie wordt geweigerd met `400` en `{"error":"consentVersion must be the current consent text version"}`. Een Uit heeft geen versie nodig. De optionele sleutel `"source":"prompt"` markeert een antwoord uit het toestemmingsvenster; zonder telt de wijziging als gedaan in Instellingen. Een `200` geeft de body terug. De afhandeling zit in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af.
+`POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af. Een registratie onder het oude ID blijft ook staan, tot 24 maanden na de laatste melding of tot u om verwijdering vraagt.
+
+**Instellingen voor de registratie** (TASK-3835, ADR-401, vanaf v2.0.0-beta.895): de webpagina verstuurt de registratie, niet de gateway. De gateway bewaart de schakelaar en de laatst geregistreerde versie, in het NVS en nooit in `settings.ini`. `GET /api/v2/settings` geeft `statistics` (boolean, de schakelaar), `statisticsasked` (boolean, alleen lezen: de gebruiker heeft één keer geantwoord) en `statisticsreported` (de versie zonder het deel na `+`, leeg als er geen is). Alle drie ontbreken zolang het NVS niet te lezen is. Een POST van `statistics` of `statisticsreported` heeft `"source"` nodig met `wizard`, `card` of `settings`; zonder, of met een andere waarde voor `statistics` dan true of false, is het antwoord `400`. Een `statisticsreported` die niet de versie is die nu draait, krijgt `409`. Een `200` betekent aangenomen: lees de waarde terug.
 
 **BLE heeft PSRAM nodig (TASK-2025):** een POST van `SATbleenable` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"BLE needs PSRAM: not available on this board"}`. Er wordt niets opgeslagen; een opgeslagen `true` op zo'n bord wordt bij het laden van de instellingen gewist.
 

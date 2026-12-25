@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-25T12:45:46Z'
+updated_date: '2026-12-25T16:38:49Z'
 field_updated_at:
-  content: '2026-12-25T12:45:46.055Z'
+  content: '2026-12-25T16:38:49.323Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -106,4 +106,10 @@ AC3, otgw-dev, 2026-12-25 04:49: tests/test_sat_min_start_setpoint_3269.py 41 of
 2026-12-25 otgw-dev: the test is repaired in e462814e4, on dev. Its driver command "extroom" now gives the room temperature with satHandleExternalTemp(), the function that REST and MQTT call, so the frost guard gets its own copy of the value. No firmware change. On the source of dev: the old test has 2 red tests, exactly the two of the frost guard; the repaired test is green, 41 of 41, nothing skipped, with every test that the note of 04:49 names per part of criterion 3. Two wrong versions are noticed by test_the_frost_guard_sends_30_whatever_the_user_value: a floor on the frost guard (CS=35 instead of 30) and a guard that never gets the value (no CH=1). tests/test_room_temp_five_minutes_3771.py: 33 of 33. The run was on the source of fca054c11; between that commit and e462814e4 nothing in src/ or tests/ changed except this test file. tests/test_sat_frost_guard.py was not run again today. Host tests, no hardware. Logs: OTGW-field-data/_comms/task-3269-20261225/.
 
 2026-12-25 otgw-docs: criterion 3 ticked again, after reading the logs. tests/test_sat_frost_guard.py: 34 tests OK on 240132f1c (01:29 on 25 December, _evidence/cand-883/result.txt). That commit has the change of TASK-3771 in it, and src/ on dev is still the same.
+
+2026-12-25 otgw-docs, evidence opened and read back. #6 stays open. Bench by otgw-bench-tester on bench unit .76 (OTGW32 without PSRAM), 2.0.0-beta.895+ede7828, ledger of that build. The bench part passes in the SAT simulation with the value 40. Files: OTGW-field-data/bench-76/2026-12-25/tri/sat/sat895.out and OTGW-field-data/bench-76/2026-12-25/tri/sat_round2.out, ledger 17:34.
+- First ON start: CS=40.0 until the flame, then 38.0 and SAT's own 19.8. The control run with 22 gave 38.0.
+- 2 warm starts: SAT's own CS was higher (51.8 and 59.4), so the floor did nothing there, as intended.
+- 2 PWM OFF phases: CS=10.0 and CH=0. The narration shows 40.
+Not run for this: run_tests, evaluate and the build that #6 also names.
 <!-- SECTION:NOTES:END -->

@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
-updated_date: '2026-12-24T20:28:42Z'
+updated_date: '2026-12-25T15:45:31Z'
 field_updated_at:
-  content: '2026-12-24T20:26:59.905Z'
   status: '2026-12-24T20:28:42.816Z'
+  content: '2026-12-25T15:45:31.308Z'
 labels:
   - remote-telemetry
   - privacy
@@ -24,6 +24,8 @@ workflow_history:
   - at: '2026-12-24T20:28:42Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T15:45:31Z'
+    checked: {ac: [2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -41,11 +43,11 @@ The consent text does not change, so its version stays 1 and nobody is asked aga
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test on the real filter code: a sensor address of 12 and of 16 characters with only digits is removed from a diagnostic line, an MQTT topic and an MQTT value. Red on the old code, green on the fix.
-- [ ] #2 Host test: a counter and a time stamp with 12, 13 and 16 digits that are not a sensor address stay readable.
-- [ ] #3 The existing tests of the filter and the consent text pass, and CONSENT_VER_CURRENT stays 1.
-- [ ] #4 docs/telemetry/field-list.md says what the filter does after the change.
-- [ ] #5 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
-- [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
+- [x] #2 Host test: a counter and a time stamp with 12, 13 and 16 digits that are not a sensor address stay readable.
+- [x] #3 The existing tests of the filter and the consent text pass, and CONSENT_VER_CURRENT stays 1.
+- [x] #4 docs/telemetry/field-list.md says what the filter does after the change.
+- [x] #5 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
+- [x] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -74,4 +76,12 @@ Test of the repair, 2026-12-24: test_remote_telemetry_digit_serials_3793.py, 11 
 Known limits, in docs/telemetry/field-list.md: the short sensor name of 8 or 9 characters of the legacy topic format, and a name of only digits that a user gives to a Bluetooth sensor.
 
 On dev in the merge 291a85ceb (2026-12-24), change of beta.856. The alpha zip is in #alpha-testing, message 1585755486538432614.
+
+2026-12-25 otgw-docs, evidence opened and read back. Full test run of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/) and OTGW-field-data/_evidence/triage-1413/.
+#2: tests/test_remote_telemetry_digit_serials_3793.py, 11 of 11: counters and time stamps of 12, 13 and 16 digits stay readable. Known limit, in the notes above: about 1 in 256 of the 16 digit numbers that start with a family code is removed by chance.
+#3: test_remote_telemetry_location_leak.py 44 of 44, consent_scrub_drift 6, consent_wiring 4, settings_switch_consent 5 and the page test of the consent text 13 are green. CONSENT_VER_CURRENT is 1.
+#4: docs/telemetry/field-list.md, section 3, in the rows on MAC addresses, on host names and on secret names.
+#5: check_static_ram.py on the image of beta.883: 224248 B, 0 B above the baseline, far below 241843 B. The baseline itself went up after this change: 40 B at beta.861, of which 32 B is padding that came with beta.856 (this task) and beta.860, and 64 B at beta.883, accepted by Robert (interactive, 2026-12-25 00:54).
+#6: evaluate.py --quick 0 failed on dev at 99fdedf5e.
+#1 stays open: the first run on the old filter did not compile, because a helper of the test was too old. It runs again.
 <!-- SECTION:NOTES:END -->

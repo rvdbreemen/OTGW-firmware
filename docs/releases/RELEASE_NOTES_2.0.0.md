@@ -91,7 +91,7 @@ Remote telemetry sends a diagnostic recording from your gateway to a server of t
 - **Not anonymous:** your gateway is known by an ID that cannot be traced back to its MAC address. The ID, the rounded location and your heating times can together point to one household.
 - **Where it goes:** a server of the firmware maker (a NAS at the maker's home), over an encrypted connection through Cloudflare's network, which can technically see it in transit.
 - **How long:** recordings are deleted from the server after 30 days; a maintenance copy can hold them for up to 37 days. The record of your gateway (ID, firmware version, board, last login) stays until you ask us to delete it.
-- **Delete your data:** quote your telemetry ID in a GitHub issue or in the Discord support channel; we delete it within 7 days. Switching telemetry off does not delete what was already sent.
+- **Delete your data:** first turn off remote telemetry and the gateway registration, then send the gateway ID (Settings > System) to the maintainer in a private message on Discord. We delete all data under that ID within 7 days. Switching telemetry off does not delete what was already sent.
 - **Port 25238:** commands typed there, and the gateway's answers to them, can be in the recording.
 
 ## Known issues

@@ -4,13 +4,14 @@ title: >-
   Location as a general setting (settings.location) with unchanged telemetry
   wire names, and every location change synced to the remote telemetry device
   record (firmware; ADR-336, ADR-337)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-25T13:33:50Z'
+updated_date: '2026-12-25T13:38:42Z'
 field_updated_at:
-  content: '2026-12-25T13:33:50.344Z'
+  content: '2026-12-25T13:38:42.588Z'
+  status: '2026-12-25T13:38:42.587Z'
 labels:
   - remote-telemetry
   - settings
@@ -33,6 +34,9 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-25T13:33:50Z'
     checked: {ac: [8]}
+  - at: '2026-12-25T13:38:42Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -221,3 +225,17 @@ AC5, otgw-dev, 2026-12-25: tests/test_remote_telemetry_off_no_connection_3341.py
 - With telemetry off nothing left the unit in 276 s, and 1194 telnet lines held none about telemetry traffic (2.0.0-beta.855+3ede088, line of 2026-12-24 20:16).
 Limits: the record on the server was not read after a restart, and only a place saved over REST was followed by a restart, not one saved through the page or MQTT. The parts come from different builds. All criteria are ticked; stays In Review, Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The location is a general setting now, no longer one of SAT, and every change of it reaches the record of the gateway in remote telemetry. Public since 2.0.0-beta.629 at the latest.
+
+- #1 to #4, #6, #7, #10 to #13: host tests on the real code. In the full test run of 2.0.0-beta.883 test_location_setting_3341 (73), test_location_devicerecord_3341 (78), test_location_chain_3341 (8) and test_location_otrec_3341 (6) are green.
+- #5: tests/test_remote_telemetry_off_no_connection_3341.py, 5 of 5, and three more tests in test_location_chain_3341.py, 11 of 11, on 2026-12-25. On dev in 0ad9b65ca.
+- #8: bench on an Original OTGW with S3 module: in the record on the server after about 1 s (web page), 10 s (REST) and 8 s (MQTT); the place stays after a restart; nothing leaves the unit while telemetry is off.
+- #9: full run of 2026-12-17, 569 passed and 0 failed; evaluate.py 0 failed.
+- #14: bench on 2026-12-22: the four lines in settings.ini have 4 decimals, and a file with the old lines gives the same place.
+
+Limits: the record on the server was not read after a restart. Only a place saved over REST was followed by a restart, not one saved through the page or MQTT. The parts of #8 come from different builds. In #10 the red run on the old code was not possible, a broken copy of the new code stands in for it. The empty location (null) was shown with a scripted server, not on the real one. Follow-up: none. Done on the decision of the coordinator, 2026-12-25 14:37.
+<!-- SECTION:FINAL_SUMMARY:END -->

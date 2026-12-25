@@ -8,7 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-21T05:22:46Z'
+updated_date: '2026-12-25T15:36:25Z'
+field_updated_at:
+  content: '2026-12-25T15:36:25.587Z'
 labels:
   - telemetry
   - enhancement
@@ -130,4 +132,13 @@ Decision on the fleet simulation (a/b/c), recorded by otgw-dev-2 2026-12-21: Rob
 CORRECTION to the (b) note just above (otgw-dev-2, same session): 'buffer 222 to 496 min' is wrong. From the loss table (loss_threshold.py, real capFor): buffer 495.5 min at 3.1 KB/min, 307.2 at 5.0, 192.0 at 8.0, 153.6 at 10.0, 111.3 at 13.8 KB/min (108.5 with the entry header at 18.5 rec/min). So on the busiest unit (13.8 KB/min) a 4 hour outage overflows the ring after about 1.8 h and the oldest records are lost (by design, ADR-315: full = oldest out); at 3.1 KB/min the ring holds it. The simulation did not model ring overflow.
 
 Reading settled (coordinator 2026-12-21 06:22, its own call, Robert informed afterwards; the allowance wording is the coordinator's INTERPRETATION, Robert's 'Ja' covers dropping the offset): the rule 8 ceiling is read per 60 s as N x R plus the one-time burst N x B (2400 + 500 = 2900 for N = 100), equivalently uploads only. Basis: ADR-353 rule 8 says the first seconds after a shared recovery add N x B; the +1 is one login on 2400 uploads. Result on the 20 seed sets without offset: S1 30 min max 2400-2401, S1 4 h 2401, S2 1933-1951, all <= 2900: PASS in every scenario. Rule 6 start offset DROPPED: it is not in src, so no code change. #4 (AC2) and #12 (AC10) ticked on this evidence (fleet_out.txt, fleet.cpp against RemoteTelemetryPolicy.h at 800f5454f; model limits as listed above).
+
+2026-12-25, bench by otgw-bench-63 for #9, no tick. Original OTGW with S3 module, 2.0.0-beta.883+240132f, two restarts with 10 minutes of telnet each (OTGW-field-data/bench-63/3516ac9/ac9.out and the ledger of that build):
+- 153 records, all HTTP 200, none skipped for low memory.
+- Time per record: median 2354 ms on a new connection (1354 to 7919), median 109 ms on a reused one (99 to 132, only 7 records).
+- Payload: median 762 B (141 to 1615). This is the content, not the bytes on the wire that #9 asks for.
+- Free memory at the connect 42468 to 51128 B, largest block 31732 B each time.
+- Two bursts, of 4 and 5 records: all 7 REST requests in them were answered, the slowest in 0.086 s.
+- Outside the bursts all 1186 REST requests were answered; one took 9.675 s, cause not examined.
+Limits: no long backlog and no outage of the server. #9 stays open on the word of the coordinator (2026-12-25 16:35); #6 and #10 stay open too.
 <!-- SECTION:NOTES:END -->

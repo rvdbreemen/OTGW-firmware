@@ -5,13 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Added
-
-- The web page can register your gateway: once, and again after each firmware update. It asks first, in the first-run wizard or with "Register gateway" at the top of the page. In the wizard the switch is on; you can turn it off there, and later in Settings > System. The browser then sends the firmware version, the type of board and its ESP32-S3 chip and memory, Wi-Fi or cable, whether the board has a network port, your location rounded to about 11 km if you set one, whether remote telemetry is allowed, and the gateway ID. The server also sees your internet address, operating system, and the type, version and language of your browser. No heating data is sent (TASK-3835)
-
 ### Changed
 
-- **For API users:** `/api/v2/settings` has three new keys for the registration of a gateway: `statistics`, `statisticsasked` and `statisticsreported`. A POST needs `source`; see the API reference (TASK-3835)
 - **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)
 
 ### Fixed
@@ -23,6 +18,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The outside temperature from the weather service is no longer shown as valid when the gateway cannot fetch a new one for an hour. `outside_temperature.valid` and the other places that report it then say so; the last value and its age stay visible in the REST answer, and MQTT no longer repeats an old weather value (TASK-3856)
 - The graph history on the gateway no longer stores values of a simulation or of a replayed recording. The time a simulation ran stays empty in the graphs, and values that a replay left behind come back only after the thermostat or boiler sent them again (TASK-3855)
 - A Bluetooth temperature sensor that has only sent its humidity or battery so far no longer counts as 0.0 °C, and such messages no longer keep an old temperature valid. SAT, the web page, MQTT and REST show no temperature until the sensor sends one. A sensor must send a temperature at least every 5 minutes; the manual says so (TASK-3858)
+
+## [2.0.0-beta.895] - 2026-12-25
+
+### Added
+
+- The web page can register your gateway: once, and again after each firmware update. It asks first, in the first-run wizard or with "Register gateway" at the top of the page. In the wizard the switch is on; you can turn it off there, and later in Settings > System. The browser then sends the firmware version, the type of board and its ESP32-S3 chip and memory, Wi-Fi or cable, whether the board has a network port, your location rounded to about 11 km if you set one, whether remote telemetry is allowed, and the gateway ID. The server also sees your internet address, operating system, and the type, version and language of your browser. No heating data is sent (TASK-3835)
+
+### Changed
+
+- **For API users:** `/api/v2/settings` has three new keys for the registration of a gateway: `statistics`, `statisticsasked` and `statisticsreported`. A POST needs `source`; see the API reference (TASK-3835)
 
 ## [2.0.0-beta.883] - 2026-12-25
 
@@ -1939,7 +1944,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...HEAD
+[2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895
 [2.0.0-beta.883]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...v2.0.0-beta.883
 [2.0.0-beta.861]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...v2.0.0-beta.861
 [2.0.0-beta.855]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...v2.0.0-beta.855

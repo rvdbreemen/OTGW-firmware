@@ -83,7 +83,7 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 - **Flat per-value MQTT topics (ADR-101)**: Each sensor or control value publishes as a plain scalar on its own topic. No aggregated JSON state topics. This is a deliberate design choice that keeps auto-discovery transparent and avoids the need for a custom HA component.
 - **Redesigned v2 Web UI**: A new, mobile-friendly web interface (`v2.html`), the only web UI on the 2.0.0 line; the classic UI was removed to fit the LittleFS partition of the WiFi-update layout. It includes a first-time-setup onboarding wizard that runs once on a fresh device and can be re-run from Settings.
 - **Unified climate entity**: The Home Assistant climate entity now supports off / heat / cool. Its mode and action are derived from the OpenTherm status bits and published on their own topics (see Chapter 4).
-- **English-only web UI**: Leftover Dutch UI strings have been removed. The web UI is now consistently English (TASK-569).
+- **Web UI in five languages**: English, Dutch, German, Greek and Italian, with a menu at the top of the page (TASK-1764, TASK-3566). See Chapter 3.
 - **Nightly restart scheduling**: Configurable automatic reboot at a chosen time and day to recover from heap fragmentation on long-running devices.
 - **Platform abstraction (boards.h)**: A new `boards.h` header defines pin maps, feature flags (`HAS_PIC`, `HAS_DIRECT_OT`, `HAS_ETH_CAPABLE`, `HAS_OLED_CAPABLE`), and hardware capabilities per board variant. This cleanly separates platform-specific configuration from application logic.
 - **SimpleTelnet**: The telnet debug log now uses SimpleTelnet, a unified multi-client telnet library that replaces the separate TelnetStream and ESPTelnet libraries used in v1.x.
@@ -535,7 +535,13 @@ If you have a firmware binary file and want to upload it directly:
 
 The OTGW web interface is a single-page application (SPA) served directly by the device itself, with no cloud service or external server required. Open it in any modern browser by navigating to `http://otgw2.local/` or to the device's IP address: `http://<device-ip>/`.
 
-The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari. The UI is English-only on the 2.0.0 line: the localised Dutch strings it used to carry have been removed (TASK-569).
+The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
+
+**Language.** The web interface is available in English, Dutch, German, Greek and Italian. On the first visit it follows the language of your browser when that is Dutch, German or Greek; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+
+- Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
+- Italian (marked "online" in the menu, machine translated) is not on the gateway. When you choose it, your browser fetches it from the firmware's GitHub Pages site, and again each time you open the page. As with any website, GitHub sees your internet address. Without internet the page stays English.
+- Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:
 
@@ -619,6 +625,18 @@ The Settings tab contains all device configuration, organized into sections. Aft
 Next to each setting label is an **i** button. Hover it, focus it with the keyboard or tap it to read a one- or two-sentence explanation of the setting. A click or tap keeps the text open and **Esc** closes it. The texts come with the firmware (served from `/settings-help.json`), not from the filesystem image.
 
 Remote telemetry (optional, off unless you say yes) is switched under Settings > System. On a board with PSRAM it is the preferred way to send us data; on a board without PSRAM there is no remote telemetry option, and the capture script from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`) is the way. What it sends, what is masked and how long it is kept: [Remote telemetry guide](guides/remote-telemetry.md).
+
+#### Gateway registration
+
+From v2.0.0-beta.895 your browser can register your gateway with the maker of the firmware. That shows how many gateways are in use, and with which firmware and hardware. It works the same on the Original OTGW (with an ESP32-S3 module) and on the OTGW32. It is separate from remote telemetry and sends no heating data.
+
+- **When:** on a new gateway it is a step in the setup wizard. On a gateway that is already in use, the button **Register gateway** at the top of the page opens a card. The switch is on until you turn it off. Nothing is sent before you finish the wizard or press **OK** on the card. After that, your browser reports once more after each firmware update, when you open the page. The gateway itself does not make this connection.
+- **What is sent:** the firmware version and the board type, the type and memory size of the ESP32-S3, Wi-Fi or cable, whether the board has a network port, your location if you set one (rounded to about 11 km), whether remote telemetry is allowed, and the gateway ID.
+- **What the server keeps:** this list and the time of each report, on a server at the maker's home. So the reports show when a gateway was updated. The request log of the server also keeps the time, the browser and operating system as your browser reports them, and the result of the request, for about 7 days. That log does not keep your internet address.
+- **What else can be seen:** the server also sees your internet address, your operating system, and the type, version and language of your browser. The connection passes through Cloudflare, which can read it and sees your internet address too.
+- **Pseudonymous, not anonymous:** the gateway ID cannot be turned back into the MAC address. Remote telemetry uses the same ID, so a registration and the recordings of the same gateway can be linked. In an area with few homes, the place, the board type and the ID together can point to one household. To register without a place, choose **Do not use a location** in the location dialog; that is possible only while remote telemetry is off.
+- **Turn it off:** **Settings > System**, switch **Register this gateway**. That stops new reports. It does not remove earlier ones. This switch and the one of remote telemetry do not change each other.
+- **How long it stays:** a registration is deleted 24 months after its last report. To have it removed earlier, first turn off the registration, and remote telemetry too if you use it. Then send the gateway ID, shown on the same page, to `number3nl` in a private message on Discord. All data under that ID is deleted within 7 days. Do not post the ID in public. Write the ID down before you erase the flash completely or make a new ID: without the old ID the old registration cannot be found.
 
 #### Wi-Fi
 
@@ -1791,13 +1809,14 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 
 **Upgrading a unit that had the opt-out set while its place was stored:** the opt-out empties the stored place at the first start that reads it (read from the code, not seen on a real unit).
 
-**What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
+**What is sent where.** Four flows touch the location. They are separate; none of them is switched on by another.
 
 | Flow | From, to | When | What it carries |
 |---|---|---|---|
 | Weather request | The gateway to `api.open-meteo.com`, plain HTTP, so not encrypted (`SATweather.ino:94-110`) | Only while `satweatherenable` is on. First fetch about 5 minutes after boot, then every `satweatherinterval` seconds (default 900, so 96 requests a day per gateway) | Your saved latitude and longitude with 4 decimals, exactly as stored (`SATweather.ino:392`), plus the list of weather fields asked for. It is **not** rounded to 0.1 degree. Open-Meteo also sees your public IP address, as any web server does |
 | Place search | Your browser (not the gateway) to the geocoding and IP-location services named in ADR-318 | In the web UI since v2.0.0-beta.558 (TASK-3227): a location dialog. It looks up a rough place from your public internet address (GeoJS), searches a place or postcode (Open-Meteo geocoding), or takes coordinates you type. The **Use my device location** tab asks your browser's own geolocation. Coordinates are saved with 2 decimals, about 1 km (`v2.js` `locFmt`, `satDetectLocation`) | What you type in the search box, and the address of the web UI page. The gateway sends nothing for this; only the coordinates you pick are saved on the gateway |
 | Remote telemetry | The gateway to the telemetry server of the firmware maker, HTTPS | Only if you answered Yes in the consent dialog | The location only rounded to 0.1 degree, about 11 km (`localRecording.h:75-84`). The weather readings in it carry no coordinates. See the [remote telemetry guide](guides/remote-telemetry.md) |
+| Gateway registration (from v2.0.0-beta.895) | Your browser (not the gateway) to the server of the firmware maker, HTTPS | After you finish the setup wizard or press **OK** on the registration card, and once after each firmware update, unless you turned it off | The location only rounded to 0.1 degree, about 11 km, or empty when none is set. See "Gateway registration" in chapter 3 |
 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 
@@ -3898,7 +3917,7 @@ Returns system health metrics. No authentication required.
 | `ask` | boolean | The web UI should show the consent dialog |
 | `consent_ver` | integer | Version of the consent text the user agreed to, 0 = never |
 | `consent_at` | integer | Unix seconds of that Yes, 0 = unknown |
-| `psram` | boolean | The board has PSRAM; without it nothing is sent |
+| `psram` | boolean | The board has PSRAM; without it no recording is sent |
 | `id` | string | The telemetry ID shown in the web UI (at most 15 characters) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Connections made, connections that failed, attempts skipped for lack of free heap |
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
@@ -3984,7 +4003,9 @@ Settings are validated server-side. Invalid values are silently ignored or const
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
+`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
+
+**Registration settings** (TASK-3835, ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, the switch), `statisticsasked` (boolean, read only: the user answered once) and `statisticsreported` (the release without the part after `+`, empty when none). All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
 
 **Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
 

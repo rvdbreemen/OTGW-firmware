@@ -4,7 +4,13 @@
 
 The OTGW web interface is a single-page application (SPA) served directly by the device itself, with no cloud service or external server required. Open it in any modern browser by navigating to `http://otgw2.local/` or to the device's IP address: `http://<device-ip>/`.
 
-The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari. The UI is English-only on the 2.0.0 line: the localised Dutch strings it used to carry have been removed (TASK-569).
+The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
+
+**Language.** The web interface is available in English, Dutch, German, Greek and Italian. On the first visit it follows the language of your browser when that is Dutch, German or Greek; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+
+- Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
+- Italian (marked "online" in the menu, machine translated) is not on the gateway. When you choose it, your browser fetches it from the firmware's GitHub Pages site, and again each time you open the page. As with any website, GitHub sees your internet address. Without internet the page stays English.
+- Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:
 
@@ -88,6 +94,18 @@ The Settings tab contains all device configuration, organized into sections. Aft
 Next to each setting label is an **i** button. Hover it, focus it with the keyboard or tap it to read a one- or two-sentence explanation of the setting. A click or tap keeps the text open and **Esc** closes it. The texts come with the firmware (served from `/settings-help.json`), not from the filesystem image.
 
 Remote telemetry (optional, off unless you say yes) is switched under Settings > System. On a board with PSRAM it is the preferred way to send us data; on a board without PSRAM there is no remote telemetry option, and the capture script from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`) is the way. What it sends, what is masked and how long it is kept: [Remote telemetry guide](../../guides/remote-telemetry.md).
+
+#### Gateway registration
+
+From v2.0.0-beta.895 your browser can register your gateway with the maker of the firmware. That shows how many gateways are in use, and with which firmware and hardware. It works the same on the Original OTGW (with an ESP32-S3 module) and on the OTGW32. It is separate from remote telemetry and sends no heating data.
+
+- **When:** on a new gateway it is a step in the setup wizard. On a gateway that is already in use, the button **Register gateway** at the top of the page opens a card. The switch is on until you turn it off. Nothing is sent before you finish the wizard or press **OK** on the card. After that, your browser reports once more after each firmware update, when you open the page. The gateway itself does not make this connection.
+- **What is sent:** the firmware version and the board type, the type and memory size of the ESP32-S3, Wi-Fi or cable, whether the board has a network port, your location if you set one (rounded to about 11 km), whether remote telemetry is allowed, and the gateway ID.
+- **What the server keeps:** this list and the time of each report, on a server at the maker's home. So the reports show when a gateway was updated. The request log of the server also keeps the time, the browser and operating system as your browser reports them, and the result of the request, for about 7 days. That log does not keep your internet address.
+- **What else can be seen:** the server also sees your internet address, your operating system, and the type, version and language of your browser. The connection passes through Cloudflare, which can read it and sees your internet address too.
+- **Pseudonymous, not anonymous:** the gateway ID cannot be turned back into the MAC address. Remote telemetry uses the same ID, so a registration and the recordings of the same gateway can be linked. In an area with few homes, the place, the board type and the ID together can point to one household. To register without a place, choose **Do not use a location** in the location dialog; that is possible only while remote telemetry is off.
+- **Turn it off:** **Settings > System**, switch **Register this gateway**. That stops new reports. It does not remove earlier ones. This switch and the one of remote telemetry do not change each other.
+- **How long it stays:** a registration is deleted 24 months after its last report. To have it removed earlier, first turn off the registration, and remote telemetry too if you use it. Then send the gateway ID, shown on the same page, to `number3nl` in a private message on Discord. All data under that ID is deleted within 7 days. Do not post the ID in public. Write the ID down before you erase the flash completely or make a new ID: without the old ID the old registration cannot be found.
 
 #### Wi-Fi
 

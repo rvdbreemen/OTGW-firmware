@@ -1,13 +1,14 @@
 ---
 id: TASK-3688
 title: 'OT-Direct boards: do not create the picSerial task and the two PIC UART queues'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T01:23:12Z'
-updated_date: '2026-12-24T18:36:56Z'
+updated_date: '2026-12-25T15:45:29Z'
 field_updated_at:
-  content: '2026-12-24T18:36:56.841Z'
+  content: '2026-12-25T15:45:29.850Z'
+  status: '2026-12-25T15:45:29.850Z'
 labels:
   - firmware
   - heap
@@ -20,6 +21,11 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-24T14:20:30Z'
     checked: {ac: [5]}
+  - at: '2026-12-25T15:45:28Z'
+    checked: {ac: [1, 2, 3, 6]}
+  - at: '2026-12-25T15:45:29Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -30,12 +36,12 @@ On a unit that runs OT-Direct the firmware still creates the picSerial task (409
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With OT-Direct active the task and both queues are not created; in PIC, DEGRADED and UNKNOWN mode they are created as today (test on the real source, red on the old code)
-- [ ] #2 Every producer and consumer of the queues and the task handle is listed in the notes with its null path
-- [ ] #3 The queues exist before the first producer runs on a Classic
+- [x] #1 With OT-Direct active the task and both queues are not created; in PIC, DEGRADED and UNKNOWN mode they are created as today (test on the real source, red on the old code)
+- [x] #2 Every producer and consumer of the queues and the task handle is listed in the notes with its null path
+- [x] #3 The queues exist before the first producer runs on a Classic
 - [x] #4 ADR-130 is amended through adr-kit and put to Robert for acceptance
 - [x] #5 Bench OTGW32, same base and settings, 3 boots per arm: free internal heap at the same uptime at least 9000 B higher; bench Classic: PIC found, and recovery after a missed boot probe still works
-- [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 - [ ] #7 Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, MQTT debug on, same settings and same clients: the telnet lines 'packet not queued' and 'Subscribe ... FAILED' and the largest free block are counted per boot for both images. The verdict quotes those counts next to hd_mqtt_drops, which does not count refusals by the client. The build carries TASK-3687 as well, so the result is reported for both changes together
 <!-- AC:END -->
 
@@ -63,4 +69,26 @@ Unexplained: the measured gain is about 1000 B more than the calculated 9400 B. 
 AC5, Classic half, .63 on 2026-12-24 with 2.0.0-beta.840+0a6d7da: PIC 6.8 found in all six starts, PR=A through the queue answered in the three starts with BLE on, crash log empty, 161 settings equal. The missed PIC at the start is not tested on a unit; the host test on the real source covers it, and Robert accepted that for this criterion (interactive, 12:52, see the note above).
 
 2026-12-24, otgw-bench-tester, OTGW32 half of AC5: Free heap at rest, 3 starts each: 96976, 96976, 96944 B on beta.835; 107396, 107396, 107404 B on beta.840. At least 10420 B more, limit 9000 B, no overlap. Ledger 840, 14:43.
+
+2026-12-25 otgw-docs, evidence opened and read back. Files in OTGW-field-data/_evidence/triage-1413/, run on dev at 99fdedf5e, and the full test run of beta.883 in _evidence/cand-883/.
+#1: tests/test_pic_tasks_not_in_otdirect.py, 9 of 9 on beta.883: no task and no queues with OT-Direct; task and both queues with a PIC, without an answer of the PIC, and with an unknown mode. On the source from before the change the test is red. Four of its nine cases fail there on what that code does or lacks: it makes both queues in the early setup on every board, and a late PIC banner switches a board in OT-Direct mode to PIC mode. The other five stop on an error, because functions of the new code do not exist there. On the new code the variant without the check on the task is red too.
+#2: the list in the note of 2026-12-24 was compared with every use of the two queues and the task handle in the source of dev; nothing is missing.
+#3: the same test runs the real start order: the queues exist before WiFi on an Original OTGW with a fixed board mode, and before the web server, MQTT and the task on all of them.
+#6: evaluate.py --quick 0 failed, 1 warning (a reference copy of SAT that is not checked out in this clone). The test is green in the full run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+On a board that runs OT-Direct the PIC serial task and its two queues are no longer created. In dev since 2.0.0-beta.838.
+
+Evidence per criterion:
+- #1, #2, #3 and #6: the note of 2026-12-25 above, with the test green on beta.883 and red on the source from before the change.
+- #4: ADR-366, accepted by Robert, interactive, 19:29 on 2026-12-23.
+- #5: OTGW32 on the bench, 3 starts per build: at least 10420 B more free memory (9000 B asked). Original OTGW: PIC found in all six starts. For a PIC that is missed at the start Robert accepted the host test (interactive 12:52 on 2026-12-24).
+- #7: waived, see the line below.
+
+Waiver AC7 (Robert, interactive 12:49): "Ja, laten vervallen (Recommended)" for "Bench on .76 (no PSRAM), at least 10 boots on the old image and 10 on the first build of the heap lane, with counts per boot; full text and reason in the notes above"
+
+Not tested: a real PIC that answers late on a unit. Risk that stays: a rare MQTT problem shows less quickly in three starts than in ten. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

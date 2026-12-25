@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-25T13:29:16Z'
+updated_date: '2026-12-25T13:38:44Z'
 field_updated_at:
-  content: '2026-12-25T13:29:16.826Z'
+  content: '2026-12-25T13:38:44.781Z'
 labels:
   - bug
   - network
@@ -82,4 +82,6 @@ Bench 2026-12-23 (bench-tester), AC3 and AC4 on unit 2 (OTGW32 without PSRAM), t
 2026-12-25 otgw-docs, evidence opened and read back. #1: OTGW-field-data/bench-3723/verdict_800.md, PASS on an OTGW32 on WiFi. The build differs from 2.0.0-beta.736 in startMDNS(), in one telnet line that says mDNS is off, and in the version stamps. Not tested there: a network cable, which the criterion does not ask.
 #5: the loss of the traffic is NOT EXPLAINED. What is known is in the notes above: telnet and MQTT stopped in the same second while the unit kept running, and a loss of the link would look the same. ADR-402 and TASK-3846 repair a fault in the receive loop of the network chip driver, but do not claim that it is the cause of this report.
 #2 stays open: the tester's own result with and without mDNS is not quoted here yet.
+
+2026-12-25 otgw-docs, for #2: the tester's result on both builds is known, but it was given in a private message. It is not quoted here until the tester agrees. #2 stays open.
 <!-- SECTION:NOTES:END -->
