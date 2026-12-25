@@ -341,7 +341,7 @@ def names_read(closure):
         root = re.split(r"\.|->|::", name)[0]
         if root in WORDS or root in own or root in types :
             continue
-        if re.fullmatch(r"_?[A-Z][A-Z0-9_]*", name) and not re.match(r"\s*[(\[]", body[m.end():]):   # a constant, not a macro call or an array
+        if re.fullmatch(r"(?:\w+::)*_?[A-Z][A-Z0-9_]*", name) and not re.match(r"\s*[(\[]", body[m.end():]):   # a constant, not a macro call or an array
             continue
         if name in PURE or name in PER_BOOT or root in PER_BOOT:
             continue
@@ -388,6 +388,10 @@ class EveryAnswerInPiecesReadsItsSnapshot(unittest.TestCase):
                 ("je.field(F(\"x\"), snap->a && gLive); je.field(F(\"y\"), gLive);", {"gLive"}),
                 ("je.field(F(\"x\"), LIVE_VALUE());", {"LIVE_VALUE"}),
                 ("je.value(LIVE_ARR[0]);", {"LIVE_ARR"}),
+                ("je.field(F(\"x\"), snap->a == ns::SHARE_ON);", set()),        # a constant of a namespace (TASK-3835)
+                ("je.field(F(\"x\"), ns::gLive);", {"ns::gLive"}),
+                ("je.field(F(\"x\"), ns::LIVE_VALUE());", {"ns::LIVE_VALUE"}),
+                ("je.value(ns::LIVE_ARR[0]);", {"ns::LIVE_ARR"}),
                 ("je.value(OTGWs0pulseCount * OTGWs0powerkw);", {"OTGWs0pulseCount", "OTGWs0powerkw"}),
                 ("je.field(F(\"x\"), LittleFSmounted & LittleFSupdateIncomplete);", {"LittleFSmounted", "LittleFSupdateIncomplete"}),
                 ("je.field(F(\"x\"), snap->a >gLive);", {"gLive"}),
