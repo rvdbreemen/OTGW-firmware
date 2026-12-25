@@ -18113,6 +18113,63 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-405",
+      "title": "The browser keeps the graph history per gateway in IndexedDB, 24 hours fine and 7 days at the step of the gateway (amends ADR-193 and ADR-245)",
+      "path": "ADR-405-the-browser-keeps-the-graph-history-per-gateway-in-indexeddb-24-hours-fine-and-7-days-at-the-step-of-the-gateway-amends-adr-193-and-adr-245.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of...",
+      "topics": [
+        "browser-storage",
+        "graph-history",
+        "web-ui"
+      ],
+      "aliases": [
+        "IndexedDB",
+        "TASK-3855"
+      ],
+      "components": [
+        "Store of the graph history in the browser"
+      ],
+      "symbols": [
+        "graphTrim",
+        "mergeGraphHistory",
+        "pushGraphSlot"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep a written list of the fields that are stored, and store only those.",
+          "Write in batches, at most once every 30 seconds, and once more when the page is hidden.",
+          "Remove what is too old by time, not by count (ADR-245), when the page opens and every hour.",
+          "Measure the size of one day and write it in the task."
+        ],
+        "must_not": [
+          "Store settings, passwords, keys, network names or addresses of the gateway.",
+          "Store anything while a simulation runs, or while the page does not know yet whether one runs.",
+          "Send anything from the store to the gateway or to any other place.",
+          "Use a restored value as a current one, for example in a warning or as the start value of a control.",
+          "Add a request to the gateway for the store. Reading the sensors in a hidden tab belongs to TASK-3854."
+        ],
+        "exceptions": [
+          "The identification of a Dallas or Bluetooth sensor is stored with its values, because without it the lines cannot be told apart. For a Bluetooth sensor that is its hardware address. It stays in the browser of the user."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23877,6 +23934,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-193",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-194",
       "target": "ADR-080",
       "type": "related",
@@ -24897,6 +24960,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-218",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-219",
       "target": "ADR-192",
       "type": "related",
@@ -25581,6 +25650,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-245",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-246",
       "target": "ADR-233",
       "type": "related",
@@ -25877,6 +25952,12 @@
     {
       "source": "ADR-256",
       "target": "ADR-245",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-256",
+      "target": "ADR-405",
       "type": "related",
       "resolved": true
     },
@@ -26405,6 +26486,12 @@
     {
       "source": "ADR-291",
       "target": "ADR-256",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-291",
+      "target": "ADR-405",
       "type": "related",
       "resolved": true
     },
@@ -30239,6 +30326,36 @@
     {
       "source": "ADR-401",
       "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-193",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-245",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-256",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-291",
       "type": "related",
       "resolved": true
     }
