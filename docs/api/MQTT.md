@@ -688,7 +688,7 @@ These topics are only available when BLE is enabled on ESP32 hardware. `sat/ble_
 | `sat/ble_temp` | `"20.50"` | no | BLE sensor temperature (°C, two decimals). Selected sensor only; see also the per-MAC topics below. |
 | `sat/ble_humidity` | `"55.0"` | no | BLE sensor humidity (%). Not published until the sensor has sent a humidity, or when its last one is more than 5 minutes old. |
 | `sat/ble_sensor_rssi` | `"-72"` | no | BLE sensor RSSI (dBm) |
-| `sat/ble_battery` | `"85"` | no | BLE sensor battery level (%) |
+| `sat/ble_battery` | `"85"` | no | BLE sensor battery level (%). Not published until the sensor has sent its battery level. |
 | `sat/ble_sensor_count` | `"1"` | no | Number of active BLE sensors seen |
 | `sat/ble_temp_valid` | `"true"` | no | BLE temperature reading is valid and non-stale |
 
@@ -704,7 +704,7 @@ hex characters with no separators.
 | ----- | ----- | -------- | ----------- |
 | `sat/ble/<mac>/temp` | `"20.50"` | no | Per-sensor temperature (°C, two decimals). Not published until the sensor has sent a temperature, or when its last one is more than 5 minutes old. |
 | `sat/ble/<mac>/rh` | `"55.20"` | no | Per-sensor humidity (%, two decimals). Not published until the sensor has sent a humidity, or when its last one is more than 5 minutes old. |
-| `sat/ble/<mac>/bat` | `"85"` | no | Per-sensor battery level (%) |
+| `sat/ble/<mac>/bat` | `"85"` | no | Per-sensor battery level (%). Not published until the sensor has sent its battery level. |
 | `sat/ble/<mac>/rssi` | `"-72"` | no | Per-sensor RSSI (dBm) |
 
 Example: a Xiaomi LYWSD03MMC at MAC `A4:C1:38:12:34:56` publishes under

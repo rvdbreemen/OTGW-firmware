@@ -31,7 +31,7 @@ static void advert(int slot, const char* macBuf, float temp, float hum, uint8_t 
 static void show(const char* what) {
   satBLEUpdateState();
   const BLERuntime& snap = _bleRuntime[0];
-  g_mqtt.clear(); satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, @HUMARG@, snap.iBattery, snap.iRssi); std::string mac = g_mqtt;
+  g_mqtt.clear(); satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, @HUMARG@, @BATTARG@, snap.iRssi); std::string mac = g_mqtt;
   g_mqtt.clear(); chosenTopics();
   g_json.clear(); satBLERosterSendJSON(); std::string roster = g_json;
   g_json.clear(); JsonEmit je(g_strm); satBLESendStatusJSON(je, state.sat, false);

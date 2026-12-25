@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.922
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2939,7 +2939,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("state.sat.ble_humidity"), snap->st.sat.fBleHumidity);
     je.field(F("state.sat.ble_valid"), snap->st.sat.bBleTempValid);
     je.field(F("state.sat.ble_count"), (uint32_t)snap->st.sat.iBleSensorCount);
-    je.field(F("state.sat.ble_battery"), (uint32_t)snap->st.sat.iBleBattery);
+    if (snap->st.sat.iBleBattery != BLE_BATT_NONE) je.field(F("state.sat.ble_battery"), (uint32_t)snap->st.sat.iBleBattery);   // TASK-3864
     je.field(F("state.sat.ble_rssi"), (int32_t)snap->st.sat.iBleRssi);
 #endif
 

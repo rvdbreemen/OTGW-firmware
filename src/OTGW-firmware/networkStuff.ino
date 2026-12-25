@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.922
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2149,9 +2149,11 @@ static void sendTelnetBanner(const char* ip)
 #if HAS_SAT_BLE
   // TASK-742: gate the BLE status line on the capability flag (not raw ESP32)
   // so a BLE-less board does not print a misleading "sensors 0" line.
-  _debugPrintf_P(PSTR("  BLE  : sensors %u   batt %u%%   rssi %d dBm\r\n"),
+  char battBuf[5] = "-";
+  if (state.sat.bBleTempValid && state.sat.iBleBattery != BLE_BATT_NONE) snprintf_P(battBuf, sizeof(battBuf), PSTR("%u%%"), (unsigned)state.sat.iBleBattery);
+  _debugPrintf_P(PSTR("  BLE  : sensors %u   batt %s   rssi %d dBm\r\n"),
     (unsigned)state.sat.iBleSensorCount,
-    (unsigned)state.sat.iBleBattery,
+    battBuf,
     (int)state.sat.iBleRssi);
 #endif
   debugTelnet.println(F("--------------------------------------------"));

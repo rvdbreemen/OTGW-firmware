@@ -3832,7 +3832,7 @@ paths:
         family returns 404 from the SAT handler on ESP8266 builds. `temp` is
         left out until the sensor has sent a temperature, and when its last
         temperature is more than 5 minutes old; `hum` follows the same rule
-        for the humidity.
+        for the humidity. `battery` is left out until the sensor has sent it.
       operationId: getSatBleDiscovery
       responses:
         '200':

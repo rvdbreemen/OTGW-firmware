@@ -67,7 +67,7 @@ static void advert(int slot, const char* macBuf, float temp, float hum, uint8_t 
 static void show(const char* what) {
   satBLEUpdateState(); g_mqtt.clear(); g_json.clear();
   const BLERuntime& snap = _bleRuntime[0];
-  satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, @HUMARG@, snap.iBattery, snap.iRssi);
+  satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, @HUMARG@, @BATTARG@, snap.iRssi);
   satBLERosterSendJSON();
   printf("%s valid=%d sat=%.2f area=%.2f rec=%.2f count=%d mqtt=%s json=%s\n", what, (int)state.sat.bBleTempValid,
          state.sat.bBleTempValid ? state.sat.fBleTemp : NAN, g_area[0], g_rec, (int)state.sat.iBleSensorCount, g_mqtt.c_str(), g_json.c_str());
@@ -116,9 +116,9 @@ def build(main=MAIN, readers=READERS, more=lambda ble: ""):
     a = ble.index("    portENTER_CRITICAL(&_bleSensorsMux);\n    if (isNewSlot) {")
     end = "    portEXIT_CRITICAL(&_bleSensorsMux);\n"
     merge = ble[a:ble.index(end, a) + len(end)]
-    # the arguments that satBLEPublishMQTT() itself passes for the temperature and the humidity
+    # the arguments that satBLEPublishMQTT() itself passes for the temperature, the humidity and the battery
     call = ble[ble.index("  satBLEPublishStateTopics(macCompact,"):]
-    arg, humarg = (a.strip() for a in call.split(",\n")[1:3])
+    arg, humarg, battarg = (a.strip() for a in call.split(",\n")[1:4])
     src = pin.build_ble(ble)
     src = src[:src.index("static void seen(")]
     src = one(src, "static void satSetAreaTemp(uint8_t, float) {}\n", STUBS)
@@ -126,7 +126,7 @@ def build(main=MAIN, readers=READERS, more=lambda ble: ""):
               "sBleLabel[SAT_BLE_MAX_ROSTER][24], sBleBindkey[SAT_BLE_MAX_ROSTER][33]; } sat; struct { bool bEnable; } mqtt; }")
     src = one(src, "uint32_t iBleTempLastMs; } sat; }", "uint32_t iBleTempLastMs; } sat; struct { bool bConnected; } mqtt; }")
     src += readers + pin.func(mqtt, "void satBLEPublishStateTopics(const char* macCompact") + pin.func(ble, "void satBLERosterSendJSON()\n{")
-    return src + more(ble) + main.replace("@MERGE@", merge).replace("@TEMPARG@", arg).replace("@HUMARG@", humarg)
+    return src + more(ble) + main.replace("@MERGE@", merge).replace("@TEMPARG@", arg).replace("@HUMARG@", humarg).replace("@BATTARG@", battarg)
 
 
 class NoTemperature(unittest.TestCase):

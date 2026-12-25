@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.922
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -4061,7 +4061,7 @@ void satBLEPublishStateTopics(const char* macCompact, float temp, float hum, uin
   if (!isnan(hum)) publishIfChangedF(topic, hum, s_ble_rh, SAT_EPS_TEMP_COARSE, 2, false);   // TASK-3863
 
   snprintf_P(topic, sizeof(topic), PSTR("sat/ble/%s/bat"), macCompact);
-  publishIfChangedI(topic, (int32_t)bat,  s_ble_bat,  false);
+  if (bat != BLE_BATT_NONE) publishIfChangedI(topic, (int32_t)bat, s_ble_bat, false);   // TASK-3864
 
   snprintf_P(topic, sizeof(topic), PSTR("sat/ble/%s/rssi"), macCompact);
   publishIfChangedI(topic, (int32_t)rssi, s_ble_rssi, false);

@@ -1393,7 +1393,7 @@ Updates one of the four slots (TASK-587). Addresses are validated as 16 hex char
 
 The `/v2/sat/ble/*` family is only mounted on ESP32 builds (TASK-508). On ESP8266 builds these paths return 404.
 
-- `GET /api/v2/sat/ble/discovery`: stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state). `temp` is left out until the sensor has sent a temperature, and when its last temperature is more than 5 minutes old; `hum` follows the same rule for the humidity.
+- `GET /api/v2/sat/ble/discovery`: stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state). `temp` is left out until the sensor has sent a temperature, and when its last temperature is more than 5 minutes old; `hum` follows the same rule for the humidity. `battery` is left out until the sensor has sent it.
 - `POST /api/v2/sat/ble/select`: body `{"mac":"AA:BB:CC:DD:EE:FF"}`; promote a roster MAC to the active sensor slot.
 - `POST /api/v2/sat/ble/label`: body `{"mac":"...","label":"Living room"}`; set the persistent label.
 - `POST | PUT | DELETE /api/v2/sat/ble/forget`: body `{"mac":"..."}`; drop the slot and unpublish its HA discovery config.
