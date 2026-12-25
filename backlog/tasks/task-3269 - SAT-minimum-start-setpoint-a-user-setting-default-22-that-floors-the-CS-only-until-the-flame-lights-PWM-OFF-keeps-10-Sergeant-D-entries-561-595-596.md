@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-25T08:53:41Z'
+updated_date: '2026-12-25T09:42:25Z'
 field_updated_at:
-  content: '2026-12-25T08:53:41.939Z'
+  content: '2026-12-25T09:42:25.810Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,6 +24,8 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-25T08:53:41Z'
     checked: {ac: [3]}
+  - at: '2026-12-25T09:42:25Z'
+    unchecked: {ac: [3]}
 ---
 
 ## Description
@@ -36,7 +38,7 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 <!-- AC:BEGIN -->
 - [x] #1 Setting SATminstartsetpoint (float, default 22) in SATtypes.h, settingStuff.ino write/read, REST settings list, MQTT setting command and retained setting topic, settingsHelp.h, web UI (data/v2.js), status JSON
 - [x] #2 The floor is applied only on the pre-flame branches (!satIsFlameOn()), never inside satPwmFlameOffHold (it is called again after flame-on on the no-return path, SATcontrol.ino:1725 and satContinuousSetpoint): the PWM ON hold (:1715-1721), PWM ON without overshoot protection (:1714, prevCS), the continuous start hold (satContinuousSetpoint :2559-2565) and continuous without overshoot protection. The no-return window (entry 263: keeps the previous CS, :1720 and :2561), the TASK-1942 flood and a relight after a resumed pause (entry 593) are listed in the plan with their decision; a floor in the entry-263 window is a possible conflict and is not added without the coordinator's OK
-- [x] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
+- [ ] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
 - [x] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
 - [x] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
 - [ ] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
@@ -94,4 +96,6 @@ Still open:
 2026-12-24 otgw-dev: AC3 stays open. PWM OFF phase, cold cutoff, hot water and frost guard are shown by tests; SAT off has no test with this setting yet, it comes after beta.836.
 
 AC3, otgw-dev, 2026-12-25 04:49: tests/test_sat_min_start_setpoint_3269.py 41 of 41 and tests/test_sat_frost_guard.py 34 of 34, nothing skipped. Per part, each with user values above the default: PWM OFF phase = test_pwm_off_phase_sends_10_whatever_the_user_value; cold cutoff = test_cold_cutoff_sends_cs_10_with_the_default_and_with_a_user_value_of_35 (22, 35 and 80); hot water = test_hot_water_keeps_the_previous_cs_whatever_the_user_value and test_continuous_hot_water_keeps_the_request_whatever_the_user_value; SAT off = test_sat_off_sends_no_control_setpoint_whatever_the_user_value and test_switching_sat_off_gives_the_boiler_back_and_no_floor_stays; frost guard = test_the_frost_guard_sends_30_whatever_the_user_value (22, 35 and 80: only CS=30.0 and CH=1). The last two parts run on the real control loop. Two wrong versions of the code are noticed: a floor on the frost guard, and CS=35 when SAT is switched off (test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). Result files: OTGW-field-data/_comms/tests-after-rc2-20261224/result-3269-2026-12-25.txt and result-3269-frost-guard-2026-12-25.txt.
+
+2026-12-25 otgw-docs: the tick of criterion 3 is taken back (coordinator, 10:42). The green run of 04:49 was on code from before TASK-3771. On dev (1a786d6cf) tests/test_sat_min_start_setpoint_3269.py is red: 39 of 41 pass, and the two tests of the frost guard fail (test_the_frost_guard_sends_30_whatever_the_user_value and test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). The tick comes back after a green run on dev. Log: OTGW-field-data/_evidence/task-3839_2026-12-25/green11_1a786d6cf.log.
 <!-- SECTION:NOTES:END -->
