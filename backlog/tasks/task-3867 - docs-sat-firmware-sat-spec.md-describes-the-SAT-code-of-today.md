@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-25T19:14:40Z'
-updated_date: '2026-12-25T22:00:56Z'
+updated_date: '2026-12-25T22:02:58Z'
 field_updated_at:
-  content: '2026-12-25T22:00:56.126Z'
   status: '2026-12-25T22:00:56.126Z'
   assignee: '2026-12-25T22:00:56.126Z'
+  content: '2026-12-25T22:02:58.770Z'
 labels:
   - sat
   - docs
@@ -24,6 +24,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [5]}
+  - at: '2026-12-25T22:02:58Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -43,7 +45,7 @@ How:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Every section of docs/sat/firmware-sat-spec.md is checked against commit 3e6b7e4b6; each statement about behaviour has a file:line citation that points to the right place in that commit, and the header of the document names this commit and version
-- [ ] #2 A second reader, who did not write the section, has checked every section against the code; the notes name per section what was found and what was changed
+- [x] #2 A second reader, who did not write the section, has checked every section against the code; the notes name per section what was found and what was changed
 - [ ] #3 The document describes only what is in the code: settings, topics and functions that no longer exist are removed or named as removed
 - [ ] #4 The decision register is cited by entry number only; no text of the register is in the document
 - [x] #5 The SAT tests pass with the new file, tests/test_sat_ch_signals.py, tests/test_sat_ground_truth_block.py and tests/test_sat_rest_contract_1496.py included, and evaluate.py --quick shows no new FAIL
@@ -70,4 +72,6 @@ Other findings, from reading only, not decided. The 45 C fallback after 2 hours 
 Criterion 4: a script compared the text with the register in runs of 8, 10 and 12 words; the hits read (runs of 10 words) are ordinary technical phrases and an ADR title, no quote. The older appendix, which this change did not rewrite, still has two words between quotation marks with a question id. So criterion 4 stays open.
 
 Tests on the new file, in wt-satspec at 3e6b7e4b6 with only this file changed, 2026-12-25 22:34: test_sat_ch_signals, test_sat_ground_truth_block and test_sat_rest_contract_1496: 4, 7 and 17 tests, OK. evaluate.py --quick: 121 checks, 113 passed, 0 warnings, 0 failed, 8 info. The other SAT tests were not run: no firmware file changed.
+
+2026-12-25 otgw-docs, criterion 2 ticked with the word of the coordinator, 23:03: a second reader has read all nine sections. What was found and changed per section, and the limits of that read, are in the notes above. The reports of sections 1 to 8 were opened by otgw-docs; for section 9 the source is the message of the coordinator.
 <!-- SECTION:NOTES:END -->
