@@ -4,9 +4,25 @@
 
 This repository contains the **ESP8266 firmware for the NodoShop OpenTherm Gateway (OTGW)**. It runs on the ESP8266 "devkit" that is part of the NodoShop OTGW and turns the gateway into a standalone network device.
 
-> ⚠️ **This is the 1.x maintenance branch (`otgw-1.x.x`).** The latest stable 1.x release is [v1.7.11](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.11): a maintenance release with one fix in the OpenTherm log. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
+> ⚠️ **This is the 1.x maintenance branch (`otgw-1.x.x`).** The latest stable 1.x release is [v1.8.0](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0): cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
 
-## What's New in v1.7.11
+## What's New in v1.8.0
+
+v1.8.0 is a release for the 1.x (ESP8266) line, driven by your bug reports on v1.7.11. No breaking changes versus v1.7.11, but some behaviour changes: read them in [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md).
+
+- **Home Assistant shows fewer empty entities.** The firmware removes, once, the discovery messages of OpenTherm IDs your bus never carried, and no longer announces them every day. The S0 entities exist only while the S0 counter is on. (GH #711, TASK-3475, TASK-3577)
+- **Optional force update for the outside and room temperature in Home Assistant**, for integrations that see a steady value as stale. Off by default. (GH #708, TASK-3222)
+- **pyotgw and other clients on port 25238 no longer see the firmware's own `PR=` polling**, and every line arrives in one piece. (GH #715, TASK-3444)
+- **`C2=` and `H2=` are accepted** by the REST API, the boot commands and the command bar. (GH #713, TASK-3477, TASK-3706)
+- **No more false `CS=0` with `GW=1`, and the RBP flags reach Home Assistant.** (GH #710, GH #712, TASK-3474, TASK-3476)
+- **The flash tools always download the newest stable 1.x release**, check it before flashing, and ask for the port when they are not sure. Use the tools of this release or later: older copies follow the release that GitHub marks as "Latest", which can be a 2.x release for another board. (TASK-3117, TASK-3715, TASK-3825)
+
+Flash **both** firmware and filesystem. Save your settings first: `flash_otgw.bat` and `flash_otgw.sh` erase everything, including your settings and the WiFi login. A web update is meant to keep them.
+
+Full release notes: [RELEASE_NOTES_1.8.0.md](RELEASE_NOTES_1.8.0.md)
+Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
+
+## What was new in v1.7.11
 
 v1.7.11 is a maintenance release for the 1.x (ESP8266) line. No breaking changes versus v1.7.10.
 
@@ -230,14 +246,21 @@ v1.5.0 is the first stable release of the `1.5.x` long-term-support line on **Ar
 Full release notes: [RELEASE_NOTES_1.5.0.md](docs/releases/RELEASE_NOTES_1.5.0.md)  
 Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
-## Latest stable release: v1.7.11
+## Latest stable release: v1.8.0
 
-`v1.7.11` is the current stable release on `main`. A maintenance release: OT log lines carry their own arrival time and stay in PIC order. No breaking changes.
+`v1.8.0` is the current stable release on `main`. Cleaner Home Assistant discovery, a quieter port 25238 for pyotgw, and safer flash tools. No breaking changes, some behaviour changes.
+
+Full release notes: [RELEASE_NOTES_1.8.0.md](RELEASE_NOTES_1.8.0.md)
+Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0)
+
+## Previous stable release: v1.7.11
+
+`v1.7.11` is a maintenance release: OT log lines carry their own arrival time and stay in PIC order. No breaking changes.
 
 Full release notes: [RELEASE_NOTES_1.7.11.md](RELEASE_NOTES_1.7.11.md)
 Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.11)
 
-## Previous stable release: v1.7.10
+## Earlier stable release: v1.7.10
 
 `v1.7.10` is a maintenance release: file paths are normalised before the access check. No breaking changes.
 
