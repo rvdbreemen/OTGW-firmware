@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-25T16:44:15Z'
+updated_date: '2026-12-25T17:13:11Z'
 field_updated_at:
-  content: '2026-12-25T16:44:15.639Z'
+  content: '2026-12-25T17:13:11.367Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -106,4 +106,6 @@ What #4 does rest on in run 3:
 Limit: the lowest value, 3244 B, fell between two samples, with web requests running. The share of the web pages is not measured; that run is named in TASK-3818.
 
 2026-12-25 17:44, the coordinator: the tick on #4 stays, on the three points in the correction above. The minimum of 3244 B stays unexplained until the measurement named in TASK-3818.
+
+2026-12-25 18:11, on the unexplained minimum of 3244 B in the run of #4: otgw-bench-tester ran the same load three times with a broker that kept reading (OTGW-field-data/bench-76/2026-12-25/tri/3818.out; details in TASK-3818). Lowest free heap 42488, 42976 and 16344 B, no refused message, no restart. So the load alone already takes a large part of the memory, and the stalled broker came on top of it in the run of #4. The exact moment of the 3244 B stays unexplained. The tick on #4 does not change.
 <!-- SECTION:NOTES:END -->
