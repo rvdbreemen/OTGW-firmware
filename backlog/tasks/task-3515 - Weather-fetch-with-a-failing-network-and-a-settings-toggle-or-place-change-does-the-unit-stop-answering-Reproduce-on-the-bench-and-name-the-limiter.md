@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T19:59:05Z'
-updated_date: '2026-12-25T20:59:00Z'
+updated_date: '2026-12-25T21:17:30Z'
 field_updated_at:
-  content: '2026-12-25T20:59:00.051Z'
+  content: '2026-12-25T21:17:30.328Z'
 labels:
   - bug
   - needs-info
@@ -32,7 +32,7 @@ A wired OTGW32 can stop answering around a missing weather value and a settings 
 - [x] #1 AC1 success path and settings, on an OTGW32 with RC2 or later, weather enabled, valid place, one WebSocket client, and never more requests at the same time than rest_max_inflight reports, 1 s ping: switch the weather setting off and on 3 times 10 s apart, write the same place twice (a no-op), write a changed place (starts a fetch 5 s later). Green = ping loss under 3 s, every 5 s REST probe answered within 5 s, crashlog none, lastreset unchanged, files and a table per step kept. Red = ping or REST stops for 10 s or more, or the unit resets: keep the run and record the second of each POST and of the 'Weather: fetching' line.
 - [x] #2 AC2 the same steps while the fetch fails, same green and red limits as AC1: the unit itself gets a temporary fixed WiFi address with a DNS server that does not answer. Nothing changes on the router, the network or other machines. The settings are saved first and put back. Other ways to fail (TCP connect dropped, server stalls) are listed under AC4 as not covered.
 - [ ] #3 AC3 result: if AC1 and AC2 are green, record 'not reproduced' with the tables and files. If either is red, name the limiter from counters taken during the run, not a guess: hd_min_free_heap and largest block per second around the fetch, hd_min_task and hd_min_phase (TASK-3499), a debug line at fetch start and end (prerelease only), the lwIP socket count; state which candidate it is: a DNS block on the webhook task, heap or largest-block starvation by HTTPClient and the socket, a loop stall in the settings flush, or another cause.
-- [ ] #4 AC4 what was NOT covered, written in the task: the wired W5500 netif and DHCP DNS (the bench unit is on WiFi), the tester's Home Assistant polling, the failing-fetch variants if AC2 could not run them; plus the tester's later answers (uptime and bootcount before and after, lastreset, crashlog, power cycle needed or not, link LED, DNS, first hang) quoted as his words, not as facts.
+- [ ] #4 AC4 what was NOT covered, written in the task: the wired W5500 netif and DHCP DNS (the bench unit is on WiFi), the tester's Home Assistant polling, the failing-fetch variants if AC2 could not run them
 - [ ] #5 AC5 only if red: name the fix options without choosing one: (A) require a minimum largest free block before a fetch, not only not HEAP_CRITICAL (SATweather.ino:487); (B) skip the fetch while another outbound job runs on the webhook task; (C) a literal-IP or cached fallback for the DNS step. Measure flash and RAM cost per option; KISS and YAGNI apply; no new counters unless AC3 shows they are needed. The fix itself is a separate task.
 <!-- AC:END -->
 

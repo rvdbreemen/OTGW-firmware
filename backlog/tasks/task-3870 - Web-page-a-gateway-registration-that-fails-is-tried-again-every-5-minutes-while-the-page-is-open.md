@@ -3,9 +3,14 @@ id: TASK-3870
 title: >-
   Web page: a gateway registration that fails is tried again every 5 minutes
   while the page is open
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-25T20:48:49Z'
+updated_date: '2026-12-25T21:17:35Z'
+field_updated_at:
+  status: '2026-12-25T21:17:35.299Z'
+  assignee: '2026-12-25T21:17:35.299Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -19,6 +24,9 @@ ordinal: 3826000
 workflow_history:
   - at: '2026-12-25T20:48:58Z'
     status: To Do
+  - at: '2026-12-25T21:17:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
