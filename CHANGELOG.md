@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`flash_esp.py --download` can flash a 2.x release again.** It stopped because it looked for an image that 2.x releases no longer have. The script now also says before it writes that the WiFi login, the settings or both are lost (TASK-3866).
+
 ## [2.0.0-beta.895] - 2026-12-25
 
 ### Added

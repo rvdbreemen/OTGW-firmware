@@ -353,7 +353,7 @@ def find_build_artifacts(board):
 
     # Merged binaries (ESP32: two variants produced by build.py)
     #   merged_full = bootloader + partitions + app + filesystem  (factory install)
-    #   merged      = bootloader + partitions + app only          (firmware update, preserves filesystem)
+    #   merged      = bootloader + partitions + app only          (keeps the filesystem, clears the WiFi login)
     for pattern in [f"*-{board}-*-merged-full.bin", f"*-{board}-merged-full.bin"]:
         matches = list(build_dir.glob(pattern))
         if matches:
@@ -383,10 +383,15 @@ def find_build_artifacts(board):
     return result
 
 
+def has_firmware_image(artifacts):
+    """True when there is an image with the firmware in it. A 2.x release has only the merged-full image (TASK-3866)."""
+    return any(artifacts.get(k) for k in ("firmware", "merged", "merged_full"))
+
+
 def check_build_artifacts(board):
     """Return build artifacts dict for board, or None if firmware missing."""
     artifacts = find_build_artifacts(board)
-    if artifacts.get("firmware") or artifacts.get("merged") or artifacts.get("merged_full"):
+    if has_firmware_image(artifacts):
         return artifacts
     return None
 
@@ -613,16 +618,34 @@ def components_without_table_problem(artifacts):
     return None
 
 
+def what_is_lost(board, artifacts, do_erase=False):
+    """What this flash takes from the gateway, as text for the user, or None (TASK-3866).
+
+    ESP32: both merged images are written from 0x0 and hold FF in the NVS area (0x9000), so both clear the WiFi login.
+    merged-full also holds a new filesystem, which replaces settings.ini; merged ends before the filesystem. The separate
+    files leave NVS alone. A filesystem image replaces settings.ini on every board."""
+    merged_full = board == "esp32" and "merged_full" in artifacts
+    merged = board == "esp32" and "merged" in artifacts
+    wifi = do_erase or merged_full or merged
+    settings = do_erase or merged_full or (not merged and "filesystem" in artifacts)
+    if wifi and settings:
+        return "The WiFi login and all settings of the gateway will be lost."
+    if wifi:
+        return "The WiFi login of the gateway will be lost; the settings stay."
+    if settings:
+        return "The settings of the gateway will be lost; the WiFi login stays."
+    return None
+
+
 def flash_device(board, port, artifacts, baud=None, do_erase=False):
     """Flash the device. Handles both ESP8266 and ESP32."""
     cfg = BOARD_CONFIGS[board]
     if baud is None:
         baud = cfg["default_baud"]
 
-    # ESP32-S3: erase is OPT-IN (-e) so a normal flash PRESERVES NVS (saved WiFi
-    # credentials). The merged image carries a fresh partition table + otadata, so it
-    # boots cleanly without a full erase. If a corrupt-otadata boot loop occurs, re-flash
-    # with -e to clear it. (TASK-890 AC#2: a forced erase previously wiped WiFi creds.)
+    # Erase is OPT-IN (-e). The merged images carry a fresh partition table + otadata, so they
+    # boot cleanly without a full erase. If a corrupt-otadata boot loop occurs, re-flash
+    # with -e to clear it. What each image does to the WiFi login and the settings: what_is_lost().
 
     print_header("Flash Summary")
     print(f"{Colors.BOLD}Board:{Colors.ENDC}     {cfg['name']}")
@@ -641,15 +664,14 @@ def flash_device(board, port, artifacts, baud=None, do_erase=False):
     # --- Build write_flash command ---
 
     # ESP32: prefer merged binaries (merge_bin embeds all offsets, flash at 0x0).
-    # merged_full = bootloader + partitions + app + filesystem (factory install / full reset)
-    # merged      = bootloader + partitions + app only         (firmware update, keeps filesystem)
+    # merged_full = bootloader + partitions + app + filesystem (factory install: WiFi login and settings are lost)
+    # merged      = bootloader + partitions + app only         (keeps the filesystem, clears the WiFi login)
     merged_full = artifacts.get("merged_full") if board == "esp32" else None
     merged_fw   = artifacts.get("merged")      if board == "esp32" else None
 
     # Pick the best available merged binary.
-    # If both exist, default to merged_full for a clean install. Users who only
-    # want a firmware update without touching the filesystem should pass
-    # --firmware with the *-merged.bin path explicitly.
+    # If both exist, default to merged_full for a clean install. An update that keeps the WiFi login
+    # and the settings is flash_otgw.bat / flash_otgw.sh --update --app <firmware image>.
     use_merged_file = merged_full or merged_fw
 
     cmd = [
@@ -906,7 +928,7 @@ Examples:
         temp_dir = Path(tempfile.mkdtemp(prefix="otgw_flash_"))
         print_info(f"Download directory: {temp_dir}")
         artifacts = download_release_assets(release_info, temp_dir, board)
-        if not artifacts.get("firmware") and not artifacts.get("merged"):
+        if not has_firmware_image(artifacts):
             print_error(f"No {board} firmware found in release")
             sys.exit(1)
 
@@ -915,7 +937,7 @@ Examples:
         if not build_firmware():
             sys.exit(1)
         artifacts = find_build_artifacts(board)
-        if not artifacts.get("firmware") and not artifacts.get("merged"):
+        if not has_firmware_image(artifacts):
             print_error("Build succeeded but no firmware binary found")
             sys.exit(1)
         version_info = "Local Build"
@@ -937,7 +959,7 @@ Examples:
             if not build_firmware():
                 sys.exit(1)
             artifacts = find_build_artifacts(board)
-            if not artifacts.get("firmware") and not artifacts.get("merged"):
+            if not has_firmware_image(artifacts):
                 print_error("Build succeeded but no firmware binary found")
                 sys.exit(1)
             version_info = "Local Build"
@@ -951,7 +973,7 @@ Examples:
             temp_dir = Path(tempfile.mkdtemp(prefix="otgw_flash_"))
             print_info(f"Download directory: {temp_dir}")
             artifacts = download_release_assets(release_info, temp_dir, board)
-            if not artifacts.get("firmware") and not artifacts.get("merged"):
+            if not has_firmware_image(artifacts):
                 print_error(f"No {board} firmware found in release")
                 sys.exit(1)
 
@@ -976,6 +998,12 @@ Examples:
 
     # Baud rate
     baud = args.baud if args.baud else cfg["default_baud"]
+
+    lost = what_is_lost(board, artifacts, args.erase)
+    if lost:
+        print_warning(lost)
+        if board == "esp32":
+            print_info("To keep both: update over WiFi, or use flash_otgw --update --app <firmware image>.")
 
     # Confirm before flashing (unless --no-interactive)
     if not args.no_interactive:
