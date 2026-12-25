@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T13:35:39Z'
+updated_date: '2026-12-25T13:43:40Z'
 field_updated_at:
-  content: '2026-12-25T13:35:39.933Z'
+  content: '2026-12-25T13:43:40.065Z'
 labels:
   - telemetry
   - registration
@@ -24,6 +24,8 @@ ordinal: 3791000
 workflow_history:
   - at: '2026-12-24T21:49:53Z'
     status: To Do
+  - at: '2026-12-25T13:43:40Z'
+    checked: {ac: [1, 3, 4, 5, 7, 8, 11, 12]}
 ---
 
 ## Description
@@ -50,18 +52,18 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The wizard shows the step after the telemetry question and before the SAT question, with the switch on.
+- [x] #1 The wizard shows the step after the telemetry question and before the SAT question, with the switch on.
 - [ ] #2 Skipping (switch off) stores off; nothing is sent then or after an upgrade.
-- [ ] #3 A gateway in use shows the card until OK is pressed once, and never after that.
-- [ ] #4 No request goes to the server before Continue or OK.
-- [ ] #5 The body holds the fields of part 2 and no others; place at 0.1 degree or empty.
+- [x] #3 A gateway in use shows the card until OK is pressed once, and never after that.
+- [x] #4 No request goes to the server before Continue or OK.
+- [x] #5 The body holds the fields of part 2 and no others; place at 0.1 degree or empty.
 - [ ] #6 The consent value is right in all five states and directly after an answer.
-- [ ] #7 After a 2xx the gateway stores the reported release; the next page load sends nothing.
-- [ ] #8 After an upgrade and after a downgrade one report follows without a question.
+- [x] #7 After a 2xx the gateway stores the reported release; the next page load sends nothing.
+- [x] #8 After an upgrade and after a downgrade one report follows without a question.
 - [ ] #9 Off survives a restart, OTA, filesystem flash, restored `settings.ini` and a posted settings dump. That dump also cannot answer the question for the user.
 - [ ] #10 A missing server path, no internet or a refusal does not delay or break the wizard.
-- [ ] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
-- [ ] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
+- [x] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
+- [x] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
 <!-- AC:END -->
 
@@ -97,4 +99,21 @@ No criterion is ticked by this note. The code is on dev (ede7828c9).
 Robert, interactive in the coordinator session, 2026-12-25 14:29:
 - On publishing beta.895 while the server for the registration is not live (ADR-401): "Eerst server live". The public beta waits for the server, and the live step on the server needs a yes of its own. This replaces the earlier answer "Nee, wel publiceren", whose question did not name ADR-401.
 - On naming the registration in the release text: "Ja, kort noemen (Recommended)".
+
+2026-12-25 otgw-docs, evidence opened and read back. The code is on dev: 18101c998 (beta.876), ae904042e (beta.886), c65875241 (beta.894) and 45cd77852 (beta.895). Page tests on the page of beta.895: registration-3835 13 of 13, registration-ui-3835 19 of 19, registration-phone-3835 10 of 10. No test sent anything to the real server.
+#1: W1 (switch on by default) and W3 (between remote telemetry and SAT).
+#3: C1 and C3. The bench saw it too: the button is gone after the answer.
+#4: W1 and C1. On an OTGW32: 0 requests to the server with the card open for 45 s and OK not pressed.
+#5: R1 (the exact fields), S4 (the list on the screen names every field) and R4 (place at 0.1 degree or empty).
+#7: R1, with a stand-in for the server.
+#8: R1 and R6 (downgrade), in the page only; no unit was upgraded or downgraded.
+#11: S1, also without PSRAM. The bench read the card on an OTGW32 without PSRAM. The last reported release was not seen there, because nothing was reported.
+#12: the change does not touch the consent texts, consent_ver or the opt-in.
+
+Open:
+#2: when the user switches off in the short time between the last reading of the settings and the sending, one report can still go out. The repair is build 916.
+#6: the five states are tested (R1 and R3). The value directly after an answer (telAnswer in regConsent()) has no test that I found.
+#9: not done on a unit: a firmware update with "off" stored, a restored settings.ini and a posted settings dump.
+#10: a refusal and no answer are tested for the report (R10), not while the wizard is open.
+#13: waits for the tests of #2 and #6.
 <!-- SECTION:NOTES:END -->

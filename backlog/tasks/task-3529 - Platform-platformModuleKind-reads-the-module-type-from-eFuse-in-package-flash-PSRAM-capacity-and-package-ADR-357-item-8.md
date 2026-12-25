@@ -3,13 +3,14 @@ id: TASK-3529
 title: >-
   Platform: platformModuleKind() reads the module type from eFuse (in-package
   flash/PSRAM capacity and package), ADR-357 item 8
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-25T13:40:11Z'
+updated_date: '2026-12-25T13:42:56Z'
 field_updated_at:
-  content: '2026-12-25T13:40:11.424Z'
+  content: '2026-12-25T13:42:56.514Z'
+  status: '2026-12-25T13:42:56.513Z'
 labels:
   - combo
   - hardware
@@ -20,6 +21,9 @@ ordinal: 1452000
 workflow_history:
   - at: '2026-12-25T13:40:11Z'
     checked: {ac: [1]}
+  - at: '2026-12-25T13:42:56Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -68,3 +72,13 @@ Limit: "None" also fits an eFuse that was never burned. The marking on the modul
 
 Limits: a LOLIN S3 Mini Pro, which the description names, is not one of the three units and was not read; neither was a module with 8 MB of PSRAM. All codes 0 on the OTGW32 also fits values that were never burned. All criteria are ticked; stays In Review, Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+device/info names the ESP32-S3 module from its own eFuse codes, no longer from a guess on the memory size.
+
+- #1: the espefuse values of the three units on the bench (the Original OTGW with S3 module and two OTGW32) are in this task and in ADR-357. device/info shows the same codes and the right model on all three (build ledger lines of 2026-12-24 11:10, 16:04 and 19:11). tests/test_platform_module_kind.py, 14 of 14 in the full test run of 2.0.0-beta.883, holds both sets of values.
+
+Not verified: a LOLIN S3 Mini Pro, which the description names, and a module with 8 MB of PSRAM. Neither is on the bench. All codes 0 on the OTGW32 also fits values that were never burned. Follow-up: none. Done on the decision of the coordinator, 2026-12-25 14:40.
+<!-- SECTION:FINAL_SUMMARY:END -->

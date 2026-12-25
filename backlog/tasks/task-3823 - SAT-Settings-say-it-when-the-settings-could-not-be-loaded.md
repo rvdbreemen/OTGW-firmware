@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T13:26:50Z'
-updated_date: '2026-12-25T10:28:44Z'
+updated_date: '2026-12-25T13:42:51Z'
 field_updated_at:
   status: '2026-12-25T08:53:01.351Z'
-  content: '2026-12-25T10:28:44.888Z'
+  content: '2026-12-25T13:42:51.929Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -58,4 +58,8 @@ Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-867/new-3822-2.log, old-38
 Not verified: a real gateway, Firefox, Safari.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
+
+2026-12-25, otgw-ux-designer: checked on a real gateway (.63, 2.0.0-beta.883+240132f) in Chrome and Firefox, with the settings request blocked in the browser, on the SAT Settings tab in Dutch and Italian. Message, Try again on the SAT page and kept edits (Dutch) are right. Not checked: German and Greek on this tab, Safari.
+
+Source: OTGW-field-data/_comms/ux/review_3795_3819_3822_3823_real_883_2026-12-25.md, evidence in _comms/ux/real-883-2026-12-25/. This is not a field signal for the Done rule.
 <!-- SECTION:NOTES:END -->

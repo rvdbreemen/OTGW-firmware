@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
-updated_date: '2026-12-25T10:28:41Z'
+updated_date: '2026-12-25T13:42:53Z'
 field_updated_at:
   status: '2026-12-25T08:52:56.660Z'
   assignee: '2026-12-24T12:06:13.258Z'
-  content: '2026-12-25T10:28:41.177Z'
+  content: '2026-12-25T13:42:53.428Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -74,4 +74,10 @@ Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-841/old-3819.log (13:46, 5
 Not verified: a real screen reader, Firefox, Safari, a real gateway.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
+
+2026-12-25, otgw-ux-designer: keyboard pass on a real gateway (.63, 2.0.0-beta.883+240132f) in Chrome and Firefox. The focus is right in all cases of criteria 1, 2, 3, 6 and 7. The saves were answered in the browser. The board notice was made to appear in the browser, because this unit has a PIC; the accessibility tree of Chrome reads it as part of the description. Not checked: a real screen reader, Safari. A 10 minute list for a screen reader is in the review.
+
+One loss, from the same review: once in 5 runs, on the simulated gateway in Chrome and not on the unit, the focus was on the page body 0.4 s after No on the telemetry choice. That touches #6. Probable cause, not proven: the Settings page is drawn again when the board is recognised in the first seconds.
+
+Source: OTGW-field-data/_comms/ux/review_3795_3819_3822_3823_real_883_2026-12-25.md, evidence in _comms/ux/real-883-2026-12-25/. This is not a field signal for the Done rule.
 <!-- SECTION:NOTES:END -->
