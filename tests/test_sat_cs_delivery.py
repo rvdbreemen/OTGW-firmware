@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """TASK-3601: host test for satCsNotDeliveredDecide(), cut out of SATcontrol.ino between its markers and
-compiled as it is, plus the wiring that carries the verdict to REST, MQTT, the web UI and telnet.
+compiled as it is, and for satCsDeliveryWatch(), the function around it that decides when SAT watches at all,
+plus the wiring that carries the verdict to REST, MQTT, the web UI and telnet.
 
 Background (GH 709): on a PIC board the PIC acknowledges CS= on the serial link but only puts the value into a
 MsgID 1 write the thermostat sends (gateway.asm:2799-2811). A thermostat that sends MsgID 1 only during its own
@@ -46,6 +47,64 @@ int main() {
   return 0;
 }
 """
+
+
+# The real satCsDeliveryWatch() with stand-ins for what it reads and prints. Arguments: "name=value" for each state field that
+# differs from "everything is right for the warning". One pass per second, 0 to 130 s, no MsgID 1 frame at all.
+WATCH_MAIN = r"""
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#define PSTR(x) x
+static uint32_t fakeNow = 1000;
+static uint32_t millis() { return fakeNow; }
+static int narrated = 0, debugLines = 0;
+template<typename... A> static void satNarratef_P(const char* f, A... a) { narrated++; char b[200]; snprintf(b, sizeof b, f, a...); }
+template<typename... A> static void SATDebugTf(const char* f, A... a) { debugLines++; char b[200]; snprintf(b, sizeof b, f, a...); }
+struct { struct { bool bSimulation = false; } sat; } settings;
+struct {
+  struct { bool bActive = true, bLastSentValid = true, bCsNotDelivered = false; int iLastSentCH = 1; float fLastSentCS = 45.0f;
+           uint32_t iCsBusFrameMs = 0, iCsWatchSinceMs = 0; } sat;
+  struct { bool bGatewayModeKnown = true, bGatewayMode = true, bPSmode = false; } otBus;
+} state;
+static bool _sat_chSentValid = true;
+static bool pic = true, otDirect = false;
+static bool isPICEnabled() { return pic; }
+static bool hasOTCommandInterface() { return pic || otDirect; }   // as in OTGW-firmware.h
+@BODY@
+int main(int argc, char** argv) {
+  for (int i = 1; i < argc; i++) {
+    char* eq = strchr(argv[i], '='); if (!eq) return 3;
+    *eq = 0; const char* n = argv[i]; const double v = atof(eq + 1);
+    if (!strcmp(n, "otdirect"))             { otDirect = v != 0; pic = !otDirect; }
+    else if (!strcmp(n, "active"))          state.sat.bActive = v != 0;
+    else if (!strcmp(n, "simulation"))      settings.sat.bSimulation = v != 0;
+    else if (!strcmp(n, "modeknown"))       state.otBus.bGatewayModeKnown = v != 0;
+    else if (!strcmp(n, "gatewaymode"))     state.otBus.bGatewayMode = v != 0;
+    else if (!strcmp(n, "psmode"))          state.otBus.bPSmode = v != 0;
+    else if (!strcmp(n, "csvalid"))         state.sat.bLastSentValid = v != 0;
+    else if (!strcmp(n, "chvalid"))         _sat_chSentValid = v != 0;
+    else if (!strcmp(n, "ch"))              state.sat.iLastSentCH = (int)v;
+    else if (!strcmp(n, "cs"))              state.sat.fLastSentCS = (float)v;
+    else return 3;
+  }
+  int first = -1;
+  for (int t = 0; t <= 130; t++) {
+    fakeNow = 1000 + (uint32_t)t * 1000;
+    satCsDeliveryWatch();
+    if (first < 0 && state.sat.bCsNotDelivered) first = t;
+  }
+  printf("%d %d %d %d\n", state.sat.bCsNotDelivered ? 1 : 0, first, narrated, debugLines);
+  return 0;
+}
+"""
+
+
+def extract_watch(src: str) -> str:
+    a = src.index("static uint32_t _sat_csndLogMs = 0;")
+    b = src.index("\n}\n", src.index("static void satCsDeliveryWatch()", a)) + 3
+    return extract(src) + src[a:b]
 
 
 def extract(src: str) -> str:
@@ -167,6 +226,41 @@ class Decide(unittest.TestCase):
         bad = [(o, e) for o, e in zip(out, exp) if e != "-" and str(o[1]) != e]
         print("replay: %d passes, %d warnings, %d mismatches" % (len(out), sum(o[1] for o in out), len(bad)))
         self.assertEqual(bad, [])
+
+
+class Watch(unittest.TestCase):
+    """The real satCsDeliveryWatch() over 130 s without a MsgID 1 frame (AC2): it warns, and with one thing different it does not."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        d = Path(cls.dir.name)
+        cpp = d / "w.cpp"
+        cpp.write_text(WATCH_MAIN.replace("@BODY@", extract_watch(_read(SAT_INO))), encoding="utf-8")
+        cls.exe = compile_cpp(cpp, d / "w.exe")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def watch(self, *changed):
+        """(warning at 130 s, second of the first warning or -1, narration lines, telnet lines)"""
+        if not self.exe:
+            self.skipTest("no host C++ compiler")
+        out = subprocess.run([str(self.exe), *changed], capture_output=True, text=True, check=True).stdout
+        return tuple(int(x) for x in out.split())
+
+    def test_everything_right_warns_once_at_120_s(self):
+        self.assertEqual(self.watch(), (1, 120, 1, 1))
+
+    def test_cs_of_8_is_the_border_and_warns(self):
+        self.assertEqual(self.watch("cs=8.0"), (1, 120, 1, 1))
+
+    def test_one_thing_different_never_warns(self):
+        for changed in ("otdirect=1", "active=0", "ch=0", "cs=7.9",                          # the four of AC2
+                        "simulation=1", "modeknown=0", "gatewaymode=0", "psmode=1", "csvalid=0", "chvalid=0"):
+            with self.subTest(changed):
+                self.assertEqual(self.watch(changed), (0, -1, 0, 0))
 
 
 class Wiring(unittest.TestCase):
