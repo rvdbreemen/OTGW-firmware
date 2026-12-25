@@ -7,9 +7,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-25T20:47:39Z'
+updated_date: '2026-12-25T20:58:13Z'
 field_updated_at:
-  content: '2026-12-25T20:47:39.289Z'
+  content: '2026-12-25T20:58:13.065Z'
 labels:
   - bug
   - ethernet
@@ -23,7 +23,7 @@ ordinal: 3632000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-After a reboot of a wired OTGW32 the Ethernet DNS can stay 0.0.0.0 until the lease renews. The gateway gets an address and DNS servers, sends a DHCPRELEASE 2 s later, runs DHCP again and gets a second ACK; the DNS servers are then lost and the weather fetch fails with DNS lookup failed. Seen in the field; the details are kept in the local evidence folder and are not quoted here. beta.697 contains TASK-3629 (keep the Ethernet DNS across the switch away from WiFi), so that fix does not cover this boot case.
+After a reboot of a wired OTGW32 the Ethernet DNS can stay 0.0.0.0 until the lease renews. The lease is released and asked for again shortly after the first answer, and the DNS servers are then lost, so names cannot be looked up. Seen in the field; the details are kept in the local evidence folder and are not quoted here. beta.697 contains TASK-3629 (keep the Ethernet DNS across the switch away from WiFi), so that fix does not cover this boot case.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -82,7 +82,7 @@ Options to keep the boot ACK's DNS (proposals only, nothing decided, each needs 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Closed on a waiver for AC4: the fix is proven by a host test, with a few supporting tester reports, and was never seen on a wired unit of ours.
+Closed on a waiver for AC4: the fix is proven by a host test and was never seen on a wired unit of ours.
 
 What changed: the Ethernet DHCP client starts once (0ca8236e1), a lease renew when the DNS table is empty (58823ca66), three counters in device/info (501f5734c), two link-down samples before the fallback to WiFi (1a3a1a71c). All in public beta v2.0.0-beta.706.
 

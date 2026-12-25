@@ -7,7 +7,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T09:44:32Z'
-updated_date: '2026-12-22T01:30:25Z'
+updated_date: '2026-12-25T20:58:24Z'
+field_updated_at:
+  content: '2026-12-25T20:58:24.093Z'
 labels:
   - bug
   - webui
@@ -21,7 +23,7 @@ ordinal: 3624000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Tester report 2026-12-21, fw 642: /update advanced safe mode does not come back on the Ethernet IP. The safeboot app has no Ethernet driver (safeboot/platformio.ini lib_deps: Update, WebServer, Preferences); it joins the stored WiFi (safeboot/src/main.cpp:197-201, 30 s wait) or opens the AP '<hostname>-safeboot' (main.cpp:204-209). Decision (coordinator, 2026-12-21, Robert informed afterwards): option B for 2.0.0, a UI text before the jump; option A (Ethernet in safeboot) is a separate 2.1.0 task.
+The advanced safe mode of /update does not come back on the Ethernet IP. The safeboot app has no Ethernet driver (safeboot/platformio.ini lib_deps: Update, WebServer, Preferences); it joins the stored WiFi (safeboot/src/main.cpp:197-201, 30 s wait) or opens the AP '<hostname>-safeboot' (main.cpp:204-209). Decision (coordinator, 2026-12-21, Robert informed afterwards): option B for 2.0.0, a UI text before the jump; option A (Ethernet in safeboot) is a separate 2.1.0 task.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -34,7 +36,7 @@ Tester report 2026-12-21, fw 642: /update advanced safe mode does not come back 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-update.html already had an Ethernet note in the one-action flow (vague: 'may come up at another address') but none in the Advanced 'Restart into the firmware updater' box and confirm, which is the path the tester used. Add a pure U.safebootNetNote(s) to updLogic (text only for networkmode Ethernet, hostname fallback OTGW2), use it for the one-action note and in the manual box (own paragraph) and its confirm; on Ethernet drop 'at the same address' from the manual text. The page has no i18n (plain English like the rest of update.html). Red/green: tests/webui/update-safeboot-ethernet-3631.test.mjs (logic, source wiring, real page in Chrome against a fake gateway for Ethernet and WiFi, screenshots with OTGW_SHOT).
+update.html already had an Ethernet note in the one-action flow (vague: 'may come up at another address') but none in the Advanced 'Restart into the firmware updater' box and confirm. Add a pure U.safebootNetNote(s) to updLogic (text only for networkmode Ethernet, hostname fallback OTGW2), use it for the one-action note and in the manual box (own paragraph) and its confirm; on Ethernet drop 'at the same address' from the manual text. The page has no i18n (plain English like the rest of update.html). Red/green: tests/webui/update-safeboot-ethernet-3631.test.mjs (logic, source wiring, real page in Chrome against a fake gateway for Ethernet and WiFi, screenshots with OTGW_SHOT).
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes

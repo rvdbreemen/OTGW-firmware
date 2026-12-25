@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21T14:54:56Z'
-updated_date: '2026-12-22T12:09:09Z'
+updated_date: '2026-12-25T20:58:14Z'
+field_updated_at:
+  content: '2026-12-25T20:58:14.616Z'
 labels:
   - bug
   - firmware
@@ -19,7 +21,7 @@ ordinal: 3635000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Basis: otgw-dev-2's reading at 74f83da2c; the lines below were opened by otgw-docs on origin/dev 2026-12-21. doTaskEvery1s() in OTGW-firmware.ino: 'bool noWiFi = (WiFi.status() != WL_CONNECTED);' (:962) and 'bool noOT = !noWiFi && ((lastOTmsgMs == 0) || ((millis() - lastOTmsgMs) > 10000UL));' (:963-964); when noWiFi, LED2 toggles every second and LED1 is forced off (:966-970). The 500 ms branch in loop() sets 'bool noOT = (WiFi.status() == WL_CONNECTED) && ...' (:1390-1391) before the 2x/s LED2 blink. The comment at :952-955 states the same three patterns. On the wire the WiFi radio is off, so WiFi.status() is never WL_CONNECTED: the unit shows the 1 Hz 'no WiFi' blink for as long as it runs on Ethernet, and the 'no OpenTherm traffic' warning can never show. Existing shims in OTGW-firmware.h: isNetworkUp() (:790, Ethernet or WiFi, and the SoftAP fallback also counts) and isUplinkUp() (:801, Ethernet or a connected WiFi station, the AP fallback does not count, TASK-3617); which one the LEDs follow is the developer's call, isUplinkUp() matches 'no network' best. Effect in the field: a tester read the 1 Hz blink during a hang as 'no OpenTherm connection' (#beta-testing 1584583225496567890, TASK-3628). User docs with the same meanings: docs/manuals/en/ch07-troubleshooting.md:228-230 (and any translated copy). Not found: which physical LED is 'the bottom one' the tester named. The OTGW32 pin block in src/libraries/Platform/src/boards.h:71-73 labels PIN_LED1 (GPIO 2) 'OT Red LED', PIN_LED2 (GPIO 8) 'Status LED' and PIN_LED_GREEN (GPIO 48) 'OT Green LED'; their position on the board is not in the code.
+Basis: otgw-dev-2's reading at 74f83da2c; the lines below were opened by otgw-docs on origin/dev 2026-12-21. doTaskEvery1s() in OTGW-firmware.ino: 'bool noWiFi = (WiFi.status() != WL_CONNECTED);' (:962) and 'bool noOT = !noWiFi && ((lastOTmsgMs == 0) || ((millis() - lastOTmsgMs) > 10000UL));' (:963-964); when noWiFi, LED2 toggles every second and LED1 is forced off (:966-970). The 500 ms branch in loop() sets 'bool noOT = (WiFi.status() == WL_CONNECTED) && ...' (:1390-1391) before the 2x/s LED2 blink. The comment at :952-955 states the same three patterns. On the wire the WiFi radio is off, so WiFi.status() is never WL_CONNECTED: the unit shows the 1 Hz 'no WiFi' blink for as long as it runs on Ethernet, and the 'no OpenTherm traffic' warning can never show. Existing shims in OTGW-firmware.h: isNetworkUp() (:790, Ethernet or WiFi, and the SoftAP fallback also counts) and isUplinkUp() (:801, Ethernet or a connected WiFi station, the AP fallback does not count, TASK-3617); which one the LEDs follow is the developer's call, isUplinkUp() matches 'no network' best. User docs with the same meanings: docs/manuals/en/ch07-troubleshooting.md:228-230 (and any translated copy). The OTGW32 pin block in src/libraries/Platform/src/boards.h:71-73 labels PIN_LED1 (GPIO 2) 'OT Red LED', PIN_LED2 (GPIO 8) 'Status LED' and PIN_LED_GREEN (GPIO 48) 'OT Green LED'; their position on the board is not in the code.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

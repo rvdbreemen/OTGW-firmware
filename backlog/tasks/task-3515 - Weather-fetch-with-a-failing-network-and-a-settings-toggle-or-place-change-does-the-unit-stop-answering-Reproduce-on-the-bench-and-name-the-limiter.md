@@ -3,13 +3,12 @@ id: TASK-3515
 title: >-
   Weather fetch with a failing network and a settings toggle or place change:
   does the unit stop answering? Reproduce on the bench and name the limiter
-  (tester field report, beta.637, wired OTGW32)
 status: To Do
 assignee: []
 created_date: '2026-12-17T19:59:05Z'
-updated_date: '2026-12-24T20:14:12Z'
+updated_date: '2026-12-25T20:59:00Z'
 field_updated_at:
-  content: '2026-12-24T20:14:12.569Z'
+  content: '2026-12-25T20:59:00.051Z'
 labels:
   - bug
   - needs-info
@@ -25,7 +24,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Field report from a tester on beta.637, a wired OTGW32 (relayed by the coordinator, his words, not verified): the unit hung twice within about a day; the second time SAT stayed paused because it did not get the outside temperature from the weather service, he set the location again (no change), toggled the outside weather compensation setting, and the unit stopped answering (ping 100 percent loss, Home Assistant unavailable); the unit had been up less than 20 minutes. Trace at origin/dev d14d9678f and tag v2.0.0-beta.637 (otgw-architect, read only, no cause claimed): the weather fetch, the settings write and the webhook sender task have 0 changed lines between 637 and dev, so a bench run on beta.642 exercises the 637 code. This task is the investigation; a fix is a separate task.
+A wired OTGW32 can stop answering around a missing weather value and a settings change. Seen in the field; the details are kept in the local evidence folder and are not quoted here. Trace at origin/dev d14d9678f and tag v2.0.0-beta.637 (otgw-architect, read only, no cause claimed): the weather fetch, the settings write and the webhook sender task have 0 changed lines between 637 and dev, so a bench run on beta.642 exercises the 637 code. This task is the investigation; a fix is a separate task.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -56,11 +55,11 @@ BENCH EVIDENCE 2026-12-17 (bench-tester numbers as relayed by the coordinator, n
 
 Run A (4 pollers, 0.2 s pause, 10 min, started at uptime 0:20, maxblk 18420, heap 34508): 1898 x 200, 633 x 503, 158 other errors; 3 hangs of 150 s, 208 s and 27 s, each self-recovered, no reboot; wifi_outages 1 to 4, reason AUTH_EXPIRE; hd_min_free_heap 1212 to 216; hd_rest_503 41 to 696; telnet 'CAP silence' at each hang; RSSI -69 to -84 dBm. Run B (2 pollers: health and device/info, 1 s pause, 10 min, after 5 min rest, maxblk 15348 to 20468): 1062 x 200, 28 x 503, 2 timeouts, one unreachable window of 9 s, the WebSocket client not dropped; wifi_outages 4 to 5, reason GROUP_KEY_UPDATE_TIMEOUT; hd_min_free_heap stayed 216; the 5 s rows show maxblk 8692 to 20468, never under 8192.
 
-Reading, facts only, no cause claimed: (1) the weather fetch, the three toggles, the same-place and changed-place writes did not coincide with any loss; the red in this run (AC1 red condition: unreachable 10 s or more) came with the start of the parallel pollers on a unit without PSRAM, so the weather path is not shown to be the trigger on .76 over WiFi (n=1). (2) The signature (no reboot, REST 503 and errors, WiFi drops with AUTH_EXPIRE, NOT_AUTHED or GROUP_KEY_UPDATE_TIMEOUT, hd_min_free_heap down to 216, min block under 1 KB) matches TASK-3299 and the earlier beta.643 hang; the field report of this task has a wired unit, so it is a different network layer. (3) The AC3 limiter is not named: the candidates left are heap or largest-block starvation by REST load (admission and the starved-heap supervisor, ADR-300 and ADR-330) and the WiFi layer under it; DNS on the webhook task, HTTPClient and the settings flush are not shown to matter in this run. These reads are the author's, from relayed numbers.
+Reading, facts only, no cause claimed: (1) the weather fetch, the three toggles, the same-place and changed-place writes did not coincide with any loss; the red in this run (AC1 red condition: unreachable 10 s or more) came with the start of the parallel pollers on a unit without PSRAM, so the weather path is not shown to be the trigger on .76 over WiFi (n=1). (2) The signature (no reboot, REST 503 and errors, WiFi drops with AUTH_EXPIRE, NOT_AUTHED or GROUP_KEY_UPDATE_TIMEOUT, hd_min_free_heap down to 216, min block under 1 KB) matches TASK-3299 and the earlier beta.643 hang; this task is about a wired unit, so it is a different network layer. (3) The AC3 limiter is not named: the candidates left are heap or largest-block starvation by REST load (admission and the starved-heap supervisor, ADR-300 and ADR-330) and the WiFi layer under it; DNS on the webhook task, HTTPClient and the settings flush are not shown to matter in this run. These reads are the author's, from relayed numbers.
 
 rest_max_inflight reading, UNRESOLVED conflict with the code: the bench-tester reads from the 5 s rows that health said 4 while maxblk was 7668 (also just before the first hang) and that the value 1 appeared only when the health heap was under 22528 (22236, 21824 and rows in run A), i.e. it follows the free-heap threshold and not the maxblk threshold. The code at v2.0.0-beta.642 and at origin/dev gives 1 when EITHER test fails (restAPI.ino:130-145 and :4062; restGateDiag.h:35-36: maxblk under 8192 first, then free heap under 8192 + 14336 = 22528), so 4 at a maxblk of 7668 can only be true if the two numbers were not taken at the same instant, or 7668 is a latched minimum and not the value at that second, or the build differs. The health reply has no instantaneous maxblk field (it has heap and psram_maxblk), so the pairing came from two sources. Open check, for the bench-tester: record in the same second health.rest_max_inflight, health.heap, and the instantaneous largest block from telnet; until then TASK-3506 (health says 4, refusals follow) is neither confirmed nor refuted by this run.
 
-Not covered by this evidence (AC4 list): a web UI tab with its own polling, a slow or failing weather fetch (DNS dropped, TCP dropped), the wired W5500 unit and its DHCP DNS, the tester's Home Assistant polling. No AC is ticked by this note: AC1 has a red result (caused by the pollers), AC2 was not run, AC3 limiter not named, AC4 and AC5 open.
+Not covered by this evidence (AC4 list): a web UI tab with its own polling, a slow or failing weather fetch (DNS dropped, TCP dropped), a wired W5500 unit and its DHCP DNS, Home Assistant polling. No AC is ticked by this note: AC1 has a red result (caused by the pollers), AC2 was not run, AC3 limiter not named, AC4 and AC5 open.
 
 CORRECTION 2026-12-17 (replaces the paragraph 'rest_max_inflight reading, UNRESOLVED conflict with the code'; the bench-tester retracted his comparison after a same-second check of the existing files poll.jsonl and telnet.log in OTGW-field-data/bench-76/b642_weather_repro and b642_pollers_ab, numbers as relayed by the coordinator, files not opened by the author). The '7668' in his 5 s rows is device/info.maxfreeblock, not a health value and not hd_min_max_block: the handler allocates its snapshot first and reads the block afterwards (restAPI.ino:3639 make_shared, :3648 snap->maxFreeBlock = platformMaxFreeBlock(), origin/dev cd63421c5), so it is lower than the value the admission rule saw; health.rest_max_inflight comes from another request milliseconds earlier. The sentence 'health said 4 while maxblk was 7668' is retracted as a false comparison; 'the value follows the free-heap threshold and not maxblk' is not supported either: the code gives 1 when either threshold fails (restGateDiag.h:35-36).
 
@@ -86,17 +85,17 @@ Bench 2026-12-24, otgw-bench-tester: not reproduced. Unit .76 (OTGW32, WiFi, no 
 | Lowest largest block (1 s samples) | 36852 B | 34804 B |
 | Verdict by the limits of the request | GREEN | GREEN |
 
-Steps in both parts: weather off and on 3 times 10 s apart, the same place written twice, another place written. In part 2 the weather was switched off while a failing fetch was still running (21:02:35), which is close to what the tester did.
+Steps in both parts: weather off and on 3 times 10 s apart, the same place written twice, another place written. In part 2 the weather was switched off while a failing fetch was still running (21:02:35).
 How it was made to fail: fixed address equal to the DHCP address and a DNS server on a documentation address that nobody uses, only on .76. Nothing changed on the router. Afterwards DHCP again; 174 settings and settings.ini equal.
 
 NOT covered (AC4):
-- a cable (W5500) and its DHCP DNS: the tester's unit is wired, .76 was on WiFi;
+- a cable (W5500) and its DHCP DNS: .76 was on WiFi;
 - a TCP connect that gets no answer, and a server that takes the connection and then says nothing;
-- the tester's Home Assistant polling, and parallel pollers (the red run on beta.642 came with 4 of them);
+- Home Assistant polling, and parallel pollers (the red run on beta.642 came with 4 of them);
 - the paused SAT state after a missing outside temperature: it needs a boiler that answers;
 - beta.637 itself: this is the state of 855, one run per part.
 
 Evidence: OTGW-field-data/bench-76/3515/ (part1.out, part2.out, fixed.out, restore.out). The *.local files hold private values.
 
-AC1 and AC2 ticked by otgw-docs after reading w.py, part1.out, part2.out, part1.json and part2.json. Against the text: RC2 or later (855), one /ws client, ping every second with 0 lost, 94 and 99 REST probes all good, the cause of the last reset and the boot counter equal before and after each part, no crash log, the settings put back. The unit reported rest_max_inflight 4; the script sends one probe and one write at the same time at most. In part 2 the write of the new place fell together with a fetch that had just started (21:03:41); the fetch for that place followed at 21:03:49. The task stays open: the tester has a cable and the test bench has none.
+AC1 and AC2 ticked by otgw-docs after reading w.py, part1.out, part2.out, part1.json and part2.json. Against the text: RC2 or later (855), one /ws client, ping every second with 0 lost, 94 and 99 REST probes all good, the cause of the last reset and the boot counter equal before and after each part, no crash log, the settings put back. The unit reported rest_max_inflight 4; the script sends one probe and one write at the same time at most. In part 2 the write of the new place fell together with a fetch that had just started (21:03:41); the fetch for that place followed at 21:03:49. The task stays open: the test bench has no cable.
 <!-- SECTION:NOTES:END -->
