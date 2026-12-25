@@ -104,6 +104,8 @@ def slices(src):
         parts.append(src[s:src.index("// --- otdPush end")])
     if "static void otdBetweenFrames() {" in src:   # TASK-3774
         parts.append(construct(src, r"^static void otdBetweenFrames\(\)\s*\{"))
+    if "static void otdCloseThermostatPort() {" in src:   # TASK-3860: was part of loopOTDirect() before beta.919
+        parts.append(construct(src, r"^static void otdCloseThermostatPort\(\)\s*\{"))
     parts.append(construct(src, r"^void loopOTDirect\(\)\s*\{"))
     parts.append(construct(src, r"^static unsigned long buildOTResponse\([^)]*\)\s*\{"))
     parts.append(construct(src, r"^static unsigned long applyResponseModifiers\(unsigned long response\)\s*\{"))

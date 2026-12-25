@@ -174,6 +174,10 @@ static void consumeOnce() {
 static void consume(int passes) { for (int i = 0; i < passes; i++) consumeOnce(); }
 static void report() { printf("sent=%d depth=%u maxdepth=%u\n", g_sent, (unsigned)otCmdQueueDepth(), maxDepth); }
 static void raceReset() { resetTransientState(); }     // the async_tcp task acting inside the consumer
+// TASK-3860: new values for a MsgID whose older frame still sits in a slot that the reset gave up
+static uint32_t N16  = 0x10000000UL | (16UL  << 16) | 0x1600;
+static uint32_t N100 = 0x10000000UL | (100UL << 16) | 0x0001;
+static void raceResetThenSame() { resetTransientState(); otCmdEnqueue(N16); otCmdEnqueue(N100); }
 
 int main(int argc, char** argv) {
   const char* c = argc > 1 ? argv[1] : "";
@@ -213,6 +217,28 @@ int main(int argc, char** argv) {
     consumeOnce();                                      // peeks W16, the reset runs inside, the tail advances
     otCmdEnqueue(W1);
     consume(8);
+    report();
+  } else if (!strcmp(c, "same_after")) {               // reset, then new frames for the same MsgIDs before the flush is applied
+    otCmdEnqueue(W16); otCmdEnqueue(W100);
+    resetTransientState();
+    const bool ok16 = otCmdEnqueue(N16);                // two statements: the order of arguments is up to the compiler
+    const bool ok100 = otCmdEnqueue(N100);
+    printf("enq=%d%d\n", (int)ok16, (int)ok100);
+    otCurrentMode = OTD_MODE_GATEWAY;
+    consume(6);
+    report();
+  } else if (!strcmp(c, "race_same")) {                // the same inside the consumer's send, between its peek and its advance
+    otCmdEnqueue(W16); otCmdEnqueue(W100); otCmdEnqueue(W1);
+    otCurrentMode = OTD_MODE_GATEWAY;
+    g_onSend = raceResetThenSame;
+    consume(8);
+    report();
+  } else if (!strcmp(c, "same_twice")) {               // after the reset the newest value for a MsgID still replaces the waiting one
+    otCmdEnqueue(W16);
+    resetTransientState();
+    otCmdEnqueue(0x10000000UL | (16UL << 16) | 0x1500); otCmdEnqueue(N16);
+    otCurrentMode = OTD_MODE_GATEWAY;
+    consume(6);
     report();
   } else if (!strcmp(c, "wrapped_full")) {              // wrapped ring, full: the flush gives all slots back
     for (int i = 0; i < 7; i++) { otCmdEnqueue(W1); otCmdTail = (otCmdTail + 1) % OT_CMD_QUEUE_SIZE; }  // head/tail mid-array
@@ -373,6 +399,29 @@ class TestQueueFlushOnModeSwitch(unittest.TestCase):
                 self.assertEqual(out.count("sent 0x"), 2, "expected the in-flight W16 and the new frame only")
                 self.assertEqual(out.count("sent 0x10012800"), 1)
                 self.assertIn("sent=2 depth=0", out)
+
+    # TASK-3860: a new frame for a MsgID that waits in a slot from before the reset was put into that slot and thrown away
+    # with it, while the command had been answered as done.
+    def test_new_frame_for_a_waiting_msgid_after_the_reset_is_sent(self):
+        for cons in CONSUMERS:
+            with self.subTest(consumer=cons):
+                out = run("same_after", cons)
+                self.assertIn("enq=11", out)
+                self.assertEqual(re.findall(r"sent (0x\w+)", out), ["0x10101600", "0x10640001"], "accepted, so it must reach the boiler")
+                self.assertIn("sent=2 depth=0", out)
+
+    def test_new_frame_for_a_waiting_msgid_during_a_racing_reset_is_sent(self):
+        for cons in CONSUMERS:
+            with self.subTest(consumer=cons):
+                out = run("race_same", cons)
+                self.assertEqual(re.findall(r"sent (0x\w+)", out), ["0x10101580", "0x10101600", "0x10640001"],
+                                 "the frame in flight, then the two new ones, and nothing of the old queue")
+                self.assertIn("sent=3 depth=0", out)
+
+    def test_the_newest_value_after_the_reset_still_replaces_the_waiting_one(self):
+        for cons in CONSUMERS:
+            with self.subTest(consumer=cons):
+                self.assertEqual(re.findall(r"sent (0x\w+)", run("same_twice", cons)), ["0x10101600"], "one frame per MsgID")
 
     def test_full_wrapped_ring_gives_all_slots_back(self):
         for cons in CONSUMERS:

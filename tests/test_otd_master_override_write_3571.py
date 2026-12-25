@@ -73,6 +73,8 @@ static bool enqueueWriteCommand(uint8_t id, uint16_t v, const char*) {
 static void setOverride(uint8_t id, uint16_t) { if (id == 16) g_ovr16 = true; }
 static void clearWriteOverride(uint8_t id) { if (id == 16) g_ovr16 = false; if (id == 100) g_ovr100 = false; }
 static void updateWriteCache(uint8_t id, uint16_t v) { logw("C", id, v); }
+static bool otdWriteRefused = false;
+static bool otCmdTakesBoth(uint8_t, uint8_t) { return !g_queueFull; }   // the real one: tests/test_otd_override_queue_3860.py
 static bool otCmdEnqueue(uint32_t frame) { logw("Q", (frame >> 16) & 0xFF, frame & 0xFFFF); return !g_queueFull; }
 namespace OpenTherm { static unsigned long buildRequest(int t, int id, uint16_t d) { return ((unsigned long)t << 28) | ((unsigned long)id << 16) | d; } }
 enum class OpenThermMessageType { WRITE_DATA = 1 };
@@ -146,7 +148,8 @@ def build_source():
     # for the right reason (it writes while a thermostat is served) instead of failing to compile.
     if "// --- otdThermostatServed begin" in src:
         served = cut_marked(src, "otdThermostatServed") + "static bool otRemoteOvrWritten = false;\n"
-        helpers = cut_fn(src, "static void otdReleaseRemoteWrites() {") \
+        clear = "static void otdQueueOverrideClear() {"         # since beta.919
+        helpers = (cut_fn(src, clear) if clear in src else "") + cut_fn(src, "static void otdReleaseRemoteWrites() {") \
             + cut_fn(src, "static bool otdWriteRemoteOverride(OTRemoteOverrideMode mode, uint16_t f88) {")
     else:
         served, helpers = "", ""

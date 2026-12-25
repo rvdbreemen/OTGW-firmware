@@ -944,7 +944,10 @@ static bool satEnqueueIfChangedTC(float tc) {
   if (state.sat.bTCAccountedValid && newQ == oldQ) return false;
   char buf[16];
   snprintf_P(buf, sizeof(buf), PSTR("TC=%.1f"), (float)newQ / 10.0f);   // TASK-1738: the text uses the cached value
-  addCommandToQueue(buf, strlen(buf), false, 0, true);
+  // TASK-3860: a push the queue did not take is not noted as sent, so the next control tick sends it, as CS= does (TASK-1574).
+  // That is the first send and not a re-push: a thermostat that refused a push still gets no second one (entries 14 and 16).
+  // Not seen here: a TC= that waits as text (Queued) and is refused when it runs. That needs a waiting REST command as well.
+  if (addCommandToQueue(buf, strlen(buf), false, 0, true) == CmdQueueResult::Dropped) return false;
   _sat_tcPushed               = true;                      // TASK-1541: satDisable() clears it with TC=0
   state.sat.fLastSentTC       = (float)newQ / 10.0f;
   state.sat.bTCAccountedValid = true;

@@ -345,11 +345,13 @@ def build_source(ino_path):
         alt.construct(src, r"^static bool enqueueWriteCommand\([^;{]*\)\s*\{"),
         alt.construct(src, r"^static void clearWriteOverride\([^;{]*\)\s*\{"),
         # TASK-3571 (the served flag and otRemoteOvrWritten come with the slice above): the boiler write helpers and the edge step that setRemoteOverride()/clearRemoteOverride() use
+        (alt.construct(src, r"^static void otdQueueOverrideClear\([^;{]*\)\s*\{") if "static void otdQueueOverrideClear() {" in src else ""),
         (alt.construct(src, r"^static void otdReleaseRemoteWrites\([^;{]*\)\s*\{")
          + alt.construct(src, r"^static bool otdWriteRemoteOverride\([^;{]*\)\s*\{")
          if "// --- otdThermostatServed begin" in src else ""),
         alt.construct(src, r"^static void setRemoteOverride\([^;{]*\)\s*\{"),
         alt.construct(src, r"^static void clearRemoteOverride\([^;{]*\)\s*\{"),
+        (alt.construct(src, r"^static void otdClearOverrideCommand\([^;{]*\)\s*\{") if "static void otdClearOverrideCommand() {" in src else ""),
         alt.construct(src, r"^static void onThermostatMsgID16\([^;{]*\)\s*\{"),
         alt.construct(src, r"^void otdMqttSetRoomSetpoint\([^;{]*\)\s*\{"),   # TASK-1751
         # TASK-1842: the RT= branch (before C2, so inside the cut) calls the PIC GetPercentArg parser

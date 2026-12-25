@@ -15636,7 +15636,7 @@
       "path": "ADR-360-in-ot-direct-master-mode-a-tt-or-tc-override-is-answer-state-while-a-thermostat-is-served-and-a-write-to-the-boiler-when-none-is-amends-adr-223.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-19",
+      "date": "2026-12-25",
       "decision_summary": "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served, and keeps today's write...",
       "topics": [
         "master-mode",
@@ -15666,6 +15666,7 @@
           "Derive \"served\" from state.otd.bThermostatConnected together with otThermostatSeen only; add no second presence signal.",
           "Keep the write of MsgID 16 and 100 for an override while no thermostat is served.",
           "Run the master branch of clearRemoteOverride and the \"a running override keeps the slot\" deferral of BS= and MQTT roomsetpoint only for an override that was written to the boiler (otRemoteOvrWritten).",
+          "Queue one write of MsgID 100 = 0 for every TT=0 or TC=0 command in master mode while no thermostat is served, also when no override is marked as written. Without such a mark, leave MsgID 16 alone.",
           "Handle the not-served to served edge of point 3 in one place, so the boiler does not keep both the write and the answer state for the same override. There is a window of up to 1 s: \"served\" turns true at the next one-second tick of check..."
         ],
         "must_not": [

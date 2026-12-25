@@ -58,6 +58,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert, interactive 12:55 (AskUserQuestion via the coordinator): \"Accepteren (Aanbevolen)\"; second readers adr360-reviewer and adr360-reader2 (2026-12-18)"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Addition: a TT=0 or TC=0 command in master mode without a thermostat always clears the flags at the boiler. Status and the rest unchanged. Robert, interactive in the coordinator session, 2026-12-25 15:17 (2026-12-25T14:17:17Z), on the points of the review of TASK-3571, the write of MsgID 100 among them: 'Alles repareren' (repair everything)"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -92,6 +97,10 @@ In OT-Direct master mode a TT= or TC= override is answer state while a thermosta
 7. **Reporting.** `otdRemoteOverrideListed()` now lists an override as the remote entry (REST overrides.remote and its count) while it is answer state, in master mode too, and not when it was written to the boiler, where the write slot shows it (test of TASK-3571).
 8. **Unchanged:** gateway mode and the PIC; the control setpoint and central heating (CH) state that SAT sends to the boiler (the gateway keeps boiler control); the thermostat's MsgID 1 write that SAT owning the control setpoint already ignores (TASK-1150); the relay of thermostat writes (ADR-241 keeps MsgID 1, 16 and 24 on the local write-acknowledge and write-cache path).
 
+**Addition of 2026-12-25 (TASK-3860): a TT=0 or TC=0 command can be repeated.** Point 5 sends the write of MsgID 100 = 0 only when the override is marked as written. When that one frame got lost, or the gateway restarted in between, the boiler kept the old flags and a second TT=0 did nothing. So a TT=0 or TC=0 command in master mode, while no thermostat is served, now always queues one write of MsgID 100 = 0. It does nothing more than that when no override is marked as written: the room value in the slot of MsgID 16 stays. The internal clears (a thermostat that goes away, the release rule) keep to point 5.
+
+Two sentences above are older than the code. `resetTransientState()` no longer clears `otThermostatSeen` (TASK-1728). And the edge of point 3 hardly happens any more, because the first thermostat frame switches master mode to gateway mode (ADR-376).
+
 SAT behaviour changes with this: Push (TC=) in master mode with a thermostat now follows the PIC rules that ADR-223 records for gateway mode, including that SAT does not re-push a refused setpoint (the register entries ADR-223 names, by number; Sergeant D decides SAT behaviour and is told).
 
 ## Decision Contract
@@ -104,6 +113,7 @@ SAT behaviour changes with this: Push (TC=) in master mode with a thermostat now
 - Derive "served" from `state.otd.bThermostatConnected` together with `otThermostatSeen` only; add no second presence signal.
 - Keep the write of MsgID 16 and 100 for an override while no thermostat is served.
 - Run the master branch of `clearRemoteOverride` and the "a running override keeps the slot" deferral of BS= and MQTT room_setpoint only for an override that was written to the boiler (`otRemoteOvrWritten`).
+- Queue one write of MsgID 100 = 0 for every TT=0 or TC=0 command in master mode while no thermostat is served, also when no override is marked as written. Without such a mark, leave MsgID 16 alone.
 - Handle the not-served to served edge of point 3 in one place, so the boiler does not keep both the write and the answer state for the same override. There is a window of up to 1 s: "served" turns true at the next one-second tick of `checkThermostatTimeout`, so a TT=/TC= set in that second is still written; the edge then drops that write and restarts the release-rule counters. In that second the thermostat already gets the override answer, because the master read branch answers MsgID 9 and 100 always (point 1). This is harmless and accepted.
 
 ### Must Not

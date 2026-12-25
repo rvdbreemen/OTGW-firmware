@@ -201,6 +201,7 @@ static void otdNoteOwnFrame(uint32_t) {}   // TASK-3339, tests/test_own_first_fr
 static void otdPadLoop() {}       // TASK-3522 measuring tool, prerelease only; not under test here
 static void otdRmtTxWatch() {}    // logs a run-time change of transmitter (ADR-355); not under test here
 static void otdRemoteWriteStep() {}   // TASK-3571: the served/not-served edge of a master TT=/TC=; tests/test_otd_master_override_write_3571.py
+static void otdCloseThermostatPort() {}    // TASK-3860: master mode with OTDenableslave off, the same test
 static bool otCmdEnqueue(uint32_t) { return true; }   // TASK-1847: the PM= chain's next read (tests/test_otd_pm_chain_tsp.py)
 // TASK-1906: the thermostat's own MsgID 99 (tests/test_otd_msgid99_relay.py); nothing pending here
 static bool otdRelayRead99(unsigned long, unsigned long &) { return false; }

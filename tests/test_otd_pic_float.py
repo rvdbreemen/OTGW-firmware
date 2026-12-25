@@ -88,6 +88,9 @@ static struct { OTRemoteOverrideMode mode; } otRemoteOverride = { OT_OVERRIDE_NO
 static int g_rmode = 0; static float g_rval = 0; static int g_rclear = 0;
 static void setRemoteOverride(OTRemoteOverrideMode m, float c) { g_rmode = (int)m; g_rval = c; }
 static void clearRemoteOverride() { g_rclear++; }
+static void otdClearOverrideCommand() { g_rclear++; }   // TASK-3860: what TT=0/TC=0 call since beta.919
+static void otdCloseThermostatPort() {}                 // both real in tests/test_otd_override_queue_3860.py
+static bool otdWriteRefused = false;                    // TASK-3860: a refused TT=/TC= gives no answer
 static float otSetbackTemp = 16.0f;
 struct { struct { float fSetbackTemp = 16.0f; float fDhwSetpoint = 0; float fMaxChSetpoint = 0; } otd; } settings;
 static void otdPersistFloat(float& slot, float v) { slot = v; }

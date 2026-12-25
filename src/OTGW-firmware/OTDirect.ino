@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.931
+**  Version  : v2.0.0-beta.932
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -889,11 +889,14 @@ static uint8_t otCmdQueueDepth() {
 // mode switch or GW=R never go out under the new mode (ADR-223). The tail moves forward to the
 // head snapshot taken at the reset, never past the current head and never backwards: frames
 // enqueued after the reset stay, and a consumer that already drained past the snapshot is left alone.
-static void otCmdApplyPendingFlush() {
-  if (!__atomic_exchange_n(&otCmdFlushPending, false, __ATOMIC_ACQ_REL)) return;
+static uint8_t otCmdTailAfterFlush() {
   const uint8_t snap = __atomic_load_n(&otCmdFlushHead, __ATOMIC_RELAXED);
   const uint8_t dSnap = (uint8_t)((snap + OT_CMD_QUEUE_SIZE - otCmdTail) % OT_CMD_QUEUE_SIZE);
-  if (dSnap <= otCmdQueueDepth()) otCmdTail = snap;
+  return (dSnap <= otCmdQueueDepth()) ? snap : otCmdTail;
+}
+static void otCmdApplyPendingFlush() {
+  if (!__atomic_exchange_n(&otCmdFlushPending, false, __ATOMIC_ACQ_REL)) return;
+  otCmdTail = otCmdTailAfterFlush();
 }
 
 // TASK-1992: a cleared command (CS=0, SW=0, MM=T, TT=0 ...) must not leave its old WRITE in the ring: while the SAT
@@ -913,6 +916,23 @@ static void otCmdSkipTombstones() {
   while (otCmdTail != otCmdHead && otCmdQueue[otCmdTail] == OTD_CMD_TOMBSTONE) {
     otCmdTail = (uint8_t)((otCmdTail + 1) % OT_CMD_QUEUE_SIZE);
   }
+}
+
+// The slot of a waiting frame with this MsgID, or OT_CMD_QUEUE_SIZE when none waits. TASK-3860: a flush that was asked for
+// but not applied yet counts as done: a new value put into a slot from before it would be thrown away with that slot. The
+// search only skips those slots; the tail stays with the consumer, which may be between its peek and its own advance.
+static uint8_t otCmdFindWaiting(uint8_t msgId) {
+  uint8_t i = __atomic_load_n(&otCmdFlushPending, __ATOMIC_RELAXED) ? otCmdTailAfterFlush() : otCmdTail;
+  for (; i != otCmdHead; i = (uint8_t)((i + 1) % OT_CMD_QUEUE_SIZE)) {
+    if (otCmdQueue[i] != OTD_CMD_TOMBSTONE && ((otCmdQueue[i] >> 16) & 0xFF) == msgId) return i;
+  }
+  return OT_CMD_QUEUE_SIZE;
+}
+
+// TASK-3860: does the ring take a frame for both MsgIDs now? One that waits already is replaced in place and needs no slot.
+static bool otCmdTakesBoth(uint8_t idA, uint8_t idB) {
+  const uint8_t need = (otCmdFindWaiting(idA) == OT_CMD_QUEUE_SIZE ? 1 : 0) + (otCmdFindWaiting(idB) == OT_CMD_QUEUE_SIZE ? 1 : 0);
+  return otCmdQueueDepth() + need < OT_CMD_QUEUE_SIZE;
 }
 
 // TASK-494: enqueue with coalesce-by-MsgID.
@@ -939,19 +959,15 @@ static void otCmdSkipTombstones() {
 // MsgID (each value must reach the bus distinctly), it must filter
 // upstream; the helper does not whitelist.
 static bool otCmdEnqueue(uint32_t frame) {
-  uint8_t newMsgId = (frame >> 16) & 0xFF;
+  const uint8_t newMsgId = (frame >> 16) & 0xFF;
 
-  // Walk pending entries tail → head; replace in place on MsgID match.
-  uint8_t i = otCmdTail;
-  while (i != otCmdHead) {
-    uint8_t existingMsgId = (otCmdQueue[i] >> 16) & 0xFF;
-    if (otCmdQueue[i] != OTD_CMD_TOMBSTONE && existingMsgId == newMsgId) {
-      otCmdQueue[i] = frame;
-      OTDDebugTf(PSTR("OTD: queue coalesced MsgID %u -> 0x%08lX\r\n"),
-                 (unsigned)newMsgId, (unsigned long)frame);
-      return true;
-    }
-    i = (i + 1) % OT_CMD_QUEUE_SIZE;
+  // Replace a waiting frame with the same MsgID in place.
+  const uint8_t i = otCmdFindWaiting(newMsgId);
+  if (i != OT_CMD_QUEUE_SIZE) {
+    otCmdQueue[i] = frame;
+    OTDDebugTf(PSTR("OTD: queue coalesced MsgID %u -> 0x%08lX\r\n"),
+               (unsigned)newMsgId, (unsigned long)frame);
+    return true;
   }
 
   if (otCmdQueueFull()) return false;
@@ -1018,7 +1034,8 @@ static OTRemoteOverrideState otRemoteOverride = {
 // TASK-3571 (Robert, interactive 2026-12-18 12:29: "2.0.0: opties werken in master"; ADR-360): in master mode a TT=/TC=
 // override is answer state only while a thermostat is served, and is written to the boiler (MsgID 16 + 100, TASK-500) only
 // while none is. otRemoteOvrWritten says that the boiler writes of the current override are in place (set by
-// otdWriteRemoteOverride, cleared by otdReleaseRemoteWrites), so a clear or an edge only undoes what was done.
+// otdWriteRemoteOverride, cleared by otdReleaseRemoteWrites), so a clear or an edge only undoes what was done. After a clear it
+// stays true until the queue has taken the MsgID 100 = 0 (otdQueueOverrideClear(), TASK-3860).
 // Served = state.otd.bThermostatConnected (a thermostat frame within 3 s, checkThermostatTimeout(), loop task). When it is lost
 // clearRemoteOverride() forgets the override (TASK-1804 A3, PIC parity), so nothing is written to the boiler after a loss.
 // --- otdThermostatServed begin
@@ -3489,6 +3506,21 @@ static void otdBetweenFrames() {
 }
 // --- otdBetweenFrames end
 
+// TASK-1728 (ADR-376): with OTDenableslave off master mode does not hear the thermostat. A frame can still be pending from
+// before the port closed: no answer, no switch. The port is still open when the setting goes off while master mode runs
+// (and after GW=R): it closes here. A closed port is never ready, so end() runs once; it opens when a mode starts it again.
+// Every pass of loopOTDirect(), and before a TT=/TC= (TASK-3860): right after a GW=2 the thermostat still counted as served,
+// so the override was taken as an answer for it and the loss then cleared it.
+static void otdCloseThermostatPort() {
+  if (!IS_MASTER_MODE() || settings.otd.bEnableSlave) return;
+  otSlaveFramePending = false;
+  if (otSlave.isReady()) otSlave.end();
+  if (state.otd.bThermostatConnected) {   // lost at the change itself: the loss code runs now, not after its 3 s
+    otLastThermostatMs = millis() - 3000UL;
+    checkThermostatTimeout();
+  }
+}
+
 void loopOTDirect() {
   // Apply a pending command-ring flush every pass, also in modes where no consumer runs.
   otCmdApplyPendingFlush();
@@ -3512,17 +3544,7 @@ void loopOTDirect() {
     otdBetweenFrames();
   }
 
-  // TASK-1728 (ADR-376): with OTDenableslave off master mode does not hear the thermostat. A frame can still be pending from
-  // before the port closed: no answer, no switch. The port is still open when the setting goes off while master mode runs
-  // (and after GW=R): it closes here. A closed port is never ready, so end() runs once; it opens when a mode starts it again.
-  if (IS_MASTER_MODE() && !settings.otd.bEnableSlave) {
-    otSlaveFramePending = false;
-    if (otSlave.isReady()) otSlave.end();
-    if (state.otd.bThermostatConnected) {   // lost at the change itself: the loss code runs now, not after its 3 s
-      otLastThermostatMs = millis() - 3000UL;
-      checkThermostatTimeout();
-    }
-  }
+  otdCloseThermostatPort();
 
   // Track thermostat connectivity — any pending frame means thermostat is alive
   if (otSlaveFramePending) {
@@ -3938,20 +3960,28 @@ static void clearWriteOverride(uint8_t msgId) {
 // TT/TC and CS/C2 are independent state machines.
 // ---------------------------------------------------------------------------
 // TASK-3571: the boiler side of a master-mode TT=/TC= (TASK-500): MsgID 16 (TrSet) and MsgID 100 (flags) through the queue.
-// false when MsgID 16 did not fit: nothing is marked written and the caller keeps its state or retries on the next pass.
+// Both frames or none: with only MsgID 16 in the queue the command was answered Dropped while its override was in force.
+// false when they do not fit: nothing is written or marked, the caller keeps its state and the command is refused.
 static bool otdWriteRemoteOverride(OTRemoteOverrideMode mode, uint16_t f88) {
-  // TASK-500 (1A-M1): "queue is the channel, no side-channels". Enqueue the primary frame (MsgID 16, TrSet) FIRST.
-  if (!enqueueWriteCommand(16, f88, mode == OT_OVERRIDE_TEMPORARY ? "TT" : "TC")) {
-    OTDDebugTln(F("OTD: OVR-set MsgID 16 dropped (queue full); state unchanged"));
+  if (!otCmdTakesBoth(16, 100)) {
+    OTDDebugTln(F("OTD: TT/TC refused (queue full); state unchanged"));
+    otdWriteRefused = true;
     return false;
   }
-  // MsgID 100: low byte = priority bits. If MsgID 16 made it through but MsgID 100 did not, the state is still committed.
-  uint16_t flags = otdOverrideFlagsData(mode == OT_OVERRIDE_TEMPORARY, otOverrideHB != 0);   // TASK-1750
-  if (!enqueueWriteCommand(100, flags, "OVR-flags")) {
-    OTDDebugTln(F("OTD: OVR-flags MsgID 100 dropped (queue full); MsgID 16 in flight"));
-  }
+  // TASK-500 (1A-M1): "queue is the channel, no side-channels". The primary frame (MsgID 16, TrSet) first, unless a
+  // MsgID 100 = 0 still waits: the new flags take that place, ahead of MsgID 16.
+  enqueueWriteCommand(16, f88, mode == OT_OVERRIDE_TEMPORARY ? "TT" : "TC");
+  // MsgID 100: low byte = priority bits.
+  enqueueWriteCommand(100, otdOverrideFlagsData(mode == OT_OVERRIDE_TEMPORARY, otOverrideHB != 0), "OVR-flags");   // TASK-1750
   otRemoteOvrWritten = true;
   return true;
+}
+
+// TASK-3860: a clearing MsgID 100 = 0 frame, a one-shot WRITE_DATA and not a sticky override. otRemoteOvrWritten is true
+// until the queue has taken it (the flags are at the boiler until then); otdRemoteWriteStep() tries this frame alone again.
+static void otdQueueOverrideClear() {
+  otRemoteOvrWritten = !otCmdEnqueue(OpenTherm::buildRequest(
+    OpenThermMessageType::WRITE_DATA, static_cast<OpenThermMessageID>(100), 0));
 }
 
 // TASK-3571: undo the boiler writes of a master-mode TT=/TC= (the answer state is not touched).
@@ -3960,23 +3990,14 @@ static bool otdWriteRemoteOverride(OTRemoteOverrideMode mode, uint16_t f88) {
 // (bench 09 .61 beta.341: no WRITE 16 for 360 s after TT=0). With no room value the writes stop; OpenTherm has no
 // clear for MsgID 16, so the boiler keeps the last value it got.
 static void otdReleaseRemoteWrites() {
-  otRemoteOvrWritten = false;
   clearWriteOverride(16);
-  if (otdRoom16CacheSet) {
-    if (!enqueueWriteCommand(16, otdRoom16CacheF88, "TT=0 room")) updateWriteCache(16, otdRoom16CacheF88);   // queue full: the schedule sends it
+  if (otdRoom16CacheSet && !enqueueWriteCommand(16, otdRoom16CacheF88, "TT=0 room")) {
+    updateWriteCache(16, otdRoom16CacheF88);   // queue full: the schedule sends it
+    otdWriteRefused = false;                   // so a TT=0 is not refused: the override ends and both writes follow
   }
   if (otdRoom16OvrSet) setOverride(16, otdRoom16OvrF88);
   clearWriteOverride(100);
-  // Push a clearing MsgID 100 = 0 frame so the thermostat's UI flips back to
-  // its own program. This is a one-shot WRITE_DATA, not a sticky override.
-  unsigned long clearFrame = OpenTherm::buildRequest(
-    OpenThermMessageType::WRITE_DATA,
-    static_cast<OpenThermMessageID>(100),
-    0
-  );
-  if (!otCmdEnqueue(clearFrame)) {
-    OTDDebugTln(F("OTD: OVR-clear dropped (queue full)"));
-  }
+  otdQueueOverrideClear();
 }
 
 // TASK-3571: a thermostat appears while a master-mode override is written to the boiler (set while none was served). Drop the
@@ -3984,10 +4005,13 @@ static void otdReleaseRemoteWrites() {
 // restart the accept counters so the release rule counts again after the next MsgID 9 answer. Called every pass of
 // loopOTDirect() (loop task, the one writer of the override state, ADR-242). No command-queue flush: that stays for a mode
 // change and GW=R (ADR-223). The other direction needs nothing: a lost thermostat clears the override (A3).
+// An override that ended while the queue was full still owes the boiler its MsgID 100 = 0: that goes out here.
 // --- otdRemoteWriteStep begin
 static void otdRemoteWriteStep() {
-  if (otCurrentMode != OTD_MODE_MASTER || otRemoteOverride.mode == OT_OVERRIDE_NONE) return;
-  if (otdThermostatServed() && otRemoteOvrWritten) {
+  if (otCurrentMode != OTD_MODE_MASTER || !otRemoteOvrWritten) return;
+  if (otRemoteOverride.mode == OT_OVERRIDE_NONE) {
+    otdQueueOverrideClear();
+  } else if (otdThermostatServed()) {
     otdReleaseRemoteWrites();
     otRemoteOverride.mismatchCount       = 0;
     otRemoteOverride.bAccepted           = false;
@@ -4026,6 +4050,7 @@ static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius) {
 }
 
 static void clearRemoteOverride() {
+  const bool atBoiler = otRemoteOvrWritten && otRemoteOverride.mode != OT_OVERRIDE_NONE;   // not a clear that still waits for room
   otRemoteOverride.mode                = OT_OVERRIDE_NONE;
   otRemoteOverride.f88Value            = 0;
   otRemoteOverride.lastThermostatVal   = 0;
@@ -4040,7 +4065,15 @@ static void clearRemoteOverride() {
   // Gateway mode: answer state only. A BS= or MQTT room_setpoint override on MsgID 16 stays.
   if (otCurrentMode != OTD_MODE_MASTER) return;
   // TASK-3571: a master-mode override that was only answer state (a thermostat was served) wrote nothing to undo.
-  if (otRemoteOvrWritten) otdReleaseRemoteWrites();
+  if (atBoiler) otdReleaseRemoteWrites();
+}
+
+// TT=0 / TC=0 as a command. In master mode with nobody served it always sends one MsgID 100 = 0, also when no override is
+// marked as written (ADR-360, TASK-3860): the first one can be lost on the wire, or the gateway restarted in between. MsgID 16
+// is left alone then. After a release the frame waits in the queue already and is only replaced.
+static void otdClearOverrideCommand() {
+  clearRemoteOverride();
+  if (otCurrentMode == OTD_MODE_MASTER && !otdThermostatServed()) otdQueueOverrideClear();
 }
 
 // Hook into the thermostat-side MsgID 16 inbound path (called from
@@ -4259,17 +4292,20 @@ static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
 static void otdFollowLateThermostat() {
   if (!IS_MASTER_MODE()) return;
   OTDDebugTln(F("OTD: thermostat appeared after boot, following it in gateway mode"));
-  if (otRemoteOvrWritten) {
+  if (otRemoteOvrWritten && otRemoteOverride.mode != OT_OVERRIDE_NONE) {
     // A TT=/TC= written to the boiler becomes answer state. The release queues MsgID 16 and 100 again; both are dropped,
     // because gateway mode writes neither for an override (ADR-223).
     otdReleaseRemoteWrites();
     otCmdDropPendingWrite(16);
-    otCmdDropPendingWrite(100);
     otRemoteOverride.mismatchCount       = 0;
     otRemoteOverride.bAccepted           = false;
     otRemoteOverride.bMsgId9Answered     = false;
     otRemoteOverride.bHaveLastThermostat = false;
   }
+  // TASK-3860: nothing for MsgID 100 goes out after the switch (ADR-376), also not the clear of a TT=0 from just before this
+  // frame, whether it waits in the queue or still for room in it.
+  otCmdDropPendingWrite(100);
+  otRemoteOvrWritten = false;
   applyOTDirectMode(OTD_MODE_GATEWAY, true);
 }
 
@@ -4893,11 +4929,13 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     uint16_t f88 = 0;
     const char* err = otdPicFloatF88(value, OTD_PIC_POSFLOAT, f88);
     if (err) { otDirectBridgeProcessStatus(err); return false; }
+    otdCloseThermostatPort();   // TASK-3860: a thermostat whose port closes now is lost before "served" is judged
     if (f88 == 0) {
-      clearRemoteOverride();
+      otdClearOverrideCommand();
     } else {
       setRemoteOverride(OT_OVERRIDE_CONSTANT, (int16_t)f88 / 256.0f);
     }
+    if (otdWriteRefused) return false;   // TASK-3860: queue full, nothing changed: no answer, as CS=
     otdPicPrintF88(f88, rspBuf, sizeof(rspBuf));
     synthesizeResponse(buf, rspBuf);
   }
@@ -4910,11 +4948,13 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     uint16_t f88 = 0;
     const char* err = otdPicFloatF88(value, OTD_PIC_POSFLOAT, f88);   // TASK-1859: GetPosFloatArg, see TC=
     if (err) { otDirectBridgeProcessStatus(err); return false; }
+    otdCloseThermostatPort();   // TASK-3860, see TC=
     if (f88 == 0) {
-      clearRemoteOverride();
+      otdClearOverrideCommand();
     } else {
       setRemoteOverride(OT_OVERRIDE_TEMPORARY, (int16_t)f88 / 256.0f);
     }
+    if (otdWriteRefused) return false;   // TASK-3860, see TC=
     otdPicPrintF88(f88, rspBuf, sizeof(rspBuf));
     synthesizeResponse(buf, rspBuf);
   }

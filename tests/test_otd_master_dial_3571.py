@@ -139,11 +139,14 @@ static void rec_clear(uint8_t id) { logv("X", id, 0); clearWriteOverride(id); }
 
 SAT_GLUE = r"""
 static bool _sat_tcPushed = false;
-static void addCommandToQueue(const char* buf, size_t, bool, int, bool) {   // SAT's TC= text to what the TC= command calls
-  if (strncmp(buf, "TC=", 3) != 0) { g_log += "UNEXPECTED "; return; }
+enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };
+static CmdQueueResult addCommandToQueue(const char* buf, size_t, bool, int, bool) {   // SAT's TC= text to what the TC= command calls
+  otdWriteRefused = false;
+  if (strncmp(buf, "TC=", 3) != 0) { g_log += "UNEXPECTED "; return CmdQueueResult::Dropped; }
   const uint16_t f88 = (uint16_t)(atof(buf + 3) * 256.0);
   logv("P", 0, f88);
-  if (f88 == 0) clearRemoteOverride(); else setRemoteOverride(OT_OVERRIDE_CONSTANT, (int16_t)f88 / 256.0f);
+  if (f88 == 0) @CLEAR@(); else setRemoteOverride(OT_OVERRIDE_CONSTANT, (int16_t)f88 / 256.0f);
+  return otdWriteRefused ? CmdQueueResult::Dropped : CmdQueueResult::Sent;
 }
 """
 
@@ -284,6 +287,7 @@ def build_source(mutant=""):
         marked(otd, "otdRemoteOverrideReply"),
     ]
     if fixed:
+        out += [fn(otd, h) for h in ("static void otdQueueOverrideClear() {",) if h in otd]     # since beta.919
         out += [fn(otd, "static bool otdWriteRemoteOverride(OTRemoteOverrideMode mode, uint16_t f88) {"),
                 fn(otd, "static void otdReleaseRemoteWrites() {"), fn(otd, "static void otdRemoteWriteStep() {")]
     out += [fn(otd, h) for h in (
@@ -293,7 +297,9 @@ def build_source(mutant=""):
         "static void checkThermostatTimeout() {",
         "static unsigned long buildOTResponse(uint8_t type, uint8_t msgId, uint16_t data) {",
         "static void handleMasterModeSlaveFrame(unsigned long frame) {")]
-    out += [SAT_GLUE, fn(sat, "bool satIsEnabled()\n{"), fn(sat, "bool satOwnsControlSetpoint()\n{"),
+    clear = "static void otdClearOverrideCommand() {"
+    out += [fn(otd, clear) if clear in otd else "",
+            SAT_GLUE.replace("@CLEAR@", "otdClearOverrideCommand" if clear in otd else "clearRemoteOverride"), fn(sat, "bool satIsEnabled()\n{"), fn(sat, "bool satOwnsControlSetpoint()\n{"),
             follow.extract(sat), "\n", fn(sat, "static void satTCNoteAdopted(float target) {"),
             fn(sat, "static bool satEnqueueIfChangedTC(float tc) {")]
     block = span(core, "  if (OTdata.id == OT_TrSet && OTdata.rsptype == OTGW_THERMOSTAT && OTdata.type == OT_WRITE_DATA", "\n  }\n")

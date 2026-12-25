@@ -33,7 +33,6 @@ import test_otd_pic_float as pf  # noqa: E402  (shares OTGW_OTD_INO and its doub
 SRC = pf.SRC
 
 EXTRA = r"""
-static bool otdWriteRefused = false;
 static bool satOwnsControlSetpoint() { return false; }
 static bool satBlocksExternalCommand(const char*, int) { return false; }
 static void satNoteExternalRefused(const char*, int) {}

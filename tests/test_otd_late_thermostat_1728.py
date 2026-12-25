@@ -46,7 +46,7 @@ NAIVE = ("  applyOTDirectMode(OTD_MODE_GATEWAY, true);\n", "  applyOTDirectMode(
 
 
 # A frame that waits when master mode starts with the thermostat port off is used after all: it switches straight back.
-PENDING = ("  if (IS_MASTER_MODE() && !settings.otd.bEnableSlave) {\n    otSlaveFramePending = false;\n    if (otSlave.isReady()) otSlave.end();\n    if (state.otd.bThermostatConnected) {   // lost at the change itself: the loss code runs now, not after its 3 s\n      otLastThermostatMs = millis() - 3000UL;\n      checkThermostatTimeout();\n    }\n  }\n", "")
+PENDING = ("  if (!IS_MASTER_MODE() || settings.otd.bEnableSlave) return;\n  otSlaveFramePending = false;\n", "  return;\n")
 # Master mode chosen with a thermostat connected is applied at once: the commands are gone and the next frame switches back.
 APPLIED = ("settings.otd.bEnableSlave && otdThermostatServed()) ? OTD_MODE_GATEWAY", "false) ? OTD_MODE_GATEWAY")
 
@@ -143,14 +143,16 @@ def gw_reset(src, have):
 def extra(src, have):
     """The functions the alt-slots slices do not hold. `have` is what is already there."""
     heads = (r"^static bool enqueueWriteCommand\(", r"^static void clearWriteOverride\(", r"^static bool otdWriteRemoteOverride\(",
-             r"^static void otdReleaseRemoteWrites\(", r"^static void otdRemoteWriteStep\(", r"^static void clearRemoteOverride\(", r"^static void setRemoteOverride\(",
+             r"^static void otdQueueOverrideClear\(",
+             r"^static void otdReleaseRemoteWrites\(", r"^static void otdRemoteWriteStep\(", r"^static void clearRemoteOverride\(", r"^static void otdClearOverrideCommand\(", r"^static void setRemoteOverride\(",
              r"^static void otdFlushCmdQueue\(", r"^static void clearAllResponseModifiers\(", r"^static void resetTransientState\(", r"^static bool otdModeKeepsState\(", r"^static void applyOTDirectMode\(", r"^static void otdApplyChosenMode\(",
              r"^static void checkThermostatTimeout\(", r"^static void otdFollowLateThermostat\(", r"^static OTDirectMode otdModeToRun\(", r"^static void setOTDirectMode\(", r"^static void handleMasterModeSlaveFrame\(",
              r"^static void otdRestorePersistedCommands\(", r"^static void otdRestoreStored\(", r"^static void otdBootHandshake\(")
     out = []
     for h in heads:
-        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun", "otdModeKeepsState", "otdApplyChosenMode", "otdRestoreStored")):
-            continue                     # code from before the fix
+        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun", "otdModeKeepsState", "otdApplyChosenMode", "otdRestoreStored",
+                                               "otdQueueOverrideClear", "otdClearOverrideCommand")):
+            continue                     # code from before the fix (TASK-1728, TASK-3860)
         body = alt.construct(src, h + r"[^;\n]*\)\s*\{")     # the definition, not a declaration higher up in the file
         if "\n" + body.split("\n", 1)[0] not in have:
             out.append(body)
