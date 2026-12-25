@@ -9984,9 +9984,10 @@
 
   // TASK-3342 (ADR-336 Decision 5): remote telemetry needs a location. The health answer says whether the board can do it;
   // before it arrives the settings flag decides behaviour, and no telemetry TEXT is shown (rtelCardShown()).
+  var telAnswer = null;   // TASK-3835: the last answer that the gateway accepted, for regConsent()
   function telPsram() { return rtel ? rtel.psram !== false : telFlag(setData, 'remotetelemetrypsram'); }
   function telOnNow() { return telPsram() && ((rtel && typeof rtel.optin === 'number') ? rtel.optin === 1 : telFlag(setData, 'remotetelemetry')); }
-  function telAccepted(on) { if (rtel) rtel.optin = on ? 1 : 0; }   // telOnNow() reads this until the next health poll
+  function telAccepted(on) { telAnswer = { on: !!on, at: Date.now() }; if (rtel) rtel.optin = on ? 1 : 0; }   // telOnNow() reads this until the next health poll
   function telNeedsLoc() { return locIsUnset() || locOptedOut(); }
   // onOk runs at once when there is a location, else after it is saved in the location dialog; "Not now" runs onNotNow.
   function locGate(onOk, onNotNow) {
@@ -11417,6 +11418,88 @@
     telAsk();
   }
 
+  // ---------- Registration (TASK-3835, ADR-401) ----------
+  // The browser tells the project's server which gateway runs which firmware: once, and again after every firmware change, only
+  // while the gateway says that sharing is on. The page picks named fields and never forwards a whole answer. Never sent: chip id,
+  // MAC address, host name, network name, IP address, login secret.
+  var REG_URL = 'https://telemetry.vandenbreemen.net/api/collections/registrations/records';
+  var REG_TIMEOUT_MS = 6000, REG_START_MS = 10000, REG_AGAIN_MS = 15000, REG_TRIES = 8, REG_ANSWER_MS = 60000;
+  var regSent = false, regTries = 0;   // regSent: one attempt per page load
+  function regShared(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  function regRelease(d) { return ('' + ((d && d.fwversion) || '')).split('+')[0]; }
+  function regDue(s, d) { var rel = regRelease(d); return !!rel && regShared(s) && !!s.statisticsreported && ('' + s.statisticsreported.value) !== rel; }
+  // A health answer from just before an answer was stored still has the old value, so an accepted answer counts first for a minute.
+  function regConsent(rt) {
+    if (rt.psram === false) return 'not_possible';
+    if (telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS) return telAnswer.on ? 'yes' : 'no';
+    if (rt.optin === 0) return 'no';
+    if (rt.optin === 1 && rt.consent_ver === RTEL_CONSENT_VERSION) return 'yes';
+    return (rt.optin === 1 || rt.optin === 2) ? 'not_asked' : '';   // agreed to an older text = the question is open again
+  }
+  // null = not ready or a value is missing: nothing is sent. 0 MB of PSRAM and an empty place are real values.
+  function regRecord(d, s, rt) {
+    if (!d || !rt || (d.hardwaremode !== 'PIC' && d.hardwaremode !== 'OT-Direct') || d.apfallback === true || d.apfallback === 'true') return null;
+    if (!/^[a-z2-7]{10}$/.test('' + rt.id)) return null;
+    function mb(v) { return (v === undefined || v === null || isNaN(Number(v))) ? '' : '' + Math.round(Number(v) / 1048576); }
+    function place(k) { var n = Number(s[locKey(k)].value); return isNaN(n) ? '' : (Math.round(n * 10) / 10).toFixed(1); }
+    var psram = mb(d.psram_size), net = ('' + d.networkmode).toLowerCase(), eth = '' + d.ethernetpresent, here = locIsSet() && !locOptedOut();
+    if (psram === '0') psram = '' + ({ 1: 8, 2: 2, 3: 16, 4: 4 }[d.efuse_psram_cap] || 0);   // in the chip but not started (module_kind.h)
+    var rec = { uid: rt.id, fw: regRelease(d), board: d.hardware_type, flash_mb: mb(d.flash_size), psram_mb: psram, chip: d.chip_model,
+      net: (net === 'ethernet' || net === 'wifi') ? net : '', wired: eth === 'true' ? 'yes' : eth === 'false' ? 'no' : '', consent: regConsent(rt) };
+    for (var k in rec) if (!rec[k]) return null;
+    rec.lat = here ? place('lat') : ''; rec.lon = here ? place('lon') : '';
+    if (!rec.lat || !rec.lon) rec.lat = rec.lon = '';
+    return rec;
+  }
+  // A plain fetch to another server carries the Origin header, which is the address of the gateway. A worker from a data: URL has
+  // no origin of its own, so the server gets "Origin: null". Do not make it a blob: URL: that worker inherits the origin of the page
+  // and sends the address again (measured in Chromium, Firefox and WebKit; test R2 of registration-3835.test.mjs goes red).
+  // Resolves true at any 2xx, else false; it never rejects.
+  function regSend(rec) {
+    return new Promise(function (resolve) {
+      var w = null, timer = setTimeout(function () { fin(false); }, REG_TIMEOUT_MS);
+      function fin(ok) { clearTimeout(timer); if (w) { w.terminate(); w = null; } resolve(ok); }
+      var src = 'onmessage=function(e){var f=new FormData(),r=e.data.rec;for(var k in r)f.append(k,r[k]);' +
+        'fetch(e.data.url,{method:"POST",body:f,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"})' +
+        '.then(function(a){postMessage(a.ok)},function(){postMessage(false)})}';
+      try {
+        w = new Worker('data:text/javascript,' + encodeURIComponent(src));
+        w.onmessage = function (e) { fin(e.data === true); };
+        w.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); fin(false); };
+        w.postMessage({ url: REG_URL, rec: rec });
+      } catch (e) { fin(false); }   // no plain fetch instead: that would send the address
+    });
+  }
+  // The settings of this moment, without a redraw: the switch can have changed in another browser.
+  function regReadSettings() {
+    return locReadBack().then(function (src) {
+      ['statistics', 'statisticsasked', 'statisticsreported'].forEach(function (k) { if (src[k]) setData[k] = src[k]; });
+    });
+  }
+  // The report after a firmware change: no question, and quiet when it fails (the next page load tries again).
+  function maybeRegister() {
+    if (regSent) return;
+    function again() { if (++regTries < REG_TRIES) setTimeout(maybeRegister, REG_AGAIN_MS); }
+    if (document.hidden || document.getElementById('onbBack')) { setTimeout(maybeRegister, REG_AGAIN_MS); return; }   // waiting, no request
+    if (!setData.ui_onboarded) { again(); return; }   // the settings are not in yet
+    if (!regShared(setData)) return;
+    withDeviceInfo(function (d) {
+      if (d && !regDue(setData, d)) return;
+      if (!regRecord(d, setData, rtel)) { again(); return; }
+      regReadSettings().then(function () {
+        var rec = regRecord(d, setData, rtel);
+        if (regSent || !rec || !regDue(setData, d)) return;
+        regSent = true;
+        return regSend(rec).then(function (ok) { if (ok) return regPost('statisticsreported', rec.fw, 'card'); });
+      }).catch(function () { if (!regSent) again(); });
+    });
+  }
+  // The gateway takes these two keys only with a source, so a posted settings dump cannot switch sharing on.
+  function regPost(name, value, source) {
+    return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value, source: source }) })
+      .then(function (r) { if (!r.ok) throw { http: r.status }; return r; });
+  }
+
   // ---------- Remote telemetry card in Settings > System (ADR-299; contract: health.remote_telemetry + POST /v2/settings remotetelemetry) ----------
   // The device decides when to ask (health ask === true, see telAskNeeded); the card is the always-available switch and the facts:
   // status, the gateway ID with a copy button, consent date and release, the full text behind "What is sent".
@@ -11775,6 +11858,7 @@
     // TASK-2023: the GitHub version check (or its one-time question), well after the boot burst and the sim prompt.
     setTimeout(maybeUpdateCheck, 30000);
     setTimeout(fetchOtSupport, 2600);   // TASK-3489: the persisted support map, once, through the single-flight queue; the DHW fallback waits for it
+    setTimeout(maybeRegister, REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
     // TASK-984: close the floating override panel on an outside click. The two triggers

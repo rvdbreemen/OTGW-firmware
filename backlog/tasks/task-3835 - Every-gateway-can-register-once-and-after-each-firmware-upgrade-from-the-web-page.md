@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T03:37:42Z'
+updated_date: '2026-12-25T08:59:04Z'
 field_updated_at:
-  content: '2026-12-25T03:37:42.973Z'
+  content: '2026-12-25T08:59:04.213Z'
 labels:
   - telemetry
   - registration
@@ -77,4 +77,6 @@ A store that cannot be read: the three keys stay out of the settings answer, so 
 otgw-heap, 2026-12-25 (beta.886, repair on beta.876 after a remark of otgw-architect; not built and not on a unit yet): a reset of the telemetry ID now clears the last registered release first and makes the new ID after that. When the release cannot be cleared, the ID stays as it is. A power cut in between registers the old ID at most once more; before, a new ID could count as registered already and stay unregistered until the next version.
 
 Evidence of beta.886: test_remote_telemetry_id_at_boot_3833.py 10 of 10 and test_statistics_share_3835.py 15 of 15 green, none skipped. The order of beta.876 makes exactly test_8b red; clearing between the removal of the old ID and the new one makes test_8b red too (and test_8). 17 of 17 copies with one rule broken are red. evaluate.py --quick: 113 passed, 0 warnings, 0 failed.
+
+otgw-webui, 2026-12-25: page unit 1 is beta.894 (first written as beta.877 on an older base): what is sent and when, nothing visible yet. The report leaves through a worker from a data: URL, so the server gets Origin null and not the address of the gateway. Results on beta.877: registration-3835.test.mjs 13 of 13 green; 11 of 13 red on the page before the change; a copy with a plain fetch and a copy with a blob worker are both red on R2, so the test sees when the address of the gateway goes along. A page with the same worker worked in Chromium, WebKit and Firefox on the laptop. On beta.894 itself only v2-undefined-names has run (2 of 2); the page tests run on the tree with beta.895. Not verified: a real gateway, the real server, a phone. No criterion is ticked.
 <!-- SECTION:NOTES:END -->

@@ -15,6 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DATA = process.env.OTGW_DATA_DIR || path.join(HERE, '..', '..', '..', 'src', 'OTGW-firmware', 'data');
 // TASK-3570: the web fonts live on the OTGW site; the harness answers those requests from these copies.
 export const FONT_ORIGIN = 'https://otgw.vandenbreemen.net';
+export const COLLECTOR_ORIGIN = 'https://telemetry.vandenbreemen.net';   // TASK-3835
 export const FONT_DIR = path.join(HERE, '..', 'fonts');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 export const CHROME = [
@@ -125,9 +126,30 @@ export async function startPage(opts = {}) {
   const started = {};
   try { return await openPage(opts, started); } catch (e) { if (started.stop) await started.stop(); throw e; }
 }
-async function openPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local' }, started) {
+async function openPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local', collector }, started) {
   const log = [];
   let PORT = 0;
+  // TASK-3835: the page can send a registration to the server of the project. No test may reach that server: Chrome cannot
+  // resolve its name (--host-resolver-rules below), in every test. With collector: (request, body) => status | 'silent' a second
+  // local server (another origin) takes its place; h.collected holds what it received, with the headers.
+  const collected = [];
+  let colSrv = null, COL = '';
+  if (collector) {
+    colSrv = http.createServer((q, s) => {
+      const parts = [];
+      q.on('data', (c) => parts.push(c));
+      q.on('end', () => {
+        const rec = { method: q.method, url: q.url, headers: q.headers, body: Buffer.concat(parts).toString('utf8'), at: Date.now() };
+        collected.push(rec);
+        const st = collector(rec);
+        if (st === 'silent') return;
+        s.writeHead(st, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+        s.end(st < 300 ? '{"id":"row"}' : '{"status":' + st + '}');
+      });
+    });
+    await new Promise((r) => colSrv.listen(0, '127.0.0.1', r));
+    COL = 'http://127.0.0.1:' + colSrv.address().port;
+  }
   const srv = http.createServer((q, s) => {
     const u = new URL(q.url, 'http://127.0.0.1');
     const p = decodeURIComponent(u.pathname);
@@ -152,6 +174,11 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
       }
       if (asset && asset(p, q, s)) return;
       const f = path.join(DATA, p === '/' ? '/v2.html' : p);
+      if (COL && p === '/v2.js') {
+        s.writeHead(200, { 'content-type': 'text/javascript' });
+        s.end(fs.readFileSync(f, 'utf8').split(COLLECTOR_ORIGIN).join(COL));
+        return;
+      }
       if (fs.existsSync(f) && fs.statSync(f).isFile()) {
         s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
         fs.createReadStream(f).pipe(s);
@@ -166,13 +193,15 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     try { if (ws) ws.close(); } catch { /* ignore */ }
     stopChromeTree(chrome);
     srv.close();
+    if (colSrv) { colSrv.close(); if (colSrv.closeAllConnections) colSrv.closeAllConnections(); }
     await sleep(300);
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* chrome may still hold files */ }
   };
 
   const cdpPort = () => fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim();
   chrome = await launchChrome(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--disable-gpu', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+    '--host-resolver-rules=MAP ' + new URL(COLLECTOR_ORIGIN).hostname + ' ~NOTFOUND', `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let target = null;
   for (let i = 0; i < 100 && !target; i++) {
     try { const r = await fetch(`http://127.0.0.1:${cdpPort()}/json/new?about:blank`, { method: 'PUT' }); if (r.ok) target = await r.json(); } catch { /* not up yet */ }
@@ -246,5 +275,5 @@ async function openPage({ api, asset, beforeScript, width = 1400, height = 1000,
     const img = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(file, Buffer.from(img.result.data, 'base64'));
   };
-  return { PORT, log, exceptions, events, fontRequests, send, evalJs, until, sleep, shot, resize, close };
+  return { PORT, log, collected, exceptions, events, fontRequests, send, evalJs, until, sleep, shot, resize, close };
 }
