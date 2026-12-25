@@ -53,6 +53,8 @@ format: "canonical"
 
 Accepted, 2026-11-16 (Robert, Discord DM 1571883109157310475). Guideline-level per ADR-080: the host tests named under Verification check it, it is not wired into evaluate.py. Amends ADR-199 (the CH-enable rule gets one more input). Partly superseded by ADR-253 (2026-11-16): heating may now restart below target + 0.1 instead of below target - 0.1, and once CH is off for the band it stays off for at least 600 s, so the restart threshold and the hold zone between the two thresholds are replaced; the stop at target + 0.1 (only the CH bit goes off, PWM stays active), the 180 s minimum burn, eco versus comfort and the entry-398 start count stand.
 
+Amended by ADR-409 (Accepted 2026-12-25): while a band pause holds heating off, the 5 minute count from PWM to continuous does not run (entry 705).
+
 ## Status History
 
 ```yaml
@@ -72,6 +74,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: Related to ADR-253
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Status unchanged. Note added that ADR-409 amends this record."
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context

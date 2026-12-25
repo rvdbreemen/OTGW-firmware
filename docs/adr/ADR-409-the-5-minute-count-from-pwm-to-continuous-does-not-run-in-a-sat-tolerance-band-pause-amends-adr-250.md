@@ -1,7 +1,7 @@
 ---
 id: "ADR-409"
 title: "The 5 minute count from PWM to continuous does not run in a SAT tolerance band pause (amends ADR-250)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -40,7 +40,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -51,6 +51,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "ADR-250 does not say what the count to continuous does in a band pause; register entry 705 settles it"
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it at 25c49f163 and approved it, 2026-12-25 23:08. The behaviour itself is decided by Sergeant D in register entry 705."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

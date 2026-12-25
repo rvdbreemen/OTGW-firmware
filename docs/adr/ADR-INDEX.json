@@ -10169,7 +10169,7 @@
       "path": "ADR-250-sat-tolerance-band-at-target-0-1-c-the-ch-bit-goes-off-while-pwm-stays-active-after-a-180-s-minimum-burn-heating-resumes-below-target-0-1-c.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-11-16",
+      "date": "2026-12-25",
       "decision_summary": "While the tolerance band says stop, the CH-enable bit SAT sends is 0, and nothing else changes: the control setpoint,...",
       "topics": [
         "ch enable bit",
@@ -18302,7 +18302,7 @@
       "title": "The 5 minute count from PWM to continuous does not run in a SAT tolerance band pause (amends ADR-250)",
       "path": "ADR-409-the-5-minute-count-from-pwm-to-continuous-does-not-run-in-a-sat-tolerance-band-pause-amends-adr-250.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run.",
       "topics": [
@@ -26007,6 +26007,12 @@
       "source": "ADR-250",
       "target": "ADR-343",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-250",
+      "target": "ADR-409",
+      "type": "amended-by",
       "resolved": true
     },
     {
