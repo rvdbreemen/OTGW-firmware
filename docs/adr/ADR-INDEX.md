@@ -104,6 +104,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-097 | Accepted | `src/OTGW-firmware/OTGW-Core.ino` | Chosen option: Option D, because it is the only option that lets two command-sending tools share the port while keepi... |
 | ADR-098 | Accepted | `src/OTGW-firmware/restAPI.ino`, `src/OTGW-firmware/data/index.js` | Chosen option: Option A, because it serves the Telegraf scrape and the dashboard together (0.6% to 100% of the scrape... |
 | ADR-099 | Accepted | - | Chosen option: Option A, because it removes the portal from exactly the path where it does harm (a configured gateway... |
-| ADR-100 | Proposed | `src/OTGW-firmware/OTGW-Core.ino` | Chosen option: Option A, because it removes the glued lines with one shared buffer of 130 bytes. |
-| ADR-101 | Proposed | `src/OTGW-firmware/OTGW-Core.ino` | Chosen option: Option A, because it needs no filter in the serial bridge. |
-| ADR-102 | Proposed | `src/OTGW-firmware/OTGW-firmware.ino` | Chosen option: Option A, because Option B leaves the empty entities of every existing installation in place. |
+| ADR-100 | Accepted | `src/OTGW-firmware/OTGW-Core.ino` | Chosen option: Option A, because it removes the glued lines with one shared buffer of 130 bytes. |
+| ADR-101 | Accepted | `src/OTGW-firmware/OTGW-Core.ino` | Chosen option: Option A, because it needs no filter in the serial bridge. |
+| ADR-102 | Accepted | `src/OTGW-firmware/OTGW-firmware.ino` | Chosen option: Option A, because Option B leaves the empty entities of every existing installation in place. |

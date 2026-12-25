@@ -3518,7 +3518,7 @@
       "title": "Send port 25238 output as whole lines and drop whole lines for a slow client (amends ADR-095)",
       "path": "ADR-100-send-port-25238-output-as-whole-lines-and-drop-whole-lines-for-a-slow-client-amends-adr-095.md",
       "format": "madr",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "Chosen option: Option A, because it removes the glued lines with one shared buffer of 130 bytes.",
       "topics": [
@@ -3576,7 +3576,7 @@
       "title": "Pause the firmware's own PR= queries while a client is connected to port 25238 (amends ADR-037 and ADR-058)",
       "path": "ADR-101-pause-the-firmware-s-own-pr-queries-while-a-client-is-connected-to-port-25238-amends-adr-037-and-adr-058.md",
       "format": "madr",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "Chosen option: Option A, because it needs no filter in the serial bridge.",
       "topics": [
@@ -3636,7 +3636,7 @@
       "title": "Announce and keep Home Assistant discovery only for OpenTherm IDs this bus carried (amends ADR-087)",
       "path": "ADR-102-announce-and-keep-home-assistant-discovery-only-for-opentherm-ids-this-bus-carried-amends-adr-087.md",
       "format": "madr",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "Chosen option: Option A, because Option B leaves the empty entities of every existing installation in place.",
       "topics": [

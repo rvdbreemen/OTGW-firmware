@@ -1,7 +1,7 @@
 ---
 id: "ADR-101"
 title: "Pause the firmware's own PR= queries while a client is connected to port 25238 (amends ADR-037 and ADR-058)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -16,7 +16,6 @@ related:
   - "ADR-058"
   - "ADR-059"
   - "ADR-100"
-format: "madr"
 topics:
   - "port-25238"
   - "pic-polling"
@@ -31,6 +30,7 @@ symbols:
   - "otgwStreamClientHoldsPIC"
   - "requestPICsettingsReadout"
 context_scope: "selective"
+format: "madr"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -39,7 +39,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (lane-1x)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive, 2026-12-25 about 09:36, passed on by The Boss: 'Ja, na de architect (Recommended)'; otgw-architect read e411c54d3 and advised to accept"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context and Problem Statement

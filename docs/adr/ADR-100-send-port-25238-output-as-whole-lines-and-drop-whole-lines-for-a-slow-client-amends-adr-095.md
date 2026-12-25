@@ -1,7 +1,7 @@
 ---
 id: "ADR-100"
 title: "Send port 25238 output as whole lines and drop whole lines for a slow client (amends ADR-095)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -14,7 +14,6 @@ related:
   - "ADR-095"
   - "ADR-097"
   - "ADR-101"
-format: "madr"
 topics:
   - "port-25238"
   - "serial-bridge"
@@ -29,6 +28,7 @@ symbols:
   - "writeWholeLines"
   - "OTGW_PASSTHRU_CHUNK"
 context_scope: "selective"
+format: "madr"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -37,7 +37,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (lane-1x)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive, 2026-12-25 about 09:36, passed on by The Boss: 'Ja, na de architect (Recommended)'; otgw-architect read e411c54d3 and advised to accept"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context and Problem Statement
