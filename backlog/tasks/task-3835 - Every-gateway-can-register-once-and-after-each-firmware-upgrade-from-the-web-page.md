@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T17:08:49Z'
+updated_date: '2026-12-25T17:20:51Z'
 field_updated_at:
   status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-25T17:08:49.228Z'
+  content: '2026-12-25T17:20:51.790Z'
 labels:
   - telemetry
   - registration
@@ -30,6 +30,8 @@ workflow_history:
   - at: '2026-12-25T16:28:45Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T17:20:51Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -61,7 +63,7 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #3 A gateway in use shows the card until OK is pressed once, and never after that.
 - [x] #4 No request goes to the server before Continue or OK.
 - [x] #5 The body holds the fields of part 2 and no others; place at 0.1 degree or empty.
-- [ ] #6 The consent value is right in all five states and directly after an answer.
+- [x] #6 The consent value is right in all five states and directly after an answer.
 - [x] #7 After a 2xx the gateway stores the reported release; the next page load sends nothing.
 - [x] #8 After an upgrade and after a downgrade one report follows without a question.
 - [ ] #9 Off survives a restart, OTA, filesystem flash, restored `settings.ini` and a posted settings dump. That dump also cannot answer the question for the user.
@@ -136,4 +138,12 @@ Not proven: a second page load without a second row, a phone browser, and the re
 2026-12-25, otgw-ux-designer: #14 to #17 are added for build 916 (otgw-webui). Robert, interactive in the coordinator session, 2026-12-25 18:06, on the registration card that forgets "off": "Ja, in 916 vóór RC3 (Recommended)".
 The fault: the card behind "Register gateway" sets the switch to on at every opening (v2.js:11630 and 11646 of 342db73a6). Someone who chose off and opens the card again, or tries again after a failed save, sees "on"; OK then registers the gateway against the earlier choice. Without OK nothing is sent. Found by reading the code, not reproduced in a browser.
 Limit: the choice is kept while the page stays open, not after a reload. No text changes. Test C4 in tests/webui/registration-ui-3835.test.mjs covers a failed save only with the switch on.
+
+2026-12-25 otgw-docs, evidence opened and read back. #6: PASS by otgw-bench-63 on an Original OTGW with S3 module and PSRAM, 2.0.0-beta.895+ede7828 (build ledger, line of 18:20). The page came from the gateway, the server was a stand-in, so nothing was registered. The consent value was right in 11 of 11 cases:
+- Five states: no PSRAM = not_possible; never asked = not_asked; No = no; Yes = yes; Yes to an older text = not_asked.
+- Six times directly after an answer (the question in the header, the card in Settings, the wizard; yes and no each). The health answer kept the old value on purpose, so only the answer itself could give the right value.
+In the first run 4 of the 11 cases were invalid by a fault in the test setup; they were repaired and passed in the second run.
+Limit: the states other than Yes were made in the test browser, and the answers were not stored on the gateway, because remote telemetry of that unit may not be switched.
+Files: OTGW-field-data/bench-63/3835ac6/ (criteria.md, consent.mjs, run1.out, run2.out).
+#13 still needs a page test in the repository for the value directly after an answer: this script runs only on the bench.
 <!-- SECTION:NOTES:END -->
