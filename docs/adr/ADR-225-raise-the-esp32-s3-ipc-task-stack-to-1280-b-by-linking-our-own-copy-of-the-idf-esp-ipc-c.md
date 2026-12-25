@@ -14,6 +14,7 @@ related:
   - "ADR-387"
   - "ADR-392"
   - "ADR-394"
+  - "ADR-402"
 topics:
   - "build"
   - "sdkconfig"

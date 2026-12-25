@@ -15,6 +15,7 @@ related:
   - "ADR-372"
   - "ADR-382"
   - "ADR-386"
+  - "ADR-404"
 topics:
   - "ethernet"
   - "restart"

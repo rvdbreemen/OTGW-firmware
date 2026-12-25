@@ -13,6 +13,7 @@ related:
   - "ADR-330"
   - "ADR-364"
   - "ADR-372"
+  - "ADR-403"
 topics:
   - "ethernet"
   - "memory"
@@ -53,6 +54,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert van den Breemen, interactive in the coordinator session, 2026-12-24 18:54 (2026-12-24T17:54:55Z), on what a gateway on the cable must do when it is out of memory: 'Herstart na 8 minuten (Recommended)'. For the text itself: typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it in full at 201417c6a and approved it, 2026-12-24 19:11."
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Text only: a note that ADR-403 amends this record, after Robert's choice of 2026-12-25 07:35"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -73,6 +79,8 @@ All of this was found by reading the code. No report of this fault on a cable is
 When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer, the gateway restarts, without a chip reset and without a switch to WiFi.
 
 **Decision Maker:** Robert van den Breemen, interactive in the coordinator session, 2026-12-24 18:54. The question was what a gateway on the cable must do when its memory is so full that it answers no web request. The answer: "Herstart na 8 minuten (Recommended)" (restart after 8 minutes). The option said: at most 3 times in a row, reachable again after it, and about half a minute without a gateway. The details below are choices by Agent: Claude (otgw-architect).
+
+**Amended by ADR-403 (2026-12-25).** In point 1 a web request counts only when the gateway cannot send values over MQTT at that check, and a request that the web server refused for lack of memory counts too.
 
 1. **A stuck check.** Once a minute, at the moment of the normal check, all of these must be true:
    - the cable is the active network and the check is armed (the router has answered before, ADR-364 point 2);

@@ -15,6 +15,7 @@ related:
   - "ADR-372"
   - "ADR-386"
   - "ADR-400"
+  - "ADR-402"
 topics:
   - "ethernet"
   - "network recovery"

@@ -377,6 +377,9 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
 | ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
 | ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
+| ADR-402 | Accepted | - | The firmware carries its own copy of the W5500 driver file of ESP-IDF v5.5.6, with one extra line that clears packets... |
+| ADR-403 | Accepted | - | A web request without an answer, refused or not, counts against the gateway only when the gateway cannot send values... |
+| ADR-404 | Accepted | - | A cable that was judged dead and is put back counts from that moment as any other cable that was out, so ADR-400 appl... |
 | ADR-405 | Accepted | - | The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of... |
 | ADR-406 | Accepted | `src/OTGW-firmware/*.{ino,h}` | Each request keeps its own body in one block on the heap, at most 2560 bytes, and the web server library frees that b... |
 | ADR-407 | Accepted | - | As long as a registration has not succeeded, the open web page tries again every 5 minutes. |

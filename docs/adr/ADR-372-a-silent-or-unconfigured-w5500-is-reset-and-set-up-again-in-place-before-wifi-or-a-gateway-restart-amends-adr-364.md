@@ -16,6 +16,7 @@ related:
   - "ADR-386"
   - "ADR-399"
   - "ADR-400"
+  - "ADR-402"
 topics:
   - "ethernet"
   - "w5500"

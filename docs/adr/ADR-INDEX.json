@@ -13883,7 +13883,7 @@
       "path": "ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-12",
+      "date": "2026-12-25",
       "decision_summary": "While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga...",
       "topics": [
         "dead-link",
@@ -17892,7 +17892,7 @@
       "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-24",
+      "date": "2026-12-25",
       "decision_summary": "When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer...",
       "topics": [
         "dead-link-supervisor",
@@ -18106,6 +18106,193 @@
           "Removal by ID, with and without recordings.",
           "An ID whose last report is older than 24 months is deleted with all its rows. An ID with one old and one newer report stays."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-402",
+      "title": "Our own copy of the W5500 driver of ESP-IDF, so one wrong frame length cannot stop reception on the cable",
+      "path": "ADR-402-our-own-copy-of-the-w5500-driver-of-esp-idf-so-one-wrong-frame-length-cannot-stop-reception-on-the-cable.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "The firmware carries its own copy of the W5500 driver file of ESP-IDF v5.5.6, with one extra line that clears packets...",
+      "topics": [
+        "build",
+        "esp-idf",
+        "ethernet",
+        "w5500"
+      ],
+      "aliases": [
+        "esp-eth-drivers issue 200",
+        "invalid frame length",
+        "W5500 receive loop"
+      ],
+      "components": [
+        "W5500 driver copy (src/OTGW-firmware/esp_eth_mac_w5500.c and w5500.h)"
+      ],
+      "symbols": [
+        "emac_w5500_reset_rx_buffer",
+        "emac_w5500_task",
+        "esp_eth_mac_new_w5500",
+        "packets_remain"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the copy equal to upstream outside the marked lines. The gate compares the hash.",
+          "Keep the header with the licence in both files.",
+          "Show in the linker map of the first build that espethmacw5500.c.obj no longer comes from libespeth.a.",
+          "Move the copy and w5500.h from tests/fixtures/w5500driver/ to src/OTGW-firmware/ in the commit that starts to use them, so that there is one copy."
+        ],
+        "must_not": [
+          "Add other changes to the copy. A new need gets its own decision.",
+          "Remove the 50 % rule of ADR-372 because of this. It still protects the loop task, see below."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testw5500rxloop.py: red on the driver of our core, green on the copy. Run on 2026-12-25 with the Microsoft compiler. With the old driver in place of the copy it fails, and also when only our line is left out.",
+          "The copy compiles against the headers of our core. Only this one file was compiled, not the firmware.",
+          "Still to do on our own bench, without a cable: the gateway starts, and WiFi, the web page and MQTT (Message Queuing Telemetry Transport) work as before.",
+          "Still to do by a tester with a cable, with a public beta: web page, MQTT and an update over the cable; cable out and in.",
+          "Not planned, because it needs a cable on our bench: the chip reset of ADR-372 with this driver, and a bench-only image that reads one wrong length on command, with the old and the new driver."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": "tests/test_w5500_rx_loop.py",
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-403",
+      "title": "A dead web page restarts the gateway only when MQTT cannot send either (amends ADR-330 and ADR-399)",
+      "path": "ADR-403-a-dead-web-page-restarts-the-gateway-only-when-mqtt-cannot-send-either-amends-adr-330-and-adr-399.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "A web request without an answer, refused or not, counts against the gateway only when the gateway cannot send values...",
+      "topics": [
+        "dead-link-supervisor",
+        "memory",
+        "mqtt",
+        "restart"
+      ],
+      "aliases": [
+        "page and MQTT dead",
+        "refused web request",
+        "TASK-2038"
+      ],
+      "components": [
+        "Dead-link supervisor of the active transport"
+      ],
+      "symbols": [
+        "ethAppJudged",
+        "linkAppJudged",
+        "mqttHasRoom",
+        "otgw_asyncws_parse_refused"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep one place that says \"asked for, and MQTT cannot send\", used for WiFi and for the cable.",
+          "Give a refused request the time at which the change of the counter was seen, not the time of the check.",
+          "Put the question \"can MQTT send\" in one function next to mqttHasRoom(). It uses the limits that exist and adds no new one. It does not call canPublishMQTT(), which counts a dropped value at every call.",
+          "Say in the manual, in English and Dutch, that the page can stay dead while MQTT works."
+        ],
+        "must_not": [
+          "Count \"MQTT is connected\" as life. It only says that this rule has nothing to judge while values can go out.",
+          "Change what counts as life (ADR-330 point 2).",
+          "Restart because of a refused request when nobody asked in the last 120 s."
+        ],
+        "exceptions": [
+          "A connection that the web server refuses before it reads anything (ADR-393) is not in the counter. When that happens to every request, this rule still sees none.",
+          "The counter also counts refused pages and pictures, not only REST requests. That is intended: somebody wants the page.",
+          "\"Connected\" can be up to 2 minutes old. The MQTT client closes a silent connection after 120 s, and the count starts after that."
+        ],
+        "verification": [
+          "Only refused requests, MQTT off: action after the usual number of checks. Red on the code before this change.",
+          "The same with MQTT connected and room to send: nothing, for 60 minutes.",
+          "The same with MQTT connected and no room (no PSRAM): action. Also with 40000 B free in pieces of 1500 B.",
+          "The same with PSRAM, MQTT connected and less than 3072 B free: action.",
+          "Unanswered requests at 3000 B in one piece, MQTT connected and room to send: nothing. This turns the present test testonlyconnectedtomqttisnoprogress around for that case.",
+          "MQTT comes back at check 7: the count on the cable starts again.",
+          "Refused requests that stop after check 7, and one refused request every 110 s.",
+          "Refused requests with an MQTT message every minute: nothing.",
+          "No requests at all: nothing changes. Test bench: memory held on a gateway with PSRAM and a client that asks for the page, once with MQTT connected and once with MQTT off. The first keeps running, the second restarts. The cable cannot be..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-404",
+      "title": "A cable that is put back after it was judged dead also gets the restart before the emergency network (amends ADR-400)",
+      "path": "ADR-404-a-cable-that-is-put-back-after-it-was-judged-dead-also-gets-the-restart-before-the-emergency-network-amends-adr-400.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "A cable that was judged dead and is put back counts from that moment as any other cable that was out, so ADR-400 appl...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "restart",
+        "setup-portal"
+      ],
+      "aliases": [
+        "cable replugged after a dead verdict",
+        "TASK-3851"
+      ],
+      "components": [
+        "Recovery of the cable while it is not in use"
+      ],
+      "symbols": [
+        "ethHeldAttemptGivesUp",
+        "ethHoldUpdate",
+        "ethRestartFirst"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "End the exception in the same place where the hold on the cable ends, so that one of the two rules always applies.",
+          "Start the 2 and the 3 minutes of ADR-400 at that moment, also when the cable was out so shortly that no check saw it.",
+          "Keep the restart of ADR-364 for a cable that nobody touched."
+        ],
+        "must_not": [
+          "Restart twice for one verdict: when the cable was put back, only ADR-400 may restart.",
+          "Restart a gateway that has WiFi, or a cable that has an address."
+        ],
+        "exceptions": [
+          "A plug that makes bad contact looks the same as a cable that is put back. Then ADR-400 applies too, with its limit of 3."
+        ],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -25470,6 +25657,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-225",
+      "target": "ADR-402",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-226",
       "target": "ADR-146",
       "type": "related",
@@ -28344,6 +28537,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-330",
+      "target": "ADR-403",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-330",
+      "target": "ADR-403",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-331",
       "target": "ADR-078",
       "type": "related",
@@ -29520,6 +29725,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-364",
+      "target": "ADR-402",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-404",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-365",
       "target": "ADR-092",
       "type": "related",
@@ -29632,6 +29849,12 @@
       "target": "ADR-314",
       "type": "related",
       "resolved": false
+    },
+    {
+      "source": "ADR-368",
+      "target": "ADR-403",
+      "type": "related",
+      "resolved": true
     },
     {
       "source": "ADR-369",
@@ -29804,6 +30027,12 @@
     {
       "source": "ADR-372",
       "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-402",
       "type": "related",
       "resolved": true
     },
@@ -30114,6 +30343,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-382",
+      "target": "ADR-402",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-383",
       "target": "ADR-223",
       "type": "related",
@@ -30248,6 +30483,12 @@
     {
       "source": "ADR-387",
       "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-387",
+      "target": "ADR-402",
       "type": "related",
       "resolved": true
     },
@@ -30414,6 +30655,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-393",
+      "target": "ADR-403",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-394",
       "target": "ADR-149",
       "type": "related",
@@ -30540,6 +30787,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-399",
+      "target": "ADR-403",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-403",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-400",
       "target": "ADR-211",
       "type": "related",
@@ -30578,6 +30837,12 @@
     {
       "source": "ADR-400",
       "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-404",
       "type": "related",
       "resolved": true
     },
@@ -30656,6 +30921,90 @@
     {
       "source": "ADR-401",
       "target": "ADR-407",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-402",
+      "target": "ADR-225",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-402",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-402",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-402",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-402",
+      "target": "ADR-387",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-403",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-403",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-403",
+      "target": "ADR-368",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-403",
+      "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-403",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-404",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-404",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-404",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-404",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },

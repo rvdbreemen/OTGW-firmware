@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-167"
+  - "ADR-403"
 topics:
   - "mqtt"
   - "heap"
@@ -99,6 +100,8 @@ With `need` = topic length + payload length, a publish is refused when one of th
 
 - total free heap < 23808 B + `need`;
 - largest block < `need` + 512 B.
+
+Since ADR-403 `mqttHasRoom()` also says no below a block of 2048 B, where the library refuses anyway (see below).
 
 The birth message "online" is exempt from the first condition (free heap), not from the block condition. The library refuses below a block of 2048 B anyway. If it is refused, HA can show every entity as unavailable for up to 300 s while the connection works, and it is one packet of a few dozen bytes.
 

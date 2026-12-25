@@ -20,6 +20,8 @@ related:
   - "ADR-386"
   - "ADR-399"
   - "ADR-400"
+  - "ADR-402"
+  - "ADR-404"
 topics:
   - "ethernet"
   - "dead-link-supervisor"

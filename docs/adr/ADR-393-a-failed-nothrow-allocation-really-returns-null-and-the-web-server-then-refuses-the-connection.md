@@ -17,6 +17,7 @@ related:
   - "ADR-330"
   - "ADR-387"
   - "ADR-397"
+  - "ADR-403"
 topics:
   - "memory"
   - "web-server"
