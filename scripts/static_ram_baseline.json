@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.861+a71e7f4.elf",
-  "note": "beta.861 a71e7f471; 40 B over beta.855: 32 B is padding between variables (beta.856 and beta.860, the variables together have the same size), 8 B is beta.861 (TASK-3235): a list of 12 B for the reserved error events, minus 4 B padding",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.883+240132f.elf",
+  "note": "beta.883: 64 B more, accepted by Robert, interactive 2026-12-25 00:54: \"Ja, 64 bytes erbij (Recommended)\"",
   "sections": {
     ".iram0.text": 101212,
     ".dram0.data": 31300,
-    ".dram0.bss": 91672
+    ".dram0.bss": 91736
   },
-  "total": 224184
+  "total": 224248
 }
