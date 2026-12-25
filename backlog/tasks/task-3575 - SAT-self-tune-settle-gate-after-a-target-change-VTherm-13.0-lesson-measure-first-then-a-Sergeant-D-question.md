@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T13:23:00Z'
-updated_date: '2026-12-22T02:17:36Z'
+updated_date: '2026-12-25T13:29:13Z'
+field_updated_at:
+  content: '2026-12-25T13:29:13.430Z'
 labels:
   - sat
   - self-tune
@@ -16,6 +18,9 @@ milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 1468000
+workflow_history:
+  - at: '2026-12-25T13:29:13Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -28,7 +33,7 @@ VTherm 13.0.0-alpha1 auto-TPI does not learn until about 3 x the cycle time has 
 <!-- AC:BEGIN -->
 - [x] #1 Host simulation on the TASK-3517 clock-path harness (tests/test_sat_tuner_convergence_clock_3517.py) with a daily setpoint schedule (e.g. 21 C day / 17 C night, and a preset step): steps, sign flips and final error with and without a test-only settle gate (exclude counted hours until N hours after a target change of >= 0.5 C and |error| <= 0.3 C), over at least 5 seeds; numbers and noise floor in the notes
 - [x] #2 Field check: in at least one tester capture with a setpoint schedule, the share of counted tuner hours that fall within N hours after a target change, and their E against the other hours
-- [ ] #3 Question drafted for Sergeant D naming entries 306 and the ADR-228/230/320 entries and whether each agrees; options (A no gate, the phase split covers it; B gate as above; C gate only on downward steps), each with consequence, file:line and the simulation numbers; handed to the coordinator for the register check and open-questions.md
+- [x] #3 Question drafted for Sergeant D naming entries 306 and the ADR-228/230/320 entries and whether each agrees; options (A no gate, the phase split covers it; B gate as above; C gate only on downward steps), each with consequence, file:line and the simulation numbers; handed to the coordinator for the register check and open-questions.md
 - [ ] #4 Answer (or SD-AUTO after 24 h) recorded in the register before any implementation; if B or C: new exclusion reason with its per-reason counter, host test, docs/api update, bench soak line
 <!-- AC:END -->
 
@@ -52,4 +57,6 @@ AC3 draft written 2026-12-18: docs/sat/research/2026-12-18-settle-gate-question-
 AC2, cost of option B on the same data (recomputed, with the 4 h limit): 27, 49, 72 and 50 percent of the counted hours drop out, against 25 to 36 percent in the simulation. In two units part of the hours that B keeps sit at the 10 C minimum setpoint (10 of 24 and 5 of 17, median offset 15 to 17 C); why the tuner counts them is not traced. Not shown by this data: whether the coefficient ends up better with B. Tables, limits and question version 6: docs/sat/research/2026-12-22-settle-gate-field-check-and-question-v6.md. Scripts and hourly tables: OTGW-field-data/remote-telemetry/_ac2-3575-2026-12-22.
 
 Side finding, separate defect: the day-parts of the self-tune follow UTC, not the local clock that ADR-320 P3 asks for (localtime_r at SATcontrol.ino:8026-8037, configTime(0, 0) at networkStuff.ino:1413, no time zone set in src). In the logs 64 window lines rebuild only with UTC, none only with Central European Time.
+
+2026-12-25 otgw-docs, evidence opened and read back. #3: the drafts are docs/sat/research/2026-12-18-settle-gate-question-draft.md (table with entries 306, 302 to 304, 423, 585, 586, 589 and 591 against ADR-228, ADR-230 and ADR-320, and whether each agrees) and 2026-12-22-settle-gate-field-check-and-question-v6.md (options A, B and C with consequence, file:line and simulation numbers). open-questions.md has it as Q-SETTLE1, queued. It has not been posted, so there is no answer yet (#4).
 <!-- SECTION:NOTES:END -->

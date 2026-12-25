@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-25T10:35:34Z'
+updated_date: '2026-12-25T13:29:50Z'
 field_updated_at:
   status: '2026-12-25T10:35:34.363Z'
-  content: '2026-12-25T10:35:34.363Z'
+  content: '2026-12-25T13:29:50.168Z'
 labels:
   - network
   - rest-api
@@ -77,4 +77,6 @@ Evidence per criterion, 2026-12-25 (otgw-dev-2 11:35; the raw output of the benc
 Correction on the .76 note of 2026-12-25: port 25238 was open and stayed up in parts 2 and 3; part 1 does not cover it. Not tested: a client on Linux (part 5), macOS, iPhone, Android, several devices behind one address, IPv6 on a unit. The repair takes away one proven cause of a request without an answer; it does not promise that all of them are gone.
 
 2026-12-25 11:37, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
+
+2026-12-25 otgw-docs: tests/test_tcp_port_reuse_3812.py ran again on dev f1b3f4a09, rc 0. Log: OTGW-field-data/_evidence/task-3812/on_dev_f1b3f4a09.log.
 <!-- SECTION:NOTES:END -->

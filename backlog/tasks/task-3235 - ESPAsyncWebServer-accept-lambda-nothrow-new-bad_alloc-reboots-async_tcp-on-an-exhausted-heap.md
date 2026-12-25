@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-24T20:27:04Z'
+updated_date: '2026-12-25T13:29:26Z'
 field_updated_at:
   status: '2026-12-24T18:37:34.961Z'
   assignee: '2026-12-24T18:37:34.961Z'
-  content: '2026-12-24T20:27:04.924Z'
+  content: '2026-12-25T13:29:26.731Z'
 labels:
   - firmware
   - heap
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-24T18:37:34Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T13:29:26Z'
+    checked: {ac: [1, 2, 5, 6]}
 ---
 
 ## Description
@@ -34,12 +36,12 @@ new (std::nothrow) alone is not enough. In our image it calls the normal new and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red host test on the real accept lambda text from the library WebServer.cpp: with an allocator that fails, the unpatched lambda throws bad_alloc (uncaught = would terminate); the patched lambda returns, aborts and deletes the client
-- [ ] #2 Build-time patch of WebServer.cpp:50 as in ADR-393, sha256-keyed, in a module next to scripts/espasyncws_parse_patch.py; it does not wait for TASK-3231. An unknown upstream file stops the build.
+- [x] #1 Red host test on the real accept lambda text from the library WebServer.cpp: with an allocator that fails, the unpatched lambda throws bad_alloc (uncaught = would terminate); the patched lambda returns, aborts and deletes the client
+- [x] #2 Build-time patch of WebServer.cpp:50 as in ADR-393, sha256-keyed, in a module next to scripts/espasyncws_parse_patch.py; it does not wait for TASK-3231. An unknown upstream file stops the build.
 - [ ] #3 esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused). After the load stops, within 5 minutes the page loads, ws_clients and the counters of running REST requests and page files are back at their values from before, and free memory is back at about its level. A unit that stays up but does not answer is a fail.
 - [ ] #4 Decision recorded on the accept-time heap floor (refuse before allocating when maxblock is under a floor): needs bench numbers, separate task if wanted
-- [ ] #5 Our own operator new and operator new[] with std::nothrow_t are in the image. The build stops when the linker map shows them from libstdc++.a or has no cross reference table; red on a map of today's build.
-- [ ] #6 On a test unit, with a build that is never released: all free memory is taken for a moment, new (std::nothrow) returns null and the unit keeps running; the same test restarts the old code.
+- [x] #5 Our own operator new and operator new[] with std::nothrow_t are in the image. The build stops when the linker map shows them from libstdc++.a or has no cross reference table; red on a map of today's build.
+- [x] #6 On a test unit, with a build that is never released: all free memory is taken for a moment, new (std::nothrow) returns null and the unit keeps running; the same test restarts the old code.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -90,4 +92,11 @@ Calculated, not measured: 40 B per open connection for the reserved event and 19
 Bench 2026-12-24, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088 (code without the change of this task): leak shown. 80 connections broken off with a RST while the web server task was at work on two ordinary requests cost 14440 B of free memory (180.5 B per connection, 3208/3604/4024/3604 B per 20). 80 of the same attempts with an ordinary close cost 0 B. Nothing came back in the next 130 s; after a restart the memory was free again. The same connections on a quiet unit (17:08) cost 0 B, so a flat result only counts with at least 15 attempts in which the task was busy. Which object stays behind was not measured. Comparison run for the new build: leak_sync.py, same folder.
 
 On dev in the merge 291a85ceb (2026-12-24), change of beta.861. The alpha zip is in #alpha-testing, message 1585755486538432614.
+
+2026-12-25 otgw-docs, evidence opened and read back. The change is on dev (1cff0b0df, beta.861) and ADR-397 is Accepted. The host tests ran 21 of 21 and 7 of 7 in the full test run on 240132f1c, the code of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/result.txt).
+#1: tests/test_espasyncws_accept_patch.py on the real function: the old code lets the error out (threw=1), the patched code refuses the connection once and removes the client.
+#2: scripts/espasyncws_accept_patch.py; test_another_file_stops_the_build_and_is_left_alone.
+#5: the build of beta.861 says check_nothrow_new OK. The map of a build before the change is red (trial build 840, both operators from libstdc++.a), and so is a map without the table (test_no_table_or_no_name_is_red).
+#6: on an OTGW32 with test images that are never released: the old code restarted 3 of 3 times, the new code returned null 3 of 3 times without a restart (build ledger lines of 2026-12-24 21:31 and 2026-12-25 07:19).
+#3 stays open: the load test of 2026-12-25 08:17 is a FAIL. #4 stays open: no decision.
 <!-- SECTION:NOTES:END -->

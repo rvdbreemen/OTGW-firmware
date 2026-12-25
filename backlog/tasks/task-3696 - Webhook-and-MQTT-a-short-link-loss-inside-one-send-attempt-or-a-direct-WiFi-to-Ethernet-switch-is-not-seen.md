@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:52:54Z'
-updated_date: '2026-12-23T13:16:52Z'
+updated_date: '2026-12-25T13:29:15Z'
+field_updated_at:
+  content: '2026-12-25T13:29:15.187Z'
 labels:
   - bug
   - network
@@ -17,6 +19,9 @@ milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 3675000
+workflow_history:
+  - at: '2026-12-25T13:29:15Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -29,7 +34,7 @@ Follow-up of TASK-3617 (second read by the architect, beta.710). Part 1, webhook
 <!-- AC:BEGIN -->
 - [x] #1 Part 2 is reproduced first: the time from the switch to the next CONNACK is measured on a unit or in a faithful simulation; when it is not reproduced, this part is closed with that evidence
 - [x] #2 Webhook: a host test on the real webhookTaskBody() is red on the current code and green on the fix for a link that drops and returns within attempt 3 and for a direct WiFi to Ethernet switch; the state is redelivered once
-- [ ] #3 MQTT, when reproduced: after a WiFi to Ethernet switch the client reconnects without waiting for the keepalive timeout; same measurement before and after
+- [x] #3 MQTT, when reproduced: after a WiFi to Ethernet switch the client reconnects without waiting for the keepalive timeout; same measurement before and after
 - [x] #4 evaluate.py --quick shows no new FAIL and scripts/check_static_ram.py passes on the build
 <!-- AC:END -->
 
@@ -51,4 +56,6 @@ MQTT part, measured 2026-12-23 09:26 with tests/test_mqtt_switch_to_wire_3696.py
 test_otd_engine_network_down on this lane: 6 OK (09:25). Architect, class A read of d6d30d272: no blocker; nit for later: the log line says 'network down' also when the link is back or moved. AC4: evaluate.py --quick 0 failed; check_static_ram.py waits for the build (this change adds 4 B).
 
 AC4, 2026-12-23: evaluate.py --quick on the lane: 120 checks, 112 passed, 0 warnings, 0 failed. scripts/check_static_ram.py on the ELF of beta.767 (sha256 aa8adefa): exit 1, +528 B, with the baseline of beta.750; exit 0, delta +0, with the baseline of beta.767, raised on Robert's words, quoted in the baseline commit together with the bench numbers. This task takes 4 B of the 528 B. AC3 does not apply: the MQTT part was not reproduced (AC1). To In Review: a field signal of a public beta with this change is still needed.
+
+2026-12-25 otgw-docs, evidence opened and read back. #3 applies only "when reproduced", and that condition is not met: tests/test_mqtt_switch_to_wire_3696.py gives a new connection 3.0 s after the switch in all cases where the old connection is ended, and the measurement of #1 closed this part without a fix. So nothing had to be repaired. This is not a waiver. Limit, as noted before: simulated time and a modelled socket, not a unit. The task stays In Review for the field signal of the webhook part.
 <!-- SECTION:NOTES:END -->

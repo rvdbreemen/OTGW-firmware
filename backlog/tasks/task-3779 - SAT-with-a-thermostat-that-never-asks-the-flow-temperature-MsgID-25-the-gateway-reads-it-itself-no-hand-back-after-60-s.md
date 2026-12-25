@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-24T10:22:40Z'
+updated_date: '2026-12-25T13:29:52Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-24T10:22:40.368Z'
+  content: '2026-12-25T13:29:52.076Z'
 labels:
   - firmware
   - sat
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-24T00:01:43Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T13:29:52Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -37,7 +39,7 @@ Robert, interactive, 2026-12-23 19:12: "Ja, in 2.0.0". SAT hands control back wh
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The present behaviour on both boards is written down with file:line, and what TASK-1653 already covers
+- [x] #1 The present behaviour on both boards is written down with file:line, and what TASK-1653 already covers
 - [ ] #2 On an OTGW32 in gateway mode, with SAT on and a thermostat that never asks MsgID 25 but repeats another supported read, MsgID 25 reaches the boiler often enough for SAT to keep control (never 60 s without it); red on the old code, green on the fix. On a PIC board the web page says why SAT cannot regulate there.
 - [ ] #3 The reads of the thermostat are not delayed or replaced where it asks supported IDs, shown by a test
 - [ ] #4 Bench on an OTGW32 and on a Classic with an S3 module, on the test broker
@@ -51,4 +53,18 @@ Code is written in lane/flow-slot, not committed, not tested, not built (2026-12
 2026-12-24: AC2 has a new text because of ADR-383. Robert, interactive in the coordinator session, read back 01:04: "Ja, nieuwe tekst (Recommended)". Old text: With SAT on and a thermostat that never asks MsgID 25, SAT keeps control on both boards; red on the old code, green on the fix
 
 2026-12-24 11:22 otgw-dev-2, where it happens (read in the code at 6c75e7383, not seen on a gateway and not tested): on both boards, the OTGW Classic and the OTGW32 in gateway mode, when the thermostat never asks MsgID 25 and asks only values that the boiler supports, so the gateway gets no free slot to ask itself (OTDirect.ino:3002; SATcontrol.ino:2111-2113). In master mode the OTGW32 asks MsgID 25 itself. The 60 s of the description counts only when a value came before; without any flow temperature since the start SAT waits 360 s (SATcontrol.ino:3333 and 4892-4896). The repair for the OTGW32 is written, not tested, and is not in RC2.
+
+2026-12-25 otgw-docs, #1: the present behaviour, read on 0bfa6821c (src of 2.0.0-beta.883), not run on a unit.
+
+When: SAT is on, the thermostat never asks MsgID 25 and asks only values that the boiler supports.
+
+What SAT does without a flow temperature, on both boards: a valid value counts for 60 s (SATcontrol.ino, SAT_FLOW_VALID_MS). After that SAT hands the boiler back once and sends nothing until the flow is there again (satRestartStep(), SATcontrol.ino:4940 to 4980). When no value came since the start it waits 360 s first (SAT_FLOW_NEVER_GRACE_MS, line 3381).
+
+Original OTGW (PIC): satPm25PollStep() (SATcontrol.ino:2128) asks with PM=25, only on a PIC board in gateway mode and also during a hand-back. It asks when the thermostat did not read MsgID 25 for 300 s, the last value is 20 s old and a free slot was seen in the last 120 s (SATpm25Poll.h:29 to 32). A slot is a question of the thermostat that the boiler does not support. Without a slot it sends nothing and sets sat/pm25_no_slot in MQTT and REST. In this case there is never a slot, so SAT stays handed back.
+
+OTGW32 in gateway mode: MsgID 25 is in the schedule (OTDirect.ino:683), but the schedule is sent only in a slot (otdAltSlotTaken()), so never in this case. There is a way around that for MsgID 28: every 30 s it takes the place of one supported question and answers the thermostat from the cache (ADR-224, OTDirect.ino:3065 to 3110). For MsgID 25 that does not exist, so SAT stays handed back too. In master mode the OTGW32 asks MsgID 25 itself.
+
+What TASK-1653 already covers: PM=25 on a PIC board when the thermostat does ask something that the boiler does not support, tested with tests/test_sat_pm25_poll.py. It does not cover a thermostat without such a question, and not the OTGW32.
+
+The line numbers in the note of 2026-12-24 11:22 are of an older commit.
 <!-- SECTION:NOTES:END -->

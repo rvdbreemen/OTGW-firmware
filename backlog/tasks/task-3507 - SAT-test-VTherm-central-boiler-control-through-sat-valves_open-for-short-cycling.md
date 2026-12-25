@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:11:00Z'
-updated_date: '2026-12-22T02:43:41Z'
+updated_date: '2026-12-25T13:29:11Z'
+field_updated_at:
+  content: '2026-12-25T13:29:11.960Z'
 labels:
   - sat
   - integration
@@ -17,6 +19,9 @@ modified_files:
   - tests/test_sat_valves_open_cycling_3507.py
 priority: low
 ordinal: 1412000
+workflow_history:
+  - at: '2026-12-25T13:29:11Z'
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -27,9 +32,9 @@ VTherm 13.0.0-alpha1 (c269d8a) switches a central boiler with an HA service call
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Replay or bench run on the current dev build: VTherm-like valves_open toggling (5 min TPI cycle, over_switch and over_valve patterns) with burner starts, burn times and CS/CH per tick recorded in the build ledger
+- [x] #1 Replay or bench run on the current dev build: VTherm-like valves_open toggling (5 min TPI cycle, over_switch and over_valve patterns) with burner starts, burn times and CS/CH per tick recorded in the build ledger
 - [x] #2 Result states whether valves_open=false can end a burn shorter than 180 s or exceed the starts-per-hour limit, with the capture as evidence
-- [ ] #3 If it can: one question to Sergeant D (options: A keep as is and document VTherm activation delay as the mitigation, B make valves_open=false respect minimum burn, C rate-limit valves_open transitions), recorded in open-questions.md, answered or SD-AUTO decided, before any code change
+- [x] #3 If it can: one question to Sergeant D (options: A keep as is and document VTherm activation delay as the mitigation, B make valves_open=false respect minimum burn, C rate-limit valves_open transitions), recorded in open-questions.md, answered or SD-AUTO decided, before any code change
 - [x] #4 A user-facing note in the docs on coupling VTherm to SAT (topics, activation delay, over_valve preferred), matching the outcome
 <!-- AC:END -->
 
@@ -63,4 +68,7 @@ Options B, C and D (a wait like the cold cutoff wait, ADR-350) were not chosen. 
 Step 2 of 2, the output. For every pattern one CSV with one row per SAT control tick (30 s) and these columns: pattern, t_s (seconds since the start of the pattern), valves_open (0 or 1), cs_c (the last CS value SAT sent, C), ch (the last CH value sent, 0 or 1), mm_pct (the last MM value sent), flame (0 or 1, the model boiler), flow_c (the model flow temperature), room_c. Next to it the existing summary table (starts, shortest and median burn, burns under 180 s, burns ended by valves_open) with a row for overvalve. The new assertion for overvalve: the closing gives CS 10 and CH 0 within one control tick; do not assert a number of starts, only record it. Store the CSV files in OTGW-field-data/_tests_3507 and add one ledger line for the build tested, with the path. No firmware change.
 
 2026-12-22 architect, AC3: no new question. Q-VALVES1 already asked exactly this on 2026-12-19 and was decided under the 24 hour rule as SD-AUTO-20261220-01, option A: our own advice, open to Sergeant D's correction. It is register entry 693, written locally and not pushed yet; AC3 is ticked when the register push has landed. Today's test gives the same numbers as the simulation the question was based on, so it is no new fact. AC4: the manual text is on dev (docs/manuals/en/ch05-sat-thermostat.md:65 and docs/manuals/nl/h05-sat-thermostaat.md:70), read today; it names the topic, the missing minimum burn, valve-based control and the switch-on delay, and matches the outcome.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: build ledger 2.0.0-beta.706, line of 2026-12-22 04:30: the real SAT loop of e3f8d8a22 (on dev; the current code at that moment) with a model boiler, 60 minutes per pattern. Two on/off patterns of a 5 minute cycle (150 s on and 60 s on) and two over_valve patterns, with starts and burn times in the line and CS and CH per control tick in the CSV files of OTGW-field-data/_tests_3507/2026-12-22_ac1/. Limits: not a real boiler, SAT has changed since, and the test that wrote the CSV files (7a6d2973d) is not on dev.
+#3: Q-VALVES1 is in open-questions.md as decided under the 24 hour rule, and register entry 693 records it (SD-AUTO-20261220-01, option A, open to correction). Both are in the register version that dev points to.
 <!-- SECTION:NOTES:END -->

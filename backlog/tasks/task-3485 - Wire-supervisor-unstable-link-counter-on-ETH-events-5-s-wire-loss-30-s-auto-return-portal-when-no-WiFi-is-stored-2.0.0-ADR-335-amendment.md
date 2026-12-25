@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:26:37Z'
-updated_date: '2026-12-24T14:12:35Z'
+updated_date: '2026-12-25T13:29:10Z'
 field_updated_at:
   status: '2026-12-24T00:01:45.226Z'
   assignee: '2026-12-24T00:01:45.226Z'
-  content: '2026-12-24T14:12:35.201Z'
+  content: '2026-12-25T13:29:10.430Z'
 labels:
   - network
   - otdirect
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-24T00:01:45Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T13:29:10Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -34,7 +36,7 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test on a pure supervisor function with a fake event stream (no Arduino types): case a, DISCONNECTED then CONNECTED within 4 s, no action (red on the old loopEthernet, which switches at the first poll that sees link down, Ethernet.ino:197-204); case b, loss over 5 s with credentials stored gives SWITCH_TO_WIFI after 5 to 10 s; case c, loss over 5 s without stored credentials gives OPEN_PORTAL after 5 to 10 s (Robert's choice); case d, three DISCONNECTED events inside a fixed 30 s window from the first event give the same switch immediately and mark the wire unstable; case e, events at 0 and 10 s then 31 s quiet clear the counter; case f, after a switch the wire must be stable 30 s before RETURN_TO_WIRE (29.999 s no, 30 s yes); case g, flapping while on WiFi never switches faster than once per 30 s. Red on the old code, green on the new, both runs quoted.
-- [ ] #2 The events come from Network.onEvent(ARDUINO_EVENT_ETH_CONNECTED and ARDUINO_EVENT_ETH_DISCONNECTED), the same pattern as WiFi.onEvent at networkStuff.ino:170-171; the callback only stores a timestamp and a counter (no network calls on the event task); the stock library link poll of 2 s (esp_eth_driver.h:194, EthernetESP32 1.0.2 Ethernet.cpp:207) is NOT changed and the limit (a flap shorter than the poll can vanish) is stated in a code comment and in the docs.
+- [x] #2 The events come from Network.onEvent(ARDUINO_EVENT_ETH_CONNECTED and ARDUINO_EVENT_ETH_DISCONNECTED), the same pattern as WiFi.onEvent at networkStuff.ino:170-171; the callback only stores a timestamp and a counter (no network calls on the event task); the stock library link poll of 2 s (esp_eth_driver.h:194, EthernetESP32 1.0.2 Ethernet.cpp:207) is NOT changed and the limit (a flap shorter than the poll can vanish) is stated in a code comment and in the docs.
 - [ ] #3 With no stored credentials and a wire lost for over 5 s the unit opens the WiFi setup portal (Robert's choice). Consequence stated in the task notes and in the docs: a short cable fault opens the portal and leaves an open setup AP until the wire returns or the setup ends. The implementer defines how the portal and AP are closed when the wire has been stable for 30 s (and that the unit then returns to the wire), proves it with a host test of the decision and states the mechanism (the WiFiManager portal blocks while it runs: say how it is ended or whether it runs non-blocking); the state during the portal never erases anything.
 - [ ] #4 One log line per decision on telnet (F()/PSTR(), no String): switch to WiFi, open portal, unstable marked, return to the wire, each with the reason; the lines are named in the tester checklist.
 - [ ] #5 Regression on bench units: .76 (OTGW32 without W5500) and .63 (Classic) boot and run as before, the supervisor does nothing without a W5500 (stated by a test), ledger lines. The cable behaviour is WAIVED by Robert, interactive 2026-12-16 20:57 as relayed: "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." Validation by a cabled tester after the beta that carries it: TASK-3482 row for TASK-3339 and this task.
@@ -75,4 +77,6 @@ Not proven: nothing of this ran on hardware, no unit of ours has the W5500. For 
 2026-12-24, otgw-dev, tests only on top of beta.836 (bf48ab32b), after the read of otgw-architect: the exact limits of the 30 s (29.999 s no, 30 s yes, also over the wrap of the counter) and two wrong variants that were missing (no clearing of the lost-cable count at the switch to the cable, no restart of the 30 s when the check comes before the event). tests/test_wire_return_30s_3485.py: 53 tests, all green.
 
 Effects of beta.836 to know: (a) after a reset of the network chip while WiFi or the setup page is in use, the way back to the cable also takes 30 s, because the reset itself counts as a lost cable. (b) The window for three losses is fixed: losses at 0, 20, 31 and 40 s start a new count at 31 s, so they do not count as three in 30 s. Not tested: a chip reset off the cable followed by the 30 s.
+
+2026-12-25 otgw-docs, evidence opened and read back. #2: Ethernet.ino registers the two events before begin() (lines 203 to 205). The callbacks only store a time, a counter and a flag; there is no network call in them (lines 125 to 151 and 170 to 174). The link check of the library is not changed: no patch in scripts/ touches EthernetESP32 1.0.2. The limit of 2 s is in the comment above the code and in the English and the Dutch manual, chapter 6. Read in the code, not run on hardware: no unit of ours has a cable.
 <!-- SECTION:NOTES:END -->

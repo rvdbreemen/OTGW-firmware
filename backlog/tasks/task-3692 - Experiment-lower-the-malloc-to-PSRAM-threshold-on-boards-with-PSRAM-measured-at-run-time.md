@@ -3,13 +3,14 @@ id: TASK-3692
 title: >-
   Experiment: lower the malloc-to-PSRAM threshold on boards with PSRAM, measured
   at run time
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:11:41Z'
-updated_date: '2026-12-24T20:27:02Z'
+updated_date: '2026-12-25T13:29:37Z'
 field_updated_at:
-  content: '2026-12-24T20:27:02.720Z'
+  content: '2026-12-25T13:29:37.247Z'
+  status: '2026-12-25T13:29:37.247Z'
 labels:
   - firmware
   - heap
@@ -22,6 +23,9 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-24T13:19:13Z'
     checked: {ac: [4]}
+  - at: '2026-12-25T13:29:37Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -53,3 +57,16 @@ AC2: test_an_ota_upload_sets_the_default_before_update_begin is OK (source text:
 
 On dev in the merge 291a85ceb (2026-12-24), change of beta.860. The alpha zip is in #alpha-testing, message 1585755486538432614.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The debug route that could change the limit between internal memory and PSRAM was built, measured on a unit and removed again. The limit stays 4096.
+
+- #1: the route existed only in prerelease builds, with its checks tested, in beta.736.
+- #2: an update set the limit back to 4096 before it started: shown by a test on the source text, not run on a unit with a lowered limit.
+- #3: 40 samples per arm on an Original OTGW with S3 module (2.0.0-beta.823+5d0cbb4): below the go line that was fixed before the run.
+- #4: Robert, interactive 14:13 on 2026-12-24: "Weghalen (Recommended)".
+
+Removed in 3265c0b7f (beta.860), on dev and public in 2.0.0-beta.883. Read back on dev: nothing in src sets the limit, and tests/test_heap_diag_dram_and_psram_limit.py guards that. The gaps named above have no effect any more, because the route is gone. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

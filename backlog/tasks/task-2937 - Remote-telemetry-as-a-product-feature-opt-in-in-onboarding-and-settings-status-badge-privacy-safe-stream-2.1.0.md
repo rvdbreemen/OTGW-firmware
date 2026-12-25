@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T20:13:10Z'
+updated_date: '2026-12-25T13:29:06Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T20:13:10.901Z'
+  content: '2026-12-25T13:29:06.356Z'
 labels:
   - telemetry
   - privacy
@@ -29,6 +29,8 @@ workflow_history:
     unchecked: {ac: [4]}
   - at: '2026-12-24T18:36:26Z'
     checked: {ac: [4]}
+  - at: '2026-12-25T13:29:06Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -41,7 +43,7 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 <!-- AC:BEGIN -->
 - [ ] #1 Onboarding asks for remote telemetry, default off; it is switched on only by an explicit choice of the user. The text is the text that Robert approved (telemetry_optin_text.md, draft 2 of 2026-11-26 and its later approved versions).
 - [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last question of the first setup. The SAT setup, when chosen, comes after it.
-- [ ] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
+- [x] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
 - [x] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = grey, fed by /api/v2/health remote_telemetry
 - [x] #5 Server side: 30-day retention verified on the PocketBase collection (TASK-2903), not only configured
 - [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only: without PSRAM the settings page shows no telemetry card and asks nothing
@@ -140,4 +142,6 @@ Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, P
 Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
 
 Judgement of otgw-bench-63 on AC6: the part with telemetry off is proven on a unit; the disabled switch on a board without PSRAM was not checked here. This replaces "AC6 not run" in the note above. Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
+
+2026-12-25 otgw-docs, evidence opened and read back. #3, the switch: tests/webui/remote-telemetry-optin.test.mjs ("the switch lives in its own card in System") and remote-telemetry-ui.test.mjs, 17 of 17 and 11 of 11 in the full test run on 240132f1c, the code of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/result.txt). #3, stored: build ledger 2.0.0-beta.855+3ede088, line of 2026-12-24 19:48, PASS on an Original OTGW with S3 module. The choice, the consent version, the time of consent and the telemetry ID stayed the same after a restart, after the file system was written over USB, and while the unit ran on its default settings, which is what a settings reset gives. The firmware has no other action that resets the settings: only the WiFi settings can be reset (networkStuff.ino:511).
 <!-- SECTION:NOTES:END -->

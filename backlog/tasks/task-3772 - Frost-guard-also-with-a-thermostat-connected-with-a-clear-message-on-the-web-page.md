@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-24T19:07:49Z'
+updated_date: '2026-12-25T13:29:20Z'
 field_updated_at:
   status: '2026-12-24T18:36:48.202Z'
   assignee: '2026-12-24T18:36:48.202Z'
-  content: '2026-12-24T19:07:49.840Z'
+  content: '2026-12-25T13:29:20.174Z'
 labels:
   - sat
   - firmware
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-24T18:36:48Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T13:29:20Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -43,7 +45,7 @@ Robert, interactive, 2026-12-23. 18:35: no room temperature from any source mean
 - [ ] #4 While the guard is active, the web page says clearly that frost protection is switched on, with the room temperature; before and after screenshots
 - [ ] #5 Without a valid room temperature the web page says that there is no frost protection and why
 - [ ] #6 Bench test on an OTGW32 and on a Classic with an S3 module, on the test broker
-- [ ] #7 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
+- [x] #7 ADR-379 is accepted by Robert, the register entry exists and Sergeant D has had the notice before the build
 - [ ] #8 When the guard is on and every room temperature becomes too old, it keeps heating for at most 6 hours after the last valid reading and the page warns; a new reading of 7 C or higher, or the thermostat asking for heat, ends it; a guard that is off never starts without a valid reading. Exception: when the user switches off the room sensor the guard uses, the guard stops at once (TASK-3771 AC9).
 - [ ] #9 The guard repeats CH=1 together with CS=30 about every 30 s, so a CH=0 from someone else does not leave the heating off while the guard is on; red on the old code, green on the fix
 - [ ] #10 A guard that is off never starts without a valid room temperature; during a boiler fault stop and in monitor mode the guard does nothing
@@ -61,4 +63,6 @@ From the coordinator, 2026-12-24 15:54: for the frost guard an external room tem
 AC8 and a source that the user switches off: the 6 hours do not hold there, the guard stops at once. Robert, interactive in the coordinator session, read back 16:47 on 2026-12-24: "Meteen stoppen", on the question what the frost guard does when the user switches the external or the Bluetooth room sensor off while the guard heats. ADR-396 has this rule. Built and tested in TASK-3771, AC9.
 
 AC8 has a new last sentence, the exception. Robert, interactive in the coordinator session, 20:06 on 2026-12-24: "Ja, uitzondering erbij (Recommended)".
+
+2026-12-25 otgw-docs, evidence opened and read back. #7: ADR-379 is Accepted (Robert, interactive 19:18 on 2026-12-23: "Ja, accepteren (Recommended)"), register entry 699 exists in the version that dev points to, and the notice for Sergeant D was posted on 2026-12-24 at 13:54, before any build of this task; it says that it is not built yet. The other criteria are not touched: the code is not on dev.
 <!-- SECTION:NOTES:END -->

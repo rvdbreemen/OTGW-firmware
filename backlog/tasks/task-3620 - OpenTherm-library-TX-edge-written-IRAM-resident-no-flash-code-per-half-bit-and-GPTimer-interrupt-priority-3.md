@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-22T08:53:54Z'
+updated_date: '2026-12-25T13:29:47Z'
+field_updated_at:
+  content: '2026-12-25T13:29:47.821Z'
 labels:
   - opentherm
   - performance
@@ -61,4 +63,6 @@ Consequence for the RMT spike gate: compare the TASK-3522 histogram on a build t
 Waiver AC4 (Robert, interactive 09:33): "A. Vervalt, RMT-taak erbij (Recommended)" for "TX timing measured before the change, 3 runs, and the before/after decision rule (option A: the measurement before lapses, the 3 runs after it stay)"
 
 2026-12-22 otgw-dev: after AC4 the 3 runs after the change stay required. Open: AC2 (proof that the timer runs with priority 3, or its fallback) and AC3 (unchanged frame with valid boiler responses). RMT on DIYLESS is a separate task.
+
+2026-12-25 otgw-docs, for #4: not ticked. The three runs of 2026-12-21 (build ledger 2.0.0-beta.694+0d40eb5) use the timer transmitter with this change: deviation 3.14, 2.94 and 3.01 us, largest delay 88, 80 and 65 us. The note of 2026-12-22, written later, still asks for three runs, and since beta.704 the OTGW32 sends with the RMT hardware. The developer or the coordinator says whether the runs of 2026-12-21 count.
 <!-- SECTION:NOTES:END -->

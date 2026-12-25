@@ -3,14 +3,14 @@ id: TASK-3821
 title: >-
   Host tests: a build file of their own per test, so that two tests in one tree
   do not compile each other's source
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T12:56:45Z'
-updated_date: '2026-12-25T08:55:03Z'
+updated_date: '2026-12-25T13:29:34Z'
 field_updated_at:
-  status: '2026-12-25T08:55:03.733Z'
-  content: '2026-12-25T08:55:03.733Z'
+  status: '2026-12-25T13:29:34.516Z'
+  content: '2026-12-25T13:29:34.516Z'
 labels:
   - testing
 milestone: 2.0.0
@@ -27,6 +27,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-25T13:29:34Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -75,3 +78,15 @@ Not verified: a run with g++ or clang++. That path of the helper is not changed 
 
 Evidence: OTGW-field-data/_evidence/task-3821/ (result.txt, run.py, one log per run).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every host test now compiles with a command file and object files of its own, so two tests in one tree cannot compile each other's source. On dev in a14d30ded.
+
+- #1: two real builds at the same time, and 18 of 18 runs of the six files that share a folder: rc 0.
+- #2: tests/test_hostcc_two_builds_3821.py is red on the old helper (it compiled the other source) and green on the new one, 2 tests.
+- #3: the 49 files that use the helper have the same result as before; for one of them only the exit code could be compared.
+
+Evidence: OTGW-field-data/_evidence/task-3821/. Test code only, no firmware change, so there is no beta and no field signal to wait for. Not verified: g++ and clang++; that path did not change.
+<!-- SECTION:FINAL_SUMMARY:END -->

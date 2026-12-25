@@ -1,14 +1,14 @@
 ---
 id: TASK-3788
 title: Stream the otmonitor answer entry by entry instead of building it in memory
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-23T23:50:27Z'
-updated_date: '2026-12-24T18:36:52Z'
+updated_date: '2026-12-25T13:29:21Z'
 field_updated_at:
-  status: '2026-12-23T23:51:13.890Z'
-  content: '2026-12-24T18:36:52.989Z'
+  status: '2026-12-25T13:29:21.759Z'
+  content: '2026-12-25T13:29:21.759Z'
 labels:
   - firmware
   - web-ui
@@ -26,6 +26,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T18:36:52Z'
     checked: {ac: [5]}
+  - at: '2026-12-25T13:29:21Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 6]}
 ---
 
 ## Description
@@ -38,12 +42,12 @@ GET /api/v2/otgw/otmonitor (and its alias telegraf) builds the whole answer in a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The answer is sent entry by entry; no buffer holds the whole answer, and no static RAM is added
-- [ ] #2 Readers get the same JSON: same keys, order and types, with 0 and with 16 Dallas sensors, S0 on and off; an entry never comes from a second pass over the answer
-- [ ] #3 The state lock is taken per window with the bounded wait and never held between two windows
-- [ ] #4 When memory runs out halfway the answer does not look complete to the browser, shown by a test
+- [x] #1 The answer is sent entry by entry; no buffer holds the whole answer, and no static RAM is added
+- [x] #2 Readers get the same JSON: same keys, order and types, with 0 and with 16 Dallas sensors, S0 on and off; an entry never comes from a second pass over the answer
+- [x] #3 The state lock is taken per window with the bounded wait and never held between two windows
+- [x] #4 When memory runs out halfway the answer does not look complete to the browser, shown by a test
 - [x] #5 On .76 the lowest free heap with the page open is measured on the old and the new build, with the limits written down before the first run
-- [ ] #6 A host test on the real function is red on the old code for the memory peak and green on the new; the JSON is valid at every window size from the longest entry up, also with values and the Dallas list changing halfway; a smaller window ends in a broken connection, never in a loop or an answer that looks complete
+- [x] #6 A host test on the real function is red on the old code for the memory peak and green on the new; the JSON is valid at every window size from the longest entry up, also with values and the Dallas list changing halfway; a smaller window ends in a broken connection, never in a loop or an answer that looks complete
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -73,4 +77,12 @@ Old build 2.0.0-beta.840+0a6d7da, new build 2.0.0-beta.855+3ede088, 3 starts eac
 - Part B, page open 2 minutes, hd_min_free_heap before/after: 88852/77536, 78436/78436, 84572/82604 B old; 77108/77020, 85956/70820, 87880/80832 B new. No FAIL. Only a big loss would show.
 - Limit of this result: it is the gain of the whole build 855. It also holds TASK-3688, 3691, 3485 and 3819; beta.843 alone was not measured.
 Ledgers of 2.0.0-beta.840+0a6d7da (14:43) and 2.0.0-beta.855+3ede088 (16:59 and 17:00).
+
+2026-12-25 otgw-docs, evidence opened and read back. Evidence: OTGW-field-data/_evidence/task-3788/red.log (5 of 8 red on the old source) and green.log (8 of 8), again 8 of 8 in the full test run on 240132f1c, the code of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/result.txt). The change is on dev.
+#1: test_memory_peak (most 3472 B, so no buffer with the whole answer fits in it). Static RAM: 122932 B with and 122940 B without the change, compared by name with nm (note above).
+#2: test_same_answer compares keys, order and types with 0, 1 and 16 sensors and S0 on and off; test_values_that_change_halfway finds no key twice.
+#3: test_lock_per_piece: 100 ms bounded wait, and the lock is not held after a piece.
+#4: test_no_memory (no broken answer that looks complete) and tests/webui/otmonitor-broken-off-3788.test.mjs, 4 of 4.
+#6: test_memory_peak is red on the old code; test_every_piece_size, test_filler_never_ends_early_or_loops and test_values_that_change_halfway, in which S0 and the list of sensors change too.
+All criteria are ticked. To In Review: whether the bench result of #5 is enough for Done is for the coordinator.
 <!-- SECTION:NOTES:END -->

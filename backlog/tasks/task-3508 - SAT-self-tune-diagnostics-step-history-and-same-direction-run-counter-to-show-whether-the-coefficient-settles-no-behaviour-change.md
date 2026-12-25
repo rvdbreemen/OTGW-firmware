@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-22T04:48:20Z'
+updated_date: '2026-12-25T13:29:23Z'
+field_updated_at:
+  content: '2026-12-25T13:29:23.434Z'
 labels:
   - sat
   - diagnostics
@@ -16,6 +18,9 @@ milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1413000
+workflow_history:
+  - at: '2026-12-25T13:29:23Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -26,7 +31,7 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: its learning has a growing weight w=m
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Step history ring (at least the last 16 steps: time, old and new coefficient, step size, sign) and a same-direction run counter on REST /api/v2/sat and MQTT, persisted across reboot
+- [x] #1 Step history ring (at least the last 16 steps: time, old and new coefficient, step size, sign) and a same-direction run counter on REST /api/v2/sat and MQTT, persisted across reboot
 - [x] #2 Host test: identical tuner decisions and CS/MM/CH output with and without the diagnostics, on the existing self-tune fixtures
 - [ ] #3 Field analysis of at least two testers' captures of 2+ weeks: per unit the coefficient path, step count, sign flips and whether it settles, with the numbers and their noise floor in the task notes
 - [ ] #4 Conclusion recorded: either no convergence problem (close TASK-3509 as not needed), or the evidence handed to TASK-3509 for the Sergeant D question
@@ -70,4 +75,6 @@ Correction to the finding above: reboot_log.txt and the other names there follow
 Cause shown on hardware (bench-tester, .63, beta.721+7f05264, 2026-12-22, ledger line 05:46): filesystem-only OTA with telnet at a largest block of 7668 B. Every KEEP_LIST file was logged 'not kept: low heap (largest block 7668)', 'kept 0 bytes'. Lost: /sat_tune_steps.json (a dummy, 404 after), /reboot_log.txt (1149 to 93 B), boot count 12 to 1. Settings came back, settings diff empty, no crash log. Files: OTGW-field-data/bench-63/b2/rep3508.out and rep_telnet.raw. This is the red run on a unit; the green run is asked for the build that holds the PSRAM-first fix.
 
 The fix is on lane/build-b2b as 5b7e651a0 (beta.722), local. The hash 7b16dae28 in earlier notes is the same code without the new helper comment and the CHANGELOG line.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: on an Original OTGW with S3 module, build ledger lines of 2026-12-22 07:40 (a tuner step in simulation; REST and MQTT gave the same count, run and history) and 07:42 (a history of three steps was the same after a restart). The ring of 16, the run counter and the sign: tests/test_sat_tune_step_history_3508.py, 23 of 23 in the full test run on 240132f1c, the code of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/result.txt). Limits: MQTT gives time, old and new per step, and the size and sign follow from old and new; REST also gives the size. Writing the file after a real, not simulated, step is shown by the host test only.
 <!-- SECTION:NOTES:END -->

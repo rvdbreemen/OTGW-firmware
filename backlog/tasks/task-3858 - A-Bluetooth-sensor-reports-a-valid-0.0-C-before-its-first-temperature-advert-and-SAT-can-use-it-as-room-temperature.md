@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-25T13:14:30Z'
+updated_date: '2026-12-25T13:29:04Z'
 field_updated_at:
-  content: '2026-12-25T13:14:30.292Z'
+  content: '2026-12-25T13:29:04.417Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -48,6 +48,7 @@ Limits: only the time before the first temperature. SAT keeps its order of sourc
 - [ ] #3 REST, MQTT and remote telemetry then give no temperature for that sensor instead of 0.0, and the web page shows that there is no temperature yet
 - [ ] #4 Humidity and battery are still shown as soon as they were decoded, also without a temperature
 - [ ] #5 A real temperature of 0.0 C that the sensor sends is still used and shown; shown by a test
+- [ ] #6 A temperature has its own age: messages with only humidity or battery do not keep an old temperature valid, and a sensor that was silent for more than 5 minutes does not get its old temperature back with its first message without a temperature; a test on the real code is red on the old code and green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -56,4 +57,8 @@ Limits: only the time before the first temperature. SAT keeps its order of sourc
 2026-12-25 14:12, coordinator: implementer otgw-dev-2, in RC3.
 
 For the implementer, seen while reading and not part of the criteria: a message without a temperature also renews the time of the last message. A sensor that goes on sending humidity but no temperature keeps its old temperature "fresh". Report to the coordinator whether that is a fault of its own.
+
+Criterion #6 is added. Robert, interactive in the coordinator session, 2026-12-25 14:18, on taking this along: "Ja, meenemen". It replaces the earlier note that called this "not part of the criteria", and the Limits line that says it is only about the time before the first temperature.
+
+Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the last message, also one without a temperature (line 596). After 5 minutes of silence only that time is cleared, the old temperature stays (lines 854 to 858). So the next message without a temperature makes the old value look new. For the chosen sensor that time also becomes the age of the temperature (line 930).
 <!-- SECTION:NOTES:END -->
