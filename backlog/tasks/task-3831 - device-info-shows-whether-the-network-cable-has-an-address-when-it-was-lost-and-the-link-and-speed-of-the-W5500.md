@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:36:39Z'
-updated_date: '2026-12-25T10:28:48Z'
+updated_date: '2026-12-25T20:52:24Z'
 field_updated_at:
   status: '2026-12-25T08:53:05.798Z'
-  content: '2026-12-25T10:28:48.754Z'
+  content: '2026-12-25T20:52:24.552Z'
 labels:
   - network
   - otgw32
@@ -38,7 +38,7 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Robert, typed in the coordinator session, 19:27 on 2026-12-24: "Ja dat mag.", on the question of 19:23 for this task in 2.0.0. It belongs to TASK-3740. No change of behaviour.
 
-A gateway on a network cable went silent on 2.0.0-beta.767. The check on the cable gave no verdict and left no record. The explanation that fits best is that the cable lost its address, but that is not proven: device/info does not show whether the cable has an address. It shows the time of the last change of some chip values (eth_chip_log) and of the last answer of the router (eth_link_log).
+device/info does not show whether the cable has an address. It shows the time of the last change of some chip values (eth_chip_log) and of the last answer of the router (eth_link_log).
 
 Two items are missing: the address on the cable now (yes or no) with the uptime of the last loss, and the link and speed as the W5500 itself reports them.
 

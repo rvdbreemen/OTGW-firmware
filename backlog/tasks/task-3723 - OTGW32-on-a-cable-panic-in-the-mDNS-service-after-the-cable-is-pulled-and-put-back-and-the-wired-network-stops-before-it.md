@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T06:14:57Z'
-updated_date: '2026-12-25T20:13:47Z'
+updated_date: '2026-12-25T20:52:19Z'
 field_updated_at:
-  content: '2026-12-25T20:13:47.293Z'
+  content: '2026-12-25T20:52:19.123Z'
 labels:
   - bug
   - network
@@ -75,13 +75,13 @@ READ from the source of 736: Ethernet.ino:249 is the only full WiFi off in our o
 
 MODEL (real firmware functions on a model of the libraries, not hardware): after that start, one pull of the cable does not lead to the crash, because the object is still valid. An earlier short link loss does: down at two checks 5 s apart (Ethernet.ino:104, :365) and back before the access point opens, about 65 s. The switch back to the cable then destroys the object while no access point is open, so no stop event reaches mDNS. At the next pull the access point opens after about 35 s and mDNS uses the old object.
 
-NOT SHOWN: that the old object was destroyed at Ethernet.ino:249, and that a short link loss came before in this field case. The report names one pull. It does not exclude an earlier loss: eth_link_blips counts only a single missed check (Ethernet.ino:346-347), and telnet runs over the same cable, so it cannot show the loss. Telnet and MQTT stopped in the same second at the start of the hang, which is also what a link loss looks like. Why the network stayed dead after that is not explained (AC5).
+NOT SHOWN: that the old object was destroyed at Ethernet.ino:249, and that a short link loss came before it. Why the network stayed dead is not explained (AC5).
 
 Bench 2026-12-23 (bench-tester), AC3 and AC4 on unit 2 (OTGW32 without PSRAM), telnet key W, MQTT off for both halves. Old code (build 801, 42be0ad): 3 of 3 valid runs panic with DESTROYED and frames esp_netif_is_netif_up / _udp_join_group. Fix (build 802, 0719ba7): 3 of 3 valid runs DONE, no DESTROYED, no panic (14:59-15:09). Both bench-only builds. Ledger 801 and 802.
 
 2026-12-25 otgw-docs, evidence opened and read back. #1: OTGW-field-data/bench-3723/verdict_800.md, PASS on an OTGW32 on WiFi. The build differs from 2.0.0-beta.736 in startMDNS(), in one telnet line that says mDNS is off, and in the version stamps. Not tested there: a network cable, which the criterion does not ask.
-#5: the loss of the traffic is NOT EXPLAINED. What is known is in the notes above: telnet and MQTT stopped in the same second while the unit kept running, and a loss of the link would look the same. ADR-402 and TASK-3846 repair a fault in the receive loop of the network chip driver, but do not claim that it is the cause of this report.
-#2 stays open: the tester's own result with and without mDNS is not quoted here yet.
+#5: the loss of the traffic is NOT EXPLAINED. ADR-402 and TASK-3846 repair a fault in the receive loop of the network chip driver, but do not claim that it is the cause of this report.
+#2 stays open: the result with and without mDNS is not quoted here.
 
-2026-12-25 otgw-docs, for #2: the tester's result on both builds is known, but it was given in a private message. It is not quoted here until the tester agrees. #2 stays open.
+2026-12-25 otgw-docs, for #2: the details are kept in the local evidence folder and are not quoted here. #2 stays open.
 <!-- SECTION:NOTES:END -->

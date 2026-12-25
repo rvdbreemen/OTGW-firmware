@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-24T01:23:49Z'
+updated_date: '2026-12-25T20:52:14Z'
 field_updated_at:
-  content: '2026-12-24T01:23:49.241Z'
+  content: '2026-12-25T20:52:14.689Z'
 labels:
   - bug
   - heap
@@ -112,9 +112,7 @@ Limits: with the webhook or the weather on, this gain is gone. One run per build
 
 Not changed: the code of GET /api/v2/otgw/ot-support is the same in 736 and 750 (restAPI.ino:980-1019 at 16e6e0871). It builds the whole answer in one growing AsyncResponseStream, with up to 256 message ids. The web page asks for it when the OT Support tab opens (v2.js:2508) and once 2.6 s after every page load (v2.js:11154), in both versions. So beta.750 is no fix for this task; it only leaves more room.
 
-Field data from a tester, OTGW32 without PSRAM, counts only:
-- USB log: 13246 lines "WebResponses.cpp:937 write(): Failed to allocate". On beta.706, 1661 in 7 bursts in the first boot and 4720 in 11 bursts in the next one. On beta.736, 6865 in 6 bursts within the first 227 s. Every burst is shorter than 1 s, the largest has 1495 lines. The bursts per boot do not compare the versions: use and duration differ. The tester sees most of them on the OT Support page.
-- Another run on beta.736, almost 6 hours: the tester reports that every stall of the main loop over 1 s coincides with GET ot-support, the longest 1999 ms. The request takes 1080 to 1100 ms and slowly gets slower. Lowest free heap 8260 B. No memory errors and no crash in that run. Reported by the tester, not measured by us.
+Reports from the field exist for this task; the details are kept in the local evidence folder and are not quoted here.
 
 Reading, not proven: when the buffer cannot grow, every small write after that fails and logs a line, and the browser gets a cut answer. An empty OT Support tab fits that. Not known: which request gave the lines, the free memory at that moment, and why this request takes more than a second.
 

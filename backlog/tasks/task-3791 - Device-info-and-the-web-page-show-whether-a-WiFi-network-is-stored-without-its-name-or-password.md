@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
+updated_date: '2026-12-25T20:52:22Z'
+field_updated_at:
+  content: '2026-12-25T20:52:22.834Z'
 labels:
   - network
   - web-ui
@@ -25,7 +28,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-A tester on a cable could not tell whether an old WiFi network was still stored in the gateway; the web page does not show it. With a dead cable the gateway tries that network first, so the answer explains what it does.
+On a cable nobody can see whether an old WiFi network is still stored in the gateway; the web page does not show it. With a dead cable the gateway tries that network first, so the answer explains what it does.
 
 Robert, interactive 2026-12-23, answered 23:37 (coordinator session): "Ja, in 2.0.0 (Recommended)". One field and one line on the web page: stored or not, without name or password. After the cable repair of TASK-3740; it does not hold RC2.
 

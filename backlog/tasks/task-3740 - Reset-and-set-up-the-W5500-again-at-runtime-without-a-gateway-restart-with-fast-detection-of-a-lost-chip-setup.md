@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T12:04:29Z'
-updated_date: '2026-12-25T20:13:45Z'
+updated_date: '2026-12-25T20:52:21Z'
 field_updated_at:
   status: '2026-12-24T08:22:32.732Z'
-  content: '2026-12-25T20:13:45.168Z'
+  content: '2026-12-25T20:52:21.022Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -101,7 +101,7 @@ Design rules from the checks:
 - Failure or deadline (link, address, answering gateway) goes to the existing ADR-364 step: stored WiFi with the wire held, or the counted restart. Never the access point.
 - Detection: two bad samples in a row of PHYCFGR bit 6, VERSIONR, MAC address, Sn_MR, Sn_RXBUF_SIZE; with the link up also SIMR and Sn_SR (offset 0x0003). A chip with correct registers that is still deaf stays with the gateway probe (about 8 minutes).
 
-Not proven: whether a reset cures the hangs reported from the field; all of those ended with a power cycle.
+Not proven: whether a reset cures the hangs reported from the field.
 
 Addition 13:08, after Robert's question of 13:06 ("Kan je ook sneller ontdekken dat er al 8min geen dataverkeer meer is via de kabel?")
 Read in 6b7404298: networkStuff.ino:717-722: one probe per 60 s, 8 dead probes before acting, so that a router reboot of a few minutes passes unharmed, because the first step was a reconnect, WiFi or a restart. With a cheap first step that reason falls away for that step only.
