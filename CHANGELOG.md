@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.895] - 2026-12-25
+
 ### Added
 
 - The web page can register your gateway: once, and again after each firmware update. It asks first, in the first-run wizard or with "Register gateway" at the top of the page. In the wizard the switch is on; you can turn it off there, and later in Settings > System. The browser then sends the firmware version, the type of board and its ESP32-S3 chip and memory, Wi-Fi or cable, whether the board has a network port, your location rounded to about 11 km if you set one, whether remote telemetry is allowed, and the gateway ID. The server also sees your internet address, operating system, and the type, version and language of your browser. No heating data is sent (TASK-3835)
@@ -1928,7 +1930,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...HEAD
+[2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895
 [2.0.0-beta.883]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...v2.0.0-beta.883
 [2.0.0-beta.861]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...v2.0.0-beta.861
 [2.0.0-beta.855]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...v2.0.0-beta.855
