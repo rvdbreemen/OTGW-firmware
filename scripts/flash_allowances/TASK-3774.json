@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3774",
+  "bytes": 640,
+  "reason": "ADR-378: OT-Direct as master sends about one message per second, in fair turns. Together with TASK-3773 (the entry that waited longest goes first), because both change the same scheduler. Largest parts: runOTDirectEngine +505 B, otdBetweenFrames +93 B. Estimate, not a measurement: read from the symbols of the two .elf files of 2.0.0-beta.895+ede7828 and 2.0.0-beta.923+6454054. The whole app image grew 1568 B (2362960 B against 2361392 B) with eleven tasks in one build; about 650 B of that could not be assigned to one task and is not in this number.",
+  "agreed": "otgw-dev-2; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
