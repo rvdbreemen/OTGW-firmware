@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T13:40:06Z'
-updated_date: '2026-12-25T08:53:03Z'
+updated_date: '2026-12-25T10:28:46Z'
 field_updated_at:
   status: '2026-12-25T08:53:03.524Z'
-  content: '2026-12-25T08:53:03.524Z'
+  content: '2026-12-25T10:28:46.776Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -58,4 +58,6 @@ Proposed: an optional label (for example "RC2") in channels.json, written by scr
 Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt, old835-3824-page.log, shot-3824-update-rc.png
 
 Not verified: a real publication with --label. The first one is RC3.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
 <!-- SECTION:NOTES:END -->

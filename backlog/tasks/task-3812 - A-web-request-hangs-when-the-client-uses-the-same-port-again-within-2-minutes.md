@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-25T08:54:35Z'
+updated_date: '2026-12-25T10:28:36Z'
 field_updated_at:
   status: '2026-12-24T18:37:02.819Z'
-  content: '2026-12-25T08:54:35.829Z'
+  content: '2026-12-25T10:28:36.828Z'
 labels:
   - network
   - rest-api
@@ -62,4 +62,8 @@ Robert, interactive in the coordinator session, answer received about 09:04 on 2
 2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: parts 1, 2 and 3 PASS. 66 of 66 reuses answered, tcp_reopened 0 to 61, no refused syn, MQTT and port 25238 stayed up. File: r3812.out.
 
 Static RAM: Robert, interactive in the coordinator session, 2026-12-25 00:54, on the candidate 2.0.0-beta.883 that uses 64 B more than the baseline of 224184 B: "Ja, 64 bytes erbij (Recommended)". The new baseline is 224248 B; the ceiling of 241843 B stays.
+
+2026-12-25 otgw-bench-tester, unit .76 (OTGW32 without PSRAM), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-76/2026-12-25/883/. Parts 1, 2 and 3 PASS: 66 of 66 requests on a reused port answered (16, 30 and 20), all new ports answered, MQTT and port 25238 stayed up, no restart. The script wrote FAIL for part 1: a false alarm, its search for "lost" matched the name of the topic sat/ot_link_lost; read by hand in the raw log. Part 4 (report only), repeated with the large page /: 20 of 20 on the same port and 20 of 20 on new ports. Part 5, a client on Linux, was not run.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: d0ad08da7, made as 2.0.0-beta.863.
 <!-- SECTION:NOTES:END -->

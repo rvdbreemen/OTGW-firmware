@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:01:54Z'
-updated_date: '2026-12-25T08:52:56Z'
+updated_date: '2026-12-25T10:28:41Z'
 field_updated_at:
   status: '2026-12-25T08:52:56.660Z'
   assignee: '2026-12-24T12:06:13.258Z'
-  content: '2026-12-25T08:52:56.660Z'
+  content: '2026-12-25T10:28:41.177Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -72,4 +72,6 @@ AC5, AC6 and AC7: sharper text from otgw-webui, 2026-12-24 19:29, for the same t
 Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-841/old-3819.log (13:46, 5 of 7 red) and new-3819.log; tests-867/new-focus-2.log, old-focus-2.log, nocancel-focus.log
 
 Not verified: a real screen reader, Firefox, Safari, a real gateway.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
 <!-- SECTION:NOTES:END -->

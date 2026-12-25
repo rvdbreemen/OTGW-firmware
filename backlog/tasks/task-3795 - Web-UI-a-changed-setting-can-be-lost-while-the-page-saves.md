@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-24T22:16:18Z'
+updated_date: '2026-12-25T10:28:30Z'
 field_updated_at:
   status: '2026-12-24T08:52:05.151Z'
-  content: '2026-12-24T22:16:18.547Z'
+  content: '2026-12-25T10:28:30.418Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -67,4 +67,6 @@ Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a bo
 2026-12-24 otgw-docs: still open, so not Done: the boiler power row of the first note (satPwrLock). It has no reproduction yet; beta.832 changed only a comment there.
 
 2026-12-24, otgw-webui, beta.867: a boiler power row that is not on the page when the boiler stops reporting its power showed the old value, 28 instead of the saved 35. sat-boiler-row-offscreen-3795.test.mjs: 2 of 3 red on the page of RC3 (row3795-dev.log), 3 of 3 green on the new page. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
 <!-- SECTION:NOTES:END -->

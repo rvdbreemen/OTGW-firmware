@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T12:56:46Z'
-updated_date: '2026-12-25T08:52:59Z'
+updated_date: '2026-12-25T10:28:42Z'
 field_updated_at:
   status: '2026-12-25T08:52:59.242Z'
-  content: '2026-12-25T08:52:59.243Z'
+  content: '2026-12-25T10:28:42.948Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -61,4 +61,6 @@ Robert, interactive in the coordinator session, 13:50 on 2026-12-24: "Ja, in 2.0
 Evidence: OTGW-field-data/_builds/artifacts-b2b/tests-867/new-3822-2.log, old-3822.log, shot-3822-empty.png, shot-3822-edit.png
 
 Not verified: a real gateway, Firefox, Safari. The page tests run in Chrome with a fake gateway.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
 <!-- SECTION:NOTES:END -->

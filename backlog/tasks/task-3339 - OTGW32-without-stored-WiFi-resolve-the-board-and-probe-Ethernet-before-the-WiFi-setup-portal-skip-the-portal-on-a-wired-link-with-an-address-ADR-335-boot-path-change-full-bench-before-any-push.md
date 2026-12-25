@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-25T08:53:13Z'
+updated_date: '2026-12-25T10:28:21Z'
 field_updated_at:
-  content: '2026-12-25T08:53:13.324Z'
+  content: '2026-12-25T10:28:21.186Z'
 labels:
   - network
   - otdirect
@@ -197,4 +197,6 @@ The question to the WiFi driver whether a network is stored, right before WiFi s
 For a tester with a cable, two more checks: start the gateway on the cable, pull the cable, and see whether <hostname>.local still answers over WiFi; and note the free memory at the moment WiFi starts for the first time.
 
 Host tests only; there is no unit with a network cable on the test bench. This part needs a signal from the field, so the task ends In Review at most.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 50006e66e, made as 2.0.0-beta.868.
 <!-- SECTION:NOTES:END -->

@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:45:36Z'
-updated_date: '2026-12-25T08:53:08Z'
+updated_date: '2026-12-25T10:28:50Z'
 field_updated_at:
-  content: '2026-12-25T08:53:08.585Z'
   status: '2026-12-25T08:53:08.585Z'
+  content: '2026-12-25T10:28:50.695Z'
 labels:
   - network
   - otgw32
@@ -114,4 +114,6 @@ The full test run of the candidate (beta.883, 240132f1c, 2026-12-25 00:48 to 04:
 Evidence folder: OTGW-field-data/_comms/task-3832-20261224/ (old3832-row.txt = the red run, test_restart_before_emergency_3832-run.txt = the green run).
 
 #12 stays open: it needs a signal from the field.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 603dcc486, made as 2.0.0-beta.870.
 <!-- SECTION:NOTES:END -->

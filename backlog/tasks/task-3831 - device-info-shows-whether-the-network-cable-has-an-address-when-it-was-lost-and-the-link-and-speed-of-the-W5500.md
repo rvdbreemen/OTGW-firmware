@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T18:36:39Z'
-updated_date: '2026-12-25T08:53:05Z'
+updated_date: '2026-12-25T10:28:48Z'
 field_updated_at:
   status: '2026-12-25T08:53:05.798Z'
-  content: '2026-12-25T08:53:05.798Z'
+  content: '2026-12-25T10:28:48.754Z'
 labels:
   - network
   - otgw32
@@ -76,4 +76,6 @@ All tests are in class CableLog of tests/test_eth_chip_reset_3740.py; the whole 
 The full test run of the candidate (beta.883, 240132f1c, 2026-12-25 00:48 to 04:17, by otgw-dev-2, ledger of beta.883): 927 of 927 files have a result. 922 were green in the first run. Four red ones were tests or test tools that were behind the code; they were repaired and are green, with the firmware source unchanged. One is red on purpose (test_update_manual_guard.py, TASK-3771), accepted by the coordinator. No firmware fault was found. 8 files were not run, the ledger names them.
 
 #6 stays open: no unit on the bench has a cable.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: ee4ba4f7c, made as 2.0.0-beta.869.
 <!-- SECTION:NOTES:END -->
