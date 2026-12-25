@@ -3,15 +3,15 @@ id: TASK-3833
 title: >-
   Every gateway makes its telemetry id at boot, also without PSRAM and without
   remote telemetry
-status: In Review
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-25T16:41:59Z'
+updated_date: '2026-12-25T16:44:14Z'
 field_updated_at:
-  status: '2026-12-25T16:41:59.682Z'
+  status: '2026-12-25T16:44:14.083Z'
   assignee: '2026-12-24T21:21:28.421Z'
-  content: '2026-12-25T16:41:59.682Z'
+  content: '2026-12-25T16:44:14.083Z'
 labels:
   - telemetry
   - registration
@@ -31,6 +31,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-25T16:44:14Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -92,3 +95,17 @@ For the web page (not in this change): rtel.id_none says 'it appears after the f
 #6: 6 of 9 tests fail on the code before the change (note of 2026-12-24 22:49), 10 of 10 pass now; both bench units as above.
 Limits: #5 was not seen on a unit. Telnet connects after the start, so lines of the first seconds can be missed. Not tested on a unit: a board with PSRAM where telemetry is off, a crash dump, a start with only a cable and no radio.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every gateway makes its telemetry ID at its first boot and keeps it, also without PSRAM and without remote telemetry. Change 507f589e1, public in 2.0.0-beta.883. Done on the word of the coordinator, 2026-12-25 17:44.
+#1: .76 (OTGW32 without PSRAM, telemetry never on) went from an empty ID on beta.861 to 10 characters on beta.883.
+#2: same ID after the update and after restarts, on .63 and .76.
+#3: host tests, and on .76 the telemetry switch did not change.
+#4: tests/test_remote_telemetry_secret_stays_private_3833.py, 7 of 7, on dev in 097c0776d.
+#5: host tests.
+#6: 6 of 9 tests fail on the code before the change, 10 of 10 pass now.
+Host tests: OTGW-field-data/_evidence/task-3833/host-tests.txt, 24 tests in 5 files on the source of beta.895. The task has no Definition of Done list.
+Limits: #5, a store that cannot be read or written, is shown by host tests only; no unit had a broken store. A board with PSRAM where telemetry is off was not tested on a unit.
+<!-- SECTION:FINAL_SUMMARY:END -->

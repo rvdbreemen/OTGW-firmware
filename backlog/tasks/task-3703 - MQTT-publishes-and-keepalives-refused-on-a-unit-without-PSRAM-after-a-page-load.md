@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-25T16:43:09Z'
+updated_date: '2026-12-25T16:44:15Z'
 field_updated_at:
-  content: '2026-12-25T16:43:09.249Z'
+  content: '2026-12-25T16:44:15.639Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -104,4 +104,6 @@ What #4 does rest on in run 3:
 - Free heap went down for about a minute in each round. From the first refusal on, the samples show no further fall: 35156, 22852, 29632 and 28716 B in round 1, 28128 and 28296 B in round 2.
 - No restart, no crash log, and MQTT came back.
 Limit: the lowest value, 3244 B, fell between two samples, with web requests running. The share of the web pages is not measured; that run is named in TASK-3818.
+
+2026-12-25 17:44, the coordinator: the tick on #4 stays, on the three points in the correction above. The minimum of 3244 B stays unexplained until the measurement named in TASK-3818.
 <!-- SECTION:NOTES:END -->
