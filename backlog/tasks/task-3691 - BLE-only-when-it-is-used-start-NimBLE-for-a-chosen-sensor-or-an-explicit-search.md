@@ -3,13 +3,14 @@ id: TASK-3691
 title: >-
   BLE only when it is used: start NimBLE for a chosen sensor or an explicit
   search
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:09:49Z'
-updated_date: '2026-12-25T14:39:19Z'
+updated_date: '2026-12-25T17:03:22Z'
 field_updated_at:
-  content: '2026-12-25T14:39:19.678Z'
+  content: '2026-12-25T17:03:22.480Z'
+  status: '2026-12-25T17:03:22.480Z'
 labels:
   - firmware
   - heap
@@ -25,6 +26,10 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-25T14:39:19Z'
     checked: {ac: [2, 3, 4]}
+  - at: '2026-12-25T17:03:22Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -35,7 +40,7 @@ BLE scanning is on by default on boards with PSRAM and costs about 46 kB of inte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 NimBLE starts only when SATbleenable is true and the board has PSRAM and one of these holds: a pinned sensor MAC, a BLE MAC on an area, a roster sensor the user gave a name or key, or a search the user started. Host test on the real source, red on the old code
+- [x] #1 NimBLE starts only when SATbleenable is true and the board has PSRAM and one of these holds: a pinned sensor MAC, a BLE MAC on an area, a roster sensor the user gave a name or key, or a search the user started. Host test on the real source, red on the old code
 - [x] #2 A unit with a pinned sensor behaves as before after the update, without a user action
 - [x] #3 The user starts a search with the existing Rescan action; the memory comes back after a restart, and this is documented
 - [x] #4 A failed NimBLE start is logged, not marked as started and not tried again before a restart, because NimBLE leaves the controller half started; a start refused for lack of heap is tried again every 60 s
@@ -71,4 +76,9 @@ Limit: only the app was changed, the web files stayed those of beta.883. The uni
 #3: Rescan started the scanner on the unit without a restart (c2.out): from idle to running, 3 sensors found after 2 minutes. The memory comes back after a restart: in the run of #6 the scanner had been running, and after the restart without a chosen sensor 92548 B was free. A search is kept in working memory only, so it ends with a restart. Manual chapter 5, English and Dutch; the Dutch text now also has the sentence about 72 kB. Limit: a search followed by a restart was not done as one run.
 #4, case by case: failed_start (not marked as started), starts_after_failure (no second try, also after two times 60 s), search_low_heap (no start with 30000 B), too_soon and retry (again after 60 s). That a failed start is logged was read in satBLEInit(), the test does not check it. A failed start was never seen on a unit.
 #1 stays open until the run on the old source is there.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: the same cases ran on the real satBLEInit() code from before the change and from after it (OTGW-field-data/_evidence/task-3691/old_new.log, 18:02).
+- Old code: red on nothing_chosen, roster_only, area_ds18b20, name_without_sensor, search_low_heap and failed_start (also on too_soon). Without a chosen sensor it still started Bluetooth.
+- New code: every case gives the expected result. It starts for a pinned sensor, a sensor on an area, one with a name, one with a key, and a search by the user. It does not start with Bluetooth switched off or without PSRAM.
+Limit: the Bluetooth library is a stand-in in this test. The start on a unit is shown by #2, #3 and #6.
 <!-- SECTION:NOTES:END -->
