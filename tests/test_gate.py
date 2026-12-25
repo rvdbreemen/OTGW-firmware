@@ -26,8 +26,8 @@ ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.inva
 PASS = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n    def test_b(self): pass\nunittest.main()\n"
 FAIL = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): self.fail('red')\nunittest.main()\n"
 SKIPPED = "import unittest\nclass T(unittest.TestCase):\n    @unittest.skip('no compiler')\n    def test_a(self): pass\nunittest.main()\n"
-STAMP = ("import sys, time, pathlib\nlog = pathlib.Path(sys.argv[0]).parent / 'stamps.txt'\n"
-         "t0 = time.time(); time.sleep(0.6); t1 = time.time()\nwith open(log, 'a') as f: f.write('%s %f %f\\n' % (sys.argv[0], t0, t1))\n")
+STAMP = ("import sys, time, pathlib\nlog = pathlib.Path(sys.argv[0]).with_suffix('.stamp')\n"
+         "t0 = time.time(); time.sleep(0.6); t1 = time.time()\nwith open(log, 'w') as f: f.write('%s %f %f\\n' % (sys.argv[0], t0, t1))\n")
 
 
 def git(root, *args):
@@ -143,15 +143,23 @@ class Areas(unittest.TestCase):
         rc, out = self.s.run("full", "--only", "test_otd_a.py", "--only", "test_rest_a.py")
         self.assertEqual(rc, 0, out)
 
-    def test_sat_never_overlaps_files_even_with_jobs(self):
-        s = Scratch({"test_sat_p.py": STAMP, "test_sat_q.py": STAMP, "test_sat_r.py": STAMP})
+    def overlaps(self, area, family):
+        """Runs three files of 0.6 s with --jobs 4 and says whether two of them ran at the same time."""
+        s = Scratch({"test_%s_%s.py" % (family, x): STAMP for x in "pqr"})
         self.addCleanup(s.tmp.cleanup)
-        rc, out = s.run("sat", "--no-ledger", "--jobs", "4")
+        rc, out = s.run(area, "--no-ledger", "--jobs", "4")
         self.assertEqual(rc, 0, out)
-        rows = sorted(tuple(map(float, l.split()[1:])) for l in (s.root / "tests" / "stamps.txt").read_text().splitlines())
+        rows = sorted(tuple(map(float, l.split()[1:])) for l in
+                      (p.read_text() for p in (s.root / "tests").glob("*.stamp")))
         self.assertEqual(len(rows), 3)
-        for (a0, a1), (b0, b1) in zip(rows, rows[1:]):
-            self.assertLessEqual(a1, b0 + 0.001, "two sat files ran at the same time: %r" % rows)
+        return any(a1 > b0 + 0.001 for (_, a1), (b0, _) in zip(rows, rows[1:]))
+
+    def test_sat_and_otd_never_overlap_files_even_with_jobs(self):
+        for area in ("sat", "otd"):
+            self.assertFalse(self.overlaps(area, area), "two %s files ran at the same time" % area)
+
+    def test_full_with_jobs_does_overlap_so_the_check_above_can_see_it(self):
+        self.assertTrue(self.overlaps("full", "rest"))
 
 
 class SeamGap(unittest.TestCase):
