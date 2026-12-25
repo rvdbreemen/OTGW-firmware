@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T17:08:42Z'
-updated_date: '2026-12-25T17:09:04Z'
+updated_date: '2026-12-25T17:24:07Z'
 field_updated_at:
-  content: '2026-12-25T17:09:04.029Z'
+  content: '2026-12-25T17:24:07.731Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -52,4 +52,8 @@ Limits: humidity only. The battery value also starts at zero; that is not part o
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 18:08, coordinator: implementer otgw-dev-2, build 922, before RC3. The repair of TASK-3858 (build 917) changes the same lines, so this one goes on top of it. The limit of 5 minutes in criteria 2 and 3 is the one the code already uses for a silent sensor (BLE_STALE_MS) and the one of TASK-3858.
+
+2026-12-25 18:24: the start value of the battery, left out here, is TASK-3864 (build 923).
+
+2026-12-25 otgw-docs, for the implementer: the list of Bluetooth sensors on the web page (v2.js:6790 to 6795 of fd29512e9) checks only whether "temp" and "hum" are there at all. When REST sends null, that code gives "null°" and "0%" (tried with the same expression in Node). So leave the field out, or change the page too.
 <!-- SECTION:NOTES:END -->

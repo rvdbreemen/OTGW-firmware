@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-25T13:29:04Z'
+updated_date: '2026-12-25T17:24:06Z'
 field_updated_at:
-  content: '2026-12-25T13:29:04.417Z'
+  content: '2026-12-25T17:24:06.100Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -61,4 +61,6 @@ For the implementer, seen while reading and not part of the criteria: a message 
 Criterion #6 is added. Robert, interactive in the coordinator session, 2026-12-25 14:18, on taking this along: "Ja, meenemen". It replaces the earlier note that called this "not part of the criteria", and the Limits line that says it is only about the time before the first temperature.
 
 Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the last message, also one without a temperature (line 596). After 5 minutes of silence only that time is cleared, the old temperature stays (lines 854 to 858). So the next message without a temperature makes the old value look new. For the chosen sensor that time also becomes the age of the temperature (line 930).
+
+2026-12-25 otgw-docs, for the implementer: the list of Bluetooth sensors on the web page (v2.js:6790 to 6795 of fd29512e9) checks only whether "temp" and "hum" are there at all. When REST sends null, that code gives "null°" and "0%" (tried with the same expression in Node). So leave the field out, or change the page too.
 <!-- SECTION:NOTES:END -->
