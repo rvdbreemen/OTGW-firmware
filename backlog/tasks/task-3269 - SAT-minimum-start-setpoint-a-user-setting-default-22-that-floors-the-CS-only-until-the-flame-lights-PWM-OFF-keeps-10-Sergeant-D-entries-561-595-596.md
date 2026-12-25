@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-25T10:29:50Z'
+updated_date: '2026-12-25T12:45:46Z'
 field_updated_at:
-  content: '2026-12-25T10:29:50.829Z'
+  content: '2026-12-25T12:45:46.055Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -26,6 +26,8 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-25T09:42:25Z'
     unchecked: {ac: [3]}
+  - at: '2026-12-25T12:45:46Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -38,7 +40,7 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 <!-- AC:BEGIN -->
 - [x] #1 Setting SATminstartsetpoint (float, default 22) in SATtypes.h, settingStuff.ino write/read, REST settings list, MQTT setting command and retained setting topic, settingsHelp.h, web UI (data/v2.js), status JSON
 - [x] #2 The floor is applied only on the pre-flame branches (!satIsFlameOn()), never inside satPwmFlameOffHold (it is called again after flame-on on the no-return path, SATcontrol.ino:1725 and satContinuousSetpoint): the PWM ON hold (:1715-1721), PWM ON without overshoot protection (:1714, prevCS), the continuous start hold (satContinuousSetpoint :2559-2565) and continuous without overshoot protection. The no-return window (entry 263: keeps the previous CS, :1720 and :2561), the TASK-1942 flood and a relight after a resumed pause (entry 593) are listed in the plan with their decision; a floor in the entry-263 window is a possible conflict and is not added without the coordinator's OK
-- [ ] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
+- [x] #3 Never lifted: the PWM OFF phase CS 10 (satApplyPWM :1708-1711, entry 596), the cold cutoff CS 10 (SATcontrol.ino:8988-8993, entry 12), hot water (:1705), SAT off and the frost guard (entries 460, 461)
 - [x] #4 Host tests on the real control code, red on origin/dev and green on the fix, with a user value above the cold setpoint (e.g. 35 on radiators; at the default 22 the old and new code agree): (1) PWM ON before flame-on: CS >= 35; (2) after satIsFlameOn() the CS is SAT's own value again (mutant: floor kept after flame-on goes red); (3) PWM OFF phase: CS 10; (4) cold cutoff: CS 10; (5) default 22 on radiators and underfloor: CS identical to origin/dev on every path (no behaviour change for users who set nothing)
 - [x] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
 - [ ] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
@@ -100,4 +102,8 @@ AC3, otgw-dev, 2026-12-25 04:49: tests/test_sat_min_start_setpoint_3269.py 41 of
 2026-12-25 otgw-docs: the tick of criterion 3 is taken back (coordinator, 10:42). The green run of 04:49 was on code from before TASK-3771. On dev (1a786d6cf) tests/test_sat_min_start_setpoint_3269.py is red: 39 of 41 pass, and the two tests of the frost guard fail (test_the_frost_guard_sends_30_whatever_the_user_value and test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). The tick comes back after a green run on dev. Log: OTGW-field-data/_evidence/task-3839_2026-12-25/green11_1a786d6cf.log.
 
 2026-12-25 11:29 (otgw-docs): the test is behind the firmware, the firmware is right in these cases. The class ColdCutoffLoop was run twice on the source of dev: with the test as it is, 2 of 5 are red again (test_the_frost_guard_sends_30_whatever_the_user_value and test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). With a temporary copy in which only one step differs, 5 of 5 are green. The step: the test gives its room temperature with satHandleExternalTemp(value, false), as a live message does, and no longer writes the state variables itself. Since TASK-3771 the frost guard keeps its own copy of a live value. Repair in the test file: the command "extroom" of its driver; otgw-dev has it. Criterion 3 stays open until the repaired test is green on dev. Logs: OTGW-field-data/_evidence/task-3839_2026-12-25/, files 3269_repeat_on_dev_red.log, 3269_test_with_live_message.log and p3269_temporary_copy.py.
+
+2026-12-25 otgw-dev: the test is repaired in e462814e4, on dev. Its driver command "extroom" now gives the room temperature with satHandleExternalTemp(), the function that REST and MQTT call, so the frost guard gets its own copy of the value. No firmware change. On the source of dev: the old test has 2 red tests, exactly the two of the frost guard; the repaired test is green, 41 of 41, nothing skipped, with every test that the note of 04:49 names per part of criterion 3. Two wrong versions are noticed by test_the_frost_guard_sends_30_whatever_the_user_value: a floor on the frost guard (CS=35 instead of 30) and a guard that never gets the value (no CH=1). tests/test_room_temp_five_minutes_3771.py: 33 of 33. The run was on the source of fca054c11; between that commit and e462814e4 nothing in src/ or tests/ changed except this test file. tests/test_sat_frost_guard.py was not run again today. Host tests, no hardware. Logs: OTGW-field-data/_comms/task-3269-20261225/.
+
+2026-12-25 otgw-docs: criterion 3 ticked again, after reading the logs. tests/test_sat_frost_guard.py: 34 tests OK on 240132f1c (01:29 on 25 December, _evidence/cand-883/result.txt). That commit has the change of TASK-3771 in it, and src/ on dev is still the same.
 <!-- SECTION:NOTES:END -->
