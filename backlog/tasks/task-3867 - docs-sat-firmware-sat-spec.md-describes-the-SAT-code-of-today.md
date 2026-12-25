@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-25T19:14:40Z'
-updated_date: '2026-12-25T22:02:58Z'
+updated_date: '2026-12-25T22:07:05Z'
 field_updated_at:
   status: '2026-12-25T22:00:56.126Z'
   assignee: '2026-12-25T22:00:56.126Z'
-  content: '2026-12-25T22:02:58.770Z'
+  content: '2026-12-25T22:07:05.044Z'
 labels:
   - sat
   - docs
@@ -74,4 +74,6 @@ Criterion 4: a script compared the text with the register in runs of 8, 10 and 1
 Tests on the new file, in wt-satspec at 3e6b7e4b6 with only this file changed, 2026-12-25 22:34: test_sat_ch_signals, test_sat_ground_truth_block and test_sat_rest_contract_1496: 4, 7 and 17 tests, OK. evaluate.py --quick: 121 checks, 113 passed, 0 warnings, 0 failed, 8 info. The other SAT tests were not run: no firmware file changed.
 
 2026-12-25 otgw-docs, criterion 2 ticked with the word of the coordinator, 23:03: a second reader has read all nine sections. What was found and changed per section, and the limits of that read, are in the notes above. The reports of sections 1 to 8 were opened by otgw-docs; for section 9 the source is the message of the coordinator.
+
+2026-12-25 otgw-docs, follow-up on the differences (b) and (c) with ADR-197 above: they are settled in ADR-408, Accepted, which changes ADR-197 and ADR-198. Of ADR-197 only (a) stays, and TASK-3872 brings the code in line.
 <!-- SECTION:NOTES:END -->

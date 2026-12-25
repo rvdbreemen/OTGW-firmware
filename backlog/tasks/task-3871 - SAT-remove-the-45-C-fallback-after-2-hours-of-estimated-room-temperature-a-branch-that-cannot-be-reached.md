@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T21:17:35Z'
+updated_date: '2026-12-25T22:06:59Z'
+field_updated_at:
+  content: '2026-12-25T22:06:59.350Z'
 labels:
   - sat
   - heap
@@ -49,3 +52,9 @@ Points for the implementer (from a search, not run):
 - [ ] #5 otgw-architect has checked the ADRs that mention the fallback; the result is in the notes
 - [ ] #6 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, judgement of otgw-architect for criterion 5 (message of 23:06). ADR-203 needs a note: its decision 1 names four paths that send commands, after this task there are three. ADR-250 needs a note: the exception for the fallback goes. ADR-253 and ADR-343 point to ADR-250 for it and need no note of their own. ADR-350 and ADR-381 need no note: they only say that their decision does not touch this path. No new ADR: the behaviour does not change. otgw-architect writes the two notes; they land together with the code of this task, not earlier. The architect did not check that the branch cannot be reached; that rests on the two readers and on criterion 2. Criterion 5 is ticked only when the notes are there.
+<!-- SECTION:NOTES:END -->
