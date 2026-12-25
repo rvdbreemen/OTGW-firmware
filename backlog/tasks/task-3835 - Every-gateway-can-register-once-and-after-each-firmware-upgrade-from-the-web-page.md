@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T13:35:01Z'
+updated_date: '2026-12-25T13:35:39Z'
 field_updated_at:
-  content: '2026-12-25T13:35:01.438Z'
+  content: '2026-12-25T13:35:39.933Z'
 labels:
   - telemetry
   - registration
@@ -92,7 +92,7 @@ Bench on an OTGW32 without PSRAM, 2026-12-25 13:50 to 14:26, trial build 2.0.0-b
 
 Not tested on a unit: a report that arrives (#7), a report after an upgrade or a downgrade (#8), of #9 a firmware update with "off" stored, a restored settings.ini and a posted settings dump, and the step in the wizard (#1, #2).
 
-No criterion is ticked by this note: the code was not on dev when it was written.
+No criterion is ticked by this note. The code is on dev (ede7828c9).
 
 Robert, interactive in the coordinator session, 2026-12-25 14:29:
 - On publishing beta.895 while the server for the registration is not live (ADR-401): "Eerst server live". The public beta waits for the server, and the live step on the server needs a yes of its own. This replaces the earlier answer "Nee, wel publiceren", whose question did not name ADR-401.
