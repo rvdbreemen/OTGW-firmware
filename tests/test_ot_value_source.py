@@ -67,6 +67,7 @@ int main() {
   show("later", 27);
   recordValueSource(200, OT_VALSRC_BOILER);
   show("range", 200);
+  printf("replayed %d%d%d\n", (int)otValueReplayed(17), (int)otValueReplayed(18), (int)otValueReplayed(200));
   return 0;
 }
 """
@@ -129,6 +130,10 @@ class ValueSource(unittest.TestCase):
     def test_latest_writer_wins_and_range(self):
         self.assertEqual(self.line("later"), "later id=27 status=data_invalid source=boiler")
         self.assertEqual(self.line("range"), "range id=200 status=never_seen source=none")
+
+    def test_a_replayed_value_is_known_as_such(self):
+        # TASK-3855: 17 came from a replay, 18 from a summary, 200 is outside the table
+        self.assertEqual(self.line("replayed"), "replayed 100")
 
 
 class Wiring(unittest.TestCase):

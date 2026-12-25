@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.905
+**  Version  : v2.0.0-beta.906
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6158,6 +6158,9 @@ static uint8_t otValueSource[OT_MSGID_MAX + 1] = {0};
 void recordValueSource(uint8_t id, uint8_t src) {
   if (id <= OT_MSGID_MAX) otValueSource[id] = src;
 }
+
+// TASK-3855: the value of this ID comes from a replayed recording and no real frame has replaced it yet.
+bool otValueReplayed(uint8_t id) { return id <= OT_MSGID_MAX && otValueSource[id] == OT_VALSRC_REPLAY; }
 
 // The source of a decoded frame: a B the boiler sent, an A/R the gateway made (or a B it made itself,
 // bLocalAnswer), a T from the thermostat, or a replayed line.

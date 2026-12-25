@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.905
+**  Version  : v2.0.0-beta.906
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -351,6 +351,7 @@ int32_t boilerAnswerAgeS(uint8_t id, uint32_t nowMs);   // -1 = not seen this bo
 const char* boilerAnswerStatus(uint8_t id);              // PSTR: never_seen / ack / unknown_dataid / data_invalid
 enum : uint8_t { OT_VALSRC_NONE = 0, OT_VALSRC_BOILER, OT_VALSRC_GATEWAY, OT_VALSRC_THERMOSTAT, OT_VALSRC_SUMMARY, OT_VALSRC_REPLAY };  // TASK-1965
 void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which frame wrote the served value
+bool otValueReplayed(uint8_t id);                          // TASK-3855: still the value of a replayed recording
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
 void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
 uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done

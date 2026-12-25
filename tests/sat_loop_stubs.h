@@ -124,6 +124,7 @@ static bool hasOTCommandInterface() { return true; }   // STUB: a command interf
 static bool otDirectBoilerPresent() { return false; }                                 // STUB: SAT simulation is off, no loopback boiler
 static bool otRealBoilerSeenRecently() { return false; }   // STUB: only SAT simulation reads it
 static bool g_unsup28 = false, g_unsup25 = false;                                     // STUB: the OT support map is two flags the test sets
+static bool otValueReplayed(uint8_t) { return false; }   // TASK-3855: no replay in this harness
 static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 28 ? g_unsup28 : (id == 25 ? g_unsup25 : false); }
 static bool boilerMsgId28UnknownConfirmed() { return g_unsup28; }
 // TASK-3455: satUpdateSolarGain() asks whether the boiler ever reported MsgID 17. 0 = never (OTGW-Core.ino).

@@ -3022,6 +3022,7 @@ static float satGetRoomTemp()
 float satRoomForHistory()
 {
   const float v = satGetRoomTemp();
+  if (_sat_roomSrc == 'T' && otValueReplayed(24)) return NAN;   // TASK-3855: the room of a recording is not stored
   return satRoomTempUsable(v) ? v : NAN;
 }
 

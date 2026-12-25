@@ -21,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 without a thermostat: `HW=A` switches hot water off at once. Before, it stayed on until the next restart and was off after it. Use `HW=1` to keep hot water on (TASK-3776)
 - What the gateway keeps in memory during a restart, such as the reason of that restart, now has a fixed place in every version. Before, a new version could put it somewhere else, and then it was lost at the update. Nothing moves compared with beta.861 and beta.883 (TASK-3848)
 - The outside temperature from the weather service is no longer shown as valid when the gateway cannot fetch a new one for an hour. `outside_temperature.valid` and the other places that report it then say so; the last value and its age stay visible (TASK-3856)
+- The graph history on the gateway no longer stores values of a simulation or of a replayed recording. The time a simulation ran stays empty in the graphs, and values that a replay left behind come back only after the thermostat or boiler sent them again (TASK-3855)
 
 ## [2.0.0-beta.883] - 2026-12-25
 

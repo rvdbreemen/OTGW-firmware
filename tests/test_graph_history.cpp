@@ -275,6 +275,19 @@ static void runConfig(const char* name, uint16_t CAP, uint16_t IVS) {
     ck(r.slot[1].flags == 0, "next slot starts with clean flags");
   }
 
+  // ---- simulation (ADR-405, TASK-3855) ----------------------------------
+  {
+    RingBox b(CAP, IVS); GraphHistRing& r = b.r; GraphHistClock& c = b.c;
+    graphHistIntervalsDue(r, c, 0);
+    c.flagsAcc |= GRAPH_HIST_ACC_SIM | GRAPH_HIST_FLAG_FLAME;   // the simulation ran ...
+    c.flagsAcc |= GRAPH_HIST_FLAG_CH;                           // ... and stopped before the interval ended
+    graphHistCommit(r, c, graphHistIntervalsDue(r, c, IV), slotWithFlow(400));
+    ck(r.count == 1 && r.slot[0].flow == GRAPH_HIST_NO_TEMP && r.slot[0].mod == GRAPH_HIST_NO_MOD, "an interval with a simulation is an empty slot, no missing one");
+    ck(r.slot[0].flags == 0, "no flame, hot water or heating flag of a simulation");
+    graphHistCommit(r, c, graphHistIntervalsDue(r, c, 2 * IV), slotWithFlow(410));
+    ck(r.slot[1].flow == 410, "the next interval is stored as usual");
+  }
+
   // ---- wrap, snapshot, emit cap ----------------------------------------
   {
     RingBox b(CAP, IVS); GraphHistRing& r = b.r; GraphHistClock& c = b.c;
