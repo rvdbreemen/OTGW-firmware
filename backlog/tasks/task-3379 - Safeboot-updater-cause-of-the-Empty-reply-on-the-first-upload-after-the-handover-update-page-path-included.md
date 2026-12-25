@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T19:41:13Z'
-updated_date: '2026-12-22T09:33:26Z'
+updated_date: '2026-12-25T22:04:34Z'
+field_updated_at:
+  content: '2026-12-25T22:04:34.495Z'
 labels:
   - safeboot
   - ota
@@ -31,4 +33,6 @@ Follow-up of TASK-3141 (forced Done by the 2026-12-10 backlog audit). ota_flash.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22 otgw-docs: milestone 2.1.0 to 2.0.0. Robert answered "A" (DM 1584865538147090517, 2026-12-22 09:29:49 UTC, reply to 1584865090946211951) on the advice to move TASK-2032, TASK-3379 and TASK-3420. Stays To Do until no task is In Progress.
+
+2026-12-25 otgw-docs, evidence opened and read back. #2, the half with Bluetooth on: 5 app updates in a row over WiFi, 5 of 5 on the first try with HTTP 200, no Empty reply, on the Original OTGW with an S3 module and PSRAM, 2.0.0-beta.895+ede7828, 22:47 to 22:56. Time in safeboot at most 23.3 to 24.2 s, limit 60 s. The scanner ran and heard 2 or 3 sensors before each update. The image was the one already on the unit. #2 stays open: 5 updates on a unit without PSRAM are not done. Also not covered: the cause (#1), the update page and the filesystem image. Evidence: OTGW-field-data/bench-63/3379ac2/run.out, ledger line of 22:57.
 <!-- SECTION:NOTES:END -->

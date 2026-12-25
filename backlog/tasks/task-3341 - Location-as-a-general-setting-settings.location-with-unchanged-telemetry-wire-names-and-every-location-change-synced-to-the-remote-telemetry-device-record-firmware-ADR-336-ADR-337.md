@@ -8,10 +8,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-25T13:38:42Z'
+updated_date: '2026-12-25T22:04:32Z'
 field_updated_at:
-  content: '2026-12-25T13:38:42.588Z'
   status: '2026-12-25T13:38:42.587Z'
+  content: '2026-12-25T22:04:32.568Z'
 labels:
   - remote-telemetry
   - settings
@@ -224,6 +224,8 @@ AC5, otgw-dev, 2026-12-25: tests/test_remote_telemetry_off_no_connection_3341.py
 - A restart keeps the place: equal in the saved settings of later starts on 2.0.0-beta.861 and 2.0.0-beta.883 (line of 2026-12-25 14:32).
 - With telemetry off nothing left the unit in 276 s, and 1194 telnet lines held none about telemetry traffic (2.0.0-beta.855+3ede088, line of 2026-12-24 20:16).
 Limits: the record on the server was not read after a restart, and only a place saved over REST was followed by a restart, not one saved through the page or MQTT. The parts come from different builds. All criteria are ticked; stays In Review, Done is for the coordinator.
+
+2026-12-25 otgw-docs, evidence opened and read back. #14 was already ticked on the run of 2026-12-22 (beta.723); a second run confirms it on 2.0.0-beta.895+ede7828, Original OTGW with an S3 module and PSRAM, 22:58 to 23:03, 1 run, a made-up place only (Robert, about 22:49, passed on by the coordinator: "Ja, vannacht (Aanbevolen)"). After a change in the web page settings.ini holds the four lines, once each, with 4 decimals. The page rounds to 2 decimals, so the last two digits are zero there; four real decimals were checked over REST and were exact. A file with the old lines of 5 decimals gives the same place after a restart; when new lines of 2 decimals are also present, the new lines win. The old place was put back, settings equal. The telemetry record was not read. Evidence: OTGW-field-data/bench-63/3341ac14/a14.out and criteria.md, ledger line of 23:03.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

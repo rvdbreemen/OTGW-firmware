@@ -7,10 +7,10 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-25T13:32:41Z'
+updated_date: '2026-12-25T22:06:10Z'
 field_updated_at:
-  content: '2026-12-25T13:32:41.778Z'
   status: '2026-12-25T13:32:41.778Z'
+  content: '2026-12-25T22:06:10.539Z'
 labels:
   - sat
   - self-tune
@@ -66,6 +66,8 @@ Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-351
 AC2 (2026-12-22): new text approved by Robert (question 26, DM 1584812436517683311, interactive 09:43: "A. Ja, alle drie (Recommended)"). Only the name of the log line changed, SATTUNES to SATTUNEC (SATcontrol.ino:7934). AC2 stays open: nobody has seen that line on a real unit yet.
 
 2026-12-25 otgw-docs, evidence opened and read back. #2: REST and MQTT were read on a unit (build ledger lines of 2026-12-22 02:34 and 07:40). The log line was seen on a real gateway with 2.0.0-beta.823, in a remote telemetry download of 2026-12-24: "SATTUNEC band_hours=1 settled=0.02 stable=0.00 confidence=0.00". docs/api/MQTT.md, README.md and openapi.yaml describe the value. All criteria are ticked; stays In Review, Done is for the coordinator.
+
+2026-12-25 otgw-docs, raw output opened: read by otgw-bench-63 on 2.0.0-beta.895 at 23:05, GET /api/v2/sat shows curve_tune.steps with band_hours, settled, stable and confidence, all at their start value. The SATTUNEC line and the MQTT value were not seen in this run: the line comes only after a counted hour inside the band. No criterion changes. Evidence: OTGW-field-data/bench-63/3518ac2/steps.out.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
