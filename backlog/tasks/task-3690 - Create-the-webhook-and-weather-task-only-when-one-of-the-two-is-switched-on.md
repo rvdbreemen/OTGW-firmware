@@ -1,14 +1,14 @@
 ---
 id: TASK-3690
 title: Create the webhook and weather task only when one of the two is switched on
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-25T14:25:52Z'
+updated_date: '2026-12-25T14:27:23Z'
 field_updated_at:
-  content: '2026-12-25T14:25:52.943Z'
-  status: '2026-12-25T14:25:52.943Z'
+  status: '2026-12-25T14:27:23.767Z'
+  content: '2026-12-25T14:27:23.767Z'
 labels:
   - firmware
   - heap
@@ -25,6 +25,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [5]}
+  - at: '2026-12-25T14:27:23Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -93,3 +96,19 @@ Limits: the memory was taken away with a bench tool. The message on the page was
 
 #4 stays unticked: its measurement is in the waiver line above, with 2 starts of the old build instead of 3. So nothing is left to do here; Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+On a board without PSRAM the task for webhooks and weather is made only when one of the two is switched on. That leaves about 10 kB more free memory when both are off. With PSRAM the task is always made at the start, as before.
+
+- #1, #2, #3: tests/test_webhook_task_when_used.py, 10 of 10 on 2026-12-24 with 3 broken copies red; the message on the page: tests/webui/webhook-task-failed-3690.test.mjs, 11 of 11.
+- #4: measured on an OTGW32 without PSRAM, 2026-12-22 (build ledger 2.0.0-beta.745+4984436, 20:51): new build 48384, 44968 and 45004 B, old build 34344 and 34360 B, median difference 10652 B. Not ticked, because the old build has 2 starts.
+- #5: OTGW32 without PSRAM, 2 of 2 PASS (build ledger 2.0.0-beta.803-benchonly3740+b68a1c9, line of 2026-12-25 14:53): the failed start is visible and the weather comes in as soon as there is memory.
+- #6: evaluate.py --quick 112 passed, 0 failed on cd110d539.
+
+Waiver AC4 (Robert, interactive 09:11): "Ja, 2 starts genoeg (Recommended)" for "Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm"
+The waiver is of 2026-12-24 and is about the third start of the old build only. Risk that stays: the value of the old build rests on 2 starts, 16 B apart. Follow-up: none.
+
+Limits: in #5 the memory was taken away with a bench tool, and the message on the page was found by the browser script in the first run only, without a screenshot. Done on the decision of the coordinator, 2026-12-25 15:27.
+<!-- SECTION:FINAL_SUMMARY:END -->
