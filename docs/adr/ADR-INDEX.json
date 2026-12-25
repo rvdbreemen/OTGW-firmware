@@ -16655,7 +16655,7 @@
       "path": "ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-24",
+      "date": "2026-12-25",
       "decision_summary": "When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share...",
       "topics": [
         "message-interval",
@@ -16682,13 +16682,14 @@
           "Land fair turns before the larger default gap, or in the same build.",
           "Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.",
           "Reach every active entry at any accepted MI=.",
-          "Send MsgID 25 often enough for SAT's limit of 60 s, with a boiler that answers every ID as well.",
+          "Send MsgID 25 often enough for SAT's limit of 60 s, also with a boiler that answers every ID and with one lost answer. The one exception is a command queue that is never empty, see the Consequences.",
           "Send a changed master status bit in the next free turn.",
+          "Send MsgID 0 at most 3 turns apart, and at most 4 turns while commands wait: 3 s and 4 s at the default gap, plus late starts by loop delay.",
           "Keep the 100 ms wait after a conversation."
         ],
         "must_not": [
           "Change the frames in gateway mode with a thermostat, except which value gets a free slot.",
-          "Give one entry or the command queue fixed priority over all others.",
+          "Give one entry or the command queue fixed priority over all others. The 3 s deadline of MsgID 0 (point 1) is not such a priority.",
           "Change the three-answer rule, the table sizes, the queue size, the merging of queued commands or the peek before dequeue of ADR-068."
         ],
         "exceptions": [
@@ -16696,7 +16697,7 @@
         ],
         "verification": [
           "Red today, green after the precondition: at MI=800, 1000 and 1275 MsgID 25 keeps coming.",
-          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the table under Consequences, also when the boiler answers every ID.",
+          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the second table under Consequences, for both boilers, in the first 20 minutes and after them.",
           "A change of CH enable reaches the boiler in the next free turn, with a full command queue as well.",
           "tests/testotdstatuspriority.py now demands MsgID 0 within 1150 ms; it becomes \"any frame within 1150 ms\". tests/testotdofflineretry.py stays green.",
           "Settings: a stored 100 becomes 1000 once; 250 stays; 100 chosen after the update is still 100 after the next boot.",
