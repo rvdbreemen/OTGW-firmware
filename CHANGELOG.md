@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.861] - 2026-12-25
+
 ### Removed
 
 - Prerelease builds only: the debug route `POST /api/v2/debug/psrammalloc` and the field `psram_malloc_limit` in the answer of `debug/restgate`. The measurement they were made for is finished. The limit stays at its default of 4096 (TASK-3692)
@@ -1889,7 +1891,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...HEAD
+[2.0.0-beta.861]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...v2.0.0-beta.861
 [2.0.0-beta.855]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...v2.0.0-beta.855
 [2.0.0-beta.835]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...v2.0.0-beta.835
 [2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
