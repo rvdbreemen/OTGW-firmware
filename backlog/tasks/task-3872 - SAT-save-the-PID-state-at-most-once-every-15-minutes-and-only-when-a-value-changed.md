@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T21:21:30Z'
+updated_date: '2026-12-25T22:01:48Z'
+field_updated_at:
+  content: '2026-12-25T22:01:48.021Z'
 labels:
   - sat
   - heap
@@ -53,3 +56,9 @@ Points for the implementer (from reading, not run):
 - [ ] #7 The number of writes per day and the wear over ten years are calculated for the final record, or a measurement is named as not done
 - [ ] #8 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25 otgw-docs, the words of Robert, interactive in the coordinator session, about 22:17, passed on by the coordinator: "Vóór RC3". The question was whether the saving of the PID state must follow his decision of 2026-10-28 before or after RC3.
+<!-- SECTION:NOTES:END -->
