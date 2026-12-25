@@ -7,9 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:38:59Z'
-updated_date: '2026-12-25T20:15:11Z'
+updated_date: '2026-12-25T20:47:57Z'
 field_updated_at:
-  content: '2026-12-25T20:15:11.167Z'
+  content: '2026-12-25T20:47:57.589Z'
 labels:
   - needs-maintainer-ok
   - otgw32
@@ -24,7 +24,7 @@ ordinal: 1391000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Request from a tester in #beta-testing, message 1582828602062536785: 'It would also be nice if one could push firmware updates through a hardwired ethernet connection only.' On an OTGW32 with the WiFi network removed, the update page hands over to the safeboot updater, which comes up as its own WiFi network; the user wants the whole update (firmware and web files) over the cable. Robert decides scope (needs-maintainer-ok). Priority low. Separate from TASK-3338 (AP flag) and TASK-3339 (cable, no stored WiFi). Plan only, no code.
+Request from a tester in #beta-testing: 'It would also be nice if one could push firmware updates through a hardwired ethernet connection only.' On an OTGW32 with the WiFi network removed, the update page hands over to the safeboot updater, which comes up as its own WiFi network; the user wants the whole update (firmware and web files) over the cable. Robert decides scope (needs-maintainer-ok). Priority low. Separate from TASK-3338 (AP flag) and TASK-3339 (cable, no stored WiFi). Plan only, no code.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
@@ -54,5 +54,5 @@ UNKNOWN, stated as such: does Ethernet fit in the safeboot slot? Facts: the slot
 
 RECOMMENDATION: A now, B only if the measurement in the unknown above fits and a second tester asks. Reasons: one request, low priority; A costs a text change and risks nothing; B puts new code in the one image that rescues a unit with no rollback, and its main cost (reaching units, bench time) is large next to the benefit; C is out of proportion. If Robert wants B, make the size measurement a first task with an AC, and treat any safeboot change as needing the bench-tester and a USB-recovery plan before the first flash. Robert decides; this is advice.
 
-2026-12-16 Robert, interactive in the coordinator's CLI around 20:5x laptop time as relayed: chose option B of this task's recommendation, 'only build when the size fits and a second tester asks'. In public in #beta-testing (message id 1582847649701437623, reply to the tester), verbatim as relayed by the coordinator: "Safeboot works via Wifi only at this point. I have looked into this, never planned support for cabled upgrade to be honest, put it in the backlog. Please keep your feedback coming. Currently you are a rare exception, but future more wired units will appear, so lets get this write." Reading (ours): the task stays in the backlog at milestone 2.1.0, priority low; the first step stays the size measurement of Ethernet in the 960K safeboot slot (not measured), and a build only if it fits and a second wired tester asks. The Discord message was not read back by me; the id and words are the coordinator's relay.
+2026-12-16 Robert, interactive in the coordinator's CLI around 20:5x laptop time as relayed: chose option B of this task's recommendation, 'only build when the size fits and a second tester asks'. In public in #beta-testing (reply to the tester), verbatim as relayed by the coordinator: "Safeboot works via Wifi only at this point. I have looked into this, never planned support for cabled upgrade to be honest, put it in the backlog. Please keep your feedback coming. Currently you are a rare exception, but future more wired units will appear, so lets get this write." Reading (ours): the task stays in the backlog at milestone 2.1.0, priority low; the first step stays the size measurement of Ethernet in the 960K safeboot slot (not measured), and a build only if it fits and a second wired tester asks. The Discord message was not read back by me; the words are the coordinator's relay.
 <!-- SECTION:NOTES:END -->

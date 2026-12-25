@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-25T20:15:22Z'
+updated_date: '2026-12-25T20:48:05Z'
 field_updated_at:
-  content: '2026-12-25T20:15:22.488Z'
+  content: '2026-12-25T20:48:05.442Z'
 labels:
   - ot-direct
   - sat
@@ -26,7 +26,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint shows the SAT setpoint on the thermostat by answering its reads of MsgID 9 and 100, and Follow thermostat setpoint adopts the setpoint the user dials, while the gateway keeps control of the boiler. The proposal came from a tester (Discord messages 1583417574887133256 and 1583428880042295347). Robert decided to build it for 2.0.0 (Discord #beta-testing 1583441988760633539 and interactive 2026-12-18 12:29, see the notes); TASK-3567, which made master mode ignore the thermostat, is closed as superseded.
+In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint shows the SAT setpoint on the thermostat by answering its reads of MsgID 9 and 100, and Follow thermostat setpoint adopts the setpoint the user dials, while the gateway keeps control of the boiler. The proposal came from a tester. Robert decided to build it for 2.0.0 (Discord #beta-testing and interactive 2026-12-18 12:29, see the notes); TASK-3567, which made master mode ignore the thermostat, is closed as superseded.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -44,7 +44,7 @@ In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Sources, no work started: a tester, Discord messages 1583417574887133256 and 1583428880042295347 (proposal: the thermostat works as a setpoint dial in master mode). Robert decided in TASK-3567: interactive 2026-12-18 10:13 'Nee, in master mode mag een thermostaat volledig genegeerd worden.' and interactive 2026-12-18 11:22 'Besluit blijft, 3567 door' (quoted as relayed by the coordinator). This task stays a proposal until Robert asks for it.
+Sources, no work started: a tester, on Discord (proposal: the thermostat works as a setpoint dial in master mode). Robert decided in TASK-3567: interactive 2026-12-18 10:13 'Nee, in master mode mag een thermostaat volledig genegeerd worden.' and interactive 2026-12-18 11:22 'Besluit blijft, 3567 door' (quoted as relayed by the coordinator). This task stays a proposal until Robert asks for it.
 
 How master mode answers the thermostat today (origin/dev 84931bdbf, src/OTGW-firmware/OTDirect.ino): handleMasterModeSlaveFrame at :3711 answers a thermostat READ from the boiler cache: READ_ACK when the id is cached, Unknown-DataID when the boiler's last answer for it was Unknown-DataID (getUnknownCount), else Data-Invalid (TASK-1808). A thermostat WRITE is acknowledged with WRITE_ACK and stored in the write cache (MsgID 16 via updateWriteCache) and logged as a T frame through bridgeFrameToParser.
 
@@ -52,7 +52,7 @@ MsgID 9 (TrOverride) and 16: the remote-override answer otdRemoteOverrideReply (
 
 What the proposal would need (not designed): a master-mode reply for ID 9 that carries the SAT setpoint (like otdRemoteOverrideReply does in gateway mode), and the follow path (satOnThermostatSetpoint, called from OTGW-Core.ino for a thermostat WRITE of ID 16) kept active in master mode. TASK-3567 switches both off in master mode and disables the two toggles with the hint 'Needs gateway mode'; this task would revert that for master mode. Needs Robert's decision and a design check against the OpenTherm specification (5.3.9, 5.3.10) first.
 
-2026-12-18 otgw-architect, on the coordinator's order (12:32 and 12:33). DECISION CHANGED, work moved here from TASK-3567 (closed as superseded). Robert, Discord #beta-testing 1583441988760633539: "I agree with this. Let's keep the follow option and push option. Follow his suggestion." and interactive in the coordinator CLI 12:29: "2.0.0: opties werken in master". This replaces his 10:13 and 11:22 decisions quoted above (master mode ignores the thermostat completely): they no longer apply, the task is no longer only a proposal, the label needs-maintainer-ok is removed because Robert released it, milestone 2.0.0, priority high, assignee otgw-poc-dev. Scope from otgw-poc-dev (12:33): (a) master mode READ 9 and 100 answered via otdRemoteOverrideReply like gateway mode; (b) TC= in master answer state only while a thermostat is served, else today's 16 and 100 write; (c) onThermostatMsgID16 release rule in the master WRITE 16 branch; (d) Follow proven by a test, the path is already live; (e) the grey-out code is not shipped. The ACs below carry these points plus the ADR (point b), the Opus review and the bench.
+2026-12-18 otgw-architect, on the coordinator's order (12:32 and 12:33). DECISION CHANGED, work moved here from TASK-3567 (closed as superseded). Robert, Discord #beta-testing: "I agree with this. Let's keep the follow option and push option. Follow his suggestion." and interactive in the coordinator CLI 12:29: "2.0.0: opties werken in master". This replaces his 10:13 and 11:22 decisions quoted above (master mode ignores the thermostat completely): they no longer apply, the task is no longer only a proposal, the label needs-maintainer-ok is removed because Robert released it, milestone 2.0.0, priority high, assignee otgw-poc-dev. Scope from otgw-poc-dev (12:33): (a) master mode READ 9 and 100 answered via otdRemoteOverrideReply like gateway mode; (b) TC= in master answer state only while a thermostat is served, else today's 16 and 100 write; (c) onThermostatMsgID16 release rule in the master WRITE 16 branch; (d) Follow proven by a test, the path is already live; (e) the grey-out code is not shipped. The ACs below carry these points plus the ADR (point b), the Opus review and the bench.
 
 2026-12-18 otgw-poc-dev, lane wt-poc-3571 (branch lane/poc-3571-master-push-follow, local only). Shared write-cache for MsgID 16 in master mode, from code reading, NOT verified on hardware: TC= in master calls enqueueWriteCommand(16) which does updateWriteCache(16, TC value) and setOverride (OTDirect.ino enqueueWriteCommand, :3112-3128 at 3a90807fc), and the thermostat's own WRITE 16 does updateWriteCache(16, thermostat value) in handleMasterModeSlaveFrame (:3764). One slot, two writers, and the scheduler refreshes whatever is in it: probable cause of the 21.0 / 16.0 alternation on the boiler in the tester's capture. Open point (b) of this task removes the TC= write while a thermostat is served.
 
@@ -76,7 +76,7 @@ NOT verified: no build and no hardware run yet; part (c) test only proves the ca
 
 2026-12-22 otgw-dev, host tests on the B2 stack (e02d4252f plus this change), one at a time, 03:57 to 03:59. New tests/test_otd_master_dial_3571.py: 16 of 16 OK on the fix; on the old OTDirect.ino 5 failures and 2 skipped (mutants that need the new code). The red cases: the boiler still gets 21.0 (1500) next to the thermostat's own 16.0 (1000), and the override is not released by the thermostat's write. The 12 other OTD files are OK: gateway_alt_slots 14 (1 skipped), master_empty_slot 8, master_override 10, master_override_write 16, master_tset_expiry 4, mode_change_keeps_state 8, mode_live_apply 7, mode_switch_queue_reset 8, overrides_remote_json 6, pic_float 19, tt_pic_parity 52, boot_frames 6. Not run yet: build, bench, evaluate --quick on the final commit.
 
-2026-12-22: Sergeant D was told on 2026-12-18 in #dev-sat-mqtt (message 1583462510420295731); the coordinator read it back today and did not look for a reply. The 'Open' line of register entry 685 is only out of date on this point.
+2026-12-22: Sergeant D was told on 2026-12-18 in #dev-sat-mqtt; the coordinator read it back today and did not look for a reply. The 'Open' line of register entry 685 is only out of date on this point.
 
 2026-12-22 second read by otgw-architect (reading only, on the diff on e02d4252f): no code defect against ADR-360 and register entry 685. Two out-of-date comments in OTDirect.ino fixed. Known effect, accepted in ADR-360 and without a test: in the window of up to 1 s before 'served' turns true, the thermostat's own write of MsgID 16 can already be in the schedule slot; otdRemoteWriteStep() then calls otdReleaseRemoteWrites(), which clears that slot, so the boiler gets the thermostat's value only at its next write of MsgID 16.
 
