@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3790",
+  "bytes": 510,
+  "reason": "device/info shows on a cable what kept the silence check quiet, and at how many checks a reset of the network chip waited only for memory. Largest parts: the answer of device/info +217 B (a small part is the field wifi_stored of TASK-3791), ethLogSample +136 B, ethLogAgo +37 B, texts about 117 B. Estimate per task, not a measurement: read from the symbols and texts of the .elf files of 2.0.0-beta.895+ede7828 and of a measuring build of beta.925 to beta.931 together, directly on beta.895. The whole app image grew 2768 B (2364160 B against 2361392 B) with seven tasks in one build; about 1150 B of that could not be assigned to one task and is not in this number.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

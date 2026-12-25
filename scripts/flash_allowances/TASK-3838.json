@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3838",
+  "bytes": 700,
+  "reason": "ADR-399: a gateway on a cable that has no memory left, answers no web request and cannot send over MQTT restarts by itself. Largest parts: wifiLinkProbeTick +208 B, linkAppProgress +72 B, ethAppJudged +67 B, ethForgetMissedPings +53 B, texts about 290 B. Estimate per task, not a measurement: read from the symbols and texts of the .elf files of 2.0.0-beta.895+ede7828 and of a measuring build of beta.925 to beta.931 together, directly on beta.895. The whole app image grew 2768 B (2364160 B against 2361392 B) with seven tasks in one build; about 1150 B of that could not be assigned to one task and is not in this number.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
