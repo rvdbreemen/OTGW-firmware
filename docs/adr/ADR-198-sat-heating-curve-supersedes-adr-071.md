@@ -12,6 +12,7 @@ supersedes:
 superseded_by: null
 related:
   - "ADR-205"
+  - "ADR-408"
 topics:
   - "sat"
   - "heating-curve"

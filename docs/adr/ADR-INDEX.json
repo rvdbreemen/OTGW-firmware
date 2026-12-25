@@ -18199,7 +18199,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Read the switch and both versions from the gateway before every attempt, and send only when a report is due.",
+          "Read the switch, both versions, the ID and the telemetry consent from the gateway before every attempt after a failure, and send only when a report is due.",
           "Keep one timer and at most one attempt at a time per page. Switching sharing on while a timer runs replaces that timer.",
           "Wait 5 minutes after the end of a failed attempt.",
           "Change the text of the card in every language in the same change."
@@ -18216,10 +18216,73 @@
         "verification": [
           "Answers 404, 403, 429, 500 and no answer: a second attempt after the wait, and after a 201 the version is stored and nothing follows. This replaces the part \"one attempt\" of case R10.",
           "Sharing switched off, or the version reported by another tab, between two attempts: nothing more is sent.",
-          "The gateway does not answer before an attempt: nothing is sent, and the attempt after that works.",
+          "The gateway does not answer before an attempt, also when only the device information fails: nothing is sent, and the attempt after that works.",
           "The gateway refuses to store (409): one report, a second attempt to store, no second report. This changes case R11.",
           "Switching off and on again during the wait: one attempt, not two.",
           "A hidden tab: the attempt after a failure still comes."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-408",
+      "title": "SAT gains, rounding and the restore of the PID state as decided since ADR-197 (amends ADR-197 and ADR-198)",
+      "path": "ADR-408-sat-gains-rounding-and-the-restore-of-the-pid-state-as-decided-since-adr-197-amends-adr-197-and-adr-198.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "This record decides nothing new.",
+      "topics": [
+        "gains",
+        "pid",
+        "rounding",
+        "sat"
+      ],
+      "aliases": [
+        "Kd factor 0.04",
+        "Kp fixed factor 2"
+      ],
+      "components": [
+        "SATcontrol",
+        "SATpid"
+      ],
+      "symbols": [
+        "_pidCalculateGains",
+        "SAT_PID_KD_FACTOR",
+        "SAT_PID_KP_FACTOR",
+        "satLoadPidState",
+        "satZoneKp"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use SATPIDKPFACTOR and SATPIDKDFACTOR, and the same Kp formula for the main PID and every zone.",
+          "Calculate Ki and Kd from the rounded Kp.",
+          "Round as in the table of point 4, halfway to even.",
+          "Restore the PID state only with a set clock."
+        ],
+        "must_not": [
+          "Multiply Kp by the heating curve coefficient.",
+          "Add a setting, REST key or MQTT topic for the two factors.",
+          "Discard a stored state because of its age."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatpidkpfactor.py: Kp, Ki and Kd at three coefficients, and the Kp of a zone with its rounding.",
+          "tests/testsatautogainsremoved.py: the gains over a grid of curve values.",
+          "tests/testsatpidpersist.py: testnoclockwaitsforntp and testfileolderthan30minutesisstillrestored. These tests exist on dev. They were not run for this record: it changes no code. The formulas and the rounding were compared with the code..."
         ]
       },
       "scope": {
@@ -24195,6 +24258,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-197",
+      "target": "ADR-408",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-198",
       "target": "ADR-069",
       "type": "related",
@@ -24257,6 +24326,12 @@
     {
       "source": "ADR-198",
       "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-198",
+      "target": "ADR-408",
       "type": "related",
       "resolved": true
     },
@@ -30443,6 +30518,30 @@
     {
       "source": "ADR-407",
       "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-408",
+      "target": "ADR-197",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-408",
+      "target": "ADR-198",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-408",
+      "target": "ADR-204",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-408",
+      "target": "ADR-259",
       "type": "related",
       "resolved": true
     }

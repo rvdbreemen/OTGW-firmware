@@ -379,3 +379,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
 | ADR-405 | Accepted | - | The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of... |
 | ADR-407 | Accepted | - | As long as a registration has not succeeded, the open web page tries again every 5 minutes. |
+| ADR-408 | Proposed | - | This record decides nothing new. |

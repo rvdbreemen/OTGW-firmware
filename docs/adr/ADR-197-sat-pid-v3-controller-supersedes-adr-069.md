@@ -13,6 +13,7 @@ superseded_by: null
 related:
   - "ADR-204"
   - "ADR-259"
+  - "ADR-408"
 topics:
   - "sat"
   - "pid"
