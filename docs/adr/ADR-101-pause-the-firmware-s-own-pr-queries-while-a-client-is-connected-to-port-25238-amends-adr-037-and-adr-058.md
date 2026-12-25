@@ -85,8 +85,10 @@ laten vallen in 1.7.12", and moved it to 1.8.0 at 20:26 UTC ("Ik wil alles in
 This amends ADR-037 and ADR-058:
 
 1. While at least one client is connected to port 25238, the firmware sends no
-   `PR=` query by itself. The polling starts again when the last client leaves.
-2. `PR=M` is still sent while the gateway mode is not known yet.
+   `PR=` query by itself, except as in point 2. The polling starts again when the last client leaves.
+2. Two queries are still sent: `PR=M` while the gateway mode is not known yet, and
+   `PR=A` every 60 seconds while the PIC itself is unknown. The second one is the
+   only automatic way back after a failed probe at boot.
 3. A readout that somebody asks for (the PIC page or
    `GET /api/v2/pic/settings`) does run, at most once per 5 minutes while a client
    is connected, because an open page repeats that request every 3 seconds.
@@ -106,7 +108,8 @@ ADR was written.
 
 ### Must
 
-* Check `otgwStreamClientHoldsPIC()` before every automatic `PR=` query.
+* Check `otgwStreamClientHoldsPIC()` before every automatic `PR=` query, except the
+  two under Exceptions.
 * Keep the limit of one readout per 5 minutes while a client is connected.
 
 ### Must Not
@@ -115,8 +118,9 @@ ADR was written.
 
 ### Exceptions
 
-* The first `PR=M`, as long as the gateway mode is unknown, and a readout on
-  request.
+* `PR=M` as long as the gateway mode is unknown.
+* `PR=A` as long as the PIC is unknown.
+* A readout on request.
 
 ### Verification
 
@@ -135,6 +139,10 @@ ADR was written.
   the PIC settings and the PIC temperature are not refreshed by themselves. With a
   client that is always connected, such as the Home Assistant integration, this
   lasts as long as the connection.
+* After a command that changes a PIC setting (`GW=`, `SB=` and the others in the
+  list at `src/OTGW-firmware/OTGW-Core.ino:3228`), the new readout waits until the
+  client has left. REST and MQTT keep the old value until then, or until somebody
+  asks for a readout.
 * During a readout on request, about 45 to 90 seconds, the client can see answers
   it did not ask for. Hiding them is TASK-3794, after 1.8.0.
 
@@ -173,7 +181,8 @@ None.
 * TASK-3444, TASK-3794, GH #715.
 * `src/OTGW-firmware/OTGW-Core.ino:606` (`otgwStreamClientHoldsPIC`), `:632`,
   `:679` (`requestPICsettingsReadout`), `:734` and `:786`.
-* `src/OTGW-firmware/restAPI.ino:1518`.
+* `src/OTGW-firmware/restAPI.ino:1518`; `src/OTGW-firmware/OTGW-firmware.ino:335`
+  (`PR=A`).
 
 ## Enforcement
 

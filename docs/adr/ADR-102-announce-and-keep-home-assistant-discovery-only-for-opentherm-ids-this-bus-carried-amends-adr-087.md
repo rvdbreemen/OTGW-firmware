@@ -142,6 +142,11 @@ not checked on a gateway.
 * With `PS=1` the firmware sees no separate OpenTherm messages, so the removal can
   take an entity that does have a value. The next `PS=1` summary announces it
   again.
+* The removal skips IDs that are announced at that moment. So
+  `POST /api/v2/discovery/cleanup` directly after `POST /api/v2/discovery/republish`
+  leaves the empty entities that the republish made. They can be removed once the
+  list of announced IDs is cleared: at the next daily repair, a restart of the
+  gateway, or a restart of MQTT.
 * A filesystem flash removes the marker file, so the removal runs again.
 
 ## Pros and Cons of the Options

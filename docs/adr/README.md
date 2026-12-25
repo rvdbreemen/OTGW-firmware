@@ -92,7 +92,7 @@ Architecture Decision Records capture important architectural decisions along wi
   Master/Slave architecture with ESP8266 as network controller and PIC microcontroller for OpenTherm protocol (serial communication, GPIO reset control, firmware upgrade capability).
 
 - **[ADR-037: Gateway Mode Detection via PR=M Polling](ADR-037-gateway-mode-detection.md)** 🆕  
-  Periodic polling (PR=M command, 30s interval with 60s cache) to detect gateway vs. monitor mode, with PS=1 impact on time sync suppression.
+  Periodic polling (PR=M command, 30s interval with 60s cache) to detect gateway vs. monitor mode, with PS=1 impact on time sync suppression. ADR-101 (Proposed) amends it: the polling pauses while a client is connected to port 25238.
 
 - **[ADR-040: MQTT Source-Specific Topics for OpenTherm Values](ADR-040-mqtt-source-specific-topics.md)** 🆕
   Additive source-specific MQTT and HA discovery topics using nested `<metric>/<source>` paths with opt-in enablement (`MQTTseparatesources`) and backward-compatible base topics.
@@ -155,7 +155,16 @@ Architecture Decision Records capture important architectural decisions along wi
   Caps `/api/v2/otgw/otmonitor` and `/api/v2/device/time` with a per-endpoint budget (1500 ms and 4000 ms windows), answering excess GETs with `429` plus `Retry-After`, `Cache-Control: no-store` and an RFC 9457 `application/problem+json` body. Prompted by a field capture where two forgotten browser tabs sustained 242 req/min for an hour and the gateway died. Uses `429` rather than the heap gate's `503` so per-caller throttling stays distinguishable from device-wide distress. The budget is global per endpoint rather than per client, which caps aggregate load at the cost of a looser reading of 429 semantics.
 
 - **[ADR-087: Unconditional daily drip republish replaces automatic discovery-verify readback](ADR-087-daily-drip-republish-replaces-discovery-verify-readback.md)** *(Accepted, supersedes ADR-062)*
-  Removes the automatic discovery-verify readback of ADR-062. A field transcript (OTGW-48E72958B013) showed the wildcard-subscribe readback receiving only 26 of 124 retained configs under the reduced PubSubClient buffer, falsely declaring 98 missing, and triggering a runaway republish + hourly retry that leaked heap to a hard death at 82 min uptime. The daily trigger now performs an unconditional, heap-gated drip republish (`markAllMQTTConfigPending()`) as the Gap-A auto-heal; the manual `POST /api/v2/discovery` diagnostic path is retained. Ships in 1.7.2-beta.3 (TASK-1048).
+  Removes the automatic discovery-verify readback of ADR-062. A field transcript (OTGW-48E72958B013) showed the wildcard-subscribe readback receiving only 26 of 124 retained configs under the reduced PubSubClient buffer, falsely declaring 98 missing, and triggering a runaway republish + hourly retry that leaked heap to a hard death at 82 min uptime. The daily trigger now performs an unconditional, heap-gated drip republish (`markAllMQTTConfigPending()`) as the Gap-A auto-heal; the manual `POST /api/v2/discovery` diagnostic path is retained. Ships in 1.7.2-beta.3 (TASK-1048). ADR-102 (Proposed) amends it: only IDs the bus carried.
+
+- **[ADR-102: Home Assistant discovery only for OpenTherm IDs this bus carried](ADR-102-announce-and-keep-home-assistant-discovery-only-for-opentherm-ids-this-bus-carried-amends-adr-087.md)** *(Proposed, amends ADR-087)*
+  The daily repair and the manual check announce only IDs that carried a value, and the configs of the other IDs are removed once per installation. Ships in 1.8.0.
+
+- **[ADR-100: Whole lines on port 25238](ADR-100-send-port-25238-output-as-whole-lines-and-drop-whole-lines-for-a-slow-client-amends-adr-095.md)** *(Proposed, amends [ADR-095](ADR-095-opentherm-data-flow-pipeline-with-an-enforced-byte-transparent-serial-bridge.md))*
+  PIC output goes out one line at a time and a slow client loses whole lines. A byte waits at most about 20 ms for the rest of its line. Ships in 1.8.0.
+
+- **[ADR-101: No own PR= queries while a client is on port 25238](ADR-101-pause-the-firmware-s-own-pr-queries-while-a-client-is-connected-to-port-25238-amends-adr-037-and-adr-058.md)** *(Proposed, amends ADR-037 and [ADR-058](ADR-058-nonblocking-pic-command-response.md))*
+  The automatic queries wait until the last client has left. A readout that somebody asks for still runs. Ships in 1.8.0.
 
 ### System Architecture
 

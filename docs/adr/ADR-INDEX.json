@@ -3599,14 +3599,16 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Check otgwStreamClientHoldsPIC() before every automatic PR= query.",
+          "Check otgwStreamClientHoldsPIC() before every automatic PR= query, except the two under Exceptions.",
           "Keep the limit of one readout per 5 minutes while a client is connected."
         ],
         "must_not": [
           "Add an automatic PR= query without that check."
         ],
         "exceptions": [
-          "The first PR=M, as long as the gateway mode is unknown, and a readout on request."
+          "PR=M as long as the gateway mode is unknown.",
+          "PR=A as long as the PIC is unknown.",
+          "A readout on request."
         ],
         "verification": [
           "The two tests above and the Enforcement block below."

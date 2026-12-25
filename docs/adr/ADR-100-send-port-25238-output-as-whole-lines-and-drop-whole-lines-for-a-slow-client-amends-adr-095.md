@@ -95,11 +95,22 @@ This amends ADR-095 for the PIC-to-client direction only:
    goes out in parts (`SIMPLETELNET_TX_LINE_LEN`).
 3. A client that cannot take a line loses that whole line. The other client is
    not affected by the loss.
-4. When a client already holds the first part of a long line and cannot take the
-   rest, the line is cut and closed with CR LF before the next line. This is the
-   only case in which the firmware adds bytes.
+4. When a client already holds the first part of a line and cannot take the rest,
+   the line is cut and closed with CR LF before the next line. This happens with a
+   line longer than 128 bytes, and when the TCP stack takes only a part of a line.
+   It is the only case in which the firmware adds bytes.
 5. A client that takes nothing for 10 seconds is disconnected
    (`SIMPLETELNET_STALL_MS`).
+
+These lines of the ADR-095 contract no longer hold as written:
+
+* Must: "Flush any coalescing buffer before the serial reader returns". Replaced by
+  the limit of 20 ms without a new byte.
+* Must Not: "Gate a forwarded byte on the arrival of a line terminator". A byte may
+  now wait for one, within that limit.
+* Must Not: "Hold coalesced bytes in state that survives the serial reader". The
+  line buffer in SimpleTelnet does.
+* The field check that reads arrive in the middle of a line.
 
 The rest of ADR-095 stands: no byte that is sent is changed, a line that the
 parser rejects still goes to the client, and parsing stays separate from
@@ -145,10 +156,10 @@ gateway, not on 1.7.11 either.
 ### Negative
 
 * Text without a line end arrives about 20 ms later than before.
-* A binary stream over this port is collected in parts of at most 128 bytes, and
-  a slow client can lose such parts.
-* The field check of ADR-095 (reads that end in the middle of a line) no longer
-  holds for normal output.
+* Binary data: a byte 0x0A counts as a line end. A slow client could lose bytes
+  before this change too. New is that after a loss the CR LF of point 4 can end up
+  in a binary stream, when the next bytes come within 20 ms. That client then gets
+  two bytes the PIC never sent. A client that keeps up gets every byte unchanged.
 
 ## Pros and Cons of the Options
 
