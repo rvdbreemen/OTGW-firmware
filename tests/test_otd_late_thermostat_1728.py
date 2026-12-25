@@ -291,6 +291,17 @@ int main(int argc, char** argv) {
     int own = 0; for (size_t i = n0; i < otMaster.sent.size(); i++) if (!(idOf(otMaster.sent[i]) == 0 && (otMaster.sent[i] & 0x0800))) own++;
     printf("pass_sent=%d pass_own=%d pass_connected=%d pass_mode=%d\n", (int)(otMaster.sent.size() - n0), own, (int)state.otd.bThermostatConnected, (int)otCurrentMode);
   }
+  if (mode == "losshour") {                              // TASK-3773: after an hour with a thermostat, how long do MsgID 0 and 25 wait?
+    g_boiler = true; g_thermostat = true; g_nextT = g_now + 1; run(3600000);
+    g_thermostat = false; while (state.otd.bThermostatConnected) run(1);
+    const uint32_t t0 = g_now; const size_t n0 = otMaster.sent.size(); run(60000);
+    uint32_t last[2] = { t0, t0 }, gap[2] = { 0, 0 };
+    for (size_t i = n0; i < otMaster.sent.size(); i++) { const uint8_t id = idOf(otMaster.sent[i]); if (id != 0 && id != 25) continue;
+      const int k = id ? 1 : 0; if (otMaster.sentAt[i] - last[k] > gap[k]) gap[k] = otMaster.sentAt[i] - last[k]; last[k] = otMaster.sentAt[i]; }
+    for (int k = 0; k < 2; k++) if (g_now - last[k] > gap[k]) gap[k] = g_now - last[k];
+    printf("loss_frames=%d loss_gap0=%u loss_gap25=%u\n", (int)(otMaster.sent.size() - n0), (unsigned)gap[0], (unsigned)gap[1]);
+    return 0;
+  }
   if (mode == "choosemon") { applyOTDirectMode(OTD_MODE_MONITOR); settings.otd.iMode = OTD_MODE_MONITOR; run(500); }
   if (mode == "offlater" || mode == "offon") settings.otd.bEnableSlave = false;   // the port was opened when master mode started
   if (mode == "offon") { run(2000); settings.otd.bEnableSlave = true; }   // it stays closed until master mode starts again
@@ -517,6 +528,12 @@ class LateThermostat(unittest.TestCase):
         self.assertEqual(r["own0"], 0, r)
         self.assertEqual(r["followed"], r["of"], r)
         self.assertEqual(r["answers"], r["asked"], r)
+
+    def test_3773_after_an_hour_with_a_thermostat_the_old_values_do_not_go_first(self):
+        r = self.go("losshour")
+        self.assertGreater(r["loss_frames"], 60, r)
+        self.assertLessEqual(r["loss_gap0"], 2000, r)
+        self.assertLessEqual(r["loss_gap25"], 16000, r)
 
     # --- AC 1 -------------------------------------------------------------------------------------------------------
     def test_ac1_no_own_frame_after_the_first_thermostat_frame(self):

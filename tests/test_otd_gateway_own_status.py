@@ -57,7 +57,7 @@ def markers(src, name):
 def slices(src):
     parts = [
         between(src, r"^static constexpr uint32_t OT_STATUS_INTERVAL_MS\b", r"^static bool otChModeOff = false;.*$"),
-        between(src, r"^struct OTScheduleEntry \{", r"^static uint8_t otScheduleIdx = 0;.*$"),
+        between(src, r"^struct OTScheduleEntry \{", r"^static constexpr uint8_t OT_SCHEDULE_SIZE = sizeof.*$"),
         between(src, r"^static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS\b", r";.*$"),
         markers(src, "otdEffectiveMasterFlags") or "",
     ]
@@ -134,7 +134,7 @@ MAIN = r"""
 static void run(OTDirectMode mode, bool thermostat, const char* name) {
   otCurrentMode = mode; state.otd.bThermostatConnected = thermostat; state.otBus.bOnline = true;
   g_bootCH = -1; g_chChanges = 0; g_ownStatus = 0; g_ownOther = 0; g_lastOwnStatusHB = 0xFFFF;
-  otLastAnySendMs = 0; otScheduleIdx = 0;
+  otLastAnySendMs = 0;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i].lastSentMs = 0;
   for (g_now = 1000; g_now < 1000 + 360000; g_now += 100) {
     if (thermostat && g_now % 1000 == 0) boilerSeesStatus(0x02);

@@ -557,7 +557,7 @@ class OtDirectPm(unittest.TestCase):
         sent = self.reads25(rows, 20000)
         gaps = [b - a for a, b in zip(sent, sent[1:])]
         self.assertTrue(gaps)
-        self.assertLessEqual(max(gaps), 10100)
+        self.assertLessEqual(max(gaps), 11000)   # TASK-3773: fair turns, 10.6 s measured in the 60 s burst (10.1 s before)
         self.assertGreaterEqual(min(gaps), 10000)
 
     def test_pm_for_an_unscheduled_id_is_a_one_shot_read(self):

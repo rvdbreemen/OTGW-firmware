@@ -311,7 +311,7 @@ static void resetAll() {
   otCurrentMode = OTD_MODE_GATEWAY;
   state.otBus.bOnline = true; state.otd.bThermostatConnected = false;
   otMaster = FakeOT(); otSlave = FakeOT(); g_log.clear();
-  otMasterRequestActive = false; otSlaveFramePending = false; otLastAnySendMs = 0; otScheduleIdx = 0;
+  otMasterRequestActive = false; otSlaveFramePending = false; otLastAnySendMs = 0;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) { otSchedule[i].lastSentMs = 0; otSchedule[i].disabled = false; }
   memset(otUnknownCounters, 0, sizeof(otUnknownCounters));
   g_now = 1000; g_schedLast = 0;
@@ -567,7 +567,8 @@ class GatewayAltSlots(unittest.TestCase):
         # interval: 450 frames in the 360 s run (measured; 297 before, when the round-robin held it back behind the other
         # due entries). The band catches both "no MsgID 0" and a return of the hold-back; the MWT is tested in
         # tests/test_otd_mwt.py, the priority in tests/test_otd_status_priority.py.
-        self.assertGreater(r["status0"], 430, "without a thermostat the gateway is the only master and sends MsgID 0")
+        # TASK-3773: MsgID 0 takes its turn by age / interval like the rest, so the 60 s burst stretches it a little: 421 frames measured.
+        self.assertGreater(r["status0"], 400, "without a thermostat the gateway is the only master and sends MsgID 0")
         self.assertLessEqual(r["status0"], 451, "at most one MsgID 0 per 800 ms interval")
         self.assertGreater(r["bframes"], 1000)
 

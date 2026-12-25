@@ -260,7 +260,7 @@ def build_source(mutant=""):
     out += [re.search(r"^static constexpr uint32_t %s .*$" % n, otd, re.M).group(0) + "\n"
             for n in ("OT_STATUS_INTERVAL_MS", "OT_TEMP_INTERVAL_MS", "OT_SLOW_INTERVAL_MS", "OT_WRITE_INTERVAL_MS")]
     out += [
-        span(otd, "struct OTScheduleEntry {", "static uint8_t otScheduleIdx = 0;"),
+        span(otd, "struct OTScheduleEntry {", "sizeof(otSchedule[0]);"),
         span(otd, "static constexpr uint8_t OT_CMD_QUEUE_SIZE", "static unsigned long otSlaveFrame = 0;"),
         span(otd, "struct OTFrameOverride {", "sizeof(otOverrides[0]);"),
         span(otd, "static bool otRemoteOverrideClearPending", "\n};"),

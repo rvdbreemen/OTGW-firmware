@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.896
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -794,7 +794,6 @@ static OTScheduleEntry otSchedule[] = {
 #undef W_ENTRY
 
 static constexpr uint8_t OT_SCHEDULE_SIZE = sizeof(otSchedule) / sizeof(otSchedule[0]);
-static uint8_t otScheduleIdx = 0;
 
 // TASK-583: fast ventilation poll interval — 10s when slave app is vent/HRV.
 // Only MsgIDs 70 (V/H status) and 71 (V/H setpoint) move to this tier;
@@ -2865,71 +2864,63 @@ static void scheduleMasterRequest() {
   // boiler 5-6 s without a frame, and the spec lets it treat 5 s without a valid frame as a short circuit (:1006-1016).
   bool busOffline = !state.otBus.bOnline;
 
-  // TASK-1804 Bug 4: MsgID 0 (status) goes first whenever it is due. In the round-robin below it only came round when
-  // the scan wrapped, so a chain of due entries (the 10 s tier, the 60 s slow-poll burst) held it back by seconds; the
-  // MWT of TASK-1954 made each frame longer and that worse. The PIC sends its status in every standalone cycle
-  // (MessageTable, gateway.asm 6.6 :1818-1836).
+  // TASK-3773: after a time without turns every value is far past its interval, and by age alone the 60 s group would keep MsgID 0 and 25 waiting
+  // until it had all gone out. All entries then start level: due, and no more than that. Two signs of such a time: the boiler has been away for
+  // 10 s, or MsgID 0 itself had no turn for 10 s (monitor mode, a reset that sets lastSentMs to 0). The age of the reads alone is no sign: with a
+  // long gap it can stay above 10 s while MsgID 0 goes first, and levelling at every turn would then keep it that way.
+  // (A thermostat that leaves is handled in otdForgetThermostatWrites(): the values it read itself are young.)
+  static constexpr uint32_t AWAY_MS = 10000;
+  uint32_t youngest = UINT32_MAX;
+  bool away = false;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
-    OTScheduleEntry &st = otSchedule[i];
-    if (st.msgId != 0 || st.disabled || st.isWrite) continue;
-    if ((now - st.lastSentMs) < st.intervalMs()) break;
-    if (sendMasterRequestAsync(buildStatusRequest(), OT_DIRECT_ORIGIN_GATEWAY)) st.lastSentMs = now;
-    return;
+    const OTScheduleEntry &e = otSchedule[i];
+    if (e.isWrite || e.disabled) continue;
+    const uint32_t age = now - e.lastSentMs;
+    if (e.msgId == 0) away = age > AWAY_MS;
+    else if (age < youngest) youngest = age;
+  }
+  if (away || (busOffline && youngest > AWAY_MS)) {
+    for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+      if ((now - otSchedule[i].lastSentMs) > otSchedule[i].intervalMs()) otSchedule[i].lastSentMs = now - otSchedule[i].intervalMs();
+    }
   }
 
-  // Round-robin through the schedule table, skipping disabled entries. Two passes: first only the entries whose interval
-  // is shorter than the slow-poll tier, then all of them. TASK-1981: with one pass a 10 s entry that came due just after
-  // the 60 s burst had started (about 80 IDs, ~9 s at one frame per 100 ms MWT) waited for the whole burst, so SAT's
-  // flow read (MsgID 25) was up to 19 s apart once a minute on OT-Direct (regression of the status-first rule above).
-  for (uint8_t pass = 0; pass < 2; pass++) {
-  uint8_t startIdx = otScheduleIdx;
-  do {
-    OTScheduleEntry &entry = otSchedule[otScheduleIdx];
-    otScheduleIdx = (otScheduleIdx + 1) % OT_SCHEDULE_SIZE;
+  // TASK-3773: fair turns. Of the entries that are due, the one furthest past its interval goes out (largest age / interval), MsgID 0
+  // included, as otdAltScheduleIndex() does for a free slot in gateway mode. A short interval ages faster, so MsgID 0 (TASK-1804) and MsgID 25
+  // (TASK-1981) still pass the slow group. Before this MsgID 0 went first whenever it was due: from MI=800 up that was at every turn, and nothing
+  // else in the table was sent. When there is more to send than the gap allows, every interval stretches by about the same factor.
+  OTScheduleEntry *entry = nullptr;
+  uint32_t entryAge = 0, entryInterval = 1;
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+    OTScheduleEntry &e = otSchedule[i];
+    if (e.disabled) continue;                       // boiler doesn't support this MsgID
+    if (busOffline && e.msgId != 0) continue;       // the online/offline probe only
+    if (e.isWrite && !e.valueSet) continue;         // write entries only go out when a command has set a value
 
-    if (entry.disabled) continue;  // boiler doesn't support this MsgID
-
-    // Offline: skip everything except MsgID 0 (the online/offline probe)
-    if (busOffline && entry.msgId != 0) continue;
-
-    // Write entries only fire when a value has been set by a command
-    if (entry.isWrite && !entry.valueSet) continue;
-
-    uint32_t interval = entry.intervalMs();
     // TASK-583: promote MsgID 70 (V/H status) and 71 (V/H setpoint) to fast-poll
     // when the slave configuration (MsgID 3 HB bits 6-7 == 0b11) indicates a
     // ventilation/HRV application.  MsgIDs 72-76 remain in the slow-poll tier.
-    if ((entry.msgId == 70 || entry.msgId == 71) && otIsVentSlave()) {
-      interval = OT_VENT_FAST_INTERVAL_MS;
+    const uint32_t interval = ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) ? OT_VENT_FAST_INTERVAL_MS : e.intervalMs();
+    const uint32_t age = now - e.lastSentMs;
+    if (age < interval) continue;
+    if (!entry || (uint64_t)age * entryInterval > (uint64_t)entryAge * interval) {
+      entry = &e; entryAge = age; entryInterval = interval;
     }
-    if (pass == 0 && interval >= OT_SLOW_INTERVAL_MS) continue;   // TASK-1981: the faster tiers first
-
-    if ((now - entry.lastSentMs) >= interval) {
-      unsigned long request;
-      if (entry.msgId == 0) {
-        request = buildStatusRequest();
-      } else if (entry.isWrite) {
-        // Periodic write: send WRITE_DATA with cached value
-        request = OpenTherm::buildRequest(
-          OpenThermMessageType::WRITE_DATA,
-          static_cast<OpenThermMessageID>(entry.msgId),
-          entry.cachedValue
-        );
-      } else {
-        request = OpenTherm::buildRequest(
-          OpenThermMessageType::READ_DATA,
-          static_cast<OpenThermMessageID>(entry.msgId),
-          0
-        );
-      }
-
-      if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {
-        entry.lastSentMs = now;  // Only advance timer on successful send
-      }
-      return;  // One request per call
-    }
-  } while (otScheduleIdx != startIdx);
   }
+  if (!entry) return;
+
+  unsigned long request;
+  if (entry->msgId == 0) {
+    request = buildStatusRequest();
+  } else {
+    // Periodic write: WRITE_DATA with the cached value
+    request = OpenTherm::buildRequest(
+      entry->isWrite ? OpenThermMessageType::WRITE_DATA : OpenThermMessageType::READ_DATA,
+      static_cast<OpenThermMessageID>(entry->msgId),
+      entry->isWrite ? entry->cachedValue : 0
+    );
+  }
+  if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) entry->lastSentMs = now;   // a refused send keeps its turn
 }
 
 // ---------------------------------------------------------------------------
@@ -3058,8 +3049,14 @@ static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
     if (type == 1 && otSchedule[i].isWrite) otSchedule[i].thermostatWrites = true;
   }
 }
+// The thermostat is gone and the gateway sends by itself again: its writes are ours, and the values nobody read meanwhile start level with the
+// others (due, not hours late), so that they do not go before MsgID 0 and 25 (TASK-3773, scheduleMasterRequest()).
 static void otdForgetThermostatWrites() {
-  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i].thermostatWrites = false;
+  const uint32_t now = millis();
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+    otSchedule[i].thermostatWrites = false;
+    if ((now - otSchedule[i].lastSentMs) > otSchedule[i].intervalMs()) otSchedule[i].lastSentMs = now - otSchedule[i].intervalMs();
+  }
 }
 // ---------------------------------------------------------------------------
 // TASK-1759, ADR-224 (Sergeant D entries 287 and 291; Robert entry 290): the return temperature

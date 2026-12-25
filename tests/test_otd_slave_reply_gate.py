@@ -79,7 +79,7 @@ static void resetAll(OTDirectMode mode) {
   otCurrentMode = mode;
   state.otBus.bOnline = true; state.otd.bThermostatConnected = false;
   otMaster = FakeOT(); otSlave = GateOT(); g_log.clear();
-  otMasterRequestActive = false; otSlaveFramePending = false; otLastAnySendMs = 0; otScheduleIdx = 0;
+  otMasterRequestActive = false; otSlaveFramePending = false; otLastAnySendMs = 0;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) { otSchedule[i].lastSentMs = 0; otSchedule[i].disabled = false; }
   memset(otUnknownCounters, 0, sizeof(otUnknownCounters));
   for (uint8_t i = 0; i < OT_RESPONSE_OVERRIDE_MAX; i++) otResponseOverrides[i].active = false;
