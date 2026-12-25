@@ -10,6 +10,8 @@ verified_in: []
 supersedes:
   - "ADR-109"
 superseded_by: null
+related:
+  - "ADR-406"
 ---
 # ADR-132 HTTP Stack on ESPAsyncWebServer with an Imperative-Push to Async-Pull Bridge (ADR-123 Phase 3)
 

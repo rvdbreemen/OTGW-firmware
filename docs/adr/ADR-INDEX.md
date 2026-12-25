@@ -378,3 +378,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
 | ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
 | ADR-405 | Accepted | - | The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of... |
+| ADR-406 | Proposed | `src/OTGW-firmware/*.{ino,h}` | Each request keeps its own body in one block on the heap, at most 2560 bytes, and the web server library frees that b... |
