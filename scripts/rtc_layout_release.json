@@ -1,40 +1,40 @@
 {
-  "version": "2.0.0-beta.855+3ede088",
+  "version": "2.0.0-beta.883+240132f",
   "records": [
     {
-      "name": "g_rtcRebootReason",
-      "address": "0x50000220",
-      "size": 52
-    },
-    {
-      "name": "g_rtcEthDead",
-      "address": "0x50000254",
-      "size": 12
-    },
-    {
-      "name": "g_rtcWifiDeadRestarts",
-      "address": "0x50000260",
-      "size": 8
-    },
-    {
-      "name": "g_rtcWifiSkipPortal",
-      "address": "0x50000268",
-      "size": 8
-    },
-    {
-      "name": "g_rtcBootGuard",
-      "address": "0x50000270",
-      "size": 8
-    },
-    {
       "name": "g_rtcBoardHint",
-      "address": "0x50000278",
+      "address": "0x50000220",
       "size": 8
     },
     {
       "name": "g_fsOtaRtc",
-      "address": "0x50000280",
+      "address": "0x50000228",
       "size": 7440
+    },
+    {
+      "name": "g_rtcRebootReason",
+      "address": "0x50001f38",
+      "size": 52
+    },
+    {
+      "name": "g_rtcEthDead",
+      "address": "0x50001f6c",
+      "size": 12
+    },
+    {
+      "name": "g_rtcWifiDeadRestarts",
+      "address": "0x50001f78",
+      "size": 8
+    },
+    {
+      "name": "g_rtcWifiSkipPortal",
+      "address": "0x50001f80",
+      "size": 8
+    },
+    {
+      "name": "g_rtcBootGuard",
+      "address": "0x50001f88",
+      "size": 8
     }
   ],
   "moved_on_purpose": []
