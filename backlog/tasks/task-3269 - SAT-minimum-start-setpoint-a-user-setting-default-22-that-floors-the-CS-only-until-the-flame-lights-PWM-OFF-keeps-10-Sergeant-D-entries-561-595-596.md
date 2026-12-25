@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-25T09:42:25Z'
+updated_date: '2026-12-25T10:29:50Z'
 field_updated_at:
-  content: '2026-12-25T09:42:25.810Z'
+  content: '2026-12-25T10:29:50.829Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -98,4 +98,6 @@ Still open:
 AC3, otgw-dev, 2026-12-25 04:49: tests/test_sat_min_start_setpoint_3269.py 41 of 41 and tests/test_sat_frost_guard.py 34 of 34, nothing skipped. Per part, each with user values above the default: PWM OFF phase = test_pwm_off_phase_sends_10_whatever_the_user_value; cold cutoff = test_cold_cutoff_sends_cs_10_with_the_default_and_with_a_user_value_of_35 (22, 35 and 80); hot water = test_hot_water_keeps_the_previous_cs_whatever_the_user_value and test_continuous_hot_water_keeps_the_request_whatever_the_user_value; SAT off = test_sat_off_sends_no_control_setpoint_whatever_the_user_value and test_switching_sat_off_gives_the_boiler_back_and_no_floor_stays; frost guard = test_the_frost_guard_sends_30_whatever_the_user_value (22, 35 and 80: only CS=30.0 and CH=1). The last two parts run on the real control loop. Two wrong versions of the code are noticed: a floor on the frost guard, and CS=35 when SAT is switched off (test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). Result files: OTGW-field-data/_comms/tests-after-rc2-20261224/result-3269-2026-12-25.txt and result-3269-frost-guard-2026-12-25.txt.
 
 2026-12-25 otgw-docs: the tick of criterion 3 is taken back (coordinator, 10:42). The green run of 04:49 was on code from before TASK-3771. On dev (1a786d6cf) tests/test_sat_min_start_setpoint_3269.py is red: 39 of 41 pass, and the two tests of the frost guard fail (test_the_frost_guard_sends_30_whatever_the_user_value and test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). The tick comes back after a green run on dev. Log: OTGW-field-data/_evidence/task-3839_2026-12-25/green11_1a786d6cf.log.
+
+2026-12-25 11:29 (otgw-docs): the test is behind the firmware, the firmware is right in these cases. The class ColdCutoffLoop was run twice on the source of dev: with the test as it is, 2 of 5 are red again (test_the_frost_guard_sends_30_whatever_the_user_value and test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed). With a temporary copy in which only one step differs, 5 of 5 are green. The step: the test gives its room temperature with satHandleExternalTemp(value, false), as a live message does, and no longer writes the state variables itself. Since TASK-3771 the frost guard keeps its own copy of a live value. Repair in the test file: the command "extroom" of its driver; otgw-dev has it. Criterion 3 stays open until the repaired test is green on dev. Logs: OTGW-field-data/_evidence/task-3839_2026-12-25/, files 3269_repeat_on_dev_red.log, 3269_test_with_live_message.log and p3269_temporary_copy.py.
 <!-- SECTION:NOTES:END -->
