@@ -1,23 +1,34 @@
-// TASK-1565 host harness: does a request read the PREVIOUS request's body?
-// The body-capture code (webServerCompat.h: WebRequestBody, webCaptureBody,
+// TASK-1565 host harness: does a request read ANOTHER request's body, of the previous one or of one that arrives at the same time?
+// The body-capture code (webServerCompat.h: webCaptureBody,
 // hasBodyCompat, bodyCompat) is included from the generated slice, never copied.
 // The mock below stands in for ESPAsyncWebServer only: a request object whose
-// destructor runs its onDisconnect handler, as AsyncWebServerRequest does, and
+// destructor runs its onDisconnect handler and frees _tempObject, as AsyncWebServerRequest does, and
 // whose onDisconnect keeps ONE callback: a second call REPLACES the first
 // (ESPAsyncWebServer WebRequest.cpp: _onDisconnectfn = fn).
 #include <cstdio>
 #include <cstring>
 #include <cstdint>
 #include <cstddef>
+#include <cstdlib>
 #include <functional>
 #include <new>
+#include <string>
+
+static int blocks = 0;            // bodies on the heap now
+static bool noMemory = false;
+static size_t largest = 0;       // the largest block a body asked for
+static void* hostCalloc(size_t n, size_t size) { if (noMemory) return nullptr; blocks++; if (n * size > largest) largest = n * size; return calloc(n, size); }
 
 typedef std::function<void()> ArDisconnectHandler;
 struct AsyncWebServerRequest {
   size_t _len;
   ArDisconnectHandler _fn;
+  void* _tempObject = nullptr;
+  bool _sent = false;
   explicit AsyncWebServerRequest(size_t contentLength) : _len(contentLength) {}
-  ~AsyncWebServerRequest() { if (_fn) _fn(); }
+  ~AsyncWebServerRequest() { if (_fn) _fn(); if (_tempObject) { free(_tempObject); blocks--; } }
+  void abort() { _sent = true; }
+  bool isSent() const { return _sent; }
   size_t contentLength() const { return _len; }
   void onDisconnect(ArDisconnectHandler fn) { _fn = fn; }
 };
@@ -28,8 +39,12 @@ void restSlotRelease() { restReleases++; }
 void restAnswerEnded(AsyncWebServerRequest*) {}   // TASK-2038
 void webFileGateRelease() { fileReleases++; }
 
+#define calloc hostCalloc
 #include "body_slice.inc"
-WebRequestBody g_requestBody{};
+#undef calloc
+#ifdef ONE_BUFFER
+WebRequestBody g_requestBody{};   // sources before the body moved into the request
+#endif
 
 static int failures = 0;
 static void check(const char* id, bool ok, const char* what) {
@@ -38,6 +53,17 @@ static void check(const char* id, bool ok, const char* what) {
 }
 static void capture(AsyncWebServerRequest* r, const char* body) {
   webCaptureBody(r, (const uint8_t*)body, strlen(body), 0, strlen(body));
+}
+// Bytes from..to of a body, as one TCP segment brings them.
+static void piece(AsyncWebServerRequest* r, const std::string& body, size_t from, size_t to) {
+  webCaptureBody(r, (const uint8_t*)body.data() + from, to - from, from, body.size());
+}
+static bool reads(AsyncWebServerRequest* r, const std::string& body) {   // what the handler of r sees
+  currentRequest = r;
+  const bool same = hasBodyCompat() && body == bodyCompat();
+  if (!same) printf("  request of %u bytes reads: %.60s\n", (unsigned)r->_len, hasBodyCompat() ? bodyCompat() : "(nothing)");
+  currentRequest = nullptr;
+  return same;
 }
 
 // One fixed storage block so request B lands on request A's address, the
@@ -84,8 +110,8 @@ int main() {
   currentRequest = a; g_restSlotHeld = true;
   webArmSlotRelease();
   a->~AsyncWebServerRequest();
-  check("S5", restReleases == 1 && fileReleases == 0 && g_requestBody.owner == nullptr,
-        "capture then gate arm: gate released once and body released");
+  check("S5", restReleases == 1 && fileReleases == 0,
+        "capture then gate arm: gate released once");
   b = new (slot) AsyncWebServerRequest(3);
   currentRequest = b; g_restSlotHeld = false;
   check("S5b", !hasBodyCompat() && bodyCompat()[0] == '\0', "next request at the same address sees no body");
@@ -99,7 +125,7 @@ int main() {
   webArmSlotRelease();
   webArmSlotRelease();
   a->~AsyncWebServerRequest();
-  check("S6", restReleases == 1 && fileReleases == 0 && g_requestBody.owner == nullptr,
+  check("S6", restReleases == 1 && fileReleases == 0,
         "rearmed REST/body callback runs once; file release stays response-owned");
 
   // S7: the gate is taken (and armed) BEFORE the body capture; the capture must
@@ -110,9 +136,65 @@ int main() {
   webArmSlotRelease();
   capture(a, "body7");
   a->~AsyncWebServerRequest();
-  check("S7", restReleases == 1 && g_requestBody.owner == nullptr,
-        "gate armed before capture: gate still released once and body released");
+  check("S7", restReleases == 1,
+        "gate armed before capture: gate still released once");
   currentRequest = nullptr; g_restSlotHeld = false;
+
+  // Two bodies on their way at the same time, each in two pieces.
+  const std::string A(1800, 'a'), B(1500, 'b'), small("{\"value\":21.5}");
+  {
+    AsyncWebServerRequest p(A.size()), q(B.size());
+    piece(&p, A, 0, 1000); piece(&q, B, 0, 1000); piece(&p, A, 1000, A.size()); piece(&q, B, 1000, B.size());
+    const bool first = reads(&p, A), second = reads(&q, B);
+    check("P1", first && second, "two bodies in turns: each request reads its own body");
+  }
+  {
+    AsyncWebServerRequest p(A.size());
+    piece(&p, A, 0, 1000);
+    { AsyncWebServerRequest q(small.size()); capture(&q, small.c_str()); check("P2a", reads(&q, small), "a small body in between is read whole"); }
+    piece(&p, A, 1000, A.size());
+    check("P2", reads(&p, A), "the body that was on its way is still whole after a small one in between");
+  }
+  {
+    AsyncWebServerRequest q(B.size());
+    { AsyncWebServerRequest p(A.size()); piece(&p, A, 0, 1000); }
+    piece(&q, B, 0, 1000); piece(&q, B, 1000, B.size());
+    check("P3", reads(&q, B), "a request that ends halfway leaves nothing behind");
+  }
+  {
+    const std::string big(4000, 'x');
+    AsyncWebServerRequest p(big.size());
+    piece(&p, big, 0, 1436); piece(&p, big, 1436, 2872); piece(&p, big, 2872, 4000);
+    check("P4", reads(&p, big.substr(0, 2559)), "a body that is too long: the first 2559 bytes, as before");
+  }
+  {
+    AsyncWebServerRequest p(A.size());
+    noMemory = true; piece(&p, A, 0, 1000); noMemory = false; piece(&p, A, 1000, A.size());
+    check("P5", p.isSent() || reads(&p, A), "no memory for the body: the connection is broken off, or the body is whole");
+  }
+  {
+    // Content-Length is what the client says, not what it sends.
+    static const uint8_t bytes[4000] = {'z'};
+    bool capped = true;
+    for (size_t total : {(size_t)2559, (size_t)2560, (size_t)100000, (size_t)4294967295u, (size_t)-1}) {
+      largest = 0;
+      AsyncWebServerRequest p(total);
+      webCaptureBody(&p, bytes, 1, 0, total);
+      webCaptureBody(&p, bytes, sizeof(bytes), 1, total);
+      webCaptureBody(&p, bytes, sizeof(bytes), 4001, total);
+      currentRequest = &p;
+      if (largest > 2560 || strnlen(bodyCompat(), 5000) > 2559) { printf("  Content-Length %zu takes %zu bytes\n", total, largest); capped = false; }
+      currentRequest = nullptr;
+    }
+    check("P7", capped, "a huge Content-Length never takes more than 2560 bytes");
+    largest = 0;
+    AsyncWebServerRequest p(4);
+    webCaptureBody(&p, (const uint8_t*)"12345678", 8, 0, 4);
+    webCaptureBody(&p, (const uint8_t*)"abcdefgh", 8, 8, 4);
+    check("P8", largest <= 5 && strncmp((currentRequest = &p, bodyCompat()), "1234", 4) == 0, "more bytes than Content-Length says: the rest is dropped");
+    currentRequest = nullptr;
+  }
+  check("P6", blocks == 0, "no body stays on the heap");
 
   printf(failures ? "FAILED %d\n" : "ALL PASS\n", failures);
   return failures ? 1 : 0;

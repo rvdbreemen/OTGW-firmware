@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.917
+**  Version  : v2.0.0-beta.918
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -86,68 +86,29 @@ struct WebPendingHeaders {
 };
 extern WebPendingHeaders g_pendingHeaders;
 
-// Captured raw POST/PUT body. The sync WebServer exposed the request body as
-// arg("plain") / arg(0); the async server delivers it through the global
-// onRequestBody() hook (registered in networkStuff.ino) which fills this buffer
-// before the matching route handler runs. Safe as a single file-static under
-// async_tcp serialization: a request's body is fully received before its handler
-// executes, and handlers do not overlap.
-// 2560 covers the largest body the REST API consumes: updateAllDallasLabels
-// caps the payload at 2048 bytes, so the capture buffer must be at least that
-// plus headroom. Most bodies are tiny ("21.5", {"value":1500}); this is sized
-// for the worst case, not the common one.
+// Raw POST/PUT body, delivered in pieces by the onBody hook of /api (FSexplorer.ino) before the route handler runs. Each request keeps its own
+// body in its _tempObject, which the library frees with the request, so bodies that arrive at the same time do not mix. It was one buffer
+// for all requests, and pieces of two bodies ended up in each other.
+// 2560 covers the largest body the REST API consumes: updateAllDallasLabels() takes at most 2048 bytes. The rest of a longer body is dropped.
 #ifndef WEB_BODY_MAX_LEN
 #define WEB_BODY_MAX_LEN 2560
 #endif
-struct WebRequestBody {
-  char     data[WEB_BODY_MAX_LEN];
-  size_t   len;
-  void*    owner;   // request pointer the body belongs to (sanity match)
-};
-extern WebRequestBody g_requestBody;
-
-// Append a body chunk (called from the onRequestBody hook). index==0 resets.
-//
-// TASK-1565: the capture is released when its request is destroyed. The async
-// server delivers a form-urlencoded body (curl -d default) as POST params and
-// never calls this hook for it, so the previous request's body stayed in the
-// buffer with owner==<freed address>, and the next request allocated at that same
-// address passed the owner match and read the old body. The server runs the
-// request's onDisconnect handler in AsyncWebServerRequest::_onDisconnect() just
-// before it deletes the request (one request per connection), so releasing there
-// closes the hole for every request type. The server keeps ONE disconnect
-// callback per request, so the body release and the gate-slot releases are armed
-// together by webArmDisconnect() (below), never separately. Not covered: a
-// request destroyed while its client is still connected (the destructor clears
-// the callback instead).
-inline void webBodyReleaseFor(const void* req) {
-  if (g_requestBody.owner == req) { g_requestBody.owner = nullptr; g_requestBody.len = 0; g_requestBody.data[0] = '\0'; }
-}
 void restSlotRelease();       // REST gate (restAPI.ino)
 void restAnswerEnded(AsyncWebServerRequest* req);   // TASK-2038 (restAPI.ino)
-// The one disconnect callback releases the REST slot and captured request body.
+// The library keeps ONE disconnect callback per request; this one releases the REST slot.
 inline void webArmDisconnect(AsyncWebServerRequest* req, bool restHeld) {
   req->onDisconnect([req, restHeld]() {
     if (restHeld) { restAnswerEnded(req); restSlotRelease(); }
-    webBodyReleaseFor(req);
   });
 }
 inline void webCaptureBody(AsyncWebServerRequest* req, const uint8_t* data, size_t len, size_t index, size_t total) {
-  (void)total;
-  if (index == 0) {
-    g_requestBody.len = 0;
-    g_requestBody.owner = req;
-    g_requestBody.data[0] = '\0';
-    // The body normally arrives before the route handler takes a gate. If this request
-    // already holds one, keep its release in the same callback.
-    const bool mine = (currentRequest == req);
-    webArmDisconnect(req, mine && g_restSlotHeld);
+  const size_t cap = total < WEB_BODY_MAX_LEN ? total : WEB_BODY_MAX_LEN - 1;
+  if (index == 0 && cap > 0 && !req->_tempObject) {
+    req->_tempObject = calloc(1, cap + 1);
+    if (!req->_tempObject) { req->abort(); return; }   // no memory: processAPI() must not act as if there was no body, see isSent() there
   }
-  size_t room = (sizeof(g_requestBody.data) - 1) - g_requestBody.len;
-  size_t take = (len < room) ? len : room;
-  memcpy(g_requestBody.data + g_requestBody.len, data, take);
-  g_requestBody.len += take;
-  g_requestBody.data[g_requestBody.len] = '\0';
+  if (!req->_tempObject || index >= cap) return;
+  memcpy(static_cast<char*>(req->_tempObject) + index, data, len < cap - index ? len : cap - index);
 }
 
 //=====[ Request-lifecycle helpers ]===========================================
@@ -253,21 +214,13 @@ inline bool hasArgCompat(const char* name) {
   return currentRequest->hasParam(name, true) || currentRequest->hasParam(name, false);
 }
 
-// Raw request body (the sync WebServer's arg("plain") / arg(0)). Returns the
-// buffer captured by the onRequestBody hook for the current request, or "" if
-// none. Only valid for the in-flight request.
-//
-// The owner match alone is not enough: g_requestBody is never cleared, and a
-// body-less request allocated at the same heap address as the previous one
-// passes it and reads the stale body (TASK-1158: POST /sat/enable/1 without a
-// body parsed a preceding settings POST's "false"). The request's own
-// Content-Length decides whether it has a body at all.
+// Raw request body (the sync WebServer's arg("plain") / arg(0)) of the current request, or "" if there is none. A form-urlencoded body
+// never reaches the hook: the library delivers it as POST params.
 inline bool hasBodyCompat() {
-  return currentRequest && currentRequest->contentLength() > 0 &&
-         g_requestBody.owner == currentRequest && g_requestBody.len > 0;
+  return currentRequest && currentRequest->contentLength() > 0 && currentRequest->_tempObject;
 }
 inline const char* bodyCompat() {
-  return hasBodyCompat() ? g_requestBody.data : "";
+  return hasBodyCompat() ? static_cast<const char*>(currentRequest->_tempObject) : "";
 }
 
 // F()-keyed overloads. The sync WebServer's "plain" pseudo-arg is the raw POST
@@ -466,8 +419,7 @@ void webFileGateRelease();
 bool webFileGateCanSend(bool reserve);
 void webFileGateRejected();
 
-// ESPAsyncWebServer keeps ONE disconnect callback per request. Keep body cleanup
-// and REST release together; the response independently owns its file slot.
+// The disconnect callback releases the REST slot; the response independently owns its file slot.
 inline void webArmSlotRelease() {
   if (!currentRequest) return;
   if (g_restSlotHeld) {

@@ -212,8 +212,9 @@ class AsyncWebServerRequest {
   bool sent = false;
 public:
   AsyncWebServerResponse* response = nullptr;
+  void* _tempObject = nullptr;   // the body
   Wire wire;
-  ~AsyncWebServerRequest() { delete response; }
+  ~AsyncWebServerRequest() { delete response; free(_tempObject); }
   AsyncClient* client() { return &transport; }
   void onDisconnect(std::function<void()> fn) { disconnect = std::move(fn); }
   void abort() { if (!sent) { sent = true; transport.abort(); } }
@@ -297,7 +298,6 @@ uint16_t g_restSizeCap   = 0;
 bool g_responseSent = false, g_restSlotHeld = false;
 void restAnswerEnded(AsyncWebServerRequest*) {}   // TASK-2038, its own test: tests/test_app_starved_2038.py
 WebPendingHeaders g_pendingHeaders{};
-WebRequestBody g_requestBody{};
 static uint8_t restInFlight = 0;
 // TASK-3104: the send cap and the refusal counters of the prerelease gate (restAPI.ino), present only when the slice below reads them
 struct RestKnobsStub { uint16_t txcap = 4; };
@@ -366,7 +366,7 @@ static void waits_then_streams_and_preserves_headers() {
   EXPECT(third->wire.headers["ETag"] == "\"build-asset\""); EXPECT(third->wire.headers["Cache-Control"] == "no-cache");
   EXPECT(third->wire.headers["Content-Encoding"] == "gzip"); EXPECT(third->wire.headers["Content-Disposition"] == "inline");
   EXPECT(webFileInFlight == 2); EXPECT(restInFlight == 1); EXPECT(LittleFS.openHwm == 2);
-  third->complete(); EXPECT(webFileInFlight == 1); EXPECT(restInFlight == 0); EXPECT(g_requestBody.owner == nullptr);
+  third->complete(); EXPECT(webFileInFlight == 1); EXPECT(restInFlight == 0);
   second->cancel(); third->cancel(); EXPECT(webFileInFlight == 0);
 }
 static void fifo_queue_cap_and_cancellation() {

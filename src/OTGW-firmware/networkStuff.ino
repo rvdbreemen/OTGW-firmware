@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.917
+**  Version  : v2.0.0-beta.918
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -49,7 +49,6 @@ uint16_t                g_restSizeCap   = 0;
 bool                    g_responseSent  = false;
 bool                    g_restSlotHeld  = false;
 WebPendingHeaders       g_pendingHeaders{};
-WebRequestBody          g_requestBody{};
 
 FSInfo LittleFSinfo;
 std::atomic<bool> LittleFSmounted{false};   // TASK-1995: also written by the fsWriter task (write probe, mount check)

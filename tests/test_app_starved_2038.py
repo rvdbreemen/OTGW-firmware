@@ -321,7 +321,6 @@ static AsyncClient *g_one = nullptr;           // only for the variant with one 
 const void *g_webAckAborted = nullptr;         // only for the first draft of this task, which had one place
 static int g_released = 0;
 void restSlotRelease() { g_released++; }
-static void webBodyReleaseFor(const void *) {}
 void restAnswerEnded(AsyncWebServerRequest *req);
 @CODE@
 static bool ran(AsyncWebServerRequest &q) { g_ms += 200000; q.bye(); return appProgressWithin(1000); }
