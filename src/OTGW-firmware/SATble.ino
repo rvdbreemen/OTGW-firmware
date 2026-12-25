@@ -90,6 +90,7 @@ struct BLERuntime {
   float    fTemperature;        // 2 decimal precision
   float    fHumidity;
   uint32_t iTempMs;              // TASK-3858: when the sensor last reported a temperature; 0 = never or too long ago, then fTemperature means nothing
+  uint32_t iHumMs;               // TASK-3863: the same for the humidity
   uint8_t  iBattery;
   int8_t   iRssi;
   uint32_t iLastSeenMs;          // 0 = never seen since boot
@@ -100,9 +101,12 @@ struct BLERuntime {
 
 // Own declarations: the Arduino builder would otherwise put these prototypes above the type (test_ino_prototype_hoisting.py).
 static float bleTempOrNan(const BLERuntime& s);
+static float bleHumOrNan(const BLERuntime& s);
 static BLERuntime         _bleRuntime[SAT_BLE_MAX_ROSTER] = {};
 // TASK-3858: the temperature has a time of its own; an advert with only humidity or battery does not make an old one new.
-static float bleTempOrNan(const BLERuntime& s) { return (s.iTempMs != 0 && (uint32_t)(millis() - s.iTempMs) <= BLE_STALE_MS) ? s.fTemperature : NAN; }
+static bool  bleRecent(uint32_t at) { return at != 0 && (uint32_t)(millis() - at) <= BLE_STALE_MS; }
+static float bleTempOrNan(const BLERuntime& s) { return bleRecent(s.iTempMs) ? s.fTemperature : NAN; }
+static float bleHumOrNan(const BLERuntime& s)  { return bleRecent(s.iHumMs)  ? s.fHumidity    : NAN; }   // TASK-3863: the humidity too
 static NimBLEScan*        _pBLEScan          = nullptr;
 static uint32_t           _bleLastPublishMs  = 0;
 static bool               _bleInitialized    = false;
@@ -594,7 +598,10 @@ class SATBLEScanCallbacks final : public NimBLEScanCallbacks {
       _bleRuntime[slot].fTemperature = temp;
       _bleRuntime[slot].iTempMs      = millis();
     }
-    if (!isnan(hum))   _bleRuntime[slot].fHumidity    = hum;
+    if (!isnan(hum)) {
+      _bleRuntime[slot].fHumidity    = hum;
+      _bleRuntime[slot].iHumMs       = millis();
+    }
     if (batt != 0xFF)  _bleRuntime[slot].iBattery     = batt;
     _bleRuntime[slot].iRssi        = static_cast<int8_t>(dev->getRSSI());
     _bleRuntime[slot].iLastSeenMs  = millis();
@@ -852,9 +859,11 @@ void satBLEUpdateState()
     portEXIT_CRITICAL(&_bleSensorsMux);
 
     snap.fTemperature = bleTempOrNan(snap);
-    if (snap.iTempMs != 0 && isnan(snap.fTemperature)) {   // too old: forget the time, as below for the sensor itself
+    snap.fHumidity    = bleHumOrNan(snap);
+    if ((snap.iTempMs != 0 && isnan(snap.fTemperature)) || (snap.iHumMs != 0 && isnan(snap.fHumidity))) {   // too old: forget the time, as below for the sensor itself
       portENTER_CRITICAL(&_bleSensorsMux);
-      if (_bleRuntime[i].iTempMs == snap.iTempMs) _bleRuntime[i].iTempMs = 0;
+      if (isnan(snap.fTemperature) && _bleRuntime[i].iTempMs == snap.iTempMs) _bleRuntime[i].iTempMs = 0;
+      if (isnan(snap.fHumidity)    && _bleRuntime[i].iHumMs  == snap.iHumMs)  _bleRuntime[i].iHumMs  = 0;
       portEXIT_CRITICAL(&_bleSensorsMux);
     }
 
@@ -934,7 +943,7 @@ void satBLEUpdateState()
   snap = _bleRuntime[chosen];
   portEXIT_CRITICAL(&_bleSensorsMux);
   state.sat.fBleTemp       = snap.fTemperature;
-  state.sat.fBleHumidity   = snap.fHumidity;
+  state.sat.fBleHumidity   = bleHumOrNan(snap);
   state.sat.iBleBattery    = snap.iBattery;
   state.sat.iBleRssi       = snap.iRssi;
   state.sat.bBleTempValid  = true;
@@ -975,7 +984,7 @@ void satBLEPublishMQTT()
   // --- Legacy flat topics (best/configured slot) — backwards compat ---
   if (state.sat.bBleTempValid) {
     publishIfChangedF(F("sat/ble_temp"),        state.sat.fBleTemp,             s_ble_temp,     SAT_EPS_TEMP, 2, false);
-    publishIfChangedF(F("sat/ble_humidity"),    state.sat.fBleHumidity,         s_ble_humidity, SAT_EPS_TEMP_COARSE, 2, false);
+    if (!isnan(state.sat.fBleHumidity)) publishIfChangedF(F("sat/ble_humidity"), state.sat.fBleHumidity, s_ble_humidity, SAT_EPS_TEMP_COARSE, 2, false);
     publishIfChangedI(F("sat/ble_sensor_rssi"), (int32_t)state.sat.iBleRssi,    s_ble_rssi,     false);
     publishIfChangedI(F("sat/ble_battery"),     (int32_t)state.sat.iBleBattery, s_ble_battery,  false);
   }
@@ -1036,7 +1045,7 @@ void satBLEPublishMQTT()
 
   satBLEPublishStateTopics(macCompact,
                            bleTempOrNan(snap),
-                           snap.fHumidity,
+                           bleHumOrNan(snap),
                            snap.iBattery,
                            snap.iRssi);
 }
@@ -1067,7 +1076,7 @@ void satBLESendStatusJSON(JsonEmit& je, const SATRuntimeSection& sat, bool bleFa
   je.field(F("ble_temp_valid"),      sat.bBleTempValid);
   if (sat.bBleTempValid) {
     je.field(F("ble_temp"),     sat.fBleTemp);
-    je.field(F("ble_humidity"), sat.fBleHumidity);
+    if (!isnan(sat.fBleHumidity)) je.field(F("ble_humidity"), sat.fBleHumidity);   // TASK-3863: left out when there is none
     je.field(F("ble_rssi"),     (int32_t)sat.iBleRssi);
     je.field(F("ble_battery"),  (int32_t)sat.iBleBattery);
   }
@@ -1160,7 +1169,8 @@ void satBLERosterSendJSON()
       je.field(F("name"),     snap.sName);          // TASK-895: advertised BLE name (runtime)
       const float temp = bleTempOrNan(snap);
       if (!isnan(temp)) je.field(F("temp"), temp);   // TASK-3858: left out when there is none
-      je.field(F("hum"),      snap.fHumidity);
+      const float hum = bleHumOrNan(snap);
+      if (!isnan(hum)) je.field(F("hum"), hum);      // TASK-3863
       je.field(F("battery"),  (uint32_t)snap.iBattery);
       je.field(F("rssi"),     (int32_t)snap.iRssi);
       je.field(F("age_ms"),   (uint32_t)(fresh ? (now - snap.iLastSeenMs) : 0));

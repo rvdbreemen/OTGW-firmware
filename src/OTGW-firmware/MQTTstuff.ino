@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.918
+**  Version  : v2.0.0-beta.922
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -4058,7 +4058,7 @@ void satBLEPublishStateTopics(const char* macCompact, float temp, float hum, uin
   if (!isnan(temp)) publishIfChangedF(topic, temp, s_ble_temp, SAT_EPS_TEMP, 2, false);   // TASK-3858: NAN = no temperature
 
   snprintf_P(topic, sizeof(topic), PSTR("sat/ble/%s/rh"), macCompact);
-  publishIfChangedF(topic, hum,  s_ble_rh,   SAT_EPS_TEMP_COARSE, 2, false);
+  if (!isnan(hum)) publishIfChangedF(topic, hum, s_ble_rh, SAT_EPS_TEMP_COARSE, 2, false);   // TASK-3863
 
   snprintf_P(topic, sizeof(topic), PSTR("sat/ble/%s/bat"), macCompact);
   publishIfChangedI(topic, (int32_t)bat,  s_ble_bat,  false);

@@ -518,7 +518,7 @@ On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as t
 - **BTHome v2**: service data UUID 0xFCD2. Standard BTHome protocol for temperature and humidity sensors. Encrypted advertisements are rejected.
 - **Xiaomi MiBeacon** (stock Mijia sensors such as MJ_HT_V1 and the unencrypted LYWSD03MMC): service data UUID 0xFE95. Plaintext frames are decoded directly. **Encrypted MiBeacon v4/v5** frames are also supported: provide a per-sensor bindkey and SAT decrypts them in place with AES-128-CCM. Bindkeys are entered per sensor in the roster (a trusted-LAN feature). They are write-only: the UI shows only whether a key is set, never the key itself.
 
-A sensor must send a temperature at least every 5 minutes. After 5 minutes without one, the gateway treats the sensor as having no temperature, and SAT uses its next source. Humidity or battery messages do not count. If your sensor sends less often and lets you set the interval, choose a shorter one.
+A sensor must send a temperature at least every 5 minutes. After 5 minutes without one, the gateway treats the sensor as having no temperature, and SAT uses its next source. Humidity or battery messages do not count. If your sensor sends less often and lets you set the interval, choose a shorter one. The humidity has the same limit: without a recent one, the gateway shows none.
 
 While the scanner runs, the radio scans **continuously** (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
 

@@ -19,6 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The graph history on the gateway no longer stores values of a simulation or of a replayed recording. The time a simulation ran stays empty in the graphs, and values that a replay left behind come back only after the thermostat or boiler sent them again (TASK-3855)
 - A Bluetooth temperature sensor that has only sent its humidity or battery so far no longer counts as 0.0 °C, and such messages no longer keep an old temperature valid. SAT, the web page, MQTT and REST show no temperature until the sensor sends one. A sensor must send a temperature at least every 5 minutes; the manual says so (TASK-3858)
 - Two settings that are saved at the same moment, for example from two browser tabs or by a script, can no longer mix. Before, one save could be refused, or a setting could get the value of the other one while the gateway answered that all was well. When there is no memory for a request, the gateway breaks the connection off and stores nothing (TASK-3859)
+- A Bluetooth sensor that has sent no humidity yet no longer shows 0 %, and an old humidity no longer stays. Without a humidity of the last 5 minutes, the web page, MQTT and the REST API show none; before, 0 % or an old value. A sensor that really measures 0 % still shows 0 % (TASK-3863)
 
 ## [2.0.0-beta.895] - 2026-12-25
 

@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
 def build_ble(src):
     st = re.search(r"^struct BLERuntime \{.*?^\};\n", src, re.S | re.M).group(0)
     fn = func(src, "void satBLEUpdateState()\n{")
-    temp = "".join(re.findall(r"^static float bleTempOrNan\(.*\n", src, re.M))   # TASK-3858, one line; absent in older sources
+    temp = "".join(m.group(0) for m in re.finditer(r"^static (?:bool +bleRecent|float ble(?:Temp|Hum)OrNan)\(.*\n", src, re.M))   # TASK-3858 and TASK-3863, one line each; absent in older sources
     return PRE.replace("@TEMP@", temp).replace("@STRUCT@", st).replace("@FUNC@", fn)
 
 

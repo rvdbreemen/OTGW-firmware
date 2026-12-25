@@ -67,7 +67,7 @@ static void advert(int slot, const char* macBuf, float temp, float hum, uint8_t 
 static void show(const char* what) {
   satBLEUpdateState(); g_mqtt.clear(); g_json.clear();
   const BLERuntime& snap = _bleRuntime[0];
-  satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, snap.fHumidity, snap.iBattery, snap.iRssi);
+  satBLEPublishStateTopics("aaaaaaaaaa01", @TEMPARG@, @HUMARG@, snap.iBattery, snap.iRssi);
   satBLERosterSendJSON();
   printf("%s valid=%d sat=%.2f area=%.2f rec=%.2f count=%d mqtt=%s json=%s\n", what, (int)state.sat.bBleTempValid,
          state.sat.bBleTempValid ? state.sat.fBleTemp : NAN, g_area[0], g_rec, (int)state.sat.iBleSensorCount, g_mqtt.c_str(), g_json.c_str());
@@ -111,22 +111,22 @@ def one(s, a, b):
     return s.replace(a, b)
 
 
-def build():
+def build(main=MAIN, readers=READERS, more=lambda ble: ""):
     ble, mqtt = pin.read(BLE_INO), pin.read(MQTT_INO)
     a = ble.index("    portENTER_CRITICAL(&_bleSensorsMux);\n    if (isNewSlot) {")
     end = "    portEXIT_CRITICAL(&_bleSensorsMux);\n"
     merge = ble[a:ble.index(end, a) + len(end)]
-    # the argument that satBLEPublishMQTT() itself passes for the temperature
+    # the arguments that satBLEPublishMQTT() itself passes for the temperature and the humidity
     call = ble[ble.index("  satBLEPublishStateTopics(macCompact,"):]
-    arg = call.split(",\n")[1].strip()
+    arg, humarg = (a.strip() for a in call.split(",\n")[1:3])
     src = pin.build_ble(ble)
     src = src[:src.index("static void seen(")]
     src = one(src, "static void satSetAreaTemp(uint8_t, float) {}\n", STUBS)
     src = one(src, "bool bBleFailover; bool bBlePinNotice; } sat; }", "bool bBleFailover; bool bBlePinNotice; bool bBleEnable, bBleRiskAck, bBleNameFilterIngest; char sBleNamePrefix[32], "
               "sBleLabel[SAT_BLE_MAX_ROSTER][24], sBleBindkey[SAT_BLE_MAX_ROSTER][33]; } sat; struct { bool bEnable; } mqtt; }")
     src = one(src, "uint32_t iBleTempLastMs; } sat; }", "uint32_t iBleTempLastMs; } sat; struct { bool bConnected; } mqtt; }")
-    src += READERS + pin.func(mqtt, "void satBLEPublishStateTopics(const char* macCompact") + pin.func(ble, "void satBLERosterSendJSON()\n{")
-    return src + MAIN.replace("@MERGE@", merge).replace("@TEMPARG@", arg)
+    src += readers + pin.func(mqtt, "void satBLEPublishStateTopics(const char* macCompact") + pin.func(ble, "void satBLERosterSendJSON()\n{")
+    return src + more(ble) + main.replace("@MERGE@", merge).replace("@TEMPARG@", arg).replace("@HUMARG@", humarg)
 
 
 class NoTemperature(unittest.TestCase):
