@@ -51,6 +51,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Accepted 2026-11-14 by Robert in session: 'All ADR proposed 233, 238 and 239 should be accepted. So yes.'"
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Addition: the records are one struct with fixed places, and the build compares them with the last public release. Status and the rest unchanged. Robert, interactive in the coordinator session, 2026-12-25 07:35 (2026-12-25T06:35:10Z), on one fixed structure for the seven records: 'Ja, in 2.0.0 vóór RC3 (Recommended)'"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -79,6 +84,16 @@ holds them with a 32 B guard array, `g_rtcSafebootGuard` (OTGW-firmware.h, `RTC_
 which the IDF linker script places in `.rtc.data` before `.rtc.bss` and `.rtc_noinit`), so `.rtc_noinit` starts at
 exactly 0x50000220 in every version, and it checks the real ELF on every build.
 
+**Addition of 2026-12-25 (TASK-3848): one struct, fixed places.** The decision above keeps the start of the records at one
+address. The linker still chose the order of the separate records, and in beta.883 all of them moved. New firmware
+rejects a record that moved, so what the old firmware kept is lost once at that update. For `g_fsOtaRtc` that can be
+settings.ini, when a filesystem update was cut off. So the records are now members of one struct, `g_rtcRecords` in
+`src/OTGW-firmware/RtcRecords.h`, in the order of beta.883. The compiler proves the place and the size of each record.
+Robert, interactive, 2026-12-25 07:35: "Ja, in 2.0.0 vóór RC3 (Recommended)" (yes, in 2.0.0, before the third release
+candidate).
+
+This is not the rejected alternative of pinning each record with a linker script: it needs no linker script, only one variable.
+
 ## Decision Contract
 
 ### Must
@@ -91,8 +106,15 @@ exactly 0x50000220 in every version, and it checks the real ELF on every build.
   when a record starts below 0x50000220.
 - Validate every RTC record with a magic word (and the snapshot with its CRC32), so the bytes another layout leaves
   behind are rejected.
+- Keep every RTC_NOINIT record of the main firmware in `RtcRecords`, with one `RTC_RECORD` line that states its place and
+  size. A new record goes behind the last one. A record that is no longer used leaves its bytes in the struct.
+- Compare the records of every build with the last public release (`scripts/rtc_layout_release.json`). A move on purpose
+  needs a reason in that file and a line in the release notes.
 
 ### Must Not
+
+- Change the size or the place of a record, or put a new one in between. A field that gets another meaning needs a new
+  magic word, because the check cannot see that.
 
 - Place an RTC_NOINIT record of the main firmware in 0x50000200-0x5000021F, or add initialised or zeroed RTC data
   (`RTC_DATA_ATTR`, `RTC_BSS`) that moves `_rtc_noinit_start` away from 0x50000220.
@@ -110,6 +132,7 @@ exactly 0x50000220 in every version, and it checks the real ELF on every build.
   `tests/test_wifi_deadlink.py` (old-layout subtests), `test/host/test_fs_ota_rtc_snapshot.py` T13 (no format, no
   restore from an old snapshot read 0x20 B higher; the unshifted control is acted on).
 - Bench (TASK-1918 AC3): after an app OTA through safeboot the boot shows `- [OTA] handover to safeboot`.
+- One struct (TASK-3848): `tests/test_rtc_records_3848.py`, and the check above on the ELF of the build.
 
 ## Alternatives Considered
 
