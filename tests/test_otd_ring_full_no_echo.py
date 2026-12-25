@@ -27,6 +27,7 @@ BRANCHES = {
     "RR": "else if (cmd0 == 'R' && cmd1 == 'R') {",
     "RS": "else if (cmd0 == 'R' && cmd1 == 'S') {",
     "PM": "else if (cmd0 == 'P' && cmd1 == 'M') {",
+    "TP": "else if (cmd0 == 'T' && cmd1 == 'P') {",      # TASK-3862
 }
 
 

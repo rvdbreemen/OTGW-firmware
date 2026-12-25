@@ -35,6 +35,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 without a thermostat: a room setpoint (`TT=` or `TC=`) that does not fit in the queue to the boiler is now refused in full, without an answer. Before, the gateway answered it as done, or kept half of it. SAT sends its own setpoint again at its next step (TASK-3860)
 - OTGW32 without a thermostat: every `TT=0` and `TC=0` now tells the boiler that the room setpoint override has ended. Before, a second one did nothing, and with a full queue to the boiler the message was lost (TASK-3860)
 - OTGW32: a `TT=` or `TC=` right after `GW=2` or `GW=R` is no longer confirmed and then lost (TASK-3860)
+- OTGW32 without a thermostat: a room setpoint sent with `BS=` that does not fit in the queue to the boiler is now refused. Before, it was confirmed but not sent, and a later `TT=0` could still put it on the boiler (TASK-3862)
+- OTGW32: a boiler parameter command (`TP=`) that does not fit in the queue to the boiler is no longer confirmed as if it was sent. SAT, which uses it for Immergas boilers, now sends it again at its next step (TASK-3862)
 
 ## [2.0.0-beta.895] - 2026-12-25
 

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-12-25T15:26:46Z'
-updated_date: '2026-12-25T19:56:11Z'
+updated_date: '2026-12-25T23:57:20Z'
 field_updated_at:
-  content: '2026-12-25T19:56:11.070Z'
   status: '2026-12-25T19:56:11.070Z'
   assignee: '2026-12-25T19:56:11.070Z'
+  content: '2026-12-25T23:57:20.133Z'
 labels:
   - bug
   - ot-direct
@@ -62,4 +62,16 @@ Build number 920, otgw-dev, before RC3.
 
 2026-12-25 19:51, note of otgw-dev, entered by otgw-docs. Known effect of TASK-3774 (beta.897, not on dev yet), agreed with otgw-dev-2: with that change an OTGW32 without a thermostat sends about one message per second, and commands take turns with the schedule. ADR-378 estimates up to 24 s for twelve waiting commands, where it was about 3 s. A full queue is therefore more likely than before. Until TASK-3860 (beta.932) and TASK-3862 (beta.933) are on dev, a TT=, TC=, BS= or TP= that does not fit is still answered as done. Not measured on a unit.
 New build numbers: TASK-3860 is beta.932 (was 919), TASK-3862 is beta.933 (was 920).
+
+2026-12-25, otgw-dev, beta.933. BS= and TP= with a full queue to the boiler are refused: no answer, and the caller hears "Dropped". Before, both were answered as done and lost.
+
+Criterion 1: in master mode the write of MsgID 16 goes into the queue first; without room nothing else happens. Criterion 2: a refused value is not kept, so a later TT=0 does not put it on the boiler, a thermostat that comes back does not get its setpoint replaced by it, and the value of before stays what the gateway keeps and sends. TP= now follows the rule that RR=, RS=, PM=, MH=, MW= and M2= have since TASK-1804, in both modes. SAT already sends TP= and MM= again when one of them is dropped; now it is told on an OTGW32 too.
+
+Criterion 3, red on the code before it (beta.932), all by assertion, 0 errors: 5 tests in tests/test_otd_bs_full_queue_3862.py and 1 in tests/test_otd_ring_full_no_echo.py, exactly the expected set. Green on this code: test_otd_bs_full_queue_3862.py 14 green, with 9 wrong variants that are each noticed, and test_otd_ring_full_no_echo.py 3 green. Criterion 4, gateway mode, BS=0 and BS= next to a TT= or TC=: the control tests in the first file, and test_otd_pic_float.py 19 green, test_otd_tt_pic_parity.py 52 green, test_otd_bare_commands.py 5 green. SAT: test_sat_cmd_cache.py 31 green.
+
+The way BS= was found: all callers of the function that queues a write were laid side by side; this was the only one that ignored a refusal. TP= came out of the same look at the commands that queue a frame.
+
+Limits that stay: (a) two TP= for different parameters within the same wait still replace each other in the queue, because it keeps one frame per MsgID, and both are answered as done. (b) A command that waits as text for the loop is answered as queued; when it is refused later the caller is not told.
+
+Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (never flashed), against beta.923+6454054: image 2365728 B against 2362960 B (+2768 B), static RAM 221788 B against 221768 B (+20 B). None of those 20 B are for this task: it adds no variable. Not done: no run on a unit (criterion 6). No tick in this note.
 <!-- SECTION:NOTES:END -->

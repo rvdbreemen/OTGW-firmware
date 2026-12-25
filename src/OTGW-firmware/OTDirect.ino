@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.932
+**  Version  : v2.0.0-beta.933
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4981,11 +4981,14 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otdRoom16OvrSet   = false;
       if (!(master && ttActive)) clearWriteOverride(16);   // also an MQTT room_setpoint write; a running TT keeps its slot
     } else {
+      // TASK-3862: a value that does not fit in the queue is refused before anything is kept, without an answer, as CS=. A kept
+      // value would not be sent now, but a later TT=0 would put it on the boiler.
+      const bool write = master && !ttActive;           // write cache + one WRITE 16 now
+      if (write && !enqueueWriteCommand(16, f88, "BS")) return false;
       otFakeRoomSetpoint = f88 / 256.0f;
       otdRoom16OvrSet = true;  otdRoom16OvrF88 = f88;   // TASK-1751
       if (master) {
         otdRoom16CacheSet = true;  otdRoom16CacheF88 = f88;
-        if (!ttActive) enqueueWriteCommand(16, f88, "BS");   // write cache + one WRITE 16 now
       } else {
         setOverride(16, f88);
       }
@@ -5949,7 +5952,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       OpenThermMessageType::WRITE_DATA : OpenThermMessageType::READ_DATA;
     unsigned long tpFrame = OpenTherm::buildRequest(
       tpType, static_cast<OpenThermMessageID>(tpMsgId), tpData);
-    if (!otCmdEnqueue(tpFrame)) { OTDDebugTf(PSTR("OTD: queue full, dropped frame %08lX\r\n"), tpFrame); }
+    if (!otCmdEnqueue(tpFrame)) { OTDDebugTf(PSTR("OTD: queue full, dropped frame %08lX\r\n"), tpFrame); otdWriteRefused = true; return false; }   // TASK-3862: no echo for a dropped frame, as RR=
     if (isWrite) {
       snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%u:%u=%u"), tpMsgId, tpIndex, tpValue);
     } else {
