@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T14:18:50Z'
+updated_date: '2026-12-25T14:26:30Z'
+field_updated_at:
+  content: '2026-12-25T14:26:30.342Z'
 labels:
   - bug
   - webserver
@@ -42,3 +45,9 @@ Found by reading the code on 342db73a6. Not seen in the field and not reproduced
 - [ ] #7 evaluate.py --quick shows no new FAIL, and the static RAM stays within the limit.
 - [ ] #8 Bench on a test unit: two POSTs in pieces at the same time give each its own stored value or an error, and a normal save of the settings still works.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, from the bench (build ledger 2.0.0-beta.803-benchonly3740+b68a1c9, note of 14:53): on an OTGW32 a save of the settings got "400 Bad Request" at 14:38 while other requests were half sent. The bench-tester names the shared buffer as the cause; that was not proven. When it is right, one slow or broken client is enough to let the save of another one fail. Result: OTGW-field-data/bench-unit2/3690/ac5b_try1_invalid.out. The script next to it (ac5b.py) was changed after that run.
+<!-- SECTION:NOTES:END -->
