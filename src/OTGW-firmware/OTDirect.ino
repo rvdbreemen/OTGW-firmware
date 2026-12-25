@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.898
+**  Version  : v2.0.0-beta.899
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -5188,8 +5188,9 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otMasterStatusFlags &= ~0x02;
       otDHWOverride = 0;
     } else {
-      // Any other char = auto (thermostat controls DHW)
-      otMasterStatusFlags |= 0x02;  // default on for auto
+      // Any other char = auto (thermostat controls DHW). Without a thermostat hot water is off, before and after a restart, as
+      // on the PIC: HW=A clears both HW bits (gateway.asm 6.8 :4400-4401) and its own status starts from zeros (TASK-3776).
+      otMasterStatusFlags &= ~0x02;
       otDHWOverride = 0xFF;
       v = 'A';
     }

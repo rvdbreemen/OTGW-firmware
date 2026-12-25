@@ -428,7 +428,7 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 | `HW=1` | Force hot water on |
 | `HW=0` | Force hot water off |
 | `HW=P` | One-time DHW push (comfort tap) |
-| `HW=A` | Return to automatic (thermostat-controlled) DHW |
+| `HW=A` | Return to automatic (thermostat-controlled) DHW. On an OTGW32 without a thermostat hot water is then off, as on the PIC: use `HW=1` to keep it on |
 
 #### Gateway Mode Commands
 

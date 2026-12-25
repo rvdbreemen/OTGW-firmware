@@ -254,6 +254,7 @@ Veelgebruikte commando's:
 | `SH=80` | Maximale CV-watertemperatuur |
 | `HW=1` | Warmwater aan |
 | `HW=0` | Warmwater uit |
+| `HW=A` | Warmwater weer automatisch (de thermostaat bepaalt het). Op een OTGW32 zonder thermostaat staat warmwater dan uit, net als bij de PIC: gebruik `HW=1` om het aan te houden |
 | `HW=P` | Warmwater eenmalige puls |
 | `OT=12.0` | Buitentemperatuur doorgeven |
 | `SB=15.0` | Setback-temperatuur |

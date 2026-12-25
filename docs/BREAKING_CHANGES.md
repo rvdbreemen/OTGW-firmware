@@ -41,6 +41,14 @@ The message interval (`MI=`, setting `OTDmsginterval`) has a new default of 1000
 
 **Migration:** none needed. Set the message interval back to 100 after the update to send faster; that value then stays.
 
+### Behaviour change: `HW=A` on an OTGW32 without a thermostat switches hot water off (TASK-3776)
+
+`HW=A` gives the choice for hot water back to the thermostat. Without a thermostat it switched hot water on until the next restart, and off after it. It is now off at once, as on the gateway with a PIC.
+
+**Who is affected:** users of an OTGW32 without a thermostat who send `HW=A` to get hot water.
+
+**Migration:** send `HW=1` to keep hot water on, `HW=0` to switch it off.
+
 ### Changed: a whole-number setting refuses other text (TASK-3782)
 
 `POST /api/v2/settings`, `POST /api/v2/sat/settings/<name>` and `POST /api/v2/otdirect/settings` answer with status 400 when a whole-number setting gets a value that is not a whole number. `5.0` is accepted as 5. `5.7`, which was read as 5, and `1.000` are refused. Before, an empty value or letters were stored as 0 or as the lowest allowed value. Over MQTT such a value is ignored without an answer, and the old value stays.

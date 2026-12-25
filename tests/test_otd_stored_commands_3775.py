@@ -207,6 +207,17 @@ class StoredCommands(unittest.TestCase):
     def test_3775_sat_is_asked_at_every_restore_and_only_then(self):
         self.assertEqual((self.go("master")["again1"], self.go("reset")["again"], self.go("monitor")["again1"]), (3, 2, 1))   # the boot is one
 
+    def test_3776_hw_a_without_a_thermostat_is_off_now_and_after_a_restart(self):
+        r = self.go("hwA")
+        self.assertGreaterEqual(r["frames"], 2, "ADR-378: the status goes out at least every 4 s, the run takes 8 s: %s" % r)
+        self.assertEqual((r["flag"], r["on"], r["boot_flag"], r["ovr"]), (0, 0, 0, 255), r)
+
+    def test_3776_control_hw_1_and_hw_0(self):
+        r = self.go("hw1")
+        self.assertEqual((r["flag"], r["on"], r["boot_flag"], r["ovr"]), (1, r["frames"], 1, 1), r)
+        r = self.go("hw0")
+        self.assertEqual((r["flag"], r["on"], r["boot_flag"], r["ovr"]), (0, 0, 0, 0), r)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
