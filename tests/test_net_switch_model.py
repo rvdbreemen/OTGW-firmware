@@ -293,6 +293,7 @@ def program():
     net = "static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forcePortal);\n"
     net += line(NET, r"enum : uint8_t \{ WIFI_PENDING_NONE", optional=True) + line(NET, r"static (?:bool|uint8_t) wifiBootConnectPending") + line(NET, r"static WiFiManager\* s_wifiPortal")
     net += line(NET, r"static bool s_wifiRadioStopped", optional=True)   # TASK-3718
+    net += line(NET, r"bool wifiNetworkStored\(\)", optional=True)   # TASK-3791
     for head in ("static void closeWifiPortal() {", "void wifiRadioOff() {", "void wifiStartFreshAttempt() {", "bool wifiStartPortalInstead() {"):   # not in the old code
         net += func(NET, head, optional=True)
     net += func(NET, "bool wifiRadioOn() {", optional=True) or "bool wifiRadioOn() { return false; }\n"   # TASK-3718

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.930
+**  Version  : v2.0.0-beta.931
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3785,6 +3785,7 @@ struct DeviceInfoLive {   // each field is const with its source next to it: it 
   const uint32_t paceStatsLive  = statsPaceLiveCount();
   const bool     settingsReboot = settingsRebootPending();
   const bool     powerCut       = restartNeedsPowerCut();
+  const bool     wifiStored     = wifiNetworkStored();
   const bool     fsIncomplete   = LittleFSupdateIncomplete;
   const bool     outputPin      = boardHasOutputPin();   // follows settings.iBoardMode at once, before the restart
 };
@@ -4218,6 +4219,7 @@ void sendDeviceInfoV2()
     je.field(F("app_ota_available"),  hasSpareAppOtaSlot());
     je.field(F("safeboot_available"), hasSafeboot());
     je.field(F("restart_needs_power_cut"), live->powerCut);   // TASK-3709: no restart or web update from the page
+    je.field(F("wifi_stored"), live->wifiStored);   // TASK-3791: yes or no only, never the name
 
     // --- Reliability drops (heap-pressure side effects) ---
     je.field(F("hd_ws_drops"),         snap->st.heapdiag.iWsDropsTotal);

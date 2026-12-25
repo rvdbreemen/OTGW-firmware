@@ -118,7 +118,7 @@ struct WiFiManager {
 static WiFiManager *s_wifiPortal = nullptr;
 enum : uint8_t { WIFI_PENDING_NONE = 0, WIFI_PENDING_ATTEMPT = 1, WIFI_PENDING_START = 2 };   // networkStuff.ino, TASK-3485
 static uint8_t wifiBootConnectPending = WIFI_PENDING_NONE;
-static void closeWifiPortal() { ev("PORTAL close"); delete s_wifiPortal; s_wifiPortal = nullptr; }   // the Exit branch: test_net_switch_model.py
+static void closeWifiPortal() { ev("PORTAL close"); delete s_wifiPortal; s_wifiPortal = nullptr; }   // the real one: test_net_switch_model.py
 static void startWiFi(const char *, int) { ev("WIFI start"); }
 struct IPAddress { std::string s = "-"; bool fromString(const char *p) { int n = 0; for (const char *c = p; *c; c++) n += *c == '.'; s = p; return n == 3; } };
 struct { void setAutoReconnect(bool b) { ev(b ? "WIFI autoreconnect" : "WIFI autoreconnect off"); }
@@ -325,13 +325,13 @@ class Diyless(Base):
 
     def test_portal_end_goes_on_without_a_restart(self):
         self.assertEqual(self.run_("portal", "diyless"),
-                         ["PORTAL closed", "PORTAL deleted", "WIFI autoreconnect", "WIFI persistent", "PENDING 1 PORTAL gone"])
+                         ["PORTAL closed", "PORTAL close", "PORTAL deleted", "WIFI autoreconnect", "WIFI persistent", "PENDING 1 PORTAL gone"])
 
     def test_portal_end_applies_the_static_ip_again(self):
         """The portal switched the station off; Arduino's NetworkInterface::destroyNetif() then forgets the static IP."""
         ip = ("ip=192.0.2.10", "sn=255.255.255.0", "gw=192.0.2.1", "dns=192.0.2.53")
         self.assertEqual(self.run_("portal", "diyless", *ip),
-                         ["PORTAL closed", "PORTAL deleted", "WIFI static 192.0.2.10 192.0.2.1 255.255.255.0 192.0.2.53 -",
+                         ["PORTAL closed", "PORTAL close", "PORTAL deleted", "WIFI static 192.0.2.10 192.0.2.1 %s 192.0.2.53 -" % ip[1][3:],
                           "WIFI autoreconnect", "WIFI persistent", "PENDING 1 PORTAL gone"])
         self.assertNotIn("WIFI static", " ".join(self.run_("portal", "diyless", "ip=192.0.2.10", "sn=bad", "gw=192.0.2.1")))
         without = self.build("m_static", ("      applyWifiStaticIp();", "      "))   # the call removed: the address is lost
@@ -415,7 +415,7 @@ class Diyless(Base):
         cases = {
             "nightly": ("if (restartNeedsPowerCut()) {   // TASK-3709\n    DebugTln", "if (false) {\n    DebugTln", ("nightly",), "RESTART"),
             "portal": ("if (restartNeedsPowerCut()) {\n      // TASK-3709: no software", "if (false) {\n      // ", ("portal",), "RESTART"),
-            "stop": ("delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      applyWifi", "s_wifiPortal->stopConfigPortal();\n      delete s_wifiPortal;\n      s_wifiPortal = nullptr;\n      applyWifi", ("portal",), "CRASH"),
+            "stop": ("closeWifiPortal();\n      applyWifi", "s_wifiPortal->stopConfigPortal();\n      closeWifiPortal();\n      applyWifi", ("portal",), "CRASH"),
             "reboot": ("if (restartNeedsPowerCut() && !(force", "if (false && !(force", ("reboot",), "RESTART"),
             "reset": ("if (restartNeedsPowerCut()) {\n    // TASK-3709: clear only", "if (false) {\n    //", ("resetwifi",), "RESTART"),
             "safeboot": ("if (restartNeedsPowerCut()) {   // TASK-3709: before the boot", "if (false) {   //", ("safeboot",), "RESTART"),

@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - OTGW32 on a network cable: `/api/v2/device/info` shows with `eth_traffic_log` how many seconds ago MQTT was connected, an API request came in, a client on port 25238 sent something and the router last answered. It also keeps the longest time in which the router answered while the other three were silent. The gateway only shows this and does nothing with it. After a reset of the network chip because the cable had a link but no address, `eth_chip_bad` now shows which registers were wrong just before it; until now such a reset did not change it. And `eth_link_log` has a new value, `reset_low_heap`: at how many checks, 5 s apart, such a reset had to wait because less than 8192 bytes of memory were free, and when that was last so (TASK-3790)
+- `/api/v2/device/info` shows with `wifi_stored` whether the gateway has stored a WiFi network, also while it is on a network cable. A network that you type on the setup page now counts at once, also when the gateway does not restart after it: before, a gateway that went back to its cable and then got no answer from the router any more could restart first instead of trying that network. The name and the password are not shown (TASK-3791)
 
 ### Changed
 

@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-25T20:52:22Z'
+updated_date: '2026-12-25T23:56:23Z'
 field_updated_at:
-  content: '2026-12-25T20:52:22.834Z'
+  content: '2026-12-25T23:56:23.503Z'
 labels:
   - network
   - web-ui
@@ -47,3 +47,9 @@ The firmware knows this already: networkStuff.ino reads getWiFiIsSaved() at star
 - [ ] #6 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [ ] #7 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, otgw-dev, beta.931. Device info has the field wifi_stored, true or false, on a cable and on WiFi, from the same flag as the cable check. It is right without a restart after a network was stored through the setup page and after it was cleared. Host test: test_wifi_stored_3791.py 12 green; on the code before it 8 of the 12 are red, by assertion and without an error. Criterion 4, the line on the web page, is for otgw-webui. One change in behaviour, on purpose: a network that was typed but not joined now counts as stored at once, so with the cable back and a silent router the gateway tries WiFi. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM and about 120 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. No tick in this note.
+<!-- SECTION:NOTES:END -->

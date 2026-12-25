@@ -1101,6 +1101,9 @@ paths:
                       restart_needs_power_cut:
                         type: boolean
                         description: "True on a DIYLESS board. It does not restart by software and takes no update over WiFi: /ReBoot, POST /safeboot and POST /update answer 409. Remove the power to restart it, and update it over USB."
+                      wifi_stored:
+                        type: boolean
+                        description: "True when the gateway has stored a WiFi network, also while it is on a network cable. When the cable stops working, the gateway tries that network. True does not say that the network is in reach or that the password is right. The name and the password are not in this answer."
                       flashchipspeed:
                         type: number
                       flashchipmode:

@@ -146,7 +146,7 @@ FIRST, NEXT = 2745, 2864          # measured on two units, beta.787: 5744 send b
 BLOCK_AT = 2767                   # first of these fields in the measured body
 COUNTERS = {f"{g}Pace{k}Count": f"hd_pace_{g}_{k.lower()}" for g in ("sat", "drip", "conn", "ovr", "stats") for k in ("No", "Live")}
 FLAGS = {"settingsRebootPending": "settings_reboot_pending", "restartNeedsPowerCut": "restart_needs_power_cut",
-         "boardHasOutputPin": "has_output_pin"}
+         "boardHasOutputPin": "has_output_pin", "wifiNetworkStored": "wifi_stored"}
 SOURCES = ["otgw_asyncws_parse_refused", *COUNTERS, *FLAGS, "LittleFSupdateIncomplete"]
 FIELDS = ["hd_parse_refused", *COUNTERS.values(), *FLAGS.values(), "fsupdateincomplete"]
 

@@ -572,7 +572,7 @@ def program(eth, net, hdr=HDR):
         helpers[1] = ""   # code from before TASK-3485
     if min(a, b, c, d) < 0 or portal is None or None in helpers:
         raise AssertionError("the wired code, loopWifiPortal() or a switch helper was not found")
-    return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\nbool wifiRadioOn();\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
+    return (stubs() + ETH_STUBS + "static bool s_wifiRadioStopped = false;\nbool wifiRadioOn();\nstatic bool platformWifiStoredInDriver();\n" + "\n".join(helpers) + "\n" + eth[a:b] + eth[c:d] + "\n" + portal + "\n"
             + swap(dl.cut_state_machine(net), dl.RADIO_ON, "") + uplink(hdr) + MAIN)
 
 

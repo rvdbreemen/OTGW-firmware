@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.930
+**  Version  : v2.0.0-beta.931
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -279,6 +279,7 @@ static void configModeCallback(WiFiManager *myWiFiManager)
 // TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
 static bool s_wifiRadioStopped = false;   // TASK-3718, see wifiRadioOff()
 static bool wifiCredsStored = false;
+bool wifiNetworkStored() { return wifiCredsStored; }   // TASK-3791: device/info, the same answer that the check of the cable uses
 
 // Erases the stored WiFi network, on WiFi, with the own access point open and on the cable. True when it is erased.
 // TASK-3759: WiFi stays on. Switching it off destroys the station object while received data still points to it: that
@@ -354,6 +355,7 @@ static void closeWifiPortal() {
   delete s_wifiPortal;
   s_wifiPortal = nullptr;
   WiFi.scanDelete();   // the scan results of the portal page belong to the core
+  wifiCredsStored = platformWifiStoredInDriver();   // TASK-3791: a network typed on the page is stored before it is joined
 }
 
 // Switches the WiFi radio off on a unit that keeps running. The caller starts mDNS again when WiFi is off.
@@ -418,8 +420,7 @@ static void loopWifiPortal() {
       // TASK-3709: no software restart on this board. process() has closed the portal, its web server and its AP before
       // it returns true, so only delete it here: stopConfigPortal() would use the freed server. loopWifi() takes the
       // connection over as after a boot and starts the services; handleWebserverListener() binds port 80 within 5 s.
-      delete s_wifiPortal;
-      s_wifiPortal = nullptr;
+      closeWifiPortal();
       applyWifiStaticIp();   // the portal switched the station off, which drops the static IP: it joined with DHCP
       WiFi.setAutoReconnect(true);   // startWiFi() returned before these two when it started the portal
       WiFi.persistent(true);
