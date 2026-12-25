@@ -5,11 +5,12 @@ The real source of the ESP-IDF W5500 driver runs here against a simulated chip (
 case 6 frames wait with one fault in them, and 400 good frames come after that.
 
   - upstream_9bb7aa84fe.c is the driver inside the libesp_eth.a of our core. It must go wrong: that keeps the test honest.
-  - esp_eth_mac_w5500.c is our copy: release/v5.5 of ESP-IDF plus the marked lines of ADR-402. It must go on in every case.
-    As long as the copy is not in the firmware, the test takes it from the fixtures.
+  - src/OTGW-firmware/esp_eth_mac_w5500.c is our copy: release/v5.5 of ESP-IDF plus the marked lines of ADR-402. It must go
+    on in every case.
 
-What this does not prove: how the real chip behaves after a read pointer that went too far, and whether the linker takes
-our object. The first needs a board, the second the linker map of a build.
+What this does not prove: how the real chip behaves after a read pointer that went too far, sending (the copy also checks
+the reset bit of the chip before it sends), and whether the linker takes our object. The first two need a board with a
+cable, the last one scripts/check_w5500_override.py on a build.
 Run: python tests/test_w5500_rx_loop.py
 """
 import hashlib
@@ -27,8 +28,8 @@ sys.path.insert(0, str(REPO / "tests"))
 import hostcc  # noqa: E402
 
 FIX = REPO / "tests" / "fixtures" / "w5500_driver"
-IN_FIRMWARE = REPO / "src" / "OTGW-firmware" / "esp_eth_mac_w5500.c"
-COPY = IN_FIRMWARE if IN_FIRMWARE.is_file() else FIX / "esp_eth_mac_w5500.c"
+COPY = REPO / "src" / "OTGW-firmware" / "esp_eth_mac_w5500.c"
+HEADER = COPY.with_name("w5500.h")
 PREBUILT = FIX / "upstream_9bb7aa84fe.c"
 
 SHA_PREBUILT = "cf2a70dce2ad71c4095003636f3c27c8e9e6786cd325e582de95214e73a6cbb8"    # tags v5.5.2, v5.5.3 and v5.5.4 have the same file
@@ -53,7 +54,7 @@ def sha(s):
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
-def run_driver(source):
+def run_driver(source, idf="5,5,1"):
     """Compile the driver text with the simulated chip; returns {case: (result, good, wrong, later)}."""
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -61,11 +62,16 @@ def run_driver(source):
             p = t / "inc" / name
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('#include "host_stub.h"\n', encoding="utf-8")
+        stub = text(FIX / "host_stub.h")
+        assert stub.count("ESP_IDF_VERSION_VAL(5,5,1)") == 1
+        (t / "host_stub.h").write_text(stub.replace("ESP_IDF_VERSION_VAL(5,5,1)", "ESP_IDF_VERSION_VAL(%s)" % idf), encoding="utf-8")
+        (t / "chip.c").write_text(text(FIX / "chip.c"), encoding="utf-8")
+        (t / "w5500.h").write_text(text(HEADER), encoding="utf-8")
         (t / "driver.c").write_text(source, encoding="utf-8")
         # one file: "g++ -x c" takes only the first file as C, and the driver is not valid C++
         (t / "all.c").write_text('#include "chip.c"\n#define malloc hostMalloc\n#include "driver.c"\n', encoding="utf-8")
         exe = hostcc.compile_cpp(t / "all.c", t / "all", gcc_flags=("-x", "c", "-O1", "-w"), cl_flags=("/O1", "/W0"),
-                                 std="c11", includes=(t / "inc", FIX))
+                                 std="c11", includes=(t / "inc", t))
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")
         out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60, check=True).stdout
@@ -84,8 +90,18 @@ def count(rows, result):
 class Source(unittest.TestCase):
     def test_fixtures_are_upstream(self):
         self.assertEqual(sha(text(PREBUILT)), SHA_PREBUILT)
-        header = COPY.with_name("w5500.h")
-        self.assertEqual(sha(text(header)), SHA_HEADER)
+        self.assertEqual(sha(text(HEADER)), SHA_HEADER)
+
+    def test_one_copy_in_the_repository(self):
+        for name in (COPY.name, HEADER.name):
+            found = [p.relative_to(REPO).as_posix() for d in ("src", "tests", "include") for p in sorted((REPO / d).rglob(name))]
+            self.assertEqual(found, ["src/OTGW-firmware/" + name])
+
+    def test_the_licence_stays(self):
+        for path in (COPY, HEADER):
+            head = text(path)[:400]
+            self.assertIn("SPDX-License-Identifier: Apache-2.0", head)
+            self.assertIn("Espressif Systems (Shanghai) CO LTD", head)
 
     def test_copy_differs_only_in_the_marked_lines(self):
         s = text(COPY)
@@ -94,6 +110,14 @@ class Source(unittest.TestCase):
 
     def test_copy_stops_the_build_on_another_core(self):
         self.assertRegex(text(COPY), r"#if ESP_IDF_VERSION != ESP_IDF_VERSION_VAL\(5, 5, 1\)\n#error ")
+
+    def test_another_idf_version_does_not_compile(self):
+        if hostcc.choose() is None:
+            self.skipTest("no host C++ compiler")
+        with self.assertRaises((AssertionError, subprocess.CalledProcessError)) as cm:
+            run_driver(text(COPY), idf="5,5,2")
+        if isinstance(cm.exception, AssertionError):     # MSVC; g++ writes its messages to stderr
+            self.assertIn("The core has another ESP-IDF", str(cm.exception))
 
     def test_core_still_has_the_driver_without_the_repair(self):
         roots = [Path(r) for r in (os.environ.get("PLATFORMIO_CORE_DIR"), "D:/DevData/platformio") if r]

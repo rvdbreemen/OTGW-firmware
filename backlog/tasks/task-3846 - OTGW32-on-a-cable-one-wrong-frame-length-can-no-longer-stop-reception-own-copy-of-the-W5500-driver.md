@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T06:42:37Z'
-updated_date: '2026-12-25T07:23:20Z'
+updated_date: '2026-12-25T23:54:19Z'
 field_updated_at:
-  assignee: '2026-12-25T06:45:13.213Z'
-  content: '2026-12-25T07:23:20.945Z'
   status: '2026-12-25T07:23:20.944Z'
+  assignee: '2026-12-25T06:45:13.213Z'
+  content: '2026-12-25T23:54:19.242Z'
 labels:
   - network
   - otgw32
@@ -55,4 +55,6 @@ There is no cable on the test bench, so criterion 8 stays open and the task ends
 
 <!-- SECTION:NOTES:BEGIN -->
 A good field report shows that the new driver works on a real chip. It does not show that the old fault ever happened to anybody. The large download is in criterion 8 because the newer driver file also changes a check before sending; during an update the gateway mostly receives (otgw-dev, 2026-12-25).
+
+2026-12-25, otgw-dev, beta.925. The firmware now carries its own copy of the W5500 driver of ESP-IDF v5.5.6 (esp_eth_mac_w5500.c and w5500.h, in src/OTGW-firmware/) with one extra line in the receive loop, between marks (ADR-402). Host test on the simulated chip: test_w5500_rx_loop.py 14 green. The same test shows that the driver of our core loops or stands still after a wrong length. scripts/check_w5500_override.py fails on beta.883, as it must, and passes on a build with this driver. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: 4 B of static RAM (interrupt code, in a place that was filling before, so the heap loses nothing) and by estimate no growth of the image (about -50 B). The figure per task is an estimate from function sizes and texts, not a measurement. Not shown: anything on a real network chip. The sending path of the new driver is not tested by hand or on a bench. No tick in this note.
 <!-- SECTION:NOTES:END -->
