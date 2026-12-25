@@ -37,6 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_sat_published_curve import compile_cpp  # noqa: E402
+from rtc_records_host import include_for  # noqa: E402
 import test_wifi_deadlink as dl  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -260,7 +261,7 @@ class SkipPortalBoot(unittest.TestCase):
         src = NET_INO.read_text(encoding="utf-8")
         block = cut_between(src, "// TASK-1455 begin", "// TASK-1455 end")
         cls.has_fix = block is not None
-        body = (block or "") + "\n" + cut_startwifi(src)
+        body = (include_for(block) + block if block else "") + "\n" + cut_startwifi(src)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.exe = {}
         for name, defs in (("rel", ""), ("pre", "#define _VERSION_PRERELEASE \"beta.1\"\n")):
@@ -534,7 +535,9 @@ class SkipPortalSourceGates(unittest.TestCase):
     def test_record_is_rtc_noinit_and_never_nvs(self):
         self.assertIsNotNone(self.block, "TASK-1455 block not found")
         code = strip_comments(self.block)
-        self.assertRegex(code, r"static RTC_NOINIT_ATTR WifiSkipPortalRtc g_rtcWifiSkipPortal;")
+        records = strip_comments((NET_INO.parent / "RtcRecords.h").read_text(encoding="utf-8"))   # TASK-3848
+        self.assertRegex(records, r"static RTC_NOINIT_ATTR RtcRecords g_rtcRecords;")
+        self.assertRegex(records, r"RTC_RECORD\(WifiSkipPortalRtc,\s+g_rtcWifiSkipPortal,")
         for bad in ("Preferences", "platformRtcWrite", "nvs_", "LittleFS", "writeSettings", "EEPROM", "File "):
             self.assertNotIn(bad, code, "flash/NVS access in the skip-portal block: %s" % bad)
 

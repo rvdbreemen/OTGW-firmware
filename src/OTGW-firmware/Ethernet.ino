@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.899
+**  Version  : v2.0.0-beta.900
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -674,7 +674,7 @@ void linkDeadReadChip(LinkDeadChip &c) {
 // TASK-3339 (ADR-369, ADR-335 Decision 5): the guard against a restart loop. The rules are in BootEarlyPath.h. After two crashes
 // in a row, each within 120 s of a start with Ethernet, Ethernet stays off until the power was off.
 //=======================================================================
-static RTC_NOINIT_ATTR BootEarlyGuard g_rtcBootGuard;
+// The record g_rtcBootGuard is in RtcRecords.h.
 
 // The magic word is checked too: a board that can not be an OTGW32 never sets the record up.
 bool ethOffByGuard() { return g_rtcBootGuard.magic == BOOT_GUARD_MAGIC && !bootGuardAllows(g_rtcBootGuard); }

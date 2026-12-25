@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.899
+**  Version  : v2.0.0-beta.900
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -173,6 +173,7 @@ inline const char* CSTR(char* x) { return x ? x : ""; }
 #include "Hardwaretypes.h"
 #include "Networktypes.h"
 #include "LinkDeadRecord.h"      // TASK-3628: record of a dead wired link, kept over a power cycle
+#include "RtcRecords.h"          // TASK-3848: the records that survive a restart, each at a fixed place
 #include "EthChipReset.h"        // TASK-3740: reset of a W5500 that lost its setup or went silent
 #include "PICtypes.h"
 #include "OTBustypes.h"
@@ -1249,7 +1250,7 @@ bool        g_extWdResetAtBoot = false;   // TASK-1904: the external 0x26 watchd
 // starts (an app OTA). This guard holds that range, so every RTC_NOINIT record of this firmware starts at or above
 // 0x50000220. It is initialised RTC data (.rtc.data), which the IDF linker script places before .rtc.bss and
 // .rtc_noinit, so its place does not depend on source or LTO order (an RTC_NOINIT guard landed after the static
-// records). The bootloader reloads it on every boot of this firmware; it is padding, never read or written as data.
+// records). TASK-3848: the records are one struct now, RtcRecords.h. The bootloader reloads it on every boot of this firmware; it is padding, never read or written as data.
 // scripts/check_rtc_layout.py, run by build.py on the ELF, fails the build when a record lands below 0x50000220.
 RTC_DATA_ATTR __attribute__((used)) uint8_t g_rtcSafebootGuard[32] = {0x5B};
 uint32_t    MQTTautoConfigMap[8] = { 0 };

@@ -31,6 +31,7 @@ import unittest
 from pathlib import Path
 
 import hostcc  # noqa: E402  (tests/hostcc.py picks the compiler)
+from rtc_records_host import include_for  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 INO = Path(os.environ.get("OTGW_FIRMWARE_INO", ROOT / "src/OTGW-firmware/OTGW-firmware.ino"))
@@ -58,7 +59,7 @@ def hint_block(src: str) -> str:
     i, j = src.find("// [board-hint:begin]"), src.find("// [board-hint:end]")
     if i < 0 or j < 0 or j < i:
         raise AssertionError("// [board-hint:begin] / // [board-hint:end] markers not found")
-    return src[i:j]
+    return include_for(src[i:j]) + src[i:j]
 
 
 def callees_of_hint_functions(src: str) -> str:

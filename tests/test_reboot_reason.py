@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_sat_published_curve import compile_cpp  # noqa: E402
+from rtc_records_host import include_for  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 HELPER_INO = Path(os.environ.get("OTGW_HELPER_INO", REPO / "src" / "OTGW-firmware" / "helperStuff.ino"))
@@ -154,7 +155,7 @@ class RebootReason(unittest.TestCase):
         d = src.find("\n", d) + 1
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(STUBS + src[a:b] + LOGFN % src[c:d] + MAIN, encoding="utf-8")
+        cpp.write_text(STUBS + include_for(src[a:b]) + src[a:b] + LOGFN % src[c:d] + MAIN, encoding="utf-8")
         exe = compile_cpp(cpp, Path(cls.tmp.name) / "t.exe")
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")

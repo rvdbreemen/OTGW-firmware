@@ -23,6 +23,11 @@ the last public release. The check fails when a record of that release moved or 
 place of one that was removed, and when a new record starts before the end of the last old one. "moved_on_purpose" in that file
 accepts one new place of one record, with the reason; every reason goes into the release notes. A field that gets another
 meaning at the same size cannot be seen here: change the magic word then.
+
+TASK-3848: the records are the members of one struct, g_rtcRecords (src/OTGW-firmware/RtcRecords.h). The ELF then shows one symbol. The
+check takes the place and size of each record from the RTC_RECORD lines of that header; static_assert in the header makes the compiler
+prove them. An ELF of an older build, with a symbol per record, is read as before. A byte range of the struct without a line is
+reported: a record that is no longer used keeps its member and its line.
 """
 import json
 import os
@@ -35,6 +40,8 @@ from pathlib import Path
 SAFEBOOT_RTC_END = 0x50000220      # end of safeboot's 0x20 B .rtc.force_slow load at 0x50000200
 GUARD = "g_rtcSafebootGuard"
 RELEASE_FILE = Path(__file__).resolve().parent / "rtc_layout_release.json"
+STRUCT = "g_rtcRecords"
+HEADER = Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "RtcRecords.h"
 
 
 def find_nm():
@@ -101,6 +108,31 @@ def records(nm_text):
             for a, s, n in sorted(sized) if start <= a < end and GUARD not in n]
 
 
+def members(header_text):
+    """[(name, offset, size)] of the RTC_RECORD lines of RtcRecords.h, by offset."""
+    rx = r"^RTC_RECORD\(\s*\w+\s*,\s*(\w+)\s*,\s*\w+\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*,\s*(\d+)\s*\);"
+    return sorted(((n, int(o, 0), int(s)) for n, o, s in re.findall(rx, header_text, re.M)), key=lambda m: m[1])
+
+
+def expand(now, header_text):
+    """Replaces the struct in the records of an ELF by its members: (records, violations)."""
+    out, bad = [], []
+    for r in now:
+        if r["name"] != STRUCT:
+            out.append(r)
+            continue
+        base, at, lines = int(r["address"], 16), 0, members(header_text)
+        for name, offset, size in lines + [("the end of " + STRUCT, r["size"], 0)]:
+            if offset < at:
+                bad.append(f"{name} starts at 0x{offset:x} of {STRUCT}, inside the record before it (that ends at 0x{at:x})")
+            elif offset > at:
+                bad.append(f"{offset - at} B at 0x{at:x} of {STRUCT} have no RTC_RECORD line in {HEADER.name}")
+            at = max(at, offset + size)
+            if size:
+                out.append({"name": name, "address": f"0x{base + offset:08x}", "size": size})
+    return sorted(out, key=lambda r: int(r["address"], 16)), bad
+
+
 def span(rec):
     return int(rec["address"], 16), int(rec["address"], 16) + rec["size"]
 
@@ -156,6 +188,12 @@ def main(argv):
         print(f"check_rtc_layout: nm failed: {r.stderr.strip()[:300]}")
         return 2
     bad, now = check(r.stdout), records(r.stdout)
+    if not bad and any(x["name"] == STRUCT for x in now):
+        try:
+            now, bad = expand(now, HEADER.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"check_rtc_layout: the members of {STRUCT} cannot be read: {e!r}")
+            return 2
     if mode == "--write" and not bad:
         version = re.search(r"-(\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?\+[0-9a-f]{7,})\.elf$", elf.name)
         if not version or not now:

@@ -23,6 +23,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rtc_records_host import include_for  # noqa: E402
 from test_sat_pwm_override import compile_cpp  # noqa: E402
 from test_wifi_deadlink import STATE_STUBS  # noqa: E402
 
@@ -302,7 +303,7 @@ def program():
         net += func(NET, head)
     net += NET[NET.index("enum WifiState_t {"):NET.index("void loopWifi() {")] + func(NET, "void loopWifi() {")
     net += func(NET, "void startMDNS(const char *hostname)\n")
-    return '#define _VERSION_PRERELEASE "beta.1"\n#define TASK1450 1\n#define OWN_START_WIFI 1\n' + st + eth + net + MAIN
+    return '#define _VERSION_PRERELEASE "beta.1"\n#define TASK1450 1\n#define OWN_START_WIFI 1\n' + st + include_for(eth + net) + eth + net + MAIN
 
 
 class NetSwitch(unittest.TestCase):
