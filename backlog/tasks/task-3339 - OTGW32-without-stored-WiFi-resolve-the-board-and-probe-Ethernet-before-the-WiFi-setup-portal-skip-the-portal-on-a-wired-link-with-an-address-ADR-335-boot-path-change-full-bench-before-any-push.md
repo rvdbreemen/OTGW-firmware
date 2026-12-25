@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-24T20:38:06Z'
+updated_date: '2026-12-25T10:28:21Z'
 field_updated_at:
-  content: '2026-12-24T20:38:06.044Z'
+  content: '2026-12-25T10:28:21.186Z'
 labels:
   - network
   - otdirect
@@ -189,4 +189,14 @@ beta.868, after the read by otgw-architect: when the cable goes after such a sta
 beta.868, evidence: 22 host test files green, 2026-12-24 21:36. Among them test_boot_wire_first_3339.py, 17 tests: the 5 s and 10 s limits, the engine in the wait, no wait on a board without the chip or on a Classic, and a cable that goes after a start on the cable. The same tests without the repair are in the queue; the result goes to otgw-architect. The call that clears the count of lost cables is a stub in these tests, so no test covers that line.
 
 beta.868, not proven: no unit of ours has the network chip, so the wait itself has never run on hardware. The bench can only show that .63 and .76 do not wait. To measure on a unit: after the wait the engine stands still again until setup() ends. platformWifiStored() has to be compared with the driver with a stored network and after clearing WiFi. The triple reset count is cleared up to 15 s after such a start, later than its window of 10 s.
+
+2026-12-25 otgw-dev: beta.868 (50006e66e): tests/test_wifi_clear_3759.py is red on this commit alone. It looks up two texts in the shared test model that this commit changed. It is a fault in the test, not in the firmware. Repaired in the commit of beta.869 (ee4ba4f7c): 9 of 9 green.
+
+The question to the WiFi driver whether a network is stored, right before WiFi starts for the first time: without it the gateway closes its own web page for a setup page that never opens, and the page is back within seconds. So in beta.868 this part prevents a short loss of the web page, not a gateway that stays away. The first test did not see that; the stricter test is in beta.870 (603dcc486). Red without the question, green with it.
+
+For a tester with a cable, two more checks: start the gateway on the cable, pull the cable, and see whether <hostname>.local still answers over WiFi; and note the free memory at the moment WiFi starts for the first time.
+
+Host tests only; there is no unit with a network cable on the test bench. This part needs a signal from the field, so the task ends In Review at most.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 50006e66e, made as 2.0.0-beta.868.
 <!-- SECTION:NOTES:END -->

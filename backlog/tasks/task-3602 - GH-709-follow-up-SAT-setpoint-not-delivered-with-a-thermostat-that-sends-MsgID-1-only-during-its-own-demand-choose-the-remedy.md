@@ -6,11 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-24T09:23:35Z'
+updated_date: '2026-12-25T08:54:00Z'
 field_updated_at:
-  content: '2026-12-24T09:23:35.780Z'
+  content: '2026-12-25T08:54:00.798Z'
 labels:
   - sat pic gh-709
+milestone: 2.0.1
 dependencies:
   - TASK-3601
 priority: high
@@ -44,4 +45,6 @@ Findings moved from TASK-3600 (archived 2026-12-19 22:56 on Robert's remark that
 Proposed new sentences for the description: 'The reporter's thermostat stops sending MsgID 1 for long periods, also while it asks for heat; the cause is not known. In such a period the boiler gets CH enable but no SAT setpoint, and it keeps the last setpoint it received.' For AC1: thermostat Intergas Comfort Touch (named by the reporter 2026-12-20), boiler Intergas Kombi Kompakt HReco 36 (2026-12-03); the thermostat's OpenTherm settings are still unknown and are asked in the draft reply for the issue. For the open point 'unknown how long a boiler holds Tset': this boiler held it for more than two hours; other boilers are not measured. The remedies touch SAT behaviour and go to Sergeant D when this task is picked up.
 
 AC1 (otgw-docs, 2026-12-24): thermostat Intergas Comfort Touch, boiler Intergas Kombi Kompakt HReco 36. The reporter found no setting for OpenTherm, modulating or on/off control in the menu or the manual of the thermostat. The boiler has a parameter "E." (how it reacts to OpenTherm and the room thermostat) that is on 3, load control. Source: comments of the reporter of 2026-12-20 and 2026-12-22 19:33 UTC, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7964811048 . We have not tested what the other values of "E." do together with SAT.
+
+Robert, interactive in the coordinator session, 2026-12-25 about 08:00: "Terugvalstand in SAT" (a fall-back in SAT). About 08:02, on the time: "Ontwerp nu, bouwen 2.0.1 (Recommended)". Sergeant D decides the behaviour, so criterion 2 stays open until that decision is in these notes.
 <!-- SECTION:NOTES:END -->

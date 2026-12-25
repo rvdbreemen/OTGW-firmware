@@ -3,13 +3,14 @@ id: TASK-3649
 title: >-
   Ethernet: remember the DNS server at the Ethernet got-IP event, before a WiFi
   station reconnect can clear it
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:51:35Z'
-updated_date: '2026-12-24T12:56:55Z'
+updated_date: '2026-12-25T08:53:39Z'
 field_updated_at:
-  content: '2026-12-24T12:56:55.274Z'
+  content: '2026-12-25T08:53:39.678Z'
+  status: '2026-12-25T08:53:39.678Z'
 labels:
   - bug
   - ethernet
@@ -22,6 +23,10 @@ ordinal: 3639000
 workflow_history:
   - at: '2026-12-24T12:56:55Z'
     checked: {ac: [2, 3]}
+  - at: '2026-12-25T08:53:39Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -32,7 +37,7 @@ Follow-up of TASK-3641 option (1), chosen by the coordinator 2026-12-21. On ever
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On a boot where a WiFi station reconnect clears the DNS table after the Ethernet address is bound, the unit runs on the wire with the DNS server of the boot ACK and sends no lease renew, proven by a host test that fails on adf36e195 and passes on the fix
+- [x] #1 On a boot where a WiFi station reconnect clears the DNS table after the Ethernet address is bound, the unit runs on the wire with the DNS server of the boot ACK and sends no lease renew, proven by a host test that fails on adf36e195 and passes on the fix
 - [x] #2 The remembered server is still forgotten in switchToWiFi() and replaced by a later DHCP answer (TASK-3629 rules unchanged), shown by the existing 3629 and 3641 tests
 - [x] #3 The value is handed from the event task to the loop task without a torn read, by code read or test
 - [ ] #4 Field: after a switch to the wire the DNS server is back within 1 second, from a tester capture or remote telemetry
@@ -68,4 +73,12 @@ More static RAM won back in the same commit, asked by the coordinator because 2 
 2026-12-24 otgw-docs: AC2 is met: on eab86695c test_eth_dns_kept_3629.py 12 OK (test_back_on_wifi_forgets_and_restores_autoreconnect, test_renewed_dns_replaces_the_remembered_one) and test_eth_dhcp_once_3641.py 38 OK. AC3 is met by code read, as its text allows: ethDnsKnown is one aligned volatile 32-bit word (Ethernet.ino:91 and 96).
 
 AC1 stays open: the notes hold no red run on adf36e195 (the red run they name is on 480d07bcc). AC4 stays open: in the field recording of beta.736 the server came back 21 ms after the switch, but through "lease renew 1", so by the older repair and not by the copy of this task. A recording with eth_dns_from_gotip of 1 or more and eth_dns_renews 0 shows it.
+
+AC1, otgw-dev, 2026-12-25 04:30. The same host test ran on the old source and on the fix. Old source adf36e195: red by assertion, one lease renew was sent and the DNS server was back at 15.1 s (renews=1 sent=1 dnsbackat=15100). Fix d42154c9a: green, no lease renew, the DNS server is there at the switch to the wire at 5.0 s (renews=0 sent=0 dnsbackat=5000 switchat=5000). Test: test_a_wifi_network_that_is_gone_is_restored_from_the_got_ip_copy_without_a_renew in tests/test_eth_dhcp_once_3641.py. For the run on the old source the look at the counter eth_dns_from_gotip was left out, because that counter did not exist there. Result file: OTGW-field-data/_comms/tests-after-rc2-20261224/result-3649-ac1-old-and-fix-2026-12-25.txt.
+
+AC3, by reading the code (otgw-dev, 2026-12-25): the value is one aligned 32-bit word, static volatile uint32_t ethDnsKnown (Ethernet.ino:91). The event task writes it with one assignment (:96) and the loop reads it into a local variable once (:247). The ESP32-S3 reads and writes an aligned 32-bit word in one instruction, so a half-written value cannot be read.
+
+AC2, otgw-dev, 2026-12-25 05:16: tests/test_eth_dns_kept_3629.py 12 of 12 and tests/test_eth_dhcp_once_3641.py 38 of 38, nothing skipped. Forgotten on the switch to WiFi: test_back_on_wifi_forgets_and_restores_autoreconnect. Replaced by a later answer of the router: test_renewed_dns_replaces_the_remembered_one and test_a_renewed_server_beats_the_copy_of_the_got_ip_event. Run on the code of beta.883 with TASK-3838 on top; that task does not touch Ethernet.ino. Result files: OTGW-field-data/_comms/adr399-20261225/results/.
+
+AC4 stays open (coordinator, 2026-12-25). The measurement of beta.736 shows the DNS server back 21 ms after a switch to the wire. It does not show criterion 4: the server came back after a lease renew, and the excerpt has no time stamps that show that it was at a start of the unit. A recording with time stamps is needed.
 <!-- SECTION:NOTES:END -->

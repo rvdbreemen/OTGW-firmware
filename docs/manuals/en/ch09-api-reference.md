@@ -287,15 +287,15 @@ Returns hardware and platform information. No authentication required.
 }
 ```
 
-The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; combo and Classic builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
+The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; `esp32-combo` and `esp32-classic` builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
 
-`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an OTGW Classic, where the firmware runs in PIC gateway mode.
+`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an Original OTGW, where the firmware runs in PIC gateway mode.
 
 In OT-Direct mode (only on hardware without a PIC): the `otdirectavailable` field is `true`, and additional `otd*` fields are included (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC gateway mode, only `otdirectavailable: false` is present.
 
 The `otcommandinterface` field is a string identifying the active OT interface: `"PIC"`, `"OT-Direct"`, or `"None"` (compatibility note: earlier releases returned a boolean).
 
-Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The OTGW Classic has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
+Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The Original OTGW has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
 
 When the device is running in AP-fallback mode (the safety net for unreachable WiFi; in all builds from beta.401, before that prerelease only), `apfallback: true` is included and `ssid` carries the AP SSID.
 
@@ -1079,7 +1079,7 @@ Published at startup, on reconnect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"7"` | Total reboots since first flash |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot cause |
 | `otgw-firmware/uptime` | `"86400"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the OTGW Classic) |
+| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the Original OTGW) |
 | `otgw-firmware/hardware_mode` | `"pic"` | Active hardware mode (`pic` or `otdirect`) |
 | `otgw-firmware/network_mode` | `"wifi"` | Network mode (`wifi`, `ethernet`, or `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |

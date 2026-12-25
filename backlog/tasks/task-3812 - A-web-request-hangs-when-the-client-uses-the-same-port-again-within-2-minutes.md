@@ -1,14 +1,14 @@
 ---
 id: TASK-3812
 title: A web request hangs when the client uses the same port again within 2 minutes
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T08:18:38Z'
-updated_date: '2026-12-24T18:37:02Z'
+updated_date: '2026-12-25T10:35:34Z'
 field_updated_at:
-  content: '2026-12-24T18:37:02.819Z'
-  status: '2026-12-24T18:37:02.819Z'
+  status: '2026-12-25T10:35:34.363Z'
+  content: '2026-12-25T10:35:34.363Z'
 labels:
   - network
   - rest-api
@@ -27,6 +27,11 @@ workflow_history:
   - at: '2026-12-24T18:37:02Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T10:34:48Z'
+    checked: {ac: [1, 2, 3]}
+  - at: '2026-12-25T10:35:34Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -47,9 +52,9 @@ Robert, interactive in the coordinator session, answer received about 09:04 on 2
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 port_memory_test.py is red on beta.823 and green on the repair
-- [ ] #2 A request from a really new connection is answered
-- [ ] #3 An old packet does not open a connection, shown by a test
+- [x] #1 port_memory_test.py is red on beta.823 and green on the repair
+- [x] #2 A request from a really new connection is answered
+- [x] #3 An old packet does not open a connection, shown by a test
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -58,4 +63,18 @@ Robert, interactive in the coordinator session, answer received about 09:04 on 2
 2026-12-24, otgw-dev-2: source and host test written on lane/task-3812, on top of 0cc592a32, not committed and not run yet. The way is that of ADR-394. The test compiles the real lwIP source of the framework, so the same packets run with and without the repair. It runs after the full test run of RC3; then otgw-architect reads the source.
 
 2026-12-24, from The Boss (16:28): the 7.1 s without an answer on the OTGW Classic test unit this afternoon fits one unanswered request of the old script, which uses random Windows ports. With only new ports, 240 of 240 requests were answered on beta.855. Not proven, because the port of that request was not recorded.
+
+2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: parts 1, 2 and 3 PASS. 66 of 66 reuses answered, tcp_reopened 0 to 61, no refused syn, MQTT and port 25238 stayed up. File: r3812.out.
+
+Static RAM: Robert, interactive in the coordinator session, 2026-12-25 00:54, on the candidate 2.0.0-beta.883 that uses 64 B more than the baseline of 224184 B: "Ja, 64 bytes erbij (Recommended)". The new baseline is 224248 B; the ceiling of 241843 B stays.
+
+2026-12-25 otgw-bench-tester, unit .76 (OTGW32 without PSRAM), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-76/2026-12-25/883/. Parts 1, 2 and 3 PASS: 66 of 66 requests on a reused port answered (16, 30 and 20), all new ports answered, MQTT and port 25238 stayed up, no restart. The script wrote FAIL for part 1: a false alarm, its search for "lost" matched the name of the topic sat/ot_link_lost; read by hand in the raw log. Part 4 (report only), repeated with the large page /: 20 of 20 on the same port and 20 of 20 on new ports. Part 5, a client on Linux, was not run.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: d0ad08da7, made as 2.0.0-beta.863.
+
+Evidence per criterion, 2026-12-25 (otgw-dev-2 11:35; the raw output of the bench runs read by otgw-docs). #1: port_memory_test.py on .76, red on 2.0.0-beta.823 (16 of 16 on a port used shortly before got no answer, new ports 16 of 16 good; bench-76/823/port_memory_823.out), green on 2.0.0-beta.883 (0 of 16 without an answer; bench-76/2026-12-25/883/3812/part1.txt), also green on .63 (bench-63/883/r3812_part1.out). #2: on each of the two units 66 of 66 requests on a reused port and 66 of 66 on a new port were answered; host tests test_stock_lwip_does_not_answer_a_new_request and test_the_new_connection_gets_its_whole_answer. #3: host tests on the real lwIP source, test_old_packets_do_not_disturb_the_new_connection, test_every_case_with_the_listener and test_every_condition_is_needed; 9 tests OK on 240132f1c (_evidence/cand-883/result.txt). No old packet was sent to a real gateway.
+
+Correction on the .76 note of 2026-12-25: port 25238 was open and stayed up in parts 2 and 3; part 1 does not cover it. Not tested: a client on Linux (part 5), macOS, iPhone, Android, several devices behind one address, IPv6 on a unit. The repair takes away one proven cause of a request without an answer; it does not promise that all of them are gone.
+
+2026-12-25 11:37, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 <!-- SECTION:NOTES:END -->

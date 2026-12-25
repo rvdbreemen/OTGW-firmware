@@ -3,15 +3,15 @@ id: TASK-3771
 title: >-
   SAT: an external room temperature (MQTT or REST) is valid for 5 minutes, was 6
   hours
-status: In Progress
+status: In Review
 assignee:
   - '@lane-1x'
 created_date: '2026-12-23T17:43:24Z'
-updated_date: '2026-12-24T21:09:25Z'
+updated_date: '2026-12-25T10:32:37Z'
 field_updated_at:
-  status: '2026-12-24T12:44:51.719Z'
+  status: '2026-12-25T10:32:37.324Z'
   assignee: '2026-12-24T12:44:51.719Z'
-  content: '2026-12-24T21:09:25.733Z'
+  content: '2026-12-25T10:32:37.324Z'
 labels:
   - sat
   - firmware
@@ -29,6 +29,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T21:09:25Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+  - at: '2026-12-25T10:32:37Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -103,4 +106,21 @@ AC5: settings help, manual (English and Dutch), MQTT.md, openapi.yaml, the chang
 Limits of the tests. REST and live MQTT share one call in the test. The 49 day fault (an old reading that counts as new when millis() wraps) was only shown in a first version of this change, not in a released build. What a boiler does when the gateway stops sending MsgID 24 was not checked.
 
 Bench check for the build with this change: a retained external room temperature of 5.9 on the SAT topic, no thermostat, SAT off, then a restart of the gateway. The frost guard must stay off.
+
+2026-12-24 lane-1x: One test in the list of 49 files is skipped, so it does not count as green: test_S1_standalone_identical_to_reference in tests/test_otd_gateway_alt_slots.py. It compares the output of OTDirect.ino with that of a reference version, and it needs the environment variable OTGW_OTD_REF with the path of that reference file. The variable was not set in this run. The other 13 tests in that file are green. Evidence: OTGW-field-data/_evidence/task-3771_2026-12-24/list_49_files_on_beta871.log
+
+The bench request is OTGW-field-data/_comms/bench-request-871-3771.md, with the limits written before any run.
+
+Correction on AC9: "the code before the change" is an earlier version of this same change, with the hold of up to 6 hours and without the check on the switch. It is not a released build. In beta.861 and older there is no hold: there the guard already stops at once when the external sensor is switched off (read in the code by otgw-bench-tester and lane-1x, not measured).
+The red side of AC9 was run again on 2026-12-24 at 22:39: 506e79425 with only the immediate stop taken out. Red in exactly the four cases "switched off", all other tests of the 33 green. Log: OTGW-field-data/_evidence/task-3771_2026-12-24/ac9_red_871_without_the_immediate_stop.log
+
+2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: parts A to D PASS. Old side on 2.0.0-beta.861+a71e7f4: retained 5.9 and a restart put the frost guard on after 69 s. New build: off in 38 of 38 readings, and in the same run a live 5.0 put it on within 3.0 s. Expired between 291 and 301 s after the value. Guard off 4.0 s after the sensor was switched off. Files: r3771_old861.out, r3771_new883.out.
+
+Static RAM: Robert, interactive in the coordinator session, 2026-12-25 00:54, on the candidate 2.0.0-beta.883 that uses 64 B more than the baseline of 224184 B: "Ja, 64 bytes erbij (Recommended)". The new baseline is 224248 B; the ceiling of 241843 B stays.
+
+2026-12-25 otgw-bench-tester, unit .76 (OTGW32 without PSRAM, no boiler, no thermostat), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-76/2026-12-25/883/. Parts A, B, C and E PASS. A: guard on 1.1 s after a live 5.0; expired at 301.0 s, no change before 290 s; guard on in 66 of 66 readings after that. B: guard off 3.5 s after the external sensor was switched off. C: a retained 5.9 and a restart leave the guard off in 19 of 19 readings; the same script on 2.0.0-beta.861 gave it on in 19 of 19. E (otgw32/room_temp): a live 20.75 goes out as MsgID 24; it is too old after 300.6 and 300.5 s; a retained 5.9 is ignored after an MQTT reconnect. Limits: only what the gateway sends was seen; the log line for a retained value was seen on a reconnect, not right after a restart; A, B and E were not run on an old build.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: e22202f3b, made as 2.0.0-beta.871.
+
+2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 <!-- SECTION:NOTES:END -->

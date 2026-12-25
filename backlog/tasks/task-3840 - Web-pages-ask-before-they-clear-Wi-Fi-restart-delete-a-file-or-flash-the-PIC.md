@@ -5,6 +5,9 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:18Z'
+updated_date: '2026-12-25T08:54:06Z'
+field_updated_at:
+  content: '2026-12-25T08:54:06.972Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -39,3 +42,9 @@ No PIC is flashed for this task: the test intercepts the request.
 - [ ] #4 A page test per button is red on the old page and green on the new one, for Cancel and for OK
 - [ ] #5 New texts are in all five languages where the page has language packs
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-25 about 07:38, on the confirmation before a PIC flash with both versions and the power warning: "Voorstel (Recommended)".
+<!-- SECTION:NOTES:END -->

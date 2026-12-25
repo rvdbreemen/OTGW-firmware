@@ -1,16 +1,16 @@
-## Hoofdstuk 12: Verschillen tussen een OTGW Classic met PIC en een OTGW32
+## Hoofdstuk 12: Verschillen tussen een Original OTGW met PIC en een OTGW32
 
 ---
 
-Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **OTGW Classic met een ESP32-S3-module** (met een PIC-coprocessor) en de **OpenTherm Gateway OTGW32** (geen PIC, OT-Direct). Het meeste wat u doet is gelijk. Dit hoofdstuk zet op een rij wat verschilt, zodat u weet welke delen van deze handleiding voor uw apparaat gelden. Hoofdstuk 11 beschrijft de OTGW32 uitgebreider.
+Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **Original OTGW met een ESP32-S3-module** (met een PIC-coprocessor) en de **OpenTherm Gateway OTGW32** (geen PIC, OT-Direct). Het meeste wat u doet is gelijk. Dit hoofdstuk zet op een rij wat verschilt, zodat u weet welke delen van deze handleiding voor uw apparaat gelden. Hoofdstuk 11 beschrijft de OTGW32 uitgebreider.
 
-> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het optionele bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. De Classic is in alpha- en betatests op meerdere apparaten gedraaid; de OTGW32 heeft alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel.
+> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het optionele bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. De Original OTGW is in alpha- en betatests op meerdere apparaten gedraaid; de OTGW32 heeft alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel.
 
-**Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een OTGW Classic een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-classic` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
+**Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een Original OTGW een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-classic` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
 
 ### 12.1 Naast elkaar
 
-| | OTGW Classic met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
+| | Original OTGW met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Wie spreekt OpenTherm** | De PIC-coprocessor. De ESP32-S3 praat met de PIC over een seriële verbinding. | De ESP32-S3 zelf (OT-Direct), met eigen aansluitingen naar de ketel en naar de thermostaat. |
 | **PIC-firmware en updates daarvan** | Ja. Werk hem bij vanuit de webinterface (Advanced, PIC firmware). Nooit via WiFi met OTmonitor. | Er is geen PIC. Het tabblad PIC firmware is verborgen. |
@@ -27,12 +27,12 @@ Firmware 2.0 ondersteunt twee hardwareconfiguraties: de **OTGW Classic met een E
 
 Technische rijen: u hebt ze niet nodig om te kiezen of om uw apparaat te gebruiken.
 
-| | OTGW Classic met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
+| | Original OTGW met een ESP32-S3-module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Flash en geheugen** | 4 MB flash. De LOLIN S3 Mini hebben extra geheugen (PSRAM). | 4 MB flash, geen PSRAM. |
 | **REST-verzoeken tegelijk** | Voorlopig maximaal 2. | Voorlopig maximaal 2; voor deze print niet gemeten. |
 | **Detectie bij het opstarten** | Vindt de PIC en onthoudt dat. | Vindt geen PIC en start OT-Direct. Tot 3 PIC-zoekpogingen bij elke start zolang Hardwarebord op Automatisch herkennen staat. |
-| **Vrije headerpinnen** | Zoals op de Classic-print. | Op de OTGW32 beginnen de Dallas-sensoren op GPIO 4 (de 1-wire-lijn) en de S0-teller op GPIO 5 (klem 5, DI); beide kunt u in de instellingen wijzigen, en het tellen van S0-pulsen is op een OTGW32 niet getest. De GPIO-uitgang heeft op deze print geen pad (hoofdstuk 11.6). Het DI-pad (GPIO 5, de S0-standaard) en het 1-wire-pad (GPIO 4) zijn 3,3 V-ingangen en niet 5 V-tolerant: sluit geen S0-meter of sensor aan die ze op 5 V of 12 V aanstuurt. |
+| **Vrije headerpinnen** | Zoals op de print van de Original OTGW. | Op de OTGW32 beginnen de Dallas-sensoren op GPIO 4 (de 1-wire-lijn) en de S0-teller op GPIO 5 (klem 5, DI); beide kunt u in de instellingen wijzigen, en het tellen van S0-pulsen is op een OTGW32 niet getest. De GPIO-uitgang heeft op deze print geen pad (hoofdstuk 11.6). Het DI-pad (GPIO 5, de S0-standaard) en het 1-wire-pad (GPIO 4) zijn 3,3 V-ingangen en niet 5 V-tolerant: sluit geen S0-meter of sensor aan die ze op 5 V of 12 V aanstuurt. |
 
 ### 12.2 Wat gelijk is
 
@@ -43,6 +43,6 @@ Technische rijen: u hebt ze niet nodig om te kiezen of om uw apparaat te gebruik
 
 ### 12.3 Wat u in deze handleiding leest
 
-- **OTGW Classic:** hoofdstuk 1 tot en met 10 zoals geschreven. Sla hoofdstuk 11 over.
+- **Original OTGW:** hoofdstuk 1 tot en met 10 zoals geschreven. Sla hoofdstuk 11 over.
 - **OTGW32:** hoofdstuk 1 tot en met 10, met deze uitzonderingen: alles over de PIC (PIC-firmware, PIC-commando's zoals `PR=`, de `otgw-pic/`-MQTT-topics, de PIC-resetknop in Home Assistant) geldt niet, omdat er geen PIC is. Lees hoofdstuk 11 voor de OT-Direct-standen.
 - **Een probleem melden:** vermeld welke van de twee u heeft. De device info toont het als `hardware_type`: `otgw-classic` of `otgw32`.

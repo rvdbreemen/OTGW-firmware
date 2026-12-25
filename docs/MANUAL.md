@@ -10,9 +10,9 @@ This manual covers the full OTGW-firmware v2.0.0 product for both end users (Cha
 
 ### What Is OTGW-firmware?
 
-OTGW-firmware turns the NodoShop OpenTherm Gateway into a fully networked smart heating controller. It runs on the ESP32-S3 Wi-Fi microcontroller (a LOLIN S3 Mini) plugged into the OTGW Classic, monitors the OpenTherm communication bus between your room thermostat and your boiler, and connects your entire heating system to your home automation platform via MQTT, a browser-based web interface, and a REST API.
+OTGW-firmware turns the NodoShop OpenTherm Gateway into a fully networked smart heating controller. It runs on the ESP32-S3 Wi-Fi microcontroller (a LOLIN S3 Mini) plugged into the Original OTGW, monitors the OpenTherm communication bus between your room thermostat and your boiler, and connects your entire heating system to your home automation platform via MQTT, a browser-based web interface, and a REST API.
 
-The firmware has two active lines. The 2.0.0 line (the `dev` branch documented here) is ESP32-S3 only: it is built on an async web stack plus FreeRTOS and runs on the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place, and one firmware image (`esp32-combo`) detects it at boot. The 1.x maintenance / LTS line is the firmware for the Wemos D1 mini (ESP8266); going back to 1.x means putting the Wemos D1 mini back. Both lines build with PlatformIO. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+The firmware has two active lines. The 2.0.0 line (the `dev` branch documented here) is ESP32-S3 only: it is built on an async web stack plus FreeRTOS and runs on the NodoShop Original OTGW with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place, and one firmware image (`esp32-combo`) detects it at boot. The 1.x maintenance / LTS line is the firmware for the Wemos D1 mini (ESP8266); going back to 1.x means putting the Wemos D1 mini back. Both lines build with PlatformIO. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
 
 Highlights new in the 2.0.0 line:
 
@@ -29,7 +29,7 @@ The NodoShop OpenTherm Gateway (OTGW) is a small hardware device that sits physi
 
 On its own, the PIC does its job quietly. OTGW-firmware is the software that makes the entire system useful: it decodes, displays, stores, publishes, and acts on every message the thermostat and boiler exchange.
 
-Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP32-S3 module (with a PIC), and the OpenTherm Gateway OTGW32 (no PIC; the firmware speaks OpenTherm itself, called OT-Direct). On the OTGW Classic the firmware detects the PIC at boot and runs in PIC gateway mode. The OTGW32 is a new device that still has to prove itself in the field; see Chapter 11, and Chapter 12 for the differences between the two.
+Firmware 2.0 supports two hardware configurations: the Original OTGW with an ESP32-S3 module (with a PIC), and the OpenTherm Gateway OTGW32 (no PIC; the firmware speaks OpenTherm itself, called OT-Direct). On the Original OTGW the firmware detects the PIC at boot and runs in PIC gateway mode. The OTGW32 is a new device that still has to prove itself in the field; see Chapter 11, and Chapter 12 for the differences between the two.
 
 ### Key Features
 
@@ -44,7 +44,7 @@ Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP3
 - Weather integration via Open-Meteo: free weather API provides outdoor temperature, solar elevation, and other atmospheric data for SAT weather compensation when no local outdoor sensor is available.
 - DS18B20 Dallas temperature sensors on the 1-Wire bus, with custom labels, up to 16 sensors.
 - S0 pulse-counting energy meter.
-- Optional SSD1306 OLED display on the Classic I2C header (128x64, four information pages).
+- Optional SSD1306 OLED display on the Original OTGW I2C header (128x64, four information pages).
 - BLE room temperature and humidity sensors read passively: Xiaomi MiBeacon (plaintext and encrypted v4/v5 via a per-sensor bindkey), ATC/pvvx custom firmware, and BTHome v2.
 - OTA firmware and filesystem updates via the web interface.
 - TCP serial bridge on port 25238, compatible with OTmonitor and the Home Assistant built-in OpenTherm Gateway integration.
@@ -58,7 +58,7 @@ Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP3
 #### Hardware-Dependent Features
 
 - OT-Direct mode with its operating modes (gateway, monitor, master, loopback): only on hardware without a PIC, the OpenTherm Gateway OTGW32 (Chapter 11).
-- Ethernet with runtime failover to and from Wi-Fi: only with Ethernet hardware. The OTGW Classic has no Ethernet.
+- Ethernet with runtime failover to and from Wi-Fi: only with Ethernet hardware. The Original OTGW has no Ethernet.
 
 ### What Is New in v2.0.0
 
@@ -70,13 +70,13 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 
 #### Highlights
 
-- **ESP32-S3 platform**: The OTGW Classic runs with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place. One `esp32-combo` image detects the PIC at boot. Build with `build.bat` (Windows) or `./build.sh` (Linux/macOS).
+- **ESP32-S3 platform**: The Original OTGW runs with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place. One `esp32-combo` image detects the PIC at boot. Build with `build.bat` (Windows) or `./build.sh` (Linux/macOS).
 - **OT-Direct mode**: operating modes gateway (default), monitor, master and loopback, only on hardware without a PIC, the OpenTherm Gateway OTGW32 (Chapter 11).
-- **Ethernet with runtime failover**: only with Ethernet hardware; the OTGW Classic has no Ethernet.
+- **Ethernet with runtime failover**: only with Ethernet hardware; the Original OTGW has no Ethernet.
 - **BLE temperature sensors**: On the ESP32-S3, sensors are read passively over Bluetooth LE. Xiaomi MiBeacon (plaintext and encrypted v4/v5 via a per-sensor bindkey), ATC/pvvx custom firmware, and BTHome v2 are supported. Room temperature and humidity feed directly into SAT and Home Assistant.
 - **SAT (Smart Autotune Thermostat)**: A full embedded heating controller with weather-compensated PID control, multi-zone support, summer cutoff, solar gain compensation, pressure monitoring, OPV calibration, and six configurable presets.
 - **Weather integration (Open-Meteo)**: Free weather API provides outdoor temperature and solar data for SAT when no local sensor is available.
-- **OLED display**: optional 128x64 SSD1306 I2C display on the Classic I2C header. Four information pages cover status, temperatures, network, and boiler. A button cycles pages; the display turns off automatically after a configurable timeout.
+- **OLED display**: optional 128x64 SSD1306 I2C display on the Original OTGW I2C header. Four information pages cover status, temperatures, network, and boiler. A button cycles pages; the display turns off automatically after a configurable timeout.
 - **250+ Home Assistant entities**: Full climate entity, all SAT entities, pressure monitoring, BLE sensor entities, and OLED status, all via MQTT auto-discovery.
 - **Streaming MQTT HA discovery**: Auto-discovery payloads are now compiled into flash (PROGMEM) and published via an asynchronous, bitmap-driven drip publisher that streams each entity directly to the broker. This replaces the previous LittleFS- and RAM-staged approach, eliminating large staging buffers and improving heap stability. The streaming pipeline also covers SAT switches and select entities (TASK-284), runtime-discovered Dallas sensors, the climate and number entities, and HA button and select entities for PIC commands.
 - **Just-in-time MQTT discovery (ADR-100)**: Discovery configs for OpenTherm MsgIDs are now published only when the boiler or thermostat first emits that MsgID, instead of bulk-publishing all 256 IDs at every boot. This keeps the broker registry focused on the IDs your hardware actually uses and reduces start-up MQTT traffic. The handler for the `homeassistant/status` online event also no longer republishes everything; the broker retains discovery configs across HA restarts.
@@ -93,16 +93,16 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 
 ### Platform Comparison
 
-The 2.0.0 line runs on ESP32-S3 only. The table shows what it supports on the OTGW Classic with a LOLIN S3 Mini.
+The 2.0.0 line runs on ESP32-S3 only. The table shows what it supports on the Original OTGW with a LOLIN S3 Mini.
 
-| Feature | OTGW Classic + LOLIN S3 Mini |
+| Feature | Original OTGW + LOLIN S3 Mini |
 |---|---|
 | OpenTherm via PIC co-processor | Yes |
 | OT-Direct mode | No (only on hardware without a PIC) |
 | Wi-Fi | Yes |
 | Ethernet | No |
 | BLE sensors | Yes |
-| OLED display | Optional (Classic I2C header) |
+| OLED display | Optional (Original OTGW I2C header) |
 | SAT thermostat | Yes |
 | Dallas sensors (DS18B20) | Yes |
 | S0 pulse counter | Yes |
@@ -132,7 +132,7 @@ If you are upgrading from v1.x, start with Chapter 2 (the upgrade section) and t
 
 Before you begin, you need:
 
-- A NodoShop OTGW Classic with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. Other boards are not officially supported.
+- A NodoShop Original OTGW with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. Other boards are not officially supported.
 - A USB cable for the first flash of the S3 Mini.
 - A computer with a USB port and Python 3.6 or higher installed (for the flash script), or PlatformIO installed (for building from source).
 - A home Wi-Fi network with a 2.4 GHz access point (the ESP32-S3 does not support 5 GHz).
@@ -168,9 +168,9 @@ The full technical documentation, including the C4 architecture diagrams, the AP
 
 ### Supported Hardware
 
-#### OTGW Classic with LOLIN S3 Mini (NodoShop)
+#### Original OTGW with LOLIN S3 Mini (NodoShop)
 
-The 2.x firmware runs on the NodoShop OTGW Classic with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each Classic signal lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+The 2.x firmware runs on the NodoShop Original OTGW with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each signal of the Original OTGW lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
 
 Characteristics:
 
@@ -187,7 +187,7 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 #### The OpenTherm Gateway OTGW32
 
-The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the Original OTGW.
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
@@ -200,7 +200,7 @@ A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave
 | Slave in (from thermostat) | D6 | 13 |
 | Slave out (to thermostat) | D7 | 11 |
 
-Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
+Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an Original OTGW whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
 
 **Restarting and updating this board.** On a tester's unit a restart by software left the gateway silent until the power was removed, and the boiler fired on its own during that time. The cause is not known yet. Therefore the firmware does not restart this board by itself, and it refuses a restart or an update from the web page:
 
@@ -221,13 +221,13 @@ In the web UI, Settings, System, **Hardware board** tells the firmware which boa
 
 | Option | Value | Use it for |
 |---|---|---|
-| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
-| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |
-| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On a Classic, a PIC that answers switches it to Classic; on any other module it falls back to Auto-detect. |
+| Auto-detect (default) | 0 | The Original OTGW and the OTGW32. A PIC that answers means an Original OTGW (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot, except on a LOLIN module, where OT-Direct is then not started. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | An Original OTGW with a LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | An Original OTGW with a LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Original OTGW. |
+| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On an Original OTGW, a PIC that answers switches it to Original OTGW; on any other module it falls back to Auto-detect. |
 
-When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either a Classic whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
+When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either an Original OTGW whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
 
 ### Hardware Capability Flags (boards.h)
 
@@ -239,15 +239,15 @@ The `boards.h` header defines compile-time capability flags that control which c
 | `HAS_DIRECT_OT` | 1 | OT-Direct mode, used only on hardware without a PIC. Includes OTDirect.ino and the opentherm_library. |
 | `HAS_ETH_CAPABLE` | 1 | Ethernet support, used only with Ethernet hardware. Includes Ethernet.ino and the EthernetESP32 library. |
 
-The `esp32-combo` image compiles in both the PIC path and the OT-Direct path and picks one at boot (`HAS_RUNTIME_HW_DETECT`). On the OTGW Classic it detects the PIC and runs in PIC gateway mode. `build.bat` (Windows) or `./build.sh` (Linux/macOS) builds this image.
+The `esp32-combo` image compiles in both the PIC path and the OT-Direct path and picks one at boot (`HAS_RUNTIME_HW_DETECT`). On the Original OTGW it detects the PIC and runs in PIC gateway mode. `build.bat` (Windows) or `./build.sh` (Linux/macOS) builds this image.
 
 Application code guards platform-specific blocks with `#if HAS_PIC`, `#if HAS_DIRECT_OT`, and `#if HAS_ETH_CAPABLE`. User-facing runtime checks use the helper functions `isPICEnabled()` and `isOTDirectEnabled()`, which add a runtime detection layer on top of the compile-time flag.
 
 ### GPIO Pin Maps
 
-The following table lists the GPIO assignments defined in `boards.h` for the OTGW Classic. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole. The firmware detects at boot whether a Mini or a Mini Pro is fitted. Application code uses the `PIN_*` constants and never references hole labels or raw GPIO numbers directly.
+The following table lists the GPIO assignments defined in `boards.h` for the Original OTGW. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole. The firmware detects at boot whether a Mini or a Mini Pro is fitted. Application code uses the `PIN_*` constants and never references hole labels or raw GPIO numbers directly.
 
-#### OTGW Classic with LOLIN S3 Mini / S3 Mini Pro
+#### Original OTGW with LOLIN S3 Mini / S3 Mini Pro
 
 | Function | Socket hole | S3 Mini GPIO | S3 Mini Pro GPIO | Notes |
 |---|---|---|---|---|
@@ -279,17 +279,17 @@ The OTGW PCB has clearly labelled terminal blocks for the thermostat side (TT) a
 
 #### Power
 
-The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board:
+The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board. For an Original OTGW, look at the power socket on the board, not only at the version number:
 
 | Board | Power supply |
 |---|---|
-| OTGW Classic, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
-| OTGW Classic, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
+| Original OTGW with a USB socket on the board (version 2.3 and later, also 2.12 and 2.13) | 5 V on that USB socket (USB-B, or USB-C on newer versions), not on the WiFi module |
+| Original OTGW with a round power socket (older boards) | 19 to 24 V DC on that socket, with the plus on the centre pin |
 | OTGW32 | 5 V over USB-C |
 
-Nodo Shop asks for a USB supply of at least 500 mA. For the Classic a stronger one (1 A or more) gives some margin, because the WiFi module draws extra current. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+For an Original OTGW with a USB socket, the Nodo Shop manuals say 500 mA or 1 A, depending on the version; a supply of 1 A is fine for all of them. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
 
-> **Classic: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
+> **Original OTGW: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
 ### ESP32-S3 Partition Table
 
@@ -310,11 +310,11 @@ The ESP32-S3 firmware uses a custom partition layout for 4 MB flash (ADR-191). T
 
 #### Ethernet
 
-The OTGW Classic has no Ethernet. The Ethernet settings in the web UI apply only to Ethernet hardware.
+The Original OTGW has no Ethernet. The Ethernet settings in the web UI apply only to Ethernet hardware.
 
 #### OLED Display (SSD1306)
 
-A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the OTGW Classic. The firmware looks for it at I2C address 0x3C at start-up and skips all display code when none answers. The display shows five pages of information, cycled by a button press (a press on a sleeping display wakes it on page 1; one more press after page 5 turns it off):
+A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the Original OTGW. The firmware looks for it at I2C address 0x3C at start-up and skips all display code when none answers. The display shows five pages of information, cycled by a button press (a press on a sleeping display wakes it on page 1; one more press after page 5 turns it off):
 
 1. Network (WiFi network name or Ethernet, IP address, MQTT broker and status)
 2. OpenTherm status (hardware mode, bus state, flame, temperatures)
@@ -332,7 +332,7 @@ Up to 16 DS18B20 sensors can be connected on a single 1-Wire bus to a configurab
 
 > **Moving from a Wemos D1 mini (1.x) to an S3 Mini (2.x): set the pin again.** The setting is a GPIO number, not a hole label, and the same hole has a different GPIO number on the S3. If you restore your 1.x settings or keep the old number, the 1-Wire bus moves to another hole and the sensors disappear. Example: a sensor on hole D7 is GPIO 13 on the Wemos but GPIO 11 on the S3 Mini. The same applies to the S0 counter pin and the GPIO output pin.
 
-| Socket hole | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Free for a sensor on the Classic? |
+| Socket hole | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Free for a sensor on the Original OTGW? |
 |---|---|---|---|---|
 | D6 | 12 | **13** | 39 | Yes |
 | D7 | 13 | **11** | 38 | Yes |
@@ -691,7 +691,7 @@ From firmware 2.0.0-beta.387. The web UI can tell you when a newer firmware is o
 
 #### OpenTherm Gateway (PIC)
 
-These settings apply to the OTGW Classic with its PIC. On hardware without a PIC they have no effect.
+These settings apply to the Original OTGW with its PIC. On hardware without a PIC they have no effect.
 
 | Setting | Description | Default |
 |---|---|---|
@@ -1065,7 +1065,7 @@ Two pseudo-IDs are used to hang non-OT entities off the bitmap:
 
 Dallas sensors have their own path (`streamDallasSensorDiscovery`) because their discovery depends on the actual 1-Wire address read at runtime, and they are published via `configSensors()` once those addresses are known.
 
-The PIC temperature sensor (OTGW Classic, setting **PIC temperature sensor**, off by default) is announced the same just-in-time way: the sensor `PIC_Temperature_Reading` (state topic `otgw-pic/temperature_reading`, temperature in °C, on the Sensors device) appears with the first valid reading. A PIC without a sensor answers `-`, so no entity is created. It is not the diagnostic entity `PIC_Temp_Sensor`, which shows what the sensor is used for (`O` outside, `R` return water).
+The PIC temperature sensor (Original OTGW, setting **PIC temperature sensor**, off by default) is announced the same just-in-time way: the sensor `PIC_Temperature_Reading` (state topic `otgw-pic/temperature_reading`, temperature in °C, on the Sensors device) appears with the first valid reading. A PIC without a sensor answers `-`, so no entity is created. It is not the diagnostic entity `PIC_Temp_Sensor`, which shows what the sensor is used for (`O` outside, `R` return water).
 
 #### Heap safety
 
@@ -1709,7 +1709,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 The hand-back resets the PID. It also saves the zeros to flash, except when the loss comes before the first room temperature reading since boot, or before the clock is set by NTP. In those cases the saved PID state stays on flash, so a boiler that is slow to answer right after a boot does not wipe the warm-start state (d06005d7d).
 
-**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the OTGW Classic (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. The guard does not start without a room temperature of at most 5 minutes old, also when you chose a longer time for the external one. When the temperature falls away while the guard is heating, it goes on until 6 hours after the last reading; a new reading of 7 C or more stops it. When you switch that sensor off in the settings, the guard stops at once, unless the other sensor still gives a valid temperature. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not count for the guard. With a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
+**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the Original OTGW (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. The guard does not start without a room temperature of at most 5 minutes old, also when you chose a longer time for the external one. When the temperature falls away while the guard is heating, it goes on until 6 hours after the last reading; a new reading of 7 C or more stops it. When you switch that sensor off in the settings, the guard stops at once, unless the other sensor still gives a valid temperature. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not count for the guard. With a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
 
 ---
 
@@ -2101,7 +2101,7 @@ A second climate entity (`climate.<hostname>_dhw_control`) exposes DHW setpoint 
 - Known limitation: when window detection closes the window, it restores the preset from before the window, which can undo a thermostat change adopted in the meantime. Replayed thermostat frames (the `/simulate` bench replay) are accepted like live ones.
 - CH enable is unchanged: while SAT is enabled it drives the boiler through its own CS and CH, and the thermostat's CH enable does not decide. When SAT is off, or has tripped a safety, the thermostat controls the boiler again.
 - A unit that has no stored `satfollowthermostat` takes the `satpushsetpoint` value the first time it starts; the value is then saved and a later change of `satpushsetpoint` does not move it.
-- Once-only switch-on (TASK-3340): the first time SAT is switched on (off to on, after start-up) while a thermostat is connected, SAT switches `satfollowthermostat` on by itself, also where it was stored off, and the next thermostat setpoint is adopted at once. A thermostat counts as connected when a thermostat frame was heard in the last 30 seconds. A log line says "Follow thermostat switched on once: a thermostat is connected at this SAT start". After that the setting is yours: SAT never switches it off, and a later enable does not switch it on again. A unit that first enables SAT without a thermostat is not switched later. An enable before the first thermostat frame since boot (a Classic that reports no thermostat lines, or a start in which no thermostat has been heard yet) decides nothing, so the next enable decides. A unit that keeps SAT on across the update is not touched. The once-only mark is internal (`settings.ini` only), not in the REST API, MQTT or the web UI. Host-tested; not run on a real unit.
+- Once-only switch-on (TASK-3340): the first time SAT is switched on (off to on, after start-up) while a thermostat is connected, SAT switches `satfollowthermostat` on by itself, also where it was stored off, and the next thermostat setpoint is adopted at once. A thermostat counts as connected when a thermostat frame was heard in the last 30 seconds. A log line says "Follow thermostat switched on once: a thermostat is connected at this SAT start". After that the setting is yours: SAT never switches it off, and a later enable does not switch it on again. A unit that first enables SAT without a thermostat is not switched later. An enable before the first thermostat frame since boot (an Original OTGW that reports no thermostat lines, or a start in which no thermostat has been heard yet) decides nothing, so the next enable decides. A unit that keeps SAT on across the update is not touched. The once-only mark is internal (`settings.ini` only), not in the REST API, MQTT or the web UI. Host-tested; not run on a real unit.
 
 **Fireplace mode (TASK-1374)**: for a home where a stove or air conditioner heats the room that holds the room sensor. With `satfireplace` on (HA switch "Fireplace mode", MQTT `sat/fireplace_mode`, SAT page setting), SAT sends only the heating curve value to the control loop, with P, I and D at 0, exactly as when the room temperature is missing; the rest of the house keeps getting heat although the sensor room reached its setpoint. The room temperature stays visible and is still recorded, but SAT does not regulate on it, learn from it, or start a PV boost from it. Switching the mode off lets the normal PID control resume.
 
@@ -2293,7 +2293,7 @@ In AP fallback mode the device keeps attempting to reconnect to the configured W
 
 ### 6.2 Ethernet
 
-The OTGW Classic has no Ethernet, so it always uses WiFi; the Ethernet settings only appear on hardware with Ethernet.
+The Original OTGW has no Ethernet, so it always uses WiFi; the Ethernet settings only appear on hardware with Ethernet.
 
 #### OTGW32 with a network cable
 
@@ -2415,18 +2415,18 @@ The OTA update page does not accept merged binaries (`*-merged*.bin`, `*-migrate
 
 ### 6.7 Connecting OTmonitor
 
-OTmonitor (Schelte Bron's monitoring tool for the OpenTherm Gateway) connects to a 2.x gateway over the network, on TCP port 25238. The gateway speaks the same line protocol there as a classic OTGW on its serial cable, also on hardware without a PIC.
+OTmonitor (Schelte Bron's monitoring tool for the OpenTherm Gateway) connects to a 2.x gateway over the network, on TCP port 25238. The gateway speaks the same line protocol there as an Original OTGW on its serial cable, also on hardware without a PIC.
 
 1. In the web interface, open **Settings > OpenTherm Gateway** and switch on **Legacy TCP port 25238**. It is off by default. Save.
 2. In OTmonitor, open the connection settings and choose **TCP connection**.
 3. Enter the gateway's IP address as **Remote host** (the address you use in the browser) and **25238** as **Remote port**.
-4. Connect. OTmonitor shows the OpenTherm messages as it does with a classic OTGW.
+4. Connect. OTmonitor shows the OpenTherm messages as it does with an Original OTGW.
 
 Things to know:
 
 - **USB is not an OTmonitor connection.** On hardware without a PIC the USB port is for flashing and diagnostics only. Opening the USB port from a program can reset the gateway, depending on how the program sets the USB control lines (the same lines that start a USB flash); this was not tested with OTmonitor. Use TCP port 25238.
-- **Never flash the PIC over WiFi with OTmonitor.** A failed or interrupted upload over the network can leave the PIC unusable. To update the PIC firmware on a Classic, use **Advanced > PIC firmware** in the web interface.
-- **SAT changes what OTmonitor may do.** While SAT is enabled, the gateway refuses commands that would change the boiler control (for example `CS=`), so they cannot fight SAT. On a Classic, the port then passes only plain text command lines to the PIC and drops binary data, so a PIC upgrade through OTmonitor is not possible while SAT is on.
+- **Never flash the PIC over WiFi with OTmonitor.** A failed or interrupted upload over the network can leave the PIC unusable. To update the PIC firmware on an Original OTGW, use **Advanced > PIC firmware** in the web interface.
+- **SAT changes what OTmonitor may do.** While SAT is enabled, the gateway refuses commands that would change the boiler control (for example `CS=`), so they cannot fight SAT. On an Original OTGW, the port then passes only plain text command lines to the PIC and drops binary data, so a PIC upgrade through OTmonitor is not possible while SAT is on.
 - Port 25238 has no password. Keep it off when you do not use it, and do not forward it from your router.
 
 ---
@@ -2472,7 +2472,7 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 | Check | What to look for |
 |---|---|
 | PIC serial connection | A loose or broken UART wire between ESP and PIC is the most common hardware cause |
-| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On a Classic of version 2.3 or later the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
+| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW with a USB socket on the board the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
 | PIC firmware mode | If in diagnostic or interface mode from a previous OTmonitor session, use the web UI to reset the PIC |
 
 **Steps:**
@@ -2483,22 +2483,22 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 
 ---
 
-### 7.1a PIC Not Detected on an OTGW Classic with an S3 Mini
+### 7.1a PIC Not Detected on an Original OTGW with an S3 Mini
 
-**Symptom:** you moved your OTGW Classic (the NodoShop board with the PIC chip) from a Wemos D1 mini to a LOLIN S3 Mini and flashed 2.0.0. The web UI comes up, but there is no OpenTherm traffic. Open `http://<ip-of-your-otgw>/api/v2/device/info` in a browser and look for these two fields:
+**Symptom:** you moved your Original OTGW (the NodoShop board with the PIC chip) from a Wemos D1 mini to a LOLIN S3 Mini and flashed 2.0.0. The web UI comes up, but there is no OpenTherm traffic. Open `http://<ip-of-your-otgw>/api/v2/device/info` in a browser and look for these two fields:
 
 ```json
 "hardwaremode": "Degraded",
 "otcommandinterface": "None",
 ```
 
-On a working Classic they read `"PIC"` and `"PIC"`. `Degraded` means the firmware looked for the PIC at boot and got no answer. `None` means it has no way to talk OpenTherm.
+On a working Original OTGW they read `"PIC"` and `"PIC"`. `Degraded` means the firmware looked for the PIC at boot and got no answer. `None` means it has no way to talk OpenTherm.
 
 #### Quick checks (start here)
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on a Classic. While you are troubleshooting, the OTGW Classic option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on a Classic: those are boards without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -2511,24 +2511,24 @@ The **Hardware board** setting decides how often it tries and what it remembers 
 
 | Hardware board | What happens at boot |
 |---|---|
-| Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Classic", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
+| Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Original OTGW", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
 | OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
-| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
-| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
+| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers, it starts OT-Direct, which is wrong for an Original OTGW. |
+| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for an Original OTGW. |
 
-While no PIC is known and OT-Direct is not running, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board, and in **Auto-detect** on a LOLIN module whose PIC did not answer (a Classic), the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** on an OTGW32 (no PIC expected) the firmware closes the serial link, starts OT-Direct and does not probe again until the next reboot.
+While no PIC is known and OT-Direct is not running, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **Original OTGW** hardware board, and in **Auto-detect** on a LOLIN module whose PIC did not answer (an Original OTGW), the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** on an OTGW32 (no PIC expected) the firmware closes the serial link, starts OT-Direct and does not probe again until the next reboot.
 
 #### The boot record: `/bootdetect.log`
 
 The boot detection runs **before** the Telnet server starts, so a Telnet capture never shows it, not even across a restart. The firmware writes the result to a small file on the device instead. Open the FSexplorer (`http://<ip>/FSexplorer.html`) and download `/bootdetect.log`. The newest boot is on top; the file keeps the last 30 boots.
 
-A Classic with an S3 Mini that found its PIC:
+An Original OTGW with an S3 Mini that found its PIC:
 
 ```text
 boot#12 t=6843ms eMode=1 pic=1 mode=1 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 ```
 
-A Classic whose PIC did not answer:
+An Original OTGW whose PIC did not answer:
 
 ```text
 boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
@@ -2540,7 +2540,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Result: `0` not yet detected, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` when the PIC answered |
-| `mode` | The Hardware board setting after detection: `0` auto, `1` Classic on S3 Mini, `2` OTGW32, `3` Classic on S3 Mini Pro, `4` DIYLESS shields |
+| `mode` | The Hardware board setting after detection: `0` auto, `1` Original OTGW on S3 Mini, `2` OTGW32, `3` Original OTGW on S3 Mini Pro, `4` DIYLESS shields |
 | `pro` | `1` when an S3 Mini Pro was recognised (by its on-board motion sensor) |
 | `RST` `RX` `TX` | GPIOs used for PIC reset and the serial link. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL pins. S3 Mini: 35/36 |
@@ -2693,7 +2693,7 @@ The firmware drives status LEDs to indicate the device state. On the S3 Mini the
 | Both LEDs off (normal operation) | WiFi connected, OpenTherm traffic flowing. LEDs are only used for brief blinks during processing. |
 | Rapid blinks during boot | Setup phase. Three quick blinks signal completion of a setup step. |
 
-An OTGW Classic with a LOLIN S3 Mini also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
+An Original OTGW with a LOLIN S3 Mini also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
 
 | Pixel colour | Meaning |
 |---|---|
@@ -2884,7 +2884,7 @@ Connect on port 23 and type `resetwifi` to clear WiFi credentials only.
 ### 7.14 Where to Get Help
 
 1. **GitHub Issues:** `https://github.com/rvdbreemen/OTGW-firmware/issues`
-   Include: firmware version, board (for example OTGW Classic with LOLIN S3 Mini), Telnet debug log, crash log (if available), and settings (redact passwords).
+   Include: firmware version, board (for example Original OTGW with LOLIN S3 Mini), Telnet debug log, crash log (if available), and settings (redact passwords).
 
 2. **Discord:** Join the OTGW Discord server: `https://discord.gg/zjW3ju7vGQ`.
 
@@ -3043,7 +3043,7 @@ The MQTT Home Assistant auto-discovery metadata lives in `src/OTGW-firmware/MQTT
 
 ### Board Hardware Variants
 
-The supported 2.x hardware is the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. Board definitions live in `src/libraries/Platform/src/boards.h`. Each PlatformIO environment sets exactly one `BOARD_*` preprocessor flag in `platformio.ini`, and `boards.h` turns that flag into `HAS_*` capability flags.
+The supported 2.x hardware is the NodoShop Original OTGW with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. Board definitions live in `src/libraries/Platform/src/boards.h`. Each PlatformIO environment sets exactly one `BOARD_*` preprocessor flag in `platformio.ini`, and `boards.h` turns that flag into `HAS_*` capability flags.
 
 **These flags are board-level, not MCU-level.** The presence of a PIC, Ethernet hardware, or a direct OpenTherm interface is a property of the specific Nodoshop PCB, not of the MCU family. Application code tests only the `HAS_*` flags, never the raw `BOARD_*` macros.
 
@@ -3051,12 +3051,12 @@ The supported 2.x hardware is the NodoShop OTGW Classic with a LOLIN S3 Mini in 
 
 Four compile-time flags in `boards.h` describe the hardware capabilities of the board:
 
-| Flag | Type | OTGW Classic + S3 Mini | Meaning |
+| Flag | Type | Original OTGW + S3 Mini | Meaning |
 |------|------|------------------------|---------|
 | `HAS_PIC` | `0` / `1` | `1` | Board has a PIC co-processor that handles the OpenTherm electrical bus over UART |
 | `HAS_DIRECT_OT` | `0` / `1` | `0` | OT-Direct engine compiled in (used only on hardware without a PIC) |
-| `HAS_ETH_CAPABLE` | `0` / `1` | `0` | Ethernet support compiled in (only with Ethernet hardware; the Classic has none) |
-| `HAS_OLED_CAPABLE` | `0` / `1` | `1` | Optional SSD1306 128x64 I2C OLED on the Classic I2C header (runtime probe at address `0x3C`) |
+| `HAS_ETH_CAPABLE` | `0` / `1` | `0` | Ethernet support compiled in (only with Ethernet hardware; the Original OTGW has none) |
+| `HAS_OLED_CAPABLE` | `0` / `1` | `1` | Optional SSD1306 128x64 I2C OLED on the Original OTGW I2C header (runtime probe at address `0x3C`) |
 
 The shipped `esp32-combo` image links both OpenTherm engines and picks one at boot; it sets `HAS_RUNTIME_HW_DETECT=1` and gates the PIC-versus-OT-Direct choice at runtime instead of at compile time.
 
@@ -3089,8 +3089,8 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 | Target (`--target`) | Hardware | OpenTherm engine |
 |---|---|---|
 | `esp32` | No PIC | OTDirect only |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | PIC (OTGWSerial over UART) |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot | Both engines linked in |
+| `esp32-classic` | Original OTGW + LOLIN S3 Mini | PIC (OTGWSerial over UART) |
+| `esp32-combo` | Original OTGW + LOLIN S3 Mini, engine picked at boot | Both engines linked in |
 
 `esp32-combo` is the target that is built and shipped, and the only one built on `dev`. Build it with the wrapper, without a target argument:
 
@@ -3107,12 +3107,12 @@ The `esp32-combo` binary links both OT engines and selects one at boot. The `iBo
 | `iBoardMode` | Mode | Hardware |
 |---|---|---|
 | `0` | AUTO | re-probe PIC vs OTDirect (and S3 Mini vs S3 Mini Pro) at boot |
-| `1` | Force PIC | LOLIN S3 Mini in the Classic socket |
+| `1` | Force PIC | LOLIN S3 Mini in the Original OTGW socket |
 | `2` | OT-Direct mode | only on hardware without a PIC; probes once per boot, and a PIC that answers corrects the mode to `1` or `3` |
-| `3` | Force PIC | LOLIN S3 Mini Pro in the Classic socket |
+| `3` | Force PIC | LOLIN S3 Mini Pro in the Original OTGW socket |
 | `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-357): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
 
-The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes its Classic I2C headers and needs a different Classic pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only, except on a LOLIN module (a Classic whose PIC did not answer), where OT-Direct is not started. A miss is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
+The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes the I2C headers of the Original OTGW and needs a different pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only, except on a LOLIN module (an Original OTGW whose PIC did not answer), where OT-Direct is not started. A miss is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
 
 #### PSRAM
 
@@ -3138,7 +3138,7 @@ The ESP32-S3 partition table `partitions_otgw_esp32.csv` is used by every 4 MB t
 | ADR | Topic |
 |-----|-------|
 | ADR-127 | Single `esp32-combo` binary with runtime PIC/OT-Direct boot detection; the fixed `esp32` and `esp32-classic` targets remain |
-| ADR-158 | LOLIN S3 Mini Pro Classic variant (IMU-detected) |
+| ADR-158 | LOLIN S3 Mini Pro variant for the Original OTGW (IMU-detected) |
 | ADR-201 | Combo detection persists only a positive PIC verdict and re-probes every boot |
 | ADR-130 | PIC-UART FreeRTOS task |
 | ADR-146 | Streaming JsonEmit writer (ArduinoJson removed) |
@@ -3156,7 +3156,7 @@ The OTGW-firmware sits between the OpenTherm heating bus and the home automation
 
 #### Level 2: Container (`c4-container.md`)
 
-The 2.x firmware runs on an ESP32-S3 (LOLIN S3 Mini) in the NodoShop OTGW Classic. The PIC16F co-processor handles the OpenTherm electrical bus; the ESP32-S3 communicates with it over UART at 9600 baud.
+The 2.x firmware runs on an ESP32-S3 (LOLIN S3 Mini) in the NodoShop Original OTGW. The PIC16F co-processor handles the OpenTherm electrical bus; the ESP32-S3 communicates with it over UART at 9600 baud.
 
 #### Level 3: Component (`c4-component.md`)
 
@@ -4034,15 +4034,15 @@ Returns hardware and platform information. No authentication required.
 }
 ```
 
-The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; combo and Classic builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
+The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; `esp32-combo` and `esp32-classic` builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
 
-`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an OTGW Classic, where the firmware runs in PIC gateway mode.
+`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an Original OTGW, where the firmware runs in PIC gateway mode.
 
 In OT-Direct mode (only on hardware without a PIC): the `otdirectavailable` field is `true`, and additional `otd*` fields are included (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC gateway mode, only `otdirectavailable: false` is present.
 
 The `otcommandinterface` field is a string identifying the active OT interface: `"PIC"`, `"OT-Direct"`, or `"None"` (compatibility note: earlier releases returned a boolean).
 
-Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The OTGW Classic has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
+Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The Original OTGW has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
 
 When the device is running in AP-fallback mode (the safety net for unreachable WiFi; in all builds from beta.401, before that prerelease only), `apfallback: true` is included and `ssid` carries the AP SSID.
 
@@ -4826,7 +4826,7 @@ Published at startup, on reconnect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"7"` | Total reboots since first flash |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot cause |
 | `otgw-firmware/uptime` | `"86400"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the OTGW Classic) |
+| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the Original OTGW) |
 | `otgw-firmware/hardware_mode` | `"pic"` | Active hardware mode (`pic` or `otdirect`) |
 | `otgw-firmware/network_mode` | `"wifi"` | Network mode (`wifi`, `ethernet`, or `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |
@@ -5346,8 +5346,8 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **DallasTemperature** | Arduino library for DS18B20 1-Wire temperature sensors. Used by `sensorStuff.ino`. |
 | **DHW** | Domestic Hot Water. The circuit supplying hot tap water, as distinct from the central heating circuit. |
 | **DUE()** | A timer macro from `safeTimers.h`. Returns true when the declared timer's interval has elapsed, and false otherwise. Handles `millis()` rollover safely. |
-| **1.x line** | The maintenance branch `otgw-1.x.x`, firmware for the Wemos D1 mini. Going back to 1.x means putting the Wemos D1 mini back in the OTGW Classic. |
-| **ESP32** | The Espressif ESP32-S3 on the LOLIN S3 Mini, used by the 2.x firmware in the OTGW Classic. Runs at 240 MHz and supports BLE. |
+| **1.x line** | The maintenance branch `otgw-1.x.x`, firmware for the Wemos D1 mini. Going back to 1.x means putting the Wemos D1 mini back in the Original OTGW. |
+| **ESP32** | The Espressif ESP32-S3 on the LOLIN S3 Mini, used by the 2.x firmware in the Original OTGW. Runs at 240 MHz and supports BLE. |
 | **f8.8** | OpenTherm fixed-point data format: an 8-bit signed integer plus an 8-bit fractional part (1/256 per LSB). Used for all temperature values in the protocol. |
 | **Frame Bridge** | The abstraction layer (ADR-087) that provides a uniform OpenTherm frame interface regardless of whether the underlying transport is the PIC UART (PIC gateway mode) or OTDirect (OT-Direct mode). |
 | **HA** | Home Assistant. The primary target home automation platform for this firmware. |
@@ -5365,7 +5365,7 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **OTGW** | OpenTherm Gateway. The NodoShop hardware device that sits in-line on the OpenTherm bus and allows monitoring and override of messages. Refers to both the hardware and to this firmware project. |
 | **OTDirect** | The firmware's direct OpenTherm bus interface, used in OT-Direct mode on hardware without a PIC. Implemented in `OTDirect.ino` and guarded by `#if HAS_DIRECT_OT`. Supports gateway, monitor, bypass, master, and loopback operating modes (ADR-064). |
 | **OPV** | Overshoot Protection Value. SAT calibration parameter (ADR-076) that limits flow temperature overshoot during burner ignition by capping the initial setpoint boost. |
-| **PIC** | The PIC16F88 or PIC16F1847 microcontroller co-processor on the NodoShop OTGW Classic board. Handles the OpenTherm electrical bus and communicates with the ESP over UART at 9600 baud. |
+| **PIC** | The PIC16F88 or PIC16F1847 microcontroller co-processor on the NodoShop Original OTGW board. Handles the OpenTherm electrical bus and communicates with the ESP over UART at 9600 baud. |
 | **PROGMEM** | Program Memory. String literals declared with `PROGMEM` (or wrapped in `F()` / `PSTR()`) are stored in flash memory instead of RAM. The rule is carried over from the 1.x line and still applies on 2.x. |
 | **PubSubClient** | The Arduino MQTT client library used by the firmware. Pinned to version 2.8.0 in `platformio.ini`. |
 | **platform.h** | The platform abstraction header (ADR-061), in `src/libraries/Platform/src/`. Provides `platformXxx()` shims and typedefs that keep platform-specific code behind a single interface; the `HAS_*` capability flags come from `boards.h`. |
@@ -5374,7 +5374,7 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **SimpleTelnet** | Bundled multi-client Telnet library (1.0.0) that provides both streaming and line-input (CLI) modes. Replaces the earlier TelnetStream and ESPTelnet libraries. Used for the debug console on port 23 and for the PIC-serial TCP bridge on port 25238. Located in `src/libraries/SimpleTelnet/`. |
 | **SLINE_SIZE** | 1200-byte MQTT autoconfig line buffer. Used exclusively in `MQTTstuff.ino` for `mqttha.cfg` processing. Larger than `CMSG_SIZE` to accommodate HA discovery JSON lines up to ~900 bytes. |
 | **SNTP** | Simple Network Time Protocol. UDP-based time synchronization, subset of NTP used for embedded devices. Port 123. |
-| **SSD1306** | OLED display controller for the optional OLED on the OTGW Classic I2C header. Driven by the `SSD1306Ascii` library. Displays device status at boot. |
+| **SSD1306** | OLED display controller for the optional OLED on the Original OTGW I2C header. Driven by the `SSD1306Ascii` library. Displays device status at boot. |
 | **WifiManager** | Arduino library that provides the captive portal for initial Wi-Fi configuration. When no credentials are saved, the device creates a temporary access point for setup. Pinned to version 2.0.17. |
 | **yield()** | Arduino cooperative scheduling call. Allows the Wi-Fi/TCP stack to process pending events. Calling `yield()` from within a background task handler can cause re-entrancy. The firmware carefully avoids `yield()` in `feedWatchDog()` for this reason. |
 
@@ -5463,7 +5463,7 @@ All inbound services are unencrypted (HTTP, not HTTPS; WS, not WSS). The device 
 
 #### Hardware
 
-- NodoShop OpenTherm Gateway (OTGW Classic): [https://www.nodo-shop.nl/](https://www.nodo-shop.nl/)
+- NodoShop OpenTherm Gateway (Original OTGW): [https://www.nodo-shop.nl/](https://www.nodo-shop.nl/)
 
 #### Firmware
 
@@ -5519,7 +5519,7 @@ The full changelog is in `CHANGELOG.md` at the repository root.
 
 Version 2.0.0 is a major release. The headline changes are:
 
-**ESP32-S3 line.** Version 2.0.0 runs on the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. One `esp32-combo` image detects the PIC at boot. A platform abstraction layer (`platform.h`, `boards.h`) isolates hardware differences. The 1.x firmware for the Wemos D1 mini (ESP8266) continues on its own maintenance line.
+**ESP32-S3 line.** Version 2.0.0 runs on the NodoShop Original OTGW with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. One `esp32-combo` image detects the PIC at boot. A platform abstraction layer (`platform.h`, `boards.h`) isolates hardware differences. The 1.x firmware for the Wemos D1 mini (ESP8266) continues on its own maintenance line.
 
 **SAT (Smart Autotune Thermostat).** The embedded PID thermostat is now a major feature. Version 2.0.0 adds PID v3 with deadband and anti-cycling, a heating curve advisor (INCREASE/DECREASE/HOLD), multi-zone room temperature averaging, summer cutoff, solar gain compensation, DHW setpoint control, boiler gas consumption estimation, and BLE room temperature sensor support.
 
@@ -5588,8 +5588,8 @@ The ELF file is included in GitHub release artifacts specifically to support cra
 | Environment | Target | Chip | Framework | Flash | Filesystem |
 |-------------|--------|------|-----------|-------|------------|
 | `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-classic` | Original OTGW + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-combo` | Original OTGW + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
 
 ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2368 KB main firmware slot (`app0`), 640 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
 
@@ -5746,9 +5746,9 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 
 ### L. Wiring and GPIO Pin Reference
 
-#### OTGW Classic with LOLIN S3 Mini / S3 Mini Pro Pin Assignments
+#### Original OTGW with LOLIN S3 Mini / S3 Mini Pro Pin Assignments
 
-The OTGW Classic uses a fixed pin assignment, defined in `boards.h`. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole; the firmware detects at boot whether a Mini or a Mini Pro is fitted. Do not attempt to remap PIC serial or OTGW-critical pins.
+The Original OTGW uses a fixed pin assignment, defined in `boards.h`. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole; the firmware detects at boot whether a Mini or a Mini Pro is fitted. Do not attempt to remap PIC serial or OTGW-critical pins.
 
 | Function | Socket hole | S3 Mini GPIO | S3 Mini Pro GPIO | Notes |
 |---|---|---|---|---|
@@ -5906,7 +5906,7 @@ These ADRs were introduced as part of the v2.0.0 development cycle (the ESP32-S3
 
 Firmware 2.0 supports exactly two hardware configurations:
 
-1. **The OTGW Classic with an ESP32-S3 module.** The traditional gateway with the PIC co-processor and a LOLIN S3 Mini in the module socket (chapter 2).
+1. **The Original OTGW with an ESP32-S3 module.** The traditional gateway with the PIC co-processor and a LOLIN S3 Mini in the module socket (chapter 2).
 2. **The OpenTherm Gateway OTGW32.** A board with an ESP32-S3 that speaks OpenTherm itself, with its own connections to the boiler and to the thermostat. There is no PIC on this board. This chapter describes it. Chapter 12 compares the two.
 
 **What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
@@ -5915,12 +5915,12 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 > **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 11.1 What it is
 
 - **Processor and memory:** an ESP32-S3 with 4 MB of flash and no PSRAM (extra working memory; the LOLIN S3 Mini module has it). The firmware checks for PSRAM while it runs.
-- **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Classic). There is no PIC, so there is no PIC firmware to update.
+- **OpenTherm:** the ESP32-S3 drives the boiler side and the thermostat side itself. The firmware calls this OT-Direct (the ESP32 does the work that the PIC does on the Original OTGW). There is no PIC, so there is no PIC firmware to update.
 - **Options in the firmware:** wired Ethernet (a W5500 chip), a small OLED display and a Dallas temperature sensor input are supported by the firmware. They have not been seen on real OTGW32 hardware in our tests.
 - **Power:** 5 V over the USB-C socket, from a supply of at least 500 mA (Nodo Shop manual). The OpenTherm wires do not power the board.
 - **Connector:** the 10 way terminal block (J4) is not fitted at the factory; you fit it yourself. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground. Terminals 6 to 10 carry power, ground and the 1-wire line, but we do not know their order yet. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins.
@@ -5957,7 +5957,7 @@ If you choose master mode while a thermostat is connected, the choice is stored 
 
 ### 11.4 How the unit finds out it is an OTGW32
 
-The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
+The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an Original OTGW and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
 
 You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
@@ -5982,7 +5982,7 @@ The core of the gateway does not depend on PSRAM. The list below is what is diff
 - **MQTT:** a unit without extra memory sends bursts in steps; the limits are not calibrated for it yet (see Known issues in the release notes).
 - **Pins:** wired Ethernet (W5500) uses SPI on GPIO 11, 12, 13, 14 and 15, and the 1-Wire input for Dallas sensors is on GPIO 4 (hardware information from an OTGW32 owner, matching the pin table in `docs/hardware/PINOUT.md`). On an OTGW32 the Dallas pin starts at GPIO 4: an installation that still holds the old default (GPIO 10, a pin the board uses itself) is moved to 4 once, and a pin you chose yourself is never changed. S0 energy meter counting stays available and needs an input pin. Pin 5 (DI) of the terminal block is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground, and is a general purpose digital input; the 1-wire line (GPIO 4, with a 3.3 k pull-up and a 470 pF capacitor to ground) is intended for DS18x20 temperature sensors. The old S0 default (GPIO 12) is a W5500 pin, so on an OTGW32 the S0 pin starts at GPIO 5, the DI pad; an installation that still holds the old default is moved to 5 once, and a pin you chose yourself is never changed. Counting pulses on the DI pad has not been tested with an S0 meter yet. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). The S0 counter does not start on a pin the enabled 1-wire sensors use. The GPIO output is not available on an OTGW32: there is no pad for it, so the setting is hidden in the web UI and refused (the `has_output_pin` field of `GET /api/v2/device/info` is false on this board). The ESP32-S3 module itself has unused pins that are not routed to a connector.
 
-### 11.7 What is the same as on the OTGW Classic
+### 11.7 What is the same as on the Original OTGW
 
 - **SAT** is available. It is the only controller built into the firmware on OT-Direct; without SAT the thermostat controls the boiler as usual. In gateway mode it works through the control setpoint and the CH-enable bit of the relayed status message. A capture with a live thermostat that shows the boiler following SAT on an OTGW32 is still open. (chapter 5)
 - **MQTT, Home Assistant, the REST API and the web UI** work the same. Discovery is just in time, so an OTGW32 only gets entities for the OpenTherm messages it has seen.
@@ -5997,19 +5997,19 @@ Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway 
 
 ---
 
-## Chapter 12: Differences between an OTGW Classic with PIC and an OTGW32
+## Chapter 12: Differences between an Original OTGW with PIC and an OTGW32
 
 ---
 
-Firmware 2.0 supports two hardware configurations: the **OTGW Classic with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
+Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Classic has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
+> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 12.1 Side by side
 
-| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+| | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Who speaks OpenTherm** | The PIC co-processor. The ESP32-S3 talks to the PIC over a serial link. | The ESP32-S3 itself (OT-Direct), with its own connections to the boiler and to the thermostat. |
 | **PIC firmware and its updates** | Yes. Update it from the web UI (Advanced, PIC firmware). Never over WiFi with OTmonitor. | There is no PIC. The PIC firmware tab is hidden. |
@@ -6026,12 +6026,12 @@ Firmware 2.0 supports two hardware configurations: the **OTGW Classic with an ES
 
 Technical rows: you do not need these to choose or to use your unit.
 
-| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+| | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Flash and memory** | 4 MB flash. The LOLIN S3 Mini have extra memory (PSRAM). | 4 MB flash, no PSRAM. |
 | **REST requests at the same time** | At most 2 for now. | At most 2 for now; not measured for this board. |
 | **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
-| **Free header pins** | As on the Classic board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
+| **Free header pins** | As on the Original OTGW board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
 
 ### 12.2 What is the same
 
@@ -6042,6 +6042,6 @@ Technical rows: you do not need these to choose or to use your unit.
 
 ### 12.3 What to read in this manual
 
-- **OTGW Classic:** chapters 1 to 10 as written. Skip chapter 11.
+- **Original OTGW:** chapters 1 to 10 as written. Skip chapter 11.
 - **OTGW32:** chapters 1 to 10, with these exceptions: everything about the PIC (PIC firmware, PIC commands such as `PR=`, the `otgw-pic/` MQTT topics, the PIC reset button in Home Assistant) does not apply, because there is no PIC. Read chapter 11 for the OT-Direct modes.
 - **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-classic` or `otgw32`.

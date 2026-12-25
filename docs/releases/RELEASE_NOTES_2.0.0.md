@@ -12,7 +12,7 @@
 
 Two hardware configurations are supported. Both use the same flash zip (`esp32-combo`).
 
-- **OTGW Classic with an ESP32-S3 module** (a LOLIN S3 Mini in the module socket). You replace the Wemos D1 mini. The PIC stays and still talks OpenTherm.
+- **Original OTGW with an ESP32-S3 module** (a LOLIN S3 Mini in the module socket). You replace the Wemos D1 mini. The PIC stays and still talks OpenTherm.
 - **OpenTherm Gateway OTGW32**, which talks OpenTherm itself, without a PIC. The OTGW32 is a new device that still has to prove itself in the field; hardware versions 1.0 and 1.1 are very similar.
 
 The ESP8266 (Wemos D1 mini, NodeMCU) is not supported by 2.x and stays on 1.x. Going back to 1.x means putting the Wemos back.
@@ -44,7 +44,7 @@ Do not flash the PIC over WiFi with OTmonitor.
 
 - A new web interface, in English, Dutch, German and Greek. Italian is available too; your browser downloads that language from the internet, so without internet the page stays in English.
 - Updates over WiFi with one file, through a small separate updater. If an upload fails or new firmware crashes right after the start, the gateway goes back to the updater and stays reachable.
-- Support for the OTGW32 next to the Classic with an ESP32-S3 module.
+- Support for the OTGW32 next to the Original OTGW with an ESP32-S3 module.
 - A graph with history, a crash log, and capture tools for reporting problems.
 - SAT, off by default.
 - Remote telemetry, off until you say yes (only on boards with extra memory, PSRAM).
@@ -74,7 +74,7 @@ A crash, a watchdog reset or the reset button can still leave the board hanging;
 - **Pin numbers differ.** Set the Dallas, S0 and output pins again after you restore a 1.x `settings.ini`.
 - **MQTT unique id.** The default contains the MAC address, and the new module has another one. Restore your 1.x `settings.ini`, or copy the unique id, to keep your Home Assistant entities.
 - **Default hostname is `OTGW2`** for new installs and after a settings reset. A saved hostname is kept.
-- **The classic web interface is gone.** The file explorer is the recovery page. Some classic functions have no replacement, among them resizable table columns, log persistence across page reloads and the WiFi network scan in the page.
+- **The classic web interface is gone.** The file explorer is the recovery page. Some of its functions have no replacement, among them resizable table columns, log persistence across page reloads and the WiFi network scan in the page.
 - **Port 25238 is off by default**, as in 1.x. Switch it on if you use OTmonitor or the Home Assistant `opentherm_gw` integration.
 
 The full list, with what to do for each item, is in [BREAKING_CHANGES.md](https://github.com/rvdbreemen/OTGW-firmware/blob/v2.0.0/docs/BREAKING_CHANGES.md). Did you run a 2.0.0 beta older than beta.732? Read the beta.732 notes: the `DP=`, `RS=` and `RM=` commands changed, and the update can erase the SAT self-tune history once.
@@ -138,8 +138,8 @@ Remote telemetry sends a diagnostic recording from your gateway to a server of t
 
 ## What was tested, and on what
 
-- << Release build: minutes, unit (OTGW Classic S3 and OTGW32), result of the run >>
-- The last public beta, 2.0.0-beta.750, ran 60 minutes on one OTGW Classic S3 with one web page open: no restart, no crash. One request in the first minute was answered "busy".
+- << Release build: minutes, unit (Original OTGW with S3 module, and OTGW32), result of the run >>
+- The last public beta, 2.0.0-beta.750, ran 60 minutes on one Original OTGW with an S3 module and one web page open: no restart, no crash. One request in the first minute was answered "busy".
 - On an OTGW32 without extra memory, 2.0.0-beta.750 ran 60 minutes with a web page open: no restart, no crash, no failed page request.
 - SAT after a boiler fault, after a lost connection and with a heat pump was tested on our test gateways with recorded or simulated data. The hybrid, solar gain and the frost guard fix were tested only on a computer.
 - << How long the release build has run at users; expected at most a few hours >>

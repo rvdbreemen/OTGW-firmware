@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T12:05:13Z'
+updated_date: '2026-12-25T12:08:39Z'
 field_updated_at:
-  content: '2026-12-25T12:05:13.451Z'
+  content: '2026-12-25T12:08:39.994Z'
 labels:
   - telemetry
   - registration
@@ -68,6 +68,10 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+Robert, interactive in the coordinator session, 2026-12-25 02:00, on the six new texts of the registration in Dutch and English: "Ja, alle zes (Recommended)".
+
+Robert, interactive in the coordinator session, 2026-12-25 00:54, on the text reg.seen: "Ja, deze zin (Recommended)". The sentence: "De server ziet ook je internetadres, je besturingssysteem, en het type, de versie en de taal van je browser." If a phone turns out to send its model too, that is added.
+
 otgw-heap, 2026-12-24 (gateway part, beta.876, not built and not on a unit yet): StatisticsShare.h keeps the switch and the last registered release in NVS, namespace statistics; the loop task writes, the settings answer changes only after the write succeeded. The contract with the page is at the top of the design file and in docs/api/README.md.
 
 Test tests/test_statistics_share_3835.py: 15 of 15 green on the real code, none skipped. 17 copies with one rule broken each: all 17 red. It covers the gateway side of AC9 (off survives a restart and an update, a posted copy of the settings changes nothing and does not answer the question, settings.ini does not know the keys) and of AC13. The filesystem flash, the OTA and the restored settings.ini on a real gateway are still open for the bench. No criterion is ticked, the page part is needed for each.

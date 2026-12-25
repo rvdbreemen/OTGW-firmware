@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-24T22:06:21Z'
+updated_date: '2026-12-25T10:28:53Z'
 field_updated_at:
-  assignee: '2026-12-24T21:21:28.421Z'
-  content: '2026-12-24T22:06:21.024Z'
   status: '2026-12-24T22:06:21.024Z'
+  assignee: '2026-12-24T21:21:28.421Z'
+  content: '2026-12-25T10:28:53.978Z'
 labels:
   - telemetry
   - registration
@@ -70,4 +70,10 @@ New id on request: the id and the login secret both change. When the old salt ca
 Random source: at the end of setup() the radio normally runs, and then Espressif guarantees true random numbers. On a gateway with only a cable the radio may be off; then the source is start noise plus the second source that is always on, without that guarantee. Accepted: the salt makes the id unique and not traceable, it is no password.
 
 For the web page (not in this change): rtel.id_none says 'it appears after the first time you turn this on', which is no longer true; proposal 'not available: the gateway could not save it', hidden until the first health answer. A board without PSRAM has no telemetry card, so its id needs a row on the registration page.
+
+2026-12-25 otgw-bench-63, unit .63 (Original OTGW with S3 module), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-63/883/: PASS. Id equal after the update and after one more restart, telemetry switch and "asked" unchanged. File: id3833.out.
+
+2026-12-25 otgw-bench-tester, unit .76 (OTGW32 without PSRAM), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-76/2026-12-25/883/: PASS. The id was empty on 2.0.0-beta.861; after the update it has 10 characters, and it is equal after each of two restarts. The telemetry switch and "asked" did not change. No line about a failed id, an upload or a recording in 1366 telnet lines. Limit: telnet connects only after the start, so lines of the first seconds can be missed.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 507f589e1, made as 2.0.0-beta.873.
 <!-- SECTION:NOTES:END -->

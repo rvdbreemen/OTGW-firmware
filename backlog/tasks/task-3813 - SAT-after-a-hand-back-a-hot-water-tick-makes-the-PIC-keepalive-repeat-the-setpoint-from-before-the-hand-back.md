@@ -3,15 +3,15 @@ id: TASK-3813
 title: >-
   SAT: after a hand-back a hot-water tick makes the PIC keepalive repeat the
   setpoint from before the hand-back
-status: In Progress
+status: In Review
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:40Z'
-updated_date: '2026-12-24T19:30:35Z'
+updated_date: '2026-12-25T10:32:42Z'
 field_updated_at:
-  status: '2026-12-24T18:37:26.640Z'
+  status: '2026-12-25T10:32:42.699Z'
   assignee: '2026-12-24T18:37:26.640Z'
-  content: '2026-12-24T19:30:35.256Z'
+  content: '2026-12-25T10:32:42.699Z'
 labels:
   - sat
   - bug
@@ -28,6 +28,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T19:30:35Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-25T10:32:42Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -65,4 +68,8 @@ AC5, compared with the register: entries 220 (maximum modulation during a draw),
 lane-1x, 2026-12-24 20:30: tested on the host, not on a unit, and not built for a unit. AC1 to AC4: tests/test_sat_old_cs_after_handback_3813.py, 6 tests green. Its class OldCodeGoesRed compiles the same source without this change and there the old CS= is on the wire again, with fault and hot water and with the value coming back during a draw. The keepalive of a draw without a hand-back goes on, also after a PIC restart. The list of 78 SAT test files is green on this change together with TASK-3807.
 
 One of those files, tests/test_sat_loop_integration.py, was red in the first run and green on the repeat with the same firmware code: a compile stopped without an error line, no check on a SAT value failed. Memory pressure is likely, not proven. Logs: OTGW-field-data/_evidence/task-3813-3807_2026-12-24/.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: d317bf5b5, made as 2.0.0-beta.858.
+
+2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 <!-- SECTION:NOTES:END -->

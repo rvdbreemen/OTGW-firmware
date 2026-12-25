@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-245"
   - "ADR-256"
+  - "ADR-405"
 topics:
   - "web-ui"
   - "v2"

@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-24T20:13:13Z'
+updated_date: '2026-12-25T08:53:44Z'
 field_updated_at:
-  content: '2026-12-24T20:13:13.092Z'
+  content: '2026-12-25T08:53:44.164Z'
 labels:
   - remote-telemetry
   - settings
@@ -29,6 +29,8 @@ workflow_history:
     checked: {ac: [9]}
   - at: '2026-12-24T13:04:38Z'
     checked: {ac: [14]}
+  - at: '2026-12-25T08:53:44Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -43,7 +45,7 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [x] #2 In 2.0.x writeSettings() writes both the new and the old keys; host test: an ini written by the fix and read by the parser at origin/dev e737f1596 gives the same location (downgrade)
 - [x] #3 REST POST accepts locationlat/locationlon and the aliases satweatherlat/satweatherlon; REST GET returns both pairs; the MQTT topics sat/weather_lat|lon (state and command) are unchanged and tests/test_sat_weather_location_mqtt_3016.py stays green
 - [x] #4 Wire names (host test on the real updateSetting() and snapshot code): via the new key, the REST alias in lower case and the MQTT command, the EV_SETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetry/otrec.py; a mutant that emits locationlat goes red; an ini with both key pairs gives exactly one pair in the snapshot
-- [ ] #5 Telemetry off: nothing leaves the unit (no connection, no PATCH; host test on the task loop); switching telemetry on later: the first sync sends the current location, also when it changed while telemetry was off, and the session-start snapshot carries it
+- [x] #5 Telemetry off: nothing leaves the unit (no connection, no PATCH; host test on the task loop); switching telemetry on later: the first sync sends the current location, also when it changed while telemetry was off, and the session-start snapshot carries it
 - [x] #6 Setting ui_locationoptout to true clears the location to 0,0 inside updateSetting(), on every path (host test); the device record then gets null
 - [x] #7 consent_ver is unchanged (a test pins it); tests/remote_telemetry_privacy_sample.cpp, test_sat_static_echo_3129.py, test_location_optout_setting.py and test_sat_sun_elevation.py stay green; docs/telemetry/field-list.md lists devices lat/lon and its version line moves
 - [ ] #8 Bench by otgw-bench-tester with telemetry on: a location change through the web UI, REST and MQTT each shows in the device record within 120 s; a reboot keeps it; with telemetry off no request leaves the unit (telnet log); ledger line
@@ -208,4 +210,6 @@ Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, P
 Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
 
 Judgement of otgw-bench-63 on AC8: this run covers only its last part, "with telemetry off no request leaves the unit (telnet log)". Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
+
+AC5, otgw-dev, 2026-12-25: tests/test_remote_telemetry_off_no_connection_3341.py 5 of 5 (04:30) and tests/test_location_chain_3341.py 11 of 11 (04:51), nothing skipped. Off, no connection, on the task loop: test_off_opens_no_connection_in_an_hour, test_off_with_a_local_recording_records_but_opens_no_connection, test_an_upload_state_without_the_opt_in_ends_as_off_without_a_connection; control: the same loop does connect when telemetry is on; a loop without the stop is noticed. Off, no PATCH: test_telemetry_off_sends_nothing_but_the_generation_still_moves. On again: test_the_first_sync_after_switching_on_sends_the_place_of_now (the place changed while it was off; the first sync sends the new one); a version that drops the place while telemetry is off is noticed. Snapshot at the start of a session: test_a_place_changed_while_telemetry_is_off_is_the_one_in_the_next_snapshot. Result files: OTGW-field-data/_comms/tests-after-rc2-20261224/result-3341-off-2026-12-25.txt and result-3341-location-chain-2026-12-25.txt.
 <!-- SECTION:NOTES:END -->

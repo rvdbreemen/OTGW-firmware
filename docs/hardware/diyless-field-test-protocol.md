@@ -38,7 +38,7 @@ what the boiler and the thermostat make of it.
 |---|------|--------------|--------|
 | 1 | Reset: the GPIOs are inputs, nothing drives the shields | all | ESP32-S3 reset state |
 | 2 | Probe for a LOLIN S3 Mini Pro IMU: two zero-length I2C address probes (0x6A, 0x6B), NACKed on this rig | SCL = GPIO11 (**D7, Slave out, thermostat side**), SDA = GPIO12 | `OTGW-firmware.ino:227`, called at `:304` |
-| 3 | Settings not read yet, so I2C goes to the Classic pins; the 0x26 watchdog disarm and its status read, both NACKed | SCL = GPIO36 (**D1, Master out, boiler side**), SDA = GPIO35 (D2, Master in) | `OTGW-firmware.ino:316-318`, `OTGW-Core.ino:1708`, `:1717` |
+| 3 | Settings not read yet, so I2C goes to the Original OTGW pins; the 0x26 watchdog disarm and its status read, both NACKed | SCL = GPIO36 (**D1, Master out, boiler side**), SDA = GPIO35 (D2, Master in) | `OTGW-firmware.ino:316-318`, `OTGW-Core.ino:1708`, `:1717` |
 | 4 | Settings read (`boardmode` 4); I2C moves off the OT pins (the DIYLESS profile has no I2C pins, so `Wire.begin(-1,-1)` takes the esp32s3 variant default 8/9) | GPIO8/9 | `OTGW-firmware.ino:379`, `boards.h` DIYLESS row |
 | 5 | WiFi connects; with no known network the config portal blocks here for up to 240 s | none on the OT pins | `OTGW-firmware.ino:403` |
 | 6 | Board mode 4 branch: PIC probe on UART0 (no PIC on this rig), then `initOTDirect()` | UART0 43/44, GPIO12 | `OTGW-firmware.ino:421-443` |

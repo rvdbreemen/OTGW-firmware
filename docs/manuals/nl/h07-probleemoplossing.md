@@ -21,7 +21,7 @@ De PIC-microcontroller (het OpenTherm-protocolverwerkende deel van de hardware) 
 Controleer:
 - Is de boiler ingeschakeld en verbonden via de OTGW-klemmen?
 - Is de OpenTherm-bus correct aangesloten op de MASTER- en SLAVE-klemmen?
-- Heeft de PIC stroom? Sommige OTGW-versies voeden de PIC via de OpenTherm-bus.
+- Heeft de print stroom? De OTGW heeft een eigen voeding nodig; de OpenTherm-draden voeden hem niet (hoofdstuk 2, Voeding). Op een Original OTGW met een USB-aansluiting op de print moeten de LEDs voor 5 V en 24 V branden. De PIC krijgt zijn stroom van dezelfde voeding.
 
 **Oorzaak 2: Verkeerde baudrate**
 
@@ -43,24 +43,24 @@ Controleer in de Telnet-log op meldingen met `SERIAL OVERRUN` of bekijk het WebS
 
 ---
 
-### 7.1a PIC niet gevonden op een OTGW Classic met een S3 Mini
+### 7.1a PIC niet gevonden op een Original OTGW met een S3 Mini
 
 #### Symptomen
 
-U heeft uw OTGW Classic (de NodoShop-print met de PIC-chip) omgebouwd van een Wemos D1 mini naar een LOLIN S3 Mini en 2.0.0 geflasht. De Web UI werkt, maar er komt geen OpenTherm-verkeer binnen. Open `http://<ip-van-uw-otgw>/api/v2/device/info` in een browser en zoek deze twee velden:
+U heeft uw Original OTGW (de NodoShop-print met de PIC-chip) omgebouwd van een Wemos D1 mini naar een LOLIN S3 Mini en 2.0.0 geflasht. De Web UI werkt, maar er komt geen OpenTherm-verkeer binnen. Open `http://<ip-van-uw-otgw>/api/v2/device/info` in een browser en zoek deze twee velden:
 
 ```json
 "hardwaremode": "Degraded",
 "otcommandinterface": "None",
 ```
 
-Op een werkende Classic staat er twee keer `"PIC"`. `Degraded` betekent: de firmware zocht bij het opstarten de PIC en kreeg geen antwoord. `None` betekent: er is geen weg om OpenTherm te praten.
+Op een werkende Original OTGW staat er twee keer `"PIC"`. `Degraded` betekent: de firmware zocht bij het opstarten de PIC en kreeg geen antwoord. `None` betekent: er is geen weg om OpenTherm te praten.
 
 #### Snelle controles (begin hier)
 
 1. **Controleer hoe de S3 Mini in de voet zit.** De S3 Mini heeft aan elke kant twee pinrijen. Alleen de **buitenste** rijen passen op de voetafdruk van de Wemos D1 mini; de binnenste rijen zijn extra S3-pinnen. Zorg dat de buitenste rijen in de voet zitten. Zit de module een rij verschoven, of is een pin verbogen of niet helemaal ingedrukt, dan is de seriële verbinding met de PIC weg. Kijk van opzij: elke buitenste pin moet helemaal in de voet zitten.
 2. **Haal de stroom van de hele print.** Stroom eraf, tien seconden wachten, stroom erop. Een herstart vanuit de Web UI herstart alleen de ESP.
-3. **Controleer Hardwarebord.** Ga in de webinterface naar Instellingen, Systeem, **Hardwarebord** (Hardware board). **Automatisch herkennen** (de standaard) en **OTGW Classic (LOLIN S3 Mini)** (of **(LOLIN S3 Mini Pro)**) werken allebei op een Classic. Kies tijdens het zoeken naar de oorzaak liever de OTGW Classic-optie: dan blijft de seriële verbinding met de PIC open en vraagt de firmware elke minuut opnieuw (zie hieronder). Sla op en herstart. Kies op een Classic niet **OTGW32** of **DIYLESS-shields op LOLIN S3 Mini**: dat zijn borden zonder PIC.
+3. **Controleer Hardwarebord.** Ga in de webinterface naar Instellingen, Systeem, **Hardwarebord** (Hardware board). **Automatisch herkennen** (de standaard) en **OTGW Classic (LOLIN S3 Mini)** (of **(LOLIN S3 Mini Pro)**) werken allebei op een Original OTGW. Kies tijdens het zoeken naar de oorzaak liever de Original OTGW-optie: dan blijft de seriële verbinding met de PIC open en vraagt de firmware elke minuut opnieuw (zie hieronder). Sla op en herstart. Kies op een Original OTGW niet **OTGW32** of **DIYLESS-shields op LOLIN S3 Mini**: dat zijn borden zonder PIC.
 4. **Vergelijk met de oude module.** Heeft u de D1 mini met 1.x-firmware nog? Zet die terug. Ziet 1.x de PIC wel, dan zijn PIC en print in orde en zit het probleem tussen de S3 Mini en de voet.
 
 Nog steeds `Degraded`? Verzamel het bewijs hieronder en vraag om hulp (paragraaf 7.14).
@@ -73,24 +73,24 @@ De instelling **Hardwarebord** bepaalt hoe vaak de firmware het probeert en wat 
 
 | Hardwarebord | Wat er bij het opstarten gebeurt |
 |---|---|
-| Automatisch herkennen (0, standaard) | Maximaal 3 pogingen, 60 ms uit elkaar. Een gevonden PIC wordt opgeslagen als "Classic"; daarna neemt elke start het vaste PIC-pad, dat de PIC nog steeds controleert. Een misser wordt **niet** opgeslagen, dus de volgende start probeert het opnieuw. Op een S3 Mini zonder antwoord van de PIC blijft de firmware `Degraded` en schakelt ze niet over op OT-Direct. |
+| Automatisch herkennen (0, standaard) | Maximaal 3 pogingen, 60 ms uit elkaar. Een gevonden PIC wordt opgeslagen als "Original OTGW"; daarna neemt elke start het vaste PIC-pad, dat de PIC nog steeds controleert. Een misser wordt **niet** opgeslagen, dus de volgende start probeert het opnieuw. Op een S3 Mini zonder antwoord van de PIC blijft de firmware `Degraded` en schakelt ze niet over op OT-Direct. |
 | OTGW Classic (LOLIN S3 Mini) (1) of (LOLIN S3 Mini Pro) (3) | Eén poging per start. Geen antwoord geeft `Degraded`. |
-| OTGW32 (2) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen, dan start ze OT-Direct, en dat is fout op een Classic. |
-| DIYLESS-shields op LOLIN S3 Mini (4) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen en is de module een LOLIN S3 Mini, dan start ze OT-Direct op de DIYLESS-pinnen, en dat is fout op een Classic. |
+| OTGW32 (2) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Original OTGW en slaat dat op. Antwoordt er geen, dan start ze OT-Direct, en dat is fout op een Original OTGW. |
+| DIYLESS-shields op LOLIN S3 Mini (4) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Original OTGW en slaat dat op. Antwoordt er geen en is de module een LOLIN S3 Mini, dan start ze OT-Direct op de DIYLESS-pinnen, en dat is fout op een Original OTGW. |
 
-Zolang er geen PIC bekend is en OT-Direct niet draait, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. Met hardwarebord **OTGW Classic**, en bij **Automatisch herkennen** op een LOLIN-module waarvan de PIC niet antwoordde (een Classic), blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. Bij **Automatisch herkennen** op een OTGW32 (geen PIC verwacht) sluit de firmware de seriële verbinding, start OT-Direct en zoekt niet opnieuw tot de volgende herstart.
+Zolang er geen PIC bekend is en OT-Direct niet draait, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. Met hardwarebord **Original OTGW**, en bij **Automatisch herkennen** op een LOLIN-module waarvan de PIC niet antwoordde (een Original OTGW), blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. Bij **Automatisch herkennen** op een OTGW32 (geen PIC verwacht) sluit de firmware de seriële verbinding, start OT-Direct en zoekt niet opnieuw tot de volgende herstart.
 
 #### Het opstartverslag: `/bootdetect.log`
 
 De detectie bij het opstarten loopt **voordat** de Telnet-server start. Een Telnet-capture laat haar dus nooit zien, ook niet over een herstart heen. De firmware schrijft het resultaat daarom naar een klein bestand op het apparaat. Open de FSexplorer (`http://<ip>/FSexplorer.html`) en download `/bootdetect.log`. De nieuwste start staat bovenaan; het bestand bewaart de laatste 30 starts.
 
-Een Classic met S3 Mini die de PIC vond:
+Een Original OTGW met S3 Mini die de PIC vond:
 
 ```text
 boot#12 t=6843ms eMode=1 pic=1 mode=1 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 ```
 
-Een Classic waarvan de PIC niet antwoordde:
+Een Original OTGW waarvan de PIC niet antwoordde:
 
 ```text
 boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
@@ -102,7 +102,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Uitkomst: `0` nog niet bepaald, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` als de PIC antwoordde |
-| `mode` | De instelling Hardwarebord na de detectie: `0` auto, `1` Classic op S3 Mini, `2` OTGW32, `3` Classic op S3 Mini Pro, `4` DIYLESS-shields |
+| `mode` | De instelling Hardwarebord na de detectie: `0` auto, `1` Original OTGW op S3 Mini, `2` OTGW32, `3` Original OTGW op S3 Mini Pro, `4` DIYLESS-shields |
 | `pro` | `1` als een S3 Mini Pro herkend is (aan de bewegingssensor op de module) |
 | `RST` `RX` `TX` | GPIO's voor de PIC-reset en de seriële verbinding. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL-pinnen. S3 Mini: 35/36 |
@@ -363,7 +363,7 @@ De firmware gebruikt status-LEDs om de apparaatstatus aan te geven. Op de S3 Min
 | Beide LEDs uit (normale werking) | WiFi verbonden, OpenTherm-verkeer actief. LEDs worden alleen kort gebruikt voor verwerkingsindicatie. |
 | Snelle knipperingen tijdens opstarten | Setup-fase. Drie snelle knipperingen signaleren voltooiing van een setup-stap. |
 
-Een OTGW Classic met een LOLIN S3 Mini toont de WiFi-status ook met de RGB-pixel op de LOLIN. Die knippert één keer per seconde (de instelling `LED blink` heeft er geen invloed op):
+Een Original OTGW met een LOLIN S3 Mini toont de WiFi-status ook met de RGB-pixel op de LOLIN. Die knippert één keer per seconde (de instelling `LED blink` heeft er geen invloed op):
 
 | Kleur pixel | Betekenis |
 |---|---|
@@ -605,7 +605,7 @@ https://github.com/rvdbreemen/OTGW-firmware/issues
 
 Voeg bij een bugrapport altijd het volgende mee:
 - Firmwareversie (zichtbaar in de Web UI voettekst of via `/api/v2/device/info`)
-- Bord (bijvoorbeeld OTGW Classic met LOLIN S3 Mini)
+- Bord (bijvoorbeeld Original OTGW met LOLIN S3 Mini)
 - Crash log (indien beschikbaar, via Web UI of `/api/v2/device/crashlog`)
 - Een beschrijving van het probleem en de stappen om het te reproduceren
 - Relevante uitvoer uit de Telnet-debuglog

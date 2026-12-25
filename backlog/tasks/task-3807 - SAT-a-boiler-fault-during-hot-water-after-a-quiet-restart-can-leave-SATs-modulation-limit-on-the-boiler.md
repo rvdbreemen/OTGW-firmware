@@ -3,15 +3,15 @@ id: TASK-3807
 title: >-
   SAT: a boiler fault during hot water after a quiet restart can leave SAT's
   modulation limit on the boiler
-status: In Progress
+status: In Review
 assignee:
   - '@lane-1x'
 created_date: '2026-12-24T08:18:27Z'
-updated_date: '2026-12-24T19:31:17Z'
+updated_date: '2026-12-25T10:32:41Z'
 field_updated_at:
-  status: '2026-12-24T18:37:32.243Z'
+  status: '2026-12-25T10:32:41.259Z'
   assignee: '2026-12-24T18:37:32.243Z'
-  content: '2026-12-24T19:31:17.351Z'
+  content: '2026-12-25T10:32:41.259Z'
 labels:
   - sat
   - bug
@@ -27,6 +27,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T19:31:17Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-25T10:32:41Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -58,4 +61,8 @@ Change: the hot-water branch of the control tick in SATcontrol.ino clears _sat_q
 AC4, compared with the register: entries 220 (maximum modulation during a draw), 221 (no resend during a draw), 643 (a draw goes before the fault stop) and 656 (hand back again after the fault when a temperature is still missing). No conflict found.
 
 lane-1x, 2026-12-24 20:30: tested on the host, not on a unit, and not built for a unit. AC1 to AC3: tests/test_sat_dhw_fault_quiet_handback_3807.py, 15 tests green, for a missing outside temperature and a missing flow temperature; its class OldCodeGoesRed shows the old behaviour on the source without this change; without a fault there is still one hand-back at boot. The list of 78 SAT test files is green, the quiet restart tests among them. tests/test_sat_cold_cut_min_burn.py did not compile with this change, because its stubs did not know _sat_quietHandedBack; the stub was added and its tests on broken variants still find the faults.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 0355a2552, made as 2.0.0-beta.859.
+
+2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 <!-- SECTION:NOTES:END -->

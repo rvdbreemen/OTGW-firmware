@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-24T00:01:47Z'
+updated_date: '2026-12-25T08:54:02Z'
 field_updated_at:
-  content: '2026-12-24T00:01:47.073Z'
+  content: '2026-12-25T08:54:02.750Z'
 labels:
   - field-test
   - review
@@ -73,4 +73,6 @@ F6 (TASK-3366 AC1 and AC2): signal and decision line as in those two AC texts (a
 Exit rule, Robert, interactive, read back 00:10 on 2026-12-24 by the coordinator: "Geen gegevens mag (Recommended)" = a row may end as "no data" if Robert sees and approves that row, with the risk per row; row F1 (24 h without restart and without refused requests) stays a hard requirement. The text of AC3 is not changed yet; a proposed new text goes to Robert first.
 
 2026-12-24: AC3 has a new text. Robert, interactive in the otgw-docs session, answer read 01:00: "Ja, nieuwe tekst (Recommended)". Old text: Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is either confirmed by field data (the row says so with the data reference) or becomes a bug task (reproducer from the capture, milestone chosen by Robert). A row with no field data after the stable window is reported to Robert as no evidence, not as passed.
+
+Robert, interactive in the coordinator session, 2026-12-25 about 08:02, on the proposed row F-3217 (pause and resume with unsent records): "Laten vervallen". The row lapses; it does not count for the stable release.
 <!-- SECTION:NOTES:END -->

@@ -18,7 +18,7 @@ Open `http://<unit ip>/api/v2/device/info` and look at `partition_layout` and `p
 
 The two fields exist since beta.496. A unit on beta.474 or older does not show them: treat it as the old layout.
 
-It concerns every unit on a 4 MB ESP32-S3 board that was set up before beta.522: the OT-Direct board and an OTGW Classic with an S3 Mini or S3 Mini Pro.
+It concerns every unit on a 4 MB ESP32-S3 board that was set up before beta.522: the OT-Direct board and an Original OTGW with an S3 Mini or S3 Mini Pro.
 
 **What the unit does if you update through the browser anyway** (ADR-298, the sections on the fallback, NOT VERIFIED on a unit): the `/update` page and `scripts/ota_flash.py` read a marker (`otgw-layout=...`) from the image and refuse an image built for the other layout. A unit that skipped the earlier release (the one that only reports the layout) cannot check that marker: the new firmware can then land on the old layout, runs with its old 768 KB file system and settings intact but with old web files, warns at boot (telnet) and on the update page that a USB migration is needed, and refuses further images for the other layout. Nothing is erased in that case. Migrate as below.
 

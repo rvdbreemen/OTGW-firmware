@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-24T19:04:15Z'
+updated_date: '2026-12-25T10:28:18Z'
 field_updated_at:
-  content: '2026-12-24T19:04:15.901Z'
   status: '2026-12-24T18:37:58.294Z'
   assignee: '2026-12-24T18:37:58.294Z'
+  content: '2026-12-25T10:28:18.341Z'
 labels:
   - wifi
   - watchdog
@@ -83,4 +83,6 @@ Bench: with the memory held, write down whether web requests still reach process
 A board that can hang after a software restart (restartNeedsPowerCut()) only reconnects here, it never restarts. test_diyless_no_restart_3709 counts every place that can restart the firmware and went red on the new one. The count is raised together with a test that shows the behaviour and a wrong variant that takes the question away.
 
 Test runs, 2026-12-24, laptop, 19 files that name the changed files or functions. First round 17 green and 2 red, 3 tests: two were mistakes in the new test itself (it read a forward declaration instead of the function, and a wrong variant took away only one of the two guards for the cable), the third was the restart count above. After the repair of the tests both files are green: test_app_starved_2038 32 tests, test_diyless_no_restart_3709 30 tests. The firmware code did not change between the rounds. evaluate.py --quick: 0 failed. Not done: no build, nothing on a unit, and how AsyncTCP and lwIP behave with a largest block under 4 KB is not tested.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 76784f121, made as 2.0.0-beta.862.
 <!-- SECTION:NOTES:END -->

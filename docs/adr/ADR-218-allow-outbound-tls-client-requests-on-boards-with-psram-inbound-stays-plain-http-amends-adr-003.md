@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-318"
+  - "ADR-405"
 topics:
   - "tls"
   - "https-client"

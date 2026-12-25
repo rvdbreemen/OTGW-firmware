@@ -153,7 +153,7 @@ Vanaf firmware 2.0.0-beta.387. De web-UI kan melden wanneer er een nieuwere firm
 
 #### OpenTherm Gateway (PIC)
 
-Deze instellingen gelden voor de OTGW Classic met zijn PIC. Op hardware zonder PIC doen ze niets.
+Deze instellingen gelden voor de Original OTGW met zijn PIC. Op hardware zonder PIC doen ze niets.
 
 | Instelling | Omschrijving | Standaard |
 |---|---|---|
