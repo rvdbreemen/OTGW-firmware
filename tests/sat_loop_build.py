@@ -311,4 +311,4 @@ def queue_region() -> str:
     m = "inline bool satBlocksExternalCommand("
     pred = hdr[hdr.index(m):hdr.index("\n}\n", hdr.index(m)) + 3]
     pred_decl = "void satNoteExternalRefused(const char* buf, int len);\nbool satOwnsControlSetpoint();\nstatic inline void otOverrideNoteCommand(const char*, int) {}\nstatic inline void otOverrideNoteUndelivered(const char*, int) {}\nstatic inline bool otOverrideOnThermostatSetpoint(float) { return false; }\n"
-    return pred_decl + pred + "\n" + core[ch:ch_end] + "\n" + core[a:b]
+    return '#include "controlRevision.h"\n' + pred_decl + pred + "\n" + core[ch:ch_end] + "\n" + core[a:b]

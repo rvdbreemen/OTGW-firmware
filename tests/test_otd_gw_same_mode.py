@@ -44,6 +44,8 @@ PRE = r"""
 #define snprintf_P snprintf
 enum OTDirectMode { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR = 2, OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
 static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
+// Check the state at publication, before the next instruction can change it.
+#define controlBump() do { if (otCurrentMode != newMode) exit(3); (controlBump)(); } while (0)
 static int g_resets = 0, g_settingWrites = 0;
 static char g_lastMode[8] = "";
 static void resetTransientState() { g_resets++; }

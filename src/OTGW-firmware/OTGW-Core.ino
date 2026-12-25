@@ -4198,6 +4198,7 @@ CmdQueueResult addCommandToQueue(const char* buf, const int len, const bool forc
   if (len >= 2) triggerReadoutForSettingsCmd(buf);
 
   OTDebugFlush();
+  if (buf[0] == 'G' && buf[1] == 'W') controlBump();  // PIC only, PR=M may be paused by a bridge client
   otOverrideNoteCommand(buf, len);   // TASK-3033: every Dropped path above returned before this line
   return result;
 }

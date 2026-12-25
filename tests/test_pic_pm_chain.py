@@ -76,8 +76,8 @@ static void triggerPICsettingsReadout() {}
 static char cMsg[128];
 static void sendEventToWebSocket(char, const char*) {}
 // Dropped-command feedback (TASK-1439) sits inside the cut-out range.
-struct PicState { bool bCmdRetryExceeded = false; uint32_t iCmdDropped = 0; };
-struct State { PicState pic; };
+struct PicState { bool bAvailable = true; bool bCmdRetryExceeded = false; uint32_t iCmdDropped = 0; };
+struct State { PicState pic; struct { bool bGatewayModeKnown = false; } otBus; };
 static State state;
 #define CCONOFF(b) ((b) ? "ON" : "OFF")
 static void sendMQTTData(const char*, const char*, bool) {}
@@ -120,10 +120,12 @@ void pmChainTick();
 static void loopAt(uint32_t t) { g_ms = t; handleCommandQueue(); }
 // TASK-1384 (entry 261): the real satBootPmChainWanted() cut out of SATcontrol.ino (empty on the code before the fix)
 struct SatSettingsStub { bool bEnabled = false; };
-struct SettingsStub { SatSettingsStub sat; };
+struct SettingsStub { SatSettingsStub sat; struct { bool bLegacyPort25238Enabled = true; } mqtt; };
 static SettingsStub settings;
 static bool hasOTCommandInterface() { return true; }
 @BOOTPM@
+struct { int connectedCount() { return 1; } } OTGWstream;
+@MODE_POLL@
 static void echo(const char* l) { checkCommandResponse(l, (unsigned)strlen(l)); }
 static void show(const char* tag) { printf("%s=%s\n", tag, g_sent); g_sent[0] = 0; }
 int main(int argc, char** argv) {
@@ -480,6 +482,22 @@ int main(int argc, char** argv) {
     return 0;
   }
 #ifndef OLD_VOID_ADD
+  if (!strcmp(sc, "gw_revision")) {
+    state.otBus.bGatewayModeKnown = true;
+    g_ms = 61000;
+    queryOTGWgatewaymode();  // connected client suppresses PR=M, even when due
+    printf("poll=%d\n", cmdQueueSize);
+    addCommandToQueue("GW=1", 4);
+    printf("queued=%d\nfirst=%u\n", cmdQueueSize, controlRevision());
+    addCommandToQueue("GW=1", 4);
+    printf("replacement=%u\n", controlRevision());
+    for (int i = cmdQueueSize; i < CMDQUEUE_MAX; ++i)
+      if (addCommandToQueue("GW=0", 4, true) == CmdQueueResult::Dropped) return 1;
+    const auto before = controlRevision();
+    const auto rejected = addCommandToQueue("GW=1", 4, true);
+    printf("refused=%d\n", rejected == CmdQueueResult::Dropped && controlRevision() == before);
+    return 0;
+  }
   if (!strcmp(sc, "result")) {           // TASK-1569: addCommandToQueue reports what it did
     printf("new=%d\n", (int)addCommandToQueue("MM=80", 5));
     printf("again=%d\n", (int)addCommandToQueue("MM=90", 5));
@@ -654,7 +672,9 @@ class PmChain(unittest.TestCase):
         cls.dir = tempfile.TemporaryDirectory()
         d = Path(cls.dir.name)
         cpp = d / "t.cpp"
-        body = extract(CORE_INO.read_text(encoding="utf-8"))
+        core = CORE_INO.read_text(encoding="utf-8")
+        body = extract(core)
+        poll = core[core.index("static bool otgwStreamClientHoldsPIC()"):core.index("//===================[ Return water refresh")]
         prefix = "#define OLD_VOID_ADD\n" if "\nvoid addCommandToQueue(" in body else ""
         if "const bool satOwn" in body:
             prefix += "#define HAS_SAT_OWN_PARAM\n"   # TASK-1575
@@ -670,7 +690,7 @@ class PmChain(unittest.TestCase):
         if mg:
             prefix += "#define HAS_BOOT_PM_GATE\n"
         boot_pm = mg.group(0) if mg else ""
-        cpp.write_text(prefix + STUBS.replace("@BOOTPM@", boot_pm).replace("@QUEUE_TYPES@", types).replace("@PICMAX@", picmax).replace("@BODY@", body), encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + prefix + STUBS.replace("@MODE_POLL@", poll).replace("@BOOTPM@", boot_pm).replace("@QUEUE_TYPES@", types).replace("@PICMAX@", picmax).replace("@BODY@", body), encoding="utf-8")
         cls.exe = compile_cpp(cpp, d / "t.exe")
 
     @classmethod
@@ -685,6 +705,10 @@ class PmChain(unittest.TestCase):
             self.skipTest(f"scenario {name} not in this copy (older code)")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return dict(line.split("=", 1) for line in r.stdout.splitlines())
+
+    def test_pic_gw_revision_without_mode_reply(self):
+        self.assertEqual(self.run_sc("gw_revision"),
+                         dict(poll="0", queued="1", first="1", replacement="2", refused="1"))
 
     def test_sat_init_asks_all_three(self):
         out = self.run_sc("init")

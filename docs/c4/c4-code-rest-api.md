@@ -127,13 +127,16 @@ random 32-bit `boot_id` once per ESP boot and emits eight lowercase hex digits.
 Compare both fields for inequality with the previous response. If either differs,
 recheck control state. The counter wraps to zero after 4294967295.
 
-- Count accepted TT/TC commands, including repeats and cancellations. For the PIC
-  this means queue acceptance or forwarding on port 25238. For OT-Direct this
-  means handler acceptance, including deferred commands.
-- Count actual mode transitions, a real PIC startup banner, a forwarded PIC
-  `GW=` line on port 25238 and an accepted OT-Direct `GW=R` reset.
+- Count accepted TT/TC commands, including repeats, cancellations and SAT's own
+  `TC=` commands. On OT-Direct, count at handler acceptance, including deferred commands.
+- On a PIC, count `TT=`, `TC=` and `GW=` commands on queue acceptance (including REST
+  and MQTT) or forwarding on port 25238, even if `PR=M` polling is paused.
+  The PIC may execute a command later, so a client reading immediately can see
+  the old state and should check again after a few seconds.
+- Count actual mode transitions, a real PIC startup banner and an accepted
+  OT-Direct `GW=R` reset.
   The first PIC mode report after startup establishes the baseline.
-- A forwarded command and its later mode change or restart can both count.
+- A queued or forwarded command and its later mode change or restart can both count.
   Reads, retries, unchanged reports, replayed banners, MQTT reconnects and
   changes to the observed overrides array alone do not increment the counter.
 

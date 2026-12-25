@@ -54,6 +54,8 @@ static int g_mode = -1, g_resets = 0;
 static char g_reply[32] = "";
 static void setOTDirectMode(OTDirectMode m) { g_mode = (int)m; }
 static bool overrideActive = true;
+// Check the state at publication, before the next instruction can change it.
+#define controlBump() do { if (overrideActive) exit(3); (controlBump)(); } while (0)
 static void resetTransientState() { g_resets++; overrideActive = false; }
 static void synthesizeResponse(const char* cmd, const char* v) { snprintf(g_reply, sizeof(g_reply), "%c%c: %s", cmd[0], cmd[1], v); }
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeof(g_reply), "%s", s); }
