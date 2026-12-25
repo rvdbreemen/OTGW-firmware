@@ -21,7 +21,7 @@ De PIC-microcontroller (het OpenTherm-protocolverwerkende deel van de hardware) 
 Controleer:
 - Is de boiler ingeschakeld en verbonden via de OTGW-klemmen?
 - Is de OpenTherm-bus correct aangesloten op de MASTER- en SLAVE-klemmen?
-- Heeft de PIC stroom? Sommige OTGW-versies voeden de PIC via de OpenTherm-bus.
+- Heeft de print stroom? De OTGW heeft een eigen voeding nodig; de OpenTherm-draden voeden hem niet (hoofdstuk 2, Voeding). Op een Original OTGW met een USB-aansluiting op de print moeten de LEDs voor 5 V en 24 V branden. De PIC krijgt zijn stroom van dezelfde voeding.
 
 **Oorzaak 2: Verkeerde baudrate**
 

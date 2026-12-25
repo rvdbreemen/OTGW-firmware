@@ -127,15 +127,15 @@ De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u o
 
 #### Voeding
 
-De OTGW heeft een eigen voeding nodig. Hij krijgt geen stroom uit de OpenTherm-draden, ook niet als de ketel en de thermostaat zijn aangesloten. Welke voeding u nodig hebt, hangt af van de print:
+De OTGW heeft een eigen voeding nodig. Hij krijgt geen stroom uit de OpenTherm-draden, ook niet als de ketel en de thermostaat zijn aangesloten. Welke voeding u nodig hebt, hangt af van de print. Kijk bij een Original OTGW naar de voedingsaansluiting op de print, niet alleen naar het versienummer:
 
 | Print | Voeding |
 |---|---|
-| Original OTGW, versie 2.3 en nieuwer | 5 V via de USB-aansluiting van de OTGW-print (USB-B, of USB-C op nieuwere versies) |
-| Original OTGW, ouder dan 2.3 | 19 tot 24 V gelijkspanning op de ronde voedingsaansluiting, middenpen positief |
+| Original OTGW met een USB-aansluiting op de print (versie 2.3 en nieuwer, ook 2.12 en 2.13) | 5 V op die USB-aansluiting (USB-B, of USB-C op nieuwere versies), niet op de WiFi-module |
+| Original OTGW met een ronde voedingsaansluiting (oudere prints) | 19 tot 24 V gelijkspanning op die aansluiting, plus op de middenpen |
 | OTGW32 | 5 V via USB-C |
 
-Gebruik voor de Original OTGW een USB-voeding van 1 A of meer: de laatste handleiding van Nodo Shop voor versie 2.3 vraagt 1 A, en de WiFi-module trekt extra stroom. Andere handleidingen van Nodo Shop, ook die voor versie 2.13, noemen 500 mA. Voor de OTGW32 noemt Nodo Shop 500 mA. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
+Voor een Original OTGW met een USB-aansluiting noemen de handleidingen van Nodo Shop 500 mA of 1 A, afhankelijk van de versie; een voeding van 1 A is goed voor allemaal. Voor de OTGW32 noemt Nodo Shop 500 mA. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
 
 > **Original OTGW: gebruik de USB-aansluiting van de OTGW-print, niet die van de WiFi-module.** De handleiding van Nodo Shop zegt dat u geen USB-kabel op de WiFi-module mag aansluiten zolang die in de print zit. Dat staat er voor de Wemos D1 mini; doe hetzelfde met een S3 Mini.
 

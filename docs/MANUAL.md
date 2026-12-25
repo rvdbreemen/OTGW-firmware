@@ -279,15 +279,15 @@ The OTGW PCB has clearly labelled terminal blocks for the thermostat side (TT) a
 
 #### Power
 
-The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board:
+The OTGW needs its own power supply. It does not get its power from the OpenTherm wires, also not when the boiler and the thermostat are connected. Which supply you need depends on the board. For an Original OTGW, look at the power socket on the board, not only at the version number:
 
 | Board | Power supply |
 |---|---|
-| Original OTGW, version 2.3 and later | 5 V over the USB socket of the OTGW board (USB-B, or USB-C on newer versions) |
-| Original OTGW, older than 2.3 | 19 to 24 V DC on the round power socket, centre pin positive |
+| Original OTGW with a USB socket on the board (version 2.3 and later, also 2.12 and 2.13) | 5 V on that USB socket (USB-B, or USB-C on newer versions), not on the WiFi module |
+| Original OTGW with a round power socket (older boards) | 19 to 24 V DC on that socket, with the plus on the centre pin |
 | OTGW32 | 5 V over USB-C |
 
-For the Original OTGW, use a USB supply of 1 A or more: the last Nodo Shop manual for version 2.3 asks for 1 A, and the WiFi module draws extra current. Other Nodo Shop manuals, also the one for version 2.13, name 500 mA. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
+For an Original OTGW with a USB socket, the Nodo Shop manuals say 500 mA or 1 A, depending on the version; a supply of 1 A is fine for all of them. For the OTGW32, Nodo Shop names 500 mA. Use a short, good cable: a weak supply or a thin cable is a common cause of restarts. If you are not sure about your board, look in the Nodo Shop manual of your version.
 
 > **Original OTGW: use the USB socket of the OTGW board, not the one of the WiFi module.** The Nodo Shop manual says not to connect a USB cable to the WiFi module while it sits in the board. It says so for the Wemos D1 mini; do the same with an S3 Mini.
 
@@ -2472,7 +2472,7 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 | Check | What to look for |
 |---|---|
 | PIC serial connection | A loose or broken UART wire between ESP and PIC is the most common hardware cause |
-| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW of version 2.3 or later the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
+| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW with a USB socket on the board the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
 | PIC firmware mode | If in diagnostic or interface mode from a previous OTmonitor session, use the web UI to reset the PIC |
 
 **Steps:**

@@ -9,7 +9,7 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 | Check | What to look for |
 |---|---|
 | PIC serial connection | A loose or broken UART wire between ESP and PIC is the most common hardware cause |
-| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW of version 2.3 or later the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
+| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW with a USB socket on the board the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
 | PIC firmware mode | If in diagnostic or interface mode from a previous OTmonitor session, use the web UI to reset the PIC |
 
 **Steps:**
