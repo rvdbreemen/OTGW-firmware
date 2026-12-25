@@ -54,7 +54,7 @@ status_history:
 
 ## Context
 
-SAT (Smart Autotune Thermostat) corrects the heating curve with a PID (proportional, integral, derivative) controller. ADR-197 describes that controller. After it was accepted, Sergeant D and Robert changed the gains and the rounding. The code follows those decisions, but ADR-197 and point 6 of ADR-198 still state the old values. A correction note in ADR-197 of 2026-11-03 also says that the restore after a restart does not wait for the clock, and it does.
+SAT (Smart Autotune Thermostat) corrects the heating curve with a PID (Proportional Integral Derivative) controller. ADR-197 describes that controller. After it was accepted, Sergeant D and Robert changed the gains and the rounding. The code follows those decisions, but ADR-197 and point 6 of ADR-198 still state the old values. A correction note in ADR-197 of 2026-11-03 also says that the restore after a restart does not wait for the clock, and it does.
 
 A draft about Kp with number 351 was written on 2026-12-12 and never published. This record replaces it.
 
@@ -74,7 +74,7 @@ This record decides nothing new. It states what was decided after ADR-197, by en
    | Output of the PID | 1 |
 
    A value exactly halfway goes to the even digit, as in Python. For zones, Kp and Ki are rounded to 6 decimals too (Robert, entries 670 and 671).
-5. **Restore after a restart waits for the clock.** The time of the last derivative step is stored as clock time, so it means nothing while the clock is not set. SAT therefore restores the state only when the clock is set. When the clock is still unknown 60 s after the start, the state counts as not valid and SAT hands the boiler back once (Sergeant D, entry 140). A stored state has no maximum age (entry 74).
+5. **Restore after a restart waits for the clock.** The time of the last derivative step is stored as clock time, so it means nothing while the clock is not set by NTP (Network Time Protocol). SAT therefore restores the state only when the clock is set. When the clock is still unknown 60 s after the start, the state counts as not valid and SAT hands the boiler back once (Sergeant D, entry 140). A stored state has no maximum age (entry 74).
 
 **Decision Maker:** Sergeant D for points 1, 3, 4 and 5; Robert van den Breemen for the zones in points 1 and 4. The text is by Agent: Claude (otgw-architect).
 
@@ -92,7 +92,7 @@ How often the state is stored is not part of this record.
 ### Must Not
 
 - Multiply Kp by the heating curve coefficient.
-- Add a setting, REST key or MQTT topic for the two factors.
+- Add a setting, REST key or MQTT (Message Queuing Telemetry Transport) topic for the two factors.
 - Discard a stored state because of its age.
 
 ### Exceptions
