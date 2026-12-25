@@ -18170,6 +18170,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-407",
+      "title": "The web page tries a failed registration again every 5 minutes while it is open (amends ADR-401)",
+      "path": "ADR-407-the-web-page-tries-a-failed-registration-again-every-5-minutes-while-it-is-open-amends-adr-401.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "As long as a registration has not succeeded, the open web page tries again every 5 minutes.",
+      "topics": [
+        "registration",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "registration failed",
+        "retry of the registration"
+      ],
+      "components": [
+        "Setup wizard and Settings of the web page"
+      ],
+      "symbols": [
+        "maybeRegister",
+        "regSend",
+        "statisticsreported"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Read the switch and both versions from the gateway before every attempt, and send only when a report is due.",
+          "Keep one timer and at most one attempt at a time per page. Switching sharing on while a timer runs replaces that timer.",
+          "Wait 5 minutes after the end of a failed attempt.",
+          "Change the text of the card in every language in the same change."
+        ],
+        "must_not": [
+          "Send again after an accepted report because the gateway did not store it, as long as the page is open.",
+          "Send without the data: worker (ADR-401), also not after several failures.",
+          "Let the gateway itself send or repeat a report.",
+          "Show a message or delay the page because of a failure."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Answers 404, 403, 429, 500 and no answer: a second attempt after the wait, and after a 201 the version is stored and nothing follows. This replaces the part \"one attempt\" of case R10.",
+          "Sharing switched off, or the version reported by another tab, between two attempts: nothing more is sent.",
+          "The gateway does not answer before an attempt: nothing is sent, and the attempt after that works.",
+          "The gateway refuses to store (409): one report, a second attempt to store, no second report. This changes case R11.",
+          "Switching off and on again during the wait: one attempt, not two.",
+          "A hidden tab: the attempt after a failure still comes."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -30330,6 +30393,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-407",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-405",
       "target": "ADR-193",
       "type": "related",
@@ -30356,6 +30425,18 @@
     {
       "source": "ADR-405",
       "target": "ADR-291",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-407",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-407",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     }
