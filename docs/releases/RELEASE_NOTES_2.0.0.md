@@ -47,6 +47,7 @@ Do not flash the PIC over WiFi with OTmonitor.
 - Support for the OTGW32 next to the Original OTGW with an ESP32-S3 module.
 - A graph with history, a crash log, and capture tools for reporting problems.
 - SAT, off by default.
+- Bluetooth temperature sensors, only on boards with extra memory (PSRAM). A new sensor appears only after you press **Rescan** on the Sensors page. Choose it before the next restart: without a chosen sensor the search ends at that restart, and Home Assistant counts 0 Bluetooth sensors.
 - Remote telemetry, off until you say yes (only on boards with extra memory, PSRAM).
 - The licence changed from MIT to GNU GPLv3.
 
