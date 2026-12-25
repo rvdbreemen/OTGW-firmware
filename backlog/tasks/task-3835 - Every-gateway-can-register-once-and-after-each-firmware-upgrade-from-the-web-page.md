@@ -3,15 +3,16 @@ id: TASK-3835
 title: >-
   Every gateway can register once and after each firmware upgrade, from the web
   page
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T13:43:40Z'
+updated_date: '2026-12-25T16:28:45Z'
 field_updated_at:
-  content: '2026-12-25T13:43:40.065Z'
+  content: '2026-12-25T16:28:45.502Z'
+  status: '2026-12-25T16:28:45.501Z'
 labels:
   - telemetry
   - registration
@@ -26,6 +27,9 @@ workflow_history:
     status: To Do
   - at: '2026-12-25T13:43:40Z'
     checked: {ac: [1, 3, 4, 5, 7, 8, 11, 12]}
+  - at: '2026-12-25T16:28:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -116,4 +120,12 @@ Open:
 #9: not done on a unit: a firmware update with "off" stored, a restored settings.ini and a posted settings dump.
 #10: a refusal and no answer are tested for the report (R10), not while the wizard is open.
 #13: waits for the tests of #2 and #6.
+
+2026-12-25 otgw-docs: v2.0.0-beta.895 is public since 17:24 and carries this. What was proven in the field today, evidence opened and read back:
+- One real registration from a real browser: visible Chrome, Original OTGW with S3 module and PSRAM, live server, full build 2.0.0-beta.895+ede7828. OK pressed at 17:03:55; the settings went from false/false/empty to true/true/2.0.0-beta.895; the page said "Registered with 2.0.0-beta.895"; 0 page errors. Switched off at 17:04:06, the page said "Off. Nothing is sent." File: OTGW-field-data/bench-63/895/reg/register.out.
+- The server had exactly one new row for it, created at 17:03:56, with the 11 fields of the list and only a row id and a time added by the server, no internet address. Release and board type match what the server knew of the gateway. Read by dashboard-builder on the live server. File: OTGW-field-data/_evidence/task-3836_2026-12-24/live_first_browser_report_1225_1703.txt.
+- 15.55 minutes on the Original OTGW with the page open: 31 of 31 samples, no restart, MQTT connected in every sample (ledger 2.0.0-beta.895+ede7828, 17:20).
+This supports #3, #4, #5, #7 and #11, which were ticked before on tests.
+Not proven: a second page load without a second row, a phone browser, and the report after a firmware update. The consent value in the row was not compared with the setting on the gateway. The run had no real OpenTherm traffic.
+#2, #6, #9, #10 and #13 stay open for the reasons given above.
 <!-- SECTION:NOTES:END -->

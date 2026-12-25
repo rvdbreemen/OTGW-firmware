@@ -1,13 +1,14 @@
 ---
 id: TASK-3837
 title: The manual and the API docs explain the registration of a gateway
-status: To Do
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T21:49:56Z'
-updated_date: '2026-12-25T16:00:41Z'
+updated_date: '2026-12-25T16:28:48Z'
 field_updated_at:
-  content: '2026-12-25T16:00:41.347Z'
+  content: '2026-12-25T16:28:48.522Z'
+  status: '2026-12-25T16:28:48.522Z'
 labels:
   - docs
   - registration
@@ -23,6 +24,11 @@ workflow_history:
     status: To Do
   - at: '2026-12-25T16:00:03Z'
     checked: {ac: [6]}
+  - at: '2026-12-25T16:28:46Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-25T16:28:48Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -43,11 +49,11 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The manual in English and Dutch holds every point of "Longer explanation".
-- [ ] #2 The API docs hold the new settings keys, `source`, and the answers 400 and 409.
-- [ ] #3 Every line that says that nothing is sent is corrected.
-- [ ] #4 The registration has its own field list; docs/telemetry/field-list.md stays about recordings.
-- [ ] #5 The changelog has a line for users.
+- [x] #1 The manual in English and Dutch holds every point of "Longer explanation".
+- [x] #2 The API docs hold the new settings keys, `source`, and the answers 400 and 409.
+- [x] #3 Every line that says that nothing is sent is corrected.
+- [x] #4 The registration has its own field list; docs/telemetry/field-list.md stays about recordings.
+- [x] #5 The changelog has a line for users.
 - [x] #6 The guide of remote telemetry says that a user asks for removal in a private message on Discord, and names no other way
 <!-- AC:END -->
 
@@ -80,4 +86,25 @@ Not in it yet: the request log of the server. Its settings have to be read again
 #1 to #5 stay open: "Longer explanation" was not compared point by point, and the API docs, the field list and the changelog are not done.
 
 2026-12-25, answer of dashboard-builder, read on the live server at 16:59, after the registrations went live: the request log keeps the time, the browser text as sent, the address on the server that was called, the result, how long it took and an error text, for 7 days (the oldest row was 7 days and 1 hour old). None of the newest 4000 rows holds an internet address. The manual now says so, with "about 7 days". Not known: what Cloudflare keeps.
+
+2026-12-25 otgw-docs, evidence opened and read back. After v2.0.0-beta.895, still for the same texts.
+#1: every point of "Longer explanation" compared with the section "Gateway registration" in chapter 3, English and Dutch. Added: the server at the home of the maker, that reports show when a gateway was updated, the household that place, board and ID can point to, how to register without a place, that the two switches are independent, and to write down the ID before an erase.
+#2: docs/api/README.md and docs/api/openapi.yaml had the three keys, `source`, 400 and 409 since TASK-3835; now chapter 9 of the manual has them too, English and Dutch. Compared with postStatistics() in restAPI.ino.
+#3: "nothing is sent" is now "no recording is sent" where it was about boards without PSRAM or a pending consent: API README, openapi.yaml, chapter 9 (English and Dutch), the guide and the FAQ. Searched after the change; what is left is about SAT, MQTT or the registration itself. The answer to remotetelemetryresetid in the docs says that a registration under the old ID stays.
+#4: docs/telemetry/registration-fields.md, written from regRecord() and regSend() in v2.js; the 11 fields are the 11 columns the server filled at 17:03 today. field-list.md is not changed.
+#5: CHANGELOG.md, section 2.0.0-beta.895, "Added".
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The registration of a gateway is explained in the manual (chapters 3, 5 and 9, English and Dutch), the API docs, the guide and FAQ of remote telemetry, the release notes of 2.0.0 and a field list of its own.
+#1: "Gateway registration", chapter 3, compared point by point with the design.
+#2: API README, openapi.yaml and chapter 9, compared with postStatistics() in restAPI.ino.
+#3: the lines are changed, searched after the change.
+#4: docs/telemetry/registration-fields.md; its 11 fields equal the columns of the row of the first real registration.
+#5: CHANGELOG.md, 2.0.0-beta.895.
+#6: commit 6b1904282.
+Checks: build_manual.py --check, openapi.yaml loads as YAML, push_check.py.
+Not tested: nobody outside the project has read the texts yet. What Cloudflare keeps is not known, and the field list says so. The removal within 7 days is work by hand; it has not been needed yet.
+<!-- SECTION:FINAL_SUMMARY:END -->
