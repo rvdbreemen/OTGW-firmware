@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-25T11:28:38Z'
+updated_date: '2026-12-25T11:43:01Z'
 field_updated_at:
-  content: '2026-12-25T11:28:38.579Z'
+  content: '2026-12-25T11:43:01.619Z'
 labels:
   - webui
   - sat
@@ -48,7 +48,7 @@ Related: TASK-3300, the weather option switched off (register entry 651). That i
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A test with fetches that stop for more than 1 hour is red on the old code and green on the new code: GET /api/v2/sat/weather no longer says that the value is valid
-- [ ] #2 The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one; a page test is red on the old page and green on the new one
+- [ ] #2 The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one. The firmware test is red on the old code. The page test shows that MsgID 27 fills the value after valid turns false (green on old and new page).
 - [ ] #3 After the next good fetch the value is valid again and the page shows it, without a restart of the gateway or a reload of the page
 - [ ] #4 How often the gateway asks the weather service does not change, neither for the first tries nor for the normal interval; shown by a test
 - [ ] #5 What SAT uses as outside temperature does not change; the existing tests of that choice are green
@@ -60,4 +60,6 @@ Related: TASK-3300, the weather option switched off (register entry 651). That i
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 12:28, coordinator: implementer otgw-dev-2, the part in the web page by agreement with otgw-webui. Build number 905.
+
+Criterion 2 changed. Robert, interactive in the coordinator session, 2026-12-25 (passed on at 12:43): "Ja, aanpassen (Recommended)". Old text: "The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one; a page test is red on the old page and green on the new one". Reason: the page already takes MsgID 27 as soon as valid turns false, so a page test cannot be red on the old page; the fault is in the firmware.
 <!-- SECTION:NOTES:END -->
