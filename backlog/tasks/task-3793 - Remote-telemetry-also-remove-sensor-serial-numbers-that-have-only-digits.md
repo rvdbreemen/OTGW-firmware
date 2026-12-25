@@ -1,14 +1,14 @@
 ---
 id: TASK-3793
 title: 'Remote telemetry: also remove sensor serial numbers that have only digits'
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
-updated_date: '2026-12-25T17:25:49Z'
+updated_date: '2026-12-25T18:05:27Z'
 field_updated_at:
-  status: '2026-12-25T17:25:49.088Z'
-  content: '2026-12-25T17:25:49.088Z'
+  status: '2026-12-25T18:05:27.774Z'
+  content: '2026-12-25T18:05:27.774Z'
 labels:
   - remote-telemetry
   - privacy
@@ -30,6 +30,9 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [1]}
+  - at: '2026-12-25T18:05:27Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -92,3 +95,18 @@ On dev in the merge 291a85ceb (2026-12-24), change of beta.856. The alpha zip is
 2026-12-25 otgw-docs, evidence opened and read back. #1: tests/test_remote_telemetry_digit_serials_3793.py on the filter from before the change (OTGW-field-data/_evidence/triage-1413/3793_old_src.log, 18:24): 6 of 11 red. The old filter left the addresses of 12 and of 16 digits readable in a diagnostic line, in an MQTT topic and in an MQTT value, and sent the number of a room sensor. On the fix 11 of 11 pass (full test run of beta.883).
 One of the six, test_mutants, is red only because the line that it changes is not in the old code; it is not counted as proof.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Remote telemetry now also removes the address of a sensor when it holds only digits. Change of beta.856, public in 2.0.0-beta.883. Done on the word of the coordinator, 2026-12-25 19:05.
+#1: tests/test_remote_telemetry_digit_serials_3793.py on the real filter: the code from before the change leaves the addresses of 12 and 16 digits readable in a diagnostic line, an MQTT topic and an MQTT value (OTGW-field-data/_evidence/triage-1413/3793_old_src.log); on the fix 11 of 11 pass.
+#2: the same test: counters and time stamps of 12, 13 and 16 digits stay readable.
+#3: the tests of the filter and of the consent text pass in the full test run of beta.883; CONSENT_VER_CURRENT is 1.
+#4: docs/telemetry/field-list.md, section 3.
+#5: check_static_ram.py on beta.883: 224248 B, 0 B above the baseline (limit 241843 B).
+#6: evaluate.py --quick 0 failed on dev at 99fdedf5e.
+The task has no Definition of Done list.
+Known gaps, named in docs/telemetry/field-list.md: the short sensor name of 8 or 9 characters of the legacy topic format, and a name of only digits that a user gives to a Bluetooth sensor.
+Limits: about 1 in 256 of the 16 digit numbers that start with a family code is removed by chance. Shown by host tests, not by a recording of a real gateway with such a sensor.
+<!-- SECTION:FINAL_SUMMARY:END -->
