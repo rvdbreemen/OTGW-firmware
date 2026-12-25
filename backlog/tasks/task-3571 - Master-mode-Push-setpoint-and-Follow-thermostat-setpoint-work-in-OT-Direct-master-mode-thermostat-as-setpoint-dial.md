@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-24T12:56:54Z'
+updated_date: '2026-12-25T14:19:14Z'
 field_updated_at:
-  content: '2026-12-24T12:56:54.354Z'
+  content: '2026-12-25T14:19:14.603Z'
 labels:
   - ot-direct
   - sat
@@ -107,4 +107,6 @@ AC3 is met by tests/test_otd_late_thermostat_1728.py, 37 OK on eab86695c, red on
 AC4 is met: ADR-360, Accepted by Robert on 2026-12-19 after two second readers (2026-12-18), before the code of 3d29236ce (2026-12-22). It amends ADR-223 and ADR-241 and touches ADR-066, and defines "served".
 
 AC2 stays open: after the switch the answer on MsgID 9 is tested, but no test shows that Follow adopts a dialled setpoint after the switch. AC5 waits for that. AC6 stays open: the review in the notes was before the changes of 2026-12-22 and does not name them.
+
+2026-12-25, for #6: the review of 3d29236ce was done today by reading the code (OTGW-field-data/_comms/task-3571-20261225/review-3d29236ce.md). It has seven findings; the split between a served thermostat and no thermostat holds. Robert, interactive in the coordinator session, 2026-12-25, asked at 14:55 and answered by 15:17, exact minute not recorded: "Alles repareren". Six findings are repaired in TASK-3860 before RC3; #6 stays open until then. Finding 1 (Push setpoint off while SAT runs) is a question for Sergeant D.
 <!-- SECTION:NOTES:END -->
