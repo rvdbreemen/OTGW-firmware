@@ -7,7 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-22T12:06:48Z'
+updated_date: '2026-12-25T20:15:16Z'
+field_updated_at:
+  content: '2026-12-25T20:15:16.171Z'
 labels:
   - needs-maintainer-ok
   - tester-request
@@ -31,7 +33,7 @@ A tester with a Nefit boiler on OT-Direct (OTGW32) reports Data-ID 18 and Data-I
 - [x] #3 ADR-358 (Proposed, via adr-kit, never self-accepted) answers its open questions before any code: slot rule, probe order and rate, verdict rules, persisted list, reset command, polling tiers, runtime gate isOTDirectEnabled(); accepted by Robert with a second reader
 - [ ] #4 Host tests green after implementation: one probe per ID, Unknown-DataID survives a reboot (file round trip), the schedule is seeded from the list at boot, the reset command clears it, the manual UI= list wins, and with the setting off there is zero extra frame
 - [ ] #5 Bench with a thermostat simulator and a boiler simulator by the bench-tester: frame counts per side before and after show 0 thermostat frames lost or retried, the delay of forwarded frames is within the 7 ms rule (TASK-3522 histogram or logic analyzer), a 60 minute run, flash writes counted
-- [ ] #6 Real boiler that answers IDs 18 and 26 (tester capture berserker_4e4c or any Nefit boiler): the discovered list shows them and their values appear in gateway mode
+- [ ] #6 Real boiler that answers IDs 18 and 26 (tester capture or any Nefit boiler): the discovered list shows them and their values appear in gateway mode
 - [ ] #7 No change on the Classic or PIC: a test shows the discovery code path is unreachable on a PIC boot and the setting is not offered there
 - [ ] #8 Settings UI and help text in English, default off documented, MANUAL updated; MQTT and Home Assistant entities appear only for IDs with a valid value
 - [ ] #9 Done only with evidence per AC from the session that produced it (build output, test run, capture, frame counts); a bench AC may be waived only in Robert's own words in the form Waiver AC<N> (Robert, interactive HH:MM): "<his words>" for "<AC text>"

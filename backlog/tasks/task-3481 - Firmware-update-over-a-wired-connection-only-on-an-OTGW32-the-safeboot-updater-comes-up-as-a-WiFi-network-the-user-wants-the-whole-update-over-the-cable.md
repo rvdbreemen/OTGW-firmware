@@ -7,7 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:38:59Z'
-updated_date: '2026-12-16T20:08:38Z'
+updated_date: '2026-12-25T20:15:11Z'
+field_updated_at:
+  content: '2026-12-25T20:15:11.167Z'
 labels:
   - needs-maintainer-ok
   - otgw32
@@ -22,7 +24,7 @@ ordinal: 1391000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Request from tester berserker_031 in #beta-testing, message 1582828602062536785: 'It would also be nice if one could push firmware updates through a hardwired ethernet connection only.' On an OTGW32 with the WiFi network removed, the update page hands over to the safeboot updater, which comes up as its own WiFi network; the user wants the whole update (firmware and web files) over the cable. Robert decides scope (needs-maintainer-ok). Priority low. Separate from TASK-3338 (AP flag) and TASK-3339 (cable, no stored WiFi). Plan only, no code.
+Request from a tester in #beta-testing, message 1582828602062536785: 'It would also be nice if one could push firmware updates through a hardwired ethernet connection only.' On an OTGW32 with the WiFi network removed, the update page hands over to the safeboot updater, which comes up as its own WiFi network; the user wants the whole update (firmware and web files) over the cable. Robert decides scope (needs-maintainer-ok). Priority low. Separate from TASK-3338 (AP flag) and TASK-3339 (cable, no stored WiFi). Plan only, no code.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes

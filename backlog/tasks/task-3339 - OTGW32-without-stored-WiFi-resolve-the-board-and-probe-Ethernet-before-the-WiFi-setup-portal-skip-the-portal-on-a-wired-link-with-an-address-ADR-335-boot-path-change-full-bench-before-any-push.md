@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-25T10:28:21Z'
+updated_date: '2026-12-25T20:15:09Z'
 field_updated_at:
-  content: '2026-12-25T10:28:21.186Z'
+  content: '2026-12-25T20:15:09.450Z'
 labels:
   - network
   - otdirect
@@ -102,7 +102,7 @@ Milestone: this task moves from 2.1.0 to 2.0.0 on Robert's answer Q1 above (task
 
 Waived AC #6, only its cable part (the bench has no unit with a W5500 and a cable; the part about a missing W5500 and the three-boot crash-loop check stays open as far as a bench unit can run it): '...a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it; ledger lines'. Full AC text verbatim: Bench: an OTGW32 without W5500 (or with the W5500 absent) and no stored WiFi opens the portal and does not crash-loop over three boots; a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it; ledger lines
 
-Risk that stays after the waiver: the boot order change reaches every OTGW32 in the 2.0.0 stable without a hardware cable test on our side. A wrong flap or DHCP case could cost a wired unit its network until the WiFi fallback acts. Mitigations: the WiFi fallback (stored credentials) and the Start WiFi setup button stay available; the AP and portal path without a cable is unchanged; the link-down wait and the 3-events-in-30-s rule come from Robert's answers of the same evening. Follow-up: a tester with a cable validates after the beta that carries the change (berserker_031 has a cabled OTGW32; the validation checklist is a draft for BlueFlame, in the architect evidence folder); the new review task for the field test results is to be created by the coordinator when he orders it (no id yet).
+Risk that stays after the waiver: the boot order change reaches every OTGW32 in the 2.0.0 stable without a hardware cable test on our side. A wrong flap or DHCP case could cost a wired unit its network until the WiFi fallback acts. Mitigations: the WiFi fallback (stored credentials) and the Start WiFi setup button stay available; the AP and portal path without a cable is unchanged; the link-down wait and the 3-events-in-30-s rule come from Robert's answers of the same evening. Follow-up: a tester with a cable validates after the beta that carries the change (one tester has a cabled OTGW32; the validation checklist is a draft for BlueFlame, in the architect evidence folder); the new review task for the field test results is to be created by the coordinator when he orders it (no id yet).
 
 NOT waived, because the bench units can run them: regression of the WiFi-only path and the Classic path on .76 (OTGW32 without cable and without W5500) and .63 (Classic): AC #7, #10 and #11 stay; host tests of the boot-order decision and the unstable-link counter with fake link events, red on the old code and green on the new, stay (AC #1, #2, #3, #4, #8, #9 as they are, adapted to the new rules by the task split proposal).
 

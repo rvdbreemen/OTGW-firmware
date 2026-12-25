@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:51:35Z'
-updated_date: '2026-12-25T08:53:39Z'
+updated_date: '2026-12-25T20:15:28Z'
 field_updated_at:
-  content: '2026-12-25T08:53:39.678Z'
   status: '2026-12-25T08:53:39.678Z'
+  content: '2026-12-25T20:15:28.017Z'
 labels:
   - bug
   - ethernet
@@ -32,7 +32,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Follow-up of TASK-3641 option (1), chosen by the coordinator 2026-12-21. On every boot of a wired OTGW32 with a stored WiFi network the DNS server of the Ethernet boot ACK is lost before the switch to the wire, and part B gets it back with a lease renew about 10 s after the switch (tester berserker on beta.702, after a software reset and after a power cycle, his clock: 'lease renew 1 of 3 asked', DNS back about 30 s after boot). Goal: keep the server of the boot ACK so the renew is not needed. No code before the coordinator's word; otgw-dev has the build slot.
+Follow-up of TASK-3641 option (1), chosen by the coordinator 2026-12-21. On every boot of a wired OTGW32 with a stored WiFi network the DNS server of the Ethernet boot ACK is lost before the switch to the wire, and part B gets it back with a lease renew about 10 s after the switch (a tester on beta.702, after a software reset and after a power cycle, his clock: 'lease renew 1 of 3 asked', DNS back about 30 s after boot). Goal: keep the server of the boot ACK so the renew is not needed. No code before the coordinator's word; otgw-dev has the build slot.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -68,7 +68,7 @@ Static RAM: beta.709 was 32 B over the gate (247143 against 247111: 24 B .bss, 8
 
 More static RAM won back in the same commit, asked by the coordinator because 2 B of margin is too thin: MQTTbrokerIP was an IPAddress static of 28 B and is one uint32_t now; MQTTbrokerIPchar (20 B, used by log lines only) is gone, the text is made on the stack when a line is logged. Sizes read from the 709 ELF. No behaviour change: test/host/test_mqtt_broker_address.py builds the real MQTT_STATE_INIT block and the real address static: all 13 cases pass; test_mqtt_connect_staging 10 OK, test_mqtt_echo_mute_real 10 OK, test_mqtt_override_reboot_clear 5 OK. New static data read from the diffs: 712 and 713 none, web UI lane none, TASK-3571 1 B, TASK-3508 about 4 B. Expected for the whole B2 image: about 45 B under the baseline before alignment; calculated, the build decides.
 
-2026-12-23 otgw-docs: AC4 new text, Robert, interactive 11:38: "Ja, tekst aanpassen (Recommended)". Old text: "Field: the boot log of a wired unit with stored WiFi shows no 'lease renew' line, from a tester capture or remote telemetry". AC4 is not ticked. Field measurement, beta.736, OTGW32 on a cable (OTGW-field-data/_comms/field_signal_dns_736_berserker_2026-12-22.md): "Ethernet: link and address ready", "Network: switching to Ethernet, disabling WiFi", "no DNS server from DHCP, lease renew 1, 0 s after the switch", "DNS server back 21 ms after the switch"; device info eth_dns_restore_ms 21. It shows a switch from WiFi to the wire (logged by loopEthernet, Ethernet.ino:362-363); the tester says it happens at boot, and the excerpt has no timestamps that show this.
+2026-12-23 otgw-docs: AC4 new text, Robert, interactive 11:38: "Ja, tekst aanpassen (Recommended)". Old text: "Field: the boot log of a wired unit with stored WiFi shows no 'lease renew' line, from a tester capture or remote telemetry". AC4 is not ticked. Field measurement, beta.736, OTGW32 on a cable (local file in OTGW-field-data/_comms, 2026-12-22): "Ethernet: link and address ready", "Network: switching to Ethernet, disabling WiFi", "no DNS server from DHCP, lease renew 1, 0 s after the switch", "DNS server back 21 ms after the switch"; device info eth_dns_restore_ms 21. It shows a switch from WiFi to the wire (logged by loopEthernet, Ethernet.ino:362-363); the tester says it happens at boot, and the excerpt has no timestamps that show this.
 
 2026-12-24 otgw-docs: AC2 is met: on eab86695c test_eth_dns_kept_3629.py 12 OK (test_back_on_wifi_forgets_and_restores_autoreconnect, test_renewed_dns_replaces_the_remembered_one) and test_eth_dhcp_once_3641.py 38 OK. AC3 is met by code read, as its text allows: ethDnsKnown is one aligned volatile 32-bit word (Ethernet.ino:91 and 96).
 

@@ -37,7 +37,7 @@ For each surviving item: source, reporter, one-line English summary, attachment 
 
 - A bug without a capture is not analysed: the answer asks for one (`capture-mqtt-debug.bat` / `capture-otgw.sh`, device info with addresses removed), via BlueFlame.
 - Say which line the report is about (1.x ESP8266 on `otgw-1.x.x`, or 2.x on `dev`) from the version the reporter names; if unnamed, ask.
-- **Do not pick a reading of an unclear sentence** (berserker_031, 2026-12-16: our public reply stated the opposite of what he meant and needed a correction). Quote the tester's words, ask what they meant, and let BlueFlame flag the ambiguity.
+- **Do not pick a reading of an unclear sentence** (2026-12-16: our public reply stated the opposite of what a tester meant and needed a correction). Quote the tester's words, ask what they meant, and let BlueFlame flag the ambiguity.
 - Check the OpenTherm gateway equipment matrix for boiler or thermostat questions (`.claude/rules/discord.md`).
 
 ## Phase 3: hand off

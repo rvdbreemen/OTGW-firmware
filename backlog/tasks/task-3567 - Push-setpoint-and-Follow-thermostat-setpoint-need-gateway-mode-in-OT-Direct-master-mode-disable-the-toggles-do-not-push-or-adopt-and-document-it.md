@@ -6,7 +6,9 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-18T09:17:06Z'
-updated_date: '2026-12-18T11:33:24Z'
+updated_date: '2026-12-25T20:15:17Z'
+field_updated_at:
+  content: '2026-12-25T20:15:17.834Z'
 labels:
   - docs
   - sat
@@ -22,7 +24,7 @@ ordinal: 1463000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Tester berserker_4e4c (OTGW32, OT-Direct master mode, beta.642, thermostat on the slave side, otenableslave true) reports that the SAT settings Push setpoint to thermostat (satpushsetpoint) and Follow thermostat setpoint (satfollowthermostat) do not work in master mode. Both work only where the gateway sits between thermostat and boiler: the PIC, or OT-Direct gateway mode. In OT-Direct master mode the thermostat is not served. No firmware behaviour change.
+A tester (OTGW32, OT-Direct master mode, beta.642, thermostat on the slave side, otenableslave true) reports that the SAT settings Push setpoint to thermostat (satpushsetpoint) and Follow thermostat setpoint (satfollowthermostat) do not work in master mode. Both work only where the gateway sits between thermostat and boiler: the PIC, or OT-Direct gateway mode. In OT-Direct master mode the thermostat is not served. No firmware behaviour change.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

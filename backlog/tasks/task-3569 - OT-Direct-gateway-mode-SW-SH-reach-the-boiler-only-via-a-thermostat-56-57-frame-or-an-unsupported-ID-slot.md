@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T10:06:13Z'
-updated_date: '2026-12-19T14:03:38Z'
+updated_date: '2026-12-25T20:15:20Z'
+field_updated_at:
+  content: '2026-12-25T20:15:20.214Z'
 labels:
   - needs-maintainer-ok
   - ot-direct
@@ -19,7 +21,7 @@ ordinal: 1464000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Tester berserker_4e4c (OTGW32, OT-Direct, Nefit thermostat) reports that the DHW setpoint (SW=, MsgID 56) did not work in gateway mode, with standalone DHW on, max flow 62 (SH=) and max modulation 100 (MM=) set. In OT-Direct gateway mode with a thermostat on the bus, SW= and SH= reach the boiler only in the thermostat's own 56/57 frame or in an alternative slot (a thermostat READ of an ID the boiler does not support). A thermostat that never asks or writes 56 or 57 and leaves no such slot never delivers them. Request from a tester, not decided, not released.
+A tester (OTGW32, OT-Direct, Nefit thermostat) reports that the DHW setpoint (SW=, MsgID 56) did not work in gateway mode, with standalone DHW on, max flow 62 (SH=) and max modulation 100 (MM=) set. In OT-Direct gateway mode with a thermostat on the bus, SW= and SH= reach the boiler only in the thermostat's own 56/57 frame or in an alternative slot (a thermostat READ of an ID the boiler does not support). A thermostat that never asks or writes 56 or 57 and leaves no such slot never delivers them. Request from a tester, not decided, not released.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

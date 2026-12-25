@@ -7,7 +7,9 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T13:43:36Z'
-updated_date: '2026-12-22T01:30:54Z'
+updated_date: '2026-12-25T20:15:24Z'
+field_updated_at:
+  content: '2026-12-25T20:15:24.269Z'
 labels:
   - bug
   - ethernet
@@ -72,7 +74,7 @@ Field fact, the tester's words and clock, unverified by us (#beta-testing 158460
 
 Commit ids: the lane was rebased twice and the debounce commit rewritten (an em dash in its comment failed the push gate; the src difference is that one comment line, nothing else). Builds and link proof above were made at 58f20c018 and 850120b6c, which are not on origin; their src equals the pushed range except for that comment. The debounce commit on origin is 1a3a1a71c (was e7841c648); the final build is from the pushed tip.
 
-Field report beta.702, tester berserker in #alpha-testing (his words and clock, two software resets after a LittleFS flash on a wired unit, reported via the coordinator 2026-12-21): boot log 'no DNS server from DHCP, lease renew 1 of 3 asked' at 17:34:43, the first renew worked, DNS set 17:35:01, weather fetch OK 17:39:23. His reading: B works, the DNS of the boot ACK is still lost, so A did not keep it. A power-cycle test is still to come.
+Field report beta.702, a tester in #alpha-testing (his words and clock, two software resets after a LittleFS flash on a wired unit, reported via the coordinator 2026-12-21): boot log 'no DNS server from DHCP, lease renew 1 of 3 asked' at 17:34:43, the first renew worked, DNS set 17:35:01, weather fetch OK 17:39:23. His reading: B works, the DNS of the boot ACK is still lost, so A did not keep it. A power-cycle test is still to come.
 
 Analysis of that report (read at adf36e195, nothing run). The line is ours: part B, Ethernet.ino:175-176 in ethDnsRenewIfEmpty (:163-177). It fires only when the switch to the wire found the DNS table empty and nothing remembered (:165-168), so the table was already empty at switchToEthernet (:182-216; ethDnsLostAtSwitch counted at :189). Boot order on an OTGW32 with stored WiFi: bootStartWiFi runs before initEthernet (OTGW-firmware.ino:627-640 against :694), and startWiFi calls WiFi.begin() for the stored network and returns at once (networkStuff.ino:430-439). initEthernet then starts DHCP once and waits 1000 ms (Ethernet.ino:251, :87-117). A DHCP round on this build takes about 1 to 1.5 s (two ARP probes 500 ms apart, components/lwip/port/acd_dhcp_check.c, cerebrum), so the address usually arrives after that wait: the unit stays on WiFi, the station association runs, and the 5 s poll switches later (:300-306). A station (re)connect clears the one shared lwIP DNS table (the TASK-3629 reading recorded at Ethernet.ino:127-132, not re-read today), so a boot ACK that arrived before the association is wiped before the switch, and ethDnsRemember (:190) finds nothing to keep.
 
@@ -80,7 +82,7 @@ What A can and cannot do: A (ethBegun, one DHCP start, Ethernet.ino:88-111; the 
 
 Options to keep the boot ACK's DNS (proposals only, nothing decided, each needs its own task and test): (1) remember the Ethernet DNS at the Ethernet got-IP event, before the WiFi association can clear it, instead of at the switch; (2) on a board that can be an OTGW32 with the W5500 present, let the boot wait for the wire cover one DHCP round (about 2 s) before the WiFi station starts; (3) leave it to B (DNS back about 10 s after the switch, as the tester saw). Option 1 touches no boot timing; option 2 delays WiFi on every wired boot and overlaps TASK-3642 and ADR-363. My lean is option 1, to be checked against the event order in arduino-esp32 first.
 
-Field report, tester berserker 17:47 local, his words via the coordinator: power cycle on beta.702 (last reset Power on), same picture: no DNS at boot, 'lease renew 1 of 3 asked', DNS set about 30 s after boot, NTP synced about 40 s after boot; outside_src 'none' again after boot (the TASK-3648 contract). So the picture does not depend on a software reset, as predicted in the analysis above; this fits the reading but it is still a reading, nothing was run. Follow-up for option (1): TASK-3649.
+Field report, a tester 17:47 local, his words via the coordinator: power cycle on beta.702 (last reset Power on), same picture: no DNS at boot, 'lease renew 1 of 3 asked', DNS set about 30 s after boot, NTP synced about 40 s after boot; outside_src 'none' again after boot (the TASK-3648 contract). So the picture does not depend on a software reset, as predicted in the analysis above; this fits the reading but it is still a reading, nothing was run. Follow-up for option (1): TASK-3649.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
