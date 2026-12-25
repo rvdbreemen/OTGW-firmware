@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.928
+**  Version  : v2.0.0-beta.929
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -536,6 +536,16 @@ static inline void diagRedactBody(char* buf, size_t len) {
   }
   diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value
   diagScrubEmail(buf, len, true);   // TASK-3010: no e-mail address either
+}
+
+// TASK-3820: the short number that getDallasAddress() writes for a wired sensor with the setting "Legacy topic format". Each byte writes over
+// the second digit of the one before it, so the first digit of every byte is left, and of the last byte both: 8 or 9 characters.
+static inline void diagShortRomNumber(const uint8_t* rom, char* out /* 10 bytes */) {
+  static const char kHex[] = "0123456789ABCDEF";
+  size_t n = 0;
+  for (; n < 8; n++) out[n] = kHex[rom[n] > 0x0F ? rom[n] >> 4 : rom[n]];
+  if (rom[7] > 0x0F) out[n++] = kHex[rom[7] & 0x0F];
+  out[n] = '\0';
 }
 
 // ---- scrub pipeline begin (telemetry privacy review 2026-11-27, F1, F2, F5) ----

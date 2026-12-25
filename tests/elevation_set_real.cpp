@@ -44,6 +44,7 @@ static int lostBy[3];
 static void remoteTelemetryLoseItem(int why) { if (why >= 0 && why < 3) lostBy[why]++; }
 static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 13;
 static size_t remoteTelemetryScrubWords(const char **) { return 0; }   // no words; the patterns of diagScrubAll still run
+static size_t remoteTelemetryScrubSensors(char *, size_t, bool) { return 0; }   // TASK-3820: no wired sensors
 
 static int64_t nowMs = 0;
 static int64_t remoteTelemetryNowUs() { return nowMs * 1000; }

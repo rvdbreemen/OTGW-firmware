@@ -50,6 +50,7 @@ static bool platformMutexLock(int *, int) { return true; }
 static void platformMutexUnlock(int *) {}
 static const size_t REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;
 #define SAT_BLE_MAX_ROSTER 8
+static int DallasrealDeviceCount = 0; static struct { uint8_t addr[8]; } DallasrealDevice[16];   // TASK-3820: the wired sensors, none here
 #define HOME_ASSISTANT_DISCOVERY_PREFIX "homeassistant"   // TASK-3135 AC4 R1: the recorder reads the factory prefix and masks only a user's own
 struct { char sHostname[41]; struct { char sBroker[65], sUser[41], sTopTopic[41], sUniqueid[41], sHaprefix[41]; } mqtt; struct { char sHostname[65]; } ntp;
          struct { char sPresetSyncTopic[65], sBleMAC[18], sBleMac[SAT_BLE_MAX_ROSTER][18]; } sat; }   // R2: the user-chosen preset-sync topic

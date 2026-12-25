@@ -52,6 +52,7 @@ static float locTenth(float v) { return diagLocationTenth(v); }
 
 // the settings: the real recorder text reads the BLE fields, the real settings.ini writer below reads the location fields
 #define SAT_BLE_MAX_ROSTER 8   // SATtypes.h; the known BLE sensors are words of the filter (TASK-3793), none here
+static int DallasrealDeviceCount = 0; static struct { uint8_t addr[8]; } DallasrealDevice[16];   // TASK-3820: the wired sensors, none here
 static struct { struct { float fLat, fLon; } location; struct { float fWeatherLat, fWeatherLon; char sBleMAC[18], sBleMac[SAT_BLE_MAX_ROSTER][18]; } sat; } settings;
 #ifdef WITH_REAL_WRITER
 // TASK-3423 P4c: the REAL settings.ini writer. tests/test_remote_telemetry_location_leak.py cuts three real pieces into real_writer.inc:

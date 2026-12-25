@@ -433,19 +433,38 @@ static size_t remoteTelemetryScrubWords(const char **w) {
 }
 static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 14 + SAT_BLE_MAX_ROSTER;
 static void remoteTelemetryRefreshSettingWords();
+// TASK-3820: the short number of every wired sensor that was found. It is too short for a pattern: counters are as long. Whatever the setting
+// says now, because it can have been on a moment ago. Made here and not taken from getDallasAddress(), which has one buffer for all tasks.
+// Every slot, not the first DallasrealDeviceCount: a sensor that did not answer in the search leaves a gap. An address never starts with 0.
+// Also in lower case: somebody can have typed it.
+static size_t remoteTelemetryScrubSensors(char *buf, size_t len, bool mask) {
+  size_t found = 0;
+  for (size_t i = 0; i < sizeof(DallasrealDevice) / sizeof(DallasrealDevice[0]); i++) {
+    if (DallasrealDevice[i].addr[0] == 0) continue;
+    char number[10];
+    diagShortRomNumber(DallasrealDevice[i].addr, number);
+    found += diagScrubWord(buf, len, number, mask);
+    for (char *c = number; *c; c++) if (*c >= 'A') *c |= 0x20;
+    found += diagScrubWord(buf, len, number, mask);
+  }
+  return found;
+}
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
-  return diagScrubAll(buf, len, mask, w, remoteTelemetryScrubWords(w));
+  return diagScrubAll(buf, len, mask, w, remoteTelemetryScrubWords(w)) + remoteTelemetryScrubSensors(buf, len, mask);
 }
-// The value buffer of an MQTT event (REMOTE_TELEMETRY_EV_TEXT_MAX bytes and a NUL, checked below where that constant is defined). A redaction
+// The buffer of a text event: REMOTE_TELEMETRY_EV_TEXT_MAX bytes, 64 more (the longest name that the filter knows) and a NUL, checked below
+// where that constant is defined. A redaction
 // that replaces the value (a sun elevation becomes "set", TASK-3430) may use all of it.
-static const size_t REMOTE_TELEMETRY_MQTT_VAL_CAP = 257;
+static const size_t REMOTE_TELEMETRY_MQTT_VAL_CAP = 321;
 // An MQTT publish or command / a REST body as it enters the record, under the lock that guards the cached words. valLen is the value's
 // length and can change (a sun elevation becomes "set").
 static bool remoteTelemetryPrepareMqtt(bool isCommand, char *top, char *val, size_t &valLen, size_t valCap = REMOTE_TELEMETRY_MQTT_VAL_CAP) {
   if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
   diagPrepareMqtt(isCommand, top, val, valLen, w, remoteTelemetryScrubWords(w), valCap);
+  remoteTelemetryScrubSensors(top, strlen(top), true);
+  remoteTelemetryScrubSensors(val, valLen, true);
   platformMutexUnlock(remoteTelemetryLock);
   return true;
 }
@@ -453,6 +472,7 @@ static bool remoteTelemetryPrepareBody(char *body, size_t len) {
   if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
   diagPrepareBody(body, len, w, remoteTelemetryScrubWords(w));
+  remoteTelemetryScrubSensors(body, len, true);
   platformMutexUnlock(remoteTelemetryLock);
   return true;
 }
@@ -562,9 +582,10 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
     }
   }
   // TASK-2937: a line that prints an address, the SSID or the AP password goes the raw path below, where it is
-  // masked; the token path would store the argument as it is.
+  // masked; the token path would store the argument as it is. TASK-3820: so does a line that did not fit in the print buffer: the first part of an
+  // address at its end is not recognised. That buffer is longer than recTee.buf, so the end falls off below.
   const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;
-  if (!hasAddr && recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
+  if (!hasAddr && recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn) && !truncated) {
     for (int attempt = 0; attempt < 2; attempt++) {
       size_t mark = remoteTelemetry.dbgMark();
       rtel::DbgState before = remoteTelemetry.dbgSt;
@@ -589,7 +610,7 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
     // A carried part of an unfinished tee line goes out first (in order); then the printed text, on a copy, because the scrub works in place.
     // (A prefix whose function name is not a flash string takes this path too.)
     recTee.flushAll([](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
-    const size_t n = printedLen < sizeof(recTee.buf) ? printedLen : sizeof(recTee.buf);
+    const size_t n = printedLen <= sizeof(recTee.buf) ? printedLen : rtel::teeCutPoint(printed, sizeof(recTee.buf));   // never in the middle of a word
     memcpy(recTee.buf, printed, n);
     remoteTelemetryTeeChunkLocked(recTee.buf, n);
   }
@@ -616,7 +637,15 @@ void remoteTelemetrySatTickf(const char *fmt, ...) {
 // A longer text is cut and the cut counted as a lost item. The event is built on the caller's stack (the WiFi event
 // task, async_tcp, the PIC task...), so it stays small: 256 B per text, a buffer of N bytes per event kind.
 static const size_t REMOTE_TELEMETRY_EV_TEXT_MAX = 256;
-static_assert(REMOTE_TELEMETRY_MQTT_VAL_CAP == REMOTE_TELEMETRY_EV_TEXT_MAX + 1, "the MQTT event value buffer is EV_TEXT_MAX bytes and a NUL");
+static_assert(REMOTE_TELEMETRY_MQTT_VAL_CAP == REMOTE_TELEMETRY_EV_TEXT_MAX + 65, "the buffer of a text event is EV_TEXT_MAX bytes, 64 more and a NUL");
+// TASK-3820: a text on its way to the filter. The cut at REMOTE_TELEMETRY_EV_TEXT_MAX comes after the filter: no filter knows the first part of
+// a sensor number, an address or a name.
+static size_t remoteTelemetryCopy(char (&tmp)[REMOTE_TELEMETRY_MQTT_VAL_CAP], const char *text, size_t n) {
+  const size_t k = !text ? 0 : n < sizeof(tmp) - 1 ? n : sizeof(tmp) - 1;
+  if (k) memcpy(tmp, text, k);
+  tmp[k] = 0;
+  return k;
+}
 static const size_t REMOTE_TELEMETRY_EV_BIG = 2 * (REMOTE_TELEMETRY_EV_TEXT_MAX + 3) + 8;   // two texts and a few fields
 static const size_t REMOTE_TELEMETRY_EV_SMALL = 48;                                 // numbers only
 
@@ -648,13 +677,12 @@ typedef RemoteTelemetryEvN<REMOTE_TELEMETRY_EV_SMALL> RemoteTelemetryEvS;
 
 static void remoteTelemetryEvText(uint8_t type, const char *text, size_t n) {
   if (!remoteTelemetryActive) return;
-  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
-  size_t k = (text && n) ? (n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX) : 0;
-  if (k) memcpy(tmp, text, k);
-  tmp[k] = 0;
+  char tmp[REMOTE_TELEMETRY_MQTT_VAL_CAP];
+  size_t k = remoteTelemetryCopy(tmp, text, n);
   // privacy review 2026-11-27 (flag 6): the same scrub as an MQTT value (address, e-mail, hostname, SSID, own MAC and host)
   if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
-  if (text && n > k) remoteTelemetryLoseItem(LOSE_CUT);
+  if (text && n > REMOTE_TELEMETRY_EV_TEXT_MAX) remoteTelemetryLoseItem(LOSE_CUT);
+  if (k > REMOTE_TELEMETRY_EV_TEXT_MAX) k = REMOTE_TELEMETRY_EV_TEXT_MAX;   // after the filter (TASK-3820)
   RemoteTelemetryEv e;
   e.text(tmp, k);
   e.send(type);
@@ -665,19 +693,18 @@ void remoteTelemetryEvResponse(const char *text, size_t n) { remoteTelemetryEvTe
 
 void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   if (!remoteTelemetryActive) return;
-  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  char tmp[REMOTE_TELEMETRY_MQTT_VAL_CAP];
   size_t n = value ? strlen(value) : 0;
-  size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
-  if (k) memcpy(tmp, value, k);
-  tmp[k] = 0;
+  size_t k = remoteTelemetryCopy(tmp, value, n);
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
   // privacy review 2026-11-27 (F1, flag 2): weather_lat/weather_lon at 0.1 degree, a sun elevation as "set" (TASK-3430), then the scrub
   // of value and topic (address, e-mail, hostname, SSID, own MAC and host, MQTT broker, user, topic prefix, unique id, NTP server).
   // The cut is judged before the redaction: that can change k (a sun elevation of any length becomes "set", 3 bytes).
-  const bool cut = n > k;
+  const bool cut = n > REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (!remoteTelemetryPrepareMqtt(false, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (cut) remoteTelemetryLoseItem(LOSE_CUT);
+  if (k > REMOTE_TELEMETRY_EV_TEXT_MAX) k = REMOTE_TELEMETRY_EV_TEXT_MAX;   // after the filter (TASK-3820)
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);
@@ -686,17 +713,16 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
 
 void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   if (!remoteTelemetryActive) return;
-  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
-  size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
-  if (k) memcpy(tmp, value, k);
-  tmp[k] = 0;
+  char tmp[REMOTE_TELEMETRY_MQTT_VAL_CAP];
+  size_t k = remoteTelemetryCopy(tmp, value, n);
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
   // the redaction of ADR-213 kept by ADR-268 (secret keys blanked), a location command at 0.1 degree, a sun elevation command as "set"
   // (TASK-3430), then the scrub (F1, flag 2). The cut is judged before the redaction: that can change k.
-  const bool cut = n > k;
+  const bool cut = n > REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (!remoteTelemetryPrepareMqtt(true, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (cut) remoteTelemetryLoseItem(LOSE_CUT);
+  if (k > REMOTE_TELEMETRY_EV_TEXT_MAX) k = REMOTE_TELEMETRY_EV_TEXT_MAX;   // after the filter (TASK-3820)
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);
@@ -706,12 +732,11 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
 // body: nullptr or "" when the route's body must stay out (settings, secret-like route names).
 void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, size_t n) {
   if (!remoteTelemetryActive) return;
-  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
-  size_t k = (body && n) ? (n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX) : 0;
-  if (k) memcpy(tmp, body, k);
-  tmp[k] = 0;
+  char tmp[REMOTE_TELEMETRY_MQTT_VAL_CAP];
+  size_t k = remoteTelemetryCopy(tmp, body, n);
   if (!remoteTelemetryPrepareBody(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }   // redaction by key, location at 0.1 degree, scrub
-  if (body && n > k) remoteTelemetryLoseItem(LOSE_CUT);
+  if (body && n > REMOTE_TELEMETRY_EV_TEXT_MAX) remoteTelemetryLoseItem(LOSE_CUT);
+  if (k > REMOTE_TELEMETRY_EV_TEXT_MAX) k = REMOTE_TELEMETRY_EV_TEXT_MAX;   // after the filter (TASK-3820)
   RemoteTelemetryEv e;
   e.u8(route);
   e.u8(method);
