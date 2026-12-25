@@ -65,6 +65,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Point 1 gets a deadline for MsgID 0, status unchanged. Robert, interactive 00:54 on 2026-12-25 (2026-12-24T23:54:46Z), on the question whether the boiler status on the OTGW32 may go first once it is 3 s old: 'A: voorrang na 3 seconden (Recommended)'"
     changed_via: "edit by otgw-architect"
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "The known exception of a command queue that is never empty is accepted, status unchanged. Robert, interactive in the coordinator session, 2026-12-25 07:38 (2026-12-25T06:38:43Z): 'Accepteren (Recommended)'"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -193,7 +198,7 @@ One lost answer of MsgID 25 makes the time between two valid values 41 s at the 
 
 - **Risk: a time above 1.15 s between two frames is not ruled out beforehand.** The margin for loop delay goes from 350 to 150 ms, and one earlier run showed a longest loop gap of 580 ms (ADR-354). What a boiler does then is not known; a short circuit counts only after 5 s without a valid frame (`:1015-1016`). If the bench comparison or a tester shows harm, a user can set a smaller MI= at once.
 - SAT sees flame, hot water, fault, flow and return values later. A flame or a hot water draw shorter than about 3 s can be missed.
-- **Known exception: a command queue that is never empty.** With a boiler that knows every ID, MsgID 0 then comes at most 4 s apart and MsgID 25 at most 44 s, against 34 s without the deadline. One lost answer of MsgID 25 makes that 88 s (66 s without the deadline), above SAT's limit of 60 s (ADR-333), so SAT then hands the boiler back. The main cost of that is that SAT's PID starts again; this was read in the code, not run with SAT. The slow group comes after up to 42 minutes instead of 10; every entry still gets its turn. With a normal boiler it is 20 s for MsgID 25, and 40 s with one lost answer. SAT itself does not send that much, from reading the code: it takes something outside that keeps sending different commands, more than one per 2 s. There is no field data on that.
+- **Known exception: a command queue that is never empty.** Accepted by Robert, interactive, 2026-12-25 07:38: "Accepteren (Recommended)". With a boiler that knows every ID, MsgID 0 then comes at most 4 s apart and MsgID 25 at most 44 s, against 34 s without the deadline. One lost answer of MsgID 25 makes that 88 s (66 s without the deadline), above SAT's limit of 60 s (ADR-333), so SAT then hands the boiler back. The main cost of that is that SAT's PID starts again; this was read in the code, not run with SAT. The slow group comes after up to 42 minutes instead of 10; every entry still gets its turn. With a normal boiler it is 20 s for MsgID 25, and 40 s with one lost answer. SAT itself does not send that much, from reading the code: it takes something outside that keeps sending different commands, more than one per 2 s. There is no field data on that.
 - Values of the slow group on the web pages and in MQTT can be 10 minutes old.
 - After a boot, every known value is read once in about 6 minutes, and the unknown IDs are gone after about 14 minutes instead of 3 (calculated with a status interval of 3 s).
 - Twelve waiting commands take up to 24 s instead of about 3 s (estimate). The reasoning of ADR-068 on the queue size used about 800 ms per frame.
