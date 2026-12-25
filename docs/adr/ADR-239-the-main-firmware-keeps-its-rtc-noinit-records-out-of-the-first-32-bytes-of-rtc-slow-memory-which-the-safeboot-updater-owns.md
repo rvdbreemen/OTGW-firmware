@@ -56,6 +56,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Addition: the records are one struct with fixed places, and the build compares them with the last public release. Status and the rest unchanged. Robert, interactive in the coordinator session, 2026-12-25 07:35 (2026-12-25T06:35:10Z), on one fixed structure for the seven records: 'Ja, in 2.0.0 vóór RC3 (Recommended)'"
     changed_via: "edit by otgw-architect"
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Addition of 2026-12-25 corrected, decision unchanged: the records moved in beta.861 already, the first public build with this order. All seven have the same address and size in beta.861 and beta.883 (nm on the ELF of beta.861)."
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -85,10 +90,10 @@ which the IDF linker script places in `.rtc.data` before `.rtc.bss` and `.rtc_no
 exactly 0x50000220 in every version, and it checks the real ELF on every build.
 
 **Addition of 2026-12-25 (TASK-3848): one struct, fixed places.** The decision above keeps the start of the records at one
-address. The linker still chose the order of the separate records, and in beta.883 all of them moved. New firmware
+address. The linker still chose the order of the separate records, and in beta.861 all of them moved. New firmware
 rejects a record that moved, so what the old firmware kept is lost once at that update. For `g_fsOtaRtc` that can be
 settings.ini, when a filesystem update was cut off. So the records are now members of one struct, `g_rtcRecords` in
-`src/OTGW-firmware/RtcRecords.h`, in the order of beta.883. The compiler proves the place and the size of each record.
+`src/OTGW-firmware/RtcRecords.h`, in the order that beta.861 and beta.883 share. The compiler proves the place and the size of each record.
 Robert, interactive, 2026-12-25 07:35: "Ja, in 2.0.0 vóór RC3 (Recommended)" (yes, in 2.0.0, before the third release
 candidate).
 
