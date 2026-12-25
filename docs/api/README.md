@@ -1283,7 +1283,7 @@ Flushes short-lived SAT data (PID integral accumulator and cycle statistics wind
 
 #### `GET /api/v2/sat/weather/needs-setup`
 
-Reports whether the browser-side weather setup wizard should be shown (TASK-511). Becomes `true` only after a 5-minute startup grace window AND when the canonical outside temperature (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is still zero AND the SAT weather provider has not produced a valid reading.
+Reports whether the browser-side weather setup wizard should be shown (TASK-511). Becomes `true` only after a 5-minute startup grace window AND when the canonical outside temperature (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is still zero AND no weather reading was ever fetched since the start. An outage of the weather service later on does not make it `true` again (TASK-3856).
 
 **Authentication**: Required (when password is configured)
 

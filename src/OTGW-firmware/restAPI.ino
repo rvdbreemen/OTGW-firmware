@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.900
+**  Version  : v2.0.0-beta.905
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1713,7 +1713,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       // message ID 27 populates this field.
       const bool needs = (millis() >= 300000UL)
                       && (OTcurrentSystemState.Toutside == 0.0f)
-                      && (!state.sat.weather.bValid);
+                      && (state.sat.weather.iLastUpdateMs == 0);   // never fetched; an outage is no missing setup (TASK-3856)
       webPushHeader(F("Cache-Control"), F("no-cache"));
       {
         AsyncResponseStream* strm = restBeginStream("application/json");

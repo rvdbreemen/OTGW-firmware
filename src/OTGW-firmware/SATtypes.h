@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.900
+**  Version  : v2.0.0-beta.905
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -344,7 +344,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
     uint16_t iWeatherCode    = 0;      // weather_code (WMO code) — for UI display
     bool     bIsDay          = true;   // is_day flag (1=day, 0=night) — solar gain
     // --- State ---
-    bool     bValid          = false;  // true after first successful fetch
+    bool     bValid          = false;  // the value is younger than 1 h, SAT's own limit, weather option on or off (TASK-3856); "ever fetched" is iLastUpdateMs != 0
     uint32_t iLastUpdateMs   = 0;      // millis() of last successful fetch
     uint16_t iFetchErrors    = 0;      // consecutive or total fetch error count
   } weather;

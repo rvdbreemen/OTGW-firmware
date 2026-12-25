@@ -3734,6 +3734,11 @@ paths:
       description: |
         Returns the current weather integration status as a JSON object, including
         the last received sun elevation and outdoor temperature from the weather source.
+
+        `valid` is true while the last reading is younger than 1 hour, the limit that SAT uses too.
+        After that the values are still in the answer, but they are old: do not show them as current.
+        `age_seconds` is the age of the last reading, also when `valid` is false; -1 means that there
+        was no reading since the start.
       operationId: getSatWeather
       responses:
         '200':
@@ -3797,8 +3802,8 @@ paths:
         triggered (TASK-511). Becomes `true` only after a 5-minute startup
         grace window AND when the canonical outside temperature
         (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is
-        still zero AND the SAT weather provider has not produced a valid
-        reading.
+        still zero AND no weather reading was ever fetched since the start.
+        A later outage of the weather service does not make it `true` again.
       operationId: getSatWeatherNeedsSetup
       responses:
         '200':
