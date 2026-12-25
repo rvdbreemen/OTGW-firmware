@@ -1014,10 +1014,26 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   #setcard-rtel h3{font-size:1.1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .rtel-badge{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--panel-2)}
   #setcard-rtel .cat-desc{max-width:none}
-  #telAsk > button.tel-q{text-decoration:underline dotted;text-underline-offset:3px}
-  #telAsk > button.tel-q::before{content:"?";display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;margin-right:6px;text-align:center;border:1px solid currentColor;border-radius:50%;font-weight:700;text-decoration:none}
+  #telAsk > button.tel-q,#regAsk > button.tel-q{text-decoration:underline dotted;text-underline-offset:3px}
+  #telAsk > button.tel-q::before,#regAsk > button.tel-q::before{content:"?";display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;margin-right:6px;text-align:center;border:1px solid currentColor;border-radius:50%;font-weight:700;text-decoration:none}
+  /* TASK-3835: registration. The switch row is one button; the list is the same in the wizard, the card and "What is sent" */
+  .reg-body p{font-size:.82rem;line-height:1.55;color:var(--muted);margin:10px 0 0}
+  .reg-body ul{font-size:.82rem;line-height:1.5;color:var(--text);margin:8px 0 0;padding-left:20px} .reg-body li{margin:3px 0}
+  .reg-switch,.sim-modal .reg-switch{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin-top:14px;padding:12px 0 4px;background:none;border:0;border-top:1px solid var(--border);border-radius:0;
+    color:var(--text);font-family:inherit;font-weight:700;font-size:.88rem;text-align:left;cursor:pointer}
+  .reg-switch span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .reg-switch i{flex:0 0 auto;position:relative;width:44px;height:24px;border-radius:12px;background:var(--muted)}
+  .reg-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff}
+  .reg-switch[aria-checked="true"] i{background:var(--accent)} .reg-switch[aria-checked="true"] i::after{left:22px}
+  .reg-hint,.sim-modal .reg-hint{font-size:.79rem;line-height:1.5;color:var(--muted);margin:2px 0 0;min-height:2.4rem}
+  .headerrow #regAsk{position:relative;z-index:61;opacity:1} .headerrow #regAsk.open{z-index:62}
+  #regAsk > button.tel-q{background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit}
+  #regAskPop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:min(420px,calc(100vw - 32px));max-height:75vh;overflow:auto;overscroll-behavior:contain;
+    padding:14px 16px;text-align:left;white-space:normal;font-family:var(--font-sans);font-weight:400;font-size:.9rem}
+  #regAskPop[hidden]{display:none} #regAskPop h3{margin:0} #regAskPop h3:focus{outline:none}
+  #regAskPop .acts{position:sticky;bottom:-14px;background:var(--panel);padding:8px 0 10px} #regAskPop .acts button{min-height:44px;min-width:88px}
   #telAskPop h3{margin:0 0 8px;font-size:1.05rem;color:var(--fg-1)}
-  #setcard-rtel .sat-link{margin:6px 0;min-height:44px}
+  #setcard-rtel .sat-link,#setcard-reg .sat-link{margin:6px 0;min-height:44px}
   .sim-modal button{font-size:.88rem;border-radius:9px;padding:9px 15px;cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);min-height:40px;font-family:inherit}
   .sim-modal .primary{background:var(--accent);color:var(--on-accent);border:0;font-weight:700}
   /* TASK-3227: the location dialog and wizard step. Tokens only; every target is 44 px; nothing below 12 px. */

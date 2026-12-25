@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- The web page can register your gateway: once, and again after each firmware update. It asks first, in the first-run wizard or with "Register gateway" at the top of the page. In the wizard the switch is on; you can turn it off there, and later in Settings > System. The browser then sends the firmware version, the type of board and its ESP32-S3 chip and memory, Wi-Fi or cable, whether the board has a network port, your location rounded to about 11 km if you set one, whether remote telemetry is allowed, and the gateway ID. The server also sees your internet address, operating system, and the type, version and language of your browser. No heating data is sent (TASK-3835)
 - OTGW32 with a network chip: `/api/v2/device/info` shows with `eth_cable_log` whether the network cable has an address, when it was lost, and the link and speed as the network chip reports them. It works also while the gateway uses WiFi. Nothing else changes (TASK-3831)
 
 ### Changed

@@ -1,0 +1,247 @@
+// TASK-3835 (ADR-401), units 2 to 4: the registration step of the first-run wizard, the one-time card behind a header chip, and the
+// card in Settings > System. Which report is sent and when: registration-3835.test.mjs.
+// Real v2.html/v2.js in headless Chrome, a fake gateway and a second local server on another origin. The real server cannot be reached
+// (page-harness.mjs). The fake gateway answers a POST at once and stores the value later, as the firmware does. All values are invented.
+//
+// Run: node --test tests/webui/registration-ui-3835.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startPage, sleep, CHROME } from './lib/page-harness.mjs';
+
+const b = (v) => ({ value: v, type: 'b' });
+const FW = '2.0.0-beta.900';
+// Only the long waits after page load are shortened: the chip (35 s, again after 20 s) and the report (10 s). The read back runs in real time.
+const FAST = `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 35000 ? 2000 : ms === 20000 ? 1000 : ms === 10000 ? 1500 : ms, ...a); })();`;
+
+function gateway(over = {}) {
+  const g = Object.assign({ share: 'never', reported: '', keys: true, onboarded: true, sat: false, tel: false, id: 'abcdefg234', psram: true,
+    status: 200, stores: true, delay: 300, lost: false, posts: [], storedAt: 0 }, over);
+  g.api = (m, p, search, body) => {
+    if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'OT-Direct', wifirssi: -60, remote_telemetry: { id: g.id, psram: g.psram, optin: 2, consent_ver: 0, ask: false } } };
+    if (p.endsWith('/v2/device/info')) return { device: { hostname: 'otgw', fwversion: FW + '+abc1234', hardware_type: 'otgw32', hardwaremode: 'OT-Direct', networkmode: 'WiFi',
+      ethernetpresent: true, flash_size: 16777216, psram_size: g.psram ? 8388608 : 0, efuse_psram_cap: g.psram ? 1 : 0, chip_model: 'ESP32-S3R8' } };
+    if (!p.endsWith('/v2/settings')) return undefined;
+    if (m === 'POST') {
+      const j = JSON.parse(body); g.posts.push(j);
+      if (g.deaf && j.name === 'statistics') g.silent = true;   // from now on the gateway answers no settings request
+      if (j.name === 'ui_onboarded') g.onboarded = j.value;
+      if (j.name !== 'statistics' && j.name !== 'statisticsreported') return {};
+      if (!j.source) return { __status: 400, error: 'source' };
+      if (g.status !== 200) return { __status: g.status, error: 'refused' };
+      if (g.stores) setTimeout(() => { if (j.name === 'statistics') { g.share = j.value ? 'on' : 'off'; g.storedAt = Date.now(); } else g.reported = j.value; }, g.delay);
+      return g.lost ? { __raw: (q, r) => r.destroy() } : {};   // stored, but the answer never arrives
+    }
+    if (g.silent) return { __status: 503 };
+    const s = { ui_onboarded: b(g.onboarded), satenabled: b(false), sat_onboarded: b(!g.sat), ui_locationoptout: b(false), mqttenable: b(false),
+      satsource: { value: 1, type: 'i' }, locationlat: { value: 52.1567, type: 'f' }, locationlon: { value: 5.3812, type: 'f' },
+      updatecheck: b(false), updatecheckasked: b(true), ledblink: b(true), hostname: { value: 'otgw', type: 's', maxlen: 32 } };
+    if (g.tel) Object.assign(s, { remotetelemetry: b(false), remotetelemetryasked: b(false), remotetelemetrypsram: b(true) });
+    if (g.keys) Object.assign(s, { statistics: b(g.share === 'on'), statisticsasked: b(g.share !== 'never'), statisticsreported: { value: g.reported, type: 'r', maxlen: 32 } });
+    return { settings: s };
+  };
+  return g;
+}
+const answers = (g) => g.posts.filter((p) => p.name === 'statistics');
+const reports = (h) => h.collected.filter((r) => r.method === 'POST');
+const names = (rec) => [...rec.body.matchAll(/name="([^"]+)"/g)].map((m) => m[1]).sort();
+const click = (h, act) => h.evalJs(`document.querySelector('[data-act="${act}"]').click()`);
+const key = async (h, k, code) => { for (const type of ['keyDown', 'keyUp']) await h.send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code }); };
+async function open(g) { return startPage({ api: g.api, collector: () => 201, beforeScript: FAST }); }
+async function waitFor(fn, ms = 15000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(100); } return !!fn(); }
+async function withPage(over, fn) { const g = gateway(over), h = await open(g); try { await fn(h, g); assert.deepEqual(h.exceptions, []); } finally { await h.close(); } }
+
+const WIZ = (over) => Object.assign({ onboarded: false }, over);
+const STEP = `(function () { var k = document.getElementById('onbBack'); if (!k) return null; var s = k.querySelector('[role="switch"]'), n = k.querySelector('[data-act="finish-reg"]');
+  return { reg: !!n, on: s && s.getAttribute('aria-checked'), name: s && s.textContent, hint: (k.querySelector('.reg-hint') || {}).textContent, next: n && n.textContent, text: k.textContent,
+    done: !!k.querySelector('[data-act="go"]'), row: (document.getElementById('onbRegVal') || {}).textContent }; })()`;
+async function toMqtt(h) {
+  assert.ok(await h.until(`!!document.getElementById('onbBack')`, 20000), 'first-run wizard open');
+  await click(h, 'begin'); await click(h, 'to-mqtt');
+  assert.ok(await h.until(`!!document.querySelector('[data-act="loc-keep"]')`, 8000), 'location step');
+  await click(h, 'loc-keep');
+}
+async function toStep(h) { await toMqtt(h); await click(h, 'finish'); const s = await h.evalJs(STEP); assert.equal(s.reg, true, 'the registration step is shown'); return s; }
+
+test('registration in the first-run wizard', { skip: !CHROME && 'no Chrome' }, async (t) => {
+  await t.test('W1 on by default; Finish stores the choice with its source, and only then one report goes out, without a click on Done', async () => {
+    await withPage(WIZ({ delay: 2500 }), async (h, g) => {
+      const s = await toStep(h);
+      assert.equal(s.on, 'true'); assert.equal(s.name, 'Register this gateway'); assert.equal(s.hint, 'You can change this later in Settings > System.'); assert.equal(s.next, 'Finish');
+      assert.match(s.text, /Step 4 of 4/i); assert.deepEqual(g.posts, [], 'nothing is stored before the answer');
+      await click(h, 'finish-reg');
+      assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 2000), 'Done is shown at once, before the gateway has stored it');
+      assert.equal((await h.evalJs(STEP)).row, 'On');
+      assert.deepEqual(answers(g), [{ name: 'statistics', value: true, source: 'wizard' }]);
+      assert.equal(g.posts.at(-1).name, 'ui_onboarded', 'the onboarding flag is still the last');
+      assert.ok(await waitFor(() => reports(h).length > 0), 'a report');
+      assert.ok(reports(h)[0].at >= g.storedAt && g.storedAt > 0, 'not before the gateway has stored the choice');
+      assert.ok(await waitFor(() => g.reported === FW), 'stored as reported');
+      await sleep(2500); assert.equal(reports(h).length, 1, 'one report');
+    });
+  });
+  await t.test('W2 off: the line and the button say so, false is stored and nothing is sent', async () => {
+    await withPage(WIZ(), async (h, g) => {
+      await toStep(h); await click(h, 'reg-toggle');
+      const s = await h.evalJs(STEP);
+      assert.equal(s.on, 'false'); assert.match(s.hint, /^Nothing is sent\./); assert.equal(s.next, 'Skip & finish');
+      await click(h, 'finish-reg'); assert.ok(await waitFor(() => g.share === 'off')); await sleep(5000);
+      assert.equal((await h.evalJs(STEP)).row, 'Off'); assert.deepEqual(answers(g), [{ name: 'statistics', value: false, source: 'wizard' }]); assert.deepEqual(h.collected, []);
+    });
+  });
+  await t.test('W3 between remote telemetry and SAT; Back keeps the choice and stores nothing; No to SAT stores it', async () => {
+    await withPage(WIZ({ sat: true, tel: true }), async (h, g) => {
+      await toMqtt(h); await click(h, 'finish');
+      assert.equal(await h.evalJs(`!!document.querySelector('[data-act="tel-no"]')`), true, 'remote telemetry first');
+      await click(h, 'tel-no'); await click(h, 'finish-tel');
+      let s = await h.evalJs(STEP); assert.equal(s.reg, true); assert.equal(s.next, 'Continue'); assert.match(s.text, /Step 5 of 6/i);
+      await click(h, 'reg-toggle'); assert.equal((await h.evalJs(STEP)).next, 'Continue', 'SAT still follows');
+      await click(h, 'finish-reg'); assert.equal(await h.evalJs(`!!document.querySelector('[data-act="sat-no"]')`), true, 'then SAT');
+      await click(h, 'back-sat'); s = await h.evalJs(STEP); assert.equal(s.reg, true); assert.equal(s.on, 'false', 'the choice is kept');
+      await click(h, 'back-reg'); assert.equal(await h.evalJs(`!!document.querySelector('[data-act="tel-no"]')`), true, 'Back goes to remote telemetry');
+      assert.deepEqual(g.posts, [], 'nothing stored yet');
+      await click(h, 'finish-tel'); await click(h, 'reg-toggle'); await click(h, 'finish-reg'); await key(h, 'Escape', 27);
+      assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 8000), 'Escape on SAT means No');
+      assert.deepEqual(answers(g), [{ name: 'statistics', value: true, source: 'wizard' }]);
+      assert.ok(await waitFor(() => reports(h).length === 1), 'a report');
+    });
+  });
+  await t.test('W4 refused (409), or accepted and never stored: the wizard is not held up, Done says so, nothing is sent', async () => {
+    for (const over of [{ status: 409 }, { stores: false }]) {
+      await withPage(WIZ(over), async (h) => {
+        await toStep(h); await click(h, 'finish-reg');
+        assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 3000), 'Done');
+        assert.ok(await h.until(`document.getElementById('onbRegVal').textContent === 'Save failed'`, 15000), JSON.stringify(over));
+        await sleep(2500); assert.deepEqual(h.collected, []);
+      });
+    }
+  });
+  await t.test('W6 a run again that turns registration off, and that is not stored: the row says that it is still on', async () => {
+    for (const [over, re] of [[{ status: 409 }, /^Still on\. Turn it off in Settings > System\.$/], [{ stores: false }, /^Still on\./], [{ deaf: true }, /^No answer from the gateway\. Registration may still be on\./]]) {
+      await withPage(WIZ(Object.assign({ share: 'on', reported: FW }, over)), async (h) => {
+        assert.equal((await toStep(h)).on, 'true'); await click(h, 'reg-toggle'); await click(h, 'finish-reg');
+        assert.ok(await h.until(`${re}.test((document.getElementById('onbRegVal') || {}).textContent)`, 40000), JSON.stringify(over));
+      });
+    }
+  });
+  await t.test('W5 a run again shows the stored choice; an older firmware has no step', async () => {
+    await withPage(WIZ({ share: 'off' }), async (h) => { assert.equal((await toStep(h)).on, 'false'); });
+    await withPage(WIZ({ keys: false }), async (h, g) => {
+      await toMqtt(h); await click(h, 'finish');
+      assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 8000), 'straight to Done');
+      assert.equal(await h.evalJs(`!!document.getElementById('onbRegVal')`), false); assert.deepEqual(answers(g), []); assert.deepEqual(h.collected, []);
+    });
+  });
+});
+
+const CHIP = `!!document.getElementById('regAsk')`, OPEN = `(function () { var p = document.getElementById('regAskPop'); return !!p && !p.hidden; })()`;
+test('registration for a gateway in use: the header chip and its card', { skip: !CHROME && 'no Chrome' }, async (t) => {
+  await t.test('C1 the card opens only on a click; Escape and a click outside store nothing; OK stores and sends', async () => {
+    await withPage({}, async (h, g) => {
+      assert.ok(await h.until(CHIP, 20000), 'chip'); await sleep(1500);
+      assert.equal(await h.evalJs(OPEN), false, 'nothing opens by itself');
+      await h.evalJs(`document.querySelector('#regAsk > button').click()`); assert.equal(await h.evalJs(OPEN), true);
+      assert.equal(await h.evalJs(`document.querySelector('#regAskPop .reg-switch').getAttribute('aria-checked')`), 'true');
+      assert.match(await h.evalJs(`document.getElementById('regAskPop').textContent`), /When you press OK, and after each firmware update/);
+      await key(h, 'Escape', 27); assert.equal(await h.evalJs(OPEN), false); assert.equal(await h.evalJs(`document.activeElement === document.querySelector('#regAsk > button')`), true, 'focus back on the chip');
+      await h.evalJs(`document.querySelector('#regAsk > button').click()`); await h.evalJs(`document.querySelector('main, body').click()`); assert.equal(await h.evalJs(OPEN), false);
+      assert.deepEqual(answers(g), []); assert.deepEqual(h.collected, []); assert.equal(await h.evalJs(CHIP), true, 'the chip stays');
+      await h.evalJs(`document.querySelector('#regAsk > button').click()`); await click(h, 'reg-ok');
+      assert.equal(await h.evalJs(CHIP), false);
+      assert.ok(await waitFor(() => g.reported === FW), 'reported'); assert.equal(reports(h).length, 1);
+      assert.deepEqual(answers(g), [{ name: 'statistics', value: true, source: 'card' }]);
+      await h.send('Page.reload'); await sleep(6000); assert.equal(await h.evalJs(CHIP), false, 'never again'); assert.equal(reports(h).length, 1);
+    });
+  });
+  await t.test('C2 OK with the switch off stores the answer and sends nothing', async () => {
+    await withPage({}, async (h, g) => {
+      assert.ok(await h.until(CHIP, 20000)); await h.evalJs(`document.querySelector('#regAsk > button').click()`);
+      await click(h, 'reg-toggle'); await click(h, 'reg-ok'); assert.ok(await waitFor(() => g.share === 'off')); await sleep(4000);
+      assert.deepEqual(answers(g), [{ name: 'statistics', value: false, source: 'card' }]); assert.deepEqual(h.collected, []); assert.equal(await h.evalJs(CHIP), false);
+    });
+  });
+  await t.test('C3 no chip when answered or on an older firmware; it waits while the wizard is open', async () => {
+    for (const over of [{ share: 'on', reported: FW }, { share: 'off' }, { keys: false }]) await withPage(over, async (h) => { await sleep(7000); assert.equal(await h.evalJs(CHIP), false, JSON.stringify(over)); });
+    await withPage(WIZ(), async (h) => { await h.until(`!!document.getElementById('onbBack')`, 20000); await sleep(4000); assert.equal(await h.evalJs(CHIP), false); });
+  });
+  await t.test('C4 not stored: a message, the chip is back, nothing is sent', async () => {
+    await withPage({ status: 409 }, async (h) => {
+      assert.ok(await h.until(CHIP, 20000)); await h.evalJs(`document.querySelector('#regAsk > button').click()`); await click(h, 'reg-ok');
+      assert.ok(await h.until(`/Could not save \\(HTTP 409\\)/.test(document.getElementById('toast').textContent)`, 8000), 'message'); assert.equal(await h.evalJs(CHIP), true); assert.deepEqual(h.collected, []);
+    });
+  });
+});
+
+const CARD = `(function () { var c = document.getElementById('setcard-reg'); if (!c) return null; var s = document.getElementById('regSwitch');
+  return { on: s.checked, off: s.disabled, role: s.getAttribute('role'), status: document.getElementById('regStatus').textContent, id: (document.getElementById('regId') || {}).textContent,
+    none: (document.getElementById('regIdNone') || {}).textContent, remove: document.getElementById('regRemove').textContent, err: (c.querySelector('[role="alert"]') || {}).textContent }; })()`;
+async function openSystem(h) {
+  assert.ok(await h.until(`!!document.querySelector('.connsum')`, 40000));
+  await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
+  assert.ok(await h.until(`document.querySelectorAll('#setRail .rail-item').length > 0`, 40000));
+  await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="system"]').click()`);
+}
+const status = (h, re, ms = 20000) => h.until(`${re}.test((document.getElementById('regStatus') || {}).textContent)`, ms);
+test('registration in Settings > System', { skip: !CHROME && 'no Chrome' }, async (t) => {
+  await t.test('S1 the status: sent, not sent yet, off; the ID, also without PSRAM; and a missing ID', async () => {
+    await withPage({ share: 'on', reported: FW }, async (h) => {
+      await openSystem(h); assert.ok(await status(h, '/^Registered with 2\\.0\\.0-beta\\.900$/')); assert.ok(await h.until(`!!document.getElementById('regId')`, 20000));
+      const c = await h.evalJs(CARD); assert.equal(c.on, true); assert.equal(c.role, 'switch'); assert.equal(c.id, 'abcdefg234'); assert.match(c.remove, /private message on Discord\. A registration is deleted 24 months after its last report\.$/);
+    });
+    await withPage({ share: 'off', psram: false }, async (h) => {
+      await openSystem(h); assert.ok(await status(h, '/^Off\\. Nothing is sent\\.$/')); assert.ok(await h.until(`!!document.getElementById('regId')`, 20000), 'the ID without PSRAM'); assert.equal(await h.evalJs(`!!document.getElementById('setcard-rtel')`), false);
+    });
+    await withPage({ share: 'on', id: '' }, async (h) => {
+      await openSystem(h); assert.ok(await status(h, '/^Not sent yet\\./')); assert.ok(await h.until(`!!document.getElementById('regIdNone')`, 20000));
+      assert.equal((await h.evalJs(CARD)).none, 'Not available: the gateway could not save it.'); assert.deepEqual(h.collected, []);
+    });
+    await withPage({ keys: false }, async (h) => { await openSystem(h); await sleep(4000); assert.equal(await h.evalJs(CARD), null, 'older firmware: no card'); });
+  });
+  await t.test('S2 on sends a report and shows it; off stores it and sends nothing', async () => {
+    await withPage({ share: 'off' }, async (h, g) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000));
+      await h.evalJs(`document.getElementById('regSwitch').focus(); document.getElementById('regSwitch').click()`);
+      assert.equal((await h.evalJs(CARD)).off, true, 'no second choice while this one is stored');
+      assert.ok(await status(h, '/^Registered with/')); assert.equal(reports(h).length, 1); assert.equal(await h.evalJs(`document.activeElement.id`), 'regSwitch', 'the switch has its focus back');
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await status(h, '/^Off\\./'));
+      await sleep(2500); assert.equal(reports(h).length, 1);
+      assert.deepEqual(answers(g), [{ name: 'statistics', value: true, source: 'settings' }, { name: 'statistics', value: false, source: 'settings' }]);
+    });
+  });
+  await t.test('S3 not stored: the switch returns to what the gateway has, with the reason; nothing is sent', async () => {
+    for (const [over, re] of [[{ status: 409 }, /^Could not save \(HTTP 409\)/], [{ stores: false }, /^Save failed$/]]) {
+      await withPage(Object.assign({ share: 'off' }, over), async (h) => {
+        await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000)); await h.evalJs(`document.getElementById('regSwitch').click()`);
+        assert.ok(await h.until(`!!document.querySelector('#setcard-reg [role="alert"]')`, 16000)); const c = await h.evalJs(CARD);
+        assert.match(c.err, re); assert.equal(c.on, false); assert.equal(c.off, false); assert.deepEqual(h.collected, []);
+      });
+    }
+  });
+  await t.test('S5 the answer to the POST is lost but the gateway stored the choice: no error, and the report goes out', async () => {
+    await withPage({ share: 'off', lost: true }, async (h) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000)); await h.evalJs(`document.getElementById('regSwitch').click()`);
+      assert.ok(await waitFor(() => reports(h).length === 1), 'a report'); const c = await h.evalJs(CARD); assert.equal(c.on, true); assert.equal(c.err, undefined);
+    });
+  });
+  await t.test('S6 off is not stored: the card says that registration is still on, or that it does not know', async () => {
+    for (const [over, re] of [[{ status: 409 }, /^Could not turn this off\. Registration is still on\. Try again\.$/], [{ stores: false }, /^Could not turn this off\. Registration is still on\./],
+      [{ deaf: true }, /^No answer from the gateway\. Registration may still be on\. Reload this page to check\.$/]]) {
+      await withPage(Object.assign({ share: 'on', reported: FW }, over), async (h) => {
+        await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000)); await h.evalJs(`document.getElementById('regSwitch').click()`);
+        assert.ok(await h.until(`!!document.querySelector('#setcard-reg [role="alert"]')`, 40000), JSON.stringify(over));
+        const c = await h.evalJs(CARD); assert.match(c.err, re); assert.equal(c.on, true, 'the switch shows what the gateway had'); assert.equal(c.off, false);
+      });
+    }
+  });
+  // Which line on the screen stands for which field. A new field in the report, or a line that goes away, fails here.
+  await t.test('S4 the list on the screen names every field that is really sent', async () => {
+    const LINES = { 'Firmware version and board type': ['fw', 'board'], 'ESP32-S3 type and memory size': ['chip', 'flash_mb', 'psram_mb'], 'Wi-Fi or cable, and whether the board has a network port': ['net', 'wired'],
+      'Your location, if set, rounded to about 11 km': ['lat', 'lon'], 'Whether remote telemetry is allowed': ['consent'], 'The gateway ID, also used by remote telemetry': ['uid'] };
+    await withPage({ share: 'on', reported: '2.0.0-beta.800' }, async (h) => {
+      await openSystem(h); assert.ok(await status(h, '/^Registered with 2\\.0\\.0-beta\\.900$/'));
+      await h.evalJs(`document.getElementById('regMore').click()`);
+      const d = await h.evalJs(`({ list: [].map.call(document.querySelectorAll('.rtel-modal li'), function (l) { return l.textContent; }), text: document.querySelector('.rtel-modal').textContent })`);
+      assert.deepEqual(d.list, Object.keys(LINES)); assert.match(d.text, /^Gateway registration.*once, and again after each firmware update:/); assert.match(d.text, /The server also sees your internet address, your operating system,/);
+      assert.deepEqual(names(reports(h)[0]), d.list.flatMap((l) => LINES[l]).sort());
+    });
+  });
+});

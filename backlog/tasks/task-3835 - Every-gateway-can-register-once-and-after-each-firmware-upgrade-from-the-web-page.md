@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T08:59:04Z'
+updated_date: '2026-12-25T12:05:13Z'
 field_updated_at:
-  content: '2026-12-25T08:59:04.213Z'
+  content: '2026-12-25T12:05:13.451Z'
 labels:
   - telemetry
   - registration
@@ -79,4 +79,8 @@ otgw-heap, 2026-12-25 (beta.886, repair on beta.876 after a remark of otgw-archi
 Evidence of beta.886: test_remote_telemetry_id_at_boot_3833.py 10 of 10 and test_statistics_share_3835.py 15 of 15 green, none skipped. The order of beta.876 makes exactly test_8b red; clearing between the removal of the old ID and the new one makes test_8b red too (and test_8). 17 of 17 copies with one rule broken are red. evaluate.py --quick: 113 passed, 0 warnings, 0 failed.
 
 otgw-webui, 2026-12-25: page unit 1 is beta.894 (first written as beta.877 on an older base): what is sent and when, nothing visible yet. The report leaves through a worker from a data: URL, so the server gets Origin null and not the address of the gateway. Results on beta.877: registration-3835.test.mjs 13 of 13 green; 11 of 13 red on the page before the change; a copy with a plain fetch and a copy with a blob worker are both red on R2, so the test sees when the address of the gateway goes along. A page with the same worker worked in Chromium, WebKit and Firefox on the laptop. On beta.894 itself only v2-undefined-names has run (2 of 2); the page tests run on the tree with beta.895. Not verified: a real gateway, the real server, a phone. No criterion is ticked.
+
+beta.895 (page, 2026-12-25): wizard step after remote telemetry, one-time card behind the header chip for a gateway that was set up before, and the card in Settings > System. Page tests on this commit's page: 216 results, all green in the end. registration-3835 13/13, registration-ui-3835 19/19, registration-phone-3835 10/10 (five languages, light and dark, 390 and 375 px).
+
+The two last files were red first (10:25 and 10:30): ten of ten and six tests of the Settings card. Cause: the fake gateway sent no visible setting of the System group, so the page left out that group and the card with it. Seen in the running test page: the rail had only MQTT, Behavior and SAT. A real gateway always sends hostname (restAPI.ino, addStr hostname). The test data now has that row; the page did not change. NOT verified: a real gateway, the real server, a real phone; no native reader for de, el and it.
 <!-- SECTION:NOTES:END -->

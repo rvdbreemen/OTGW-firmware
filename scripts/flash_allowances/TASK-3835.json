@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3835",
+  "bytes": 1952,
+  "reason": "The gateway keeps the switch for the statistics and the last reported release, and answers the registration page: code about 1280 B, texts about 676 B.",
+  "agreed": "coordinator"
+}
