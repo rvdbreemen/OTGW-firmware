@@ -76,11 +76,13 @@ The web page keeps the points of the graph and the last sensor values in Indexed
    - Points of 5 seconds stay for 24 hours.
    - After that they are thinned to the step of the gateway and stay until they are 7 days old. A thinned point follows the rule of ADR-245: the newest value that is not empty, and a flame, hot water or heating flag that is set when it was set at any moment in the step.
    - The step is the one in the normal answer of that gateway: 30 seconds or 2 minutes. The 10-minute steps of the 7-day answer never replace finer points.
-4. **Merge per value.** An empty value never hides or overwrites a known one. Where both have a value, the point of the page itself wins, as today.
+4. **Merge per value.** An empty value never hides or overwrites a known one. Where both have a value, the point of the page itself wins, as today. One exception: when the page recorded that the room temperature was lost, that is information and not an empty value. It is stored as such and never filled in.
 5. **History of the gateway replaces itself.** The page calculates the time of those points from the clock of the browser, so it can shift a little per load. A new load therefore replaces the earlier points of the gateway for the same period.
-6. **More than one tab.** Reading, merging and writing happen in one transaction, so two tabs do not erase each other's values.
-7. **Clearing.** A button clears the history of this gateway in this browser, and says that the history in the gateway stays. The store remembers the time of clearing, and no tab writes older points after that. The history in the gateway can fill the graph again.
+6. **More than one tab.** Reading, merging and writing happen in one transaction. The browser runs such transactions one after the other, so two tabs should not erase each other's values. That this also holds between tabs follows from the standard but is not stated there, so the test of TASK-3855 has to show it.
+7. **Clearing.** A button clears the history of this gateway in this browser, and says that the history in the gateway stays. The store remembers the time of clearing, and no tab writes its own older points after that. The points that the gateway still has come back when its history is loaded again.
 8. **Last values.** The last value of each sensor is kept with its time. After a reload the page shows it with its age, until a new value comes in.
+9. **Simulation.** The gateway puts an empty step in its history while a simulation runs: the replay of a recording or the simulated boiler of SAT. Today it stores those values like real ones, without a mark, so the page could not leave them out.
+10. **The 7-day button.** It shows when the gateway or the store has points older than 24 hours. Until now it shows only on a board with PSRAM (ADR-245).
 
 ## Decision Contract
 
@@ -94,7 +96,7 @@ The web page keeps the points of the graph and the last sensor values in Indexed
 ### Must Not
 
 - Store settings, passwords, keys, network names or addresses of the gateway.
-- Store anything while a simulation runs, or while the page does not know yet whether one runs.
+- Store anything while one of the two simulations runs, or while the page does not know yet whether one runs.
 - Send anything from the store to the gateway or to any other place.
 - Use a restored value as a current one, for example in a warning or as the start value of a control.
 - Add a request to the gateway for the store. Reading the sensors in a hidden tab belongs to TASK-3854.
@@ -127,27 +129,28 @@ Compared: idb 8.0.4, idb-keyval 6.3.0, localForage 1.10.0 and Dexie 4.4.7. Not c
 
 - After a reload, a restart of the browser or an update of the gateway the earlier graph is there again, in the same browser on the same address.
 - Hot water and sensor lines get a history for the first time.
-- A board without PSRAM can show more than one hour.
-- The gateway does no extra work and needs no extra memory. Only the web page in its file system gets larger.
+- A board without PSRAM can show more than one hour, up to 7 days.
+- The gateway needs no extra memory and gets no extra requests. The web page in its file system gets larger.
 
 **Trade-offs**
 
 - Nothing is measured while the page is closed or stopped by the browser.
 - Another browser, another device or another address of the same gateway starts empty. The IP address and the `.local` name are two addresses.
 - Anybody who can use this browser can see the history: when the heating and the hot water were on. The button of point 7 removes it.
+- During a simulation the graph has only the points of an open page. After a reload that part is empty.
 - About 150 to 250 lines of our own code to maintain (an estimate).
 
 **Risks and mitigations**
 
 - *Risk:* another gateway gets the same address and shows the wrong history. *Mitigation:* the chip number of point 2. It is a short number, so two gateways with the same one are possible but very unlikely.
-- *Risk:* simulated values come in through the history of the gateway, which does not mark them. *Mitigation:* the page does not store points of the gateway for a period in which it saw a simulation. A simulation that ran while the page was closed is not recognised; the graph has that limit today too.
+- *Risk:* steps that an older firmware recorded during a simulation are still stored as real ones. *Mitigation:* none needed after the update, because the history in the gateway starts empty after its restart.
 - *Risk:* the clock of the browser changes, and points get a wrong time. *Mitigation:* points in the future are not used and are removed when cleaning up.
 - *Risk:* a browser behaves differently. Nothing was tried in a browser when this was written. *Mitigation:* TASK-3855 asks for tests in Chrome, Firefox and Safari on iOS before it is done.
 
 ## Related Decisions
 
-- ADR-193: amended. Its history in the gateway stays as it is. New is that the browser keeps a copy, and that the page merges per value instead of per point.
-- ADR-245: amended. The periods of 24 hours and 7 days stay, and now also hold for the store.
+- ADR-193: amended. The browser keeps a copy, the page merges per value instead of per point, and the gateway stores an empty step during a simulation. The size and the steps of its history stay.
+- ADR-245: amended. The periods of 24 hours and 7 days stay, and now also hold for the store. New is when the 7-day button shows (point 10).
 - ADR-256 and ADR-291: the columns for the SAT target and the SAT room are stored like the others.
 - ADR-218: the gateway serves no secure connection, which is why permanent storage cannot be asked for.
 

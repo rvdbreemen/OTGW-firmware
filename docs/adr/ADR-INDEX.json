@@ -18149,7 +18149,7 @@
         ],
         "must_not": [
           "Store settings, passwords, keys, network names or addresses of the gateway.",
-          "Store anything while a simulation runs, or while the page does not know yet whether one runs.",
+          "Store anything while one of the two simulations runs, or while the page does not know yet whether one runs.",
           "Send anything from the store to the gateway or to any other place.",
           "Use a restored value as a current one, for example in a warning or as the start value of a control.",
           "Add a request to the gateway for the store. Reading the sensors in a hidden tab belongs to TASK-3854."
