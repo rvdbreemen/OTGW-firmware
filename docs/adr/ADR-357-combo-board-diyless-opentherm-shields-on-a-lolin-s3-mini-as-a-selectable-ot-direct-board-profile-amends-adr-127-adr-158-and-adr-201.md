@@ -70,6 +70,15 @@ no PSRAM in the chip package. Both report 4 MB of flash and no PSRAM. The module
 name ESP32-S3-WROOM-1 comes from the schematic; the marking on the module itself
 was not read. The decision does not change.
 
+**Measured, 2026-12-24 (TASK-3529).** The ESP32-S3 module of bench unit .63, an
+Original OTGW, was read with espefuse too: PKG_VERSION 0, FLASH_CAP 2 (4 MB),
+FLASH_VENDOR 1 (XMC), PSRAM_CAP 2 (2 MB), PSRAM_CAP_3 0, PSRAM_VENDOR 1
+(AP_3v3). The firmware reported the same codes and named the module
+ESP32-S3FH4R2, kind `flash-psram`. This is the value this record expects for a
+LOLIN S3 Mini. With the two OTGW32 units above, these are the three units on
+the bench. A LOLIN S3 Mini Pro and an N8R8 module were not read. The decision
+does not change.
+
 ## Status History
 
 - 2026-12-17: Proposed (TASK-3527), from the analysis of
@@ -79,6 +88,8 @@ was not read. The decision does not change.
   (interactive, 21:51 UTC); the board key moved to the module type (TASK-3528).
 - 2026-12-17: Accepted by Robert with C + E1 + G3 and the eFuse read
   (interactive, 21:52 UTC).
+- 2026-12-25: status unchanged. The espefuse values of bench unit .63 added as a
+  measured fact (edit by otgw-architect, TASK-3529).
 
 ## Context
 
