@@ -90,7 +90,9 @@ static uint8_t remoteTelemetryOptIn() { return (uint8_t)g_opt; }
 static void remoteTelemetryIdentity();
 static void remoteTelemetryStart() { g_starts++; remoteTelemetryIdentity(); }
 static volatile bool remoteTelemetryResetIdPending = false;
-namespace statshare { static esp_err_t forgetReported() { return ESP_OK; } }   // TASK-3835, has its own test
+static bool g_forget = true;                                     // TASK-3835: can the registered release be cleared?
+static std::string g_saltAtForget;                               // the ID part that was stored at that moment
+namespace statshare { static esp_err_t forgetReported() { g_saltAtForget = g_nvs.count("idsalt") ? g_nvs["idsalt"] : ""; return g_forget ? ESP_OK : ESP_FAIL; } }
 """
 
 MAIN = r"""
@@ -106,7 +108,10 @@ int main() {
   g_opt = 0; boot(); show("off"); g_opt = 1; boot(); show("on1"); std::string s = remoteTelemetrySecret; boot(); show("on2");
   printf("secretsame x=%d\n", s == remoteTelemetrySecret);
   g_opt = 0; boot(); show("offagain");
-  reset(); show("reset"); printf("secretnew x=%d\n", s != g_nvs["secret"]); boot(); show("resetboot");
+  { const std::string old = g_nvs["idsalt"]; reset(); printf("order old=%d\n", !old.empty() && g_saltAtForget == old); }
+  show("reset"); printf("secretnew x=%d\n", s != g_nvs["secret"]); boot(); show("resetboot");
+  { const std::string sec = g_nvs["secret"], salt = g_nvs["idsalt"]; g_forget = false; reset(); show("noforget");
+    printf("noforgetsame x=%d\n", sec == g_nvs["secret"] && salt == g_nvs["idsalt"]); g_forget = true; }
   g_write = false; reset(); show("resetro"); g_write = true; boot(); show("resetroboot");      // nothing could be removed: the old ID stays
   fresh(); boot(); show("half0");
   fresh(); g_write = false; boot(); show("ro1"); boot(); show("ro2"); g_opt = 1; boot(); show("roon"); g_write = true; g_opt = 2; boot(); show("rogood");
@@ -188,8 +193,14 @@ class IdAtBoot(unittest.TestCase):
         self.assertEqual(self.uid("resetboot"), self.uid("reset"))
 
     def test_8_a_reset_that_cannot_write_keeps_page_and_store_equal(self):
-        self.assertEqual(self.uid("resetro"), self.uid("reset"))
-        self.assertEqual(self.uid("resetroboot"), self.uid("reset"))
+        self.assertEqual(self.uid("resetro"), self.uid("noforget"))
+        self.assertEqual(self.uid("resetroboot"), self.uid("noforget"))
+
+    def test_8b_the_registered_release_goes_first(self):
+        """TASK-3835: a new ID must never exist next to the release that the old ID registered."""
+        self.assertEqual(self.r["order"]["old"], "1", "the release is cleared while the old ID is still there")
+        self.assertEqual(self.uid("noforget"), self.uid("reset"), "no new ID when the release cannot be cleared")
+        self.assertEqual(self.r["noforgetsame"]["x"], "1")
 
     def test_9_setup_calls_it_once_on_every_board(self):
         ino = (FW / "OTGW-firmware.ino").read_text(encoding="utf-8")

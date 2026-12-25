@@ -2067,6 +2067,12 @@ static void remoteTelemetryApplyResetId() {
   if (!remoteTelemetryResetIdPending) return;
   remoteTelemetryResetIdPending = false;
   if (remoteTelemetryOptIn() == 1) return;
+  // TASK-3835: first the registered release, then the ID. A power cut in between registers the old ID once more; the other way round
+  // a new ID would count as registered, and the page would not register it until the next version.
+  if (statshare::forgetReported() != ESP_OK) {
+    DebugTln(F("telemetry: id not reset, the registered release could not be cleared"));
+    return;
+  }
   Preferences prefs;
   bool removed = false;
   if (prefs.begin("telemetry", false)) {
@@ -2076,7 +2082,6 @@ static void remoteTelemetryApplyResetId() {
   }
   remoteTelemetryIdentity();
   if (!removed) { DebugTln(F("telemetry: id not reset, the store cannot be written")); return; }
-  if (statshare::forgetReported() != ESP_OK) DebugTln(F("statistics: the last registered release could not be cleared"));   // TASK-3835
   DebugTln(F("telemetry: id reset by the user; the old device record stays on the server until the retention deletes it"));
 }
 // ---- reset id end ----

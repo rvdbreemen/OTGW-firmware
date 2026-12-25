@@ -271,7 +271,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(ino.count("statshare::loop(_SEMVER_FULL)"), 1)
         dev = read("RemoteTelemetryDevice.h")
         body = dev[dev.index("static void remoteTelemetryApplyResetId() {"):dev.index("// ---- reset id end ----")]
-        self.assertGreater(body.index("statshare::forgetReported()"), body.index("if (!removed)"))
+        self.assertLess(body.index("statshare::forgetReported()"), body.index('prefs.remove("idsalt")'))
 
     def test_4_settings_ini_does_not_know_it(self):
         self.assertNotRegex(read("settingStuff.ino"), r'"statistics')

@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-24T22:49:45Z'
+updated_date: '2026-12-25T03:37:42Z'
 field_updated_at:
-  content: '2026-12-24T22:49:45.526Z'
+  content: '2026-12-25T03:37:42.973Z'
 labels:
   - telemetry
   - registration
@@ -73,4 +73,8 @@ otgw-heap, 2026-12-24 (gateway part, beta.876, not built and not on a unit yet):
 Test tests/test_statistics_share_3835.py: 15 of 15 green on the real code, none skipped. 17 copies with one rule broken each: all 17 red. It covers the gateway side of AC9 (off survives a restart and an update, a posted copy of the settings changes nothing and does not answer the question, settings.ini does not know the keys) and of AC13. The filesystem flash, the OTA and the restored settings.ini on a real gateway are still open for the bench. No criterion is ticked, the page part is needed for each.
 
 A store that cannot be read: the three keys stay out of the settings answer, so the page asks nothing and sends nothing; the test shows it, and that the earlier No is back after a good read. Two older tests (TASK-3733, TASK-3782) failed first because they cut the source around the new function; the function moved up and they pass again (12 and 18).
+
+otgw-heap, 2026-12-25 (beta.886, repair on beta.876 after a remark of otgw-architect; not built and not on a unit yet): a reset of the telemetry ID now clears the last registered release first and makes the new ID after that. When the release cannot be cleared, the ID stays as it is. A power cut in between registers the old ID at most once more; before, a new ID could count as registered already and stay unregistered until the next version.
+
+Evidence of beta.886: test_remote_telemetry_id_at_boot_3833.py 10 of 10 and test_statistics_share_3835.py 15 of 15 green, none skipped. The order of beta.876 makes exactly test_8b red; clearing between the removal of the old ID and the new one makes test_8b red too (and test_8). 17 of 17 copies with one rule broken are red. evaluate.py --quick: 113 passed, 0 warnings, 0 failed.
 <!-- SECTION:NOTES:END -->
