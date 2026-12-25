@@ -3,12 +3,15 @@ id: TASK-3862
 title: >-
   OT-Direct: BS= in master mode and TP= are answered as done when the queue is
   full, but are not sent
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - otgw-dev
 created_date: '2026-12-25T15:26:46Z'
-updated_date: '2026-12-25T15:48:15Z'
+updated_date: '2026-12-25T19:56:11Z'
 field_updated_at:
-  content: '2026-12-25T15:48:15.929Z'
+  content: '2026-12-25T19:56:11.070Z'
+  status: '2026-12-25T19:56:11.070Z'
+  assignee: '2026-12-25T19:56:11.070Z'
 labels:
   - bug
   - ot-direct
@@ -19,6 +22,9 @@ ordinal: 3818000
 workflow_history:
   - at: '2026-12-25T15:26:49Z'
     status: To Do
+  - at: '2026-12-25T19:56:11Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -53,4 +59,7 @@ Build number 920, otgw-dev, before RC3.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25: TP= added to this task, with criteria 7 and 8, on the word of Robert (about 16:35, quoted above).
+
+2026-12-25 19:51, note of otgw-dev, entered by otgw-docs. Known effect of TASK-3774 (beta.897, not on dev yet), agreed with otgw-dev-2: with that change an OTGW32 without a thermostat sends about one message per second, and commands take turns with the schedule. ADR-378 estimates up to 24 s for twelve waiting commands, where it was about 3 s. A full queue is therefore more likely than before. Until TASK-3860 (beta.932) and TASK-3862 (beta.933) are on dev, a TT=, TC=, BS= or TP= that does not fit is still answered as done. Not measured on a unit.
+New build numbers: TASK-3860 is beta.932 (was 919), TASK-3862 is beta.933 (was 920).
 <!-- SECTION:NOTES:END -->
