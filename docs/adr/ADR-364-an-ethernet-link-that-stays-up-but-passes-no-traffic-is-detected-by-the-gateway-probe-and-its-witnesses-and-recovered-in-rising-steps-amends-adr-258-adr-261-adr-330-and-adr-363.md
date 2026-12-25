@@ -63,33 +63,18 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "Robert, interactive, 12:35 on 2026-12-22, in the coordinator session (relayed by the coordinator): \"A. Eerst wifi, anders herstart (Recommended)\". The question said that A also accepts this ADR."
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Field details replaced by one general sentence, by his choice. The decision does not change."
+    changed_via: manual
 ```
 
 ## Context
 
 An OTGW32 that runs on wired Ethernet can lose all network traffic while the cable link stays up, and today nothing in the firmware notices it. Terms used below: ICMP (the ping protocol), MQTT (the message protocol to the home automation broker), REST (the HTTP interface of the web UI), DHCP (automatic address assignment), LWT (the "offline" message a broker sends for a client that went silent), RTC (memory that survives a software restart), SPI (the bus to the W5500 Ethernet chip), SAT (the Smart Autotune Thermostat function), lwIP (the network stack of the firmware), pcb (an lwIP connection record), netif (an lwIP network interface), PID (the control loop of SAT that computes the setpoint), MAC (the part of the Ethernet chip that sends and receives frames), PHY (the part that drives the cable).
 
-**What happened (TASK-3628).** A tester capture of 2026-12-21, firmware 2.0.0-beta.642, an OTGW32 on Ethernet. The architect read the task description, not the capture itself. The telnet stream ends at 08:28:11.7, the broker reports LWT offline about 90 s later, and every REST snapshot after that times out. The health snapshots before the hang are flat (free heap 75 to 79 kB, largest block 31732 B, largest loop gap 1429 ms). The tester reports that SAT kept running and that the unit did not reboot; that is their observation and is not in the capture. An earlier hang came after about 14 h 40 min of uptime, this one after about 11 h 20 min. **The cause of the hang is unknown.** This ADR does not explain or fix it; TASK-3628 acceptance criterion 2 (localise the hang to one layer) stays open.
-
-**What the later sightings showed (rewritten 2026-12-22 from the notes of TASK-3628).** All hangs are reported by one tester, on one OTGW32 on the wire:
-
-| Hang | Firmware | Uptime at the hang | Remark |
-|---|---|---|---|
-| 20 Dec, 14:05 | not named here | about 14 h 40 min | |
-| 21 Dec, 08:28 | beta.642 | about 11 h 20 min | capture |
-| 21 Dec, 15:18 | beta.697 | about 1 h | |
-| 21 Dec | beta.702 | 27 min, the shortest | |
-| 21 Dec, 20:17 | beta.702 | about 1 h 53 min | |
-| 21 Dec, 21:48 | beta.702 | about 1 h 08 min | gateway mode; a REST request was answered 2 s before |
-
-On 2026-12-22 the tester wrote that the unit stops answering "in less than half a day every time". What the facts say:
-
-- Nothing left the unit. The DHCP server log of the tester covers three hangs and shows no packet at all from it, not even the lease renew that is due every 2000 s. Ping, MQTT, telnet and the web UI were dead. So a lost lease (TASK-3641) is ruled out for these hangs.
-- The link stayed: the lights of the Ethernet port were on.
-- The main loop kept running: the PID state file was saved 12 minutes into a hang (`SATcontrol.ino:9366-9368`), and the loop takes the lwIP core lock every second (`helperStuff.ino:745`, `platform_esp32.h:560-568`).
-- Memory was not short: 81 to 83 kB free and a largest block of 31732 B just before the last hang.
-- The operating mode is no condition: it happened in gateway mode as well.
-- Every hang ended with a power cycle. A replug of the cable or the reset button was not tried as far as the notes say, so nobody knows whether less than a power cycle is enough.
+**What happened (TASK-3628).** Field reports describe an OTGW32 on a cable that lost all network traffic after hours of running. **The cause is unknown.** This ADR does not explain or fix it; TASK-3628 acceptance criterion 2 (localise the hang to one layer) stays open.
 
 **What the Ethernet driver does about it** (the architect read a local esp-idf v5.5 tree at 8c750b08 and quotes its line numbers; otgw-dev-2 read the build's own commit 9bb7aa84fe and confirmed each point except where noted):
 
@@ -100,20 +85,20 @@ On 2026-12-22 the tester wrote that the unit stops answering "in less than half 
 - Through the driver handle only PHYCFGR can be read: there is no custom ioctl, the PHY register read refuses other registers, and the hardware-address query returns a cached copy (otgw-dev-2, build commit). **Corrected 2026-12-22:** the other registers can be read without a library change. EthernetESP32 1.0.2 does not use the private SPI device of the driver; it installs a custom SPI driver (`utility/EthDriver.cpp`, `utility/W5500Driver.cpp`), and `W5500Driver::read()` and `write()` are public. They take the lock of the Arduino SPI class, the same one the driver itself takes for each transfer, so a read of our own does not cut through a transfer. Two limits: that lock waits without a time limit (`SPI.cpp`, `SPI_PARAM_LOCK`), and the custom `read()` returns false every time, also when it worked (a `bool` that returns `ESP_OK`), so the caller ignores the result and judges the data. A silent chip gives 0x00 or 0xFF.
 - The chip's reset pin is pulsed once at install and then left high, with no owner. A reset pulse alone does not repair a chip that lost its setup, because the setup is not written again; that takes a full uninstall and install of the driver (otgw-dev-2).
 - That pulse is 100 us (`esp_eth_phy_w5500.c:160`, build commit). The datasheet asks at least 500 us and up to 1 ms for the clock to lock (W5500 datasheet v1.1.0 p. 60, opened by otgw-dev-2); the upstream driver uses 500 us since c3eb0b34f (issue 178). The install also does a software reset over SPI (`w5500_reset()`), which needs a chip that still answers on SPI. So a restart resets the chip in two ways, and the first of the two may be too short.
-- A short link loss can leave the wire dead for good. At link down the driver masks the interrupt and closes the socket (`esp_eth_mac_w5500.c:370-382`). If a step after the first one fails, or the event queue is full (`esp_eth.c`, `eth_on_state_changed()`, a post with a wait of 0), the driver keeps its old "up" (`esp_eth_phy_w5500.c`, `w5500_update_link_duplex_speed()`: the new state is stored only after success). Is the link back at the next poll, then nothing opens the socket again. The same weakness is open upstream as esp-eth-drivers issue 201, measured there on another board. It needs a second fault next to the short link loss (a failed step or a full queue) and a cable that is back within the 2 s poll, so otgw-dev-2 rates it unlikely for hangs that repeat this often.
+- A short link loss can leave the wire dead for good. At link down the driver masks the interrupt and closes the socket (`esp_eth_mac_w5500.c:370-382`). If a step after the first one fails, or the event queue is full (`esp_eth.c`, `eth_on_state_changed()`, a post with a wait of 0), the driver keeps its old "up" (`esp_eth_phy_w5500.c`, `w5500_update_link_duplex_speed()`: the new state is stored only after success). Is the link back at the next poll, then nothing opens the socket again. The same weakness is open upstream as esp-eth-drivers issue 201, measured there on another board. It needs a second fault next to the short link loss (a failed step or a full queue) and a cable that is back within the 2 s poll, so otgw-dev-2 rates it unlikely.
 
-**Which fault fits (judged 2026-12-22; none is proven).**
+**Which fault can stop all traffic while the gateway keeps running (judged from the source 2026-12-22; none is proven).**
 
-| Candidate | Nothing leaves the unit | Loop keeps running | Fits |
+| Candidate | Stops all sending | Loop keeps running | Can explain it |
 |---|---|---|---|
 | The chip lost its setup (for example a supply dip); "case 2" elsewhere in this text | yes | yes | yes |
 | The chip or the SPI bus no longer answers | yes | yes, transfers still end | yes |
 | A short link loss left the socket closed | yes, when the close itself went through | yes | yes, but unlikely: two faults at the same moment |
-| The receive task loops on a corrupt frame length (esp-eth-drivers issue 151, fixed in ESP-IDF v5.5.6; our build is older) | no: sending goes on, so the renew would show | yes | not alone |
+| The receive task loops on a corrupt frame length (esp-eth-drivers issue 151, fixed in ESP-IDF v5.5.6; our build is older) | no: sending goes on | yes | not alone |
 | A sent frame is reported as failed (esp-eth-drivers issue 198) | not shown: that frame is sent, but its old "sent" flag stays set (`esp_eth_mac_w5500.c:652-653`), so a later send can start before the one before it is done | yes | not shown to explain it alone; whether overlapping sends can block the chip is in no source |
 | A task holds the SPI lock for ever | yes | no, see below | no |
 
-The last row: the lwIP thread holds the core lock at all times except while it waits for its next message (`tcpip.c:127-150`, esp-lwip fd432e4e), and it sends frames itself. A send that waits for ever on the SPI lock would keep the core lock, and the loop, which takes that lock every second, would stop until the watchdog of 30 s restarts the unit. That did not happen. This is a conclusion from source, not a measurement.
+The last row: the lwIP thread holds the core lock at all times except while it waits for its next message (`tcpip.c:127-150`, esp-lwip fd432e4e), and it sends frames itself. A send that waits for ever on the SPI lock would keep the core lock, and the loop, which takes that lock every second, would stop until the watchdog of 30 s restarts the unit. The unit would then come back by itself instead of staying silent. This is a conclusion from source, not a measurement.
 
 **Why nothing noticed it** (read at origin/dev 655e1b6f9):
 
@@ -133,9 +118,9 @@ The last row: the lwIP thread holds the core lock at all times except while it w
 
 1. The probe pcb is created with `raw_new(IP_PROTO_ICMP)` and is bound to no interface (`platform_esp32.h:745`); lwIP routing picks the interface. While the wire is active the radio is off (`WiFi.mode(WIFI_OFF)`, `Ethernet.ino:126`), so the wire should be the only route. The lwIP routing source is not in the prebuilt package and was not read. `raw_bind_netif()` exists (`raw.h:108`), and `esp_netif_get_netif_impl()` gives the lwIP interface (`esp_netif_net_stack.h:38`).
 2. `EthernetClass::begin(mac, timeout)` waits in a `delay(10)` loop until an address arrives or the timeout ends (EthernetESP32 `Ethernet.cpp:50-63`), and `EthernetClass::end()` waits in a `delay(10)` loop without a time limit until the interface reports stopped (`Ethernet.cpp:104-116`). The OT engine runs from `loop()`, so a recovery step that calls these as they are can stall it (ADR-363, clarification of 2026-12-21; TASK-3634).
-3. Every probe call takes the lwIP core lock from the loop task (`platform_esp32.h:740`, `:762`, `:791`). If a hang holds that lock, the loop blocks there and the task watchdog restarts the unit after 30 s (`OTGW-Core.ino`, `timeout_ms = 30000`). That risk exists today as well: the loop task already takes the same lock every second. In the hang of which this was checked the loop kept running.
+3. Every probe call takes the lwIP core lock from the loop task (`platform_esp32.h:740`, `:762`, `:791`). If a hang holds that lock, the loop blocks there and the task watchdog restarts the unit after 30 s (`OTGW-Core.ino`, `timeout_ms = 30000`). That risk exists today as well: the loop task already takes the same lock every second.
 
-**No hardware proof with a cable is possible on our bench:** there is no bench unit with a cable. Proof is by host test; the tester's unit in a named public beta gives the field proof (see "What the record must show").
+**No hardware proof with a cable is possible on our bench:** there is no bench unit with a cable. Proof is by host test; a cabled unit in a named public beta gives the field proof (see "What the record must show").
 
 ## Decision
 
@@ -148,7 +133,7 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
 1. **Scope.** Only while `state.net.eMode == NET_ETHERNET` on a board with a W5500. The WiFi supervisor is unchanged while WiFi is the active transport.
 2. **Detection, same rules as WiFi.** The gateway of the Ethernet interface gets 3 ICMP echo requests 2 s apart every 60 s. The check is armed only after that gateway has answered once since the wire became active; a new gateway address disarms it. Dead means: 8 probes in a row unanswered and no witness (MQTT connected, a REST request within 60 s, a byte on port 25238 within 60 s). The starved-heap rules of ADR-258 and ADR-261, which are in the code, apply to the wire in the same way. One pure decision function serves both transports, so there is one rule set and one test set. ADR-330 is accepted and unbuilt: its rule enters that function with TASK-2038, for both transports at once, and until then neither WiFi nor the wire has it (coordinator, 2026-12-21).
 3. **The probe leaves over the wire.** The probe pcb is bound to the Ethernet interface with `raw_bind_netif()` while Ethernet is the active transport. It costs one call and removes the doubt of fact 1, also for a later state in which both interfaces are up.
-4. **A record at every dead verdict,** written before any recovery step, from the loop task only (changed 2026-12-21, evening, after the third hang: a power cycle clears RTC memory, so the record goes to flash).
+4. **A record at every dead verdict,** written before any recovery step, from the loop task only (changed 2026-12-21, evening: a power cycle clears RTC memory, so the record goes to flash).
    - *Place.* Non-volatile storage through the existing `platformRtcWrite()` and `platformRtcRead()` shim (`platform_esp32.h:946-967`; it is storage in flash, in spite of the name), in slot 97; slot 96 is the portal state. Chosen over a file because the update server's keep list drops files at low heap (`OTGW-ModUpdateServer-esp32.h:1034`). As built on lane/boot-path (5a3972c15, `LinkDeadRecord.h`): version byte, 92 bytes, two entries of 44 bytes (the first dead verdict of the boot and the latest), at most 3 writes per boot.
    - *Read.* Lazily, when the device info is asked, never in the boot path: an early flash access has hung `setup()` before (`OTGW-firmware.ino:262-269`).
    - *Fields, state.* The boot count (added 2026-12-22, relayed by the coordinator: otgw-dev-2 adds it to the record), so that a reader can tell which boot wrote the record; uptime and, when the clock is set, the wall-clock time; link state; the active transport (wire or WiFi); whether the wired interface has an address; the Ethernet counters that exist since TASK-3641 (library begin calls, lease renew tries, DNS lost at the switch, link blips: `Ethernet.ino:65-72`); the age of each witness; the dead-probe count; free heap and largest block; the step that follows.
@@ -175,18 +160,17 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
    - *With working stored WiFi:* the unit is unreachable for about 9 to 10 minutes and then answers on WiFi, on another address. OpenTherm and SAT keep running all the time. It stays on WiFi until the cable is replugged or the unit restarts.
    - *Without stored WiFi:* unreachable for about 8 to 9 minutes plus one boot. In the restart the OT engine stops, for 2 s of shutdown (`helperStuff.ino:1046`) plus the boot until its first frame. That gap has not been measured for this path; it can be measured on the bench without a cable. Restarts on the bench answered on the network again after 13.5 s and after 21 s (task notes of other work, different boards). SAT then sends nothing for its first 60 s after the boot (`SATcontrol.ino`, `SAT_BOOT_SILENCE_MS`) and goes on from its saved state when that is still valid.
    - *With stored WiFi whose network is gone:* two connection attempts of 30 s fail first, so about 1 minute more than without stored WiFi, and then the restart (step 3 case (b)). After that restart no portal and no access point is opened.
-   - *The reporting tester:* wrote on 2026-12-21 that the unit is cable only since the first setup and that the WiFi network was removed from the access point (#beta-testing message 1584578130234974219). The old WiFi data is probably still stored in the unit; that was not checked. Either way this unit gets a restart at every hang, so for this unit the ladder gives the same as a restart at once, at most about 1 minute later.
-   - *It repeats at every hang.* This is a safety net and no repair: for this tester a unit that is dead until somebody walks to it becomes a unit that is away for about 10 minutes, at every hang.
+   - *It repeats at every hang.* This is a safety net and no repair: a unit that is dead until somebody walks to it becomes a unit that is away for about 10 minutes, at every hang.
 7. **Scope split.** Points 1 to 4 change no behaviour (a detector and a record) and may land in 2.0.0 before acceptance (coordinator, 2026-12-21); they are written on lane/boot-path (5a3972c15, 16d5222a9). Point 5 is accepted by Robert (2026-12-22) and goes into 2.0.0 (his direction of the same day).
 8. **Not part of this proposal: re-initialise the Ethernet driver at runtime** (added 2026-12-21, judged 2026-12-22). The facts name it: a full uninstall and install writes the setup again, and OpenTherm and SAT would keep running. It is left out for three reasons, all read in the source. (a) The library's `end()` returns without a teardown when the driver stop fails; the driver has then already left its running state, so every later `end()` fails too and `begin()` logs "already started", reports success and does nothing. (b) Otherwise `end()` waits without a time limit for a stop event. (c) The uninstall deletes the receive task, and a task that is deleted while it holds the SPI lock leaves that lock taken for ever. Bounding (b) needs a helper task and a guard on every use of the Ethernet object, without a cable to test it on. A restart runs the same install and has none of these risks. It comes back as its own task when a field record shows a lost setup or a closed socket and the restarts turn out to be too heavy.
-9. **What the record must show for "recovered"** (field proof on the tester's unit in a named public beta). All of these, from one hang, without a power cycle:
+9. **What the record must show for "recovered"** (field proof on a cabled unit in a named public beta). All of these, from one hang, without a power cycle:
    - `eth_dead_latest` names boot N and the step that was taken (`step` is not 0);
    - after a restart: the current boot is N+1, the last reset reason is a software restart and the restart reason in the reboot log is that of this supervisor, not a power-on;
    - the wire is active again and the check is armed, so the gateway has answered in this boot; or, after step 2, the unit runs on WiFi with the wire held;
    - MQTT is connected, and the DHCP server log or the broker shows traffic from the unit after the verdict;
-   - the tester confirms that nobody touched the power or the cable.
+   - the user confirms that nobody touched the power or the cable.
 
-   The step works as a net when this holds for three hangs in a row. The record keeps one boot, so repeats are read from the reboot log. A restart followed by a silent wire is just as clear an answer: then only removing the power helps, and the restart step does not help this unit.
+   The step works as a net when this holds for three hangs in a row. The record keeps one boot, so repeats are read from the reboot log. A restart followed by a silent wire is just as clear an answer: then only removing the power helps, and the restart step does not help that unit.
 
 **Amendments:** ADR-258, ADR-261 and ADR-330 keep their rules (ADR-330's is not built yet, TASK-2038); their scope widens from "the WiFi supervisor" to "the dead-link supervisor of the active transport". The existing return to the wire in `loopEthernet()` (`Ethernet.ino:303-306`) and ADR-363 point 4 get one exception: no automatic return to a wire that is held after a dead verdict (point 5.2).
 
@@ -237,23 +221,23 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
 - Bench, no cable needed: the length of the OpenTherm gap in a restart of step 3, and that the W5500 is still found with our own reset pulse.
 - Host test or source gate: the probe pcb is bound while Ethernet is active.
 - Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi, the cap in its own count with its own clear after an hour, and a static address whose wire is still dead after a restart and after a replug (red without the kept armed state).
-- Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit in a named public beta, judged by Decision point 9, and a remote telemetry field row (TASK-3482).
+- Not possible on our bench: any run with a cable. Field proof is a cabled unit in a named public beta, judged by Decision point 9, and a remote telemetry field row (TASK-3482).
 
 ## Alternatives Considered
 
 - **Count received frames with `esp_netif_tx_rx_event_enable()`.** Not chosen (coordinator, 2026-12-21): it posts an event per frame, and the cost on a busy network was not measured.
 - **Count frames by replacing the driver input path (`esp_eth_update_input_path()`).** Not chosen (coordinator, 2026-12-21): it rests on how the glue between driver and stack forwards frames, and that source is not in the prebuilt package.
 - **A frame counter as the alarm.** Not chosen (2026-12-21, evening): a frame count stands still on a quiet network too, so only the failed gateway probe can be the trigger; the stamps of point 4 are content of the record, not alarms.
-- **Keep the record in RTC memory.** Not chosen: all three hangs ended with a power cycle, which clears it.
+- **Keep the record in RTC memory.** Not chosen: a power cycle clears it.
 - **Reset the chip over its reset pin.** Not chosen: the setup is not written again after a pulse (see Context); a full driver install is point 8.
 - **Turn on lwIP statistics.** Not chosen: it needs our own build of the prebuilt libraries, a new build dependency for one counter.
 - **Witnesses only, no probe.** Not chosen: a quiet unit (no REST client, MQTT off) would be judged dead while its network is fine.
 - **Probe the broker instead of the gateway.** Not chosen: it would close the blind spot of a dead broker, but a broker that is down or outside the local network would make a healthy wire look dead.
 - **Restart only the Ethernet interface as the first step.** Not chosen (2026-12-21): it cannot be bounded from our side, see Decision point 5 step 1.
 - **Restart at once at the first dead verdict.** Not chosen: a restart interrupts the OT engine and SAT; the cheaper steps come first.
-- **Restart always, also with stored WiFi.** Not chosen: it is simpler and it brings the wire back, but it stops OpenTherm at every hang, and on this tester's unit that can be several times a day. With stored WiFi the unit can be reachable without that.
+- **Restart always, also with stored WiFi.** Not chosen: it is simpler and it brings the wire back, but it stops OpenTherm at every hang. With stored WiFi the unit can be reachable without that.
 - **A newer Ethernet driver instead of recovery.** Not instead: ESP-IDF v5.5.6 has the fix for the receive loop (b37764cd1), but that fault does not explain a unit that sends nothing, and the weakness at a short link loss is still open upstream (esp-eth-drivers issue 201). Useful next to recovery; it is a platform change and belongs in its own task.
-- **Do nothing until the cause is known.** Not chosen: the tester's unit stayed unreachable until a manual power cycle at every hang, and the cause may stay unknown for a long time. The record of point 4 also helps to find it.
+- **Do nothing until the cause is known.** Not chosen: a unit in this state stays unreachable until someone steps in, and the cause may stay unknown for a long time. The record of point 4 also helps to find it.
 
 ## Consequences
 
@@ -265,7 +249,7 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
 
 **Negative:**
 
-- The recovery may not help. The cause is unknown and every hang so far ended with a power cycle, so no step is proven to bring the wire back. The WiFi fallback helps only when working WiFi is stored; otherwise only the restart is left. Mitigation: a restart that does not help is not repeated, and the record shows which step ended the hang.
+- The recovery may not help. The cause is unknown, so no step is proven to bring the wire back. The WiFi fallback helps only when working WiFi is stored; otherwise only the restart is left. Mitigation: a restart that does not help is not repeated, and the record shows which step ended the hang.
 - A wire that hangs, recovers and hangs again gets a restart at every hang, without an end when more than an hour lies between them. Each one stops OpenTherm for one boot. Mitigation: the reboot log shows it; the cause still has to be found.
 - With stored WiFi a real fault of the wire becomes less visible: the unit just runs on WiFi. Mitigation: device info shows the record and the active transport.
 - A false dead verdict costs a switch to WiFi or a restart. Mitigation: armed only after an answer, 8 probes, three witnesses, the cap of 3.
@@ -297,9 +281,9 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
   - **A) The stored WiFi first, otherwise a restart.** The unit stays on WiFi until the cable is replugged or it restarts, an exception to "the wire wins" (ADR-363).
   - **B) Always a restart.** The wire gets a new chance at once, but OpenTherm stops for a moment at every hang and SAT sends nothing for 60 s after it.
   - **C) Record only.** The unit stays unreachable until the power is cycled.
-  - The question also said: with A or B the network chip gets a longer reset pulse at every start; it is not proven that a restart is enough; the reporting tester gets a restart at every hang with A as well; and there is no test with a cable on our side.
+  - The question also said: with A or B the network chip gets a longer reset pulse at every start; it is not proven that a restart is enough; a unit without working WiFi gets a restart at every hang with A as well; and there is no test with a cable on our side.
 - [x] The release of the recovery steps (point 5): 2.0.0, Robert's direction of 2026-12-22, "A. Herstel in 2.0.0 (Recommended)" (relayed by the coordinator). Point 8 has no release.
-- [x] **Not a decision; a field check that stays open in TASK-3628.** Does less than a power cycle end a hang? At the next hang, on a build with the record after a wait of at least 10 minutes: replug the cable, then press the reset button, then cycle the power, and note which one brought the unit back. A replug points to a closed socket; the reset button says that a restart can work; only the power says that step 3 does not help this unit.
+- [x] **Not a decision; a field check that stays open in TASK-3628.** Does less than a power cycle end a hang? At the next hang, on a build with the record after a wait of at least 10 minutes: replug the cable, then press the reset button, then cycle the power, and note which one brought the unit back. A replug points to a closed socket; the reset button says that a restart can work; only the power says that step 3 does not help that unit.
 
 **Before the recovery steps land on dev** (rewritten 2026-12-22; it was a list before acceptance, which asked for code on dev that waits for the same bundle):
 
@@ -307,7 +291,7 @@ While Ethernet is the active transport, the existing dead-link rules judge the w
 2. The detector and the record (points 1 to 4) are on dev with their host tests green.
 3. The host tests of the recovery steps have shown red on the old code and green on the new.
 
-Reading status: otgw-docs opened every citation at origin/dev ef11545af on 2026-12-21 and closed its points. otgw-dev-2 tried to refute the text of 2026-12-22 at the driver source of the build commit and the datasheet; every correction is taken in. Not read by anyone: the lwIP routing source. The captures themselves were not opened by the architect.
+Reading status: otgw-docs opened every citation at origin/dev ef11545af on 2026-12-21 and closed its points. otgw-dev-2 tried to refute the text of 2026-12-22 at the driver source of the build commit and the datasheet; every correction is taken in. Not read by anyone: the lwIP routing source.
 
 ## Related Decisions
 
@@ -319,13 +303,12 @@ Reading status: otgw-docs opened every citation at origin/dev ef11545af on 2026-
 
 ## References
 
-- TASK-3628 (the hangs, their captures and the DHCP server log; the notes on lane/boot-path), TASK-3641 (plan A of the wired interface and its counters, on dev: 0ca8236e1, 1a3a1a71c, 501f5734c), TASK-3634 (blocking DHCP attempt on hot-plug), TASK-3339 (wired-first wiring), TASK-3482 (field row).
+- TASK-3628 (the field reports and the notes on lane/boot-path), TASK-3641 (plan A of the wired interface and its counters, on dev: 0ca8236e1, 1a3a1a71c, 501f5734c), TASK-3634 (blocking DHCP attempt on hot-plug), TASK-3339 (wired-first wiring), TASK-3482 (field row).
 - Driver source at the build commit 9bb7aa84fe, opened by the architect 2026-12-22: `esp_eth.c`, `esp_eth_mac_w5500.c`, `esp_eth_phy_w5500.c`. Upstream: esp-eth-drivers issues 151, 178, 198 and 201; ESP-IDF b37764cd1 (in v5.5.6, not in v5.5.4); esp-lwip fd432e4e `src/api/tcpip.c`.
 - `src/OTGW-firmware/networkStuff.ino:606-967` (WiFi dead-link supervisor), `:981-982` (early return on Ethernet).
 - `src/OTGW-firmware/Ethernet.ino:115-126` (switch to Ethernet, radio off), `:203-215` (link check at that commit; `:273-322` since TASK-3641, with the two-sample debounce).
 - `src/libraries/Platform/src/platform_esp32.h:157-159` (gateway of the WiFi station), `:737-800` (probe shims).
 - Prebuilt libraries 5.5.0+sha.9bb7aa84fe: `sdkconfig:2136`, `:2695`; `lwip/raw.h:108`; `esp_netif.h:119`; `esp_netif_net_stack.h:38`; `esp_eth_driver.h:163-183`, `:276`.
-- Tester's summary of the three hangs and the DHCP server log: #beta-testing message 1584587199297364131 (relayed; not opened by the architect).
 - Local esp-idf v5.5 tree at 8c750b08 (not the build's commit 9bb7aa84fe; otgw-dev-2 confirmed the points at the build commit): `esp_eth_phy_w5500.c:70-91`, `esp_eth.c:149-158`, `:187-191`, `esp_eth_mac_w5500.c:285`, `:338-362`, `:372-381`, `:516-526`, `:626-634`, `:659-668`, `:826-831`.
 - `src/OTGW-firmware/SATcontrol.ino:9366-9368`, `helperStuff.ino:745`, `platform_esp32.h:560-568`, `:946-967`, `:1385`, `OTGW-ModUpdateServer-esp32.h:1034`, `OTGW-firmware.ino:71-75`, `:262-269` (all opened at origin/dev adf36e195 after the rebase). Prebuilt libraries `sdkconfig:2538`, `:2669`.
 - EthernetESP32 1.0.2: `Ethernet.h:36`, `:70`; `Ethernet.cpp:50-63`, `:104-116`. arduino-esp32 `NetworkInterface.h:71`, `:83`.

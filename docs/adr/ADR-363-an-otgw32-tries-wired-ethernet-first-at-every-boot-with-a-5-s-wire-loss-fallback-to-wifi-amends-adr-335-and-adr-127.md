@@ -57,7 +57,7 @@ status_history:
   - date: 2026-12-21
     status: Accepted
     changed_by: "User: Robert van den Breemen"
-    reason: "Robert, interactive 10:41 on 2026-12-21, verbatim: \"Accepteerr ADR 363\" (relayed by the coordinator, who asked: ADR-363 accepteren, met de 10 s voor link up geen adres, advies 10 s te houden). Labelled interpretation the coordinator acts on: accepted as written, including the 10 s value for link up but no address. Open Question 1 (2.0.0, DM 1584236255607267372) and Open Question 2 (Optie 1, DM 1584250306970263703) were decided earlier. The architect set the status on the coordinator's order with these words. Evidence added 2026-12-21: a tester capture, firmware 642, WiFi/AP starts before Ethernet DHCP."
+    reason: "Robert, interactive 10:41 on 2026-12-21, verbatim: \"Accepteerr ADR 363\" (relayed by the coordinator, who asked: ADR-363 accepteren, met de 10 s voor link up geen adres, advies 10 s te houden). Labelled interpretation the coordinator acts on: accepted as written, including the 10 s value for link up but no address. Open Question 1 (2.0.0, DM 1584236255607267372) and Open Question 2 (Optie 1, DM 1584250306970263703) were decided earlier. The architect set the status on the coordinator's order with these words."
     changed_via: adr-kit lifecycle
 ```
 

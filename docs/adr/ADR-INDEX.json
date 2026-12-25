@@ -15858,7 +15858,7 @@
       "path": "ADR-364-an-ethernet-link-that-stays-up-but-passes-no-traffic-is-detected-by-the-gateway-probe-and-its-witnesses-and-recovered-in-rising-steps-amends-adr-258-adr-261-adr-330-and-adr-363.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-22",
+      "date": "2026-12-25",
       "decision_summary": "While Ethernet is the active transport, the existing dead-link rules judge the wire through a gateway probe over the...",
       "topics": [
         "dead-link-supervisor",
@@ -15922,7 +15922,7 @@
           "Bench, no cable needed: the length of the OpenTherm gap in a restart of step 3, and that the W5500 is still found with our own reset pulse.",
           "Host test or source gate: the probe pcb is bound while Ethernet is active.",
           "Recovery (after acceptance): host test of the step order, the hold of the wire, the skip without stored WiFi, the cap in its own count with its own clear after an hour, and a static address whose wire is still dead after a restart and af...",
-          "Not possible on our bench: any run with a cable. Field proof is the tester's cabled unit in a named public beta, judged by Decision point 9, and a remote telemetry field row (TASK-3482)."
+          "Not possible on our bench: any run with a cable. Field proof is a cabled unit in a named public beta, judged by Decision point 9, and a remote telemetry field row (TASK-3482)."
         ]
       },
       "scope": {
