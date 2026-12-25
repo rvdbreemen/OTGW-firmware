@@ -7,9 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T18:48:00Z'
-updated_date: '2026-12-24T18:37:00Z'
+updated_date: '2026-12-25T16:38:40Z'
 field_updated_at:
-  content: '2026-12-24T18:37:00.864Z'
+  content: '2026-12-25T16:38:40.926Z'
 labels:
   - bug
   - wifi
@@ -23,6 +23,8 @@ ordinal: 3611000
 workflow_history:
   - at: '2026-12-24T18:37:00Z'
     checked: {ac: [2]}
+  - at: '2026-12-25T16:38:40Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -36,7 +38,7 @@ Robert, 2026-12-20 (cloud session, interactive, 18:48 UTC): "Het hele doel was d
 - [ ] #1 RED on the old build: OTGW32 boots with the saved AP switched off; time from boot to the first master frame is measured and recorded (expected about 120 s or more)
 - [x] #2 GREEN: same boot, first master frame within 15 s of boot and one gap of at most 7 s during the start, further no master-frame gap above 1150 ms during the first 180 s; the unit reaches its AP fallback and later rejoins the saved AP when it returns
 - [ ] #3 Boot without saved WiFi credentials: the engine runs within 15 s, the unit offers WiFi configuration over its own AP, it does not restart after 240 s, and a configured network is joined
-- [ ] #4 Boot with the saved AP present: WiFi connects as before (no AP fallback at a normal boot) and MQTT, web UI and webhook come up
+- [x] #4 Boot with the saved AP present: WiFi connects as before (no AP fallback at a normal boot) and MQTT, web UI and webhook come up
 - [ ] #5 setting wifinoportal and the WiFi-supervisor-restart boot (ADR-211) keep their documented behaviour
 - [x] #6 Host test on the real code: setup()/startWiFi() contain no wait loop on WiFi.status() and no blocking portal call; red on the old code
 <!-- AC:END -->
@@ -84,4 +86,6 @@ Method: block on the router, not the access point itself switched off (Robert, 1
 - Back on the saved network 19:06:19, MQTT connected at the first check after that (19:06:38 at the latest). 174 settings equal, no crash, web page 200.
 - Not proven by the counter: at which second the one gap fell. It stores no time. The gap is as long as the one in a start with WiFi on this build (4.823 s, inside the first 17 s), so it is most likely the same start gap.
 - Not tested: a real switched-off access point, and a unit with a thermostat or boiler.
+
+2026-12-25 otgw-docs, evidence opened and read back. Bench by otgw-bench-tester on bench unit .76 (OTGW32 without PSRAM), 2.0.0-beta.895+ede7828, ledger of that build. Normal boot with the saved network present: MQTT back after 23 s, 0 WiFi drops, no own network in the air, web page complete, webhook received. File: OTGW-field-data/bench-76/2026-12-25/tri/h895_round3.out, ledger 17:34. #1, #3 and #5 stay open.
 <!-- SECTION:NOTES:END -->
