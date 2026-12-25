@@ -51,8 +51,10 @@ struct __FlashStringHelper;           // incomplete on purpose, as on the real c
 #define RTC_NOINIT_ATTR
 #define ICACHE_FLASH_ATTR
 #define __attribute__(x)
+#if !defined(__APPLE__)
 static inline size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }
 static inline size_t strlcat(char* d, const char* s, size_t n) { size_t dl = strlen(d); if (dl >= n) return n + strlen(s); return dl + strlcpy(d + dl, s, n - dl); }
+#endif
 using std::min;
 using std::max;
 #define constrain(a, lo, hi) ((a) < (lo) ? (lo) : ((a) > (hi) ? (hi) : (a)))

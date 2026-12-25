@@ -29,6 +29,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"))
 CORE_INO = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
 
+PIC_STATE = "struct State { PicState pic; struct { bool bGatewayModeKnown = false; } otBus; };"
 STUBS = r"""
 #include <cstdint>
 #include <cstdio>
@@ -77,7 +78,7 @@ static char cMsg[128];
 static void sendEventToWebSocket(char, const char*) {}
 // Dropped-command feedback (TASK-1439) sits inside the cut-out range.
 struct PicState { bool bAvailable = true; bool bCmdRetryExceeded = false; uint32_t iCmdDropped = 0; };
-struct State { PicState pic; struct { bool bGatewayModeKnown = false; } otBus; };
+@PIC_STATE@
 static State state;
 #define CCONOFF(b) ((b) ? "ON" : "OFF")
 static void sendMQTTData(const char*, const char*, bool) {}
@@ -657,7 +658,8 @@ def _ext_support() -> str:
             "static void satNoteExternalRefused(const char* b, int n) { g_extRefused++; snprintf(g_extLast, sizeof g_extLast, \"%.*s\", n < 15 ? n : 15, b); }" + chr(10) + pred)
 
 
-STUBS = STUBS.replace("@EXTCMD@", _ext_support())
+STUBS = STUBS.replace("@EXTCMD@", _ext_support()).replace("@PIC_STATE@", PIC_STATE)
+STUBS = f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + STUBS
 
 
 def extract(src: str) -> str:
@@ -690,7 +692,7 @@ class PmChain(unittest.TestCase):
         if mg:
             prefix += "#define HAS_BOOT_PM_GATE\n"
         boot_pm = mg.group(0) if mg else ""
-        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + prefix + STUBS.replace("@MODE_POLL@", poll).replace("@BOOTPM@", boot_pm).replace("@QUEUE_TYPES@", types).replace("@PICMAX@", picmax).replace("@BODY@", body), encoding="utf-8")
+        cpp.write_text(prefix + STUBS.replace("@MODE_POLL@", poll).replace("@BOOTPM@", boot_pm).replace("@QUEUE_TYPES@", types).replace("@PICMAX@", picmax).replace("@BODY@", body), encoding="utf-8")
         cls.exe = compile_cpp(cpp, d / "t.exe")
 
     @classmethod

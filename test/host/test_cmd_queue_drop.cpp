@@ -28,6 +28,7 @@
 //   R4  PM=3 answered "PM: NG" -> "PM=3 (NG)" after one send
 //=======================================================================
 
+#include "../../src/OTGW-firmware/controlRevision.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdint>

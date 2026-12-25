@@ -210,7 +210,7 @@ static void stampThermostatRoomTemp() {}
 static void leavePSMode(PGM_P, PGM_P) {}
 static void enterPSMode(PGM_P, PGM_P, bool) {}
 static void checkCommandResponse(const char*, unsigned int) {}
-static void handlePRresponse(const char*, size_t) {}
+static void handlePRresponse(const char*, size_t, bool = false) {}
 static bool handlePICStatusToken(const char*) { return false; }
 static bool isOTGWStartupQuietPeriodActive() { return false; }
 static void processPSSummary(const char*, int) {}
