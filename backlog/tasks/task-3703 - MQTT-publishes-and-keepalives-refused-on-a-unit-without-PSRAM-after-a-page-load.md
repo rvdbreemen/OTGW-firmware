@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-25T17:13:11Z'
+updated_date: '2026-12-25T23:02:40Z'
 field_updated_at:
-  content: '2026-12-25T17:13:11.367Z'
+  content: '2026-12-25T23:02:40.499Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -108,4 +108,12 @@ Limit: the lowest value, 3244 B, fell between two samples, with web requests run
 2026-12-25 17:44, the coordinator: the tick on #4 stays, on the three points in the correction above. The minimum of 3244 B stays unexplained until the measurement named in TASK-3818.
 
 2026-12-25 18:11, on the unexplained minimum of 3244 B in the run of #4: otgw-bench-tester ran the same load three times with a broker that kept reading (OTGW-field-data/bench-76/2026-12-25/tri/3818.out; details in TASK-3818). Lowest free heap 42488, 42976 and 16344 B, no refused message, no restart. So the load alone already takes a large part of the memory, and the stalled broker came on top of it in the run of #4. The exact moment of the 3244 B stays unexplained. The tick on #4 does not change.
+
+2026-12-26 otgw-docs, the bad start of #2 lapses, the good start is shown.
+
+The good start: 10 of 10 on bench .76 (OTGW32 without PSRAM), 2.0.0-beta.895+ede7828, 2026-12-25, with three page loads at once for 60 s and the connect burst of MQTT, next to the 4 starts of 17:34. First largest block 31732 to 42996 B, 0 samples under 16384 B, MQTT connected to the end, 0 disconnects, 0 failed subscriptions, no crash. One packet was refused in the ten starts, with 17680 B free. That is below the floor of 23808 B, so it is not a refusal above the floor. Limit: this load asks more than the unit serves at once, 210 to 257 answers were 503 per start. Evidence: OTGW-field-data/bench-76/gate726/B895.out, ledger line of 23:12.
+
+The bad start, a block below 16384 B after setup, did not occur in 14 starts. Question to Robert: "Mag het deel 'slechte start' vervallen?" Risk that stays: below 16384 B only the host test proves it, not a unit. Follow-up task: none; #7, the field signal, stays open. #2 stays unticked because of the part that lapses.
+
+Waiver AC2 (Robert, interactive 23:55): "Ja, laten vervallen (Aanbevolen)" for "and one bad boot (block below 16384 B)"
 <!-- SECTION:NOTES:END -->

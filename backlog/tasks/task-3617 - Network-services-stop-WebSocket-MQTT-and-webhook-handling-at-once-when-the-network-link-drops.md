@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T17:02:00Z'
-updated_date: '2026-12-24T12:56:57Z'
+updated_date: '2026-12-25T23:02:37Z'
 field_updated_at:
-  content: '2026-12-24T12:56:57.014Z'
+  content: '2026-12-25T23:02:37.070Z'
 labels:
   - bug
   - network
@@ -91,4 +91,12 @@ Waiver AC3 (Robert, interactive 09:35 on 2026-12-22): "A. Ja, eis ruimer (Recomm
 Waiver AC3 (Robert, interactive 09:35): "A. Ja, eis ruimer (Recommended)" for "A webhook send in flight or in its retry backoff stops within 1 s of the link loss and the state is delivered once the network is back (latest state)"
 
 This line repeats the waiver of 2026-12-22 in the form that the Done gate reads. AC3 stays unticked.
+
+2026-12-26 otgw-docs, evidence for #5 opened and read back, #5 is not ticked. Bench .76 (OTGW32), 2.0.0-beta.895+ede7828, 2026-12-25, router block of 241 s, unit away 23:30:34 to 23:34:38, with MQTT, an open web page and a webhook.
+Shown: after the return the page socket is open again at 23:34:41, the webhook sends the current state (OFF) once after 25.6 s, MQTT is connected at the check 90 s after the return, 0 MQTT drops, no restart, no crash log, settings equal.
+Not shown:
+- "No WS sends, no webhook attempt" during the outage was not seen on the unit itself. Only that nothing arrived is known. The host tests of #2 cover it in the code.
+- "MQTT outbox/heap does not grow": the rule that the bench wrote down before the run failed, 90688 B in the first minute and 87696 B in the last. The values show one step of about 3 kB after about a minute and are flat after that. That this is the start of the own access point is inferred.
+What would close it: a run in which the unit itself shows that nothing is tried, and that explains the step of 3 kB, or the words of Robert.
+Evidence: OTGW-field-data/bench-76/2026-12-25/router/b2.out, ledger line of 23:36.
 <!-- SECTION:NOTES:END -->

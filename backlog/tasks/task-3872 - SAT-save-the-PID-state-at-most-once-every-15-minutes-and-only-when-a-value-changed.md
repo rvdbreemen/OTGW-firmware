@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T21:21:30Z'
-updated_date: '2026-12-25T22:01:48Z'
+updated_date: '2026-12-25T23:02:33Z'
 field_updated_at:
-  content: '2026-12-25T22:01:48.021Z'
+  content: '2026-12-25T23:02:33.220Z'
 labels:
   - sat
   - heap
@@ -55,10 +55,19 @@ Points for the implementer (from reading, not run):
 - [ ] #6 The comment in the code, docs/sat/firmware-sat-spec.md and the CHANGELOG name the new times
 - [ ] #7 The number of writes per day and the wear over ten years are calculated for the final record, or a measurement is named as not done
 - [ ] #8 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
+- [ ] #9 The periodic save and the save before a planned restart write nothing before the clock is synced. Disabling SAT and the flush command still save at once (criterion 3).
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 otgw-docs, the words of Robert, interactive in the coordinator session, about 22:17, passed on by the coordinator: "Vóór RC3". The question was whether the saving of the PID state must follow his decision of 2026-10-28 before or after RC3.
+
+2026-12-26 otgw-docs, criterion 9 added, text by the coordinator. Robert, interactive in the coordinator session, 2026-12-25, about 23:49, chose "PID-opslag voor klok", with the option text: "Extra criterium in TASK-3872: niets opslaan vóór de klok gelijkstaat, anders kan een goed bestand overschreven worden. Aanbevolen."
+
+Two points that criteria 3 and 9 do not settle yet; the coordinator is asked:
+1. Criterion 3 says that a planned restart still saves at once. Criterion 9 makes an exception while the clock is not synced. Read together: once the clock is synced it saves at once.
+2. The code of today does not save the PID state at a planned restart at all. doRestart() (helperStuff.ino:1024) saves the settings, the sensor labels, the SAT markers and the water meter, not the PID state. satPersistAllToFs() has one caller in src/: the update of the filesystem (OTGW-ModUpdateServer-esp32.h:921). With the periodic save at 15 minutes a planned restart would then lose up to 15 minutes. So "still" in criterion 3 and in the decision of 2026-10-28 does not match the code. Read on origin/dev 3da46a86e, not run.
+
+For the implementer: at a filesystem update the old file is put back first and then written again from memory (same file, :1004-1006). When the second step waits for the clock, the old file must still be there; cover this with a test.
 <!-- SECTION:NOTES:END -->

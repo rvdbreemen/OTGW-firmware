@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-24T12:42:51Z'
+updated_date: '2026-12-25T23:02:35Z'
 field_updated_at:
-  content: '2026-12-24T12:42:51.346Z'
+  content: '2026-12-25T23:02:35.291Z'
 labels:
   - bug
   - opentherm
@@ -25,6 +25,8 @@ workflow_history:
     unchecked: {ac: [3]}
   - at: '2026-12-24T12:42:51Z'
     checked: {ac: [3]}
+  - at: '2026-12-25T23:02:35Z'
+    checked: {ac: [2, 5]}
 ---
 
 ## Description
@@ -36,10 +38,10 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note
-- [ ] #2 GREEN on the fix: the same 120 s run shows a longest gap between master frames of 1150 ms or less; falsified, and the task stays open, if any gap above 1150 ms appears in the run
+- [x] #2 GREEN on the fix: the same 120 s run shows a longest gap between master frames of 1150 ms or less; falsified, and the task stays open, if any gap above 1150 ms appears in the run
 - [x] #3 Same run with the setting wifinoportal on: the longest gap is 1150 ms or less (the old build stays silent until WiFi returns)
 - [x] #4 Every call reachable from loopOTDirect() that needs the network (WebSocket JSON, MQTT publish, frame queue to consumers, REST state refresh) is listed with file:line and the result 'drops or queues without a network'; no new crash or heap growth path
-- [ ] #5 10 minutes with the network off: free heap and largest block show no downward trend and the loop gap watermark stays under 1000 ms (numbers in the build ledger)
+- [x] #5 10 minutes with the network off: free heap and largest block show no downward trend and the loop gap watermark stays under 1000 ms (numbers in the build ledger)
 - [x] #6 Unchanged behaviour: the engine still does not run while ESP or PIC flashing is active, handleOTDirectBridgeStream() stays inside the network gate, the PIC path (combo build with a PIC) is not touched
 - [x] #7 A host guard test fails when loopOTDirect() is only reachable from inside an isNetworkUp() block of doBackgroundTasks() (a source guard, not proof of behaviour: the proof is the bench run above)
 - [ ] #8 Field row: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms; or Robert records a waiver in his own words
@@ -84,4 +86,10 @@ Waiver AC1 (Robert, interactive 02:18): "Ja, laten vervallen (Recommended)" for 
 2026-12-24 otgw-bench-tester, .76 (OTGW32), 2.0.0-beta.823+5d0cbb4, the router refused the unit; the unit counts its own frames and gaps, also without WiFi. Before the blocks, 3 minutes with WiFi: longest gap 1.138 s. AC3 met: wifinoportal on, 205 s without WiFi, longest gap 1.139 s, 0 gaps above 1.150 s, no restart. AC2 FAILED: default setting, page open, 695 s without WiFi, one gap of 1.193 s (limit 1.150 s); the counter keeps no time, so during the outage or at the return is not known. A later outage of 261 s without a page gave 0 new gaps; it does not cancel the failure. The run for AC2 is repeated on beta.835. AC5 not met: loop gap 407 ms, lowest free heap 19232 B (38476 before), smallest largest block 12276 B, free after the return 56904 B (59520 before); a trend during the outage cannot be read without a network. Risk that stays: an access point that is really off was not tested. Ledger 2.0.0-beta.823+5d0cbb4, 11:56 to 12:15.
 
 AC2 on 2.0.0-beta.835+eab8669, OTGW32 (2026-12-24, ledger line of 13:03): default setting, no page open, 183 s without WiFi, longest gap 1.135 s, 0 gaps above 1.150 s, no restart. AC2 stays open, decided by the coordinator: the run on beta.823 (695 s, page open) had one gap of 1.193 s, and its cause is not known. Rest risk: the router refused the unit; an access point that is really off was not tested.
+
+2026-12-26 otgw-docs, evidence opened and read back, #2 and #5 ticked at the request of the coordinator. Bench .76 (OTGW32), 2.0.0-beta.895+ede7828, default setting, web page open, 2026-12-25. The router refused the unit from 23:11:54 to 23:23:56; that counts as "access point switched off" by the words of Robert above ("Ja, blokkade telt (Recommended)"). By ping the unit was away from 23:11:57 to 23:29:08, 1031 s.
+#2: longest gap between master frames 1.142 s, no gap above 1.150 s, 960 frames in a window of 1072 s that holds the whole outage. The run that failed on beta.823 (one gap of 1.193 s, 695 s, page open) was shorter; the cause of that gap was never found.
+#5: loop gap 74 ms, equal before and after. Free heap 101648 B (median) before the outage and 103936 to 103984 B about 14 to 16 minutes into it; largest block 45040 B then. The lowest free heap (23520 B) and the smallest block (42996 B) since the start did not change during the outage. No restart, no crash log, settings equal.
+Limits: the heap could be read back for 148 seconds of the outage only, the rest follows from the two lowest values that did not move. The device reports its last WiFi drop as 302 s: it counts from the last time it had joined the access point, after the block was gone (networkStuff.ino:125-137), so this does not contradict the 1031 s. An access point that is really off was not tested. The late return is TASK-3881.
+Evidence: OTGW-field-data/bench-76/2026-12-25/router/b1.out and b1_after.out, ledger line of 23:30. Open: #8, the field signal. The task stays In Review.
 <!-- SECTION:NOTES:END -->

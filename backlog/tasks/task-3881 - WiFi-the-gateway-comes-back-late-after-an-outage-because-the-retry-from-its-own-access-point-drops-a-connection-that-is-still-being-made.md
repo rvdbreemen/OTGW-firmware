@@ -1,0 +1,49 @@
+---
+id: TASK-3881
+title: >-
+  WiFi: the gateway comes back late after an outage, because the retry from its
+  own access point drops a connection that is still being made
+status: To Do
+assignee:
+  - '@otgw-dev'
+created_date: '2026-12-25T23:01:50Z'
+labels:
+  - wifi
+  - network
+  - bug
+milestone: 2.0.0
+dependencies: []
+references:
+  - TASK-2933
+priority: high
+ordinal: 3837000
+workflow_history:
+  - at: '2026-12-25T23:01:53Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+After a longer WiFi outage the gateway runs its own access point and tries the home network every 5 minutes, for 30 seconds. When those 30 seconds are over and there is no complete connection yet, it disconnects, without looking whether the connection is being made at that moment (WIFI_AP_RETRY in networkStuff.ino:2009-2020, times at :1911-1912). The next try comes 5 minutes later.
+
+Seen on the bench on 2026-12-25: an OTGW32 on 2.0.0-beta.895+ede7828 was blocked in the router from 23:11:54 to 23:23:56 and answered again at 23:29:08, 5 min 12 s after the block was removed. The gateway itself reports that it broke the last connection ("AP retry timeout" in the code, wifi_drop_self true) and that this last drop lasted 302 s. That the joining was still under way when the 30 seconds ended is inferred from this, not seen in a log. After a block of 4 minutes, a few minutes later, it was back within about 5 s.
+
+Robert, interactive in the coordinator session, 2026-12-25, about 23:55, passed on by the coordinator: "Ja, in RC3". For otgw-dev.
+
+Next to TASK-2933: that task is about the access point that stays up after the connection is back. Same state machine, so look at both, but TASK-2933 is not part of this task.
+
+Points for the implementer:
+- A connection has two steps: joining the access point, and getting an address. WiFi.status() only says connected after the second.
+- A try that never succeeds must still end, so that the own access point stays usable for setting up the gateway.
+- The bench trial needs a block in the router. That needs the permission of Robert for that day.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Host test on the real state machine of loopWifi(), red on the old code: when the gateway has joined the access point but has no address yet at the end of the 30 seconds, it does not disconnect, and it goes on to the normal connected state when the address comes
+- [ ] #2 Host test: a try without any sign of a connection still ends, the own access point stays up and the next try comes; a join that never gets an address also ends, after a time that the notes name
+- [ ] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
+- [ ] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
+- [ ] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
+<!-- AC:END -->
