@@ -10,6 +10,8 @@ verified_in: []
 supersedes:
   - "ADR-062"
 superseded_by: null
+related:
+  - "ADR-102"
 ---
 # ADR-087: Unconditional daily drip republish replaces automatic discovery-verify readback
 

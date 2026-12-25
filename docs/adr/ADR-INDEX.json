@@ -3512,6 +3512,182 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-100",
+      "title": "Send port 25238 output as whole lines and drop whole lines for a slow client (amends ADR-095)",
+      "path": "ADR-100-send-port-25238-output-as-whole-lines-and-drop-whole-lines-for-a-slow-client-amends-adr-095.md",
+      "format": "madr",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "Chosen option: Option A, because it removes the glued lines with one shared buffer of 130 bytes.",
+      "topics": [
+        "port-25238",
+        "serial-bridge",
+        "slow-client"
+      ],
+      "aliases": [
+        "glued lines",
+        "half lines on port 25238",
+        "pyotgw parse error"
+      ],
+      "components": [
+        "PIC-to-client direction of the port 25238 serial bridge"
+      ],
+      "symbols": [
+        "OTGW_PASSTHRU_CHUNK",
+        "writeWholeLines"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send PIC output to port 25238 through writeWholeLines().",
+          "Call OTGWstream.loop() after handleOTGW() in the main loop, so that waiting serial bytes are added before the idle time is checked."
+        ],
+        "must_not": [
+          "Wait for a line end without the idle limit.",
+          "Change, translate or remove a byte that is sent."
+        ],
+        "exceptions": [
+          "The CR LF that closes a cut line (point 4)."
+        ],
+        "verification": [
+          "tests/testsimpletelnetwholelines.py and the Enforcement block below."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/OTGW-firmware/OTGW-Core.ino"
+        ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": true,
+        "verified_in": [
+          "tests/test_simpletelnet_whole_lines.py"
+        ],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-101",
+      "title": "Pause the firmware's own PR= queries while a client is connected to port 25238 (amends ADR-037 and ADR-058)",
+      "path": "ADR-101-pause-the-firmware-s-own-pr-queries-while-a-client-is-connected-to-port-25238-amends-adr-037-and-adr-058.md",
+      "format": "madr",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "Chosen option: Option A, because it needs no filter in the serial bridge.",
+      "topics": [
+        "gateway-mode",
+        "pic-polling",
+        "port-25238"
+      ],
+      "aliases": [
+        "PR=M polling paused",
+        "pyotgw retries",
+        "unsolicited PR answers"
+      ],
+      "components": [
+        "Own PR= queries of the firmware to the PIC"
+      ],
+      "symbols": [
+        "otgwStreamClientHoldsPIC",
+        "requestPICsettingsReadout"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Check otgwStreamClientHoldsPIC() before every automatic PR= query.",
+          "Keep the limit of one readout per 5 minutes while a client is connected."
+        ],
+        "must_not": [
+          "Add an automatic PR= query without that check."
+        ],
+        "exceptions": [
+          "The first PR=M, as long as the gateway mode is unknown, and a readout on request."
+        ],
+        "verification": [
+          "The two tests above and the Enforcement block below."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/OTGW-firmware/OTGW-Core.ino"
+        ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": true,
+        "verified_in": [
+          "tests/test_pr_polling_stream_guard.py",
+          "tests/test_pic_settings_on_request.py"
+        ],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-102",
+      "title": "Announce and keep Home Assistant discovery only for OpenTherm IDs this bus carried (amends ADR-087)",
+      "path": "ADR-102-announce-and-keep-home-assistant-discovery-only-for-opentherm-ids-this-bus-carried-amends-adr-087.md",
+      "format": "madr",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "Chosen option: Option A, because Option B leaves the empty entities of every existing installation in place.",
+      "topics": [
+        "home-assistant-discovery",
+        "mqtt",
+        "retained-config"
+      ],
+      "aliases": [
+        "daily discovery heal",
+        "orphan cleanup",
+        "unknown entities in Home Assistant"
+      ],
+      "components": [
+        "Daily discovery heal and the one-time removal of discovery configs"
+      ],
+      "symbols": [
+        "isOrphanCleanupCandidate",
+        "markSeenMQTTConfigPending",
+        "startOrphanDiscoveryCleanup"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use markSeenMQTTConfigPending() for the daily repair and the manual check.",
+          "Keep ID 0 and ID 27 out of the removal."
+        ],
+        "must_not": [
+          "Announce every ID from an automatic path.",
+          "Remove the config of an ID that carried a value, is announced or is waiting."
+        ],
+        "exceptions": [
+          "The republish that a user asks for announces every ID."
+        ],
+        "verification": [
+          "The two tests above and the Enforcement block below."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/OTGW-firmware/OTGW-firmware.ino"
+        ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": true,
+        "verified_in": [
+          "tests/test_discovery_daily_heal_seen.py",
+          "tests/test_orphan_discovery_cleanup.py"
+        ],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -4338,6 +4514,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-037",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-038",
       "target": "ADR-005",
       "type": "related",
@@ -5028,6 +5210,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-058",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-059",
       "target": "ADR-016",
       "type": "related",
@@ -5042,6 +5230,12 @@
     {
       "source": "ADR-059",
       "target": "ADR-058",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-059",
+      "target": "ADR-101",
       "type": "related",
       "resolved": true
     },
@@ -5445,7 +5639,7 @@
       "source": "ADR-074",
       "target": "ADR-102",
       "type": "related",
-      "resolved": false
+      "resolved": true
     },
     {
       "source": "ADR-075",
@@ -5790,6 +5984,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-087",
+      "target": "ADR-102",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-088",
       "target": "ADR-073",
       "type": "related",
@@ -5811,7 +6011,7 @@
       "source": "ADR-088",
       "target": "ADR-100",
       "type": "related",
-      "resolved": false
+      "resolved": true
     },
     {
       "source": "ADR-090",
@@ -6012,6 +6212,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-095",
+      "target": "ADR-100",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-096",
       "target": "ADR-019",
       "type": "related",
@@ -6048,6 +6254,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-097",
+      "target": "ADR-100",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-098",
       "target": "ADR-086",
       "type": "related",
@@ -6080,6 +6292,72 @@
     {
       "source": "ADR-099",
       "target": "ADR-061",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-100",
+      "target": "ADR-095",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-100",
+      "target": "ADR-097",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-100",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-037",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-058",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-059",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-095",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-100",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-102",
+      "target": "ADR-052",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-102",
+      "target": "ADR-075",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-102",
+      "target": "ADR-087",
       "type": "related",
       "resolved": true
     }

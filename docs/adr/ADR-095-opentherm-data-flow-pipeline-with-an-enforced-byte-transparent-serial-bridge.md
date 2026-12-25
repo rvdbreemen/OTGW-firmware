@@ -11,6 +11,8 @@ verified_in:
 supersedes:
   - "ADR-038"
 superseded_by: null
+related:
+  - "ADR-100"
 topics:
   - "data-flow"
   - "serial-bridge"

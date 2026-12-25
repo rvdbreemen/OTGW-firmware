@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-101"
 ---
 # ADR-059: Ser2net Queue Awareness and Serial Bus Coordination
 
