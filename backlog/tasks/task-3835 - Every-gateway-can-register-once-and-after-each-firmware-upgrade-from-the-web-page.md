@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T17:25:47Z'
+updated_date: '2026-12-25T17:28:05Z'
 field_updated_at:
   status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-25T17:25:47.332Z'
+  content: '2026-12-25T17:28:05.487Z'
 labels:
   - telemetry
   - registration
@@ -157,4 +157,6 @@ Limit of #10: the question had been answered with "off" before these runs.
 Also proven now: a second page load sends nothing. One report was stored; a new page load, and one after a restart, gave 0 requests.
 Still open on a unit: a report after an update between two versions that both have the registration.
 #2 stays open: the wizard with the switch off sent nothing, but the short time in which a report can still go out is in this build; the repair is build 916. #13 to #17 wait for build 916.
+
+2026-12-25 otgw-docs, addition on #9: the check on a gateway that was never asked does have files. The saved settings from before and after it (bench-unit2/3835/at895, neverasked, restored and na2, settings.local.json) all hold off, not asked and an empty release, over the starts 75 to 78. The same rule is tested on the real code in tests/test_statistics_share_3835.py, 15 of 15.
 <!-- SECTION:NOTES:END -->
