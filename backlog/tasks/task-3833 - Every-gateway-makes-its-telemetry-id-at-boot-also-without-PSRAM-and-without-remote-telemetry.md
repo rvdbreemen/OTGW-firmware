@@ -3,15 +3,15 @@ id: TASK-3833
 title: >-
   Every gateway makes its telemetry id at boot, also without PSRAM and without
   remote telemetry
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-25T16:39:06Z'
+updated_date: '2026-12-25T16:41:59Z'
 field_updated_at:
-  status: '2026-12-24T22:06:21.024Z'
+  status: '2026-12-25T16:41:59.682Z'
   assignee: '2026-12-24T21:21:28.421Z'
-  content: '2026-12-25T16:39:06.545Z'
+  content: '2026-12-25T16:41:59.682Z'
 labels:
   - telemetry
   - registration
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-24T22:06:21Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-25T16:41:59Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -40,12 +44,12 @@ TASK-3834 and TASK-3835 are reserved for the registration step and the server si
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After a boot every gateway reports a telemetry id of 10 characters over REST, also a board without PSRAM and a gateway where remote telemetry was never used
-- [ ] #2 A gateway that already has an id keeps the same id after the update and after a restart
-- [ ] #3 Making the id does not start remote telemetry or a recording, allocates no recording buffer, opens no connection, and does not create or change the login secret or the opt-in state
-- [ ] #4 The login secret of remote telemetry is never in a REST answer, on MQTT or in the debug text
-- [ ] #5 When the store (NVS) cannot be read or written, the gateway starts normally and reports an empty id; it does not make a different id at every boot
-- [ ] #6 The host test is red on the code before the change and green after it. Bench: a board without PSRAM (.76) shows the id and shows the same id after a restart; .63 keeps the id it has. Compare only as equal or not equal; the id itself is not written down
+- [x] #1 After a boot every gateway reports a telemetry id of 10 characters over REST, also a board without PSRAM and a gateway where remote telemetry was never used
+- [x] #2 A gateway that already has an id keeps the same id after the update and after a restart
+- [x] #3 Making the id does not start remote telemetry or a recording, allocates no recording buffer, opens no connection, and does not create or change the login secret or the opt-in state
+- [x] #4 The login secret of remote telemetry is never in a REST answer, on MQTT or in the debug text
+- [x] #5 When the store (NVS) cannot be read or written, the gateway starts normally and reports an empty id; it does not make a different id at every boot
+- [x] #6 The host test is red on the code before the change and green after it. Bench: a board without PSRAM (.76) shows the id and shows the same id after a restart; .63 keeps the id it has. Compare only as equal or not equal; the id itself is not written down
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -78,4 +82,13 @@ For the web page (not in this change): rtel.id_none says 'it appears after the f
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 507f589e1, made as 2.0.0-beta.873.
 
 2026-12-25 (otgw-heap), criterion 4: new test tests/test_remote_telemetry_secret_stays_private_3833.py, 7 of 7 pass on 342db73a6. It runs the real login and write functions on 7 server answers, plants leaks that must be found, and checks a list of the only places that may use the secret. The four other tests around the id pass too (17 tests). A search over the files of .63 on 2.0.0-beta.883, with telemetry on, found no text in the form of the secret in settings, device info, MQTT or telnet. Files: OTGW-field-data/_evidence/task-3833/.
+
+2026-12-25 otgw-docs, evidence opened and read back. Asked by otgw-heap, 17:39. Change 507f589e1, public in 2.0.0-beta.883. Host tests on the source of beta.895: 24 tests in 5 files, all pass (OTGW-field-data/_evidence/task-3833/host-tests.txt); I read the output and did not run them again.
+#1: .76 (OTGW32 without PSRAM, telemetry never on) had an empty id on beta.861 and 10 characters after the update to 883 (bench-76/2026-12-25/883/flash883.out).
+#2: .63 has the same id after the update and one restart (bench-63/883/id3833.out); .76 has the same id after each of two restarts.
+#3: host tests: making the id starts nothing, makes no secret and may call only the functions on a fixed list. On .76 the switch and "asked" did not change, and 1366 telnet lines hold nothing about telemetry.
+#4: tests/test_remote_telemetry_secret_stays_private_3833.py, on dev in 097c0776d, 7 of 7; planted leaks are found.
+#5: host tests only: when the store cannot be written, opened or read, the id is empty.
+#6: 6 of 9 tests fail on the code before the change (note of 2026-12-24 22:49), 10 of 10 pass now; both bench units as above.
+Limits: #5 was not seen on a unit. Telnet connects after the start, so lines of the first seconds can be missed. Not tested on a unit: a board with PSRAM where telemetry is off, a crash dump, a start with only a cable and no radio.
 <!-- SECTION:NOTES:END -->
