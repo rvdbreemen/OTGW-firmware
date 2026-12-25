@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T16:28:45Z'
+updated_date: '2026-12-25T17:08:49Z'
 field_updated_at:
-  content: '2026-12-25T16:28:45.502Z'
   status: '2026-12-25T16:28:45.501Z'
+  content: '2026-12-25T17:08:49.228Z'
 labels:
   - telemetry
   - registration
@@ -69,6 +69,10 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
 - [x] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
+- [ ] #14 When the user switches off, closes the card with Escape or a click outside it, and opens it again, the switch is still off and the line below it says "Nothing is sent. You can turn this on later in Settings > System."
+- [ ] #15 When the user switches off and presses OK, and the gateway does not store it (refused, or accepted but never stored), the error message shows, the button comes back, and its card has the switch off; OK then posts statistics = false again and nothing goes to the server
+- [ ] #16 The first opening of the card after a page load has the switch on, as now; closing the card without OK stores nothing
+- [ ] #17 A page test for #14 and one for #15 fail on the page of beta.895 and pass on the change
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -128,4 +132,8 @@ Open:
 This supports #3, #4, #5, #7 and #11, which were ticked before on tests.
 Not proven: a second page load without a second row, a phone browser, and the report after a firmware update. The consent value in the row was not compared with the setting on the gateway. The run had no real OpenTherm traffic.
 #2, #6, #9, #10 and #13 stay open for the reasons given above.
+
+2026-12-25, otgw-ux-designer: #14 to #17 are added for build 916 (otgw-webui). Robert, interactive in the coordinator session, 2026-12-25 18:06, on the registration card that forgets "off": "Ja, in 916 vóór RC3 (Recommended)".
+The fault: the card behind "Register gateway" sets the switch to on at every opening (v2.js:11630 and 11646 of 342db73a6). Someone who chose off and opens the card again, or tries again after a failed save, sees "on"; OK then registers the gateway against the earlier choice. Without OK nothing is sent. Found by reading the code, not reproduced in a browser.
+Limit: the choice is kept while the page stays open, not after a reload. No text changes. Test C4 in tests/webui/registration-ui-3835.test.mjs covers a failed save only with the switch on.
 <!-- SECTION:NOTES:END -->
