@@ -19,6 +19,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Web page: the notice about a new version and the update page can name a release candidate, for example "RC3" next to the version number, for releases that are published with such a name. Before, they showed only the version number (TASK-3824)
 - OTGW32: at a start the gateway first looks for a network cable, for at most 5 seconds, and then waits at most 10 seconds for an address. With a cable that works, WiFi does not start. The boiler control runs during the wait. An OTGW32 without the Ethernet chip and the Original OTGW do not wait (TASK-3339)
 
+### Fixed
+
+- OTGW32 with a network chip: a cable that worked, was out for a moment and gets no address when it is back, now leads to one restart of the gateway before its own WiFi network opens. First the gateway resets the network chip, after about 1 minute; the restart follows about 2 to 3 minutes after the cable came back. Until then the gateway can be out of reach, and a router that needs longer than that to start can cause one needless restart. No restart when the cable stays out, when WiFi is connected, or after three such restarts. Checked with host tests, not yet on a gateway with a cable (TASK-3832, ADR-400)
+- OTGW32 with a network chip: an address that the router takes back while the cable stays in is now noticed at once instead of after 2 minutes, so the check for a dead cable starts in time (TASK-3832)
+- Original OTGW, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
+- SAT: after a restart with a missing temperature, a boiler fault during hot water no longer leaves SAT's limit on the burner power in force after the fault. The boiler goes back to the thermostat in full (TASK-3807)
+- Web page: a page or request no longer hangs when the browser uses the port of a connection that was closed less than two minutes ago. The gateway now opens a new connection at once, as long as the browser numbers its connections upwards, which Windows and Linux did in our test. This was one cause of a page that now and then did not load, not the only one (TASK-3812)
+- Settings page: when the settings could not be loaded, the page now says "The settings could not be loaded." with a **Try again** button. Values that were already shown and changes you did not save yet stay on the page (TASK-3822)
+- SAT Settings page: the same message and the same **Try again** button when the settings could not be loaded (TASK-3823)
+- Web page, for keyboard users: the focus goes back to the remote telemetry switch after your choice is saved, and to the button of the Location card after you save, cancel or choose not to give a location. Before, it could be lost (TASK-3819)
+- SAT Settings: when the boiler stops reporting its power while **Boiler capacity** or **Boiler minimum power** is not on the screen, that setting later shows the value that the gateway saved. Before, it could show the old value (TASK-3795)
+- A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
+
 ## [2.0.0-beta.861] - 2026-12-25
 
 ### Removed
@@ -27,18 +40,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- OTGW32 with a network chip: a cable that worked, was out for a moment and gets no address when it is back, now leads to one restart of the gateway before its own WiFi network opens. First the gateway resets the network chip, after about 1 minute; the restart follows about 2 to 3 minutes after the cable came back. Until then the gateway can be out of reach, and a router that needs longer than that to start can cause one needless restart. No restart when the cable stays out, when WiFi is connected, or after three such restarts. Checked with host tests, not yet on a gateway with a cable (TASK-3832, ADR-400)
-- OTGW32 with a network chip: an address that the router takes back while the cable stays in is now noticed at once instead of after 2 minutes, so the check for a dead cable starts in time (TASK-3832)
 - Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
 - Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
-- OTGW Classic, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
-- SAT: after a restart with a missing temperature, a boiler fault during hot water no longer leaves SAT's limit on the burner power in force after the fault. The boiler goes back to the thermostat in full (TASK-3807)
-- Web page: a page or request no longer hangs when the browser uses the port of a connection that was closed less than two minutes ago. The gateway now opens a new connection at once, as long as the browser numbers its connections upwards, which Windows and Linux did in our test. This was one cause of a page that now and then did not load, not the only one (TASK-3812)
-- Settings page: when the settings could not be loaded, the page now says "The settings could not be loaded." with a **Try again** button. Values that were already shown and changes you did not save yet stay on the page (TASK-3822)
-- SAT Settings page: the same message and the same **Try again** button when the settings could not be loaded (TASK-3823)
-- Web page, for keyboard users: the focus goes back to the remote telemetry switch after your choice is saved, and to the button of the Location card after you save, cancel or choose not to give a location. Before, it could be lost (TASK-3819)
-- SAT Settings: when the boiler stops reporting its power while **Boiler capacity** or **Boiler minimum power** is not on the screen, that setting later shows the value that the gateway saved. Before, it could show the old value (TASK-3795)
-- A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
 
 ## [2.0.0-beta.855] - 2026-12-24
 
