@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:09Z'
-updated_date: '2026-12-24T08:22:23Z'
+updated_date: '2026-12-24T18:35:49Z'
 field_updated_at:
-  content: '2026-12-24T08:22:23.792Z'
+  content: '2026-12-24T18:35:49.302Z'
 labels:
   - flash-size
   - build
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
 references:
@@ -50,4 +50,6 @@ Measured 2026-12-24, two builds in one worktree on 98274a528, nothing flashed, n
 Source lines: addr2line finds the lines in both ELF files, for example setup() at OTGW-firmware.ino line 453. It often misses the first address of a call, so give the address twice and read the last answer: xtensa-esp32s3-elf-addr2line -e firmware.elf 0xADDRESS 0xADDRESS. otgw-architect compared all 9537 functions: addr2line and gdb find a line for the same 7643, in both builds. otgw-heap repeated it for setup() in both builds. Why the first address is missed is not known.
 
 Evidence: OTGW-field-data/_builds/audit-777-flash/measure-3798, and the ledgers beta.783+98274a5 and beta.783+0d9967b. AC4 stays open: its second half needs a core dump of a build with this flag, after RC2.
+
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
 <!-- SECTION:NOTES:END -->

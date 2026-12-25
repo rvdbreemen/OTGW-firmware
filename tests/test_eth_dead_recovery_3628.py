@@ -63,7 +63,7 @@ static bool platformWifiRadioStop() { g_radio = false; g_wifiStatus = WL_DISCONN
 static bool platformWifiRadioStart() { g_radio = true; return true; }
 struct FakeWiFi {
   int getMode() { return WIFI_STA; }
-  void mode(int m) { if (m == WIFI_STA) onSwitchToWifi(); }
+  bool mode(int m) { if (m == WIFI_STA) onSwitchToWifi(); return true; }
   void setAutoReconnect(bool) {}
   void scanDelete() {}
   void persistent(bool) {}
@@ -93,15 +93,16 @@ struct IPAddress {
   IPAddress(int, int, int, int) : v(0) {}
   operator uint32_t() const { return v; }
   bool operator==(const IPAddress &o) const { return v == o.v; }
+  int operator[](int i) const { return (v >> (8 * i)) & 0xFF; }
   bool fromString(const char *) { v = 1; return true; }
   std::string toString() const { return "addr"; }
 };
 static bool g_link = true, g_ethHasIp = false, g_ethBegun = false;   // g_link: the view of the library, set by its events
 static bool g_cable = true;                                          // the cable itself
-enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2 };
+enum arduino_event_id_t { ARDUINO_EVENT_ETH_GOT_IP = 1, ARDUINO_EVENT_ETH_DISCONNECTED = 2, ARDUINO_EVENT_ETH_CONNECTED = 3 };
 struct arduino_event_t { arduino_event_id_t event_id; };
 typedef void (*EventCb)(arduino_event_t *);
-static EventCb g_cb[3] = {nullptr, nullptr, nullptr};
+static EventCb g_cb[4] = {nullptr, nullptr, nullptr, nullptr};
 struct NetworkStub { int onEvent(EventCb cb, arduino_event_id_t id) { g_cb[id] = cb; return 1; } } Network;
 static void fire(arduino_event_id_t id) { arduino_event_t e = {id}; if (g_cb[id]) g_cb[id](&e); }
 
@@ -126,6 +127,12 @@ static bool    g_faultStays = false, g_quietNet = false, g_gwPings = true, g_ini
 static uint8_t g_ownMac[6] = {0};
 static int     g_pulses = 0, g_calls = 0;     // driver calls in this loop pass
 static uint32_t g_driverSeenMs = 0;
+// TASK-3831: what the PHY of the chip reports in PHYCFGR with a cable in: bit 0 link, bit 1 100 Mbit/s, bit 2 full duplex.
+static uint8_t  g_phy = 7;
+// A lease that is lost while the link stays up: the address in lwIP is empty at once, the library's flag only when ESP-IDF
+// sends "lost IP", 120 s later (esp_netif_lwip.c:1465 and 1476, CONFIG_ESP_NETIF_IP_LOST_TIMER_INTERVAL).
+static bool     g_leaseGone = false;
+static uint32_t g_lostIpAt = 0;
 static bool chipAnswers() { return g_fault != CHIP_ZEROS && g_fault != CHIP_ONES; }
 static void chipDefaults() { memset(g_chip, 0, sizeof(g_chip)); g_chip[0][0x39] = 4; g_chip[0][0x2E] = 0xB8; g_chip[1][0x1E] = 2; }
 static void chipInit()  { g_chip[1][0] = 0xB4; g_chip[1][0x1E] = 16; g_chip[0][0x18] = 0; g_chip[1][3] = 0; }
@@ -148,7 +155,10 @@ struct W5500DriverStub {
     else if (g_ms - g_driverSeenMs >= 6000) bad("SPI read while the driver task may hold the lock");
     if ((control != 0 && control != 8) || offset + size > 64) { bad("register address"); return true; }
     if (!chipAnswers()) memset(data, g_fault == CHIP_ONES ? 0xFF : 0x00, size);
-    else memcpy(data, &g_chip[control >> 3][offset], size);
+    else {
+      memcpy(data, &g_chip[control >> 3][offset], size);
+      if (control == 0 && offset <= 0x2E && offset + size > 0x2E && g_cable) ((uint8_t *)data)[0x2E - offset] |= g_phy;
+    }
     return false;
   }
 } w5500Driver;
@@ -191,6 +201,7 @@ static void evRun() {
     } else if (e.id == ETHERNET_EVENT_CONNECTED) {
       g_link = true; g_netifUp = g_netif;
       if (settings.eth.bStaticIP) g_ethHasIp = !g_staticLost; else { g_leaseAt = g_ms + 2000; g_dns = 0; }
+      fire(ARDUINO_EVENT_ETH_CONNECTED);
     } else {
       g_link = g_netifUp = false; g_leaseAt = 0;
       if (!settings.eth.bStaticIP) g_ethHasIp = false;
@@ -221,6 +232,8 @@ static void worldTick() {   // every loop pass
     }
   }
   if (g_leaseAt && g_ms >= g_leaseAt && wirePasses(true)) { g_leaseAt = 0; g_ethHasIp = true; g_dns = 7; }
+  if (!g_ethHasIp || g_leaseAt) { g_leaseGone = false; g_lostIpAt = 0; }
+  if (g_lostIpAt && g_ms >= g_lostIpAt) g_ethHasIp = false;
   if (g_ms / 1000 != lastS) { lastS = g_ms / 1000; if (wirePasses(false) && !g_quietNet) rxPointer(70); }
 }
 static bool oneCall() { if (++g_calls > 1) bad("two driver calls in one loop pass"); return true; }
@@ -265,6 +278,7 @@ static esp_err_t esp_eth_get_mac_instance(esp_eth_handle_t, esp_eth_mac_t **out)
 static void linkChange(bool up, bool withEvent) {
   g_link = g_cable = g_drvLink = g_netifUp = up;
   if (up) chipOpen(); else chipClose();
+  if (up && withEvent) fire(ARDUINO_EVENT_ETH_CONNECTED);   // TASK-3485
   if (!up) { if (withEvent) fire(ARDUINO_EVENT_ETH_DISCONNECTED); if (!settings.eth.bStaticIP) g_ethHasIp = false; }
   else if (g_ethBegun && !settings.eth.bStaticIP) g_ethHasIp = g_ethTraffic;
 }
@@ -294,18 +308,21 @@ struct EthStub {
   }
   void begin(uint8_t *mac, unsigned long) { boot(mac); g_ethHasIp = g_link && g_ethTraffic; if (g_ethHasIp) g_dns = 7; }
   void begin(uint8_t *mac, IPAddress, IPAddress, IPAddress, IPAddress) { boot(mac); g_ethHasIp = true; g_dns = 7; }
+  bool config(IPAddress, IPAddress, IPAddress, IPAddress) { g_ethHasIp = true; g_dns = 7; return true; }   // a fixed address (TASK-3339)
   esp_eth_handle_t getEthHandle() { return &g_fsm; }
   bool hasIP() { return g_ethHasIp; }
   int linkStatus() { return g_link ? LinkON : LinkOFF; }
   int hardwareStatus() { return EthernetHardwareFound; }
-  IPAddress localIP() { return IPAddress(1); }
-  IPAddress gatewayIP() { return IPAddress(g_ethHasIp ? g_ethGateway : 0); }
+  IPAddress localIP() { return IPAddress(g_ethHasIp && !g_leaseGone ? 1 : 0); }
+  IPAddress gatewayIP() { return IPAddress(g_ethHasIp && !g_leaseGone ? g_ethGateway : 0); }
   esp_netif_t *netif() { return (esp_netif_t *)&g_ethGateway; }
   IPAddress dnsServerIP() { return IPAddress(g_dns); }
   void setDnsServerIP(IPAddress a) { g_dns = (uint32_t)a; }
   int maintain() { return 0; }
 } Ethernet;
 static bool platformDhcpRenew(esp_netif_t *) { return false; }
+static bool ethOffByGuard() { return false; }   // TASK-3339, tested in test_boot_guard_3339.py
+static void bootGuardDrop() {}
 static void startMDNS(const char *) {}
 static struct { void end() {} } MDNS;
 static void applyWifiStaticIp() {}               // tested in test_eth_to_wifi_static_ip_3713.py
@@ -393,6 +410,9 @@ static void dumpChip() {
     printf("REC|first=%u|first_probes=%u|latest=%u|latest_probes=%u\n", (unsigned)k->first.bootCount, (unsigned)k->first.deadProbes, (unsigned)k->latest.bootCount, (unsigned)k->latest.deadProbes); }
   EthLog l; char text[ETH_LOG_TEXT_SIZE];
   if (ethLogCopy(&l)) { ethLogLinkText(text, sizeof(text), l); printf("LOGLINK|%s\n", text); ethLogRegisterText(text, sizeof(text), l); printf("LOGCHIP|%s\n", text); }
+#ifdef ETH_LOG_CHIP_ID_OFFSET
+  if (ethLogCopy(&l)) { ethLogCableText(text, sizeof(text), l); printf("LOGCABLE|%s\n", text); }
+#endif
 #endif
 }
 #else
@@ -414,6 +434,8 @@ static int script(char *s) {
     else if (!strcmp(step, "traffic")) g_ethTraffic = v;
     else if (!strcmp(step, "cable")) g_cable = v;                       // seen by the driver at its next poll
     else if (!strcmp(step, "link")) linkChange(v, true);
+    else if (!strcmp(step, "phy")) g_phy = (uint8_t)v;
+    else if (!strcmp(step, "lease")) { g_leaseGone = !v; g_lostIpAt = v ? 0 : g_ms + 120000; }
     else if (!strcmp(step, "quiet")) g_quietNet = v;
     else if (!strcmp(step, "gwpings")) g_gwPings = v;
     else if (!strcmp(step, "arp")) g_gwArp = v;                         // the gateway answers an ARP question
@@ -426,6 +448,8 @@ static int script(char *s) {
       memcpy(g_nvs, &r, sizeof(r)); g_nvsLen = sizeof(r); g_nvsSlot = LINK_DEAD_RECORD_SLOT;
     }
     else if (!strcmp(step, "wifiup")) { g_dhcpWorks = v; if (v) g_connectAt = g_ms + 1000; }   // the stored network is in reach again
+    else if (!strcmp(step, "wifidrop")) { g_wifiStatus = WL_DISCONNECTED; g_connectAt = 0; }   // with wifiup=0: it stays away
+    else if (!strcmp(step, "wireword")) { WiFi.disconnect(); wifiBootConnectPending = 2; }   // a boot on the cable: wifiNotStartedAtBoot()
     else if (!strcmp(step, "powercut")) g_powerCut = v;
     else if (!strcmp(step, "nopcb")) g_pcbFail = v;
     else if (!strcmp(step, "wifitraffic")) g_traffic = v;
@@ -682,7 +706,9 @@ class EndOfTheHold(Base):
         self.state(r, wired=1, held=0, online=1, gw=0, verdicts=SILENT + 1)
         t = [t for t, v in r["PUB"] if v == "ethernet" and t > at(r, "replug")[0]]
         self.assertEqual(len(t), 1)
-        self.assertLessEqual(t[0] - at(r, "replug")[0], 15)
+        # TASK-3485 (ADR-363 point 4): only after 30 s of steady link, then at the next poll. WiFi carries the unit until then.
+        self.assertGreaterEqual(t[0] - at(r, "replug")[0], 30)
+        self.assertLessEqual(t[0] - at(r, "replug")[0], 40)
 
     def test_quick_replug_that_the_poll_never_sees(self):
         self.back("replug_event")
@@ -793,7 +819,7 @@ class ResetPulse(Base):
     def test_no_stop_or_second_begin_at_runtime(self):
         code = re.sub(r"//[^\n]*", "", ETH)
         self.assertNotIn("Ethernet.end(", code)
-        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 2, "static and DHCP, both in the first-run part")
+        self.assertEqual(len(re.findall(r"\bEthernet\.begin\(", code)), 1, "one begin for DHCP and for a fixed address (TASK-3339)")
 
 
 class Mutants(Base):   # self.exe is the real code
@@ -810,7 +836,7 @@ class Mutants(Base):   # self.exe is the real code
                     lambda r: len(r["SWITCH"]) == 1 and not r["STATE"]["wired"], stored=1, up=1, static=1)
 
     def test_disconnect_event_ignored(self):
-        self.mutant("eth", "== ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;", "== ARDUINO_EVENT_ETH_DISCONNECTED) {}",
+        self.mutant("eth", "  ethLinkDropped = true;\n  ethNoteLoss();", "  ethNoteLoss();",
                     "replug_event", lambda r: r["STATE"]["wired"] == 1, stored=1, up=1)
 
     def test_down_sample_ignored(self):

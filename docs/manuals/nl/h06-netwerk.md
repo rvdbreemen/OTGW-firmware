@@ -71,17 +71,21 @@ In AP-fallbackmodus probeert de firmware elke 5 minuten opnieuw verbinding te ma
 
 ### 6.2 Ethernet
 
-De OTGW Classic heeft geen Ethernet en gebruikt dus altijd WiFi; de Ethernet-instellingen verschijnen alleen op hardware met Ethernet.
+De Original OTGW heeft geen Ethernet en gebruikt dus altijd WiFi; de Ethernet-instellingen verschijnen alleen op hardware met Ethernet.
 
 #### OTGW32 met een netwerkkabel
 
 U hebt geen WiFi nodig om de gateway te gebruiken.
 
-1. Steek de kabel in de gateway en in uw router en geef de gateway daarna stroom. Mogelijk ziet u het installatienetwerk even; het sluit vanzelf zodra de kabel een adres heeft.
+1. Steek de kabel in de gateway en in uw router en geef de gateway daarna stroom. Bij een start zoekt de gateway eerst naar de kabel, hooguit 5 seconden, en wacht daarna hooguit 10 seconden op een adres van uw router. Met een kabel die werkt start WiFi niet. Zonder kabel start WiFi of het installatienetwerk na die 5 seconden. De verwarming blijft werken tijdens het wachten.
 2. Zoek het adres op: kijk in de apparatenlijst van uw router naar het apparaat dat erbij kwam toen u de gateway aansloot, of open de netwerkpagina op het display van de gateway als dat er is.
 3. Open `http://<IP-adres>/`.
 
-**Als de kabel wegvalt.** Met een opgeslagen WiFi-netwerk gaat de gateway verder via WiFi. Zonder opgeslagen netwerk opent hij na 5 tot 10 seconden het installatienetwerk uit paragraaf 6.1.1, en hij sluit dat weer zodra de kabel terug is. Werkt de netwerkchip van de gateway niet meer, dan kan de gateway tot drie keer herstarten om dat te herstellen. Dat gebeurt ook terwijl het installatienetwerk open is, maar niet zolang er een apparaat mee verbonden is of dat in de laatste 60 seconden was.
+**Als de gateway twee keer achter elkaar crasht, steeds binnen twee minuten na een start,** laat een OTGW32 met een netwerkchip Ethernet uit en gebruikt hij WiFi, zodat hij niet blijft herstarten. In het telnet-log (poort 23) staat dan `Ethernet is off` zodra u verbinding maakt. Haal de spanning eraf en zet hem er weer op om de kabel weer te gebruiken. Een herstart of een update is daarvoor niet genoeg.
+
+**Als de kabel wegvalt.** Met een opgeslagen WiFi-netwerk gaat de gateway verder via WiFi. Zonder opgeslagen netwerk opent hij na 5 tot 10 seconden het installatienetwerk uit paragraaf 6.1.1. Hij gaat terug naar de kabel als die 30 seconden goed is geweest, en sluit het installatienetwerk dan, ook als iemand het gebruikt. Een kabel die in 30 seconden drie keer de verbinding verliest, telt als weggevallen. De gateway controleert de verbinding elke 2 seconden en kan een kortere onderbreking dus missen. Werkt de netwerkchip van de gateway niet meer, dan kan de gateway tot drie keer herstarten om dat te herstellen. Dat gebeurt ook terwijl het installatienetwerk open is, maar niet zolang er een apparaat mee verbonden is of dat in de laatste 60 seconden was.
+
+**Als de kabel terug is maar geen adres krijgt.** Werkte de kabel eerder en is er geen WiFi-verbinding, dan zet de gateway na ongeveer 1 minuut de netwerkchip opnieuw op en herstart hij ongeveer 2 tot 3 minuten nadat de kabel terug is. Pas na die herstart opent hij zijn eigen WiFi-netwerk. Tot dan kunt u de gateway mogelijk niet bereiken. Stond het installatienetwerk al open, dan blijft het open en wacht de herstart zolang er een apparaat mee verbonden is. Na drie van deze herstarts herstart de gateway hiervoor niet meer, totdat de kabel een uur heeft gewerkt. Ook een router die langer dan 2 minuten nodig heeft om te starten, kan één zo'n herstart veroorzaken.
 
 **Voor een firmware-update is WiFi of USB nodig.** De updater kan de kabel niet gebruiken. Via het netwerk gaat het in twee rondes:
 
@@ -203,8 +207,8 @@ OTmonitor (het monitorprogramma van Schelte Bron voor de OpenTherm Gateway) verb
 Goed om te weten:
 
 - **USB is geen OTmonitor-verbinding.** Op hardware zonder PIC is de USB-poort alleen voor flashen en diagnose. Als een programma de USB-poort opent, kan de gateway herstarten, afhankelijk van hoe het programma de USB-besturingslijnen zet (dezelfde lijnen waarmee een USB-flash start); dit is niet met OTmonitor getest. Gebruik TCP-poort 25238.
-- **Flash de PIC nooit via WiFi met OTmonitor.** Een mislukte of onderbroken upload over het netwerk kan de PIC onbruikbaar maken. Gebruik voor een update van de PIC-firmware op een Classic **Advanced > PIC firmware** in de webinterface.
-- **SAT beperkt wat OTmonitor mag.** Zolang SAT aan staat, weigert de gateway commando's die de ketelregeling zouden veranderen (bijvoorbeeld `CS=`), zodat ze niet tegen SAT in kunnen werken. Op een Classic laat de poort dan alleen gewone tekstregels naar de PIC door en worden binaire gegevens weggegooid. Een PIC-upgrade via OTmonitor kan dus niet zolang SAT aan staat.
+- **Flash de PIC nooit via WiFi met OTmonitor.** Een mislukte of onderbroken upload over het netwerk kan de PIC onbruikbaar maken. Gebruik voor een update van de PIC-firmware op een Original OTGW **Advanced > PIC firmware** in de webinterface.
+- **SAT beperkt wat OTmonitor mag.** Zolang SAT aan staat, weigert de gateway commando's die de ketelregeling zouden veranderen (bijvoorbeeld `CS=`), zodat ze niet tegen SAT in kunnen werken. Op een Original OTGW laat de poort dan alleen gewone tekstregels naar de PIC door en worden binaire gegevens weggegooid. Een PIC-upgrade via OTmonitor kan dus niet zolang SAT aan staat.
 - Poort 25238 heeft geen wachtwoord. Laat hem uit als u hem niet gebruikt, en zet hem niet open in uw router.
 
 ---

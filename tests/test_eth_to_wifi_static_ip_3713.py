@@ -79,6 +79,7 @@ struct { uint32_t dnsServerIP() { return 1; } } Ethernet;
 static void startMDNS(const char *) {}
 static void startMQTT() {}
 static void startWebSocket() {}
+static void ethLossesClear() {}   // TASK-3485, tested in test_wire_return_30s_3485.py
 @@BODY@@
 int main(int argc, char **argv) {
   if (argc > 1 && argv[1][0]) {

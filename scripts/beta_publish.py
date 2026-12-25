@@ -74,7 +74,6 @@ from pathlib import Path
 
 REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
-MIN_SOAK_MINUTES = 15                  # a beta; a stable release takes 75 (STABLE_SOAK_MIN in buildledger.py)
 EM_DASH = "—"
 # The publish window (Robert, 2026-12-24, typed: "Mails mogen elk uur uitkomen, publieke beta-mails, als ze beschikbaar zijn. Tussen 7 uur 's morgens en 10 uur 's avonds."
 # "mails" is read as builds). The spacing: Robert, 2026-12-24 11:13, typed: "Breng publieke beta tempo terug naar elke 2uur. Ipv elk uur."
@@ -126,6 +125,9 @@ def _build_ledger():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+MIN_SOAK_MINUTES = _build_ledger().BETA_SOAK_MIN    # written once, in buildledger.py; a stable release takes STABLE_SOAK_MIN there
 
 
 def _release_manifest():
@@ -577,7 +579,7 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
                            release_url=f"https://github.com/{args.slug}/releases/tag/{tag}",
                            partition_layout=layout, needs_usb_from=usb_from,
                            app_path=local[names["app"]], fs_path=local[names["fs"]],
-                           i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-362)
+                           i18n_packs=rmod.read_remote_packs(tools.repo, commit), label=args.label)   # TASK-3566 (ADR-362)
     except rmod.ManifestError as e:
         raise Refuse(f"Pages manifest refused: {e}") from None
     pg.git("add", "-A")
@@ -872,6 +874,10 @@ def run(args, gh_cmd):
         raise Refuse("--no-pages and --pages-dir contradict each other: --pages-dir is the local-only Pages step, --no-pages has none")
     if args.no_pages and args.require_pages:
         raise Refuse("--require-pages contradicts --no-pages: the Pages step is the default now, --no-pages switches it off")
+    if args.label and not re.fullmatch(r"RC[0-9]{1,2}", args.label):
+        raise Refuse(f"--label {args.label!r}: only RC and one or two digits, for example RC3")
+    if re.match(r"RC[0-9]", args.theme):       # the header would show a name that channels.json does not have
+        raise Refuse("--theme starts with the name of a release candidate: pass that name with --label")
     ledger_name = build_ledger_name(args.build_dir, semver)
     ledger = Path(args.ledger) if args.ledger else default_ledger_dir() / "beta-publish-dryruns.tsv"
     if not args.dry_run:
@@ -978,7 +984,7 @@ def run(args, gh_cmd):
                                release_url=f"https://github.com/{args.slug}/releases/tag/{args.tag}",
                                partition_layout=args.partition_layout, needs_usb_from=args.needs_usb_from,
                                app_path=local[names["app"]], fs_path=local[names["fs"]],
-                               i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-362)
+                               i18n_packs=rmod.read_remote_packs(tools.repo, commit), label=args.label)   # TASK-3566 (ADR-362)
         except rmod.ManifestError as e:
             raise Refuse(f"Pages manifest refused: {e}") from None
         step("3b", f"pages manifest ok in {args.pages_dir}: {len(man['files'])} images re-read, sha256 and size equal the manifest "
@@ -1066,7 +1072,7 @@ def run(args, gh_cmd):
 
         # 7. draft
         create = ["release", "create", use_tag, "--repo", tools.slug, "--draft", "--prerelease", "--latest=false",
-                  "--title", f"{use_tag} ({args.theme})", "--notes-file", str(body_file)]
+                  "--title", f"{use_tag} ({args.label + ', ' if args.label else ''}{args.theme})", "--notes-file", str(body_file)]
         create += ["--target", commit] if args.dry_run else ["--verify-tag"]
         draft_id = None
         try:
@@ -1220,6 +1226,9 @@ def main(argv=None, gh_cmd=None):
                          "that breaks or crashes units) or the maintainer's words, quoted verbatim; recorded in the step output, the build "
                          "ledger, the PUBLISHED line and the report")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")
+    ap.add_argument("--label", default=None,
+                    help="name of a release candidate, RC and one or two digits (RC3): goes in front of the theme in the release title and in "
+                         "channels.json, where the web UI reads it (TASK-3824)")
     ap.add_argument("--build-commit", default=None,
                     help="the commit the soaked build was made from; the zip githash must be it and the release "
                          "commit must add nothing under src/, libraries/, scripts/, build.py, platformio.ini")

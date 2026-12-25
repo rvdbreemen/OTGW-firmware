@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -3353,11 +3353,42 @@ static void loopFlameRatio() {
 // Public API callable from MQTTstuff.ino
 // ===========================================================================
 
+// --- otdRoom24 begin
+// TASK-3771: a room temperature over MQTT counts for 5 minutes (Robert, 2026-12-24), then the same as RT=0. A value of RT= has no
+// limit, and the last sender counts.
+static constexpr uint32_t OTD_ROOM24_MQTT_MAX_MS = 300000UL;
+static uint32_t otdRoom24MqttMs = 0;   // when the MQTT value came in; 0 = MsgID 24 holds no MQTT value
+static uint32_t otdRoom24EndMs  = 0;   // when the last value was taken away; 0 = nothing to clean up
+
+static uint32_t otdRoom24Now() { const uint32_t t = millis(); return t ? t : 1; }
+
+static void otdRoom24OnRt(bool cleared) {
+  otdRoom24MqttMs = 0;
+  otdRoom24EndMs = cleared ? otdRoom24Now() : 0;
+}
+
+// Once per second. 5 seconds after the end the value also leaves Tr, when no thermostat ever sent one: SAT would go on with it as the
+// room of a thermostat, without an age. Not at once: the decoder runs one frame behind and could store the last write again.
+static void otdRoom24Expire() {
+  if (otdRoom24MqttMs != 0 && (uint32_t)(millis() - otdRoom24MqttMs) > OTD_ROOM24_MQTT_MAX_MS) {
+    OTDDebugTln(F("OTD: MQTT room temperature is older than 5 minutes, clearing MsgID 24 override"));
+    clearWriteOverride(24);
+    otdRoom24OnRt(true);
+  }
+  if (otdRoom24EndMs != 0 && (uint32_t)(millis() - otdRoom24EndMs) > 5000UL) {
+    if (state.otBus.iTrThermostatMs == 0) OTcurrentSystemState.Tr = NAN;
+    otdRoom24EndMs = 0;
+  }
+}
+// --- otdRoom24 end
+
 // Route room temperature from MQTT into MsgID 24 write cache
 void otdMqttSetRoomTemp(float tempC) {
   if (!isOTDirectEnabled()) return;
   if (tempC < -40.0f || tempC > 127.0f) return;  // sanity range — drop, don't clamp
-  enqueueWriteCommand(24, floatToF88(tempC), "MQTT-room_temp");
+  if (!enqueueWriteCommand(24, floatToF88(tempC), "MQTT-room_temp")) return;   // not taken: the time of the value before goes on
+  otdRoom24MqttMs = otdRoom24Now();
+  otdRoom24EndMs = 0;
 }
 
 // Route room setpoint from MQTT into MsgID 16 write cache
@@ -3558,6 +3589,7 @@ void loopOTDirect() {
       clearWriteOverride(8);
       otC2LastCommandMs = 0;
     }
+    otdRoom24Expire();   // TASK-3771
     // TASK-733, TASK-1840: the SC= time becomes invalid (PIC CommandExpiry sets InvalidTime)
     if (otSCLastCommandMs != 0 && (uint32_t)(nowExp - otSCLastCommandMs) > OT_SC_EXPIRY_MS) {
       OTDDebugTln(F("OTD: SC time expired, MsgID 20 answers follow the boiler again"));
@@ -4839,6 +4871,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     uint16_t f88 = 0;
     const char* err = otdPicPercentF88(value, f88);
     if (err) { otDirectBridgeProcessStatus(err); return false; }
+    otdRoom24OnRt(f88 == 0);   // TASK-3771
     if (f88 == 0) {
       clearWriteOverride(24);
     } else {

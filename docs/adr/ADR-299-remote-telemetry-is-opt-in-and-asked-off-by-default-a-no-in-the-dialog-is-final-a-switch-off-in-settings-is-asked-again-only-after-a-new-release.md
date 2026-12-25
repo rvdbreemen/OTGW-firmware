@@ -13,6 +13,7 @@ related:
   - "ADR-317"
   - "ADR-336"
   - "ADR-353"
+  - "ADR-401"
 topics:
   - "remote-telemetry"
   - "consent"

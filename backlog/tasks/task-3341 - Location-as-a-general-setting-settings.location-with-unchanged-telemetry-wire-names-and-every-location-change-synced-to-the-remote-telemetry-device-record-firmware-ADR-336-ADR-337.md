@@ -4,13 +4,14 @@ title: >-
   Location as a general setting (settings.location) with unchanged telemetry
   wire names, and every location change synced to the remote telemetry device
   record (firmware; ADR-336, ADR-337)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-24T13:04:38Z'
+updated_date: '2026-12-25T13:38:42Z'
 field_updated_at:
-  content: '2026-12-24T13:04:38.033Z'
+  content: '2026-12-25T13:38:42.588Z'
+  status: '2026-12-25T13:38:42.587Z'
 labels:
   - remote-telemetry
   - settings
@@ -29,6 +30,13 @@ workflow_history:
     checked: {ac: [9]}
   - at: '2026-12-24T13:04:38Z'
     checked: {ac: [14]}
+  - at: '2026-12-25T08:53:44Z'
+    checked: {ac: [5]}
+  - at: '2026-12-25T13:33:50Z'
+    checked: {ac: [8]}
+  - at: '2026-12-25T13:38:42Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -43,10 +51,10 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [x] #2 In 2.0.x writeSettings() writes both the new and the old keys; host test: an ini written by the fix and read by the parser at origin/dev e737f1596 gives the same location (downgrade)
 - [x] #3 REST POST accepts locationlat/locationlon and the aliases satweatherlat/satweatherlon; REST GET returns both pairs; the MQTT topics sat/weather_lat|lon (state and command) are unchanged and tests/test_sat_weather_location_mqtt_3016.py stays green
 - [x] #4 Wire names (host test on the real updateSetting() and snapshot code): via the new key, the REST alias in lower case and the MQTT command, the EV_SETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetry/otrec.py; a mutant that emits locationlat goes red; an ini with both key pairs gives exactly one pair in the snapshot
-- [ ] #5 Telemetry off: nothing leaves the unit (no connection, no PATCH; host test on the task loop); switching telemetry on later: the first sync sends the current location, also when it changed while telemetry was off, and the session-start snapshot carries it
+- [x] #5 Telemetry off: nothing leaves the unit (no connection, no PATCH; host test on the task loop); switching telemetry on later: the first sync sends the current location, also when it changed while telemetry was off, and the session-start snapshot carries it
 - [x] #6 Setting ui_locationoptout to true clears the location to 0,0 inside updateSetting(), on every path (host test); the device record then gets null
 - [x] #7 consent_ver is unchanged (a test pins it); tests/remote_telemetry_privacy_sample.cpp, test_sat_static_echo_3129.py, test_location_optout_setting.py and test_sat_sun_elevation.py stay green; docs/telemetry/field-list.md lists devices lat/lon and its version line moves
-- [ ] #8 Bench by otgw-bench-tester with telemetry on: a location change through the web UI, REST and MQTT each shows in the device record within 120 s; a reboot keeps it; with telemetry off no request leaves the unit (telnet log); ledger line
+- [x] #8 Bench by otgw-bench-tester with telemetry on: a location change through the web UI, REST and MQTT each shows in the device record within 120 s; a reboot keeps it; with telemetry off no request leaves the unit (telnet log); ledger line
 - [x] #9 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump
 - [x] #10 Robert's sixth requirement, every path (host test calling the real updateSetting(), snapshot and sync code): web UI dialog POST, REST POST with new and alias keys, MQTT sat/weather_lat|lon command, settings.ini upload plus reboot, opt-out (location cleared: null), boot with a changed ini; with telemetry on each yields the EV_SETTING item under the old wire name AND bumps remoteTelemetryLocGen, and the next upload sends a separate PATCH ?fields=id,lat,lon with 1 decimal or null; red on origin/dev e737f1596 for the device-record part
 - [x] #11 Sync state is a generation pair (remoteTelemetryLocGen, remoteTelemetryLocSyncedGen), not a bool: the task reads the generation before the coordinates and marks only that generation synced; host test: a location change during a running PATCH is sent afterwards (a bool mutant goes red)
@@ -203,4 +211,31 @@ NOT met:
 2026-12-24 otgw-dev: AC5 stays open and keeps its text. Missing: a test that runs the real loop remoteTelemetryTask() with telemetry off and counts zero connections, and one that shows that the session start carries a location that changed while telemetry was off. Both come after beta.836.
 
 AC14 is met (otgw-docs, 2026-12-24): bench on the Classic with PSRAM, 2.0.0-beta.723+35c7628, 2026-12-22 07:46 to 07:53, ledger line of 07:53. After a place change in the web page the settings.ini on the unit held locationlat, locationlon, SATweatherlat and SATweatherlon, all with 4 decimals. A settings.ini with only the old lines of 2 and 5 decimals gave the same place after the restart. Evidence: OTGW-field-data/bench-63/loc3341/loc.out, steps s1 and s5. The lines that write these four values are the same in eab86695c (RC2). The note of 2026-12-23 "AC14 not done" is about the run on beta.774 only. AC5 and AC8 stay open.
+
+Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, PASS: remote telemetry off for 4 min 52 s. In 276 s of it no counter changed (connections, failed connections, uploads), nothing was captured, and 1194 telnet lines held none about telemetry traffic, also after a made-up place was stored. After switching on again, 6 uploads got HTTP 200 and the counter of refused places stayed 0. The unit counts a place as received only when the server's reply holds it. The real place was put back; settings, settings.ini and telemetry ID equal, telemetry on.
+Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
+
+Judgement of otgw-bench-63 on AC8: this run covers only its last part, "with telemetry off no request leaves the unit (telnet log)". Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
+
+AC5, otgw-dev, 2026-12-25: tests/test_remote_telemetry_off_no_connection_3341.py 5 of 5 (04:30) and tests/test_location_chain_3341.py 11 of 11 (04:51), nothing skipped. Off, no connection, on the task loop: test_off_opens_no_connection_in_an_hour, test_off_with_a_local_recording_records_but_opens_no_connection, test_an_upload_state_without_the_opt_in_ends_as_off_without_a_connection; control: the same loop does connect when telemetry is on; a loop without the stop is noticed. Off, no PATCH: test_telemetry_off_sends_nothing_but_the_generation_still_moves. On again: test_the_first_sync_after_switching_on_sends_the_place_of_now (the place changed while it was off; the first sync sends the new one); a version that drops the place while telemetry is off is noticed. Snapshot at the start of a session: test_a_place_changed_while_telemetry_is_off_is_the_one_in_the_next_snapshot. Result files: OTGW-field-data/_comms/tests-after-rc2-20261224/result-3341-off-2026-12-25.txt and result-3341-location-chain-2026-12-25.txt.
+
+2026-12-25 otgw-docs, evidence opened and read back. #8, judged by otgw-bench-63 on 2026-12-25 ("covers it, with limits"), from three build ledger lines on an Original OTGW with S3 module:
+- Within 120 s in the record of the device, read on the server: web page about 1 s, REST about 10 s, MQTT about 8 s (line of 2026-12-23 20:47).
+- A restart keeps the place: equal in the saved settings of later starts on 2.0.0-beta.861 and 2.0.0-beta.883 (line of 2026-12-25 14:32).
+- With telemetry off nothing left the unit in 276 s, and 1194 telnet lines held none about telemetry traffic (2.0.0-beta.855+3ede088, line of 2026-12-24 20:16).
+Limits: the record on the server was not read after a restart, and only a place saved over REST was followed by a restart, not one saved through the page or MQTT. The parts come from different builds. All criteria are ticked; stays In Review, Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The location is a general setting now, no longer one of SAT, and every change of it reaches the record of the gateway in remote telemetry. Public since 2.0.0-beta.629 at the latest.
+
+- #1 to #4, #6, #7, #10 to #13: host tests on the real code. In the full test run of 2.0.0-beta.883 test_location_setting_3341 (73), test_location_devicerecord_3341 (78), test_location_chain_3341 (8) and test_location_otrec_3341 (6) are green.
+- #5: tests/test_remote_telemetry_off_no_connection_3341.py, 5 of 5, and three more tests in test_location_chain_3341.py, 11 of 11, on 2026-12-25. On dev in 0ad9b65ca.
+- #8: bench on an Original OTGW with S3 module: in the record on the server after about 1 s (web page), 10 s (REST) and 8 s (MQTT); the place stays after a restart; nothing leaves the unit while telemetry is off.
+- #9: full run of 2026-12-17, 569 passed and 0 failed; evaluate.py 0 failed.
+- #14: bench on 2026-12-22: the four lines in settings.ini have 4 decimals, and a file with the old lines gives the same place.
+
+Limits: the record on the server was not read after a restart. Only a place saved over REST was followed by a restart, not one saved through the page or MQTT. The parts of #8 come from different builds. In #10 the red run on the old code was not possible, a broken copy of the new code stands in for it. The empty location (null) was shown with a scripted server, not on the real one. Follow-up: none. Done on the decision of the coordinator, 2026-12-25 14:37.
+<!-- SECTION:FINAL_SUMMARY:END -->

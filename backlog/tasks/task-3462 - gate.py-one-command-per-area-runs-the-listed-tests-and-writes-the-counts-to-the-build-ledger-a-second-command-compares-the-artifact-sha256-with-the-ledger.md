@@ -8,15 +8,20 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-23T23:39:15Z'
+updated_date: '2026-12-25T17:28:22Z'
 field_updated_at:
-  content: '2026-12-23T23:39:15.025Z'
+  content: '2026-12-25T17:28:22.852Z'
 labels:
   - ci
 milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1372000
+workflow_history:
+  - at: '2026-12-25T17:25:52Z'
+    checked: {ac: [1]}
+  - at: '2026-12-25T17:28:22Z'
+    unchecked: {ac: [1]}
 ---
 
 ## Description
@@ -51,4 +56,9 @@ AC5, the gap of 2026-12-16 on the real files: gate.py sat with --only test_sat_r
 Still open: AC1, because the run of tests/test_gate.py after the last family change is not recorded here yet. AC2, because no ledger line of a real run per area exists: the gate.py runs on the final tip of the integrated build give those. AC6: the summary text exists in 8cb249799 and is written here when AC1 and AC2 are done.
 
 Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: tests/test_gate.py, 15 of 15 (OTGW-field-data/_evidence/triage-1413/gate_dev_green.log, 18:24). It shows that files of sat never overlap, also when more jobs are asked, that a failing file gives a non-zero exit and is named, and that a test file without an area is found. That last check was red before this commit: tests/test_statistics_share_3835.py of beta.876 belonged to no area. The family "statistics" is now in the list for full (gate_dev_red.log).
+Open: #2 (a real run of each area with its ledger line) and #6 (the Final Summary).
+
+2026-12-25 18:28 otgw-docs, correction: the tick on #1 is taken back. The test shows "one at a time" only for sat; the criterion also asks it for otd. The test is extended to otd, and a run on a copy of gate.py in which otd may run in parallel must be red. #1 is ticked again when both runs are there.
 <!-- SECTION:NOTES:END -->

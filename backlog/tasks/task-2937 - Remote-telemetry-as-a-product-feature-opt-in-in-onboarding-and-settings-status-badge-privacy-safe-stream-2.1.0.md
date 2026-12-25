@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-12-24T14:31:19Z'
+updated_date: '2026-12-25T13:29:06Z'
 field_updated_at:
   status: '2026-12-24T13:02:58.850Z'
-  content: '2026-12-24T14:31:19.102Z'
+  content: '2026-12-25T13:29:06.356Z'
 labels:
   - telemetry
   - privacy
@@ -27,6 +27,10 @@ workflow_history:
     checked: {ac: [4, 5, 7]}
   - at: '2026-12-24T14:31:19Z'
     unchecked: {ac: [4]}
+  - at: '2026-12-24T18:36:26Z'
+    checked: {ac: [4]}
+  - at: '2026-12-25T13:29:06Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -39,8 +43,8 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 <!-- AC:BEGIN -->
 - [ ] #1 Onboarding asks for remote telemetry, default off; it is switched on only by an explicit choice of the user. The text is the text that Robert approved (telemetry_optin_text.md, draft 2 of 2026-11-26 and its later approved versions).
 - [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last question of the first setup. The SAT setup, when chosen, comes after it.
-- [ ] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
-- [ ] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry
+- [x] #3 Settings > System has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
+- [x] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = grey, fed by /api/v2/health remote_telemetry
 - [x] #5 Server side: 30-day retention verified on the PocketBase collection (TASK-2903), not only configured
 - [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only: without PSRAM the settings page shows no telemetry card and asks nothing
 - [x] #7 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
@@ -125,4 +129,19 @@ Waiver AC9 (Robert, interactive 14:24): "Ja, laten vervallen (Recommended)" for 
 Correction, 2026-12-24 15:31 otgw-docs: AC4 is open again. I ticked it this afternoon on remote-telemetry-optin.test.mjs, which checks the class of the badge and not its colour. The picture shows that "Telemetry offline" is grey, not red. It is grey since aae28b8f6 (2026-11-27), on advice of the UX review: telemetry is optional, so offline is no alarm. No words of Robert about this colour were found. A new text (offline = grey) is proposed to him. Online = green and paused = yellow are right.
 
 AC8, the pictures: the question and the three badge states with the settings switch, made with the real page of RC2 in headless Chrome, a stand-in gateway and made-up data, no page errors: OTGW-field-data/_comms/evidence-20261224/2937_question.png, 2937_green.png, 2937_yellow.png and 2937_red.png (the last one is the offline state, drawn grey). AC8 stays open for the bench run on a unit with PSRAM.
+
+AC4 has a new text and is met. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24: "Ja, grijs (Recommended)". Old text: A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry. Evidence: tests/webui/remote-telemetry-optin.test.mjs, 17 of 17 on eab86695c (RC2), for the three states and the health poll; the colours on the real page of RC2 with a simulated gateway: OTGW-field-data/_comms/evidence-20261224/2937_green.png (online), 2937_yellow.png (paused) and 2937_red.png (offline, drawn grey). Not seen on a real gateway; that is part of AC8.
+
+Bench 2026-12-24, otgw-bench-63, unit .63 (Classic, PSRAM), 2.0.0-beta.855+3ede088:
+AC3, stored choice: PASS. optin, consent version, time of consent and telemetry ID stayed the same after an ordinary restart, after the file system was written over USB (unit then on default settings, NVS not touched) and after settings.ini was put back. The image was the 855 file system plus a settings.ini that only switches MQTT off, so that the unit did not look for the default broker.
+AC10, passwords and tokens only, in a local recording: PASS. 0 hits for the real MQTT password, a made-up web password and a made-up token in the webhook address; control words were found.
+Limits of AC10: no new MQTT connection was made during the recording, so that path is not tested. A local recording is not the upload itself; the upload is not tested. IP address, MAC, Wi-Fi name, hostname and e-mail address were not searched in this run.
+AC6 and TASK-3341 AC8: not run, wait for Robert's answer about sending a made-up place to the server.
+
+Bench 2026-12-24 20:08-20:15, otgw-bench-63, unit .63, 2.0.0-beta.855+3ede088, PASS: remote telemetry off for 4 min 52 s. In 276 s of it no counter changed (connections, failed connections, uploads), nothing was captured, and 1194 telnet lines held none about telemetry traffic, also after a made-up place was stored. After switching on again, 6 uploads got HTTP 200 and the counter of refused places stayed 0. The unit counts a place as received only when the server's reply holds it. The real place was put back; settings, settings.ini and telemetry ID equal, telemetry on.
+Limits: the record on the server itself was not read. No new enrolment and no board without PSRAM in this run.
+
+Judgement of otgw-bench-63 on AC6: the part with telemetry off is proven on a unit; the disabled switch on a board without PSRAM was not checked here. This replaces "AC6 not run" in the note above. Permission for a made-up place: Robert, interactive 20:06, 2026-12-24: "Ja, verzonnen plaats (Recommended)".
+
+2026-12-25 otgw-docs, evidence opened and read back. #3, the switch: tests/webui/remote-telemetry-optin.test.mjs ("the switch lives in its own card in System") and remote-telemetry-ui.test.mjs, 17 of 17 and 11 of 11 in the full test run on 240132f1c, the code of 2.0.0-beta.883 (OTGW-field-data/_evidence/cand-883/result.txt). #3, stored: build ledger 2.0.0-beta.855+3ede088, line of 2026-12-24 19:48, PASS on an Original OTGW with S3 module. The choice, the consent version, the time of consent and the telemetry ID stayed the same after a restart, after the file system was written over USB, and while the unit ran on its default settings, which is what a settings reset gives. The firmware has no other action that resets the settings: only the WiFi settings can be reset (networkStuff.ino:511).
 <!-- SECTION:NOTES:END -->

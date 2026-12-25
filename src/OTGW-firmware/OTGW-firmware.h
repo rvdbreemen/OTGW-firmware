@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -367,6 +367,8 @@ void captureRebootReason();                        // TASK-1447: take the stored
 void storeRebootReasonUnlessPending(const char *reason); // TASK-1447: keep a taken but unlogged reason instead
 void captureWifiDeadRestarts();          // TASK-1450: take the dead-link restart count, once, near the top of setup()
 bool restRequestWithin(uint32_t ms);     // TASK-1450: a REST request arrived within ms (dead-link witness)
+void appProgressNote();                  // TASK-2038: a web request was answered or an MQTT message came in
+bool appProgressWithin(uint32_t ms);     // TASK-2038: that happened within ms
 void otgwStreamRxNote();                 // TASK-1450: a port 25238 client sent a byte
 bool otgwStreamRxWithin(uint32_t ms);    // TASK-1450: a port 25238 byte arrived within ms (dead-link witness)
 uint32_t restLastRequestMs();            // TASK-3628: millis() of the last REST request, 0 = none
@@ -374,6 +376,12 @@ uint32_t otgwStreamLastRxMs();           // TASK-3628: millis() of the last port
 bool linkDeadCheckArmed();               // TASK-3628: the dead-link check of the wire is armed
 void linkDeadRecordSnapshot(LinkDeadRecord *out);   // TASK-3628: copy of the record; reads flash on the first call only
 bool linkLwipSlow();                     // TASK-3628: the lwIP thread owes an answer, do not call into it now
+bool ethOffByGuard();                    // TASK-3339 (ADR-369): the boot-loop guard keeps Ethernet off until the power was off
+void bootGuardBegin();
+void bootGuardBoard();
+void bootGuardDrop();
+void bootGuardTick();
+bool bootTakesWire(bool forcePortal);    // setup(): waits for the cable, true when this boot runs on it
 bool ethWireIsHeld();                    // TASK-3628: no return to the wire after a dead verdict, until the cable is replugged
 uint8_t ethDeadRestartCount();           // TASK-3628: restarts by the dead-link check of the wire that count toward its cap
 extern EthReset *ethReset;               // TASK-3740: nullptr = no W5500 in this unit
@@ -390,6 +398,7 @@ uint8_t ethResetStep(uint32_t nowMs);
 void ethResetCameBack(bool works);
 void ethLeaveLostWire();
 bool ethLinkIsUp();
+bool ethLinkIsOut();
 bool ethHasAddress();
 void wifiLinkMarkSelf(WifiSelfCause cause);    // TASK-1446: call right before the firmware's own WiFi disconnect
 void wifiLinkSnapshot(WifiLinkRecord *out);    // TASK-1444: copy the WiFi link record under its lock
@@ -557,7 +566,7 @@ void satEchoRearm();  // TASK-3129: any task; a SAT setting changed, so the sett
 void satNoteMqttReconnect();  // TASK-3259: loop task; the MQTT broker came back within the republish threshold, SAT spaces and serves one echo while held back
 void satClimateBridgeForce();  // TASK-1979 / ADR-248: any task; the HA thermostat card's sat/climate_target and sat/climate_current publish again on the next pass
 void satRepublishCoreState();  // TASK-1284: re-arm the enabled/active/mode/... shadows so the next pass re-publishes (ADR-174)
-bool satHandleExternalTemp(const char* value);
+bool satHandleExternalTemp(const char* value, bool retained = false);
 bool satHandleExternalOutdoor(const char* value);
 bool satHandleTargetTemp(const char* value);
 bool satHandleZoneRoomTemp(uint8_t zone, const char* value);
@@ -1380,6 +1389,7 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 #include "debugStuff.h"
 #include "debugFlags.h"          // TASK-1561: debug log flags by name (telnet keys + REST /api/v2/debug/flags)
 #include "RemoteTelemetryEvents.h"      // TASK-1473: remote telemetry recorder event capture points (empty inline without HAS_REMOTE_TELEMETRY)
+#include "StatisticsShare.h"     // TASK-3835: the registration switch and the release registered last
 #include "tcpRingDiag.h"         // TASK-3119: 1 Hz lwIP / heap ring for the stall after a memory emergency, prerelease builds only (empty in a stable build)
 #include "heapMapDiag.h"         // TASK-3329: telnet key M, internal heap block map (what pins the largest free block), prerelease builds only
 #include "restGateDiag.h"        // TASK-3104: REST admission gate switches and statistics, prerelease builds only (empty in a stable build)

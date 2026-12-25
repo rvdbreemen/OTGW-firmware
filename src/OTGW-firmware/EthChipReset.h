@@ -356,6 +356,12 @@ static inline uint8_t ethResetNext(const EthResetMachine &m, bool linkDown, bool
 #define ETH_RESET_BY_NO_ADDRESS   4          // outside the limits above: the 15 minutes are its limit
 #define ETH_AWAY_NO_ADDRESS_MS    60000UL
 #define ETH_AWAY_DEVICE_MS        60000UL      // ADR-386: a device that was on our access point this recently still counts
+// ADR-400, counted from the return of the link or, when that is later, the end of the last WiFi connection that held for 60 s:
+#define ETH_AWAY_WIFI_HELD_MS     60000UL
+#define ETH_AWAY_LAST_RESET_MS    120000UL     // no chip reset starts after this
+#define ETH_AWAY_RESTART_MS       180000UL     // the restart when no reset could start; and the end of the wait for a cable with an address
+#define ETH_AWAY_NO_ADDRESS_SINCE 60000UL      // that restart also needs this long without any address
+#define ETH_AWAY_WAIT_MARGIN_MS   15000UL      // the restart is looked at every 5 s; later than this the emergency network opens anyway
 
 struct EthAwayWatch {
   uint32_t sinceMs;                          // start of the 60 s
@@ -367,6 +373,17 @@ struct EthAwayWatch {
   bool     stored;                           // the record of this boot has one of these resets
   bool     device;                           // deviceMs is valid
   uint32_t deviceMs;                         // last time a device was connected to our access point or the portal
+  // ADR-400. In RAM only: a restart clears it, so a cable without an address since that restart gets no second one.
+  bool     left;                             // the wire was in use since the start and was left, not because it was judged dead
+  bool     back;                             // backMs is valid
+  bool     resetCounts;                      // the present reset began while a restart may follow it
+  bool     failed;                           // that reset did not help
+  bool     addressSeen;                      // addressMs is valid
+  bool     waits;                            // the emergency network is held back
+  uint32_t backMs;
+  uint32_t addressMs;                        // last check that found an address
+  bool     wifiUp;                           // WiFi was connected at the last check, since wifiMs
+  uint32_t wifiMs;
 };
 
 // Every 5 s. True: a device is connected or was in the last 60 s, so the restart waits. One that comes and goes between two
@@ -376,6 +393,42 @@ static inline bool ethAwayDeviceNear(EthAwayWatch &w, uint32_t nowMs, bool conne
   if (connected) { w.device = true; w.deviceMs = nowMs; }
   else if (w.device && (uint32_t)(nowMs - w.deviceMs) >= ETH_AWAY_DEVICE_MS) w.device = false;
   return w.device;
+}
+
+// ADR-400. Every 5 s. linkThere: the link counts as up, so one check without a link or our own reset does not start the clock
+// again. A WiFi connection that has held for 60 s does: the gateway is in reach then, and a drop of a moment is no reason to
+// restart. A WiFi that comes for a few seconds now and then changes nothing. A break between two checks is seen by nobody.
+static inline void ethAwayTrack(EthAwayWatch &w, uint32_t nowMs, bool linkThere, bool wifiUp, bool hasAddress)
+{
+  if (wifiUp && !w.wifiUp) w.wifiMs = nowMs;
+  w.wifiUp = wifiUp;
+  const bool inReach = wifiUp && (uint32_t)(nowMs - w.wifiMs) >= ETH_AWAY_WIFI_HELD_MS;
+  if (!linkThere || inReach) { w.back = w.resetCounts = w.failed = w.addressSeen = false; return; }
+  if (!w.back) { w.back = true; w.backMs = nowMs; }
+  if (hasAddress) { w.addressSeen = true; w.addressMs = nowMs; w.failed = false; }
+}
+
+static inline bool ethAwayAddressRecent(const EthAwayWatch &w, uint32_t nowMs)
+{
+  return w.addressSeen && (uint32_t)(nowMs - w.addressMs) < ETH_AWAY_NO_ADDRESS_SINCE;
+}
+
+// Is the restart due? Right after ethAwayTrack(), which has just seen the address of this moment. linkReads: the link is up at
+// this very check, or the driver is stopped and cannot tell.
+static inline bool ethAwayRestartDue(const EthAwayWatch &w, uint32_t nowMs, bool linkReads)
+{
+  if (!w.back || !linkReads) return false;
+  return w.failed || ((uint32_t)(nowMs - w.backMs) >= ETH_AWAY_RESTART_MS && !ethAwayAddressRecent(w, nowMs));
+}
+
+// Does the emergency network still wait, given that a restart may follow? It always ends: at 3 minutes for a cable that has an
+// address and is not in use again, and a little later whatever happened.
+static inline bool ethAwayNetworkWaits(const EthAwayWatch &w, uint32_t nowMs, bool resetRuns, bool hasAddress)
+{
+  if (resetRuns || !w.back || (w.failed && !hasAddress)) return true;
+  const uint32_t age = nowMs - w.backMs;
+  if (age < ETH_AWAY_RESTART_MS) return true;
+  return !hasAddress && !ethAwayAddressRecent(w, nowMs) && age < ETH_AWAY_RESTART_MS + ETH_AWAY_WAIT_MARGIN_MS;
 }
 
 // Every 5 s. True: reset the chip now. A closed gate only delays: the 60 s go on.
@@ -403,6 +456,11 @@ struct EthLog {
   uint32_t changedS[ETH_LOG_REGISTERS];      // uptime of the last change of each value
   uint16_t value[ETH_LOG_REGISTERS];         // Sn_RX_RD, Sn_RX_RSR, Sn_TX_FSR, Sn_TX_RD, Sn_TX_WR, Sn_CR, Sn_IR of socket 0
   bool     read;                             // the registers were read at least once
+  bool     hasAddress;                       // TASK-3831: the wire has an address now
+  bool     phyKnown;                         // phycfgr is of the last look, from a chip that answered
+  uint8_t  phycfgr;
+  uint32_t addressLostS;                     // uptime of the last loss of the address, 0 = never
+  uint32_t phyReadS;                         // uptime of the last good read of phycfgr, 0 = never
 };
 
 static inline void ethLogHeap(EthLog &l, uint32_t nowS, uint32_t freeHeap)
@@ -434,6 +492,42 @@ static inline void ethLogRegisterText(char *out, size_t size, const EthLog &l)
            (unsigned)l.value[2], (unsigned long)l.changedS[2], (unsigned)l.value[3], (unsigned long)l.changedS[3],
            (unsigned)l.value[4], (unsigned long)l.changedS[4], (unsigned)l.value[5], (unsigned long)l.changedS[5],
            (unsigned)l.value[6], (unsigned long)l.changedS[6]);
+}
+
+// TASK-3831: the address of the wire. Looked at every 5 s, so a loss that is over within one look is not seen.
+static inline void ethLogAddress(EthLog &l, uint32_t nowS, bool has)
+{
+  if (l.hasAddress && !has) l.addressLostS = nowS;
+  l.hasAddress = has;
+}
+
+// b: the common registers 0x2E (PHYCFGR) to 0x39 (VERSIONR). A chip that does not answer reads as all ones or all zeros, and
+// then the version is not 4. answered = false: not read this time. Then the link is unknown, an old value would be a guess.
+#define ETH_LOG_PHY_BYTES       12
+#define ETH_LOG_CHIP_ID_OFFSET  11
+static inline void ethLogPhy(EthLog &l, uint32_t nowS, const uint8_t *b, bool answered)
+{
+  if (answered && b[ETH_LOG_CHIP_ID_OFFSET] == 0x04) {
+    l.phycfgr  = b[0];
+    l.phyReadS = nowS;
+    l.phyKnown = true;
+    return;
+  }
+  l.phyKnown = false;
+}
+
+// "address=yes lost=0 link=up speed=100 duplex=full read=1234". PHYCFGR: bit 0 link, bit 1 100 Mbit/s, bit 2 full duplex.
+static inline void ethLogCableText(char *out, size_t size, const EthLog &l)
+{
+  const char *link = "unknown", *speed = "unknown", *duplex = "unknown";
+  if (l.phyKnown) {
+    const bool up = l.phycfgr & 0x01;
+    link   = up ? "up" : "down";
+    speed  = !up ? "none" : (l.phycfgr & 0x02) ? "100" : "10";
+    duplex = !up ? "none" : (l.phycfgr & 0x04) ? "full" : "half";
+  }
+  snprintf(out, size, "address=%s lost=%lu link=%s speed=%s duplex=%s read=%lu", l.hasAddress ? "yes" : "no",
+           (unsigned long)l.addressLostS, link, speed, duplex, (unsigned long)l.phyReadS);
 }
 
 static inline void ethLogLinkText(char *out, size_t size, const EthLog &l)

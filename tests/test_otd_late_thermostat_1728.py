@@ -432,8 +432,10 @@ static float _sat_frostUserCsValue = 0; static uint32_t _sat_frostUserCsMs = 0;
 static bool isFlashing() { return false; }
 static uint32_t platformUptimeSeconds() { return g_now / 1000UL; }   // the boot clock; no wrap within these runs
 static float satFrostRoomTemp() { return 5.0f; }
+static bool satFrostRoomSourceOff() { return false; }
 """ + fg.cut_block(sat) + """
 static bool     _sat_frostActive  = false;
+static uint32_t _sat_frostRoomMs = 0;
 static uint32_t _sat_frostSendMs  = 0;
 static uint32_t _sat_frostEvalMs  = 0;
 static void otDirectBridgeProcessStatus(const char*) {}

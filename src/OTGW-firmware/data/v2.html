@@ -396,6 +396,7 @@
           <div class="sat-hint" id="satOtLost" hidden data-i18n="h_mon.sat_ot_lost">SAT paused: no OpenTherm connection, the boiler is back under normal control</div>
           <div class="sat-hint" id="satOutsideMissing" hidden data-i18n="h_mon.sat_outside_missing">SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler</div>
           <div class="sat-hint" id="satRoomLost" hidden data-i18n="h_mon.sat_room_lost">Room temperature lost: heating on the curve only</div>
+          <div class="sat-hint" id="satRoomOld" hidden data-i18n="h_mon.sat_room_old">The room temperature sent over MQTT or REST is too old and is not used. Let your sensor repeat its value, for example every minute.</div>   <!-- TASK-3771 -->
           <div class="sat-hint" id="satCsNotDelivered" hidden data-i18n="h_mon.sat_cs_not_delivered">SAT's flow setpoint does not reach the boiler: the thermostat sends no control setpoint (OpenTherm MsgID 1) that the gateway can replace. SAT only switches the heating on and off.</div>   <!-- TASK-3601 -->
           <div class="sat-hint" id="satPushRefused" hidden data-i18n="h_mon.sat_push_refused">The thermostat refuses the pushed setpoint (it keeps its own value).</div>
           <div id="satMsgInfo"></div>
@@ -502,6 +503,7 @@
       <p class="sat-hint" id="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup_hint">Starts the setup wizard again. Your current settings stay until you finish it.</p>
       <button id="satRerunSetup" class="fs-btn" aria-describedby="satRerunSetupHint" data-i18n="h_mon.sat_rerun_setup">Re-run setup</button>
     </div>
+    <div class="cat-desc set-loaderr" role="alert" data-rail="satSetRail" hidden><span data-i18n="h_set.load_failed">The settings could not be loaded.</span> <button type="button" class="tbtn" data-i18n="loc.retry">Try again</button></div>
     <div class="set-layout">
       <nav id="satSetRail" class="set-rail set-rail--wrap" data-i18n-aria-label="h_mon.sat_rail_aria" aria-label="SAT settings sections" hidden></nav>
       <div id="satSetL4"></div>
@@ -804,6 +806,7 @@
   <div class="set-layout">
     <nav class="set-rail hscroll" id="setRail" aria-label="Settings sections" data-i18n-aria-label="core.nav_settings_sections"></nav>
     <div>
+      <div class="cat-desc set-loaderr" role="alert" data-rail="setRail" hidden><span data-i18n="h_set.load_failed">The settings could not be loaded.</span> <button type="button" class="tbtn" data-i18n="loc.retry">Try again</button></div>
       <div class="set-cols" id="setCols"></div>
       <div class="savebar" id="saveBar">
         <span class="msg"><b id="dirtyCount">0</b> <span id="dirtyCountSfx" data-i18n-skip>unsaved changes</span></span>

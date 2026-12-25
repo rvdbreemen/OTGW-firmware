@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -278,6 +278,7 @@ static void configModeCallback(WiFiManager *myWiFiManager)
 } // configModeCallback()
 
 // TASK-3628: WiFi credentials are stored. Set in startWiFi() and kept, because the radio is off while the wire is in use.
+static bool s_wifiRadioStopped = false;   // TASK-3718, see wifiRadioOff()
 static bool wifiCredsStored = false;
 
 // Erases the stored WiFi network, on WiFi, with the own access point open and on the cable. True when it is erased.
@@ -322,13 +323,28 @@ void wifiStartFreshAttempt() {
 
 // TASK-3485 (ADR-363 point 2): the cable is gone and no WiFi is stored, so there is nothing to connect to: loopWifi() opens the
 // setup portal. Not from here: one pass later MQTT and the WebSockets have ended (netLinkEdgeTick()) and the dead-link check
-// has left the wire. Returns false when a network is stored; the caller then connects to it.
+// has left the wire. Returns false when a network is stored; the caller then connects to it. TASK-3339: after a boot on the
+// cable WiFi never ran, so then startWiFi() does it, also with a stored network.
 bool wifiStartPortalInstead() {
-  if (wifiCredsStored) return false;
+  if (wifiCredsStored && wifiBootConnectPending != WIFI_PENDING_START) return false;
   wifiRadioOn();   // now, not at the 5 s timer of loopWifi(): that one only repeats a start that failed
   wifiBootConnectPending = WIFI_PENDING_START;
   return true;
 }
+
+// TASK-3339: this boot runs on the cable and startWiFi() is skipped. loopWifi() returns before it looks at the pending word as
+// long as the wire is in use, so the word waits for a lost cable. The dead-link check needs to know now whether WiFi is stored.
+// The radio counts as stopped: then a first start of the driver that fails is tried again every 5 s (loopWifi()).
+void wifiNotStartedAtBoot() {
+  wifiCredsStored        = platformWifiStored();
+  wifiBootConnectPending = WIFI_PENDING_START;
+  s_wifiRadioStopped     = true;
+}
+
+// platformWifiStored() reads a record of the closed WiFi driver. A boot that does start WiFi compares the two answers; the
+// telnet banner reports a difference, because nobody is on telnet during the boot.
+static bool wifiStoreMisread = false;
+void wifiCheckStoredRead() { wifiStoreMisread = platformWifiStored() != wifiCredsStored; }
 
 // TASK-3725: closes the setup portal and leaves the radio alone. Deleting the object closes its web server and its DNS
 // server; handleWebserverListener() then binds our web server to port 80, after up to 2 minutes when the portal page
@@ -350,7 +366,6 @@ static void closeWifiPortal() {
 // destroyed that object while a connection (remote telemetry, MQTT, web server, webhook) could still hold received
 // data that points to it; reading or closing that connection afterwards could crash the unit. The driver's memory
 // stays in use on the cable. An open access point goes first, because only WIFI_OFF used to remove it.
-static bool s_wifiRadioStopped = false;
 
 void wifiRadioOff() {
   if (s_wifiPortal != nullptr) {
@@ -370,7 +385,9 @@ void wifiRadioOff() {
 // fails is tried again at the next call.
 bool wifiRadioOn() {
   if (!s_wifiRadioStopped) return false;
-  if (!platformWifiRadioStart()) { DebugTln(F("WiFi: the radio did not start")); return false; }
+  // TASK-3339: after a start on the cable the driver does not exist yet, and mode() makes it. As long as the radio did not start
+  // the mode reads off, so mode() does the whole start again. The second branch is for a radio that wifiRadioOff() stopped.
+  if (!(WiFi.getMode() == WIFI_OFF ? WiFi.mode(WIFI_STA) : platformWifiRadioStart())) { DebugTln(F("WiFi: the radio did not start")); return false; }
   s_wifiRadioStopped = false;
   return true;
 }
@@ -738,6 +755,7 @@ static bool wifiSkipPortalDecide(bool wifiConnected, bool wifiSaved, bool forceP
 #define WIFI_PROBE_FAILS_TO_ACT        8   // dead probes in a row before acting: a typical router
                                            // reboot (a few minutes) passes unharmed
 #define WIFI_WITNESS_WINDOW_MS     60000   // REST or port 25238 traffic this recent proves the LAN works
+#define WIFI_APP_PROGRESS_MS      120000   // TASK-2038: a web request came in, or something was handled, this recently
 #define WIFI_DEAD_RESTART_CAP          3
 #define WIFI_DEAD_RESTART_CLEAR_MIN   60
 #define WIFI_CAPPED_RECONNECT_MIN     15
@@ -791,6 +809,7 @@ static uint32_t wifiArmedGateway        = 0;      // gateway that answered; 0 = 
 static uint8_t  wifiDeadProbes          = 0;
 static bool     wifiDeadReconnectDone   = false;  // a forced reconnect ran in this dead streak
 static bool     wifiWitnessLogged       = false;  // "traffic flows, no action" logged; quiet until an answer
+static bool     wifiAppHeldBack         = false;  // TASK-2038: the count or the reconnect is there only because of linkAppJudged()
 static uint8_t  wifiDeadRestarts        = 0;      // dead-link restarts, mirrored in RTC
 static bool     wifiDeadRestartsLogged  = false;
 static uint32_t wifiLinkAliveSinceMs    = 0;
@@ -815,6 +834,7 @@ uint8_t ethResetStep(uint32_t) { return ETH_RESET_GOES_ON; }
 void ethResetCameBack(bool) {}
 void ethLeaveLostWire() {}
 bool ethLinkIsUp() { return false; }
+bool ethLinkIsOut() { return true; }
 bool ethHasAddress() { return false; }
 void ethForgetWifiDns() {}
 #endif
@@ -1069,6 +1089,7 @@ static void wifiLinkProbeReset()
   wifiDeadProbes        = 0;
   wifiDeadReconnectDone = false;
   wifiWitnessLogged     = false;
+  wifiAppHeldBack       = false;
 }
 
 // Back on the wire with the gateway that had answered before the cable was pulled (ADR-382 section 2): armed at once.
@@ -1092,6 +1113,11 @@ static bool linkProbeFollowTransport(bool wired)
     if (ethReset && !wired) ethReset->lostGateway = ethWireIsHeld() ? 0 : wifiArmedGateway;   // held: g_rtcEthDead has it
     wifiLinkProbeReset();
     linkProbeWired = wired;
+    if (ethReset) {   // ADR-400: the wire was in use, so it had an address; now, because a replug ends the hold but not its reason
+      EthAwayWatch &w = ethReset->away;
+      w.left = !wired && !ethWireIsHeld();
+      w.back = w.resetCounts = w.failed = w.addressSeen = w.waits = w.wifiUp = false;
+    }
     if (ethReset) {   // TASK-3740: what the wire did before says nothing now
       ethResetWatchClear(*ethReset);
       ethReset->extraProbe       = false;
@@ -1138,6 +1164,14 @@ static bool linkProbeUnrunnableCountsDead(bool armed, uint32_t maxBlock)
 static bool linkStreakResetsOnReconnect(uint32_t maxBlock)
 {
   return maxBlock >= WIFI_STARVED_MAXBLOCK;
+}
+
+// ADR-330 (TASK-2038): with a starved heap and web requests coming in, the link is judged by what the gateway gets done, not by the
+// router. No request, no judgement: a quiet gateway is never touched by this. WiFi only: on the wire the first step is a reset of the
+// network chip, which frees no memory.
+static bool linkAppJudged(bool wired, bool armed, uint32_t maxBlock, bool demand)
+{
+  return !wired && armed && maxBlock < WIFI_STARVED_MAXBLOCK && demand;
 }
 // [link-dead-rule:end]
 
@@ -1242,7 +1276,25 @@ static bool ethResetBegin(uint8_t trigger, uint8_t deadProbes)
 static void handleWifiProbeVerdict(bool gatewayAnswered)
 {
   const uint32_t now = millis();
-  if (gatewayAnswered) {
+  // An answer of a gateway that was not armed yet only arms the check.
+  const bool armed = wifiArmedGateway != 0 && (!gatewayAnswered || wifiArmedGateway == wifiProbeTarget);
+  const uint32_t maxBlock = linkProbeWired ? UINT32_MAX : platformMaxFreeBlock();
+  const bool appJudged = linkAppJudged(linkProbeWired, armed, maxBlock, restRequestWithin(WIFI_APP_PROGRESS_MS));
+  const bool appProgress = appJudged && (appProgressWithin(WIFI_APP_PROGRESS_MS) || otgwStreamRxWithin(WIFI_APP_PROGRESS_MS));
+  const bool appStarved = appJudged && !appProgress;   // counts as dead, also when the router answered
+  if (gatewayAnswered && appStarved) wifiAppHeldBack = true;
+  if (wifiAppHeldBack && !appJudged) {   // the requests stopped or the memory is back: do now what the held answer would have done
+    wifiAppHeldBack = false;
+    if (!gatewayAnswered) {
+      DebugTln(F("WiFi: no web request is waiting any more, dead-link check starts again"));
+      wifiDeadProbes        = 0;
+      wifiDeadReconnectDone = false;
+      wifiWitnessLogged     = false;
+      wifiLinkAliveSinceMs  = now;
+    }
+  }
+  if (gatewayAnswered && !appStarved) {
+    wifiAppHeldBack = false;
     if (ethReset && linkProbeWired) ethReset->log.answeredS = platformUptimeSeconds();
     if (wifiArmedGateway != wifiProbeTarget) {
       wifiArmedGateway = wifiProbeTarget;
@@ -1283,7 +1335,10 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
 
   if (wifiDeadProbes < 255) wifiDeadProbes++;
   if (wifiDeadProbes == 1 && !wifiWitnessLogged) {
-    if (!linkProbeWired) {
+    if (appStarved) {
+      DebugTf(PSTR("WiFi: web requests come in but no answer goes out, memory low (largest block %u B): counted as dead (acting after %u checks)\r\n"),
+              (unsigned)maxBlock, (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+    } else if (!linkProbeWired) {
       DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
               WIFI_IP4_ARGS(wifiArmedGateway), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
     } else if (!wifiDeadReconnectDone) {   // once per dead streak
@@ -1293,7 +1348,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   // TASK-3709: a board that hangs after a software restart counts as "cap reached": reconnect only.
   const bool noRestart = restartNeedsPowerCut();
   const uint8_t restarts = linkProbeWired ? 0 : noRestart ? (uint8_t)WIFI_DEAD_RESTART_CAP : wifiDeadRestarts;
-  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, wifiLanTrafficSeen(), restarts, wifiDeadReconnectDone,
+  const uint8_t action = linkDeadDecide(true, wifiDeadProbes, appJudged ? appProgress : wifiLanTrafficSeen(), restarts, wifiDeadReconnectDone,
                                         wifiCappedReconnectDone, (uint32_t)(now - wifiCappedReconnectMs));
   if (action == LINK_DEAD_COUNTING) return;
   const uint8_t deadProbes = wifiDeadProbes;   // for the record of the wired link
@@ -1307,6 +1362,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     return;
   }
   wifiWitnessLogged = false;
+  if (appStarved && wifiLanTrafficSeen()) wifiAppHeldBack = true;   // the old rules would have held this step back
   // [eth-dead-verdict:start]
   // TASK-3628 (ADR-364): a dead verdict on the wire, once per dead streak. First a reset of the network chip (TASK-3740);
   // the other steps when that may not run, or later when it did not help.
@@ -1331,12 +1387,18 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
     return;
   }
   if (action == LINK_DEAD_FIRST_STEP) {
-    DebugTln(F("WiFi: connected but no traffic, forcing a reconnect"));
+    if (appStarved) DebugTln(F("WiFi: no web request was answered for 8 checks, forcing a reconnect"));
+    else DebugTln(F("WiFi: connected but no traffic, forcing a reconnect"));
     wifiDeadLinkReconnect();
     return;
   }
   wifiDeadRestarts++;
   writeWifiDeadRestarts(wifiDeadRestarts);
+  if (appStarved) {
+    wifiMarkSkipPortal();   // TASK-1455
+    doRestart("WiFi: app starved, no progress");
+    return;
+  }
   wifiMarkSkipPortal();   // TASK-1455
   doRestart("WiFi: connected but no traffic");
 }
@@ -1420,7 +1482,7 @@ static uint8_t linkProbeStep(uint32_t now)
 // [eth-reset-run:start]
 // TASK-3740 (ADR-372): the part of the chip reset that runs from the loop.
 // Every 5 s from loopEthernet() while the wire is the active link: the two early triggers. leaving: the link read down at
-// two checks in a row and WiFi would take over now; then one bad sample is enough. True: a reset started.
+// two checks in a row, or was lost three times in 30 s (TASK-3485), and WiFi would take over now; then one bad sample is enough. True: a reset started.
 bool ethChipPoll(bool linkUp, bool hasAddress, bool leaving)
 {
   if (!ethReset || !linkProbeWired) return false;
@@ -1488,6 +1550,46 @@ static bool ethAwayMayRestart()
   return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;
 }
 
+// ADR-400 point 1: the cable worked since the start, is back in, and a restart of the unit may follow. The ONE place that says
+// so: both places that open the emergency network (setup portal or access point) ask it, and the restart itself. The link also
+// counts as up while our own reset or its result makes it read down.
+static bool ethAwayLinkThere()
+{
+  return ethResetBusy() || ethReset->away.stopped || ethReset->away.restart || !ethLinkIsOut();
+}
+static bool ethRestartFirst()
+{
+  return ethReset && !linkProbeWired && ethReset->away.left && ethAwayMayRestart() && ethAwayLinkThere();
+}
+
+// Asked right before the emergency network opens. True: not yet, the restart comes first.
+static bool ethEmergencyWaits()
+{
+  if (!ethReset) return false;
+  EthAwayWatch &w = ethReset->away;
+  const bool waits = ethRestartFirst() && ethAwayNetworkWaits(w, millis(), ethResetBusy(), ethHasAddress());
+  if (waits && !w.waits) {
+    DebugTln(F("Eth: the cable is back without a connection, the emergency network waits for a restart"));
+  } else if (!waits && w.waits) {
+    DebugTf(PSTR("Eth: the emergency network opens now: %s\r\n"), !ethAwayMayRestart() ? "no restart is possible"
+            : !ethAwayLinkThere() ? "the cable is out" : "not back on the cable in time");
+  }
+  w.waits = waits;
+  return waits;
+}
+static bool ethEmergencyWaitEnded() { return ethReset && ethReset->away.waits && !ethEmergencyWaits(); }
+
+// The restart of a unit that is off the wire. The record is in flash first, inside its limit of writes per start. As a follow-up
+// it leaves "first" alone, which can be the dead verdict of an earlier start.
+static void ethAwayRestart()
+{
+  if (!ethReset->away.left) { ethDeadRestart(); return; }
+  linkDeadRecordVerdict(0, LINK_DEAD_STEP_RESTART, ethReset->away.stored || linkDeadRecordHoldsVerdict(), true);
+  g_rtcEthDead.count++;
+  // no wifiMarkSkipPortal(): after this restart the emergency network has to open (ADR-400 point 5)
+  doRestart("Ethernet: cable back without an address");
+}
+
 // ADR-382 section 1: the wire is not in use. WiFi, MQTT, the access point and the portal go on during this reset, so nothing
 // here touches the probe of WiFi, its armed gateway or the services.
 void ethAwayPoll(bool linkUp, bool hasAddress)
@@ -1501,11 +1603,21 @@ void ethAwayPoll(bool linkUp, bool hasAddress)
   // open as long as the cable is away. The registers are read again first; a driver that does not run counts as bad whatever
   // they say.
   const bool deviceNear = ethAwayDeviceNear(r.away, now, WiFi.softAPgetStationNum() != 0);
+  // ADR-400: also with a good chip, and whatever the chip or the memory lets us read. Address and WiFi are those of this moment.
+  ethAwayTrack(r.away, now, ethAwayLinkThere(), WiFi.status() == WL_CONNECTED, hasAddress);
+  const bool restartFirst = ethRestartFirst();
+  if (restartFirst && !deviceNear && ethAwayRestartDue(r.away, now, linkUp || r.away.stopped)) {
+    DebugTf(PSTR("Eth: no address %lu s after the cable came back, restarting before the emergency network opens\r\n"),
+            (unsigned long)((now - r.away.backMs) / 1000));
+    ethAwayRestart();
+  }
   if (r.away.restart && mayRead && !deviceNear) {
     r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);
-    if (r.away.restart) ethDeadRestart();
+    if (r.away.restart) ethAwayRestart();
   }
   if (!ethAwayWantsReset(r.away, now, linkUp, hasAddress, ethWireIsHeld(), mayRead, linkLwipSlow(), getHeapHealth() == HEAP_HEALTHY)) return;
+  if (restartFirst && (uint32_t)(now - r.away.backMs) >= ETH_AWAY_LAST_RESET_MS) return;   // too late, the restart comes first
+  r.away.resetCounts = restartFirst;
   if (!r.away.stored) {   // at most once per boot, and never over a dead verdict, of this boot or an earlier one
     r.away.stored = true;
     if (!linkDeadRecordHoldsVerdict()) linkDeadRecordVerdict(0, LINK_DEAD_STEP_CHIP, false, true);
@@ -1532,11 +1644,12 @@ static void ethAwayEnded(uint8_t result)
     DebugTf(PSTR("Eth: the network chip works again, %lu ms\r\n"), (unsigned long)(now - r.m.beginMs));
     return;
   }
+  r.away.failed = r.away.resetCounts;
   const bool linkUp  = !r.away.stopped && ethLinkIsUp();
   const bool chipBad = ethChipMayRead() && ethChipTake(linkUp).bad != 0;
   r.away.restart = (r.away.stopped || chipBad) && ethAwayMayRestart();
   DebugTf(PSTR("Eth: chip reset without a wired address, driver %s, chip %s, %s\r\n"), r.away.stopped ? "stopped" : "runs",
-          chipBad ? "bad" : "good", r.away.restart ? "restart is due" : "next try in 15 minutes");
+          chipBad ? "bad" : "good", (r.away.restart || (r.away.failed && ethRestartFirst())) ? "restart is due" : "next try in 15 minutes");
 }
 
 // The reset has ended: go on, or take the next step (ADR-372 section 3).
@@ -1684,6 +1797,7 @@ static void wifiLinkProbeTick()
     wifiDeadProbes        = 0;
     wifiDeadReconnectDone = false;
     wifiWitnessLogged     = false;
+    wifiAppHeldBack       = false;
   }
   if (linkProbeWired) ethDeadRestoreArmed(gateway, now);   // TASK-3628: before the heap check, which needs an armed check
   // TASK-2026: counted as dead when the heap is also starved. The wire asks all the same while a block is left for the ping.
@@ -1770,17 +1884,24 @@ void loopWifi() {
 #endif
   // TASK-3718: a radio that did not start when the cable went (switchToWiFi()) is started here; without it neither the
   // station nor the fallback access point can come up. Costs one flag test when the radio runs.
-  DECLARE_TIMER_SEC(timerRadioStart, 5, SKIP_MISSED_TICKS);
-  if (DUE(timerRadioStart) && wifiRadioOn() && wifiBootConnectPending != WIFI_PENDING_START) {   // the begin() of switchToWiFi() did nothing on the stopped radio
-    platformWifiPreferStrongestAp();
-    WiFi.begin();
+  static uint32_t radioTryMs = 0;   // a plain time: DECLARE_TIMER_SEC takes 8 bytes of static RAM more
+  if (s_wifiRadioStopped && (uint32_t)(millis() - radioTryMs) >= 5000) {
+    radioTryMs = millis();
+    if (wifiRadioOn() && wifiBootConnectPending != WIFI_PENDING_START) {   // the begin() of switchToWiFi() did nothing on the stopped radio
+      platformWifiPreferStrongestAp();
+      WiFi.begin();
+    }
   }
   if (wifiBootConnectPending == WIFI_PENDING_START) {   // TASK-3485: wifiStartPortalInstead()
     if (s_wifiRadioStopped) return;   // tried again every 5 s above; nothing starts the radio once the portal is open
+    wifiCredsStored = platformWifiStoredInDriver();   // TASK-3339: the driver runs now, so no guess
+    if (!wifiCredsStored && ethEmergencyWaits()) return;  // ADR-400: only the portal waits, a stored network is tried at once
     wifiBootConnectPending = WIFI_PENDING_NONE;
-    DebugTln(F("WiFi: cable lost and no network stored, opening the setup portal"));
-    server.end();   // the portal needs port 80 and says nothing when it cannot have it; handleWebserverListener() takes it back
-    DebugTf(PSTR("WiFi: our web server is %s, port 80 is for the portal\r\n"), server.state() == LISTEN ? "STILL LISTENING" : "closed");
+    DebugTln(wifiCredsStored ? F("WiFi: cable lost, starting WiFi") : F("WiFi: cable lost and no network stored, opening the setup portal"));
+    if (!wifiCredsStored) {
+      server.end();   // the portal needs port 80 and says nothing when it cannot have it; handleWebserverListener() takes it back
+      DebugTf(PSTR("WiFi: our web server is %s, port 80 is for the portal\r\n"), server.state() == LISTEN ? "STILL LISTENING" : "closed");
+    }
     const uint32_t t0 = millis();
     startWiFi(CSTR(settings.sHostname), 240);
     DebugTf(PSTR("WiFi: start after the cable held the loop for %lu ms\r\n"), (unsigned long)(millis() - t0));
@@ -1825,11 +1946,12 @@ void loopWifi() {
       if (WiFi.status() == WL_CONNECTED) {
         wifiState = WIFI_RECONNECTED;
         wifiRetryCount = 0;
-      } else if (DUE(timerWifiRetry)) {
+      } else if (DUE(timerWifiRetry) || ethEmergencyWaitEnded()) {
         wifiRetryCount++;
         DebugTf(PSTR("WiFi: connect attempt %d failed\r\n"), wifiRetryCount);
         if (ethHeldAttemptGivesUp(wifiRetryCount)) ethDeadRestart();   // TASK-3628: does not return
         wifiState = (WifiState_t)wifiNextStateAfterFailedAttempt(wifiRetryCount, settings.wifi.bNoPortal);
+        if (wifiState == WIFI_AP_FALLBACK && ethEmergencyWaits()) wifiState = WIFI_DISCONNECTED;   // ADR-400: go on trying
         if (wifiState == WIFI_AP_FALLBACK) {
           DebugTln(F("WiFi: retries exhausted, entering AP fallback mode"));
           startAPFallback();
@@ -1987,6 +2109,11 @@ static void sendTelnetBanner(const char* ip)
   if (state.net.bAPFallback) {
     _debugPrintf_P(PSTR("         AP-Fallback active: %s\r\n"), state.net.sAPSSID);
   }
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (wifiStoreMisread) debugTelnet.println(F("         Stored WiFi: the flash record and the WiFi driver DISAGREE, please report this"));   // TASK-3339
+  if (ethBootAddressMs) _debugPrintf_P(PSTR("         Started on the cable: link after %u ms, address after %u ms\r\n"), (unsigned)ethBootLinkMs, (unsigned)ethBootAddressMs);   // TASK-3339 AC7
+  if (ethOffByGuard()) debugTelnet.println(F("         Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));   // ADR-369
+#endif
   printWifiLinkBanner();   // TASK-1446: Link + Drop lines (WiFi station record, also while wired)
   _debugPrintf_P(PSTR("  Heap : free %u  frag %u%%  minFree %u  maxBlk %u  sketchFree %u\r\n"),
     (unsigned)platformFreeHeap(),

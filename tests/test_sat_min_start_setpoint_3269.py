@@ -313,24 +313,33 @@ class ColdCutoffLoop(unittest.TestCase):
         has = "fMinStartSetpoint" in (FW / "SATtypes.h").read_text(encoding="utf-8")
         cmd = '    else if (!strcmp(cmd, "minstart")) { settings.sat.fMinStartSetpoint = (float)v; }\n' if has else \
               '    else if (!strcmp(cmd, "minstart")) { }\n'
-        cls.exe = None
-        cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(B.assemble(driver=d.replace(old, cmd + old)), encoding="utf-8")
-        rc, out = B.cl_compile(cpp, Path(cls.tmp.name) / "t.exe")
+        cmd += '    else if (!strcmp(cmd, "saton")) { settings.sat.bEnabled = atoi(a) != 0; ev("SAT", "%d", atoi(a)); }\n'
+        # the frost guard reads only a BLE or an external sensor, and only with no thermostat on the bus
+        # through the function that REST and MQTT call: the guard keeps its own copy of the value, and only that function writes it (TASK-3771)
+        cmd += '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; if (!satHandleExternalTemp(a)) return 2; ' \
+               'state.otBus.bThermostatState = false; }\n'
+        cls.driver = d.replace(old, cmd + old)
+        cls.exe = cls.build("t")
+
+    @classmethod
+    def build(cls, tag, overrides=None):
+        cpp = Path(cls.tmp.name) / (tag + ".cpp")
+        cpp.write_text(B.assemble(driver=cls.driver, overrides=overrides), encoding="utf-8")
+        rc, out = B.cl_compile(cpp, Path(cls.tmp.name) / (tag + ".exe"))
         if rc is None:
-            return
+            return None
         if rc != 0:
             raise RuntimeError("host compile failed:\n" + out[-3000:])
-        cls.exe = Path(cls.tmp.name) / "t.exe"
+        return Path(cls.tmp.name) / (tag + ".exe")
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_loop(self, script):
+    def run_loop(self, script, exe=None):
         if not self.exe:
             self.skipTest("no host C++ compiler (MSVC)")
-        out = subprocess.run([str(self.exe)], input="\n".join(script) + "\n", capture_output=True, text=True, check=True).stdout
+        out = subprocess.run([str(exe or self.exe)], input="\n".join(script) + "\n", capture_output=True, text=True, check=True).stdout
         return [(int(m.group(1)), m.group(2), m.group(3)) for m in (re.match(r"EV (\d+) (\w+) ?(.*)", l) for l in out.splitlines()) if m]
 
     def cs_after_boot_silence(self, ev):
@@ -342,6 +351,44 @@ class ColdCutoffLoop(unittest.TestCase):
             cs = self.cs_after_boot_silence(ev)
             self.assertTrue(cs, "no CS on the wire after the boot silence (user %s)" % user)
             self.assertEqual(set(cs), {"CS=10.0"}, "the cold cutoff must send CS=10.0 only (user %s): %r" % (user, cs))
+
+    def test_sat_off_sends_no_control_setpoint_whatever_the_user_value(self):
+        for user in ("22", "35", "80"):
+            ev = self.run_loop(["minstart " + user, "saton 0", "room 15", "run 400000"])
+            cs = [x for t, k, x in ev if k == "TX" and x.startswith("CS=") and float(x[3:]) != 0.0]
+            self.assertEqual(cs, [], "SAT off must not send a control setpoint (user %s)" % user)
+
+    FROST = ["saton 0", "extroom 5", "run 300000"]
+
+    def test_the_frost_guard_sends_30_whatever_the_user_value(self):   # entries 460, 461
+        for user in ("22", "35", "80"):
+            tx = [x for t, k, x in self.run_loop(["minstart " + user] + self.FROST) if k == "TX" and x[:3] in ("CS=", "CH=")]
+            self.assertEqual({x for x in tx if float(x[3:]) != 0.0}, {"CS=30.0", "CH=1"}, "user %s: %r" % (user, tx))
+
+    def test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed(self):
+        sat = (FW / "SATcontrol.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+        old = 'satFrostSend("CS=30.0")'
+        self.assertEqual(sat.count(old), 2)
+        exe = self.build("frost", {"SATcontrol.ino": sat.replace(old, 'satFrostSend(settings.sat.fMinStartSetpoint > 30.0f ? "CS=35.0" : "CS=30.0")')})
+        cs = {x for t, k, x in self.run_loop(["minstart 35"] + self.FROST, exe) if k == "TX" and x.startswith("CS=")}
+        self.assertIn("CS=35.0", cs)
+        old = 'bool ok = satEnqueueOwnCS("CS=0");'
+        self.assertEqual(sat.count(old), 1)
+        exe = self.build("release", {"SATcontrol.ino": sat.replace(old, 'bool ok = satEnqueueOwnCS("CS=35.0");')})
+        after = self.after_the_switch_off(exe)[1]
+        self.assertIn(35.0, after)
+
+    def after_the_switch_off(self, exe=None):
+        ev = self.run_loop(["minstart 35", "room 15", "run 90000", "saton 0", "run 400000"], exe)
+        off = [t for t, k, x in ev if k == "SAT" and x == "0"][0]
+        cs = [(t, float(x[3:])) for t, k, x in ev if k == "TX" and x.startswith("CS=")]
+        return [v for t, v in cs if t <= off], [v for t, v in cs if t > off]
+
+    def test_switching_sat_off_gives_the_boiler_back_and_no_floor_stays(self):
+        before, after = self.after_the_switch_off()
+        self.assertTrue(before and max(before) >= 35.0, "control: SAT must command the boiler before the switch-off: %r" % before)
+        self.assertTrue(after, "the switch-off must give the boiler back with CS=0")
+        self.assertEqual(set(after), {0.0}, "after the switch-off only CS=0 may go out: %r" % after)
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------

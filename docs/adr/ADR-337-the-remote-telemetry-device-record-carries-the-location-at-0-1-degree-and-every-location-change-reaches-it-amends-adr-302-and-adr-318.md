@@ -13,6 +13,7 @@ related:
   - "ADR-302"
   - "ADR-318"
   - "ADR-336"
+  - "ADR-401"
 topics:
   - "remote-telemetry"
   - "location"

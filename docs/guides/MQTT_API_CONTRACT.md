@@ -272,7 +272,7 @@ Source: `coordinator/mqtt/__init__.py:134-149` (publish helper, QoS 1)
 
 ### 2.2 Mode: MQTT_OPENTHERM
 
-This is the mode compatible with OTGW-firmware 2.0.0 (and the classic ESP8266 OTGW-firmware).
+This is the mode compatible with OTGW-firmware 2.0.0 (and the 1.x firmware for the ESP8266).
 
 **Subscribe pattern:** `{mqtt_topic}/value/{device_id}/{key}`  
 **Source:** `coordinator/mqtt/opentherm.py:229-230`

@@ -41,6 +41,7 @@ READ_ONLY_GET_KEYS = {
 # rows (SET_HIDE_ROW), which test_hidden_read_only_flags_are_hidden enforces.
 HIDDEN_READ_ONLY_FLAGS = {
     "remotetelemetryasked",   # TASK-2937: read-only flags (the user answered the opt-in question once)
+    "statisticsasked",        # TASK-3835: read-only flag (the user answered the registration step once)
     "remotetelemetrypsram",   # TASK-2937: read-only flags (the board has PSRAM, the upload is possible)
 }
 V2JS = REPO / "src" / "OTGW-firmware" / "data" / "v2.js"

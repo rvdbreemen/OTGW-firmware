@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -18,6 +18,7 @@
 
 #include <SPI.h>
 #include <EthernetESP32.h>
+#include "BootEarlyPath.h"
 
 // SPI bus instance (FSPI on ESP32-S3)
 static SPIClass ethSPI(FSPI);
@@ -47,9 +48,8 @@ static void deriveEthMAC(uint8_t *mac) {
 }
 
 //=======================================================================
-// Start the Ethernet library ONCE and wait at most waitMs for link and address.
-// Returns true when the link is up and the interface has an address.
-// The first call installs the ESP-IDF W5500 driver, which resets the chip
+// Start the Ethernet library ONCE. Never waits for link or address.
+// The call installs the ESP-IDF W5500 driver, which resets the chip
 // (RST pin + MR.RST) and polls VERSIONR for up to 100 ms before it accepts
 // it; Ethernet.hardwareStatus() reports the outcome, cable or not.
 //
@@ -104,10 +104,60 @@ static void ethOnGotIp(arduino_event_t *ev) {
 #define ETH_LINK_DOWN_SAMPLES 2
 static uint8_t ethLinkDownSamples = 0;
 
+// TASK-3832: does the wire have an address? hasIP() alone is not enough: when the lease goes while the link stays up, ESP-IDF
+// empties the address at once but sends the event that clears that flag 120 s later (esp_netif_lwip.c,
+// CONFIG_ESP_NETIF_IP_LOST_TIMER_INTERVAL). localIP() reads the interface itself and does not wait for the lwIP thread.
+// The flag stays in the question: with a fixed address the interface keeps its address while it is down.
+bool ethHasAddress() { return Ethernet.hasIP() && (uint32_t)Ethernet.localIP() != 0; }
+
 // Link AND address, never the address alone: with a static address the library reports an address without a cable.
 static bool ethLinkAndAddress() {
-  return Ethernet.linkStatus() == LinkON && Ethernet.hasIP();
+  return Ethernet.linkStatus() == LinkON && ethHasAddress();
 }
+
+// [eth-link-watch:start]
+//=======================================================================
+// TASK-3485 (ADR-363 points 3 and 4): how steady the link is, from the link events. The driver looks at the link every 2 s and
+// posts an event when it changed: a break between two looks is seen by nobody.
+// Back to the wire: only when the link has been up for 30 s since it came back. Without that, one good check closes the setup
+// portal under somebody who is typing the password. The first link after a start is no return and does not wait.
+// The driver posts no loss before the first link (it starts at "down", esp_eth_phy_w5500.c of IDF 9bb7aa84fe).
+// Off the wire: at three losses inside 30 s, counted from the first one; the poll acts on it, so up to 5 s later.
+// The events run in the "arduino_events" task and only store. The loop clears the count at every switch to the wire and after a
+// chip reset; losses while the wire is not in use are never read. Only the event task writes the count; the loop asks for the
+// clear with a flag, and until the next loss that flag already counts as "no losses". No lock: that would cost 8 bytes.
+//=======================================================================
+static constexpr uint32_t ETH_STEADY_MS       = 30000;
+static constexpr uint8_t  ETH_UNSTABLE_LOSSES = 3;
+static volatile uint32_t ethLinkChangeMs = 0;   // the last loss, or the link that came after it; 0 = no loss since the start
+static uint32_t          ethLossesFromMs = 0;
+static volatile uint8_t  ethLosses       = 0;
+static volatile bool     ethLossesReset  = false;
+
+static void ethNoteLoss() {
+  const uint32_t now = millis();
+  ethLinkChangeMs = now ? now : 1;
+  if (ethLossesReset) { ethLosses = 0; ethLossesReset = false; }   // in this order: the flag covers the old count until it is gone
+  if (ethLosses == 0 || (ethLosses < ETH_UNSTABLE_LOSSES && now - ethLossesFromMs > ETH_STEADY_MS)) {
+    ethLosses = 0;
+    ethLossesFromMs = now;
+  }
+  if (ethLosses < ETH_UNSTABLE_LOSSES) ethLosses = ethLosses + 1;
+}
+static void ethLossesClear() { ethLossesReset = true; }
+static void ethOnConnected(arduino_event_t *ev) {
+  if (!ev || ev->event_id != ARDUINO_EVENT_ETH_CONNECTED || ethLinkChangeMs == 0) return;
+  const uint32_t now = millis();
+  ethLinkChangeMs = now ? now : 1;
+}
+static bool ethLinkIsStable() {
+  const uint32_t since = ethLinkChangeMs;   // before millis(): an event in between would make the difference negative
+  return since == 0 || (uint32_t)(millis() - since) >= ETH_STEADY_MS;
+}
+// The library shows a link a moment before its event comes here. So the poll moves the time along while the link is down.
+static void ethLinkSeenDown()   { if (ethLinkChangeMs != 0) { const uint32_t now = millis(); ethLinkChangeMs = now ? now : 1; } }
+static bool ethLinkIsUnstable() { return !ethLossesReset && ethLosses >= ETH_UNSTABLE_LOSSES; }
+// [eth-link-watch:end]
 
 //=======================================================================
 // TASK-3628 (ADR-364 point 5.2): the wire is held after a dead verdict. Its link never dropped, so loopEthernet() would be
@@ -119,7 +169,9 @@ static bool ethLinkAndAddress() {
 static bool          ethWireHeld    = false;
 static volatile bool ethLinkDropped = false;   // the link went down since the hold began
 static void ethOnDisconnected(arduino_event_t *ev) {
-  if (ev && ev->event_id == ARDUINO_EVENT_ETH_DISCONNECTED) ethLinkDropped = true;
+  if (!ev || ev->event_id != ARDUINO_EVENT_ETH_DISCONNECTED) return;
+  ethLinkDropped = true;
+  ethNoteLoss();
 }
 bool ethWireIsHeld() { return ethWireHeld; }
 
@@ -144,47 +196,36 @@ static void ethResetPulse() {
   delayMicroseconds(1200);
 }
 
-static bool startEthernet(uint16_t waitMs, uint8_t *mac) {
-  if (!ethBegun) {
-    ethBegun = true;
-    ethCountUp(ethBeginCalls);
-    Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
-    Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
-    ethResetPulse();
-    w5500Driver.setSPI(ethSPI);
-    w5500Driver.setSpiFreq(10);  // 10 MHz
-    w5500Driver.setPhyAddress(0);
-    Ethernet.init(w5500Driver);
+static void ethBeginOnce(uint8_t *mac) {
+  if (ethBegun) return;
+  ethBegun = true;
+  ethCountUp(ethBeginCalls);
+  Network.onEvent(ethOnGotIp, ARDUINO_EVENT_ETH_GOT_IP);   // TASK-3649: before begin(), so the first lease is seen
+  Network.onEvent(ethOnDisconnected, ARDUINO_EVENT_ETH_DISCONNECTED);   // TASK-3628
+  Network.onEvent(ethOnConnected, ARDUINO_EVENT_ETH_CONNECTED);         // TASK-3485
+  ethResetPulse();
+  w5500Driver.setSPI(ethSPI);
+  w5500Driver.setSpiFreq(10);  // 10 MHz
+  w5500Driver.setPhyAddress(0);
+  Ethernet.init(w5500Driver);
+  Ethernet.begin(mac, 0UL);    // returns at once; DHCP starts when the link comes up
+  if (!settings.eth.bStaticIP || Ethernet.hardwareStatus() != EthernetHardwareFound) return;
 
-    if (settings.eth.bStaticIP) {
-      // Static IP configuration
-      IPAddress ip, gw, sn, dns;
-      ip.fromString(settings.eth.sIPaddress);
-      gw.fromString(settings.eth.sGateway);
-      sn.fromString(settings.eth.sSubnet);
-      dns.fromString(settings.eth.sDNS);
-      // If DNS is 0.0.0.0, use gateway as DNS
-      if (dns == IPAddress(0, 0, 0, 0)) dns = gw;
-      Ethernet.begin(mac, ip, dns, gw, sn);   // waits up to 3 s for the link by itself
-      DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"),
-              ip.toString().c_str(), gw.toString().c_str());
-      waitMs = 0;
-    } else {
-      Ethernet.begin(mac, 0UL);   // DHCP; returns at once
-    }
-  }
-
-  const uint32_t waitStart = millis();
-  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < waitMs) delay(10);
-
-  if (!ethLinkAndAddress()) {
-    DebugTln(F("Ethernet: no link or no address yet"));
-    return false;
-  }
-
-  DebugTf(PSTR("Ethernet: IP=%s, link=UP\r\n"),
-          Ethernet.localIP().toString().c_str());
-  return true;
+  // A fixed address goes in with config(). The begin() that takes the address waits up to 3 s for the link (ADR-369). Empty
+  // fields get what that begin() gave them: gateway and DNS end in .1, the mask is a /24.
+  IPAddress ip, gw, sn, dns;
+  const IPAddress none(0, 0, 0, 0);
+  ip.fromString(settings.eth.sIPaddress);
+  gw.fromString(settings.eth.sGateway);
+  sn.fromString(settings.eth.sSubnet);
+  dns.fromString(settings.eth.sDNS);
+  if (gw == none) gw = IPAddress(ip[0], ip[1], ip[2], 1);
+  if (sn == none) sn = IPAddress(255, 255, 255, 0);
+  if (dns == none) dns = gw;
+  if (Ethernet.config(ip, gw, sn, dns))
+    DebugTf(PSTR("Ethernet: static IP=%s, GW=%s\r\n"), ip.toString().c_str(), gw.toString().c_str());
+  else
+    DebugTln(F("Ethernet: the fixed address was NOT set"));   // no address: the unit stays on WiFi, or DHCP gives one
 }
 
 //=======================================================================
@@ -277,6 +318,7 @@ static void switchToEthernet() {
   // set in startWiFi(); a bare WiFi.disconnect() would let auto-reconnect resurrect
   // the station and fight the wired link.
   state.net.eMode = NET_ETHERNET;
+  ethLossesClear();                       // TASK-3485: only losses on the wire in use count
   if ((uint32_t)Ethernet.dnsServerIP() == 0) ethCountUp(ethDnsLostAtSwitch);   // TASK-3641: device/info counter
   const bool dnsFromCopy = ethDnsRemember();   // TASK-3629, TASK-3649: the table, else the copy taken at got-IP
   ethDnsRenewReset();                     // TASK-3649: the renew schedule counts per switch to the wire
@@ -372,15 +414,22 @@ static bool ethResetSaid(PGM_P what, esp_err_t err) {
 static void ethLogSample() {
   if (!ethReset) return;
   const uint32_t nowS = platformUptimeSeconds();
-  ethLogHeap(ethReset->log, nowS, platformFreeHeap());
+  EthLog &log = ethReset->log;
+  ethLogHeap(log, nowS, platformFreeHeap());
+  // TASK-3831: the flag of the library alone stays set for 120 s when a lease is lost and the link stays up; the address
+  // itself is empty at once. localIP() reads it without waiting for the lwIP task.
+  ethLogAddress(log, nowS, ethHasAddress());
+  const bool mayRead = !ethResetBusy() && ethChipMayRead();
+  uint8_t phy[ETH_LOG_PHY_BYTES];
+  ethLogPhy(log, nowS, phy, mayRead && !w5500Driver.read(0x2E, 0x00, phy, sizeof(phy)));
   uint8_t b[10], c[2];
-  if (ethResetBusy() || !ethChipMayRead()) return;
+  if (!mayRead) return;
   if (w5500Driver.read(0x20, 0x08, b, sizeof(b)) || w5500Driver.read(0x01, 0x08, c, sizeof(c))) return;
-  ethLogRegisters(ethReset->log, nowS, b, c[0], c[1]);
+  ethLogRegisters(log, nowS, b, c[0], c[1]);
 }
 
 bool ethLinkIsUp()   { return Ethernet.linkStatus() == LinkON; }
-bool ethHasAddress() { return Ethernet.hasIP(); }
+bool ethLinkIsOut()  { return ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES; }   // two checks in a row, not one
 
 // One sample of the registers that the driver sets up. ethChipMayRead() first.
 EthChipSample ethChipTake(bool linkUp) {
@@ -425,6 +474,7 @@ uint8_t ethResetStep(uint32_t nowMs) {
 void ethResetCameBack(bool works) {
   ethLinkDownSamples = 0;
   ethLinkDropped     = false;
+  ethLossesClear();
   if (!works || linkLwipSlow()) return;
   ethDnsRemember();        // as at a switch to the wire: name lookups work before MQTT asks for one
   ethDnsRestoreIfLost();
@@ -438,6 +488,7 @@ static void ethKeepWifiDns() {
   if (!ethReset || WiFi.status() != WL_CONNECTED || linkLwipSlow()) return;
   const uint32_t dns = (uint32_t)Ethernet.dnsServerIP();
   if (dns != 0) {
+    // hasIP() and not ethHasAddress(): after a lost lease the table can still hold the server of the wire
     if (ethReset->wifiDns == 0 && !Ethernet.hasIP()) ethReset->wifiDns = dns;
   } else if (ethReset->wifiDns != 0) {
     Ethernet.setDnsServerIP(IPAddress(ethReset->wifiDns));
@@ -459,29 +510,37 @@ static void ethResetInit(const uint8_t *mac) {
 // [eth-chip-reset:end]
 
 //=======================================================================
-// initEthernet() — called once from setup() after I2C init.
-// Same sequence as the OT-Thing reference (main.cpp setup()):
-// 1. Starts the SPI bus and derives the MAC
-// 2. Starts the W5500 driver and waits up to 1 s for link and address; the driver
-//    install verifies the chip, so presence is known even without a cable
-// 3. If cable is in and the address is there, switches away from WiFi;
-//    otherwise loopEthernet() switches when it arrives (DHCP keeps running)
+// The SPI bus, the MAC and the W5500 driver. The driver install verifies the chip, so presence is known without a cable.
 //=======================================================================
-void initEthernet() {
+static bool ethStartChip() {
   ethSPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
   uint8_t mac[6];
   deriveEthMAC(mac);
   DebugTf(PSTR("Ethernet MAC: %02X:%02X:%02X:%02X:%02X:%02X\r\n"),
           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-
-  bool linkReady = startEthernet(1000, mac);
+  ethBeginOnce(mac);
   state.hw.bEthernetPresent = (Ethernet.hardwareStatus() == EthernetHardwareFound);
   DebugTf(PSTR("Ethernet: W5500 %s\r\n"),
           state.hw.bEthernetPresent ? "found" : "not found");
-  if (!state.hw.bEthernetPresent) return;
-  ethResetInit(mac);   // TASK-3740
+  if (state.hw.bEthernetPresent) ethResetInit(mac);   // TASK-3740
+  else bootGuardDrop();
+  return state.hw.bEthernetPresent;
+}
 
-  if (linkReady) {
+//=======================================================================
+// initEthernet(): called once at the end of setup().
+// Since ADR-369 the W5500 normally runs by then: bootTakesWire() started it before WiFi, and a cable that came too late
+// for that wait is picked up by loopEthernet(). Left for here: a boot with a forced portal. It waits up to 1 s for link and
+// address and switches away from WiFi when both are there. Not while the boot-loop guard keeps Ethernet off.
+//=======================================================================
+void initEthernet() {
+  if (ethBegun || ethOffByGuard()) return;
+  if (!ethStartChip()) return;
+
+  const uint32_t waitStart = millis();
+  while (!ethLinkAndAddress() && (uint32_t)(millis() - waitStart) < 1000) delay(10);
+  if (ethLinkAndAddress()) {
+    DebugTf(PSTR("Ethernet: IP=%s, link=UP\r\n"), Ethernet.localIP().toString().c_str());
     switchToEthernet();
   } else {
     DebugTln(F("Ethernet: W5500 present, no link or address yet, staying on WiFi"));
@@ -523,30 +582,36 @@ void loopEthernet() {
     }
     ethLinkDownSamples = 0;
   } else {
+    ethLinkSeenDown();   // TASK-3485
     if (ethLinkDownSamples < 0xFF) ethLinkDownSamples++;
     if (ethLinkDownSamples == 1 && state.net.eMode == NET_ETHERNET) {
       DebugTln(F("Ethernet: link down at one check, waiting for the next before falling back"));
     }
   }
 
+  const bool lost     = !linkUp && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES;
+  const bool unstable = ethLinkIsUnstable();   // TASK-3485
+
   // TASK-3740 (ADR-372): a chip that lost its setup or answers nothing can read as "link down". So ask the chip before the
   // wire is left; a pulled cable leaves its registers good.
   if (state.net.eMode == NET_ETHERNET
-      && ethChipPoll(linkUp, Ethernet.hasIP(), !linkUp && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES)) return;
+      && ethChipPoll(linkUp, ethHasAddress(), lost || unstable)) return;
 
   const bool held = ethHoldUpdate(linkUp);   // TASK-3628
   if (linkUp && !held && state.net.eMode == NET_WIFI) {
     // TASK-3641: link is up, so switch as soon as the interface has an address. Nothing is started here and nothing
     // waits: the DHCP client runs since the link came up (a static address is set since boot).
-    if (Ethernet.hasIP()) {
+    // TASK-3485: a link that was lost has to be steady first.
+    if (ethLinkIsStable() && ethHasAddress()) {
       DebugTln(F("Ethernet: link and address ready"));
       switchToEthernet();
     }
-  } else if (!linkUp && state.net.eMode == NET_ETHERNET && ethLinkDownSamples >= ETH_LINK_DOWN_SAMPLES) {
+  } else if (state.net.eMode == NET_ETHERNET && (lost || unstable)) {
+    if (!lost) DebugTln(F("Ethernet: three link losses in 30 s, the cable is unstable"));
     // Cable unplugged (down at two checks in a row, TASK-3641): fall back to WiFi.
     ethLeaveLostWire();
   }
-  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, Ethernet.hasIP());
+  if (state.net.eMode != NET_ETHERNET) ethAwayPoll(linkUp, ethHasAddress());
 
   // Keep DHCP lease alive when on Ethernet
   // TASK-3628: the DNS reads below enter the lwIP thread and wait for it without a limit, so not while it owes an answer.
@@ -588,7 +653,7 @@ esp_netif_t *linkProbeWiredNetif() {
 // TASK-3628: the part of the dead-link record that this file knows. Status bits and counters only: no DNS read.
 void linkDeadFillWired(LinkDeadEntry &e) {
   if (Ethernet.linkStatus() == LinkON) e.flags |= LINK_DEAD_F_LINK;
-  if (Ethernet.hasIP()) e.flags |= LINK_DEAD_F_ADDRESS;
+  if (ethHasAddress()) e.flags |= LINK_DEAD_F_ADDRESS;
   e.ethBegins       = ethBeginCalls;
   e.dnsRenews       = ethDnsRenewsTotal;
   e.dnsLostAtSwitch = ethDnsLostAtSwitch;
@@ -603,6 +668,89 @@ void linkDeadReadChip(LinkDeadChip &c) {
     return w5500Driver.read(offset, control, data, size);
   });
 }
+
+// [boot-wire:start]
+//=======================================================================
+// TASK-3339 (ADR-369, ADR-335 Decision 5): the guard against a restart loop. The rules are in BootEarlyPath.h. After two crashes
+// in a row, each within 120 s of a start with Ethernet, Ethernet stays off until the power was off.
+//=======================================================================
+static RTC_NOINIT_ATTR BootEarlyGuard g_rtcBootGuard;
+
+// The magic word is checked too: a board that can not be an OTGW32 never sets the record up.
+bool ethOffByGuard() { return g_rtcBootGuard.magic == BOOT_GUARD_MAGIC && !bootGuardAllows(g_rtcBootGuard); }
+
+// Before resolveHardwareMode(): a crash counts from the start of OT-Direct on.
+void bootGuardBegin() {
+  bootGuardNormalise(g_rtcBootGuard, bootResetKind(platformIsResetButtonOrPowerOn(), platformExccause()));
+  if (!ethOffByGuard()) bootGuardEnterEarly(g_rtcBootGuard);
+}
+
+// This start does not use Ethernet: a crash is not its doing.
+void bootGuardDrop() { g_rtcBootGuard.pending = 0; }
+
+// After resolveHardwareMode(): the board is known.
+void bootGuardBoard() {
+  if (!isConfirmedOtgw32()) bootGuardDrop();
+  else if (ethOffByGuard()) SetupDebugln(F("Ethernet is off: two starts in a row crashed. Switch the power off and on to use the cable again"));
+}
+
+// From loop(). Only a start that set the flag can clear the count, so Ethernet that is off stays off.
+void bootGuardTick() {
+  if (g_rtcBootGuard.magic != BOOT_GUARD_MAGIC || g_rtcBootGuard.pending != 1) return;
+  if (bootGuardStableDue(millis())) bootGuardStable(g_rtcBootGuard);
+}
+
+// For the telnet banner: nobody is on telnet during the wait. Both stay below 15 s. 0 = this boot did not start on the cable.
+static uint16_t ethBootLinkMs = 0, ethBootAddressMs = 0;
+
+// The state for a boot on the cable. Not switchToEthernet(): WiFi never ran, and setup() starts the services after this.
+static void ethTakeWireAtBoot() {
+  ethLossesClear();   // as switchToEthernet() does
+  state.net.eMode         = NET_ETHERNET;
+  state.net.bEthernetLink = true;
+  ethInitialized          = true;
+  ethModePubPending       = true;
+  ethDnsRenewReset();
+  if (!ethDnsRemember()) ethDnsRenewIfEmpty();
+  wifiNotStartedAtBoot();
+}
+
+// setup(), after resolveHardwareMode() and before WiFi and every service. True: this boot runs on the cable. The OpenTherm
+// engine runs on every pass of the wait, and nothing in the loop blocks.
+bool bootTakesWire(bool forcePortal) {
+  if (!isConfirmedOtgw32() || ethOffByGuard()) return false;
+  if (forcePortal) return false;   // the portal opens at once; initEthernet() starts the W5500 later in this boot
+  if (!ethStartChip()) return false;
+  platformIgnoreDhcpNtp();         // before the first lease, as startWiFi() does; the driver has started the TCP/IP stack
+
+  const uint32_t startMs = millis();
+  uint32_t linkMs   = 0;
+  bool     linkSeen = false;
+  for (;;) {
+#if HAS_DIRECT_OT
+    runOTDirectEngine();
+#endif
+    drainOTFrameQueue();
+    feedWatchDog();
+    const bool     linkUp = (Ethernet.linkStatus() == LinkON);
+    const uint32_t now    = millis();
+    if (linkUp && !linkSeen) { linkSeen = true; linkMs = now; }
+    const BootLinkOutcome outcome = bootLinkRule(linkUp, Ethernet.hasIP(), now - startMs, linkSeen ? now - linkMs : 0);
+    if (outcome == BOOT_LINK_WAIT) { delay(1); continue; }
+    if (outcome == BOOT_LINK_SKIP_PORTAL) {
+      SetupDebugf(PSTR("Ethernet: link after %lu ms, address after %lu ms, this boot runs on the cable\r\n"),
+                  (unsigned long)(linkMs - startMs), (unsigned long)(now - startMs));
+      ethBootLinkMs    = (uint16_t)(linkMs - startMs);
+      ethBootAddressMs = (uint16_t)(now - startMs);
+      ethTakeWireAtBoot();
+      return true;
+    }
+    SetupDebugf(PSTR("Ethernet: %s after %lu ms, starting WiFi\r\n"),
+                outcome == BOOT_LINK_PORTAL_NO_LINK ? "no link" : "link but no address", (unsigned long)(now - startMs));
+    return false;
+  }
+}
+// [boot-wire:end]
 
 #endif // HAS_ETH_CAPABLE
 

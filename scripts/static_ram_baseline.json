@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.835+eab8669.elf",
-  "note": "beta.835 eab86695c, the RC2 candidate; 9427 B under beta.819 (TASK-3741, TASK-3742)",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.883+240132f.elf",
+  "note": "beta.883: 64 B more, accepted by Robert, interactive 2026-12-25 00:54: \"Ja, 64 bytes erbij (Recommended)\"",
   "sections": {
     ".iram0.text": 101212,
     ".dram0.data": 31300,
-    ".dram0.bss": 91624
+    ".dram0.bss": 91736
   },
-  "total": 224136
+  "total": 224248
 }

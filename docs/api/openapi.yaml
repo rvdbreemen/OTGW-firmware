@@ -176,8 +176,8 @@ paths:
                           ask: {type: boolean, description: The web UI should show the consent dialog}
                           consent_ver: {type: integer, description: Version of the consent text the user agreed to, 0 = never}
                           consent_at: {type: integer, description: Unix seconds of that Yes, 0 = unknown}
-                          psram: {type: boolean, description: The board has PSRAM; without it nothing is sent}
-                          id: {type: string, description: The telemetry ID shown in the web UI}
+                          psram: {type: boolean, description: The board has PSRAM; without it no recording is sent}
+                          id: {type: string, description: 'The telemetry ID, 10 characters. Every gateway makes it at boot, also without PSRAM and without remote telemetry. Empty when it cannot be stored'}
                           connects: {type: integer}
                           connect_fails: {type: integer}
                           heap_skips: {type: integer, description: Attempts skipped for lack of free heap}
@@ -485,6 +485,20 @@ paths:
         `source` "prompt" marks an answer from the consent dialog. A POST of
         `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
         remote telemetry is on.
+
+        Registration (TASK-3835, ADR-401): `statistics` (boolean, share the
+        registration), `statisticsasked` (boolean, read only: the user answered once)
+        and `statisticsreported` (the release that was registered last, without the
+        part after `+`, empty when none). They live in NVS, not in `settings.ini`. All
+        three are absent while the gateway has not read NVS yet, or cannot read it; a
+        client must then ask nothing and send nothing. A POST of `statistics` or
+        `statisticsreported` needs `source` `wizard`, `card` or `settings`, else
+        `400`, for on and for off; so a posted copy of the settings changes nothing.
+        `statistics` takes only true or false, else `400`. `statisticsreported` must
+        be the release that runs now, else `409`; a part after `+` is ignored. The
+        `200` means "accepted": the value is written shortly after, and the GET shows
+        it only when the write succeeded, so read it back. A new telemetry ID clears
+        `statisticsreported`. The web page sends the registration, not the gateway.
 
         Location (TASK-3341, ADR-336): `locationlat` (-90 to 90) and `locationlon`
         (-180 to 180) are returned with 4 decimals, 0 and 0 meaning no location. The
@@ -838,7 +852,7 @@ paths:
 
         The field set is **board-conditional and non-exhaustive**:
         - PIC fields (`picavailable`, `picfwversion`, `picdeviceid`, `picfwtype`,
-          `otgwmode`) appear only on PIC/Classic hardware.
+          `otgwmode`) appear only on the Original OTGW.
         - OT-Direct fields (`otd*`) appear only while OT-Direct runs; in PIC mode
           only `otdirectavailable: false` is present.
         - Diagnostic counters (`perf_*`, `hd_*`, `disc_*`) and per-interface
@@ -893,6 +907,13 @@ paths:
           and `to_wifi` (last change from the wire to WiFi). `eth_chip_log`: registers of
           socket 0 as `name=value@time of its last change`: `rx_rd`, `rx_rsr`, `tx_fsr`,
           `tx_rd`, `tx_wr`, `cr` and `ir`, or `none` when they were not read yet.
+          `eth_cable_log` (same units and times, looked at every 5 s, also while WiFi or the
+          setup network is in use; TASK-3831): `address` (`yes` or `no`: the cable has an
+          address now), `lost` (last time it lost one; a loss of less than 5 s can be
+          missed), `link` (`up`, `down`), `speed` (`10`, `100`, `none`) and `duplex`
+          (`half`, `full`, `none`) as the W5500 itself reports them, or `unknown` when it
+          was not read or gave no valid answer, and `read` (last valid answer). A fixed
+          address stays `yes` without a cable. The address itself is not in this field.
           `eth_dead_chip` is the state of the W5500 at `eth_dead_first`, or `none`
           (no verdict, or a record of a firmware that did not read the chip):
           `state` (1 = the read started and never came back, 2 = read, 3 = not
@@ -953,16 +974,16 @@ paths:
                         description: Ethernet link is up
                       picavailable:
                         type: boolean
-                        description: PIC co-processor present (PIC/Classic hardware only)
+                        description: PIC co-processor present (Original OTGW only)
                       picfwversion:
                         type: string
-                        description: PIC firmware version (PIC/Classic hardware only)
+                        description: PIC firmware version (Original OTGW only)
                       picdeviceid:
                         type: string
-                        description: PIC device ID (PIC/Classic hardware only)
+                        description: PIC device ID (Original OTGW only)
                       picfwtype:
                         type: string
-                        description: PIC firmware type (PIC/Classic hardware only)
+                        description: PIC firmware type (Original OTGW only)
                       compiled:
                         type: string
                       hostname:
@@ -980,7 +1001,7 @@ paths:
                         description: '1 when PSRAM is present, 0 when absent (ESP32-S3)'
                       status_pixel_gpio:
                         type: integer
-                        description: 'GPIO of the LOLIN on-board RGB status pixel the firmware drives (47 on an S3 Mini, 8 on an S3 Mini Pro), 0 when none (OTGW32). Combo and Classic builds only.'
+                        description: 'GPIO of the LOLIN on-board RGB status pixel the firmware drives (47 on an S3 Mini, 8 on an S3 Mini Pro), 0 when none (OTGW32). `esp32-combo` and `esp32-classic` builds only.'
                       psram_size:
                         type: integer
                         description: Total PSRAM size in bytes (0 when absent)
@@ -1738,7 +1759,7 @@ paths:
         around. Each line is
         one frame in the PIC's text format, for example `T10010A00`. Replayed
         frames take the same decode, state and MQTT publish path as live frames,
-        on every board: PIC (OTGW Classic) and OT-Direct (OTGW32) alike. A
+        on every board: PIC (Original OTGW) and OT-Direct (OTGW32) alike. A
         replayed frame is no evidence about the boiler on the bus, though: it
         sets no "does not implement" verdict and no acknowledged bit in
         `GET /v2/otgw/ot-support`, and it does not switch SAT simulation off. It
@@ -3368,7 +3389,8 @@ paths:
       summary: Push indoor temperature from external sensor
       description: |
         Injects an indoor temperature reading from an external sensor. The reading
-        expires after the configured `sensor_max_age` (default 6 hours). Body is a
+        expires after the configured `sensor_max_age` (default 300 s, 5 minutes);
+        repeat the value before that, also when it did not change. Body is a
         plain numeric string or JSON `{"value":"20.8"}`.
       operationId: setSatExternalTemp
       requestBody:
@@ -3398,7 +3420,7 @@ paths:
         - SAT
       summary: Push outdoor temperature from external source
       description: |
-        Injects an outdoor temperature reading. Expires after sensor max age.
+        Injects an outdoor temperature reading. Expires after 1 hour.
         Body is a plain numeric string or JSON `{"value":"8.0"}`.
       operationId: setSatExternalOutdoor
       requestBody:
@@ -3432,7 +3454,7 @@ paths:
         configured threshold for the hold-time and feature is enabled
         (`satpvboostenabled`), SAT applies an additive boost of
         `satpvboostdeltac` °C to the effective target. Reading expires after
-        `sensor_max_age` (default 6 h). Body is a plain numeric string or JSON
+        `pv_surplus_max_age` (default 6 h). Body is a plain numeric string or JSON
         `{"value":"1800"}`. Range: 0 to 50000 W.
       operationId: setSatPvSurplus
       requestBody:
@@ -4901,7 +4923,7 @@ components:
           description: "TASK-1695: text of the last refused external command (first 12 characters, empty when none)"
         ext_bridge_dropped:
           type: integer
-          description: "ADR-217: lines the Classic port 25238 bridge dropped whole since boot while SAT was enabled because they held a non-text byte or were longer than 128 bytes (blocked commands count in ext_cmd_refused)"
+          description: "ADR-217: lines the Original OTGW port 25238 bridge dropped whole since boot while SAT was enabled because they held a non-text byte or were longer than 128 bytes (blocked commands count in ext_cmd_refused)"
         fallback_reason:
           type: integer
           description: "Fallback reason code"
@@ -4978,6 +5000,9 @@ components:
         external_temp_valid:
           type: boolean
           description: "External room temperature input valid"
+        external_temp_expired:
+          type: boolean
+          description: "SAT may use an external room temperature (satexternaltemp on), one came in over MQTT or REST, and it is older than sensor_max_age (TASK-3771)"
         external_outdoor_valid:
           type: boolean
           description: "External outdoor temperature input valid"
@@ -5096,7 +5121,7 @@ components:
         no_ignition_events: { type: integer, description: "No-ignition events since boot" }
         heating_failure: { type: boolean, description: "TASK-1882, diagnostic only: SAT at its maximum for 15 min while the room rose less than 0.5 C" }
         heating_failure_events: { type: integer, description: "Heating-failure events since boot" }
-        frost_guard_active: { type: boolean, description: "TASK-3021: the frost guard holds CS=30 with CH=1 (SAT off, no thermostat on the bus, measured room <= 6.0 C, until 7.0 C)" }
+        frost_guard_active: { type: boolean, description: "TASK-3021: the frost guard holds CS=30 with CH=1 (SAT off, no thermostat on the bus, measured room <= 6.0 C, until 7.0 C; when the room temperature falls away it goes on until 6 hours after the last reading, TASK-3771)" }
         heating_failure_room_start: { type: number, description: "Room temperature at the start of the last 15 min window, C" }
         heating_failure_room_end: { type: number, description: "Room temperature at the end of the last 15 min window, C" }
         fireplace_mode:
@@ -5242,7 +5267,10 @@ components:
           description: "Sun elevation in degrees; present only when sun_elevation_source is not none (TASK-2015)"
         sensor_max_age:
           type: integer
-          description: "Maximum sensor age before stale (s)"
+          description: "Maximum age of the external (MQTT or REST) room temperature (s), default 300"
+        pv_surplus_max_age:
+          type: integer
+          description: "Maximum age of the PV surplus (s), default 21600 (TASK-3771)"
         error_monitoring:
           type: boolean
           description: "Error monitoring enabled"
@@ -5347,6 +5375,7 @@ components:
         max_setpoint_system: 62.0
         max_setpoint_user: 0.0
         external_temp_valid: false
+        external_temp_expired: false
         external_outdoor_valid: false
         pv_surplus_w: 0
         pv_surplus_valid: false
@@ -5412,7 +5441,8 @@ components:
         summer_min_hours: 6
         simulation: false
         sim_available: true
-        sensor_max_age: 21600
+        sensor_max_age: 300
+        pv_surplus_max_age: 21600
         error_monitoring: false
         heating_mode: "comfort"
         cycles_per_hour: 3

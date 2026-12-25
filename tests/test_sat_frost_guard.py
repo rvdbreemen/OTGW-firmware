@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """TASK-3021 (entries 460, 461): the frost guard while SAT is off and no thermostat is seen.
 
-Room <= 6.0 C -> the gateway sends CS=30 with CH=1 itself; room >= 7.0 C -> CS=0; no room temperature -> nothing. A thermostat
+Room <= 6.0 C -> the gateway sends CS=30 with CH=1 itself; room >= 7.0 C -> CS=0; no room temperature -> it does not start, and one that is on
+goes on until 6 hours after the last reading (ADR-379 point 8). A thermostat
 on the bus, SAT controlling, or a user CS= in force keep the guard out; SAT or a user CS= taking over ends it without a CS=0.
 
 Nothing is re-implemented: the test cuts the real block from src/OTGW-firmware/SATcontrol.ino (the types between the satFrostTypes markers in SATtypes.h, and from the SAT_FROST_ON_C
@@ -50,8 +51,9 @@ int main(int argc, char** argv) {
     printf("%d\n", satFrostUserCsInForce(atoi(argv[2]) != 0, (float)atof(argv[3]), (uint32_t)atol(argv[4])) ? 1 : 0);
     return 0;
   }
-  // decide: active room mayAct thermostat otherOwner sinceSendMs
+  // decide: active room mayAct thermostat otherOwner sinceSendMs sinceRoomMs
   SatFrostIn in;
+  in.sinceRoomMs = argc > 8 ? (uint32_t)strtoul(argv[8], nullptr, 10) : 0;
   in.active      = atoi(argv[2]) != 0;
   in.room        = !strcmp(argv[3], "nan") ? NAN : (float)atof(argv[3]);
   in.mayAct      = atoi(argv[4]) != 0;
@@ -92,8 +94,8 @@ class FrostGuard(unittest.TestCase):
         return subprocess.run([str(self.exe), *[str(a) for a in args]], capture_output=True, text=True,
                               check=True).stdout.strip()
 
-    def decide(self, active, room, may=1, thermostat=0, other=0, since=0):
-        return self.run_exe("decide", active, room, may, thermostat, other, since)
+    def decide(self, active, room, may=1, thermostat=0, other=0, since=0, since_room=0):
+        return self.run_exe("decide", active, room, may, thermostat, other, since, since_room)
 
     # AC1: SAT off, no thermostat, room <= 6.0 -> CS=30 + CH=1; >= 7.0 -> back to CH off (CS=0)
     def test_cold_room_without_thermostat_enters(self):
@@ -114,10 +116,16 @@ class FrostGuard(unittest.TestCase):
         self.assertEqual(self.decide(0, 4.0, thermostat=1), "none")
         self.assertEqual(self.decide(1, 4.0, thermostat=1), "release")
 
-    # AC3: no room temperature known -> no frost demand
-    def test_no_room_temperature_no_demand(self):
+    # AC3: no room temperature known -> the guard does not start. ADR-379 point 8 (TASK-3771): a guard that is on goes on for 5 h 55 min
+    def test_no_room_temperature(self):
+        limit = (6 * 60 - 5) * 60 * 1000
         self.assertEqual(self.decide(0, "nan"), "none")
-        self.assertEqual(self.decide(1, "nan"), "release")
+        self.assertEqual(self.decide(1, "nan", since=1000, since_room=limit - 1), "none")
+        self.assertEqual(self.decide(1, "nan", since=30000, since_room=limit - 1), "repeat")
+        self.assertEqual(self.decide(1, "nan", since=1000, since_room=limit), "release")
+        self.assertEqual(self.decide(1, "nan", thermostat=1, since_room=1000), "release")
+        self.assertEqual(self.decide(1, "nan", may=0, since_room=1000), "release")
+        self.assertEqual(self.decide(1, "nan", other=1, since_room=1000), "drop")
 
     def test_sat_or_user_cs_owns_the_setpoint(self):
         self.assertEqual(self.decide(0, 4.0, other=1), "none")
@@ -221,7 +229,7 @@ class FrostGuardDecidedPoints(unittest.TestCase):
     def test_no_room_temperature_means_nothing_at_all(self):
         i = self.sat.index("static float satFrostRoomTemp()")
         body = self.sat[i:self.sat.index("\n}\n", i)]
-        self.assertIn(": NAN;", body)
+        self.assertIn("return NAN;", body)
         self.assertNotIn("satThermostatRoomTemp", body)
 
     # implementation choice: the room chain is the chosen BLE sensor and the external sensor only (entries 457/458)
@@ -265,6 +273,7 @@ class FrostGuardDecidedPoints(unittest.TestCase):
 OWNER_PRE = PRE.replace("  const char* sc = argv[1];", """  const char* sc = argv[1];
   if (!strcmp(sc, "chain")) {           // satOwns handedBack userCs active room mayAct thermostat sinceSendMs
     SatFrostIn in;
+    in.sinceRoomMs = 0;
     in.otherOwner  = satFrostOwnerInput(atoi(argv[2]) != 0, atoi(argv[3]) != 0, atoi(argv[4]) != 0);
     in.active      = atoi(argv[5]) != 0;
     in.room        = (float)atof(argv[6]);

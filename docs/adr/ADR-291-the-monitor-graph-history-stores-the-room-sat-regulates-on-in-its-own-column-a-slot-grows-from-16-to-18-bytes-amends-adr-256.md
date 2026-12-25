@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-405"
 topics:
   - "graph-history"
   - "sat"
@@ -26,6 +27,7 @@ symbols:
   - "graphHistEmitJson"
   - "GRAPH_HIST_NO_TEMP"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->

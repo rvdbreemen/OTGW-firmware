@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:55:15Z'
-updated_date: '2026-12-24T01:31:14Z'
+updated_date: '2026-12-24T18:35:44Z'
 field_updated_at:
-  content: '2026-12-24T01:31:14.466Z'
+  content: '2026-12-24T18:35:44.037Z'
 labels:
   - flash-size
   - build
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
 references:
@@ -46,4 +46,6 @@ PPP about 19.6 KB (8 symbols), SmartConfig and provisioning about 5.2 KB flash p
 2026-12-24: milestone from 2.1.0 to 2.0.0, after RC2. Robert, interactive in the coordinator session, read back 02:05: "Ja, na RC2 in 2.0.0 (Recommended)".
 
 AC7: ADR-387 is accepted. Robert, interactive in the coordinator session, 2026-12-24 02:16: "ADR-387 (Recommended),ADR-388 (Recommended),ADR-389 (Recommended),ADR-390 (Recommended)". Accepted on dev since 52bbcdcb4.
+
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
 <!-- SECTION:NOTES:END -->

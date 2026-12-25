@@ -1,4 +1,4 @@
-// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 74 SAT setting rows of a gas-boiler unit, the six topics the
+// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 75 SAT setting rows of a gas-boiler unit, the six topics the
 // rail must show (PROPOSAL section 4, option B) and a few helpers. Synthetic data only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,10 +28,10 @@ export const TOPICS = [
     ['Weather', ['satweatherenable', 'satweatherinterval']],
     ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']],
     ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]] },
-  { id: 'heating', short: 'Heating', title: 'Heating curve & burner', count: 16, cards: [
+  { id: 'heating', short: 'Heating', title: 'Heating curve & burner', count: 17, cards: [
     ['Heating curve', ['satcoefficient', 'satcurveselftune']],
     ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'satinterval', 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
-    ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']]] },
+    ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage']]] },
   { id: 'extras', short: 'Extras', title: 'Extras', count: 3, cards: [
     ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]] },
 ];

@@ -1,14 +1,14 @@
 ---
 id: TASK-3795
 title: 'Web UI: a changed setting can be lost while the page saves'
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-24T12:56:49Z'
+updated_date: '2026-12-25T13:42:54Z'
 field_updated_at:
-  status: '2026-12-24T08:52:05.151Z'
-  content: '2026-12-24T12:56:49.965Z'
+  status: '2026-12-25T10:32:39.475Z'
+  content: '2026-12-25T13:42:54.891Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -25,6 +25,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T12:56:49Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-25T10:32:39Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -65,4 +68,14 @@ Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a bo
 2026-12-24 otgw-docs: AC1 to AC5 are met, commit 5e07b5a9e (beta.832), in RC2. tests/webui/settings-save-lost-3795.test.mjs on the real page: 0 of 6 on the old page, 6 of 6 on the new one (_builds/artifacts-b2b/tests-3795r), 6 of 6 on eab86695c. AC1: the cases "another value typed during the save", "the old value typed back" and "Save pressed again during the save". AC2: the case "no answer: Save failed within 15 s and the change stays unsaved". AC3: the case "of two settings only the refused one stays unsaved". AC4: evaluate.py --quick on 6feaa496c, 2026-12-24 13:52: 111 passed, 0 failed, 1 warning (the SAT reference is not checked out in that tree); src, platformio.ini, build.py and evaluate.py are the same there as in eab86695c (RC2). Log: OTGW-field-data/_comms/evidence-20261224/evaluate_quick_6feaa496c.log. The other settings tests are green on eab86695c. AC5: ledger 2.0.0-beta.835+eab8669, 13:40: 5,5 typed in Boiler minimum power on the page of the OTGW32 is saved and read back as 5.5, then put back to 0, no page errors.
 
 2026-12-24 otgw-docs: still open, so not Done: the boiler power row of the first note (satPwrLock). It has no reproduction yet; beta.832 changed only a comment there.
+
+2026-12-24, otgw-webui, beta.867: a boiler power row that is not on the page when the boiler stops reporting its power showed the old value, 28 instead of the saved 35. sat-boiler-row-offscreen-3795.test.mjs: 2 of 3 red on the page of RC3 (row3795-dev.log), 3 of 3 green on the new page. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
+
+2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
+
+2026-12-25, otgw-ux-designer: the boiler power row that is off screen when the report ends shows the new value (35) on the page of a real gateway (.63, 2.0.0-beta.883+240132f), in Chrome and Firefox. The status answers were changed in the browser. Not shown: that the firmware saves the value that a real boiler reports. That needs a device on the boiler side that answers MsgID 15; .63 has none (otgw-bench-63, 2026-12-25).
+
+Source: OTGW-field-data/_comms/ux/review_3795_3819_3822_3823_real_883_2026-12-25.md, evidence in _comms/ux/real-883-2026-12-25/. This is not a field signal for the Done rule.
 <!-- SECTION:NOTES:END -->

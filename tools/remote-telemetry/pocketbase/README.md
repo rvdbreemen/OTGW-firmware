@@ -10,7 +10,7 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
 ```
 
 - **No open port on the router.** `cloudflared` connects outward to Cloudflare. Through the tunnel, only the
-  login and batch-upload paths reach PocketBase; everything else, the admin UI included, gets a 404.
+  login, batch-upload and registration paths reach PocketBase; everything else, the admin UI included, gets a 404.
 - **The register of gateways:** `devices` holds one record per gateway. A gateway enrolls itself on first
   contact with its telemetry ID (`uid`: 10 base32 characters, the first 50 bits of SHA-256 over its MAC and a secret kept on the gateway, TASK-3010; gateways before that used `otgw-` + the MAC in hex) and a secret it generated, and logs in with
   those; a second enrollment of the same uid is refused. A new gateway may log by default. To stop one, switch
@@ -78,7 +78,7 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
    `--token`. Do not run the command it shows; the compose project runs the connector.
 3. **Public Hostname** > Add:
    - Subdomain: `telemetry`, Domain: your domain (gives for example `telemetry.<your-domain>`)
-   - Path: `^/api/(collections/(devices/(auth-with-password|auth-refresh|records(/[a-z0-9]{15})?)|batches/records)|health)$`
+   - Path: `^/api/(collections/(devices/(auth-with-password|auth-refresh|records(/[a-z0-9]{15})?)|(batches|registrations)/records)|health)$`
    - Service: type `HTTP`, URL `pocketbase:8090`
 4. Save. Every other path on that hostname falls through to the tunnel's catch-all and gets a 404.
 

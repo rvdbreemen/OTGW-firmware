@@ -2,9 +2,9 @@
 
 ### What Is OTGW-firmware?
 
-OTGW-firmware turns the NodoShop OpenTherm Gateway into a fully networked smart heating controller. It runs on the ESP32-S3 Wi-Fi microcontroller (a LOLIN S3 Mini) plugged into the OTGW Classic, monitors the OpenTherm communication bus between your room thermostat and your boiler, and connects your entire heating system to your home automation platform via MQTT, a browser-based web interface, and a REST API.
+OTGW-firmware turns the NodoShop OpenTherm Gateway into a fully networked smart heating controller. It runs on the ESP32-S3 Wi-Fi microcontroller (a LOLIN S3 Mini) plugged into the Original OTGW, monitors the OpenTherm communication bus between your room thermostat and your boiler, and connects your entire heating system to your home automation platform via MQTT, a browser-based web interface, and a REST API.
 
-The firmware has two active lines. The 2.0.0 line (the `dev` branch documented here) is ESP32-S3 only: it is built on an async web stack plus FreeRTOS and runs on the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place, and one firmware image (`esp32-combo`) detects it at boot. The 1.x maintenance / LTS line is the firmware for the Wemos D1 mini (ESP8266); going back to 1.x means putting the Wemos D1 mini back. Both lines build with PlatformIO. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+The firmware has two active lines. The 2.0.0 line (the `dev` branch documented here) is ESP32-S3 only: it is built on an async web stack plus FreeRTOS and runs on the NodoShop Original OTGW with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place, and one firmware image (`esp32-combo`) detects it at boot. The 1.x maintenance / LTS line is the firmware for the Wemos D1 mini (ESP8266); going back to 1.x means putting the Wemos D1 mini back. Both lines build with PlatformIO. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
 
 Highlights new in the 2.0.0 line:
 
@@ -21,7 +21,7 @@ The NodoShop OpenTherm Gateway (OTGW) is a small hardware device that sits physi
 
 On its own, the PIC does its job quietly. OTGW-firmware is the software that makes the entire system useful: it decodes, displays, stores, publishes, and acts on every message the thermostat and boiler exchange.
 
-Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP32-S3 module (with a PIC), and the OpenTherm Gateway OTGW32 (no PIC; the firmware speaks OpenTherm itself, called OT-Direct). On the OTGW Classic the firmware detects the PIC at boot and runs in PIC gateway mode. The OTGW32 is a new device that still has to prove itself in the field; see Chapter 11, and Chapter 12 for the differences between the two.
+Firmware 2.0 supports two hardware configurations: the Original OTGW with an ESP32-S3 module (with a PIC), and the OpenTherm Gateway OTGW32 (no PIC; the firmware speaks OpenTherm itself, called OT-Direct). On the Original OTGW the firmware detects the PIC at boot and runs in PIC gateway mode. The OTGW32 is a new device that still has to prove itself in the field; see Chapter 11, and Chapter 12 for the differences between the two.
 
 ### Key Features
 
@@ -36,7 +36,7 @@ Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP3
 - Weather integration via Open-Meteo: free weather API provides outdoor temperature, solar elevation, and other atmospheric data for SAT weather compensation when no local outdoor sensor is available.
 - DS18B20 Dallas temperature sensors on the 1-Wire bus, with custom labels, up to 16 sensors.
 - S0 pulse-counting energy meter.
-- Optional SSD1306 OLED display on the Classic I2C header (128x64, four information pages).
+- Optional SSD1306 OLED display on the Original OTGW I2C header (128x64, four information pages).
 - BLE room temperature and humidity sensors read passively: Xiaomi MiBeacon (plaintext and encrypted v4/v5 via a per-sensor bindkey), ATC/pvvx custom firmware, and BTHome v2.
 - OTA firmware and filesystem updates via the web interface.
 - TCP serial bridge on port 25238, compatible with OTmonitor and the Home Assistant built-in OpenTherm Gateway integration.
@@ -50,7 +50,7 @@ Firmware 2.0 supports two hardware configurations: the OTGW Classic with an ESP3
 #### Hardware-Dependent Features
 
 - OT-Direct mode with its operating modes (gateway, monitor, master, loopback): only on hardware without a PIC, the OpenTherm Gateway OTGW32 (Chapter 11).
-- Ethernet with runtime failover to and from Wi-Fi: only with Ethernet hardware. The OTGW Classic has no Ethernet.
+- Ethernet with runtime failover to and from Wi-Fi: only with Ethernet hardware. The Original OTGW has no Ethernet.
 
 ### What Is New in v2.0.0
 
@@ -62,20 +62,20 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 
 #### Highlights
 
-- **ESP32-S3 platform**: The OTGW Classic runs with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place. One `esp32-combo` image detects the PIC at boot. Build with `build.bat` (Windows) or `./build.sh` (Linux/macOS).
+- **ESP32-S3 platform**: The Original OTGW runs with a LOLIN S3 Mini in the Wemos D1 mini socket. The PIC stays in place. One `esp32-combo` image detects the PIC at boot. Build with `build.bat` (Windows) or `./build.sh` (Linux/macOS).
 - **OT-Direct mode**: operating modes gateway (default), monitor, master and loopback, only on hardware without a PIC, the OpenTherm Gateway OTGW32 (Chapter 11).
-- **Ethernet with runtime failover**: only with Ethernet hardware; the OTGW Classic has no Ethernet.
+- **Ethernet with runtime failover**: only with Ethernet hardware; the Original OTGW has no Ethernet.
 - **BLE temperature sensors**: On the ESP32-S3, sensors are read passively over Bluetooth LE. Xiaomi MiBeacon (plaintext and encrypted v4/v5 via a per-sensor bindkey), ATC/pvvx custom firmware, and BTHome v2 are supported. Room temperature and humidity feed directly into SAT and Home Assistant.
 - **SAT (Smart Autotune Thermostat)**: A full embedded heating controller with weather-compensated PID control, multi-zone support, summer cutoff, solar gain compensation, pressure monitoring, OPV calibration, and six configurable presets.
 - **Weather integration (Open-Meteo)**: Free weather API provides outdoor temperature and solar data for SAT when no local sensor is available.
-- **OLED display**: optional 128x64 SSD1306 I2C display on the Classic I2C header. Four information pages cover status, temperatures, network, and boiler. A button cycles pages; the display turns off automatically after a configurable timeout.
+- **OLED display**: optional 128x64 SSD1306 I2C display on the Original OTGW I2C header. Four information pages cover status, temperatures, network, and boiler. A button cycles pages; the display turns off automatically after a configurable timeout.
 - **250+ Home Assistant entities**: Full climate entity, all SAT entities, pressure monitoring, BLE sensor entities, and OLED status, all via MQTT auto-discovery.
 - **Streaming MQTT HA discovery**: Auto-discovery payloads are now compiled into flash (PROGMEM) and published via an asynchronous, bitmap-driven drip publisher that streams each entity directly to the broker. This replaces the previous LittleFS- and RAM-staged approach, eliminating large staging buffers and improving heap stability. The streaming pipeline also covers SAT switches and select entities (TASK-284), runtime-discovered Dallas sensors, the climate and number entities, and HA button and select entities for PIC commands.
 - **Just-in-time MQTT discovery (ADR-100)**: Discovery configs for OpenTherm MsgIDs are now published only when the boiler or thermostat first emits that MsgID, instead of bulk-publishing all 256 IDs at every boot. This keeps the broker registry focused on the IDs your hardware actually uses and reduces start-up MQTT traffic. The handler for the `homeassistant/status` online event also no longer republishes everything; the broker retains discovery configs across HA restarts.
 - **Flat per-value MQTT topics (ADR-101)**: Each sensor or control value publishes as a plain scalar on its own topic. No aggregated JSON state topics. This is a deliberate design choice that keeps auto-discovery transparent and avoids the need for a custom HA component.
 - **Redesigned v2 Web UI**: A new, mobile-friendly web interface (`v2.html`), the only web UI on the 2.0.0 line; the classic UI was removed to fit the LittleFS partition of the WiFi-update layout. It includes a first-time-setup onboarding wizard that runs once on a fresh device and can be re-run from Settings.
 - **Unified climate entity**: The Home Assistant climate entity now supports off / heat / cool. Its mode and action are derived from the OpenTherm status bits and published on their own topics (see Chapter 4).
-- **English-only web UI**: Leftover Dutch UI strings have been removed. The web UI is now consistently English (TASK-569).
+- **Web UI in five languages**: English, Dutch, German, Greek and Italian, with a menu at the top of the page (TASK-1764, TASK-3566). See Chapter 3.
 - **Nightly restart scheduling**: Configurable automatic reboot at a chosen time and day to recover from heap fragmentation on long-running devices.
 - **Platform abstraction (boards.h)**: A new `boards.h` header defines pin maps, feature flags (`HAS_PIC`, `HAS_DIRECT_OT`, `HAS_ETH_CAPABLE`, `HAS_OLED_CAPABLE`), and hardware capabilities per board variant. This cleanly separates platform-specific configuration from application logic.
 - **SimpleTelnet**: The telnet debug log now uses SimpleTelnet, a unified multi-client telnet library that replaces the separate TelnetStream and ESPTelnet libraries used in v1.x.
@@ -85,16 +85,16 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 
 ### Platform Comparison
 
-The 2.0.0 line runs on ESP32-S3 only. The table shows what it supports on the OTGW Classic with a LOLIN S3 Mini.
+The 2.0.0 line runs on ESP32-S3 only. The table shows what it supports on the Original OTGW with a LOLIN S3 Mini.
 
-| Feature | OTGW Classic + LOLIN S3 Mini |
+| Feature | Original OTGW + LOLIN S3 Mini |
 |---|---|
 | OpenTherm via PIC co-processor | Yes |
 | OT-Direct mode | No (only on hardware without a PIC) |
 | Wi-Fi | Yes |
 | Ethernet | No |
 | BLE sensors | Yes |
-| OLED display | Optional (Classic I2C header) |
+| OLED display | Optional (Original OTGW I2C header) |
 | SAT thermostat | Yes |
 | Dallas sensors (DS18B20) | Yes |
 | S0 pulse counter | Yes |
@@ -124,7 +124,7 @@ If you are upgrading from v1.x, start with Chapter 2 (the upgrade section) and t
 
 Before you begin, you need:
 
-- A NodoShop OTGW Classic with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. Other boards are not officially supported.
+- A NodoShop Original OTGW with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. Other boards are not officially supported.
 - A USB cable for the first flash of the S3 Mini.
 - A computer with a USB port and Python 3.6 or higher installed (for the flash script), or PlatformIO installed (for building from source).
 - A home Wi-Fi network with a 2.4 GHz access point (the ESP32-S3 does not support 5 GHz).

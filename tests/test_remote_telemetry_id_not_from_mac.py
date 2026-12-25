@@ -51,6 +51,19 @@ PRELUDE = r"""
 #define snprintf_P snprintf
 static std::map<std::string, std::string> g_nvs;
 static uint32_t g_rand = 1;
+// TASK-3833: the salt is read and written with the nvs_* calls, the secret with Preferences; one store.
+typedef int esp_err_t; typedef int nvs_handle_t;
+enum { ESP_OK = 0, ESP_ERR_NVS_NOT_FOUND = 0x1102, NVS_READWRITE = 1 };
+#define DebugTf(...) ((void)0)
+static esp_err_t nvs_open(const char *, int, nvs_handle_t *h) { *h = 1; return ESP_OK; }
+static void nvs_close(nvs_handle_t) {}
+static esp_err_t nvs_commit(nvs_handle_t) { return ESP_OK; }
+static esp_err_t nvs_get_blob(nvs_handle_t, const char *k, void *b, size_t *n) {
+  auto it = g_nvs.find(k);
+  if (it == g_nvs.end()) return ESP_ERR_NVS_NOT_FOUND;
+  *n = it->second.size(); memcpy(b, it->second.data(), *n); return ESP_OK;
+}
+static esp_err_t nvs_set_blob(nvs_handle_t, const char *k, const void *b, size_t n) { g_nvs[k] = std::string((const char *)b, n); return ESP_OK; }
 struct Preferences {
   bool begin(const char *, bool) { return true; }
   void end() {}
@@ -140,8 +153,8 @@ def policy_source():
 
 def identity_source(text):
     text = text.replace("\r\n", "\n")
-    start = text.index("static void remoteTelemetryIdentity() {")
-    return text[start:text.index("\n}\n", start) + 3]
+    start = text.index("static bool remoteTelemetryMakeId() {")     # TASK-3833: the ID part, then the rest
+    return text[start:text.index("\n}\n", text.index("static void remoteTelemetryIdentity() {")) + 3]
 
 
 def build(identity_text):
@@ -193,7 +206,7 @@ def check(identity_text, src_hits=None):
         failed.add("d")
     if src_hits is not None:
         allowed = [h for h in src_hits if h[0] == "RemoteTelemetryDevice.h" and
-                   (h[2].startswith("prefs.remove(\"idsalt\")") or "idsalt\", salt, sizeof(salt)" in h[2])]
+                   (h[2].startswith("removed = prefs.remove(\"idsalt\")") or "_blob(nvs, \"idsalt\", salt, " in h[2])]
         if len(src_hits) != len(allowed) or len(allowed) != 3:
             failed.add("d")
     return failed

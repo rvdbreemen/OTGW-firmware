@@ -1,8 +1,9 @@
-// TASK-3605 guard: the five hints in the SAT message panel (#satMsgs) read most severe first.
+// TASK-3605 guard: the six hints in the SAT message panel (#satMsgs) read most severe first.
 //
 // Severity order (UX review 2026-12-20 finding 6; AC3 confirmed by the coordinator 2026-12-21):
 //   1. OT lost and outside missing (SAT is paused, the boiler is under normal control; equal rank)
 //   2. room lost                   (SAT keeps running on the heating curve only)
+//      then room old              (TASK-3771: the MQTT/REST value is too old; another room source may still work)
 //   3. CS not delivered            (SAT runs, but its flow setpoint never reaches the boiler)
 //   4. push refused                (cosmetic: the thermostat keeps its own value)
 //
@@ -26,7 +27,7 @@ const html = fs.readFileSync(path.join(DATA, 'v2.html'), 'utf8');
 const js = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
 
 // id -> severity rank (lower = more severe = must come first)
-const RANK = { satOtLost: 1, satOutsideMissing: 1, satRoomLost: 2, satCsNotDelivered: 3, satPushRefused: 4 };
+const RANK = { satOtLost: 1, satOutsideMissing: 1, satRoomLost: 2, satRoomOld: 2.5, satCsNotDelivered: 3, satPushRefused: 4 };
 
 // ids of the hints inside #satMsgs, in markup order
 function panelOrder() {
@@ -38,7 +39,7 @@ function panelOrder() {
   return ids;
 }
 
-test('the panel holds exactly the five known hints', () => {
+test('the panel holds exactly the six known hints', () => {
   assert.deepEqual([...panelOrder()].sort(), Object.keys(RANK).sort());
 });
 

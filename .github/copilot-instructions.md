@@ -5,7 +5,7 @@
 
 This block is shared word for word by CLAUDE.md, AGENTS.md (Codex) and .github/copilot-instructions.md (Copilot). CLAUDE.md with its `.claude/rules/` files holds the full rule set; where another instruction file disagrees with it, CLAUDE.md wins. Change this block in all three files at once.
 
-- **Lines.** `dev` is the 2.x line: ESP32-S3 only (OTGW32, and the OTGW Classic with an ESP32-S3 module), async and FreeRTOS. `otgw-1.x.x` is the 1.x ESP8266 maintenance line. `main` is the latest public release and is only pushed in the release flow, after Robert's go.
+- **Lines.** `dev` is the 2.x line: ESP32-S3 only (OTGW32, and the Original OTGW with an ESP32-S3 module), async and FreeRTOS. `otgw-1.x.x` is the 1.x ESP8266 maintenance line. `main` is the latest public release and is only pushed in the release flow, after Robert's go.
 - **Roles.** Robert (maintainer) decides scope, priority, waivers and releases; put an open decision to him as one question with the options, their consequences and your recommendation, by Discord DM (via the coordinator), never as an interactive CLI question; without a DM channel, write it asynchronously in the session and keep working. A hard stop (release, PIC flash, push to main, force-push, merging someone else's PR) needs his explicit yes for that one action, as a reply to a DM that names the action and its target; a general "go on" is no confirmation. Exception: a 2.x public beta through `/beta-release-2x` in its publish window (at most one public beta per 2 hours, always the newest build that is ready, published between 07:00 and 22:00) runs on Robert's standing permission (2026-11-14: "Ik wil dat je de release van een beta gewoon uitvoert"), invoked by the coordinator itself; a stable release (`/release-2x`, `/release`) still needs the per-action yes. Sergeant D decides SAT behaviour; our own SAT implementation with his and Robert's recorded decisions is leading, and Alex Wijn's SAT is a reference only (2026-11-21, see the SAT ground truth block). Testers give input and evidence, never decisions: their requests become tasks labelled `needs-maintainer-ok`. Inside a task the coordinator chooses the technique and reports it afterwards; scope, priority, waivers and the hard stops are asked first. The comms session (`BlueFlame Communication Officer`) is the only one that writes in public and that asks Sergeant D: it posts text the coordinator approved, adds no fact, promises nothing and decides nothing. All session roles: `docs/guides/session-roles.md`.
 - **DM default.** DM is the default channel for questions to Robert. When Robert asks in the coordinator session to be asked interactively, that applies to that batch only; the coordinator stamps each answer with `date` and records "interactive, HH:MM" next to his quoted words; the default does not change.
 - **Tasks.** Every change starts from a Backlog.md task. Use the `backlog` CLI for every task read and write. Never use the backlog MCP server and never edit `backlog/tasks/*.md` directly.
@@ -72,7 +72,7 @@ If the answer is unclear, stop and inspect `docs/adr/README.md` before proceedin
 
 ## Technology Stack
 
-- **Platform**: ESP32-S3 only on `dev` (OTGW32, and the OTGW Classic with an ESP32-S3 module); one `esp32-combo` image picks PIC or OT-Direct at boot (ADR-127). The 1.x ESP8266 line is `otgw-1.x.x`.
+- **Platform**: ESP32-S3 only on `dev` (OTGW32, and the Original OTGW with an ESP32-S3 module); one `esp32-combo` image picks PIC or OT-Direct at boot (ADR-127). The 1.x ESP8266 line is `otgw-1.x.x`.
 - **Language**: Arduino C/C++ (.ino files, single translation unit), async and FreeRTOS
 - **Platform layer**: `src/libraries/Platform/src/` (`platform.h`, `platform_esp32.h`, `boards.h` with the `HAS_*` flags)
 - **Filesystem**: LittleFS, built from a minified staging copy of `src/OTGW-firmware/data/` (ADR-190)
@@ -795,7 +795,7 @@ docs/reviews/
 
 ## Testing Guidance
 
-- Run `python scripts/run_tests.py` and `python evaluate.py --quick`; test on a bench unit (OTGW32 and OTGW Classic with ESP32-S3) when the change needs hardware
+- Run `python scripts/run_tests.py` and `python evaluate.py --quick`; test on a bench unit (OTGW32 and Original OTGW with ESP32-S3) when the change needs hardware
 - Verify MQTT publish/subscribe functionality
 - Test Web UI on multiple browsers
 - Verify serial communication with actual OTGW hardware

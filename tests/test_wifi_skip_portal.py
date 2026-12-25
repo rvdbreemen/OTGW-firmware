@@ -539,25 +539,26 @@ class SkipPortalSourceGates(unittest.TestCase):
             self.assertNotIn(bad, code, "flash/NVS access in the skip-portal block: %s" % bad)
 
     def test_mark_sits_right_before_both_supervisor_restarts(self):
-        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures",
+        for reason in ("WiFi: connected but no traffic", "WiFi: app starved, no progress", "WiFi: too many reconnect failures",   # TASK-2038: the second
                        "Ethernet: link up but no traffic"):   # TASK-3628: the third, also after a failed WiFi attempt
             i = self.net.find('doRestart("%s");' % reason)
             self.assertGreater(i, 0, reason)
             prev = [l.strip() for l in self.net[:i].split("\n")[:-1] if l.strip()][-1]
             self.assertTrue(prev.startswith("wifiMarkSkipPortal();"), "%s: previous line is %r" % (reason, prev))
         calls = re.findall(r"^\s*wifiMarkSkipPortal\(\);", strip_comments(self.net), re.M)
-        self.assertEqual(len(calls), 3, "the mark is written somewhere else too")
+        self.assertEqual(len(calls), 4, "the mark is written somewhere else too")
         # TASK-3618: the third is loopWifiPortal()'s restart after a saved portal configuration: no supervisor
         # restart, so no mark (tests/test_wifi_boot_nonblocking_3618.py checks it carries none)
         restarts = re.findall(r'\bdoRestart\(("[^"]*")?', strip_comments(self.net))
-        self.assertEqual(sorted(restarts), sorted(['"WiFi: connected but no traffic"', '"WiFi: too many reconnect failures"',
+        self.assertEqual(sorted(restarts), sorted(['"WiFi: connected but no traffic"', '"WiFi: app starved, no progress"', '"WiFi: too many reconnect failures"',
                                                    '"WiFi: configured through the config portal"',
-                                                   '"Ethernet: link up but no traffic"']),
+                                                   '"Ethernet: link up but no traffic"',
+                                                   '"Ethernet: cable back without an address"']),   # TASK-3832: no mark, the network must open after it
                          "a new doRestart() in networkStuff.ino: decide whether it is a supervisor restart")
 
     def test_restart_path_adds_no_flash_write(self):
         code = strip_comments(self.net)
-        for reason in ("WiFi: connected but no traffic", "WiFi: too many reconnect failures",
+        for reason in ("WiFi: connected but no traffic", "WiFi: app starved, no progress", "WiFi: too many reconnect failures",
                        "Ethernet: link up but no traffic"):
             i = code.find('doRestart("%s");' % reason)
             window = code[max(0, i - 300):i]

@@ -1,16 +1,16 @@
-## Chapter 12: Differences between an OTGW Classic with PIC and an OTGW32
+## Chapter 12: Differences between an Original OTGW with PIC and an OTGW32
 
 ---
 
-Firmware 2.0 supports two hardware configurations: the **OTGW Classic with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
+Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Classic has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
+> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
 
-**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
 ### 12.1 Side by side
 
-| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+| | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Who speaks OpenTherm** | The PIC co-processor. The ESP32-S3 talks to the PIC over a serial link. | The ESP32-S3 itself (OT-Direct), with its own connections to the boiler and to the thermostat. |
 | **PIC firmware and its updates** | Yes. Update it from the web UI (Advanced, PIC firmware). Never over WiFi with OTmonitor. | There is no PIC. The PIC firmware tab is hidden. |
@@ -27,12 +27,12 @@ Firmware 2.0 supports two hardware configurations: the **OTGW Classic with an ES
 
 Technical rows: you do not need these to choose or to use your unit.
 
-| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+| | Original OTGW with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
 |---|---|---|
 | **Flash and memory** | 4 MB flash. The LOLIN S3 Mini have extra memory (PSRAM). | 4 MB flash, no PSRAM. |
 | **REST requests at the same time** | At most 2 for now. | At most 2 for now; not measured for this board. |
 | **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
-| **Free header pins** | As on the Classic board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
+| **Free header pins** | As on the Original OTGW board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
 
 ### 12.2 What is the same
 
@@ -43,6 +43,6 @@ Technical rows: you do not need these to choose or to use your unit.
 
 ### 12.3 What to read in this manual
 
-- **OTGW Classic:** chapters 1 to 10 as written. Skip chapter 11.
+- **Original OTGW:** chapters 1 to 10 as written. Skip chapter 11.
 - **OTGW32:** chapters 1 to 10, with these exceptions: everything about the PIC (PIC firmware, PIC commands such as `PR=`, the `otgw-pic/` MQTT topics, the PIC reset button in Home Assistant) does not apply, because there is no PIC. Read chapter 11 for the OT-Direct modes.
 - **Reporting a problem:** say which of the two you have. The device info shows it as `hardware_type`: `otgw-classic` or `otgw32`.

@@ -69,7 +69,7 @@ static bool setConfigEmpty() {                                     // esp_wifi_s
   return true;
 }
 """
-OLD_DISCONNECT = m.MODEL[m.MODEL.index("  bool disconnect(bool off = false"):m.MODEL.index("  void mode(int m) {")]
+OLD_DISCONNECT = m.MODEL[m.MODEL.index("  bool disconnect(bool off = false"):m.MODEL.index("  bool mode(int m) {")]
 DISCONNECT = r"""
   bool disconnect(bool off = false, bool erase = false, unsigned long = 100) {
     const bool was = g_wifiStatus == WL_CONNECTED;
@@ -111,7 +111,7 @@ def program():
         src = m.program()
     src = m.one(src, "struct ModelWiFi : FakeWiFi {\n", TASKS + "struct ModelWiFi : FakeWiFi {\n")
     src = m.one(src, OLD_DISCONNECT, DISCONNECT)
-    src = m.one(src, "if (!g_saved || g_stopped) g_connectAt = 0; }", "if (!g_saved || g_stopped) g_connectAt = 0; staConnect(); }")
+    src = m.one(src, "if (!on || !g_saved || g_stopped) g_connectAt = 0; }", "if (!on || !g_saved || g_stopped) g_connectAt = 0; staConnect(); }")
     src = m.one(src, "if (!n && g_wifiStatus == WL_CONNECTED) WiFi.disconnect();",
                 "if (!n && g_wifiStatus == WL_CONNECTED) { g_reason = 200; WiFi.disconnect(); g_reason = 8; }")
     sta = "" if "bool enableSTA(" in src else "  bool enableSTA(bool on) { wifiMode(on ? g_mode | 1 : g_mode & ~1); return true; }\n"

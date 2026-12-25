@@ -271,7 +271,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-264 | Accepted | - | espMqttClient comes from our fork. |
 | ADR-265 | Accepted | - | Every deferrable MQTT bulk publisher asks one shared pacer, mqttPaceAllows() in MQTTstuff.ino, before it publishes. |
 | ADR-266 | Accepted | - | Nagle on for the MQTT socket. |
-| ADR-267 | Proposed | `src/OTGW-firmware/webSocketStuff.ino` | At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD... |
+| ADR-267 | Rejected | `src/OTGW-firmware/webSocketStuff.ino` | At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD... |
 | ADR-268 | Accepted | - | The firmware keeps one local diagnostic recorder: the local ring of the remote telemetry recorder. |
 | ADR-290 | Superseded | - | Outbound TLS client only, for this one upload. |
 | ADR-291 | Accepted | - | The device history slot gets an eighth int16t temperature column, satRoom, so a slot is 18 bytes. |
@@ -371,3 +371,10 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-392 | Accepted | - | The linker leaves these parts out or places them in flash. |
 | ADR-393 | Accepted | - | We give the firmware its own new (std::nothrow) that asks for memory and returns null when there is none, and the web... |
 | ADR-394 | Accepted | - | The firmware sees each TCP packet just before lwIP handles it, and forgets the finished connection when a really new... |
+| ADR-395 | Accepted | - | A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B. |
+| ADR-396 | Accepted | - | An external room temperature is valid for 5 minutes by default (SATsensormaxage, 300 s), and the solar surplus has it... |
+| ADR-397 | Accepted | - | We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec... |
+| ADR-399 | Accepted | - | When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer... |
+| ADR-400 | Accepted | - | When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network... |
+| ADR-401 | Accepted | - | The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist... |
+| ADR-405 | Accepted | - | The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of... |

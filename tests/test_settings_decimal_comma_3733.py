@@ -111,6 +111,7 @@ static void dbgf(const char* fmt, ...) { char b[400]; va_list ap; va_start(ap, f
 static bool settingsRebootPending() { return false; }
 static bool restartNeedsPowerCut() { return false; }
 static bool psramFound() { return true; }
+static bool postStatistics(const char*, const char*, const char*) { return false; }   // TASK-3835, has its own test
 static bool satBoilerHardwarePresent() { return false; }
 static void diagRedactSetting(const char*, const char*, char* out, size_t n) { snprintf(out, n, "redacted"); }
 static std::string g_body, g_answer;

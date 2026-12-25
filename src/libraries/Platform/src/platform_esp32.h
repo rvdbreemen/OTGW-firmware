@@ -46,7 +46,7 @@
 #include <freertos/task.h>       // xTaskGetHandle, vTaskGetInfo (platformTaskRunTime, TASK-3628)
 #include <lwip/tcpip.h>          // LOCK_TCPIP_CORE/UNLOCK_TCPIP_CORE (platformTcpActivePcbCount)
 #include <lwip/netdb.h>          // lwip_getaddrinfo (platformResolveHost, TASK-1605)
-#include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450)
+#include <lwip/raw.h>            // raw ICMP pcb (platformGatewayProbe*, TASK-1450), raw TCP pcb (platformTcpReuse*, TASK-3812)
 #include <lwip/etharp.h>         // etharp_request (platformGatewayProbeSend on the wire, TASK-3740)
 #include <lwip/prot/icmp.h>      // icmp_echo_hdr, ICMP_ECHO/ICMP_ER (platformGatewayProbe*)
 #include <lwip/inet_chksum.h>    // inet_chksum (platformGatewayProbeSend)
@@ -484,18 +484,6 @@ inline esp_err_t platformReleaseBleMemory() {
 // True when the board has PSRAM (TASK-1665: the diagnostic recorder picks its ring size by it).
 inline bool platformHasPsram() {
   return psramFound();
-}
-
-// The size up to which a plain malloc prefers internal RAM; a larger one prefers PSRAM. The Arduino core sets the default
-// when it adds the PSRAM to the heap. Without PSRAM there is nothing to choose: set() does nothing and returns false.
-#define PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT 4096
-inline volatile uint32_t& platformPsramMallocLimitRef() { static volatile uint32_t v = PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT; return v; }
-inline uint32_t platformPsramMallocLimit() { return platformPsramMallocLimitRef(); }
-inline bool platformSetPsramMallocLimit(uint32_t bytes) {
-  if (!platformHasPsram()) return false;
-  heap_caps_malloc_extmem_enable(bytes);
-  platformPsramMallocLimitRef() = bytes;
-  return true;
 }
 
 // TASK-3529 (ADR-357 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
@@ -963,6 +951,81 @@ inline bool platformGatewayProbeBindTo(esp_netif_t *espNetif) {
 }
 // [eth-probe-bind:end]
 
+// [tcp-reuse:start]
+// TASK-3812 (ADR-394): a client that uses the port of a finished connection again gets a connection at once.
+// The gateway closes a web connection first, so lwIP remembers that pair of addresses and ports for 2 x 60 s (TIME-WAIT).
+// It answers a new request (SYN) on the same pair with a bare ACK and opens nothing (tcp_in.c, tcp_timewait_input), and the
+// client waits until its own time limit. RFC 9293 section 3.6.1 (MAY-2) lets a really new SYN open the connection again.
+//
+// lwIP hands every TCP packet to this raw pcb just before tcp_input(), for IPv4 and for IPv6. The callback removes the
+// finished connection when the SYN is new and returns 0, so lwIP then handles the packet as any other SYN. In every other
+// case it changes nothing. It runs on the tcpip task, which holds the core lock: no lock, no log, no memory request here,
+// and p->payload stays where it is (raw.c asserts that).
+struct PlatformTcpReuse {
+  struct raw_pcb   *pcb;
+  volatile uint32_t opened;      // finished connections that made room for a new one
+  volatile uint32_t clientLow;   // SYN packets not above the last number we received; a client repeats its SYN, so not clients
+  volatile uint32_t ownLow;      // SYN packets for which our own next start number is not above the last one we sent
+};
+
+// Function-local static: one instance across every translation unit that includes this header.
+inline PlatformTcpReuse &platformTcpReuseState() {
+  static PlatformTcpReuse s = { nullptr, 0, 0, 0 };
+  return s;
+}
+
+// Would tcp_input() find a listener for the packet it gets next? The same rules as its own search (tcp_in.c).
+inline bool platformTcpReuseHasListener(uint16_t localPort) {
+  for (struct tcp_pcb_listen *l = tcp_listen_pcbs.listen_pcbs; l != nullptr; l = l->next) {
+    if (l->netif_idx != NETIF_NO_INDEX && l->netif_idx != netif_get_index(ip_current_input_netif())) continue;
+    if (l->local_port != localPort) continue;
+    if (IP_IS_ANY_TYPE_VAL(l->local_ip)) return true;
+    if (!IP_ADDR_PCB_VERSION_MATCH_EXACT(l, ip_current_dest_addr())) continue;
+    if (ip_addr_eq(&l->local_ip, ip_current_dest_addr()) || ip_addr_isany(&l->local_ip)) return true;
+  }
+  return false;
+}
+
+inline u8_t platformTcpReuseRecv(void *arg, struct raw_pcb *pcb, struct pbuf *p, const ip_addr_t *addr) {
+  (void)pcb;
+  (void)addr;
+  PlatformTcpReuse *s = static_cast<PlatformTcpReuse *>(arg);
+  if (s == nullptr || p == nullptr) return 0;
+  const uint16_t ipLen = ip_current_header_tot_len();
+  if (p->len < ipLen + TCP_HLEN) return 0;   // both headers must be in the first buffer
+  const struct tcp_hdr *h = reinterpret_cast<const struct tcp_hdr *>(static_cast<const uint8_t *>(p->payload) + ipLen);
+  if ((TCPH_FLAGS(h) & (TCP_SYN | TCP_ACK | TCP_RST | TCP_FIN)) != TCP_SYN) return 0;
+  const uint16_t remotePort = lwip_ntohs(h->src);    // still in network order: tcp_input() has not seen the packet yet
+  const uint16_t localPort  = lwip_ntohs(h->dest);
+  struct tcp_pcb *tw = tcp_tw_pcbs;
+  for (; tw != nullptr; tw = tw->next) {
+    if (tw->netif_idx != NETIF_NO_INDEX && tw->netif_idx != netif_get_index(ip_current_input_netif())) continue;
+    if (tw->remote_port == remotePort && tw->local_port == localPort &&
+        ip_addr_eq(&tw->remote_ip, ip_current_src_addr()) && ip_addr_eq(&tw->local_ip, ip_current_dest_addr())) break;
+  }
+  if (tw == nullptr || !platformTcpReuseHasListener(localPort)) return 0;
+  if (!TCP_SEQ_GT(lwip_ntohl(h->seqno), tw->rcv_nxt)) { s->clientLow = s->clientLow + 1; return 0; }
+  if (!TCP_SEQ_GT(tcp_next_iss(tw), tw->snd_nxt))     { s->ownLow = s->ownLow + 1;       return 0; }
+  s->opened = s->opened + 1;
+  tcp_abort(tw);   // a connection in TIME-WAIT is only taken off the list and freed, nothing is sent
+  return 0;
+}
+
+// Call it once the network stack runs; a second call changes nothing. False when there was no memory for the raw pcb: the
+// gateway then works as it did before. startWebserver() calls this once, so the next try is after a restart.
+inline bool platformTcpReuseBegin() {
+  PlatformTcpReuse &s = platformTcpReuseState();
+  LOCK_TCPIP_CORE();
+  if (s.pcb == nullptr) {
+    s.pcb = raw_new_ip_type(IPADDR_TYPE_ANY, IP_PROTO_TCP);
+    if (s.pcb != nullptr) raw_recv(s.pcb, platformTcpReuseRecv, &s);
+  }
+  const bool ok = s.pcb != nullptr;
+  UNLOCK_TCPIP_CORE();
+  return ok;
+}
+// [tcp-reuse:end]
+
 // [link-stamps:start]
 // TASK-3628: two signs of life for the record of a dead wired link. Neither waits.
 // The lwIP thread: post a callback that only counts. tcpip_try_callback() returns at once, also with a full queue
@@ -1126,6 +1189,26 @@ inline bool platformRtcWrite(uint32_t slot, const uint32_t *data, size_t len) {
   prefs.putBytes(key, data, len);
   prefs.end();
   return true;
+}
+
+// TASK-3339: is a WiFi network stored? Works without the WiFi driver, which a boot on the cable never starts. The driver keeps
+// the name in NVS "nvs.net80211", key "sta.ssid". That record is not documented (closed library), so its layout is not used:
+// any byte that is not empty (0x00) or erased (0xFF) counts as a stored network.
+inline bool platformWifiStored() {
+  Preferences prefs;
+  if (!prefs.begin("nvs.net80211", true)) return false;   // read-only; not there on a chip that never had WiFi on
+  uint8_t record[64] = {0};
+  const size_t len = prefs.getBytesLength("sta.ssid");
+  const size_t got = (len > 0 && len <= sizeof(record)) ? prefs.getBytes("sta.ssid", record, sizeof(record)) : 0;
+  prefs.end();
+  for (size_t i = 0; i < got; i++) if (record[i] != 0x00 && record[i] != 0xFF) return true;
+  return false;
+}
+
+// The same question to the driver, which has to run: WiFiManager's getWiFiIsSaved() answers with garbage when it does not.
+inline bool platformWifiStoredInDriver() {
+  wifi_config_t cfg = {};
+  return esp_wifi_get_config(WIFI_IF_STA, &cfg) == ESP_OK && cfg.sta.ssid[0] != 0;
 }
 
 // Reset info

@@ -149,7 +149,7 @@ Returns system health metrics. No authentication required.
 | `ask` | boolean | The web UI should show the consent dialog |
 | `consent_ver` | integer | Version of the consent text the user agreed to, 0 = never |
 | `consent_at` | integer | Unix seconds of that Yes, 0 = unknown |
-| `psram` | boolean | The board has PSRAM; without it nothing is sent |
+| `psram` | boolean | The board has PSRAM; without it no recording is sent |
 | `id` | string | The telemetry ID shown in the web UI (at most 15 characters) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Connections made, connections that failed, attempts skipped for lack of free heap |
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
@@ -235,7 +235,9 @@ Settings are validated server-side. Invalid values are silently ignored or const
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
+`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
+
+**Registration settings** (TASK-3835, ADR-401, from v2.0.0-beta.895): the web page, not the gateway, sends the registration. The gateway keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, the switch), `statisticsasked` (boolean, read only: the user answered once) and `statisticsreported` (the release without the part after `+`, empty when none). All three are absent while NVS cannot be read. A POST of `statistics` or `statisticsreported` needs `"source"` with `wizard`, `card` or `settings`; without it, or with a value for `statistics` other than true or false, the answer is `400`. A `statisticsreported` that is not the release that runs now gets `409`. A `200` means accepted: read the value back.
 
 **Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
 
@@ -287,15 +289,15 @@ Returns hardware and platform information. No authentication required.
 }
 ```
 
-The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; combo and Classic builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
+The ESP32-S3 chip and memory fields feed the Debug screen (all integers, bytes unless noted): `psram_found` (`1` when PSRAM is present, `0` when absent), `status_pixel_gpio` (GPIO of the LOLIN on-board RGB status pixel the firmware drives, `47` on an S3 Mini or `8` on an S3 Mini Pro, `0` when none; `esp32-combo` and `esp32-classic` builds only), `psram_size` (total PSRAM, 0 when absent), `psram_free` (free PSRAM), `flash_size` (flash chip size), `internal_free` (free internal, non-PSRAM heap), `internal_maxblk` (largest free internal heap block), and `chip_model_est` (string; best-effort ESP32-S3 package part number extrapolated from flash + PSRAM, for example `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM).
 
-`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an OTGW Classic, where the firmware runs in PIC gateway mode.
+`board` is the display name of the firmware image (`"Nodoshop OTGW Combo (ESP32-S3)"` for the esp32-combo build). `hardware_type` is the machine-readable hardware slug: `"otgw-classic"` on an Original OTGW, where the firmware runs in PIC gateway mode.
 
 In OT-Direct mode (only on hardware without a PIC): the `otdirectavailable` field is `true`, and additional `otd*` fields are included (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC gateway mode, only `otdirectavailable: false` is present.
 
 The `otcommandinterface` field is a string identifying the active OT interface: `"PIC"`, `"OT-Direct"`, or `"None"` (compatibility note: earlier releases returned a boolean).
 
-Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The OTGW Classic has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
+Two fields surface the wired-link state, only meaningful with Ethernet hardware: `ethernetpresent` (PHY detected), `ethernetlink` (cable plugged in and link up). The Original OTGW has no Ethernet. When the active network mode is `ethernet`, the `ssid` field returns the literal string `"Wired"` and `wifirssi` is reported as `0`. The runtime can fail over between WiFi and Ethernet without a reboot (TASK-581); `networkmode` reflects the currently active transport.
 
 When the device is running in AP-fallback mode (the safety net for unreachable WiFi; in all builds from beta.401, before that prerelease only), `apfallback: true` is included and `ssid` carries the AP SSID.
 
@@ -714,7 +716,7 @@ The BLE roster surfaces nearby BLE temperature sensors discovered by the ESP32-S
 | POST | `/api/v2/sat/ble/label` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "label": "Living room"}`: set the persistent label for a roster slot. |
 | POST or DELETE | `/api/v2/sat/ble/forget` | Body `{"mac": "AA:BB:CC:DD:EE:FF"}`: drop the slot and clean up its HA discovery entries. |
 | POST or PUT | `/api/v2/sat/ble/bindkey` | Body `{"mac": "AA:BB:CC:DD:EE:FF", "key": "<32 hex>"}`: set the per-sensor encrypted-MiBeacon bindkey. If the MAC is new a roster slot is allocated for it; an empty `key` clears the stored bindkey. Returns HTTP 507 when the roster is full. |
-| POST or PUT | `/api/v2/sat/ble/rescan` | No body: trigger an on-demand active-scan burst to refresh advertised names. |
+| POST or PUT | `/api/v2/sat/ble/rescan` | No body: search for sensors. Starts the scanner until the next restart when no sensor was chosen. |
 
 `select`, `label`, and `forget` return HTTP 404 when the supplied MAC is not in the roster. The `bindkey` value is a **write-only secret** (validated as empty or exactly 32 hex chars, else 400; never logged, never echoed back; the roster/discovery responses expose only a `has_bindkey` / `has_key` boolean). These endpoints are not present on builds without BLE support (route returns 404).
 
@@ -1079,7 +1081,7 @@ Published at startup, on reconnect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"7"` | Total reboots since first flash |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot cause |
 | `otgw-firmware/uptime` | `"86400"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the OTGW Classic) |
+| `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the Original OTGW) |
 | `otgw-firmware/hardware_mode` | `"pic"` | Active hardware mode (`pic` or `otdirect`) |
 | `otgw-firmware/network_mode` | `"wifi"` | Network mode (`wifi`, `ethernet`, or `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |
@@ -1292,7 +1294,7 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 |-------------|---------|-------------|
 | `sat/target` | `"21.0"` (5 to 30) | Set target room temperature (°C) |
 | `sat/climate_target` | `"21.5"` (5 to 30) | The Home Assistant thermostat card's target (°C). While SAT is enabled it sets SAT's target like `sat/target` (and selects a preset with the same temperature); while SAT is off it sends `TT=<value>` as before (TASK-1979) |
-| `sat/indoor_temp` | `"20.8"` | Push external room temperature (°C) |
+| `sat/indoor_temp` | `"20.8"` | Push external room temperature (°C); valid for 5 minutes, so repeat it |
 | `sat/outdoor_temp` | `"7.5"` | Push external outdoor temperature (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 to 50000) | Push PV surplus power (W) for PV boost |
 | `sat/enabled` | `"true"` / `"false"` (also `"on"` / `"off"`, `"1"` / `"0"`) | Enable / disable SAT |
@@ -1379,6 +1381,7 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/pv_boost_delta_c` | `SATpvboostdeltac` |
 | `sat/pv_boost_max_indoor_c` | `SATpvboostmaxindoorc` |
 | `sat/pv_boost_max_duration_min` | `SATpvboostmaxdurationmin` |
+| `sat/pv_surplus_max_age` | `SATpvsurplusmaxage` |
 
 ##### Gateway Command Topics
 

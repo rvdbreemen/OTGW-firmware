@@ -59,11 +59,11 @@ event type exists in the encoder but the firmware does not write it in the first
 | Never collected | Enforced by |
 |---|---|
 | IP addresses | `diagScrubAddrs` on every text path; `diagNetField` sends 0 for the IP of EV_NET; tests: `test/host/test_local_recording_redaction.py` (cases A, N), `tests/test_remote_telemetry_no_addresses.py`, `tests/test_remote_telemetry_privacy_wiring.py` |
-| MAC and BSSID addresses | `diagScrubAddrs` (six hex pairs with ':' or '-'), the unit's own MAC as bare hex by `diagScrubWord` (both cases); BLE roster by slot number only |
+| MAC and BSSID addresses | `diagScrubAddrs` (six hex pairs with ':' or '-'), the unit's own MAC as bare hex by `diagScrubWord` (both cases); BLE roster by slot number only. A BLE sensor address without separators: 12 hex digits with a letter by `diagScrubBareHex`, only digits by `diagScrubWord` when the sensor is in the settings (TASK-3793, `tests/test_remote_telemetry_digit_serials_3793.py`) |
 | WiFi name (SSID), AP password | `diagScrubWord` with the cached SSID and the AP default password (case W) |
-| Host and gateway names | `diagScrubHostnames` (known top-level domains and local suffixes, cases H) and the unit's own host name by `diagScrubWord`; the 1-wire ROM address is not sent |
+| Host and gateway names | `diagScrubHostnames` (known top-level domains and local suffixes, cases H) and the unit's own host name by `diagScrubWord`; the 1-wire ROM address is not sent as a field (the settings SATsensorarea0 to 3, which hold one, are sent as "set" or "empty", TASK-3793), and in text its 16 characters are masked by `diagScrubBareHex`: with a letter always, with only digits when the family code and the Dallas CRC8 are right (TASK-3793) |
 | E-mail addresses | `diagScrubEmail` (cases E) |
-| Passwords, tokens, keys, MQTT credentials | `diagNameIsSecret` word list (pass, key, token, secret, user, mac, url, psk, auth) in settings and bodies (cases S, B) |
+| Passwords, tokens, keys, MQTT credentials | `diagNameIsSecret` word list (pass, key, token, secret, user, mac, url, psk, auth, sensorarea) in settings and bodies (cases S, B) |
 | Free-text setting values | `diagRedactSetting`: only plain numbers and booleans pass (cases S14-S17, P) |
 | A precise location | lat and lon rounded to 0.1 degree in settings, MQTT values, bodies (cases S8-S12, M, B5, B6) |
 | Port 25238 bridge traffic and telnet key presses | the two events are never written (`tests/test_remote_telemetry_privacy_wiring.py` checks 5 and 7) |
@@ -106,5 +106,11 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
   random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then
   needs the old ID (otgw-architect, 2026-11-27).
 - Nothing in this list was checked on a unit or on the server.
+
+Known limit (TASK-3793): 12 digits without a letter have no checksum, so the address of a BLE sensor that is no longer in the settings stays readable when it is written without separators; with colons it is always masked. A 16 digit number that is not a sensor is masked when it starts with a 1-wire family code (10, 22, 28, 42) and has the right last two digits by chance, about 1 in 256 of the numbers that start that way.
+
+Known limit (legacy topic format): with this setting on (it is off by default) the gateway writes the address of a wired sensor in a short form of 8 or 9 characters. The filter only looks at 12 and 16 characters, so the short form stays readable in topics and debug text, with or without letters.
+
+Known limit (name of a Bluetooth sensor): the settings SATblelabel0 to 7 hold a name that the user types. A name of only digits is sent, like every plain number.
 
 Known limit (R4): a known word shorter than 3 characters is not masked (`diagScrubWord`), so an MQTT user name of 1 or 2 characters stays readable in debug text and MQTT payloads.

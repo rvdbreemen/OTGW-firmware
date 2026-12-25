@@ -7,7 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T08:44:00Z'
-updated_date: '2026-12-23T10:48:20Z'
+updated_date: '2026-12-25T13:29:18Z'
+field_updated_at:
+  content: '2026-12-25T13:29:18.478Z'
 labels:
   - sat
   - field-test
@@ -16,6 +18,9 @@ labels:
 dependencies: []
 priority: medium
 ordinal: 3692000
+workflow_history:
+  - at: '2026-12-25T13:29:18Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -26,7 +31,7 @@ Robert, interactive 08:44 UTC 2026-12-23: "Is er een manier om het thermisch ver
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Protocol doc docs/field-tests/thermal-characterisation-protocol.md reviewed by Robert (his words quoted)
+- [x] #1 Protocol doc docs/field-tests/thermal-characterisation-protocol.md reviewed by Robert (his words quoted)
 - [ ] #2 Every subtask Done or dropped by Robert (quoted)
 - [ ] #3 Field report: per unit H, C, tau with 95 % interval, power-model verdict against the gas meter, and what limits each number
 <!-- AC:END -->
@@ -45,4 +50,6 @@ Robert, interactive 08:44 UTC 2026-12-23: "Is er een manier om het thermisch ver
 Robert, interactive 08:54 UTC 2026-12-23, on 'Akkoord met het protocol, zodat ik de analyse-tool (TASK-3729.1) bouw?': "Akkoord tool bouwen". TASK-3729.1 picked up.
 
 2026-12-23 otgw-docs: TASK-3729.3 is dropped, Robert, interactive 11:44: "Sluiten"; the power model is built in TASK-3730 (plan approved 11:38), not decided after the field test. Step 5 of the plan below keeps only TASK-3729.4.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: docs/field-tests/thermal-characterisation-protocol.md exists on dev. The question was "Akkoord met het protocol, zodat ik de analyse-tool (TASK-3729.1) bouw?" and Robert answered, interactive 08:54 UTC on 2026-12-23: "Akkoord tool bouwen".
 <!-- SECTION:NOTES:END -->

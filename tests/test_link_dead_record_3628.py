@@ -333,7 +333,7 @@ class LinkDeadRecordSource(unittest.TestCase):
         # comes after 60 s with a link and no address (ADR-382), never in setup().
         self.assertEqual(users, {"networkStuff.ino": 2, "restAPI.ino": 1})
         net = strip_comments(NET_INO.read_text(encoding="utf-8"))
-        self.assertEqual(len(re.findall(r"\blinkDeadRecordHoldsVerdict\(", net)), 2, "definition and ethAwayPoll()")
+        self.assertEqual(len(re.findall(r"\blinkDeadRecordHoldsVerdict\(", net)), 3, "definition, ethAwayRestart() and ethAwayPoll()")
         away = net[net.index("void ethAwayPoll("):]
         away = away[:away.index("\n}\n")]
         self.assertLess(away.index("ethAwayWantsReset("), away.index("linkDeadRecordHoldsVerdict("))
@@ -346,9 +346,9 @@ class LinkDeadRecordSource(unittest.TestCase):
             if n:
                 users[p.name] = n
             self.assertNotIn("w5500Driver.write(", code, "the record only reads")
-        # The record, the register sample and the pointer (TASK-3740), and two in ethLogSample() (ADR-382), loop task only.
+        # The record, the register sample and the pointer (TASK-3740), and three in ethLogSample() (ADR-382, TASK-3831), loop task only.
         # W5500Driver::read() holds the SPI mutex: beginTransaction() takes it, SPI.cpp:29-32 and :186-187 of arduino-esp32 3.3.5.
-        self.assertEqual(users, {"Ethernet.ino": 5})
+        self.assertEqual(users, {"Ethernet.ino": 6})
 
     def test_the_heartbeat_post_does_not_wait(self):
         src = strip_comments(PLATFORM_H.read_text(encoding="utf-8"))

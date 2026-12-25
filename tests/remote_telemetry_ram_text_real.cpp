@@ -141,6 +141,8 @@ struct RemoteTelemetryRecOnly {
 RemoteTelemetryTee remoteTelemetryTee;
 
 // ---- the REAL recorder text -------------------------------------------------------------------------------------------------------
+#define SAT_BLE_MAX_ROSTER 8   // SATtypes.h; the known BLE sensors are words of the filter (TASK-3793), none here
+static struct { struct { char sBleMAC[18], sBleMac[SAT_BLE_MAX_ROSTER][18]; } sat; } settings;
 #include "real_pieces.inc"
 
 // ---- harness helpers -----------------------------------------------------------------------------------------------------------------

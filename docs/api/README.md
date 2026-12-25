@@ -130,7 +130,7 @@ Returns the current health status of the device.
 | `ask` | boolean | The web UI should show the consent dialog |
 | `consent_ver` | integer | Version of the consent text the user agreed to, 0 = never |
 | `consent_at` | integer | Unix seconds of that Yes, 0 = unknown |
-| `psram` | boolean | The board has PSRAM; without it nothing is sent |
+| `psram` | boolean | The board has PSRAM; without it no recording is sent |
 | `id` | string | The telemetry ID shown in the web UI (at most 15 characters) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Connections made, connections that failed, attempts skipped for lack of free heap |
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
@@ -246,7 +246,7 @@ The `otd*` fields are only present when `otdirectavailable` is `true` (OTGW32 bu
 
 The ESP32-S3 chip/memory fields feed the Debug screen (all integers, bytes unless noted):
 - `psram_found`: `1` when PSRAM is present, `0` when absent
-- `status_pixel_gpio`: GPIO of the LOLIN on-board RGB status pixel the firmware drives (`47` on an S3 Mini, `8` on an S3 Mini Pro), `0` when none, for example on an OTGW32 (combo and Classic builds only)
+- `status_pixel_gpio`: GPIO of the LOLIN on-board RGB status pixel the firmware drives (`47` on an S3 Mini, `8` on an S3 Mini Pro), `0` when none, for example on an OTGW32 (`esp32-combo` and `esp32-classic` builds only)
 - `psram_size`: total PSRAM size (0 when absent)
 - `psram_free`: free PSRAM
 - `flash_size`: flash chip size
@@ -384,7 +384,11 @@ Update a single device setting.
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
+`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it. A registration under the old ID stays too, until 24 months after its last report or until you ask for its removal.
+
+**Registration settings** (TASK-3835, ADR-401): the web page, not the gateway, sends a registration once and after each firmware change. The gateway only keeps the switch and the release that was registered last, in NVS and never in `settings.ini`. `GET /api/v2/settings` returns `statistics` (boolean, sharing is on), `statisticsasked` (boolean, the user answered once) and `statisticsreported` (release without the part after `+`, empty when none). All three are absent while NVS is not read yet or cannot be read; a client must then ask nothing and send nothing.
+
+`POST /api/v2/settings` with `{"name":"statistics","value":true,"source":"card"}` switches sharing on, and `{"name":"statisticsreported","value":"2.0.0-beta.876","source":"card"}` records a registration. `source` must be `wizard`, `card` or `settings`, otherwise the answer is `400`, also for off: a posted copy of the settings answer changes nothing. `statistics` accepts only `true` and `false` (`400`). `statisticsreported` must be the release that runs now (`409`, "statistics: this is not the release that runs now"). A `200` means the request was accepted; the value is written shortly after. The GET shows it only when the write succeeded, so read it back. A new telemetry ID clears `statisticsreported`.
 
 **Nightly restart settings**:
 
@@ -869,7 +873,7 @@ difference between its device time and the previous timed line's has elapsed
 once). Lines without these columns keep the 750 ms interval, and lines starting
 with `#` are skipped (ADR-209).
 Replayed frames take the same decode, state and MQTT publish path as live
-frames. This works on every board: PIC (OTGW Classic) and OT-Direct (OTGW32).
+frames. This works on every board: PIC (Original OTGW) and OT-Direct (OTGW32).
 A replayed frame is no evidence about the boiler on the bus, though: it sets no
 "does not implement" verdict and no acknowledged bit in
 `GET /api/v2/otgw/ot-support`, and it does not switch SAT simulation off. It
@@ -1151,6 +1155,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
   "pwm_flame_req": false,
   "heating_system": 0,
   "external_temp_valid": false,
+  "external_temp_expired": false,
   "external_outdoor_valid": false,
   "safety_tripped": false
 }
@@ -1193,6 +1198,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `pwm_flame_req` | boolean | Whether PWM is requesting flame |
 | `heating_system` | integer | 0=Radiator, 1=Underfloor |
 | `external_temp_valid` | boolean | Whether an external indoor sensor is active |
+| `external_temp_expired` | boolean | `satexternaltemp` is on, a room temperature came in over MQTT or REST, and it is older than `sensor_max_age` |
 | `external_outdoor_valid` | boolean | Whether an external outdoor sensor is active |
 | `safety_tripped` | boolean | Whether safety shutdown is active |
 | `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
@@ -1229,7 +1235,7 @@ A decimal comma is refused with `400`, as plain text and as a quoted value in JS
 
 #### `POST /api/v2/sat/externaltemp`
 
-Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 6 hours) if not refreshed, falling back to the OT bus room temperature.
+Push an external indoor temperature reading (e.g., from a more accurate room sensor). The reading expires after the configured `sensor_max_age` (default 300 s, 5 minutes); SAT then takes the next room source. Every accepted reading starts the time again, so repeat the value, for example every minute, also when it did not change.
 
 **Authentication**: Required (when password is configured)
 
@@ -1251,7 +1257,7 @@ or:
 
 #### `POST /api/v2/sat/externaloutdoor`
 
-Push an external outdoor temperature reading. Expires after `sensor_max_age` if not refreshed, falling back to the OT bus outdoor temperature.
+Push an external outdoor temperature reading. Expires after 1 hour if not refreshed, falling back to the next outside temperature source.
 
 **Authentication**: Required (when password is configured)
 
@@ -1392,7 +1398,7 @@ The `/v2/sat/ble/*` family is only mounted on ESP32 builds (TASK-508). On ESP826
 - `POST /api/v2/sat/ble/label`: body `{"mac":"...","label":"Living room"}`; set the persistent label.
 - `POST | PUT | DELETE /api/v2/sat/ble/forget`: body `{"mac":"..."}`; drop the slot and unpublish its HA discovery config.
 - `POST | PUT /api/v2/sat/ble/bindkey`: body `{"mac":"...","key":"<32 hex>"}`; set the per-sensor encrypted-MiBeacon bindkey. If the MAC is new a roster slot is allocated for it; an empty `key` clears the stored bindkey. The **bindkey is a write-only secret**: validated (empty or exactly 32 hex chars, else `400`), never logged, never echoed back. `507` when the roster is full and no slot can be allocated.
-- `POST | PUT /api/v2/sat/ble/rescan`: no body; trigger an on-demand active-scan burst to refresh advertised names.
+- `POST | PUT /api/v2/sat/ble/rescan`: no body; search for sensors. Starts the scanner until the next restart when no sensor was chosen (pinned, on an area, or a roster sensor with a name or key). `scanning` in the discovery answer says whether it runs, and `scan_state` why or why not: `off` (BLE is switched off, or the board has no PSRAM), `idle` (no sensor chosen, no search started), `starting`, `running`, `low_memory` (less than 72,000 B of free internal heap; tried again every 60 s) or `failed` (the Bluetooth stack did not start; restart the gateway). After BLE is switched off, `scan_state` is `off` while `scanning` stays true until the restart, because the scanner is not stopped. `rescan` answers `ok` as soon as the search is requested, so read `scan_state` to see whether it runs.
 
 `select`, `label`, and `forget` return `{"status":"ok"}` on success and `404` when the MAC is not present in the roster. `bindkey` and `rescan` return `{"status":"ok"}` on success.
 

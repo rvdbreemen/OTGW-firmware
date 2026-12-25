@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1596,7 +1596,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
   //   POST /api/v2/sat/ble/select   {mac}      — promote roster MAC to active sensor
   //   POST /api/v2/sat/ble/label    {mac,label}— set persistent label for a roster slot
   //   POST /api/v2/sat/ble/forget   {mac}      — drop slot + clean up HA discovery
-  //   POST /api/v2/sat/ble/rescan              — TASK-895: trigger an active-scan name burst
+  //   POST /api/v2/sat/ble/rescan              : search for sensors: starts the scanner when it is not running
   else if (strcasecmp_P(sub, PSTR("ble")) == 0) {
     if (wc < 6) { sendApiError(400, F("Missing BLE sub-action (discovery/select/label/bindkey/forget/rescan)")); return; }
     const char* act = words[5];
@@ -1683,8 +1683,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       webSend(200, F("application/json"), F("{\"status\":\"ok\"}"));
     }
     else if (strcasecmp_P(act, PSTR("rescan")) == 0) {
-      // TASK-895: trigger an on-demand active-scan burst to refresh advertised
-      // names. No body needed; loop-task-safe (sets a flag, satBLELoop flips).
+      // The user searches for sensors: starts the scanner until the next restart when no sensor was chosen.
+      // No body needed; loop-task-safe (sets a flag, satBLELoop starts it).
       if (method != HTTP_POST && method != HTTP_PUT) { sendApiMethodNotAllowed(F("POST, PUT")); return; }
       satBLERescanRequest();
       webSend(200, F("application/json"), F("{\"status\":\"ok\"}"));
@@ -1915,6 +1915,8 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       updateSetting("SATwindowdetect", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("sensor_max_age")) == 0) {
       updateSetting("SATsensormaxage", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("pv_surplus_max_age")) == 0) {   // TASK-3771
+      updateSetting("SATpvsurplusmaxage", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("error_monitoring")) == 0) {
       updateSetting("SATerrormon", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("cycles_per_hour")) == 0) {
@@ -2415,6 +2417,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.beginObject(F("restgate"));
     je.field(F("cap_eff"), (uint32_t)restEffectiveInflightCap());
     je.field(F("inflight"), (uint32_t)restInFlight);
+    je.field(F("webfiles"), (uint32_t)webFileInFlight);                  // TASK-3235: 0 at rest, or a place for a page file is lost
     je.field(F("freeheap"), (uint32_t)platformFreeHeap());
     je.field(F("maxblock"), (uint32_t)platformMaxFreeBlock());
     je.field(F("boot_blk_prewifi"), state.heapdiag.iBootBlkPreWifi);     // TASK-3652: readable on a boot where device/info is 503
@@ -2422,7 +2425,6 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("psram_free"), restGatePsramFree());
     je.field(F("dram_free"), platformFreeDram());                        // without RTC RAM, diagnostics only
     je.field(F("dram_maxblk"), platformMaxFreeDramBlock());
-    je.field(F("psram_malloc_limit"), platformPsramMallocLimit());
     je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
     je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
     je.field(F("restrule"), (uint32_t)g_restKnobs.rule);
@@ -2460,28 +2462,6 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.endObject();
   }
   restFinalize();
-}
-
-// POST /api/v2/debug/psrammalloc?limit=N, prerelease builds only: the size up to which malloc prefers internal RAM
-// (1024 to 4096, default 4096, RAM only). For the A/B run of the lower limit on one boot. It empties the Rmax samples of the
-// restgate table, so the samples of two arms never mix. An OTA upload sets the default back.
-static void handleDebugPsramMalloc(HTTPMethod method)
-{
-  if (!checkHttpAuth()) return;
-  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
-  if (!platformHasPsram()) { sendApiError(409, F("This board has no PSRAM")); return; }
-  const long n = hasArgCompat("limit") ? atol(argCompat("limit")) : 0;
-  if (n < 1024 || n > PLATFORM_PSRAM_MALLOC_LIMIT_DEFAULT) { sendApiError(400, F("limit must be 1024 to 4096")); return; }
-  platformSetPsramMallocLimit((uint32_t)n);
-  for (uint8_t i = 0; i < REST_ROWS; i++) {
-    RestGateRow& r = g_restRows[i];
-    r.rn = r.rmaxMax = 0;
-    r.rpos = r.rcount = 0;
-  }
-  DebugTf(PSTR("REST: debug psrammalloc limit = %ld\r\n"), n);
-  char resp[40];
-  snprintf_P(resp, sizeof(resp), PSTR("{\"psram_malloc_limit\":%ld}"), n);
-  webSend(200, F("application/json"), resp);
 }
 
 // POST /api/v2/debug/cbufprobe: once, no load: where does a 8192 B cbuf come from, the internal heap or PSRAM? Free internal heap and
@@ -2716,7 +2696,6 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
-  if (wc > 4 && strcasecmp_P(words[4], PSTR("psrammalloc")) == 0) { handleDebugPsramMalloc(method); return; }
 #endif
 #if defined(_VERSION_PRERELEASE) && HAS_DIRECT_OT
   if (wc > 4 && strcasecmp_P(words[4], PSTR("ottiming")) == 0)  { handleDebugOtTiming(method); return; }                // TASK-3522
@@ -2851,6 +2830,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.multi_area"), settings.sat.bMultiArea);
     je.field(F("settings.sat.max_setpoint"), settings.sat.fMaxSetpoint);
     je.field(F("settings.sat.sensor_max_age"), (uint32_t)settings.sat.iSensorMaxAgeS);
+    je.field(F("settings.sat.pv_surplus_max_age"), (uint32_t)settings.sat.iPvSurplusMaxAgeS);
     je.field(F("settings.sat.error_monitoring"), settings.sat.bErrorMonitoring);
     je.field(F("settings.sat.heating_mode"), snap->heatingMode);
     je.field(F("settings.sat.cycles_per_hour"), (uint32_t)settings.sat.iCyclesPerHour);
@@ -3302,6 +3282,36 @@ bool restRequestWithin(uint32_t ms)
   return last != 0 && (uint32_t)(millis() - last) < ms;
 }
 
+//=======================================================================
+// TASK-2038 (ADR-330): something was handled: a web request whose answer was sent, or an MQTT message that came in. With a starved
+// heap the WiFi dead-link check accepts only this (and a byte on port 25238), because a request that arrives proves nothing there.
+// Written on the async_tcp and MQTT tasks, read on the loop task: one aligned 32-bit store and load.
+static volatile uint32_t g_appProgressMs = 0;   // 0 = nothing since boot
+
+void appProgressNote()
+{
+  const uint32_t now = millis();
+  g_appProgressMs = now ? now : 1;
+}
+
+bool appProgressWithin(uint32_t ms)
+{
+  const uint32_t last = g_appProgressMs;
+  return last != 0 && (uint32_t)(millis() - last) < ms;
+}
+
+// The end of a request that held a REST slot. "Finished" in the library means that the last byte was given to TCP, not that it arrived:
+// a short answer that never left is finished too. That one ends in the ACK timeout of webBeginRequest(), which leaves its mark on the connection.
+// Every answer that was sent counts, also an error: at doubt no restart. Not counted: a refusal by the gates above the slot; with a
+// block under 4 KB that one is a closed connection without an answer (sendApiBusy()).
+void restAnswerEnded(AsyncWebServerRequest* req)
+{
+  AsyncClient* c = req->client();
+  const bool cut = c && c->getRxTimeout() == WEB_RX_ACK_ABORTED;
+  const AsyncWebServerResponse* r = req->getResponse();
+  if (!cut && r && r->_finished() && !r->_failed()) appProgressNote();
+}
+
 // TASK-1665: the recorder takes non-GET requests only, one record per request that reached its handler; the body
 // is redacted in the codec (diagRedactBody). TASK-2984 (ADR-268): the remote telemetry recorder is the only one.
 static void diagCaptureRest(uint8_t routeIdx, const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
@@ -3577,117 +3587,96 @@ void restStreamSizeReport(uint8_t cls, size_t cap, size_t len)
               overflow ? " OVERFLOW" : "", (unsigned)platformMaxFreeBlock());
 }
 
-void sendOTmonitorV2()
+// One value of the otmonitor answer: "name":{"value":V,"unit":"U","epoch":E}. V keeps its own type (CONOFF() text, number, bool).
+template<typename V>
+static void otmonValue(JsonEmit& je, const __FlashStringHelper* name, V value, const __FlashStringHelper* unit, uint32_t epoch)
 {
-  time_t now = time(nullptr); // needed for Dallas sensor display
+  je.beginObject(name);
+  je.field(F("value"), value);
+  je.field(F("unit"),  unit);
+  je.field(F("epoch"), epoch);
+  je.endObject();
+}
 
-  // TASK-865.5 (ADR-123 Phase-1): this is the cross-task READER of the decoded
-  // OTGWState snapshot (OTcurrentSystemState.*). Acquire the OTStateLock so the
-  // writer (processOT, via drainOTFrameQueue) cannot tear a multi-byte field
-  // mid-read once the producer is lifted into a FreeRTOS task (seq6). processOT
-  // is never called from here, so the non-recursive mutex cannot self-deadlock.
-  //
-  // TASK-879: BOUNDED acquire (never the default 0 == portMAX_DELAY). This handler
-  // runs on the async_tcp task; the writer (processOT) holds otStateMutex across
-  // per-frame I/O, so an unbounded wait here lets a single slow producer frame
-  // wedge the async_tcp service task (which is WDT-subscribed) and stall every
-  // HTTP request. On timeout we proceed WITHOUT the lock: a torn multi-byte read
-  // is cosmetic for a status snapshot, and serving slightly-stale JSON is far
-  // better than hanging port 80. A request thread must never block forever on a
-  // lock the loop task can hold across writes.
-  OTStateLock stateLock(OT_STATE_READ_LOCK_MS);
+static const uint16_t OTMON_DALLAS_FIRST = 38;                                     // the entries before it are the cases below
+static const uint16_t OTMON_TAIL         = OTMON_DALLAS_FIRST + MAXDALLASDEVICES;
 
-  // ADR-141 / TASK-885: streaming JsonEmit replaces the JsonDocument path. Each
-  // entry is the OTmon compact object shape "name": {"value": V, "unit": "U",
-  // "epoch": E}. The generic lambda mirrors the old sendJsonOTmonMapEntry
-  // overloads: V is serialised by its native type (CONOFF()/CBOOLEAN strings
-  // stay strings, numerics stay numbers).
-  // TASK-1736: presized (kRestPresize, 4096 B), polled every 2 s per tab. Worst case
-  // ~3.9 KB: every entry present, s0 on, 16 Dallas sensors, f8.8 floats at 11 chars.
-  AsyncResponseStream* strm = restBeginStreamSized("application/json", REST_SIZE_OTMONITOR);
-  if (strm) {
-    JsonEmit je(*strm);
-    je.beginObject();                 // root {
-    je.beginObject(F("otmonitor"));   // "otmonitor":{
-    auto emit = [&](const __FlashStringHelper* name, auto value,
-                    const __FlashStringHelper* unit, uint32_t epoch) {
-      je.beginObject(name);
-      je.field(F("value"), value);
-      je.field(F("unit"),  unit);
-      je.field(F("epoch"), epoch);
-      je.endObject();
-    };
-
-    emit(F("flamestatus"), CONOFF(isFlameStatus()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("chmodus"), CONOFF(isCentralHeatingActive()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("chenable"), CONOFF(isCentralHeatingEnabled()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("ch2modus"), CONOFF(isCentralHeating2Active()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("ch2enable"), CONOFF(isCentralHeating2enabled()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("dhwmode"), CONOFF(isDomesticHotWaterActive()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("dhwenable"), CONOFF(isDomesticHotWaterEnabled()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("diagnosticindicator"), CONOFF(isDiagnosticIndicator()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("faultindicator"), CONOFF(isFaultIndicator()),F(""), getMsgLastUpdated(OT_Statusflags));
-
-  emit(F("coolingmodus"), CONOFF(isCoolingEnabled()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("coolingactive"), CONOFF(isCoolingActive()),F(""), getMsgLastUpdated(OT_Statusflags));
-  emit(F("otcactive"), CONOFF(isOutsideTemperatureCompensationActive()),F(""), getMsgLastUpdated(OT_Statusflags));
-
-  if (getMsgLastUpdated(OT_ASFflags)) {
-    emit(F("servicerequest"), CONOFF(isServiceRequest()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("lockoutreset"), CONOFF(isLockoutReset()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("lowwaterpressure"), CONOFF(isLowWaterPressure()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("gasflamefault"), CONOFF(isGasFlameFault()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("airtemp"), CONOFF(isAirTemperature()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("waterovertemperature"), CONOFF(isWaterOverTemperature()),F(""), getMsgLastUpdated(OT_ASFflags));
-    emit(F("oemfaultcode"), (int32_t)(OTcurrentSystemState.ASFflags & 0xFF), F(""), getMsgLastUpdated(OT_ASFflags));
-  }
-
-  if (getMsgLastUpdated(OT_Toutside))            emit(F("outsidetemperature"), OTcurrentSystemState.Toutside, F("°C"), getMsgLastUpdated(OT_Toutside));
-  if (getMsgLastUpdated(OT_Tr))                   emit(F("roomtemperature"), OTcurrentSystemState.Tr, F("°C"), getMsgLastUpdated(OT_Tr));
-  if (getMsgLastUpdated(OT_TrSet))                emit(F("roomsetpoint"), OTcurrentSystemState.TrSet, F("°C"), getMsgLastUpdated(OT_TrSet));
-  if (getMsgLastUpdated(OT_TrOverride))           emit(F("remoteroomsetpoint"), OTcurrentSystemState.TrOverride, F("°C"), getMsgLastUpdated(OT_TrOverride));
-  if (getMsgLastUpdated(OT_TSet))                 emit(F("controlsetpoint"), OTcurrentSystemState.TSet,F("°C"), getMsgLastUpdated(OT_TSet));
-  if (getMsgLastUpdated(OT_RelModLevel))          emit(F("relmodlvl"), OTcurrentSystemState.RelModLevel,F("%"), getMsgLastUpdated(OT_RelModLevel));
-  if (getMsgLastUpdated(OT_MaxRelModLevelSetting))emit(F("maxrelmodlvl"), OTcurrentSystemState.MaxRelModLevelSetting, F("%"), getMsgLastUpdated(OT_MaxRelModLevelSetting));
-
-  if (getMsgLastUpdated(OT_Tboiler))              emit(F("boilertemperature"), OTcurrentSystemState.Tboiler, F("°C"), getMsgLastUpdated(OT_Tboiler));
-  if (getMsgLastUpdated(OT_Tret))                 emit(F("returnwatertemperature"), OTcurrentSystemState.Tret,F("°C"), getMsgLastUpdated(OT_Tret));
-  if (getMsgLastUpdated(OT_Tdhw))                 emit(F("dhwtemperature"), OTcurrentSystemState.Tdhw,F("°C"), getMsgLastUpdated(OT_Tdhw));
-  if (getMsgLastUpdated(OT_TdhwSet))              emit(F("dhwsetpoint"), OTcurrentSystemState.TdhwSet,F("°C"), getMsgLastUpdated(OT_TdhwSet));
-  if (getMsgLastUpdated(OT_MaxTSet))              emit(F("maxchwatersetpoint"), OTcurrentSystemState.MaxTSet,F("°C"), getMsgLastUpdated(OT_MaxTSet));
-  if (getMsgLastUpdated(OT_CHPressure))           emit(F("chwaterpressure"), OTcurrentSystemState.CHPressure, F("bar"), getMsgLastUpdated(OT_CHPressure));
-  if (getMsgLastUpdated(OT_OEMDiagnosticCode))    emit(F("oemdiagnosticcode"), OTcurrentSystemState.OEMDiagnosticCode, F(""), getMsgLastUpdated(OT_OEMDiagnosticCode));
-
-  if (settings.s0.bEnabled)
-  {
-    emit(F("s0powerkw"), OTGWs0powerkw , F("kW"), OTGWs0lasttime);
-    emit(F("s0intervalcount"), OTGWs0pulseCount , F(""), OTGWs0lasttime);
-    emit(F("s0totalcount"), OTGWs0pulseCountTot , F(""), OTGWs0lasttime);
-  }
-  emit(F("sensorsimulation"), state.debug.bSensorSim, F(""), now);
-  if (settings.sensors.bEnabled || state.debug.bSensorSim)
-  {
-    emit(F("numberofsensors"), DallasrealDeviceCount , F(""), now );
-    for (int i = 0; i < DallasrealDeviceCount; i++) {
-      const char * strDeviceAddress = getDallasAddress(DallasrealDevice[i].addr);
-      if (!strDeviceAddress) continue;
-      // Dallas variant adds "type":"dallas" between unit and epoch.
-      // getDallasAddress() returns a shared static buffer overwritten each call;
-      // the streaming key emits immediately so no per-device copy is needed.
+// TASK-3788: entry n of the otmonitor answer, for restSendEntries() (jsonChunked.h). An entry whose value is not there writes nothing.
+// The numbers are fixed: every Dallas place has its own, also an empty one, so a value or sensor that comes or goes between two pieces
+// of one answer never moves the other entries or the tail. Returns false past the tail.
+static bool otmonEntry(Print& out, uint16_t n)
+{
+  if (n > OTMON_TAIL) return false;
+  if (n == OTMON_TAIL) { out.print(F("}}")); return true; }
+  const uint32_t now = (uint32_t)time(nullptr);
+  RestEntryComma sep(out, n > 0);   // writes the comma in front of an entry that does write something
+  JsonEmit je(sep);
+  switch (n) {
+    case 0: out.print(F("{\"otmonitor\":{")); otmonValue(je, F("flamestatus"), CONOFF(isFlameStatus()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 1: otmonValue(je, F("chmodus"), CONOFF(isCentralHeatingActive()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 2: otmonValue(je, F("chenable"), CONOFF(isCentralHeatingEnabled()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 3: otmonValue(je, F("ch2modus"), CONOFF(isCentralHeating2Active()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 4: otmonValue(je, F("ch2enable"), CONOFF(isCentralHeating2enabled()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 5: otmonValue(je, F("dhwmode"), CONOFF(isDomesticHotWaterActive()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 6: otmonValue(je, F("dhwenable"), CONOFF(isDomesticHotWaterEnabled()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 7: otmonValue(je, F("diagnosticindicator"), CONOFF(isDiagnosticIndicator()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 8: otmonValue(je, F("faultindicator"), CONOFF(isFaultIndicator()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 9: otmonValue(je, F("coolingmodus"), CONOFF(isCoolingEnabled()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 10: otmonValue(je, F("coolingactive"), CONOFF(isCoolingActive()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 11: otmonValue(je, F("otcactive"), CONOFF(isOutsideTemperatureCompensationActive()), F(""), getMsgLastUpdated(OT_Statusflags)); break;
+    case 12: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("servicerequest"), CONOFF(isServiceRequest()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 13: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("lockoutreset"), CONOFF(isLockoutReset()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 14: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("lowwaterpressure"), CONOFF(isLowWaterPressure()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 15: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("gasflamefault"), CONOFF(isGasFlameFault()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 16: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("airtemp"), CONOFF(isAirTemperature()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 17: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("waterovertemperature"), CONOFF(isWaterOverTemperature()), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 18: if (getMsgLastUpdated(OT_ASFflags)) otmonValue(je, F("oemfaultcode"), (int32_t)(OTcurrentSystemState.ASFflags & 0xFF), F(""), getMsgLastUpdated(OT_ASFflags)); break;
+    case 19: if (getMsgLastUpdated(OT_Toutside)) otmonValue(je, F("outsidetemperature"), OTcurrentSystemState.Toutside, F("°C"), getMsgLastUpdated(OT_Toutside)); break;
+    case 20: if (getMsgLastUpdated(OT_Tr)) otmonValue(je, F("roomtemperature"), OTcurrentSystemState.Tr, F("°C"), getMsgLastUpdated(OT_Tr)); break;
+    case 21: if (getMsgLastUpdated(OT_TrSet)) otmonValue(je, F("roomsetpoint"), OTcurrentSystemState.TrSet, F("°C"), getMsgLastUpdated(OT_TrSet)); break;
+    case 22: if (getMsgLastUpdated(OT_TrOverride)) otmonValue(je, F("remoteroomsetpoint"), OTcurrentSystemState.TrOverride, F("°C"), getMsgLastUpdated(OT_TrOverride)); break;
+    case 23: if (getMsgLastUpdated(OT_TSet)) otmonValue(je, F("controlsetpoint"), OTcurrentSystemState.TSet, F("°C"), getMsgLastUpdated(OT_TSet)); break;
+    case 24: if (getMsgLastUpdated(OT_RelModLevel)) otmonValue(je, F("relmodlvl"), OTcurrentSystemState.RelModLevel, F("%"), getMsgLastUpdated(OT_RelModLevel)); break;
+    case 25: if (getMsgLastUpdated(OT_MaxRelModLevelSetting)) otmonValue(je, F("maxrelmodlvl"), OTcurrentSystemState.MaxRelModLevelSetting, F("%"), getMsgLastUpdated(OT_MaxRelModLevelSetting)); break;
+    case 26: if (getMsgLastUpdated(OT_Tboiler)) otmonValue(je, F("boilertemperature"), OTcurrentSystemState.Tboiler, F("°C"), getMsgLastUpdated(OT_Tboiler)); break;
+    case 27: if (getMsgLastUpdated(OT_Tret)) otmonValue(je, F("returnwatertemperature"), OTcurrentSystemState.Tret, F("°C"), getMsgLastUpdated(OT_Tret)); break;
+    case 28: if (getMsgLastUpdated(OT_Tdhw)) otmonValue(je, F("dhwtemperature"), OTcurrentSystemState.Tdhw, F("°C"), getMsgLastUpdated(OT_Tdhw)); break;
+    case 29: if (getMsgLastUpdated(OT_TdhwSet)) otmonValue(je, F("dhwsetpoint"), OTcurrentSystemState.TdhwSet, F("°C"), getMsgLastUpdated(OT_TdhwSet)); break;
+    case 30: if (getMsgLastUpdated(OT_MaxTSet)) otmonValue(je, F("maxchwatersetpoint"), OTcurrentSystemState.MaxTSet, F("°C"), getMsgLastUpdated(OT_MaxTSet)); break;
+    case 31: if (getMsgLastUpdated(OT_CHPressure)) otmonValue(je, F("chwaterpressure"), OTcurrentSystemState.CHPressure, F("bar"), getMsgLastUpdated(OT_CHPressure)); break;
+    case 32: if (getMsgLastUpdated(OT_OEMDiagnosticCode)) otmonValue(je, F("oemdiagnosticcode"), OTcurrentSystemState.OEMDiagnosticCode, F(""), getMsgLastUpdated(OT_OEMDiagnosticCode)); break;
+    case 33: if (settings.s0.bEnabled) otmonValue(je, F("s0powerkw"), OTGWs0powerkw, F("kW"), OTGWs0lasttime); break;
+    case 34: if (settings.s0.bEnabled) otmonValue(je, F("s0intervalcount"), OTGWs0pulseCount, F(""), OTGWs0lasttime); break;
+    case 35: if (settings.s0.bEnabled) otmonValue(je, F("s0totalcount"), OTGWs0pulseCountTot, F(""), OTGWs0lasttime); break;
+    case 36: otmonValue(je, F("sensorsimulation"), state.debug.bSensorSim, F(""), now); break;
+    case 37: if (settings.sensors.bEnabled || state.debug.bSensorSim) otmonValue(je, F("numberofsensors"), DallasrealDeviceCount, F(""), now); break;
+    default: {
+      const int i = n - OTMON_DALLAS_FIRST;
+      if (!(settings.sensors.bEnabled || state.debug.bSensorSim) || i >= DallasrealDeviceCount) break;
+      const char* strDeviceAddress = getDallasAddress(DallasrealDevice[i].addr);   // a shared static buffer: used at once
+      if (!strDeviceAddress) break;
       je.beginObject(strDeviceAddress);
       je.field(F("value"), DallasrealDevice[i].tempC);
       je.field(F("unit"),  F("°C"));
       je.field(F("type"),  F("dallas"));
       je.field(F("epoch"), (uint32_t)DallasrealDevice[i].lasttime);
       je.endObject();
-      // Labels now managed by Web UI via /dallas_labels.ini file (not sent in API)
+      // Labels are managed by the web UI via /dallas_labels.ini (not sent in the API)
     }
   }
+  return true;
+}
 
-    je.endObject();                   // close "otmonitor"
-    je.endObject();                   // close root
-  }
-  restFinalize();
+// Held while one piece of the answer is written, never between two pieces. This is the cross-task reader of OTcurrentSystemState
+// (TASK-865.5); the wait is bounded, because this runs on the async_tcp task and the writer holds the lock across per-frame I/O
+// (TASK-879). On a timeout the values are read without the lock: a torn read is cosmetic, a stalled web server is not.
+struct OtmonPieceLock {
+  OTStateLock lock{OT_STATE_READ_LOCK_MS};
+};
+
+void sendOTmonitorV2()
+{
+  restSendEntries<otmonEntry, OtmonPieceLock>("application/json");
 }
 
 //=======================================================================
@@ -4019,6 +4008,8 @@ void sendDeviceInfoV2()
       je.field(F("eth_link_log"), (const char *)text);
       ethLogRegisterText(text, sizeof(text), *ethLog);
       je.field(F("eth_chip_log"), (const char *)text);
+      ethLogCableText(text, sizeof(text), *ethLog);   // TASK-3831
+      je.field(F("eth_cable_log"), (const char *)text);
     }
 #endif
     if (snap->st.net.bAPFallback) {   // TASK-2931: AP fallback in prerelease and stable builds
@@ -4921,6 +4912,7 @@ struct DeviceSettingsLive {
   const float   thermalCoeff    = settings.sat.fThermalCoeff;
   const int     heatingMode     = settings.sat.iHeatingMode;
   const int     ventSetpoint    = settings.otd.iVentSetpoint;
+  const statshare::Live stats{_SEMVER_FULL};
 };
 
 void sendDeviceSettings()
@@ -5038,6 +5030,12 @@ void sendDeviceSettings()
   addBool(F("remotetelemetryasked"), live->telemetryAsked, "b");
   addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
 #endif
+  // TASK-3835 (ADR-401): the registration. All three are left out while NVS is not read or cannot be read; the page then asks and sends nothing.
+  if (live->stats.share != statshare::SHARE_UNREAD) {
+    addBool(F("statistics"), live->stats.share == statshare::SHARE_ON, "b");
+    addBool(F("statisticsasked"), live->stats.share != statshare::SHARE_NEVER, "b");
+    addStr(F("statisticsreported"), live->stats.reported, "r", 32);   // written only by the page after a registration, never by hand
+  }
   addBool(F("gpiosensorsenabled"), settings.sensors.bEnabled, "b");
   addBool(F("gpiosensorslegacyformat"), settings.sensors.bLegacyFormat, "b");
   addInt(F("gpiosensorspin"), settings.sensors.iPin, "i", 0, SETTING_GPIO_MAX);   // TASK-1686
@@ -5200,6 +5198,7 @@ void sendDeviceSettings()
     addNum(F("satpvboostmaxindoorc"), tmpBuf, "f", 18, 28);
   }
   addInt(F("satpvboostmaxdurationmin"), (int32_t)settings.sat.iPvBoostMaxDurationMin, "i", 30, 1440);
+  addInt(F("satpvsurplusmaxage"),       (int32_t)settings.sat.iPvSurplusMaxAgeS, "i", 60, 86400);   // TASK-3771
   // --- SAT settings newly exposed over REST (TASK-933 Phase 2) ---
   // updateSetting() dispatch + writeSettings persistence already exist for all of
   // these; these GET lines + the knownSettings[] tokens complete the round-trip.
@@ -5323,6 +5322,36 @@ void sendDeviceSettings()
 } // sendDeviceSettings()
 
 
+// ---- statistics post begin ----
+// TASK-3835 (ADR-401): the registration switch and the release that was registered. The 200 means "asked": the loop task writes it, and
+// the settings answer shows the new value only after the write succeeded. True = this was one of the two and it is answered.
+static bool postStatistics(const char* field, const char* value, const char* body) {
+  const bool isShare = strcasecmp_P(field, PSTR("statistics")) == 0;
+  if (!isShare && strcasecmp_P(field, PSTR("statisticsreported")) != 0) return false;
+  char src[12];
+  if (!extractJsonField(body, F("source"), src, sizeof(src)) || !statshare::sourceOk(src)) {
+    sendApiError(400, F("statistics: source must be wizard, card or settings"));
+    return true;
+  }
+  if (isShare) {
+    const bool on = strcmp_P(value, PSTR("true")) == 0;
+    if (!on && strcmp_P(value, PSTR("false")) != 0) {
+      sendApiError(400, F("statistics: value must be true or false"));
+      return true;
+    }
+    statshare::requestShare(on);
+  } else {
+    if (!statshare::sameRelease(value, _SEMVER_FULL)) {
+      sendApiError(409, F("statistics: this is not the release that runs now"));
+      return true;
+    }
+    statshare::requestReported();
+  }
+  webSend(200, F("application/json"), body);
+  return true;
+}
+// ---- statistics post end ----
+
 // PROGMEM whitelist of recognised setting field names (canonical lower-case).
 // Keep sorted alphabetically for readability; lookup is linear (small list).
 static const char* const PROGMEM knownSettings[] = {
@@ -5362,7 +5391,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satpresetsync", "satpresetsynctopic", "satpushsetpoint", "satpwmswitchmargin",  // TASK-1888
   // TASK-640: PV-surplus setpoint boost settings
   "satpvboostdeltac", "satpvboostenabled", "satpvboostholds",
-  "satpvboostmaxdurationmin", "satpvboostmaxindoorc", "satpvboostthresholdw",
+  "satpvboostmaxdurationmin", "satpvboostmaxindoorc", "satpvboostthresholdw", "satpvsurplusmaxage",
   "satsensorarea0", "satsensorarea1", "satsensorarea2", "satsensorarea3",
   "satsimcoolrate", "satsimheatrate", "satsimulation",
   "satsolargain", "satsolarminelev", "satsolarminrise", "satsolaroffset", "satsource",
@@ -5381,6 +5410,7 @@ static const char* const PROGMEM knownSettings[] = {
   "ui_locationoptout",   // TASK-3227
   "locationlat", "locationlon",   // TASK-3341 (ADR-336): the new keys; satweatherlat/satweatherlon above stay as aliases
   "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
+  "statistics", "statisticsreported",   // TASK-3835: NVS, handled by postStatistics() before updateSetting()
   "remotetelemetryresetid",   // TASK-3135 (review S1): ADR-302 new telemetry ID; handled in postSettings() before updateSetting(), but isKnownSetting() runs first
   "webhookcontenttype", "webhookenable", "webhookenabled",
   "webhookpayload", "webhooktriggerbit", "webhookurloff", "webhookurlon",
@@ -5496,6 +5526,7 @@ void postSettings()
     webSend(409, F("application/json"), F("{\"error\":\"BLE needs PSRAM: not available on this board\"}"));
     return;
   }
+  if (postStatistics(field, newValue, body)) return;
 #if HAS_REMOTE_TELEMETRY
   g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
   if (strcasecmp_P(field, PSTR("remotetelemetryresetid")) == 0) {   // ADR-302: a new telemetry ID, only while telemetry is off
@@ -5503,7 +5534,7 @@ void postSettings()
       webSend(409, F("application/json"), F("{\"error\":\"switch remote telemetry off first\"}"));
       return;
     }
-    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it\"}"));
+    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it, a registration under the old ID up to 24 months\"}"));
     return;
   }
   if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {

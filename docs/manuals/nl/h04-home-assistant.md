@@ -236,7 +236,7 @@ Twee pseudo-ID's worden gebruikt om niet-OT-entiteiten aan de bitmap op te hange
 
 Dallas-sensoren hebben een eigen pad (`streamDallasSensorDiscovery`) omdat hun discovery afhankelijk is van het 1-Wire-adres dat pas tijdens runtime bekend wordt; ze worden via `configSensors()` gepubliceerd zodra die adressen beschikbaar zijn.
 
-De PIC-temperatuursensor (OTGW Classic, instelling **PIC temperature sensor**, standaard uit) wordt op dezelfde manier pas aangekondigd als er data is: de sensor `PIC_Temperature_Reading` (state-topic `otgw-pic/temperature_reading`, temperatuur in °C, op het Sensors-apparaat) verschijnt bij de eerste geldige meting. Een PIC zonder sensor antwoordt `-`, dan ontstaat er geen entity. Het is niet de diagnostische entity `PIC_Temp_Sensor`, die laat zien waarvoor de sensor dient (`O` buiten, `R` retourwater).
+De PIC-temperatuursensor (Original OTGW, instelling **PIC temperature sensor**, standaard uit) wordt op dezelfde manier pas aangekondigd als er data is: de sensor `PIC_Temperature_Reading` (state-topic `otgw-pic/temperature_reading`, temperatuur in °C, op het Sensors-apparaat) verschijnt bij de eerste geldige meting. Een PIC zonder sensor antwoordt `-`, dan ontstaat er geen entity. Het is niet de diagnostische entity `PIC_Temp_Sensor`, die laat zien waarvoor de sensor dient (`O` buiten, `R` retourwater).
 
 #### Heap-bescherming
 
@@ -438,7 +438,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | `sat/target` | Getal, bijv. `21.0` | Stel doelruimtetemperatuur in |
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Stel bedrijfsmodus in; `off` zet SAT uit (hetzelfde als `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | SAT in- of uitschakelen |
-| `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor |
+| `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor; 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | Getal, bijv. `5.2` | Stuur buitentemperatuur van externe bron |
 | `sat/sun_elevation` | Getal, bijv. `32.5` | Stuur de zonhoogte in graden (HA-entiteit `sun`). SAT gebruikt die zolang de waarde jonger is dan 1 uur; anders rekent SAT de zonhoogte uit met breedte- en lengtegraad |
 

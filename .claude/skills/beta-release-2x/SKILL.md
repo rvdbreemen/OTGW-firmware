@@ -38,7 +38,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 - **Never use em dashes.** Colons, periods, commas, parentheses.
 - **All release text in English.** No emojis.
 - **The OpenTherm Gateway OTGW32 may be named in docs and on GitHub** (Robert, 2026-11-27): it is one
-  of the two supported hardware configurations for firmware 2.0 (the OTGW Classic with an ESP32-S3
+  of the two supported hardware configurations for firmware 2.0 (the Original OTGW with an ESP32-S3
   module, and the OTGW32). No Discord announcement of the hardware launch until Robert says so
   (silent launch, 27 Nov 2026).
 
@@ -165,7 +165,7 @@ from the file at create time.
    **Structure and language** (TASK-2969 R4; Robert 2026-11-27: always write which builds are in the beta
    and which functions were added, completely, in plain language without programming terms): a short plain head
    first (about 15 lines: what this beta is, who it is for, how to update, what is not tested; it names the two supported hardware
-   configurations, the OTGW Classic with an ESP32-S3 module and the OpenTherm Gateway OTGW32, and carries the OTGW32 disclaimer: a new
+   configurations, the Original OTGW with an ESP32-S3 module and the OpenTherm Gateway OTGW32, and carries the OTGW32 disclaimer: a new
    device that still has to prove itself in the field, hardware versions 1.0 and 1.1 are very similar, until Robert says otherwise), then
    "Which builds are in this beta" (builds since the previous public beta, and which build was tested overnight), then
    "What is new, in plain words": EVERY user-visible addition, change and fix since the previous public beta, each in 1 to 3 sentences
@@ -255,7 +255,7 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    build stamp (`git checkout -- src/OTGW-firmware/version.h src/OTGW-firmware/data/version.hash`).
 2. The bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11) does steps 2 to 4;
    send it the request yourself, with a copy to the coordinator, with the githash and the absolute artifact paths. It saves
-   settings, then OTA-flashes a **Classic + S3 Mini** bench unit (the supported public hardware):
+   settings, then OTA-flashes an **Original OTGW + S3 Mini** bench unit (the supported public hardware):
    ```bash
    curl -s http://<ip>/api/v2/settings -o "$SCRATCH/settings-<ip>-before.json"
    ./.build-python/python.exe scripts/ota_flash.py --host <ip> \
@@ -379,6 +379,7 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
      --build-dir <worktree>/build --soaked-sha256 <sha256 of the soaked .ino.bin> --verdict <verdict file> \
      --notes docs/releases/RELEASE_NOTES_<semver>-beta.N.md --theme "<short theme>" [--require-text "<phrase>"] --yes-publish
    ```
+   For a release candidate add `--label RC3` (RC and one or two digits). The script puts it in the release title and in `channels.json`, and the header notice and the update page then show "RC3 (2.0.0-beta.N)". Do not type the name in `--theme`: the script refuses that. A beta without `--label` removes the name again (TASK-3824).
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
 3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 15`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
    Only the maintainer can waive the 15 minutes for one publish: pass his words verbatim with `--soak-waiver "<his words>"` (TASK-3636). The script then accepts a PASS soak under 15 min, writes a `soak WAIVER` ledger line with the words and adds them to the `PUBLISHED` line and the report. An empty quote is refused, and the waiver lifts nothing else (`soak_class: small` and a non-PASS verdict stay refused).

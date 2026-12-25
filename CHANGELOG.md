@@ -5,6 +5,75 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.895] - 2026-12-25
+
+### Added
+
+- The web page can register your gateway: once, and again after each firmware update. It asks first, in the first-run wizard or with "Register gateway" at the top of the page. In the wizard the switch is on; you can turn it off there, and later in Settings > System. The browser then sends the firmware version, the type of board and its ESP32-S3 chip and memory, Wi-Fi or cable, whether the board has a network port, your location rounded to about 11 km if you set one, whether remote telemetry is allowed, and the gateway ID. The server also sees your internet address, operating system, and the type, version and language of your browser. No heating data is sent (TASK-3835)
+
+### Changed
+
+- **For API users:** `/api/v2/settings` has three new keys for the registration of a gateway: `statistics`, `statisticsasked` and `statisticsreported`. A POST needs `source`; see the API reference (TASK-3835)
+
+## [2.0.0-beta.883] - 2026-12-25
+
+### Added
+
+- OTGW32 with a network chip: `/api/v2/device/info` shows with `eth_cable_log` whether the network cable has an address, when it was lost, and the link and speed as the network chip reports them. It works also while the gateway uses WiFi. Nothing else changes (TASK-3831)
+
+### Changed
+
+- **A room temperature that you send over MQTT or REST is valid for 5 minutes; it was 6 hours.** SAT no longer goes on with an old temperature when a sensor stops, and the frost protection no longer starts on one. **Let your sensor repeat its value, for example every minute, also when it did not change:** a sensor that sends only on a change loses its place while the room is steady. The manual has a Home Assistant example. The update changes the old default of 6 hours to 5 minutes once; any other time you chose stays, and you can choose a longer one with "Sensor max age". The SAT page says when the temperature is too old (TASK-3771)
+- The frost protection goes on when the room temperature falls away while it is heating, until 6 hours after the last reading. A new reading of 7 °C or more stops it, and so does switching that sensor off in the settings. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not start it or make it last longer (TASK-3771)
+- The solar surplus keeps its 6 hours and has its own setting, "Surplus max age". At the update it takes the time your gateway had (TASK-3771)
+- **OTGW32: a room temperature sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most.** After that the thermostat's own value goes to the boiler again; without a thermostat the gateway sends none. A value set with `RT=` stays until `RT=0`, and `otgw32/room_setpoint` has no time limit, as before. A retained `otgw32/room_temp`, which the broker sends again after every reconnect, is ignored: after a restart the first new message counts (TASK-3771)
+- Every gateway now makes its gateway ID (the telemetry ID) at the first start, also a board without extra memory (PSRAM) and a gateway that does not use remote telemetry. Making the ID sends nothing and does not switch remote telemetry on. A gateway that already has an ID keeps it. **For API users:** it is the field `id` under `health.remote_telemetry` in `GET /api/v2/health` (TASK-3833)
+- Web page: the notice about a new version and the update page can name a release candidate, for example "RC3" next to the version number, for releases that are published with such a name. Before, they showed only the version number (TASK-3824)
+- OTGW32: at a start the gateway first looks for a network cable, for at most 5 seconds, and then waits at most 10 seconds for an address. With a cable that works, WiFi does not start. The boiler control runs during the wait. An OTGW32 without the Ethernet chip and the Original OTGW do not wait (TASK-3339)
+
+### Fixed
+
+- OTGW32 with a network chip: a cable that worked, was out for a moment and gets no address when it is back, now leads to one restart of the gateway before its own WiFi network opens. First the gateway resets the network chip, after about 1 minute; the restart follows about 2 to 3 minutes after the cable came back. Until then the gateway can be out of reach, and a router that needs longer than that to start can cause one needless restart. No restart when the cable stays out, when WiFi is connected, or after three such restarts. Checked with host tests, not yet on a gateway with a cable (TASK-3832, ADR-400)
+- OTGW32 with a network chip: an address that the router takes back while the cable stays in is now noticed at once instead of after 2 minutes, so the check for a dead cable starts in time (TASK-3832)
+- Original OTGW, SAT: after SAT has given the boiler back to the thermostat because a temperature was missing or the boiler did not answer, it no longer sends the old boiler temperature again while hot water runs (TASK-3813)
+- SAT: after a restart with a missing temperature, a boiler fault during hot water no longer leaves SAT's limit on the burner power in force after the fault. The boiler goes back to the thermostat in full (TASK-3807)
+- Web page: a page or request no longer hangs when the browser uses the port of a connection that was closed less than two minutes ago. The gateway now opens a new connection at once, as long as the browser numbers its connections upwards, which Windows and Linux did in our test. This was one cause of a page that now and then did not load, not the only one (TASK-3812)
+- Settings page: when the settings could not be loaded, the page now says "The settings could not be loaded." with a **Try again** button. Values that were already shown and changes you did not save yet stay on the page (TASK-3822)
+- SAT Settings page: the same message and the same **Try again** button when the settings could not be loaded (TASK-3823)
+- Web page, for keyboard users: the focus goes back to the remote telemetry switch after your choice is saved, and to the button of the Location card after you save, cancel or choose not to give a location. Before, it could be lost (TASK-3819)
+- SAT Settings: when the boiler stops reporting its power while **Boiler capacity** or **Boiler minimum power** is not on the screen, that setting later shows the value that the gateway saved. Before, it could show the old value (TASK-3795)
+- A gateway on WiFi that is almost out of memory and no longer answers its web page now recovers by itself, also when the router still answers it: after about 8 to 10 minutes it connects to WiFi again, and if that does not help it restarts about 8 minutes later. A gateway that gets no web requests is left alone. On a network cable nothing changes yet (TASK-2038)
+
+## [2.0.0-beta.861] - 2026-12-25
+
+### Removed
+
+- Prerelease builds only: the debug route `POST /api/v2/debug/psrammalloc` and the field `psram_malloc_limit` in the answer of `debug/restgate`. The measurement they were made for is finished. The limit stays at its default of 4096 (TASK-3692)
+
+### Fixed
+
+- Remote telemetry: a sensor serial number that has only digits is now also removed from the diagnostic text, for a wired temperature sensor and for a Bluetooth sensor the gateway knows. It is also no longer sent as the setting of a room sensor. Before, such a number stayed readable (TASK-3793)
+- Web page: when there is no memory left for a new connection, the gateway refuses that connection instead of restarting. A connection that is broken off early no longer keeps memory until the next restart (TASK-3235)
+
+## [2.0.0-beta.855] - 2026-12-24
+
+Public beta of 2.0.0. RC2 (beta.835) stays the latest release candidate.
+
+### Changed
+
+- **Bluetooth sensors: the gateway searches only when you ask for it.** On a board with extra memory (PSRAM), such as an OTGW Classic with a LOLIN S3 Mini, Bluetooth started at every restart, also without a Bluetooth sensor. It now starts at a restart only when you have chosen a sensor: as the room sensor, for an area, or by giving it a name or a key. To find a new sensor, press **Rescan** on the Sensors page; the search then runs until the next restart. Without a chosen sensor, Home Assistant counts 0 Bluetooth sensors, and about 46 kB more memory stays free (measured on one unit with test build beta.840) (TASK-3691, ADR-365)
+- A search for Bluetooth sensors that starts later, for example with **Rescan**, needs 72,000 B of free memory. With less, the gateway tries again every minute (TASK-3691, ADR-395)
+- The Bluetooth card on the Sensors page says why a search does not run: too little memory, a failed start, Bluetooth switched off, or no sensor chosen. **For API users:** `GET /api/v2/sat/ble/discovery` has two new fields, `scanning` and `scan_state` (TASK-3691)
+- OTGW32: the gateway no longer reserves memory for a PIC, which this board does not have. About 10 kB more stays free (measured on one unit with test build beta.840) (TASK-3688, ADR-366)
+- The OTmonitor values of the gateway go to the browser one by one, not from one large piece of memory. When memory is short, a web answer goes out in smaller pieces (TASK-3788)
+- Web page: the keyboard focus stays on a visible button after you save a location in the first setup, and on "Try again" after a save that failed. The remote telemetry switch follows your answer at once, and a screen reader reads the notice about the board type (TASK-3819)
+
+### Fixed
+
+- OTGW32 with a network chip: a gateway that crashes twice in a row, each time within two minutes after a start, leaves Ethernet off and uses WiFi until the power was off, instead of restarting again and again. The telnet log says so when you connect (TASK-3339)
+- OTGW32 with a fixed address for the cable: the start no longer waits up to 3 seconds for a cable that is not there. It starts on WiFi first and goes to the cable some seconds later, as a gateway without a fixed address already does (TASK-3339)
+- OTGW32 with a network cable that makes bad contact: after a lost cable the gateway goes back to it only when it has been good for 30 seconds, so a short return no longer closes the WiFi setup page. A cable that is lost three times in 30 seconds is left for WiFi or the setup page (TASK-3485)
+
 ## [2.0.0-beta.835] - 2026-12-24
 
 Second release candidate (RC2) of 2.0.0.
@@ -1861,7 +1930,11 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...HEAD
+[2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895
+[2.0.0-beta.883]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...v2.0.0-beta.883
+[2.0.0-beta.861]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...v2.0.0-beta.861
+[2.0.0-beta.855]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.835...v2.0.0-beta.855
 [2.0.0-beta.835]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.823...v2.0.0-beta.835
 [2.0.0-beta.823]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.813...v2.0.0-beta.823
 [2.0.0-beta.813]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.777...v2.0.0-beta.813

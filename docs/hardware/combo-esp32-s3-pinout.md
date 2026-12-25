@@ -6,17 +6,17 @@
 > `esp32-classic` build (ADR-126) also remains. The historical mapping
 > rationale below is still valid.
 
-# Combo ESP32-S3 pinout: OTGW Classic (PIC) and OTGW32 (OTDirect)
+# Combo ESP32-S3 pinout: Original OTGW (PIC) and OTGW32 (OTDirect)
 
 Reference pin map for the **combo board** (ADR-125): a single ESP32-S3 binary
-that runs on **either** an OTGW Classic PCB (Wemos D1-mini socket + PIC) **or**
+that runs on **either** an Original OTGW PCB (Wemos D1-mini socket + PIC) **or**
 an OTGW32 (native OTDirect). The S3 board (LOLIN **S3 Mini** / **S3
 Mini Pro**) is **pin-compatible with the Wemos D1 mini footprint**, so when it
-sits in the OTGW Classic socket each signal lands on the S3 GPIO at the matching
+sits in the Original OTGW socket each signal lands on the S3 GPIO at the matching
 footprint hole.
 
 Sources of truth:
-- **OTGW Classic (PIC):** dev branch `boards.h` → `BOARD_NODOSHOP_ESP8266`, plus
+- **Original OTGW (PIC):** dev branch `boards.h` → `BOARD_NODOSHOP_ESP8266`, plus
   the Wemos D1 mini pin table.
 - **OTGW32 (OTDirect):** OTGW32 hardware → `boards.h`
   → `BOARD_NODOSHOP_ESP32`.
@@ -29,10 +29,10 @@ Sources of truth:
 
 ## 1. Wemos D1 mini footprint → S3 Mini GPIO
 
-The OTGW Classic was designed around the D1 mini. The S3 Mini drops into the same
+The Original OTGW was designed around the D1 mini. The S3 Mini drops into the same
 holes; the right-hand column is the ESP32-S3 GPIO at each hole.
 
-| D1-mini hole | D1-mini function | ESP8266 GPIO (Classic) | S3 Mini GPIO | Confidence |
+| D1-mini hole | D1-mini function | ESP8266 GPIO (Original OTGW) | S3 Mini GPIO | Confidence |
 |---|---|---|---|---|
 | TX | UART0 TX | GPIO1 | **43** | high (LOLIN "TX") |
 | RX | UART0 RX | GPIO3 | **44** | high (LOLIN "RX") |
@@ -56,11 +56,11 @@ cross-checked against the Arduino core variant
 
 ---
 
-## 2. OTGW Classic: what the socket actually drives
+## 2. Original OTGW: what the socket actually drives
 
 From dev `boards.h` (`BOARD_NODOSHOP_ESP8266`) + the hole each uses:
 
-| Classic signal | D1-mini hole | ESP8266 GPIO | → S3 Mini GPIO (combo, PIC mode) |
+| Original OTGW signal | D1-mini hole | ESP8266 GPIO | → S3 Mini GPIO (combo, PIC mode) |
 |---|---|---|---|
 | PIC reset (`PIN_PIC_RST`) | D5 | 14 | **12** |
 | PIC serial RX (`PIN_PIC_RX`) | RX | 3 | **44** |
@@ -71,7 +71,7 @@ From dev `boards.h` (`BOARD_NODOSHOP_ESP8266`) + the hole each uses:
 | LED1 | D4 | 2 | **16** (= OTGW32 W5500 RST: needs runtime gating if wired) |
 | LED2 | D0 | 16 | **4** (= OTGW32 1-Wire: needs runtime gating if wired) |
 
-> Note: the Classic PCB also carries the external **0x26 I2C watchdog** on the
+> Note: the Original OTGW PCB also carries the external **0x26 I2C watchdog** on the
 > I2C bus. The ESP32 Task Watchdog is the primary watchdog; the combo also
 > feeds the 0x26 chip unconditionally (`HAS_PIC_WATCHDOG=1`). On an OTGW32 that
 > feed is a harmless no-op, because the chip is absent.
@@ -133,7 +133,7 @@ The combo logs its detection result to the USB/IDF console at boot (ERROR level)
 [combo] detect: eMode=1 picEnabled=1 boardMode=1 (RST=12 RX=44 TX=43 I2C(pic)=35/36)
 ```
 
-- `picEnabled=1, eMode=1` → PIC found on these pins (Classic mode). Correct.
+- `picEnabled=1, eMode=1` → PIC found on these pins (Original OTGW mode). Correct.
 - `picEnabled=0, eMode=2` → PIC not found → either a pin is still wrong or the
   PIC wiring differs; re-check against this table.
 

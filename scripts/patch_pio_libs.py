@@ -12,7 +12,8 @@ Patch 3 — ESP32 mklittlefs PATH (pioarduino platform):
 Patch 4 — AsyncTCP 3.4.10 + upstream 7befe25 (ADR-232):
   Applies the stored upstream fix to the libdeps AsyncTCP.cpp (tcp_accept returns
   ERR_ABRT after tcp_abort) through scripts/asynctcp_patch.py, hash-checked; the
-  build stops when the file is neither 3.4.10 nor already patched.
+  build stops when the file is neither 3.4.10 nor already patched. A second patch in
+  the same file reserves the event "connection broken" (TASK-3235).
 """
 
 Import("env")  # noqa: F821  (SCons variable injected by PlatformIO)
@@ -55,9 +56,9 @@ if env.get("PIOENV", "").startswith("esp32"):
     _cpp = asynctcp_patch.libdeps_cpp(env["PROJECT_DIR"], env["PIOENV"])
     try:
         _state = asynctcp_patch.ensure_patched(_cpp)
-        print(f"patch_pio_libs: AsyncTCP 7befe25 (ADR-232): {_state}")
+        print(f"patch_pio_libs: AsyncTCP 7befe25 (ADR-232) and error event reserve (TASK-3235): {_state}")
     except asynctcp_patch.PatchError as _err:
-        print(f"patch_pio_libs: AsyncTCP 7befe25 (ADR-232): FAILED: {_err}")
+        print(f"patch_pio_libs: AsyncTCP 7befe25 (ADR-232) and error event reserve (TASK-3235): FAILED: {_err}")
         env.Exit(1)
 
 # --- Patch 5: ESPAsyncWebServer 3.11.2 request parse refuses on a low heap (TASK-3285) ---
@@ -73,4 +74,15 @@ if env.get("PIOENV", "").startswith("esp32"):
         print(f"patch_pio_libs: ESPAsyncWebServer parse heap floor (TASK-3285): {_pstate}")
     except espasyncws_parse_patch.PatchError as _perr:
         print(f"patch_pio_libs: ESPAsyncWebServer parse heap floor (TASK-3285): FAILED: {_perr}")
+        env.Exit(1)
+
+# --- Patch 6: ESPAsyncWebServer 3.11.2 refuses a connection when there is no memory for the request object (ADR-393, TASK-3235) ---
+if env.get("PIOENV", "").startswith("esp32"):
+    import espasyncws_accept_patch
+    _acpp = espasyncws_accept_patch.libdeps_cpp(env["PROJECT_DIR"], env["PIOENV"])
+    try:
+        _astate = espasyncws_accept_patch.ensure_patched(_acpp)
+        print(f"patch_pio_libs: ESPAsyncWebServer accept nothrow (ADR-393): {_astate}")
+    except espasyncws_accept_patch.PatchError as _aerr:
+        print(f"patch_pio_libs: ESPAsyncWebServer accept nothrow (ADR-393): FAILED: {_aerr}")
         env.Exit(1)

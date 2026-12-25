@@ -4,11 +4,14 @@ title: 'Flash: shared helpers for the settings code, about 8 KB'
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:19Z'
+updated_date: '2026-12-24T18:35:59Z'
+field_updated_at:
+  content: '2026-12-24T18:35:59.974Z'
 labels:
   - flash-size
   - settings
   - rest-api
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
 references:
@@ -35,3 +38,9 @@ Items A10, A11 and A12: the settings code repeats the same instructions at every
 - [ ] #5 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #6 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+<!-- SECTION:NOTES:END -->

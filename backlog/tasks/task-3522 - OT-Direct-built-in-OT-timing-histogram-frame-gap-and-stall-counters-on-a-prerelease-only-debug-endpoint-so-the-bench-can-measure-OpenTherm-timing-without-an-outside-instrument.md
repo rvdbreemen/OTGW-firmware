@@ -8,7 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-23T10:48:45Z'
+updated_date: '2026-12-25T13:29:45Z'
+field_updated_at:
+  content: '2026-12-25T13:29:45.251Z'
 labels:
   - enhancement
   - opentherm
@@ -161,6 +163,8 @@ Waiver AC4 (Robert, interactive 09:40): "A. Aanpassen aan RMT (Recommended)" for
 2026-12-22 otgw-dev: after the two waivers still required on the build that ships: the 60 minute run under load with frame count, longest gap, stalls and the pad measurement (AC4), and AC3 (two runs of 60 minutes). RAM and flash of AC2 stay measured. Risk that stays: how the old transmitter behaves under load is unknown.
 
 2026-12-23 otgw-docs: Robert, interactive 11:44: "Meten na RC1 (Recommended)": the three open criteria (AC2, AC3, AC4) are measured after RC1 and before the stable; RC1 does not wait.
+
+2026-12-25 otgw-docs, for #2: not ticked. The numbers in the notes above (RAM +192 B and flash +1472 B for build B, then +392 B and +9780 B for build B2) are from builds with the timer transmitter. Since beta.704 the gateway sends with the RMT hardware, so they are not the cost of what ships. Robert decided on 2026-12-23 that #2, #3 and #4 are measured after RC1.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

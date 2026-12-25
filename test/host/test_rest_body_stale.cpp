@@ -25,6 +25,7 @@ static AsyncWebServerRequest* currentRequest = nullptr;
 static bool g_restSlotHeld = false;
 static int restReleases = 0, fileReleases = 0;
 void restSlotRelease() { restReleases++; }
+void restAnswerEnded(AsyncWebServerRequest*) {}   // TASK-2038
 void webFileGateRelease() { fileReleases++; }
 
 #include "body_slice.inc"

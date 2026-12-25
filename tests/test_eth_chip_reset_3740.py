@@ -32,6 +32,7 @@ BY_VERDICT = "resetting the network chip (trigger 3,"      # also there when the
 STEP_WIFI, STEP_RESTART, STEP_CHIP = 1, 2, 3
 MIN = 60
 ALIVE = "boot=0,run=300,"
+BACK_REASON = "Ethernet: cable back without an address"   # ADR-400: the cable had worked since the start
 
 
 class Base(unittest.TestCase):
@@ -291,6 +292,10 @@ class FailedReset(Base):
 # The chip stops sending at the moment the cable goes: its registers read good, so the wire is left for WiFi. The cable
 # comes back, the link is up, and no DHCP answer ever arrives.
 NO_ADDRESS = ALIVE + "stays=%d,fault=%d,cable=0,run=300,cable=1,run=%d"
+# The same for a cable that never worked since the start. ADR-400 (TASK-3832): without WiFi a cable that did work gets a
+# restart after the failed reset, so what ADR-382 says about a good chip is shown here with one that did not.
+NEVER = "link=0,boot=0,run=60,"
+NEVER_ADDRESS = NEVER + "stays=%d,fault=%d,cable=1,run=%d"
 
 
 class OffTheWire(Base):
@@ -309,11 +314,11 @@ class OffTheWire(Base):
     def test_a_network_without_dhcp_gets_a_reset_every_15_minutes_and_no_restart(self):
         for stored in (0, 1):
             with self.subTest(stored=stored):
-                r = self.go(NO_ADDRESS % (1, TX_STUCK, 6 * 3600), stored=stored, up=stored)
+                r = self.go((NO_ADDRESS if stored else NEVER_ADDRESS) % (1, TX_STUCK, 6 * 3600), stored=stored, up=stored)
                 p = self.pulses(r)
                 self.assertGreaterEqual(len(p), 20, "it gave up\n" + r["OUT"][-1500:])
                 self.assertGreaterEqual(min(b - a for a, b in zip(p, p[1:])), 15 * MIN)
-                self.assertEqual((r["RESTART"], len(r["SWITCH"]), r["STATE"]["wired"]), (None, 1, 0), r["OUT"][-1500:])
+                self.assertEqual((r["RESTART"], len(r["SWITCH"]), r["STATE"]["wired"]), (None, stored, 0), r["OUT"][-1500:])
 
     def test_a_cable_that_is_back_and_works_gets_no_reset(self):
         for stored in (0, 1):
@@ -328,8 +333,8 @@ class OffTheWire(Base):
     def test_wifi_mqtt_and_the_access_point_go_on(self):
         """Resets every 15 minutes for 2 hours cost no connect attempt, no MQTT start and no second access point."""
         for stored in (0, 1):
-            with_resets = self.go(NO_ADDRESS % (1, TX_STUCK, 7200), stored=stored, up=stored)
-            without = self.go(ALIVE + "cable=0,run=7500", stored=stored, up=stored)
+            with_resets = self.go((NO_ADDRESS if stored else NEVER_ADDRESS) % (1, TX_STUCK, 7200), stored=stored, up=stored)
+            without = self.go((ALIVE + "cable=0," if stored else NEVER) + "run=7500", stored=stored, up=stored)
             self.assertGreaterEqual(len(self.pulses(with_resets)), 7)
             self.assertEqual(with_resets["CHIP"]["last"], NO_LEASE)
             for r in (with_resets, without):
@@ -381,6 +386,8 @@ class OffTheWire(Base):
 
 DEAD_BACK = ALIVE + "cable=0,run=300,stays=1,fault=%d,cable=1," % ONES       # the driver cannot be started again
 BAD_BACK = ALIVE + "stays=1,fault=%d,cable=0,run=300,cable=1,run=72,reg=%d," % (TX_STUCK, 0x2E << 8)   # it runs, PHYCFGR is wrong
+DEAD_NEVER = NEVER + "stays=1,fault=%d,cable=1," % ONES                      # the same two for a cable that never worked (ADR-382 alone)
+BAD_NEVER = NEVER + "stays=1,fault=%d,cable=1,run=72,reg=%d," % (TX_STUCK, 0x2E << 8)
 
 # on the wire, at the cap and without WiFi: the driver does not start, 15 minutes later it does, then the cable goes
 PARKED_AND_BACK = ALIVE + "startfails=1,traffic=0,run=800,startfails=0,traffic=1,run=1800,cable=0,"
@@ -394,7 +401,7 @@ class OffTheWireFailed(Base):
             for count in (0, 1, 2):
                 r = self.go(back + "run=900", soft=1, count=count)
                 self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (er.REASON, count + 1))
+                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (BACK_REASON, count + 1))
                 self.assertLessEqual(r["RESTART"][0] - self.t(r, "cable=1"), 150)
             r = self.go(back + "run=1800", soft=1, count=3)
             self.assertEqual((r["RESTART"], len(r["SWITCH"])), (None, 1), r["OUT"][-2500:])
@@ -432,7 +439,7 @@ class OffTheWireFailed(Base):
         self.assertTrue(54 <= r["RESTART"][0] - self.t(r, "clients=0") <= 66, r["OUT"][-2500:])   # ADR-386: 60 s, looked at every 5 s
 
     def test_the_registers_are_read_again_before_the_restart(self):
-        r = self.go(BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8))
+        r = self.go(BAD_NEVER + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8))
         self.assertEqual((len(self.pulses(r)), r["RESTART"]), (1, None), r["OUT"][-2500:])
 
     def test_only_a_device_on_the_portal_holds_the_restart(self):
@@ -479,7 +486,7 @@ class StoredWifiOutOfReach(Base):
             for count in (0, 1, 2):
                 r = self.go(back + "run=900", stored=1, up=0, soft=1, count=count)
                 self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
-                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (er.REASON, count + 1))
+                self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (BACK_REASON, count + 1))
             r = self.go(back + "run=1800", stored=1, up=0, soft=1, count=3)
             self.assertEqual(r["RESTART"], None, r["OUT"][-2500:])
             self.assertGreaterEqual(len(self.pulses(r)), 2, "no new try after 15 minutes")
@@ -523,6 +530,102 @@ class FieldLog(Base):
         log = self.logs(r)
         self.assertTrue(0 < log["low_heap"][0] <= self.t(r, "heap=1") + 6, log)
         self.assertEqual(log["min_heap"], (6000,))
+
+
+class CableLog(Base):
+    """TASK-3831: eth_cable_log in device/info. Has the cable an address, when was it lost, and what does the chip say of the link."""
+
+    def cable(self, r):
+        lines = [ln.split("|", 1)[1] for ln in r["OUT"].splitlines() if ln.startswith("LOGCABLE|")]
+        self.assertEqual(len(lines), 1, "no eth_cable_log\n" + r["OUT"][-1500:])
+        d = dict(x.split("=") for x in lines[0].split())
+        self.assertEqual(list(d), ["address", "lost", "link", "speed", "duplex", "read"])
+        return {k: int(v) if v.isdigit() else v for k, v in d.items()}
+
+    def phy(self, d):
+        return d["link"], d["speed"], d["duplex"]
+
+    def lost_at(self, d, at):
+        self.assertTrue(at <= d["lost"] <= at + 8, (d, at))
+
+    UP = ("up", 100, "full")
+    DOWN = ("down", "none", "none")
+    UNKNOWN = ("unknown", "unknown", "unknown")
+
+    def test_a_cable_that_works(self):
+        d = self.cable(self.go(ALIVE + "run=60"))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("yes", 0, self.UP))
+        self.assertGreaterEqual(d["read"], 350)
+
+    def test_the_address_is_lost_and_the_link_stays(self):
+        """The flag of the library still says yes for 120 s."""
+        for wait in (15, 60, 200):
+            r = self.go(ALIVE + "lease=0,run=%d" % wait)
+            d = self.cable(r)
+            self.assertEqual((d["address"], self.phy(d)), ("no", self.UP), wait)
+            self.lost_at(d, self.t(r, "lease=0"))
+
+    def test_the_address_comes_back(self):
+        r = self.go(ALIVE + "lease=0,run=30,lease=1,run=300")
+        d = self.cable(r)
+        self.assertEqual(d["address"], "yes")
+        self.lost_at(d, self.t(r, "lease=0"))
+
+    def test_on_wifi(self):
+        r = self.go(ALIVE + "cable=0,run=300", stored=1, up=1)
+        d = self.cable(r)
+        self.assertEqual((r["STATE"]["wired"], d["address"], self.phy(d)), (0, "no", self.DOWN))
+        self.lost_at(d, self.t(r, "cable=0"))
+        self.assertGreaterEqual(d["read"], 590)
+
+    def test_on_the_own_network_with_a_cable_without_an_address(self):
+        """The case of the field: the cable is seen and gets no address."""
+        r = self.go(ALIVE + "cable=0,run=300,traffic=0,cable=1,run=45", stored=1, up=0)
+        d = self.cable(r)
+        self.assertEqual((r["STATE"]["wired"], d["address"], self.phy(d)), (0, "no", self.UP))
+        self.lost_at(d, self.t(r, "cable=0"))
+
+    def test_never_an_address(self):
+        d = self.cable(self.go("cable=0,link=0,boot=0,run=300", stored=1, up=1))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("no", 0, self.DOWN))
+
+    def test_a_fixed_address_stays_without_a_cable(self):
+        d = self.cable(self.go(ALIVE + "cable=0,run=120", static=1, stored=1, up=1))
+        self.assertEqual((d["address"], d["lost"], self.phy(d)), ("yes", 0, self.DOWN))
+
+    def test_the_speed_of_the_chip(self):
+        for value, want in ((1, ("up", 10, "half")), (3, ("up", 100, "half")), (5, ("up", 10, "full"))):
+            self.assertEqual(self.phy(self.cable(self.go(ALIVE + "phy=%d,run=15" % value))), want)
+
+    def test_no_guess_when_the_chip_does_not_answer(self):
+        for fault in (ZEROS, ONES):
+            r = self.go(ALIVE + "stays=1,fault=%d,run=20" % fault, stored=1, up=1)
+            d = self.cable(r)
+            self.assertEqual(self.phy(d), self.UNKNOWN, fault)
+            self.assertTrue(self.t(r, "fault=%d" % fault) - 6 <= d["read"] <= self.t(r, "fault=%d" % fault), d)
+
+    def test_no_guess_when_the_chip_may_not_be_read(self):
+        r = self.go(ALIVE + "driver=0,run=60")
+        d = self.cable(r)
+        self.assertEqual(self.phy(d), self.UNKNOWN)
+        self.assertLessEqual(d["read"], self.t(r, "driver=0") + 6)
+
+    def test_the_wrong_variants_are_seen(self):
+        for name, old, new, script, kw, judge in (
+                ("only the flag", "Ethernet.hasIP() && (uint32_t)Ethernet.localIP() != 0", "Ethernet.hasIP()",
+                 ALIVE + "lease=0,run=60", {}, lambda d, r: d["address"] == "no"),
+                ("only on the wire", "  ethLogAddress(log,", "  if (state.net.eMode == NET_ETHERNET) ethLogAddress(log,",
+                 ALIVE + "cable=0,run=300,cable=1,run=15", dict(stored=1, up=1),   # an address again, and still on WiFi
+                 lambda d, r: (r["STATE"]["wired"], d["address"]) == (0, "yes")),
+                ("read also when it may not", "mayRead && !w5500Driver.read(0x2E", "!w5500Driver.read(0x2E",
+                 ALIVE + "driver=0,run=60", {}, lambda d, r: d["link"] == "unknown")):
+            with self.subTest(name):
+                self.assertEqual(er.ETH.count(old), 1, old)
+                good = self.go(script, **kw)
+                self.assertTrue(judge(self.cable(good), good), "the real code")
+                with tempfile.TemporaryDirectory() as tmp:
+                    r = er.run(er.build(er.ETH.replace(old, new), er.NET, tmp, "v"), script, **kw)
+                self.assertFalse(judge(self.cable(r), r), "the wrong variant was not seen")
 
 
 class FixedAddressReplug(Base):
@@ -910,6 +1013,22 @@ int main() {
         && go(b, 0, 200000, true, false, false, true, true, true) == -1 && go(c, 0, 200000, true, false, false, true, false, false) == -1); }
   }
 
+  // TASK-3831: the address of the wire and what the chip says of the link
+  { EthLog l = {}; ethLogAddress(l, 5, false); const bool never = l.addressLostS == 0; ethLogAddress(l, 10, true); ethLogAddress(l, 15, false);
+    ethLogAddress(l, 20, false); check("the time of the loss, not of every look", never && l.addressLostS == 15 && !l.hasAddress);
+    ethLogAddress(l, 25, true); check("the time stays when the address is back", l.addressLostS == 15 && l.hasAddress); }
+  { EthLog l = {}; uint8_t b[ETH_LOG_PHY_BYTES] = {0}; char t[ETH_LOG_TEXT_SIZE];
+    auto says = [&](const char *want) { ethLogCableText(t, sizeof(t), l); return std::string(t) == want; };
+    b[0] = 0xFF; b[ETH_LOG_CHIP_ID_OFFSET] = 4; ethLogPhy(l, 30, b, true);
+    check("the link of the chip", says("address=no lost=0 link=up speed=100 duplex=full read=30"));
+    ethLogPhy(l, 35, b, false); check("no old value when it was not read", says("address=no lost=0 link=unknown speed=unknown duplex=unknown read=30"));
+    ethLogPhy(l, 40, b, true); b[ETH_LOG_CHIP_ID_OFFSET] = 0xFF; ethLogPhy(l, 45, b, true);
+    check("a chip that does not answer", says("address=no lost=0 link=unknown speed=unknown duplex=unknown read=40"));
+    b[ETH_LOG_CHIP_ID_OFFSET] = 4; b[0] = 0xFB; ethLogPhy(l, 50, b, true); const bool half = says("address=no lost=0 link=up speed=100 duplex=half read=50");
+    b[0] = 0xFD; ethLogPhy(l, 50, b, true); check("speed and duplex", half && says("address=no lost=0 link=up speed=10 duplex=full read=50"));
+    b[0] = 0xFE; ethLogPhy(l, 55, b, true); check("speed and duplex only with a link", says("address=no lost=0 link=down speed=none duplex=none read=55"));
+    l.addressLostS = l.phyReadS = 0xFFFFFFFFu; l.phyKnown = false; ethLogCableText(t, sizeof(t), l); check("the text fits", strlen(t) + 1 < sizeof(t)); }
+
   // after a failure
   for (int i = 0; i < 192; i++) {
     EthResetMachine m; memset(&m, 0, sizeof(m)); m.trigger = (uint8_t)(1 + i / 64); m.linkWasDown = i & 32;
@@ -1000,6 +1119,11 @@ RULE_MUTANTS = [
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return !lwipSlow && heapHealthy;", "each gate"),
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return chipMayBeRead && heapHealthy;", "each gate"),
     ("  return chipMayBeRead && !lwipSlow && heapHealthy;", "  return chipMayBeRead && !lwipSlow;", "each gate"),
+    ("  if (l.hasAddress && !has) l.addressLostS = nowS;", "  if (!has) l.addressLostS = nowS;", "the time of the loss, not of every look"),
+    ("  l.phyKnown = false;\n", "", "no old value when it was not read"),
+    ("answered && b[ETH_LOG_CHIP_ID_OFFSET] == 0x04", "answered", "a chip that does not answer"),
+    ("(l.phycfgr & 0x02)", "(l.phycfgr & 0x04)", "speed and duplex"),
+    ("speed  = !up ? \"none\" : ", "speed  = ", "speed and duplex only with a link"),
 ]
 
 
@@ -1115,13 +1239,13 @@ GLUE_MUTANTS = {
         lambda r: not [t for t, w in r["DRV"] if w == "pulse" and t > er.at(r, "cable=0")[0]]),
     "a restart with good registers": (
         "net", "r.away.restart = (r.away.stopped || chipBad) && ", "r.away.restart = ",
-        NO_ADDRESS % (1, TX_STUCK, 300) + ",clients=1,run=1", {}, lambda r: "restart is due" not in r["OUT"]),
+        NEVER_ADDRESS % (1, TX_STUCK, 300) + ",clients=1,run=1", {}, lambda r: "restart is due" not in r["OUT"]),
     "a driver that does not start counts as good": (
         "net", "    r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);", "    r.away.restart = false;",
-        DEAD_BACK + "run=300", {}, lambda r: r["RESTART"] is not None),
+        DEAD_NEVER + "run=300", {}, lambda r: r["RESTART"] is not None),
     "the registers are not read again": (
         "net", "    r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);\n", "",
-        BAD_BACK + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8), {}, lambda r: r["RESTART"] is None),
+        BAD_NEVER + "clients=1,run=100,reg=%d,clients=0,run=300" % (0x2E << 8 | 0xF8), {}, lambda r: r["RESTART"] is None),
     "a restart under a connected device": (
         "net", "if (r.away.restart && mayRead && !deviceNear) {", "if (r.away.restart && mayRead) {",
         DEAD_BACK + "clients=1,run=300", {}, lambda r: r["RESTART"] is None),
@@ -1138,8 +1262,13 @@ GLUE_MUTANTS = {
         "net", "    r.away.restart = ethAwayMayRestart() && (", "    r.away.restart = (",
         DEAD_BACK + "clients=1,run=300,wifiup=1,run=60,clients=0,run=300", dict(stored=1, up=0), lambda r: r["RESTART"] is None),
     "a restart while WiFi is connected": (
-        "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead", "  return !restartNeedsPowerCut() && g_rtcEthDead",
+        # at the end of the reset and right before the restart; without the check in ethAwayMayRestart() itself the reset does not start
+        "net", ("  r.away.restart = (r.away.stopped || chipBad) && ethAwayMayRestart();", "    r.away.restart = ethAwayMayRestart() && ("),
+        ("  r.away.restart = (r.away.stopped || chipBad);", "    r.away.restart = ("),
         DEAD_BACK + "run=300", dict(stored=1, up=1), lambda r: r["RESTART"] is None),
+    "a restart while WiFi is connected, for a cable that never worked": (
+        "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead", "  return !restartNeedsPowerCut() && g_rtcEthDead",
+        DEAD_NEVER + "run=300", dict(stored=1, up=1), lambda r: r["RESTART"] is None),
     "a restart over the cap": (
         "net", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;", "  return WiFi.status() != WL_CONNECTED && !restartNeedsPowerCut();",
         DEAD_BACK + "run=300", dict(soft=1, count=3), lambda r: r["RESTART"] is None),

@@ -1,15 +1,14 @@
 ---
 id: "ADR-267"
 title: "Turn Nagle on for the WebSocket socket at connect so a slow reader cannot pin a full-segment buffer per small frame"
-status: "Proposed"
-date: "2026-11-20"
+status: "Rejected"
+date: "2026-12-24"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "websocket"
   - "heap"
@@ -30,6 +29,7 @@ symbols:
   - "AsyncWebSocketClient::client"
   - "LWIP_NETIF_TX_SINGLE_PBUF"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -38,7 +38,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-20.
+Rejected, 2026-12-24.
 
 ## Status History
 
@@ -49,7 +49,36 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal (TASK-2954); evidence section waits for the .61 bench numbers
     changed_via: adr-kit
+  - date: 2026-12-24
+    status: Rejected
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed in the coordinator session on 2026-12-24 at 22:34: '5 ja', the answer to the question whether to reject ADR-267, with the coordinator's advice yes. Read back by otgw-architect. Reason: on an OTGW32 without PSRAM the free memory stays far above the limit without Nagle, and Nagle made no difference (TASK-2999, beta.855)"
+    changed_via: adr-kit lifecycle
 ```
+
+## Result of the measurement (2026-12-24)
+
+Measured by otgw-bench-tester for TASK-2999 and TASK-2954, on an OTGW32 (an OTGW, OpenTherm Gateway, with an ESP32-S3) without PSRAM (external pseudo-static memory) with beta.855. Nagle on `/ws` was switched on and off in the same image, with a restart before every run. The numbers come from the build ledger of beta.855 (20:46).
+
+| | Without Nagle | With Nagle | Limit |
+|---|---|---|---|
+| Lowest free memory after 5 minutes with one slow reader, 3 runs | 65252, 55564, 55196 B | 60660, 57148, 53584 B | above 10240 B |
+| Arrival on `/ws` compared with telnet, p95, 4 periods of 3 minutes | -23, -34, -30, -37 ms | -31, -28, -33, 0 ms | below 250 ms |
+
+A negative time means that the line arrived on `/ws` first. p95: 95 % of the lines arrived at this difference or earlier.
+
+- **Memory:** without Nagle the lowest value is more than five times the limit. The averages of the two settings are 1540 B apart, and the runs within one setting differ by up to 10056 B. So no difference is shown.
+- **Speed:** both settings stay far below the limit.
+- **Outcome:** the decision line of 2026-12-11 says that a setting without a measured benefit goes back to Robert and not to acceptance. Robert rejected it.
+
+**What this does not show**
+
+- The longest send queue was 16 buffers with and without Nagle. So this slow reader never showed a case in which Nagle helps. Another kind of slow reader could.
+- The speed was measured with a normal reader, not with the slow reader that the decision line names, and against telnet, not against the moment the gateway made the line.
+- Four replayed lines per second, SAT (Smart Autotune Thermostat) off, no page open, no real boiler, and not measured on an OTGW Classic.
+- It is the state of beta.855. TASK-3235 (beta.861) changed the network library after that.
+
+**What stays.** Nagle stays off on `/ws`. The test switch `wsnagle` is still in the firmware, with 0 (off) as its default. When low memory with a slow `/ws` reader shows up again, measure first and write a new ADR.
 
 ## Context
 
@@ -74,8 +103,7 @@ The web UI's live log streams every OpenTherm frame as a small WebSocket text fr
   - since TASK-3017 (6a2412656, 2026-11-22), `wsTrackConnect()` gives each accepted `/ws` connection the ADR-216 send-queue cap, the ADR-189 ack-timeout abort and a 70 s receive timeout (`webSocketStuff.ino:93` and `:108-117`, called at `:404`). The cap lowers the pcb's send credit `snd_buf` to `WEB_TCP_SEND_CAP` (2872 B), but only when nothing is queued at that moment (`platform_esp32.h:455-460`). That credit counts payload bytes (`tcp_out.c:783`); the 16-buffer limit is a separate check (`tcp_out.c:336`). For frames under about 180 B (2872 / 16) the buffer limit is reached first, so one `/ws` client whose acknowledgements come slowly can still hold about 24 KB with Nagle off;
   - the abort fires when 5 s have passed since the connection's last send and no acknowledgement has arrived since that send (`CONFIG_ASYNC_TCP_MAX_ACK_TIME=5000`, `platformio.ini:78`; AsyncTCP 3.4.10 `AsyncTCP.cpp:1094-1103`). A client whose acknowledgements keep arriving within those 5 s is not aborted. Each acknowledgement of our data also resets the receive timeout (`webSocketStuff.ino:79-81`).
 
-**Observed on the bench** (TASK-2954): the OTGW32 bench unit without PSRAM (then noted as .61; it is the same unit as marvin-otgw32,
-MAC (Media Access Control) address 10:20:BA:21:B4:F8, now at 192.168.88.76; otgw-bench-tester 2026-11-27: find it by MAC or hostname), running beta.403 with SAT (Smart Autotune Thermostat) on, with a `/ws` client connected.
+**Observed on the bench** (TASK-2954): the OTGW32 bench unit without PSRAM (then noted as .61; it is the same unit as marvin-otgw32; otgw-bench-tester 2026-11-27: find it by its hostname), running beta.403 with SAT (Smart Autotune Thermostat) on, with a `/ws` client connected.
 
 - Free heap fell 28.7 KB in 83 ms with no MQTT (Message Queuing Telemetry Transport) send in flight, and `hd_min_free_heap` reached 140 B.
 - MQTT then refused about 25 packets.
@@ -161,13 +189,13 @@ At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP
 
 ## Open Questions
 
-- [ ] Bench (no-PSRAM unit): with Nagle on for `/ws` and a slow reader connected, the minimum `hd_min_free_heap`, against the beta.401 baseline of 116 B after 12 min (TASK-2954 AC3: above 10 KB). **Measured 2026-11-20 (otgw-bench-tester, relayed by the coordinator): 324 B after 14 min. Insufficient: the AC fails.** The WebSocket segment mechanism exists, but it is not the dominant term of the dip. beta.401 without any `/ws` client already reached 828 B. This ADR is on hold, with no acceptance proposal, until the dominant consumer is known.
+- [x] **Measured on 2026-12-24, see the result above: 53584 to 60660 B with Nagle, and no less without it.** Bench (no-PSRAM unit): with Nagle on for `/ws` and a slow reader connected, the minimum `hd_min_free_heap`, against the beta.401 baseline of 116 B after 12 min (TASK-2954 AC3: above 10 KB). **Measured 2026-11-20 (otgw-bench-tester, relayed by the coordinator): 324 B after 14 min. Insufficient: the AC fails.** The WebSocket segment mechanism exists, but it is not the dominant term of the dip. beta.401 without any `/ws` client already reached 828 B. This ADR is on hold, with no acceptance proposal, until the dominant consumer is known.
   **Context change since (otgw-architect, 2026-11-27):** that run had TCP_NODELAY on the MQTT socket. On the same unit, MQTT with
   TCP_NODELAY took hd_min to 728-2736 B and with Nagle on to 13-22 KB (TASK-2949.5 notes, n=3 per arm, 2026-11-21). So the 324 B result
   does not separate the two terms, and with ADR-266 in the build the `/ws` term may now be the larger one. To be measured again.
-- [ ] Bench (no-PSRAM unit): `/ws` log latency with Nagle on (TASK-2954 AC2: below 250 ms). Counted as the maximum per run since 2026-12-11 (Verification, decision line), which is stricter than the p95 written here before.
-- [ ] Is the rest of the -28.7 KB/+38.8 KB above one pcb's ceiling of about 25 KB the AsyncWebSocket `_messageQueue` (32 messages, `AsyncWebSocket.h:17`), client objects, or a second pcb? This decides whether the count-based fallback is needed as well.
-- [ ] Robert: acceptance. Robert unparked this ADR (question 27, answer 'A', DM 1575746774247673857, relayed by the coordinator; not seen
+- [x] **Measured on 2026-12-24 with a normal reader, see the result above.** Bench (no-PSRAM unit): `/ws` log latency with Nagle on (TASK-2954 AC2: below 250 ms). Counted as the maximum per run since 2026-12-11 (Verification, decision line), which is stricter than the p95 written here before.
+- [x] **Not answered; it lapses with the rejection.** Is the rest of the -28.7 KB/+38.8 KB above one pcb's ceiling of about 25 KB the AsyncWebSocket `_messageQueue` (32 messages, `AsyncWebSocket.h:17`), client objects, or a second pcb? This decides whether the count-based fallback is needed as well.
+- [x] **Rejected by Robert on 2026-12-24.** Robert: acceptance. Robert unparked this ADR (question 27, answer 'A', DM 1575746774247673857, relayed by the coordinator; not seen
   by otgw-architect). Reading (the coordinator's, as the question put it; not Robert's words): the ADR goes to Robert for acceptance only
   after otgw-bench-tester has reproduced TASK-2954 on the no-PSRAM unit and the bench above has its numbers.
 

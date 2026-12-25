@@ -211,7 +211,7 @@
       "map": "Open a map to read off the coordinates (OpenStreetMap)",
       "use_coords": "Use these coordinates",
       "saved": "Location saved: {{lat}}, {{lon}}",
-      "saved_tel": "Remote telemetry, if you turn it on, gets {{lat}}, {{lon}}.",
+      "saved_tel": "Remote telemetry and gateway registration, when on, get {{lat}}, {{lon}}.",
       "save_failed": "<b>Could not save the location on the gateway.</b> Your earlier location is unchanged.",
       "retry": "Try again",
       "confirm_title": "Do not use a location?",
@@ -223,7 +223,7 @@
       "row_not_used": "Not used",
       "row_change": "Change",
       "row_set": "Set location",
-      "row_hint_set": "Remote telemetry, when on, gets this rounded to 0.1 degree (about 11 km).",
+      "row_hint_set": "Remote telemetry and gateway registration, when on, get this rounded to 0.1 degree (about 11 km).",
       "row_hint_unset": "Heating-curve self-tune and sun position need it.",
       "row_hint_off": "You chose not to use a location.",
       "sat_nohours": "<b>No hours counted.</b> The self-tune needs your location to know where the sun is.",
@@ -236,6 +236,36 @@
       "body": "SAT is an optional control mode that sets the boiler flow temperature automatically. It stays off until it is turned on. Turning it on starts a short setup first.",
       "no": "No, leave it off",
       "yes": "Yes, set up SAT"
+    },
+    "reg": {
+      "chip": "Register gateway",
+      "step": "Registration",
+      "title": "Register your gateway",
+      "intro_finish": "When you finish, and after each firmware update, your browser sends this to the firmware maker:",
+      "intro_ok": "When you press OK, and after each firmware update, your browser sends this to the firmware maker:",
+      "intro_what": "When registration is on, your browser sends this to the firmware maker once, and again after each firmware update:",
+      "off_failed": "Could not turn this off. Registration is still on. Try again.",
+      "off_unknown": "No answer from the gateway. Registration may still be on. Reload this page to check.",
+      "off_failed_row": "Still on. Turn it off in Settings > System.",
+      "item_fw": "Firmware version and board type",
+      "item_chip": "ESP32-S3 type and memory size",
+      "item_net": "Wi-Fi or cable, and whether the board has a network port",
+      "item_loc": "Your location, if set, rounded to about 11 km",
+      "item_tel": "Whether remote telemetry is allowed",
+      "item_id": "The gateway ID, also used by remote telemetry",
+      "seen": "The server also sees your internet address, your operating system, and the type, version and language of your browser.",
+      "separate": "This is separate from remote telemetry: no heating data is sent.",
+      "switch": "Register this gateway",
+      "hint_on": "You can change this later in Settings > System.",
+      "hint_off": "Nothing is sent. You can turn this on later in Settings > System.",
+      "ok": "OK",
+      "card_title": "Gateway registration",
+      "card_hint": "Your browser sends a short list of details after each firmware update. No heating data.",
+      "st_done": "Registered with {{version}}",
+      "st_wait": "Not sent yet. Your browser tries again at your next visit.",
+      "st_off": "Off. Nothing is sent.",
+      "remove": "Turning this off stops new reports. To remove earlier ones, turn this off first, then send the gateway ID to the maintainer in a private message on Discord.",
+      "keep": "A registration is deleted 24 months after its last report."
     },
     "rtel": {
       "loc_hint": "Yes asks for your location first.",
@@ -277,7 +307,7 @@
       "state_error": "On, last upload failed",
       "status_label": "Status",
       "id_label": "Gateway ID",
-      "id_none": "not assigned yet (it appears after the first time you turn this on)",
+      "id_none": "Not available: the gateway could not save it.",
       "id_copy": "Copy",
       "id_copy_aria": "Copy gateway ID",
       "experimental": "Experimental",
@@ -287,7 +317,7 @@
       "consent_value": "{{date}}, text version {{ver}}",
       "consent_value_date": "{{date}}",
       "consent_value_ver": "text version {{ver}}",
-      "delete_hint": "To have your data deleted, ask through a GitHub issue or on the Discord support channel and quote the ID shown on this page. The maintainer deletes all data under that ID within 7 days. Data already sent is also deleted automatically after 30 days.",
+      "delete_hint": "To have your data deleted, first turn off remote telemetry and gateway registration. Then send the ID shown on this page to the maintainer in a private message on Discord. The maintainer deletes all data under that ID within 7 days. Recordings are also deleted automatically after 30 days, and a registration 24 months after its last report.",
       "save_failed": "Could not save ({{reason}}). Try again.",
       "reason_http": "HTTP {{status}}",
       "reason_net": "no connection to the gateway"
@@ -783,6 +813,7 @@
       "sat_rerun_setup": "Re-run setup",
       "sat_rerun_setup_hint": "Starts the setup wizard again. Your current settings stay until you finish it.",
       "sat_room_lost": "Room temperature lost: heating on the curve only",
+      "sat_room_old": "The room temperature sent over MQTT or REST is too old and is not used. Let your sensor repeat its value, for example every minute.",
       "sat_save": "Save settings",
       "sat_setup_title": "Setup wizard",
       "sat_rail_aria": "SAT settings sections",
@@ -889,6 +920,7 @@
       "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting and EthernetESP32.",
       "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
+      "load_failed": "The settings could not be loaded.",
       "unsaved_suffix_one": "unsaved change",
       "unsaved_suffix_other": "unsaved changes",
       "tab_pic": "PIC firmware",
@@ -1552,6 +1584,7 @@
         "satpvboostmaxdurationmin": "Max duration",
         "satpvboostmaxindoorc": "Max indoor temp",
         "satpvboostthresholdw": "Surplus threshold",
+        "satpvsurplusmaxage": "Surplus max age",
         "satsensorarea0": "Sensor 1",
         "satsensorarea1": "Sensor 2",
         "satsensorarea2": "Sensor 3",
@@ -2100,6 +2133,11 @@
       "ble_rescan": "Rescan",
       "ble_scanning": "Scanning…",
       "ble_scanning_toast": "Scanning for BLE sensors…",
+      "ble_state_starting": "The search is starting…",
+      "ble_state_idle": "The gateway is not searching, because no sensor is chosen. Press Rescan to search.",
+      "ble_state_low_memory": "The search cannot start: the gateway has too little free memory. It tries again every minute. If this message stays, restart the gateway and press Rescan soon after.",
+      "ble_state_failed": "Bluetooth did not start. Restart the gateway to try again.",
+      "ble_state_off": "BLE is switched off, so the gateway does not search. Switch on “Enable BLE sensors” first.",
       "ble_clear": "Clear roster",
       "ble_clear_confirm": "Click again to clear all",
       "ble_none": "No BLE sensors discovered yet. Press Rescan and put a sensor in range.",
@@ -2596,7 +2634,7 @@
     return !!bm && String(bm.value) === '0' && boardIsPic === false && boardModuleKind === 'flash-psram';
   }
   function boardBanner() {
-    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.setAttribute('role', 'note');
+    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.id = 'boardBanner'; p.setAttribute('role', 'note');
     p.textContent = t('settings.board_banner_lolin_nopic');
     return p;
   }
@@ -2677,7 +2715,7 @@
       el.setAttribute('data-i18n', key); el.textContent = t(key);
     });
     var chip = document.getElementById('hdrUpd');
-    if (chip) updShowNotice(chip.getAttribute('data-tag'));
+    if (chip) updShowNotice(chip.getAttribute('data-tag'), chip.getAttribute('data-label'));
     renderFsBanner();
     if (document.getElementById('setRail') && setData && Object.keys(setData).length) renderSettings();
   }
@@ -5358,6 +5396,7 @@
     satpvboostdeltac:    { cat: 'sat', sub: 'PV boost', label: 'Setpoint boost', hint: '°C' },
     satpvboostmaxindoorc:{ cat: 'sat', sub: 'PV boost', label: 'Max indoor temp', hint: '°C' },
     satpvboostmaxdurationmin: { cat: 'sat', sub: 'PV boost', label: 'Max duration', hint: 'Minutes' },
+    satpvsurplusmaxage:  { cat: 'sat', sub: 'PV boost', label: 'Surplus max age', hint: 'Seconds' },   // TASK-3771
     satsimulation:       { cat: 'sat', sub: 'Simulation', label: 'Enable simulation' },
     satsimheatrate:      { cat: 'sat', sub: 'Simulation', label: 'Heat rate', hint: '°C/min' },
     satsimcoolrate:      { cat: 'sat', sub: 'Simulation', label: 'Cool rate', hint: '°C/min' },
@@ -5404,7 +5443,7 @@
       ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satinterval',
                                 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
       ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
-                    'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']]]],
+                    'satpvboostmaxindoorc', 'satpvboostmaxdurationmin', 'satpvsurplusmaxage']]]],
     ['extras', '🧪', 'h_mon.sat_topic_extras', null, 'h_mon.sat_topic_extras_desc', [
       ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]]]
   ];
@@ -5452,7 +5491,7 @@
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
   // TASK-3121: the three bypass settings are stored and shown only, nothing reads them in this release (settingStuff.ino:500-501, restAPI.ino:629-630,
   // the relay readers sit inside '#if HAS_BYPASS_RELAY'; docs ch11.2: bypass is not supported), so no row promises a function. Labels and help stay in the dictionaries.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -5688,10 +5727,13 @@
     // TASK-1743: the startup call is the only one until Settings is opened or a wizard finishes,
     // so one busy 503 left setData empty and the SAT page's SAT settings blank. Retry 503s and
     // network errors (400/800/1600/3200 ms, sequential, so the 2-in-flight cap holds).
-    var my = ++setFetchSeq;
+    var my = ++setFetchSeq, landed = false, back = '';
+    setLoadMsg(null);
     fetchWithRetry(APIGW + 'v2/settings', undefined, 5).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (my === setFetchSeq) setLandedSeq = my;   // TASK-3346: consumeReveal waits for this
-      if (!j || my !== setFetchSeq) return;
+      if (my !== setFetchSeq) return;
+      if (!j) { setLoadMsg(true); return; }
+      landed = true; back = setLoadMsg(false);
       // settings come as { key: {value, type, ...}, ... } possibly nested under a root
       var src = j.settings || j;
       var keepDirty = setDirty;   // TASK-1318: unsaved edits survive a refetch (BLE Assign / roster links)
@@ -5713,6 +5755,7 @@
       clearWorkerFailIfOff();   // TASK-3690
       updatePowerCut();   // TASK-3709: older firmware is judged by the stored boardmode
       renderSettings();
+      if (back) { var ri = document.querySelector('#' + back + ' .rail-item.active'); if (ri) ri.focus(); }   // Try again had the focus and is gone
       updateSaveBar();
       fetchBle();
       populateAreaSensorChoices();  // TASK-1153: turn the four area fields into pickers
@@ -5720,7 +5763,21 @@
       maybeLocAsk();   // TASK-3227: the location dialog while satweatherlat and satweatherlon are both 0
       if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the stored location
       else satRenderNoStatusLoc();
-    }).catch(function () { });
+    }).catch(function () { if (!landed && my === setFetchSeq) setLoadMsg(true); });
+  }
+  // TASK-3822 (the Settings page) and TASK-3823 (SAT Settings): the last try failed. What the page already shows and the unsaved edits
+  // stay; the line goes when the settings are in. on: true = failed, false = loaded, null = asking again (a line that is there stays, its
+  // button waits). Returns the rail next to the button that had the focus.
+  function setLoadMsg(on) {
+    var back = '';
+    [].forEach.call(document.querySelectorAll('.set-loaderr'), function (e) {
+      var b = e.querySelector('button');
+      if (on === false && e.contains(document.activeElement)) back = e.getAttribute('data-rail');
+      if (on !== null) e.hidden = !on;
+      b.setAttribute('aria-disabled', on === null ? 'true' : 'false');
+      b.onclick = function () { if (b.getAttribute('aria-disabled') !== 'true') fetchSettings(); };
+    });
+    return back;
   }
   function fieldDirty(k) { return Object.prototype.hasOwnProperty.call(setDirty, k); }
   // Password fields: GET returns a masked sentinel ("password=N"), never the real
@@ -5800,6 +5857,7 @@
     var q = setSearch.trim().toLowerCase();
     // TASK-2991: the rail is rebuilt below; remember the focused rail button so keyboard focus survives the rebuild
     var ae = document.activeElement, refocusCat = (ae && rail.contains(ae) && ae.dataset) ? ae.dataset.cat : null;
+    var refocusLoc = !!ae && ae.id === 'locRowBtn';   // TASK-3819: the settings can come in after the location dialog closed
     rail.textContent = ''; cols.textContent = '';
     // Build the rail (one item per category that has at least one field), with
     // per-category counts and a REBOOT badge on reboot-sensitive categories.
@@ -5871,8 +5929,10 @@
       }
       if (id === 'system' && locCardOn() && (!q || locCardMatches(q))) wrap.appendChild(locCard());   // TASK-3346: the one place to change the location
       if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
+      if (id === 'system' && regKnown(setData)) wrap.appendChild(regCard());   // TASK-3835: on every board
       cols.appendChild(wrap);
     });
+    if (refocusLoc) { var lb = document.getElementById('locRowBtn'); if (lb) lb.focus({ preventScroll: true }); }
     if (rtel && document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
     if (bleData) renderBleCard();
     renderSatSettings();
@@ -6172,17 +6232,24 @@
   }
   // TASK-3783: while the boiler reports a value its row shows that value and cannot be edited. An edit that was not saved
   // yet is dropped: it would never be used.
+  // satPwrHeld: the boiler reported this value since the last look. When the report ends the setting is the value that the firmware saved
+  // meanwhile (TASK-3784), also when the row is not on the page at that moment (TASK-3795).
+  var satPwrHeld = {};
   function satPwrLock(root, k) {
     var row = root && root.dataset && root.dataset.key ? root : (root || document).querySelector('.srow[data-key="' + k + '"]');
     var inp = row && row.dataset.key === k ? row.querySelector('input') : null, rep = satPwrReported(k === 'satboilercapacity' ? 'max' : 'min', satLastData);
+    if (row && row.dataset.key !== k) return;   // called for the other row
+    if (rep > 0) satPwrHeld[k] = true;
+    else if (satPwrHeld[k]) {
+      satPwrHeld[k] = false;
+      var now = satLastData && satLastData[k === 'satboilercapacity' ? 'boiler_capacity' : 'boiler_min_power'];
+      if (now !== undefined && now !== null && setData[k]) setData[k].value = satKw1(now);
+    }
     if (!inp) return;
     if (rep > 0) {
       if (fieldDirty(k)) { delete setDirty[k]; row.classList.remove('dirty'); updateSaveBar(); }
       inp.readOnly = true; inp.style.opacity = '.55'; inp.value = rep.toFixed(1);
     } else if (inp.readOnly) {
-      // the firmware may have saved the reported value after this page read the settings (TASK-3784)
-      var now = satLastData && satLastData[k === 'satboilercapacity' ? 'boiler_capacity' : 'boiler_min_power'];
-      if (now !== undefined && now !== null) setData[k].value = satKw1(now);
       inp.readOnly = false; inp.style.opacity = ''; inp.value = curVal(k);
     }
   }
@@ -6284,7 +6351,7 @@
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
     input.setAttribute('aria-label', labelFor(k));   // TASK-3525: every control has a name (WCAG 4.1.2)
-    if (hint) input.setAttribute('aria-describedby', 'shint-' + k);
+    if (hint) input.setAttribute('aria-describedby', 'shint-' + k + (k === 'boardmode' && boardBannerShown() ? ' boardBanner' : ''));   // TASK-3819: the notice under the row
     row.appendChild(input);
     if (k === 'satboilercapacity' || k === 'satboilerminpower') satBoilerRowExtras(k, lbl, row);   // TASK-3730; needs the input in the row (TASK-3783)
     return row;
@@ -6544,6 +6611,36 @@
 
   // ---------- Settings > BLE sensor roster (GET/POST /api/v2/sat/ble/*) ----------
   var bleData = null, blePollTimer = null;
+  // TASK-3691 (ADR-365 point 5): scan_state in the discovery answer says why a search runs or not. Firmware before beta.845 does not
+  // send it; the card then works as it always did. bleAsked: Rescan was pressed and the polls do not know the outcome yet.
+  var bleAsked = 0, BLE_ASK_MS = 10000;
+  function bleStateLine(s) {
+    if (s === 'starting' || (s === 'idle' && bleAsked)) return t('values.ble_state_starting');
+    if (s === 'low_memory') return t('values.ble_state_low_memory');
+    if (s === 'failed') return t('values.ble_state_failed');
+    if (s === 'off' && bleData.psram !== 0) return t('values.ble_state_off');   // without PSRAM the card has its own line
+    if (s === 'idle' && (bleData.sensors || []).length) return t('values.ble_state_idle');   // an empty list says 'Press Rescan' itself
+    return '';
+  }
+  function blePaintState() {
+    var s = bleData && bleData.scan_state, line = document.getElementById('bleState'), btn = document.getElementById('bleRescan'), none = document.getElementById('bleNone');
+    if (!s || !line || !btn) return;
+    var txt = bleStateLine(s), bad = s === 'low_memory' || s === 'failed';
+    if (line.textContent !== txt) line.textContent = txt;
+    line.hidden = !txt; line.style.color = bad ? 'var(--status-warn-text)' : '';
+    // Only what this line closed is opened here: the 3 s after a press while the search runs belong to the click handler.
+    if (s === 'off' || s === 'starting' || (bleAsked && s !== 'running')) { btn.disabled = true; btn.dataset.held = '1'; }
+    else if (btn.dataset.held) { btn.disabled = false; delete btn.dataset.held; }
+    if (none) none.hidden = bad || s === 'off';   // 'Press Rescan' would not help
+  }
+  // An answer after Rescan: tell the outcome once. 'Scanning' only when the search really runs.
+  function bleAskedDone() {
+    var s = bleData.scan_state;
+    if (!bleAsked || s === 'idle' || s === 'starting') return;
+    bleAsked = 0;
+    if (s === 'running') bleToast(t('values.ble_scanning_toast'));
+    else if (bleStateLine(s)) bleToast(bleStateLine(s), true, 5000);
+  }
   // TASK-1254: err=true shows the red .toast.err variant; success/info stays green.
   // The hide timer lives on the element so a new toast cancels the previous one's
   // hide (otherwise an older 2 s timer cuts a newer 'Save failed' short).
@@ -6573,7 +6670,9 @@
         var card = document.getElementById('setcard-ble');
         var typing = card && card.contains(document.activeElement) &&
           /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+        bleAskedDone();   // TASK-3691
         if (changed && !typing) renderBleCard();
+        blePaintState();
       }).catch(function () { });
   }
   // TASK-2025: BLE needs PSRAM. PSRAM comes from the BLE roster (loaded with the Sensors page), else from
@@ -6641,8 +6740,15 @@
       hint.textContent = t('values.ble_needs_psram');
       card.appendChild(hint);
     }
-    var rescan = document.createElement('button'); rescan.className = 'tbtn'; rescan.textContent = '🔄 ' + t('values.ble_rescan');
+    var st = document.createElement('div'); st.className = 'ble-desc'; st.id = 'bleState'; st.setAttribute('role', 'status'); st.hidden = true; card.appendChild(st);   // TASK-3691
+    var rescan = document.createElement('button'); rescan.id = 'bleRescan'; rescan.className = 'tbtn'; rescan.textContent = '🔄 ' + t('values.ble_rescan');
     rescan.addEventListener('click', function () {
+      if (bleData.scan_state && bleData.scan_state !== 'running') {   // TASK-3691: the answer to Rescan comes before the start is tried
+        var asked = bleAsked = Date.now();
+        setTimeout(function () { if (bleAsked === asked) { bleAsked = 0; blePaintState(); } }, BLE_ASK_MS);
+        blePaintState(); bleAction('rescan');
+        return;
+      }
       // TASK-963: the POST already fires (200) but gave NO visible feedback, so the
       // button read as dead. Show a scanning state + toast; the continuous poll
       // surfaces any newly-found sensors. Re-enable after a short window.
@@ -6667,7 +6773,7 @@
     }
     var sensors = bleData.sensors || [];
     if (!sensors.length) {
-      var empty = document.createElement('div'); empty.className = 'ble-row'; empty.style.color = 'var(--muted)';
+      var empty = document.createElement('div'); empty.id = 'bleNone'; empty.className = 'ble-row'; empty.style.color = 'var(--muted)';
       empty.textContent = t('values.ble_none');
       card.appendChild(empty);
     } else {
@@ -6753,7 +6859,7 @@
     });
     addCtr.appendChild(macIn); addCtr.appendChild(bkIn); addCtr.appendChild(addBtn);
     add.appendChild(addCtr); card.appendChild(add);
-    host.appendChild(card);
+    host.appendChild(card); blePaintState();
     if (pendingReveal === 'sensors') consumeReveal();   // a link wanted the roster: scroll to it now it exists
     startBlePoll();   // TASK-963: continuous roster polling while the Sensors category is open
   }
@@ -6901,6 +7007,7 @@
     // TASK-1546: the otmonitor epoch of the room temperature is a rolling counter; a new value means the thermostat reported again
     var re = o.roomtemperature && o.roomtemperature.epoch;
     if (re && re !== model.roomEp) { model.roomEp = re; model.roomAt = Date.now(); }
+    if (o.roomtemperature && o.roomtemperature.value === null && model.room !== null) { model.room = null; changed = true; }   // TASK-3771: an MQTT room temperature that ended
     var fl = on('flamestatus'); if (fl !== null) { model.flame = fl; changed = true; }
     var ch = on('chmodus'); if (ch !== null) { model.ch = ch; changed = true; }
     var dh = on('dhwmode'); if (dh !== null) { model.dhw_on = dh; changed = true; }
@@ -8956,7 +9063,7 @@
       });
     }
     var warns = 0, count = reasons.length;
-    ['satRoomLost', 'satOtLost', 'satOutsideMissing', 'satPushRefused', 'satCsNotDelivered'].forEach(function (id) {
+    ['satRoomLost', 'satRoomOld', 'satOtLost', 'satOutsideMissing', 'satPushRefused', 'satCsNotDelivered'].forEach(function (id) {
       var e = document.getElementById(id); if (e && !e.hidden) { warns++; count++; }
     });
     reasons.forEach(function (r) { if (r.warn) warns++; });
@@ -9111,6 +9218,7 @@
     var pr = document.getElementById('satPushRefused'); if (pr) pr.hidden = !(enabled && d.push_refused);
     var cnd = document.getElementById('satCsNotDelivered'); if (cnd) cnd.hidden = !(enabled && d.cs_not_delivered);   // TASK-3601
     var rl = document.getElementById('satRoomLost'); if (rl) rl.hidden = !(enabled && d.room_temp_lost);
+    var ro = document.getElementById('satRoomOld'); if (ro) ro.hidden = !d.external_temp_expired;   // TASK-3771: also with SAT off, the frost guard uses this temperature
     sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it
     // TASK-3012: in PAUSED_OT / PAUSED_OUTSIDE the headline and sub-line say it; the hint stays for a state that does not cover it (STOPPED, ...)
     var ol = document.getElementById('satOtLost'); if (ol) ol.hidden = !(enabled && d.ot_link_lost) || state === 'paused_ot';
@@ -9907,9 +10015,10 @@
 
   // TASK-3342 (ADR-336 Decision 5): remote telemetry needs a location. The health answer says whether the board can do it;
   // before it arrives the settings flag decides behaviour, and no telemetry TEXT is shown (rtelCardShown()).
+  var telAnswer = null;   // TASK-3835: the last answer that the gateway accepted, for regConsent()
   function telPsram() { return rtel ? rtel.psram !== false : telFlag(setData, 'remotetelemetrypsram'); }
   function telOnNow() { return telPsram() && ((rtel && typeof rtel.optin === 'number') ? rtel.optin === 1 : telFlag(setData, 'remotetelemetry')); }
-  function telAccepted(on) { if (rtel) rtel.optin = on ? 1 : 0; }   // telOnNow() reads this until the next health poll
+  function telAccepted(on) { telAnswer = { on: !!on, at: Date.now() }; if (rtel) rtel.optin = on ? 1 : 0; }   // telOnNow() reads this until the next health poll
   function telNeedsLoc() { return locIsUnset() || locOptedOut(); }
   // onOk runs at once when there is a location, else after it is saved in the location dialog; "Not now" runs onNotNow.
   function locGate(onOk, onNotNow) {
@@ -10123,7 +10232,7 @@
       if (S.v === 'saving') return '<p class="loc-looking" tabindex="-1"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.saving')) + '</p>';
       if (S.v === 'saved' && S.saved) {
         return '<p class="loc-ok" role="status">' + locEsc(t('loc.saved', { lat: locFmt(S.saved.lat), lon: locFmt(S.saved.lon) })) + '</p>' + (o.tel === 'gate' ? '<p class="loc-help">' + locEsc(t('loc.treq_next')) + '</p>'
-          : rtelCardShown() ? '<p class="loc-help">' + locEsc(t('loc.saved_tel', { lat: (Math.round(S.saved.lat * 10) / 10).toFixed(1), lon: (Math.round(S.saved.lon * 10) / 10).toFixed(1) })) + '</p>' : '');
+          : rtelCardShown() || regKnown(setData) ? '<p class="loc-help">' + locEsc(t('loc.saved_tel', { lat: (Math.round(S.saved.lat * 10) / 10).toFixed(1), lon: (Math.round(S.saved.lon * 10) / 10).toFixed(1) })) + '</p>' : '');
       }
       if (S.v === 'savefail') {
         return warnHtml(S.failKey) + '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="retry">' + locEsc(t('loc.retry')) + '</button><button type="button" class="loc-sec" data-loc="cancel-fail">' + locEsc(t('loc.go_back')) + '</button></div>';
@@ -10152,7 +10261,7 @@
       var f = (S.focusId || keepId) && viewEl.querySelector('#' + (S.focusId || keepId));
       S.focusId = '';
       // a rebuild drops the focused control: give the focus to the new state, never to the page behind the dialog
-      if (!f && had) f = viewEl.querySelector('.loc-looking') || viewEl.querySelector('.loc-warn button') || viewEl.querySelector('#locTitle') || viewEl.querySelector('button, input, select');
+      if (!f && had) f = viewEl.querySelector('.loc-looking') || viewEl.querySelector('[data-loc="retry"]') || viewEl.querySelector('#locTitle') || viewEl.querySelector('button, input, select');
       if (f && f.focus) f.focus();
     }
     function readInputs() {
@@ -10306,12 +10415,13 @@
     var hs = document.createElement('span'); hs.className = 'shint';
     hs.textContent = pointer ? t(set ? 'sat.loc_ptr_hint_set' : out ? 'sat.loc_ptr_hint_off' : 'sat.loc_ptr_hint_unset')
       : t(set ? 'loc.row_hint_set' : out ? 'loc.row_hint_off' : 'loc.row_hint_unset');
-    if (pointer || !set || rtelCardShown()) lbl.appendChild(hs);
+    if (pointer || !set || rtelCardShown() || regKnown(setData)) lbl.appendChild(hs);
     row.appendChild(lbl);
     var val = document.createElement('div'); val.className = 'loc-val';
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
     txt.textContent = set ? locFmt(Number(setData[locKey('lat')].value)) + ', ' + locFmt(Number(setData[locKey('lon')].value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn';
+    if (!pointer) btn.id = 'locRowBtn';   // TASK-3819: the dialog finds it again after the page was redrawn; the SAT row is a second one, without the id
     btn.textContent = pointer ? t('sat.loc_ptr_btn') : t(set ? 'loc.row_change' : 'loc.row_set');
     if (pointer) btn.setAttribute('aria-label', t('sat.loc_ptr_btn_aria'));   // the visible word 'Settings' is inside the accessible name (WCAG 2.5.3)
     btn.addEventListener('click', pointer ? satOpenLocation : locOpenDialog);
@@ -10348,7 +10458,9 @@
       locOn: !!(setData[locKey('lat')] && setData[locKey('lon')]), locKnown: locIsSet() || locOptedOut(), locChange: false,
       locDone: locIsSet() || locOptedOut(), locMount: null,
       // TASK-3282: the last question, opt-in: asked only while SAT is off and never set up; nothing is chosen for the user
-      satOn: satOffered(setData), committing: false
+      satOn: satOffered(setData), committing: false,
+      // TASK-3835: the registration step, after remote telemetry; on unless the user answered before. A firmware without the keys has no step.
+      regOn: regKnown(setData), reg: telFlag(setData, 'statisticsasked') ? telFlag(setData, 'statistics') : true
     };
     // The location step starts from what is stored now. Change location closes Continue until a save, so a typed place is never dropped silently.
     function locFresh() { st.locChange = false; st.locKnown = st.locDone = locIsSet() || locOptedOut(); }
@@ -10362,7 +10474,7 @@
     var IN = 'width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:10px 12px;font:400 13.5px inherit';
     var LBL = 'font-weight:600;font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px';
     function esc(s) { return ('' + (s == null ? '' : s)).replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
-    function post(name, value) { return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody(name, value, 'prompt')) }); }
+    function post(name, value) { return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name === 'statistics' ? { name: name, value: value, source: 'wizard' } : telBody(name, value, 'prompt')) }); }
     function close() { if (back.parentNode) back.parentNode.removeChild(back); }
     function syncInputs() {
       var b = back.querySelector('#onbBroker'); if (b) st.broker = b.value;
@@ -10378,17 +10490,34 @@
         if (st.pass) kv.push(['mqttpasswd', st.pass]);
       }
       if (st.telOn && !(st.tel && telNeedsLoc())) kv.push(['remotetelemetry', !!st.tel]);   // TASK-2937: also marks the question answered; TASK-3342: never on without a place
+      if (st.regOn) kv.push(['statistics', !!st.reg]);   // TASK-3835
       kv.push(['ui_onboarded', true]);   // onboarding flag last
       // One POST at a time (never a concurrent burst) so the REST backpressure
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
       // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
       var failed = false;
-      st.telFailed = false;
+      var regWas = regShared(setData), regHttp = 0; st.telFailed = false; st.regErr = '';
       function fail(p) { failed = true; if (p[0] === 'remotetelemetry') st.telFailed = true; }
       kv.reduce(function (c, p) {
-        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) fail(p); else if (p[0] === 'remotetelemetry') telAccepted(p[1]); },
-                                                                     function () { fail(p); });
-      }, Promise.resolve()).then(function () { then(!failed); });
+        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) { if (p[0] === 'statistics') regHttp = r.status; fail(p); } else if (p[0] === 'remotetelemetry') telAccepted(p[1]); },
+                                                                     function () { if (p[0] !== 'statistics') fail(p); });   // a lost answer about registration: the read back below decides
+      }, Promise.resolve()).then(function () {
+        // The wizard goes on at once. The report waits until the gateway has really stored the choice; a choice that was not stored shows on the Done screen.
+        if (st.regOn) {
+          if (regHttp) st.regErr = t('settings.save_failed');
+          (regHttp ? regRefused(regHttp) : regStored(!!st.reg, 'wizard')).catch(function (e) {
+            st.regErr = regOffText(e, regWas, !!st.reg, true) || t('settings.save_failed');
+            var v = document.getElementById('onbRegVal'); if (v) v.textContent = st.regErr;
+          });
+        }
+        then(!failed);
+      });
+    }
+    // The questions after Home Assistant, in this order; each step is there only when it applies to this gateway.
+    function nextOf(from) {
+      var order = [['telemetry', st.telOn], ['registration', st.regOn], ['sat', st.satOn]], i = from === 'mqtt' ? 0 : from === 'telemetry' ? 1 : 2;
+      for (; i < order.length; i++) if (order[i][1]) return order[i][0];
+      return '';
     }
     function testConn() {
       if (st.test === 'testing') return; syncInputs(); st.test = 'testing'; render();
@@ -10426,18 +10555,19 @@
       return '<button data-act="' + act + '" aria-label="' + satH('sat.setup_toggle') + '" style="width:44px;height:24px;border-radius:12px;position:relative;flex:0 0 auto;cursor:pointer;border:0;padding:0;background:' + (on ? 'var(--accent)' : 'var(--border)') + '">' +
         '<span style="position:absolute;top:2px;width:20px;height:20px;background:#fff;border-radius:50%;left:' + (on ? '22px' : '2px') + '"></span></button>';
     }
+    function regNextLabel() { return nextOf('registration') ? satH('sat.continue') : satH(st.reg ? 'sat.setup_finish' : 'sat.setup_skip_finish'); }
     function render(keepLoc) {
       var h = '';
       h += '<div style="display:flex;align-items:center;gap:11px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border)">' +
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
         '<span style="font-weight:600;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">' + satH('sat.setup_header') + '</span></div>';
       h += '<div style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:44px 18px 60px"><div style="width:100%;max-width:560px">';
-      if (st.screen === 'appliance' || st.screen === 'location' || st.screen === 'mqtt' || st.screen === 'telemetry' || st.screen === 'sat') {
-        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry', isL = st.screen === 'location', isS = st.screen === 'sat', lo = st.locOn ? 1 : 0;
-        var stepN = isS ? 3 + lo + (st.telOn ? 1 : 0) : isT ? 3 + lo : isM ? 2 + lo : isL ? 2 : 1, stepTot = 2 + lo + (st.telOn ? 1 : 0) + (st.satOn ? 1 : 0);
+      if (st.screen === 'appliance' || st.screen === 'location' || st.screen === 'mqtt' || st.screen === 'telemetry' || st.screen === 'registration' || st.screen === 'sat') {
+        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry', isL = st.screen === 'location', isS = st.screen === 'sat', isR = st.screen === 'registration', lo = st.locOn ? 1 : 0, te = st.telOn ? 1 : 0, re = st.regOn ? 1 : 0;
+        var stepN = isS ? 3 + lo + te + re : isR ? 3 + lo + te : isT ? 3 + lo : isM ? 2 + lo : isL ? 2 : 1, stepTot = 2 + lo + te + re + (st.satOn ? 1 : 0);
         h += '<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">' +
           '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: stepN, total: stepTot }) + '</span>' +
-          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isS ? esc(t('onbsat.step')) : isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : isL ? esc(t('loc.row_label')) : satH('sat.setup_appliance')) + '</span></div>' +
+          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isS ? esc(t('onbsat.step')) : isR ? esc(t('reg.step')) : isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : isL ? esc(t('loc.row_label')) : satH('sat.setup_appliance')) + '</span></div>' +
           '<div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);width:' + Math.round(stepN * 100 / stepTot) + '%"></span></div></div>';
       }
       if (st.screen === 'welcome') {
@@ -10482,7 +10612,7 @@
             '</div></div>';
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn || st.satOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
+          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (nextOf('mqtt') ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
       } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; No and Yes look the same, none preselected
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
@@ -10493,7 +10623,11 @@
           (telNeedsLoc() ? '<p style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t(st.telNeedLoc ? 'rtel.loc_needed' : 'rtel.loc_hint')) + '</p>' : '') +
           (st.tel === null ? '<p id="telChooseHint" style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.choose_hint')) + '</p>' : '') +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + (st.satOn ? satH('sat.continue') : satH('sat.setup_finish')) + '</button></div></div>';
+          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + (nextOf('telemetry') ? satH('sat.continue') : satH('sat.setup_finish')) + '</button></div></div>';
+      } else if (st.screen === 'registration') {   // TASK-3835: the approved text; the switch is on, and its line says what off means
+        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('reg.title')) + '</h1>' + regBodyHtml('reg.intro_finish') + regSwitchHtml(st.reg) +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:18px"><button data-act="back-reg" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
+          '<button data-act="finish-reg" style="margin-left:auto;' + PRIM + '">' + regNextLabel() + '</button></div></div>';
       } else if (st.screen === 'sat') {   // TASK-3282 (Robert 2026-12-05: SAT is opt-in): neutral text, two equal buttons, focus on No, Escape is No
         h += '<div role="group" aria-labelledby="onbSatTitle" style="' + CARD + '"><h1 id="onbSatTitle" style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('onbsat.title')) + '</h1>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + esc(t('onbsat.body')) + '</p>' +
@@ -10507,8 +10641,9 @@
           '<p style="font:400 13px/1.6 inherit;color:var(--muted);margin:0 auto 20px;max-width:400px">' + satH('sat.setup_done_body') + '</p>' +
           '<div style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 16px;margin:0 0 20px">' +
           '<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_appliance') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.appliance === 'hp' ? satH('sat.heat_pump') : satH('sat.setup_gas_title')) + '</span></div>' +
-          '<div style="display:flex;align-items:center;padding:11px 0' + (st.telOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div>' +
-          (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.telFailed ? 'settings.save_failed' : (st.tel && telNeedsLoc() ? telOnNow() : st.tel) ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') + '</div>' +
+          '<div style="display:flex;align-items:center;padding:11px 0' + (st.telOn || st.regOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div>' +
+          (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0' + (st.regOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.telFailed ? 'settings.save_failed' : (st.tel && telNeedsLoc() ? telOnNow() : st.tel) ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') +
+          (st.regOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('reg.step')) + '</span><span id="onbRegVal" role="status" style="margin-left:auto;padding-left:12px;text-align:right;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(st.regErr || t(st.reg ? 'rtel.state_on' : 'rtel.state_off')) + '</span></div>' : '') + '</div>' +
           (st.saveFailed ? '<p role="alert" style="font:600 12.5px/1.5 inherit;color:var(--zone-alert);margin:0 0 14px">' + esc(t('settings.save_failed')) + '</p>' : '') +
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
@@ -10522,7 +10657,7 @@
       if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
       else if (lh) st.locMount = locMount(lh, {
         embedded: true,
-        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; } },
+        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; if (!document.activeElement || document.activeElement === document.body) nb.focus(); } },   // TASK-3819: the saved view has no control of its own
         onOptOut: function () { st.locDone = true; if (st.tel) { st.tel = null; st.telNeedLoc = true; } st.screen = 'mqtt'; render(); },   // a Yes given for the old place is withdrawn
         onLater: function () { st.screen = 'mqtt'; render(); }
       });
@@ -10542,7 +10677,7 @@
       else if (a === 'back-appliance') { syncInputs(); locFresh(); st.screen = (st.screen === 'mqtt' && st.locOn) ? 'location' : 'appliance'; render(); }
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
-      else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else if (st.satOn) { st.screen = 'sat'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'finish') { syncInputs(); if (nextOf('mqtt')) { st.screen = nextOf('mqtt'); render(); } else commit(function () { st.screen = 'done'; render(); }); }
       else if (a === 'tel-yes' || a === 'tel-no') {           // TASK-2937: an active choice (Robert 2026-11-21)
         var choose = function (v) {
           st.tel = v; render(); focusOn('[data-act="' + (v ? 'tel-yes' : 'tel-no') + '"]');
@@ -10554,12 +10689,19 @@
         else choose(false);
       }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'finish-tel') { if (st.tel === null) return; if (st.satOn) { st.screen = 'sat'; render(); return; } commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
-      else if (a === 'back-sat') { st.screen = st.telOn ? 'telemetry' : 'mqtt'; render(); }
+      else if (a === 'finish-tel') { if (st.tel === null) return; if (nextOf('telemetry')) { st.screen = nextOf('telemetry'); render(); return; } commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
+      else if (a === 'reg-toggle') { st.reg = !st.reg; regSwitchSet(back, st.reg); back.querySelector('[data-act="finish-reg"]').innerHTML = regNextLabel(); }
+      else if (a === 'back-reg') { st.screen = st.telOn ? 'telemetry' : 'mqtt'; render(); }
+      else if (a === 'finish-reg') {
+        if (st.satOn) { st.screen = 'sat'; render(); return; }
+        if (st.committing) return; st.committing = true;
+        commit(function (ok) { st.committing = false; st.saveFailed = !ok; st.screen = 'done'; render(); });
+      }
+      else if (a === 'back-sat') { st.screen = st.regOn ? 'registration' : st.telOn ? 'telemetry' : 'mqtt'; render(); }
       else if (a === 'sat-no') { satAnswer(false); }
       else if (a === 'sat-yes') { satAnswer(true); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
-      else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
+      else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'statistics', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
     // TASK-3282: the answer to the SAT question. No finishes the wizard as before and writes nothing for SAT. Yes saves the first-run answers, closes this wizard and
     // starts the SAT setup wizard; satenabled is written only by that wizard's own Finish, so cancelling it leaves SAT off.
@@ -10568,7 +10710,7 @@
       commit(function (ok) {
         st.committing = false; st.saveFailed = !ok;
         if (!(yes && ok)) { st.screen = 'done'; render(); return; }
-        ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; });
+        ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'statistics', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; });
         if (setData.satsource) setData.satsource.value = st.appliance === 'hp' ? 2 : 1;   // the SAT wizard preselects its system from what was just saved
         if (setData.ui_onboarded) setData.ui_onboarded.value = true;
         close(); showPage('home'); fetchSettings(); startSatOnboarding('enable');
@@ -11052,8 +11194,18 @@
     });
     return (best && updCmp(best, cur) > 0) ? bestTag : null;
   }
+  // TASK-3824: the name of a release candidate. beta_publish.py --label puts it in the release title: 'v2.0.0-beta.N (RC3, theme)'.
+  function updLabel(name, tag) {
+    var m = /^(v\S+) \((RC\d{1,2})[,)]/.exec('' + (name || ''));
+    return m && m[1] === tag ? m[2] : '';
+  }
+  function updLabelOf(releases, tag) {   // checked again: the list can come from localStorage
+    var l = '';
+    releases.forEach(function (r) { if (r && r.tag_name === tag && /^RC\d{1,2}$/.test(r.label)) l = r.label; });
+    return l;
+  }
   function updFlag(k) { return !!(setData && setData[k] && ('' + setData[k].value) === 'true'); }
-  function updShowNotice(tag) {
+  function updShowNotice(tag, label) {
     var old = document.getElementById('hdrUpd');
     if (old && old.parentNode) old.parentNode.removeChild(old);
     if (!tag) return;
@@ -11061,10 +11213,10 @@
     // After the identity group (.hdr-net), not inside it: v2.css hides .hdr-net at <= 480 px (TASK-2918).
     var grp = updHdrGroup();
     if (!grp) return;
-    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag);
+    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'hdrUpd'; box.setAttribute('data-tag', tag); box.setAttribute('data-label', label || '');
     var a = document.createElement('a');
     a.href = UPD_PAGE + encodeURIComponent(tag); a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.textContent = t('conn.upd_new', { ver: tag });   // the tag passed the vX.Y.Z[-beta.N] filter; text only, never HTML
+    a.textContent = t('conn.upd_new', { ver: label ? label + ' (' + tag.slice(1) + ')' : tag });   // both passed a filter; text only, never HTML
     var x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
     x.title = t('conn.upd_dismiss'); x.setAttribute('aria-label', t('conn.upd_dismiss'));
     x.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 6px;font:inherit');
@@ -11162,19 +11314,20 @@
       var cache = null;
       try { cache = JSON.parse(localStorage.getItem(UPD_CACHE_KEY) || 'null'); } catch (e) { cache = null; }
       var fresh = cache && Array.isArray(cache.rel) && typeof cache.ts === 'number' && (Date.now() - cache.ts) < UPD_MAX_AGE_MS;
-      if (fresh) { updShowNotice(updPickNewer(cache.rel, d.fwversion, beta)); return; }
+      var tell = function (rel) { var tag = updPickNewer(rel, d.fwversion, beta); updShowNotice(tag, tag ? updLabelOf(rel, tag) : ''); };
+      if (fresh) { tell(cache.rel); return; }
       fetch(UPD_API, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/vnd.github+json' } })
         .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
         .then(function (j) {
           if (!Array.isArray(j)) throw new Error('not a list');
-          var rel = j.map(function (r) { return { tag_name: r && r.tag_name, draft: !!(r && r.draft), prerelease: !!(r && r.prerelease) }; });
+          var rel = j.map(function (r) { return { tag_name: r && r.tag_name, draft: !!(r && r.draft), prerelease: !!(r && r.prerelease), label: updLabel(r && r.name, r && r.tag_name) }; });
           try { localStorage.setItem(UPD_CACHE_KEY, JSON.stringify({ ts: Date.now(), rel: rel })); } catch (e) { }
-          updShowNotice(updPickNewer(rel, d.fwversion, beta));
+          tell(rel);
         })
         .catch(function () {   // quiet: no notice from the failure itself, and the next try also waits 6 h (no retry loop)
           var rel = (cache && Array.isArray(cache.rel)) ? cache.rel : [];   // an older cached answer still counts
           try { localStorage.setItem(UPD_CACHE_KEY, JSON.stringify({ ts: Date.now(), rel: rel })); } catch (e) { }
-          updShowNotice(updPickNewer(rel, d.fwversion, beta));
+          tell(rel);
         });
     });
   }
@@ -11328,13 +11481,233 @@
     telAsk();
   }
 
+  // ---------- Registration (TASK-3835, ADR-401) ----------
+  // The browser tells the project's server which gateway runs which firmware: once, and again after every firmware change, only
+  // while the gateway says that sharing is on. The page picks named fields and never forwards a whole answer. Never sent: chip id,
+  // MAC address, host name, network name, IP address, login secret.
+  var REG_URL = 'https://telemetry.vandenbreemen.net/api/collections/registrations/records';
+  var REG_TIMEOUT_MS = 6000, REG_START_MS = 10000, REG_AGAIN_MS = 15000, REG_TRIES = 8, REG_ANSWER_MS = 60000;
+  var regSent = false, regTries = 0;   // regSent: one attempt per page load, and one more after each time the user turns it on
+  var regForce = false, regSending = false, regSource = 'card';   // regForce: the user has just turned it on, so do not wait for a wizard that is still open
+  function regShared(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
+  function regRelease(d) { return ('' + ((d && d.fwversion) || '')).split('+')[0]; }
+  function regDue(s, d) { var rel = regRelease(d); return !!rel && regShared(s) && !!s.statisticsreported && ('' + s.statisticsreported.value) !== rel; }
+  // A health answer from just before an answer was stored still has the old value, so an accepted answer counts first for a minute.
+  function regConsent(rt) {
+    if (rt.psram === false) return 'not_possible';
+    if (telAnswer && Date.now() - telAnswer.at < REG_ANSWER_MS) return telAnswer.on ? 'yes' : 'no';
+    if (rt.optin === 0) return 'no';
+    if (rt.optin === 1 && rt.consent_ver === RTEL_CONSENT_VERSION) return 'yes';
+    return (rt.optin === 1 || rt.optin === 2) ? 'not_asked' : '';   // agreed to an older text = the question is open again
+  }
+  // null = not ready or a value is missing: nothing is sent. 0 MB of PSRAM and an empty place are real values.
+  function regRecord(d, s, rt) {
+    if (!d || !rt || (d.hardwaremode !== 'PIC' && d.hardwaremode !== 'OT-Direct') || d.apfallback === true || d.apfallback === 'true') return null;
+    if (!/^[a-z2-7]{10}$/.test('' + rt.id)) return null;
+    function mb(v) { return (v === undefined || v === null || isNaN(Number(v))) ? '' : '' + Math.round(Number(v) / 1048576); }
+    function place(k) { var n = Number(s[locKey(k)].value); return isNaN(n) ? '' : (Math.round(n * 10) / 10).toFixed(1); }
+    var psram = mb(d.psram_size), net = ('' + d.networkmode).toLowerCase(), eth = '' + d.ethernetpresent, here = locIsSet() && !locOptedOut();
+    if (psram === '0') psram = '' + ({ 1: 8, 2: 2, 3: 16, 4: 4 }[d.efuse_psram_cap] || 0);   // in the chip but not started (module_kind.h)
+    var rec = { uid: rt.id, fw: regRelease(d), board: d.hardware_type, flash_mb: mb(d.flash_size), psram_mb: psram, chip: d.chip_model,
+      net: (net === 'ethernet' || net === 'wifi') ? net : '', wired: eth === 'true' ? 'yes' : eth === 'false' ? 'no' : '', consent: regConsent(rt) };
+    for (var k in rec) if (!rec[k]) return null;
+    rec.lat = here ? place('lat') : ''; rec.lon = here ? place('lon') : '';
+    if (!rec.lat || !rec.lon) rec.lat = rec.lon = '';
+    return rec;
+  }
+  // A plain fetch to another server carries the Origin header, which is the address of the gateway. A worker from a data: URL has
+  // no origin of its own, so the server gets "Origin: null". Do not make it a blob: URL: that worker inherits the origin of the page
+  // and sends the address again (measured in Chromium, Firefox and WebKit; test R2 of registration-3835.test.mjs goes red).
+  // Resolves true at any 2xx, else false; it never rejects.
+  function regSend(rec) {
+    return new Promise(function (resolve) {
+      var w = null, timer = setTimeout(function () { fin(false); }, REG_TIMEOUT_MS);
+      function fin(ok) { clearTimeout(timer); if (w) { w.terminate(); w = null; } resolve(ok); }
+      var src = 'onmessage=function(e){var f=new FormData(),r=e.data.rec;for(var k in r)f.append(k,r[k]);' +
+        'fetch(e.data.url,{method:"POST",body:f,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"})' +
+        '.then(function(a){postMessage(a.ok)},function(){postMessage(false)})}';
+      try {
+        w = new Worker('data:text/javascript,' + encodeURIComponent(src));
+        w.onmessage = function (e) { fin(e.data === true); };
+        w.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); fin(false); };
+        w.postMessage({ url: REG_URL, rec: rec });
+      } catch (e) { fin(false); }   // no plain fetch instead: that would send the address
+    });
+  }
+  // The settings of this moment, without a redraw: the switch can have changed in another browser.
+  function regReadSettings() {
+    return locReadBack().then(function (src) {
+      ['statistics', 'statisticsasked', 'statisticsreported'].forEach(function (k) { if (src[k]) setData[k] = src[k]; });
+    });
+  }
+  // The report after a firmware change: no question, and quiet when it fails (the next page load tries again).
+  function maybeRegister() {
+    if (regSent) return;
+    function again() { if (++regTries < REG_TRIES) setTimeout(maybeRegister, REG_AGAIN_MS); }
+    if (!regForce && (document.hidden || document.getElementById('onbBack'))) { setTimeout(maybeRegister, REG_AGAIN_MS); return; }   // waiting, no request
+    if (!setData.ui_onboarded) { again(); return; }   // the settings are not in yet
+    if (!regShared(setData)) return;
+    withDeviceInfo(function (d) {
+      if (d && !regDue(setData, d)) return;
+      if (!regRecord(d, setData, rtel)) { again(); return; }
+      regReadSettings().then(function () {
+        var rec = regRecord(d, setData, rtel);
+        if (regSent || !rec || !regDue(setData, d)) return;
+        regSent = regSending = true; regForce = false;
+        return regSend(rec).then(function (ok) {
+          return ok ? regPost('statisticsreported', rec.fw, regSource).then(function () { setData.statisticsreported.value = rec.fw; }) : null;
+        }).then(function () { regSending = false; refreshRegCard(); }, function () { regSending = false; refreshRegCard(); });
+      }).catch(function () { if (!regSent) again(); });
+    });
+  }
+  // The gateway takes these two keys only with a source, so a posted settings dump cannot switch sharing on.
+  function regPost(name, value, source) {
+    return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value, source: source }) })
+      .then(function (r) { if (!r.ok) throw { http: r.status }; return r; });
+  }
+
+  // ---------- Registration: the wizard step, the one-time card and the card in Settings > System (TASK-3835, ADR-401) ----------
+  // The gateway keeps statistics (on or off) and statisticsasked (answered once). It answers a POST at once and stores the value later,
+  // so the settings answer decides, not the code of the POST. Nothing is sent before that answer has the new value.
+  var REG_READ_MS = [1000, 1000, 2000, 3000, 3000], REG_ASK_MS = 35000, REG_ASK_AGAIN_MS = 20000;   // read back at 1, 2, 4, 7 and 10 s
+  var REG_ITEMS = ['reg.item_fw', 'reg.item_chip', 'reg.item_net', 'reg.item_loc', 'reg.item_tel', 'reg.item_id'];
+  var regBusy = false, regWant = false, regErr = '', regHadFocus = false, regRel = '', regShownId = '';
+  function regKnown(s) { return !!(s && s.statistics && s.statisticsasked); }
+  function regStored(on, source) {
+    function look(i) {
+      return new Promise(function (r) { setTimeout(r, REG_READ_MS[i]); }).then(regReadSettings).then(function () {
+        return telFlag(setData, 'statistics') === on && telFlag(setData, 'statisticsasked');
+      }, function () { return null; }).then(function (ok) {   // a failed or cut off answer is no answer: look again
+        if (ok) return;
+        if (i + 1 < REG_READ_MS.length) return look(i + 1);
+        throw { late: true, read: ok === false };   // read: the gateway answered, so the page knows what it has
+      });
+    }
+    return look(0).then(function () {
+      var chip = document.getElementById('regAsk'); if (chip) chip.parentNode.removeChild(chip);   // answered in another place
+      if (on && !regSending) { regSent = false; regTries = 0; regForce = true; regSource = source; maybeRegister(); }
+    });
+  }
+  function regAnswer(on, source) {
+    var timer, slow = new Promise(function (r, no) { timer = setTimeout(function () { no({ net: true }); }, 15000); });
+    return Promise.race([regPost('statistics', on, source), slow]).then(function () { clearTimeout(timer); return regStored(on, source); }, function (e) {
+      clearTimeout(timer); if (e && e.http) return regRefused(e.http);
+      return regStored(on, source).catch(function (l) { throw { net: true, read: l.read }; });   // the answer was lost, but the gateway may have stored the choice
+    });
+  }
+  function regRefused(status) { return regReadSettings().then(function () { throw { http: status, read: true }; }, function () { throw { http: status, read: false }; }); }
+  // "Off" that was not stored on a gateway that shares: say that sharing is still on, or that the page does not know. '' = not this case.
+  function regOffText(e, wasOn, on, row) {
+    if (!wasOn || on) return '';
+    return !e.read ? t('reg.off_unknown') : regShared(setData) ? t(row ? 'reg.off_failed_row' : 'reg.off_failed') : '';
+  }
+  function regFailText(e) { return e && e.late ? t('settings.save_failed') : t('rtel.save_failed', { reason: rtelReason(e) }); }
+  // The approved text (Robert, 2026-12-24): the same list in the step, the card and "What is sent".
+  function regBodyHtml(intro) {
+    return '<div class="reg-body"><p>' + locEsc(t(intro)) + '</p><ul>' + REG_ITEMS.map(function (k) { return '<li>' + locEsc(t(k)) + '</li>'; }).join('') + '</ul>' +
+      '<p>' + locEsc(t('reg.seen')) + '</p><p>' + locEsc(t('reg.separate')) + '</p></div>';
+  }
+  function regSwitchHtml(on) {
+    return '<button type="button" class="reg-switch" role="switch" data-act="reg-toggle" aria-checked="' + !!on + '" aria-describedby="regSwHint"><span>' + locEsc(t('reg.switch')) + '</span><i aria-hidden="true"></i></button>' +
+      '<p class="reg-hint" id="regSwHint">' + locEsc(t(on ? 'reg.hint_on' : 'reg.hint_off')) + '</p>';
+  }
+  function regSwitchSet(root, on) {
+    root.querySelector('.reg-switch').setAttribute('aria-checked', on ? 'true' : 'false');
+    root.querySelector('.reg-hint').textContent = t(on ? 'reg.hint_on' : 'reg.hint_off');
+  }
+  // Gateways already in use: a header chip, and the card only after a click. Closing the card is "not now": nothing is stored, the chip stays.
+  function regAsk() {
+    var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return;
+    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'regAsk';
+    var q = document.createElement('button'); q.type = 'button'; q.className = 'tel-q'; q.textContent = t('reg.chip'); q.setAttribute('data-i18n', 'reg.chip');
+    q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'regAskPop');
+    var pop = document.createElement('div'); pop.id = 'regAskPop'; pop.className = 'sim-modal'; pop.hidden = true;
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'regAskTitle');   // not modal: the page behind stays usable
+    var open = false, on = true;
+    function show(v) {
+      open = v; pop.hidden = !v; box.classList.toggle('open', v); q.setAttribute('aria-expanded', v ? 'true' : 'false');
+      if (!v) { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onOut, true); return; }
+      on = true;
+      pop.innerHTML = '<h3 id="regAskTitle" tabindex="-1">' + locEsc(t('reg.title')) + '</h3>' + regBodyHtml('reg.intro_ok') + regSwitchHtml(on) +
+        '<div class="acts"><button type="button" class="primary" data-act="reg-ok">' + locEsc(t('reg.ok')) + '</button></div>';
+      pop.style.left = '0px';   // keep the card inside the screen; 16 px on both sides of a phone, as its width in v2.css
+      var vw = document.documentElement.clientWidth, bl = box.getBoundingClientRect().left, pw = pop.getBoundingClientRect().width;
+      pop.style.left = Math.round(Math.max(8, Math.min(bl, vw - 16 - pw)) - bl) + 'px';
+      pop.scrollTop = 0; document.getElementById('regAskTitle').focus({ preventScroll: true });
+      document.addEventListener('keydown', onKey); document.addEventListener('click', onOut, true);
+    }
+    function onKey(e) { if (e.key === 'Escape' && open) { show(false); q.focus(); } }
+    function onOut(e) { if (open && !box.contains(e.target)) show(false); }
+    q.addEventListener('click', function () { show(!open); });
+    pop.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.getAttribute('data-act') === 'reg-toggle') { on = !on; regSwitchSet(pop, on); return; }
+      show(false); box.parentNode.removeChild(box);
+      regAnswer(on, 'card').then(refreshRegCard, function (err) { bleToast(regFailText(err), true, 5000); refreshRegCard(); if (!telFlag(setData, 'statisticsasked')) regAsk(); });
+    });
+    box.appendChild(q); box.appendChild(pop);
+    grp.parentNode.insertBefore(box, grp.nextSibling);
+  }
+  function maybeRegAsk() {
+    if (document.getElementById('regAsk') || telFlag(setData, 'statisticsasked') || (setData.ui_onboarded && !regKnown(setData))) return;   // answered, or an older firmware
+    // waiting is a look at the page, no request: the settings are not in yet, or a wizard or dialog is open
+    if (!telFlag(setData, 'ui_onboarded') || ['onbBack', 'satOnbBack', 'simBackdrop', 'rtelBackdrop', 'locDlg'].some(function (id) { return document.getElementById(id); })) { setTimeout(maybeRegAsk, REG_ASK_AGAIN_MS); return; }
+    regAsk();
+  }
+  function regIdNow() { return rtel ? ('' + (rtel.id || '')) || '-' : ''; }   // '' = no health answer yet, '-' = the gateway has no ID
+  function refreshRegCard() {
+    var old = document.getElementById('setcard-reg'); if (!old || !old.parentNode) return;
+    var had = old.contains(document.activeElement) ? document.activeElement.id : '';
+    old.parentNode.replaceChild(regCard(), old);
+    // a switch that is disabled while its choice is stored loses the focus: it gets it back, unless the user went to another control (TASK-3819)
+    if (!had && !regBusy && regHadFocus && (!document.activeElement || document.activeElement === document.body)) had = 'regSwitch';
+    if (!regBusy) regHadFocus = false;
+    var f = had && document.getElementById(had); if (f) f.focus({ preventScroll: true });
+  }
+  function regCard() {
+    var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-reg';
+    function el(tag, cls, text, id) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (id) e.id = id; return e; }
+    function row(label, node) { var d = el('div', 'rtel-row'); d.appendChild(el('span', 'rtel-k', label)); d.appendChild(node); card.appendChild(d); }
+    var on = regShared(setData), rep = setData.statisticsreported ? '' + setData.statisticsreported.value : '', id = regShownId = regIdNow();
+    card.appendChild(el('h3', '', t('reg.card_title')));
+    var lab = el('label', 'rtel-switch'), cb = el('input', '', '', 'regSwitch'); cb.type = 'checkbox'; cb.setAttribute('role', 'switch');
+    cb.checked = regBusy ? regWant : on; cb.disabled = regBusy;
+    lab.appendChild(cb); lab.appendChild(el('span', '', t('reg.switch'))); card.appendChild(lab);
+    cb.addEventListener('change', function () {
+      if (regBusy) return;
+      var wasOn = regShared(setData); regHadFocus = document.activeElement === cb; regBusy = true; regWant = cb.checked; regErr = ''; cb.disabled = true;
+      regAnswer(regWant, 'settings').catch(function (e) { regErr = regOffText(e, wasOn, regWant) || regFailText(e); }).then(function () { regBusy = false; refreshRegCard(); });
+    });
+    card.appendChild(el('p', 'cat-desc', t('reg.card_hint')));
+    if (regErr) { var er = el('p', 'sim-err', regErr); er.setAttribute('role', 'alert'); card.appendChild(er); }
+    if (!regRel) withDeviceInfo(function (d) { var r = regRelease(d); if (r && !regRel) { regRel = r; setTimeout(refreshRegCard, 0); } });
+    // an older release in rep means that the report of this release still has to go out
+    row(t('rtel.status_label'), el('span', 'rtel-v', !on ? t('reg.st_off') : rep && (!regRel || rep === regRel) ? t('reg.st_done', { version: rep }) : regSending ? t('rtel.state_on') : t('reg.st_wait'), 'regStatus'));
+    if (id) {
+      var v = el('span', 'rtel-v');
+      if (id === '-') v.appendChild(el('span', '', t('rtel.id_none'), 'regIdNone'));
+      else {
+        var cp = el('button', 'tbtn', t('rtel.id_copy'), 'regCopy'), cs = el('span', 'rtel-copystatus'); cp.type = 'button'; cp.style.marginLeft = '8px';
+        cp.setAttribute('aria-label', t('rtel.id_copy_aria')); cs.setAttribute('role', 'status');
+        cp.addEventListener('click', function () { rtelCopy(id, function (ok) { cs.textContent = t(ok ? 'rtel.id_copied' : 'rtel.id_copy_failed'); setTimeout(function () { cs.textContent = ''; }, 3000); }); });
+        v.appendChild(el('code', '', id, 'regId')); v.appendChild(cp); v.appendChild(cs);
+      }
+      row(t('rtel.id_label'), v);
+    }
+    var more = el('button', 'sat-link', t('rtel.what_is_sent'), 'regMore'); more.type = 'button';
+    more.addEventListener('click', function () { var b = document.createElement('div'); b.innerHTML = regBodyHtml('reg.intro_what'); showInfoDialog(t('reg.card_title'), b, 'regMore'); });
+    card.appendChild(more);
+    card.appendChild(el('p', 'cat-desc', t('reg.remove') + ' ' + t('reg.keep'), 'regRemove'));
+    return card;
+  }
+
   // ---------- Remote telemetry card in Settings > System (ADR-299; contract: health.remote_telemetry + POST /v2/settings remotetelemetry) ----------
   // The device decides when to ask (health ask === true, see telAskNeeded); the card is the always-available switch and the facts:
   // status, the gateway ID with a copy button, consent date and release, the full text behind "What is sent".
   // Answers carry the consent contract: a No from the question is final (source "prompt"), a switch-off here is source "settings",
   // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
   var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
-  var rtel = null, rtelBusy = false, rtelErr = '', rtelNeedLoc = false;
+  var rtel = null, rtelBusy = false, rtelWant = false, rtelErr = '', rtelNeedLoc = false, rtelHadFocus = false;   // rtelWant: the choice being sent, valid while rtelBusy
   // Robert, 2026-12-10 ("to avoid discussions with users"): a board without PSRAM has no Remote telemetry card at all. TASK-3214 had the card say
   // so (title + notice); now nothing is rendered, and a card that was shown goes away when health says psram false.
   function rtelCardShown() { return !!rtel && rtel.psram !== false; }
@@ -11350,6 +11723,7 @@
     if (rtel && typeof rtel.ask === 'boolean') maybeTelAsk();
     if (!rtelBusy && (had !== !!rtel || document.getElementById('setcard-rtel'))) refreshRtelCard();
     if (document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
+    if (regShownId !== regIdNow()) refreshRegCard();   // TASK-3835: the ID came in
   }
   // the ID is filled into #telIdHint by showTelId once the card is in the page; this shows the copy button and hides the placeholder
   function rtelIdSync() {
@@ -11363,7 +11737,11 @@
     if (old) {
       var had = old.contains(document.activeElement) ? document.activeElement.id : '';
       old.parentNode.replaceChild(rtelCard(), old);
-      var f = had && document.getElementById(had);   // TASK-3342: the new card keeps the keyboard focus
+      // TASK-3342: the new card keeps the keyboard focus. TASK-3819: a switch that is disabled while its choice is sent loses it, so it
+      // gets it back when the answer is in, unless the user went to another control.
+      if (!had && !rtelBusy && rtelHadFocus && (!document.activeElement || document.activeElement === document.body)) had = 'rtelSwitch';
+      if (!rtelBusy) rtelHadFocus = false;
+      var f = had && document.getElementById(had);
       if (f) f.focus({ preventScroll: true });
       return;
     }
@@ -11384,14 +11762,18 @@
   function telParas() { return TEL_PARAS.map(function (k) { return k.length === 2 ? [t('rtel.' + k[0]), t('rtel.' + k[1])] : ['', t('rtel.' + k[0])]; }); }
   // "What is sent" in Settings: the same text, read only, with a Close button and no answer.
   function showRtelInfo() {
+    var b = document.createElement('div'); b.appendChild(telInfoNodes()); b.appendChild(telGuideLink());
+    showInfoDialog(t('rtel.title'), b, 'rtelMore');
+  }
+  function showInfoDialog(title, body, backId) {   // backId: the link that opened it gets the focus back
     if (document.getElementById('rtelBackdrop')) return;
     var bd = document.createElement('div'); bd.id = 'rtelBackdrop'; bd.className = 'sim-backdrop';
     var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
-    var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
-    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telGuideLink());
+    var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = title;
+    body.className = 'rtel-body';
     var acts = document.createElement('div'); acts.className = 'acts';
-    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var back = document.getElementById('rtelMore'); if (back && back.focus) back.focus(); }
+    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var back = document.getElementById(backId); if (back && back.focus) back.focus(); }
     var cl = document.createElement('button'); cl.className = 'primary'; cl.textContent = t('rtel.close');
     cl.addEventListener('click', closeDlg);
     // Esc closes; Tab stays inside (the one button and the dialog itself); focus returns to the link that opened it
@@ -11445,15 +11827,18 @@
       d.appendChild(node); card.appendChild(d); return d;
     }
     var lab = document.createElement('label'); lab.className = 'rtel-switch';
-    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on; cb.disabled = rtelBusy;
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = rtelBusy ? rtelWant : on; cb.disabled = rtelBusy;
     var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
     lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
     // Off to On never posts by itself: the same consent text as the question and the wizard comes first (flip review S3), so a stored consent always
     // means the text was shown. A No (or Esc) leaves the switch off and posts nothing. Turning off stays direct.
     function rtelSwitch(value) {
-      rtelBusy = true; rtelErr = ''; cb.checked = value; cb.disabled = true;
+      rtelBusy = true; rtelWant = value; rtelErr = '';
+      var sw = document.getElementById('rtelSwitch') || cb;   // TASK-3819: a health answer may have redrawn the card while a dialog was open
+      rtelHadFocus = document.activeElement === sw;
+      sw.checked = value; sw.disabled = true;
       rtelPost(value, 'settings').then(function () { rtelRefreshSoon(); },
-        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); cb.checked = !value; refreshRtelCard(); });
+        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); refreshRtelCard(); });
     }
     cb.addEventListener('change', function () {
       if (rtelBusy) return;
@@ -11679,6 +12064,8 @@
     // TASK-2023: the GitHub version check (or its one-time question), well after the boot burst and the sim prompt.
     setTimeout(maybeUpdateCheck, 30000);
     setTimeout(fetchOtSupport, 2600);   // TASK-3489: the persisted support map, once, through the single-flight queue; the DHW fallback waits for it
+    setTimeout(maybeRegAsk, REG_ASK_MS);   // TASK-3835: the one-time question, after the other two chips
+    setTimeout(maybeRegister, REG_START_MS);   // TASK-3835: the report after a firmware change, after the boot burst
     setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
     // TASK-984: close the floating override panel on an outside click. The two triggers

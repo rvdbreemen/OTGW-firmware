@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-24T08:41:37Z'
+updated_date: '2026-12-25T13:29:28Z'
 field_updated_at:
   status: '2026-12-24T01:37:17.104Z'
   assignee: '2026-12-24T01:37:17.104Z'
-  content: '2026-12-24T08:41:37.605Z'
+  content: '2026-12-25T13:29:28.665Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -21,6 +21,8 @@ ordinal: 3637000
 workflow_history:
   - at: '2026-12-24T08:41:37Z'
     checked: {ac: [4]}
+  - at: '2026-12-25T13:29:28Z'
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -39,7 +41,7 @@ Order: point 2 first (one line, proves the method), then point 1 in batches, eac
 <!-- AC:BEGIN -->
 - [ ] #1 test_sat_published_curve compiles and passes under g++ (WSL) and MSVC with the same test count
 - [ ] #2 The 21 test files with their own compiler loop call tests/hostcc.py; each has the same test count on MSVC and on g++ before and after
-- [ ] #3 The seven tests that import _vcvars from test_sat_pwm_override use hostcc instead
+- [x] #3 The seven tests that import _vcvars from test_sat_pwm_override use hostcc instead
 - [x] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
@@ -77,4 +79,6 @@ Commit 6, can be reverted alone: host_cxx_build uses the hostcc pick and returns
 Still open: the count comparison between MSVC and g++ for all files (AC "The 21 test files with their own compiler loop"), the same for test_sat_published_curve, and the separate commit that turns a missing compiler into a failure. They wait until RC2 is on its way.
 
 AC4: evaluate.py --quick 112 passed, 0 failed on 7b4a9826f, 2026-12-24, before the push of 08:43 (otgw-dev-2).
+
+2026-12-25 otgw-docs, evidence opened and read back. #3: no file in tests, test or scripts imports _vcvars any more, and test_no_other_test_file_picks_its_own_compiler in tests/test_hostcc.py guards it. #1 and #2 stay open: the counts of MSVC and g++ have not been compared for all files.
 <!-- SECTION:NOTES:END -->

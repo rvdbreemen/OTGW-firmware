@@ -1,13 +1,14 @@
 ---
 id: TASK-3690
 title: Create the webhook and weather task only when one of the two is switched on
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-22T02:05:02Z'
-updated_date: '2026-12-24T08:21:58Z'
+updated_date: '2026-12-25T14:27:23Z'
 field_updated_at:
-  content: '2026-12-24T08:21:58.869Z'
+  status: '2026-12-25T14:27:23.767Z'
+  content: '2026-12-25T14:27:23.767Z'
 labels:
   - firmware
   - heap
@@ -20,6 +21,13 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-24T08:21:58Z'
     checked: {ac: [1, 3, 6]}
+  - at: '2026-12-25T14:25:52Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [5]}
+  - at: '2026-12-25T14:27:23Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -34,7 +42,7 @@ The webhook task (8192 B stack plus its queue, 9486 B payload, about 10 kB with 
 - [x] #2 POST /api/v2/webhook/test never creates the task itself and answers with an error when there is no task, instead of 200
 - [x] #3 A failed creation is retried and visible to the user
 - [ ] #4 Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm
-- [ ] #5 Bench Classic, on a board without PSRAM: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
+- [x] #5 Bench, on a board without PSRAM: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
 - [x] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
@@ -80,4 +88,27 @@ AC1, AC3 and AC6 (otgw-webui, 2026-12-24): tests/test_webhook_task_when_used.py 
 Old text of AC1: Host test on the real functions: no task when both are off; created at boot when one is on; created once when one is switched on later; mutants go red
 
 Old text of AC5: Bench Classic: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
+
+Text of #5 changed: "Bench Classic, on a board without PSRAM" is now "Bench, on a board without PSRAM". Robert, interactive in the coordinator session, 2026-12-25, between 15:18 and 15:24, exact minute not recorded: "Tekst aanpassen (Recommended)". Old text: Bench Classic, on a board without PSRAM: weather switched on while the largest block is under 8192 B gives a fetch or a visible error
+
+2026-12-25 otgw-docs, #5 ticked, both raw runs opened: OTGW32 without PSRAM, 2.0.0-beta.803-benchonly3740+b68a1c9, build ledger line of 2026-12-25 14:53, 2 of 2 PASS. Weather was switched on while the largest block was 5108 B and 4340 B at the last reading. Both times the task could not be made, and that was visible: a line in the log, webhook_task_failed true in device/info and fetch_errors 1. The task started 5 s later, when the memory was free again, and the weather came in. No restart. webhook.ino on dev differs in its version line only.
+Limits: the memory was taken away with a bench tool. The message on the page was found by the browser script in the first run only, without a screenshot.
+
+#4 stays unticked: its measurement is in the waiver line above, with 2 starts of the old build instead of 3. So nothing is left to do here; Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+On a board without PSRAM the task for webhooks and weather is made only when one of the two is switched on. That leaves about 10 kB more free memory when both are off. With PSRAM the task is always made at the start, as before.
+
+- #1, #2, #3: tests/test_webhook_task_when_used.py, 10 of 10 on 2026-12-24 with 3 broken copies red; the message on the page: tests/webui/webhook-task-failed-3690.test.mjs, 11 of 11.
+- #4: measured on an OTGW32 without PSRAM, 2026-12-22 (build ledger 2.0.0-beta.745+4984436, 20:51): new build 48384, 44968 and 45004 B, old build 34344 and 34360 B, median difference 10652 B. Not ticked, because the old build has 2 starts.
+- #5: OTGW32 without PSRAM, 2 of 2 PASS (build ledger 2.0.0-beta.803-benchonly3740+b68a1c9, line of 2026-12-25 14:53): the failed start is visible and the weather comes in as soon as there is memory.
+- #6: evaluate.py --quick 112 passed, 0 failed on cd110d539.
+
+Waiver AC4 (Robert, interactive 09:11): "Ja, 2 starts genoeg (Recommended)" for "Bench OTGW32 with both off: median idle free internal heap at least 9000 B higher, 3 boots per arm"
+The waiver is of 2026-12-24 and is about the third start of the old build only. Risk that stays: the value of the old build rests on 2 starts, 16 B apart. Follow-up: none.
+
+Limits: in #5 the memory was taken away with a bench tool, and the message on the page was found by the browser script in the first run only, without a screenshot. Done on the decision of the coordinator, 2026-12-25 15:27.
+<!-- SECTION:FINAL_SUMMARY:END -->

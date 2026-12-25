@@ -2,9 +2,9 @@
 
 ### Wat is OTGW-firmware?
 
-OTGW-firmware is de open-source firmware voor de NodoShop OpenTherm Gateway (OTGW). De firmware draait op een ESP32-S3 Wi-Fi-microcontroller (een LOLIN S3 Mini) in de OTGW Classic en verbindt de OpenTherm verwarmingsbus in uw woning met uw thuisnetwerk, een domotica-platform en een webbrowser.
+OTGW-firmware is de open-source firmware voor de NodoShop OpenTherm Gateway (OTGW). De firmware draait op een ESP32-S3 Wi-Fi-microcontroller (een LOLIN S3 Mini) in de Original OTGW en verbindt de OpenTherm verwarmingsbus in uw woning met uw thuisnetwerk, een domotica-platform en een webbrowser.
 
-De firmware kent twee actieve lijnen. De 2.0.0-lijn (de `dev`-branch die hier beschreven wordt) is uitsluitend voor de ESP32-S3: hij is gebouwd op een async web stack plus FreeRTOS en draait op de NodoShop OTGW Classic met een LOLIN S3 Mini in de Wemos D1 mini-voet. De PIC blijft zitten; één firmware-image (`esp32-combo`) herkent hem bij het opstarten. De 1.x maintenance / LTS-lijn is de firmware voor de Wemos D1 mini (ESP8266); wie terug wil naar 1.x, plaatst de Wemos D1 mini terug. Beide lijnen worden gebouwd met PlatformIO. **LOLIN S3 Mini Pro:** de firmware herkent hem nog wel, maar het display werkt niet (getest door de beheerder), dus hij wordt niet aanbevolen. Gebruik de LOLIN S3 Mini, die is getest.
+De firmware kent twee actieve lijnen. De 2.0.0-lijn (de `dev`-branch die hier beschreven wordt) is uitsluitend voor de ESP32-S3: hij is gebouwd op een async web stack plus FreeRTOS en draait op de NodoShop Original OTGW met een LOLIN S3 Mini in de Wemos D1 mini-voet. De PIC blijft zitten; één firmware-image (`esp32-combo`) herkent hem bij het opstarten. De 1.x maintenance / LTS-lijn is de firmware voor de Wemos D1 mini (ESP8266); wie terug wil naar 1.x, plaatst de Wemos D1 mini terug. Beide lijnen worden gebouwd met PlatformIO. **LOLIN S3 Mini Pro:** de firmware herkent hem nog wel, maar het display werkt niet (getest door de beheerder), dus hij wordt niet aanbevolen. Gebruik de LOLIN S3 Mini, die is getest.
 
 Nieuw in de 2.0.0-lijn:
 
@@ -35,13 +35,13 @@ De firmware is ontworpen voor een vertrouwd thuisnetwerk. Er is geen clouddienst
 
 OpenTherm is een open communicatieprotocol voor de verbinding tussen cv-thermostaten en cv-ketels. Het vervangt de eenvoudige aan/uit-schakelaar van oudere systemen door een bidirectionele digitale verbinding op twee draden, waarmee de thermostaat een gewenste ruimtetemperatuur of aanvoertemperatuur kan opgeven en de ketel zijn toestand, temperaturen, modulatieniveau en storingen kan melden.
 
-Een OpenTherm-bus werkt op 24 V gelijkspanning. De communicatie verloopt via Manchester-codering met 1 bit per milliseconde. De meeste moderne cv-ketels van merken als Intergas, Vaillant, Remeha, Worcester Bosch en Nefit ondersteunen OpenTherm.
+Een OpenTherm-bus heeft twee draden: de thermostaat stuurt met spanning (tot 8 V voor laag, 15 tot 18 V voor hoog) en de ketel antwoordt met stroom. De communicatie verloopt via Manchester-codering met 1 bit per milliseconde. De meeste moderne cv-ketels van merken als Intergas, Vaillant, Remeha, Worcester Bosch en Nefit ondersteunen OpenTherm.
 
 #### De PIC co-processor
 
 Het NodoShop OTGW-printje bevat een PIC16F88 of PIC16F1847 microcontroller die de OpenTherm bus elektrisch afhandelt. De PIC zit fysiek in serie op de bus tussen de thermostaat en de ketel. Berichten worden onderschept, doorgegeven en op verzoek aangepast. De PIC communiceert met de ESP via UART op 9600 baud als ASCII-regels.
 
-Firmware 2.0 ondersteunt twee hardwareconfiguraties: de OTGW Classic met een ESP32-S3-module (met een PIC) en de OpenTherm Gateway OTGW32 (geen PIC; de firmware spreekt zelf OpenTherm, OT-Direct genoemd). Op de OTGW Classic herkent de firmware de PIC bij het opstarten en draait hij in PIC gateway mode. De OTGW32 is een nieuw apparaat dat zich nog in het veld moet bewijzen; zie Hoofdstuk 11, en Hoofdstuk 12 voor de verschillen tussen de twee.
+Firmware 2.0 ondersteunt twee hardwareconfiguraties: de Original OTGW met een ESP32-S3-module (met een PIC) en de OpenTherm Gateway OTGW32 (geen PIC; de firmware spreekt zelf OpenTherm, OT-Direct genoemd). Op de Original OTGW herkent de firmware de PIC bij het opstarten en draait hij in PIC gateway mode. De OTGW32 is een nieuw apparaat dat zich nog in het veld moet bewijzen; zie Hoofdstuk 11, en Hoofdstuk 12 voor de verschillen tussen de twee.
 
 #### De ESP-module
 
@@ -70,9 +70,9 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 **Breaking change in deze release.** v2.0.0 gebruikt standaard een nieuwe, zelfbeschrijvende set MQTT-topicnamen (ADR-106). Zevenendertig OT-spec-georiënteerde binary_sensor-topics krijgen een duidelijker, Home Assistant-vriendelijk label (bijvoorbeeld: `master_ch_enable` wordt `central_heating_enabled`). Gebruikers met bestaande automations op de oude labels kunnen `settings.mqtt.bUseLegacyOtTopics` op `true` zetten om het v1.x-gedrag te behouden. De twee modi sluiten elkaar uit: of de nieuwe namen, of de oude namen worden gepubliceerd, nooit beide tegelijk. De REST API is ongewijzigd ten opzichte van v1.x.
 
 **ESP32-S3-ondersteuning**
-- Draait op de OTGW Classic met een LOLIN S3 Mini in de Wemos D1 mini-voet. De PIC blijft zitten; één `esp32-combo`-image herkent de PIC bij het opstarten.
+- Draait op de Original OTGW met een LOLIN S3 Mini in de Wemos D1 mini-voet. De PIC blijft zitten; één `esp32-combo`-image herkent de PIC bij het opstarten.
 - OT-Direct-modus met de werkingsmodi gateway (standaard), monitor, master en loopback, alleen op hardware zonder PIC, de OpenTherm Gateway OTGW32 (Hoofdstuk 11)
-- Ethernet met runtime-failover van en naar Wi-Fi: alleen met Ethernet-hardware; de OTGW Classic heeft geen Ethernet
+- Ethernet met runtime-failover van en naar Wi-Fi: alleen met Ethernet-hardware; de Original OTGW heeft geen Ethernet
 - BLE temperatuursensoren: passieve Bluetooth LE-scan van Xiaomi MiBeacon (plaintext en encrypted v4/v5 via een per-sensor bindkey), ATC/pvvx custom firmware, en BTHome v2
 - Aangepaste 4 MB-partitietabel: een safeboot-updater, één app-slot van 2368 KB en 640 KB LittleFS
 
@@ -102,7 +102,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 
 **Webinterface**
 - Herontworpen v2 Web UI (`v2.html`): mobielvriendelijk en de enige web-UI op de 2.0.0-lijn; de klassieke UI is verwijderd zodat alles in de LittleFS-partitie van de WiFi-update-indeling past. Bevat een first-time-setup onboarding wizard die eenmalig draait op een vers apparaat en opnieuw te starten is vanuit Instellingen.
-- De webinterface is uitsluitend Engelstalig. Resterende Nederlandse strings zijn verwijderd (TASK-569). Dit handboek blijft Nederlandstalig.
+- Webinterface in vijf talen: Engels, Nederlands, Duits, Grieks en Italiaans, met een keuzemenu bovenaan de pagina (TASK-1764, TASK-3566). Zie hoofdstuk 3.
 
 **Build en tooling**
 - PlatformIO-build met één `esp32-combo`-image, via `build.bat` (Windows) of `./build.sh` (Linux/macOS)
@@ -115,9 +115,9 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 
 ### Platformvergelijking
 
-De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij ondersteunt op de OTGW Classic met een LOLIN S3 Mini.
+De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij ondersteunt op de Original OTGW met een LOLIN S3 Mini.
 
-| Eigenschap | OTGW Classic + LOLIN S3 Mini |
+| Eigenschap | Original OTGW + LOLIN S3 Mini |
 |---|---|
 | CPU | 240 MHz, 2 cores |
 | Flash | 4 MB (640 KB voor LittleFS) |
@@ -125,7 +125,7 @@ De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij onderst
 | Ethernet | Niet aanwezig |
 | BLE sensoren | Xiaomi LYWSD03MMC via BTHome v2 |
 | Bluetooth | Aanwezig, passieve scan |
-| OLED-display | Optioneel (I2C-header van de Classic) |
+| OLED-display | Optioneel (I2C-header van de Original OTGW) |
 | Dallas DS18B20 | Ondersteund (1-Wire) |
 | S0-pulsteller | Ondersteund |
 | PlatformIO target | `esp32-combo` |
@@ -140,7 +140,7 @@ De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij onderst
 Voor gebruik van OTGW-firmware heeft u nodig:
 
 **Hardware**
-- NodoShop OTGW Classic met een LOLIN S3 Mini (ESP32-S3) in de Wemos D1 mini-voet
+- NodoShop Original OTGW met een LOLIN S3 Mini (ESP32-S3) in de Wemos D1 mini-voet
 - Een OpenTherm-compatibele cv-ketel
 - Een OpenTherm-compatibele thermostaat (of gebruik SAT als thermostaat)
 - Een thuisnetwerk met Wi-Fi (802.11 b/g/n, 2,4 GHz)

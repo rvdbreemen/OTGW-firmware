@@ -100,8 +100,10 @@ class PrivacyWiring(unittest.TestCase):
                   "remoteTelemetryApName")                                                       # TASK-3413: the fallback AP's own name
         for w in cached:
             self.assertIn("w[n++] = " + w + ";", words, w)
-        self.assertEqual(words.count("w[n++] ="), len(cached))                                   # no word outside this list
-        self.assertIn("REMOTE_TELEMETRY_SCRUB_WORDS = %d;" % len(cached), self.dev)              # the stack buffers hold them all
+        for w in ("w[n++] = settings.sat.sBleMAC;", "for (size_t i = 0; i < SAT_BLE_MAX_ROSTER; i++) w[n++] = settings.sat.sBleMac[i];"):
+            self.assertIn(w, words, w)                                                           # TASK-3793: the known BLE sensors
+        self.assertEqual(words.count("w[n++] ="), len(cached) + 2)                               # no word outside this list
+        self.assertIn("REMOTE_TELEMETRY_SCRUB_WORDS = %d + SAT_BLE_MAX_ROSTER;" % (len(cached) + 1), self.dev)   # the stack buffers hold them all
         refresh = body(self.dev, "static void remoteTelemetryRefreshSettingWords() {")
         for setting in ("settings.mqtt.sBroker", "settings.mqtt.sUser", "settings.mqtt.sTopTopic", "settings.mqtt.sUniqueid",
                         "settings.ntp.sHostname", "settings.mqtt.sHaprefix", "settings.sat.sPresetSyncTopic"):

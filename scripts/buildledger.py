@@ -7,6 +7,7 @@ coordinator rewrites and an append-only Log below the line '## Log', one table r
 Types: build | bench | soak | test | review | decision | waiver | publish | note | issue | field (a field-proof verdict from telemetry, TASK-3387; never a hardware leg).
 
   python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"] [--supersedes <hash>] [--range-diff <path>]
+      a build line needs a githash, .ino.bin and its sha256, or it is refused: "BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604"
   python scripts/buildledger.py open <build> [--supersedes <hash>]
   python scripts/buildledger.py reserve <label> <lane> [--hash <hash>]
   python scripts/buildledger.py check <build> --for publish
@@ -46,7 +47,7 @@ One example per type (this comment block is never read; the rows go below the Lo
 | time | who | type | fact | evidence |
 | 2026-11-29 09:44 | poc-dev | build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604, size 94.58 % | build/ |
 | 2026-11-29 07:18 | bench-tester | bench | OTA on .63 ok, settings diff empty | EVIDENCE.md |
-| 2026-11-29 08:18 | bench-tester | soak | .63 soak 60 min, 58/58 samples, no restart | EVIDENCE.md |
+| 2026-11-29 08:18 | bench-tester | soak | .63 soak PASS, 15 min on 1d0c5e4: 30/30 samples, no restart | EVIDENCE.md |
 | 2026-11-29 09:20 | dev | test | run_tests 127 pass 0 fail | output file |
 | 2026-11-29 06:00 | architect | review | second read, read only, 3 Musts met | note file |
 | 2026-11-29 08:42 | coordinator | decision | candidate bench accepted as PASS | |
@@ -260,6 +261,11 @@ def add(build, who, typ, fact, evidence="", directory=None, now=None, supersedes
     evidence column of a build row, which check --for publish demands when the bench names another commit of the same binary."""
     if typ not in TYPES:
         raise ValueError(f"type must be one of {', '.join(TYPES)}")
+    if typ == "build":
+        problems = build_line_problems(clean(fact))
+        if problems:
+            raise ValueError(f"the build line needs {', '.join(problems)}; nothing is written. Example: {BUILD_LINE_EXAMPLE}. "
+                             "Another fact about the build (static RAM, image growth) is a line of type note")
     if typ == "field":
         refuse_whole_unit_id(f"{who} {fact} {evidence}", directory)
     bind_label(build, directory, supersedes, now)
@@ -305,6 +311,28 @@ HEX = re.compile(r"(?<![0-9a-zA-Z])(?=[0-9]*[a-f])[0-9a-f]{7,64}(?![0-9a-zA-Z])"
 
 def hex_tokens(text):
     return [t.lower() for t in HEX.findall(text)]
+
+
+# TASK-3810: what a complete build line is. add() and check_for_publish() both use build_line_problems(), so a line that add accepts is a
+# line that the publish check accepts. The checksum is the hex run after the word sha256; every other hex run can be the githash. A githash
+# of digits only is accepted as <version>+<githash>, because HEX wants a letter (a size in bytes is not a hash).
+BUILD_LINE_EXAMPLE = 'build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604'
+SHA256 = re.compile(r"sha256\b.{0,40}?(?<![0-9a-z])([0-9a-f]{12,64})(?![0-9a-z])", re.I)
+PLUS_HASH = re.compile(r"\+([0-9a-f]{7,40})(?![0-9a-z])", re.I)
+
+
+def build_line_problems(fact):
+    """What is missing in one build line (empty = complete)."""
+    shas = {t.lower() for t in SHA256.findall(fact)}
+    others = [t for t in hex_tokens(fact) + [t.lower() for t in PLUS_HASH.findall(fact)] if len(t) <= 40 and t not in shas]
+    problems = []
+    if not others:
+        problems.append("a githash (7-40 hex, or version+hash)")
+    if "ino.bin" not in fact.lower():
+        problems.append("the word .ino.bin")
+    if not shas:
+        problems.append("the sha256 of the .ino.bin (the word sha256 and at least 12 hex)")
+    return problems
 
 
 HARDWARE = re.compile(r"\bon (?:the )?(?:bench )?unit\b|\bunit [.#]?\d+\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)  # an ip, .NN or "on unit"; not "unit test"
@@ -372,26 +400,70 @@ def same_binary(old, new, notes, repo=None):
 # `class small` line of 15 min passes for a beta like any other.
 BETA_SOAK_MIN = 15
 STABLE_SOAK_MIN = 75
-SOAK_MIN = re.compile(r"(\d+(?:\.\d+)?)\s*min\b", re.I)
+SOAK_MIN = re.compile(r"(\d+(?:\.\d+)?)\s*min(?:utes?)?\b", re.I)
 STABLE_BUILD = re.compile(r"v?\d+\.\d+\.\d+(?:\+.*)?")      # 2.0.0 or 2.0.0+1d0c5e4; a prerelease has -beta.N, -rc.N or the like
+# TASK-3717: the result of a soak or bench line. The words count in capitals only: a PASS line may say "boot 42 start and end" or "0 failed".
+# "no FAIL" is not a failure, and "no PASS" is not a pass.
+NEGATED = re.compile(r"\b(?:no|not|not a|without|zero|0|geen|niet)\s+(?:FAIL(?:ED|URES?|S)?|PASS(?:ED)?|INTERRUPTED)\b")
+RESULT_FAIL = re.compile(r"\bFAIL(?:ED|URES?|S)?\b")
+RESULT_OPEN = re.compile(r"\b(?:START(?:ED)?|INTERRUPTED)\b")
+RESULT_PASS = re.compile(r"\bPASS(?:ED)?\b")
+SOAK_WORD = re.compile(r"\bsoak", re.I)    # a waiver line replaces a soak only when it names the soak (Robert, 2026-12-24 20:09: "Ja, nu meteen")
+
+
+def result_of(fact):
+    """'fail', 'open' (only started, or interrupted), 'pass' or None (no result word)."""
+    text = NEGATED.sub(" ", fact)
+    if RESULT_FAIL.search(text):
+        return "fail"
+    if RESULT_OPEN.search(text):
+        return "open"
+    return "pass" if RESULT_PASS.search(text) else None
+
+
+def soak_minutes_needed(build):
+    return STABLE_SOAK_MIN if STABLE_BUILD.fullmatch(build) else BETA_SOAK_MIN
 
 
 def soak_problem(fact, build):
-    """Why a soak line is no evidence for a publish of build (None = fine). A line without a minute count passes."""
-    stable = STABLE_BUILD.fullmatch(build)
-    need = STABLE_SOAK_MIN if stable else BETA_SOAK_MIN
+    """Why a soak line is no evidence for a publish of build (None = fine): it needs the result PASS and enough minutes."""
+    result = result_of(fact)
+    if result != "pass":
+        return {"fail": "its result is FAIL", "open": "it only started or was interrupted"}.get(
+            result, "it has no result, PASS in capitals is needed")
+    need = soak_minutes_needed(build)
     m = SOAK_MIN.search(fact)
-    if not m or float(m.group(1)) >= need:
+    if not m:
+        return "it does not name its length in min"
+    if float(m.group(1)) >= need:
         return None
-    return f"a soak of {float(m.group(1)):g} min is under the {need} min of a {'stable release' if stable else 'beta'}"
+    return f"a soak of {float(m.group(1)):g} min is under the {need} min of a {'stable release' if need == STABLE_SOAK_MIN else 'beta'}"
+
+
+def unit_of(fact):
+    """The unit a line is about, as '.63' or 'unit 2'; None when it names none."""
+    m = HARDWARE.search(fact)
+    if not m:
+        return None
+    text = m.group(0).lower()
+    return "." + text.rsplit(".", 1)[1] if "." in text and not text.startswith("unit") else " ".join(text.split())
+
+
+def quoted(r):
+    """One ledger line in a refusal, so that the reader can find it."""
+    return f'line {r["time"]} {r["who"]} {r["type"]} "{r["fact"][:110]}"'
 
 
 def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=None):
     """What is missing for a publish (empty = ready), and the STATUS block. Line-type checks, lenient on wording and order:
-      - 'build' lines: a githash AND a sha256 prefix as TWO DIFFERENT hex tokens (7-40 hex with a letter; '<version>+<hash>' counts) and the
-        word .ino.bin (a sha token alone never satisfies the githash);
+      - one 'build' line that is complete by itself: a githash, the word .ino.bin and its sha256, see build_line_problems(), the same rule as
+        in add() (a sha token alone never satisfies the githash);
       - the hardware leg: a 'bench' line (or a 'soak' line) on a unit (the word unit, or an ip like .63 / 192.168.x.y); a host 'test' or a
         read-only 'review' never counts; and a 'soak' line or a 'waiver' line for the soak;
+      - results (TASK-3717): a 'soak' line counts only with PASS and its minutes (soak_problem()); per unit the last finished soak of this binary
+        decides, so a FAIL after a PASS blocks until a later PASS on that unit, or a soak waiver written after the FAIL. A waiver replaces a soak
+        only when its line names the soak. A 'bench' line that says
+        FAIL, START or INTERRUPTED is no evidence; it does not block, because one ledger holds benches of many features;
       - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
         carry both, the bench line and the soak line (or a waiver) name that githash or the sha prefix, so a bench of another binary does not count.
         Exception (Robert, DM reply "B"): a bench, soak or waiver line that names another COMMIT counts when that commit is the same binary as the
@@ -405,21 +477,10 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
     missing = []
     bound = bool(githash and ino_sha)
     build_rows = [r for r in rows if r["type"] == "build"]
-    joined = " ".join(r["fact"] for r in build_rows)
-    toks = set(hex_tokens(joined))
-    githash_tok = [t for t in toks if 7 <= len(t) <= 40]
-    has_ino = re.search(r"ino\.bin", joined, re.I) is not None
-    sha_word = re.search(r"sha256", joined, re.I) is not None
-    two_tokens = len(toks) >= 2 or (len(toks) == 1 and sha_word and re.search(r"\+[0-9a-f]{7,40}", joined, re.I))
-    if not (githash_tok and two_tokens and has_ino):
-        need = []
-        if not githash_tok:
-            need.append("a githash (7-40 hex, or version+hash)")
-        if not two_tokens:
-            need.append("a sha256 prefix as a SECOND, different hex token (12 hex)")
-        if not has_ino:
-            need.append("the word .ino.bin")
-        missing.append("the 'build' lines need " + ", ".join(need) + "; example: build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604")
+    incomplete = [build_line_problems(r["fact"]) for r in build_rows]
+    if not build_rows or all(incomplete):
+        need = min(incomplete, key=len) if incomplete else build_line_problems("")
+        missing.append("a complete 'build' line; it needs " + ", ".join(need) + "; example: " + BUILD_LINE_EXAMPLE)
     if bound:
         g, sh = githash.lower()[:7], ino_sha.lower()[:12]
         if not any(g in r["fact"].lower() and sh in r["fact"].lower() for r in build_rows):
@@ -444,20 +505,40 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
         return found
 
     hw = [r for r in rows if r["type"] in ("bench", "soak") and HARDWARE.search(r["fact"])]
-    benches = [r for r in rows if r["type"] == "bench" and HARDWARE.search(r["fact"])]
+    on_unit = [r for r in rows if r["type"] == "bench" and HARDWARE.search(r["fact"])]
+    benches = [r for r in on_unit if result_of(r["fact"]) not in ("fail", "open")]
     if not benches:
-        missing.append("a 'bench' line on a unit (the hardware leg; the fact names the unit or its ip like .63; a host 'test' or a read-only 'review' does not count); example: bench | OTA on .63 ok")
+        why = "".join(f"; {quoted(r)} does not count: it says {'FAIL' if result_of(r['fact']) == 'fail' else 'START or INTERRUPTED'}" for r in on_unit)
+        missing.append("a 'bench' line on a unit (the hardware leg; the fact names the unit or its ip like .63; a host 'test' or a read-only 'review' does not count); example: bench | OTA on .63 PASS" + why)
     soaks = [r for r in rows if r["type"] == "soak" and HARDWARE.search(r["fact"])]
-    waivers = [r for r in rows if r["type"] == "waiver"]
+    waivers = [r for r in rows if r["type"] == "waiver" and SOAK_WORD.search(r["fact"])]
+    other_waivers = [r for r in rows if r["type"] == "waiver" and not SOAK_WORD.search(r["fact"])]
+    not_soak = "".join(f"; {quoted(r)} does not replace the soak: it does not name it" for r in other_waivers)
     soak_why = {}
     for r in soaks:
         why_not = soak_problem(r["fact"], str(build))
         if why_not:
             soak_why[id(r)] = why_not
     if soaks and not waivers and all(id(r) in soak_why for r in soaks):
-        missing.append("a valid 'soak' line: " + "; ".join(sorted(set(soak_why.values()))))
+        missing.append("a valid 'soak' line: " + "; ".join(f"{quoted(r)} does not count: {soak_why[id(r)]}" for r in soaks) + not_soak)
     elif not soaks and not waivers:
-        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 15 min clean (75 min for a stable release)   or   waiver | Robert: no extra soak of 1d0c5e4")
+        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak PASS, 15 min on 1d0c5e4 (75 min for a stable release)   or   waiver | Robert: no extra soak of 1d0c5e4" + not_soak)
+    failed = {}                               # unit -> its last soak line of this binary, when that says FAIL
+    for r in rows:
+        if r["type"] == "waiver" and SOAK_WORD.search(r["fact"]) and (not bound or covers(r)):
+            failed.clear()
+        if r["type"] != "soak":
+            continue
+        result, unit = result_of(r["fact"]), unit_of(r["fact"])
+        ours = not bound or covers(r)
+        # a FAIL counts against this binary also when it names no binary at all; not when it names another commit
+        if result == "fail" and (ours or not any(tried.get(tok) for tok in hex_tokens(r["fact"]))):
+            failed[unit] = r
+        elif result == "pass" and unit and ours and id(r) not in soak_why:
+            failed.pop(unit, None)
+            failed.pop(None, None)
+    for r in failed.values():
+        missing.append(f"a later 'soak' line with PASS on the same unit: {quoted(r)} is the last soak result there and says FAIL")
     if bound:
         bench_ok = any(covers(r) for r in benches)
         soak_ok = any(covers(r) for r in waivers) or any(covers(r) and id(r) not in soak_why for r in soaks)
@@ -473,7 +554,7 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
         if not bench_ok:
             missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary){why}")
         if not soak_ok:
-            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count){why}")
+            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count){why}{not_soak}")
     issues = [r for r in rows if r["type"] == "issue"]
     status = status_block(path)
     if issues:

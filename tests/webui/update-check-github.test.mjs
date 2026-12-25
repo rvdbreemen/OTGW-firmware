@@ -114,9 +114,9 @@ function page({ settings, fw = '2.0.0-beta.382+e562f82', storage = {}, net }) {
   Object.entries(settings).forEach(([k, v]) => { setData[k] = { value: v, type: 'b' }; });
   const body = updConstants(SRC) + '\n' +
     'var powerCut = null;\n' +   // TASK-3709: updShowNotice reads it
-    ['updParse', 'updCmp', 'updPickNewer', 'updFlag', 'updHdrGroup', 'updShowNotice', 'updPost', 'updAsk', 'maybeUpdateCheck']
+    ['updParse', 'updCmp', 'updPickNewer', 'updLabel', 'updLabelOf', 'updFlag', 'updHdrGroup', 'updShowNotice', 'updPost', 'updAsk', 'maybeUpdateCheck']
       // updHdrGroup arrived with TASK-2918; an older v2.js (OTGW_V2_JS) runs without it, so its red run fails on behaviour.
-      .filter((n) => n !== 'updHdrGroup' || SRC.indexOf('function updHdrGroup(') >= 0)
+      .filter((n) => !/^(updHdrGroup|updLabel|updLabelOf)$/.test(n) || SRC.indexOf('function ' + n + '(') >= 0)
       .map((n) => extractFunction(SRC, n)).join('\n') +
     '\nreturn { maybeUpdateCheck: maybeUpdateCheck, updPickNewer: updPickNewer };';
   const api = new Function('document', 'localStorage', 'fetch', 'setData', 'withDeviceInfo', 't', 'APIGW', 'BASE', body)(
@@ -322,4 +322,30 @@ test('TASK-3242: the settings row is labelled "Show beta releases" in the built-
     const lab = raw.match(/"updatecheckbeta": "([^"]*)"/g);
     assert.equal(lab.length, 2, l + ': hint and label both present');
   }
+});
+
+// ---- TASK-3824: the notice names a release candidate ----
+const NAMED = (name) => [REL('v2.0.0-beta.850', { name }), REL('v2.0.0-beta.390')];
+const seen = async (list, storage) => {
+  const s = page({ settings: { updatecheck: true, updatecheckasked: true }, storage, net: () => ok(list) });
+  s.api.maybeUpdateCheck(); await flush();
+  return { s, text: notice(s.doc).children[0].textContent, tag: notice(s.doc).getAttribute ? notice(s.doc).getAttribute('data-tag') : notice(s.doc).attrs['data-tag'] };
+};
+
+test('TASK-3824: a release titled (RC3, theme) is named in the notice, now and from the cached answer', async () => {
+  const a = await seen(NAMED('v2.0.0-beta.850 (RC3, more free memory)'));
+  assert.equal(a.text, 'New version available: RC3 (2.0.0-beta.850)');
+  assert.equal(a.tag, 'v2.0.0-beta.850', 'the link and the dismiss button keep the tag');
+  const b = await seen([], { 'otgw-upd-cache': a.s.ls.getItem('otgw-upd-cache') });
+  assert.equal(b.text, 'New version available: RC3 (2.0.0-beta.850)');
+  assert.equal(gh(b.s.calls).length, 0, 'from the cache');
+});
+
+test('TASK-3824: without a valid name the notice shows the version as before', async () => {
+  for (const name of [undefined, 'v2.0.0-beta.850', 'v2.0.0-beta.850 (second release candidate for 2.0.0)', 'v2.0.0-beta.850 (SAT, power figures)',
+    'v2.0.0-beta.850 (RC123, x)', 'v2.0.0-beta.850 (RC<b>3</b>, x)', 'v2.0.0-beta.849 (RC3, x)']) {
+    assert.equal((await seen(NAMED(name))).text, 'New version available: v2.0.0-beta.850', '' + name);
+  }
+  const rel = [{ tag_name: 'v2.0.0-beta.850', draft: false, prerelease: true, label: 'RC3<img src=x>' }];
+  assert.equal((await seen([], { 'otgw-upd-cache': JSON.stringify({ ts: Date.now(), rel }) })).text, 'New version available: v2.0.0-beta.850', 'a changed cache');
 });

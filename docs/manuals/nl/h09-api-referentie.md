@@ -139,7 +139,7 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `ask` | boolean | De webinterface moet het toestemmingsvenster tonen |
 | `consent_ver` | integer | Versie van de toestemmingstekst waarmee de gebruiker akkoord ging, 0 = nooit |
 | `consent_at` | integer | Unix-seconden van dat Ja, 0 = onbekend |
-| `psram` | boolean | De print heeft PSRAM; zonder wordt er niets verzonden |
+| `psram` | boolean | De print heeft PSRAM; zonder wordt er geen opname verzonden |
 | `id` | string | Het telemetrie-ID zoals de webinterface het toont (hooguit 15 tekens) |
 | `connects`, `connect_fails`, `heap_skips` | integer | Gemaakte verbindingen, mislukte verbindingen, pogingen overgeslagen door te weinig vrije heap |
 | `sent`, `failed`, `last_status` | integer | Geaccepteerde uploads, mislukte uploads, laatste HTTP-status van een upload |
@@ -210,7 +210,9 @@ De firmware valideert elk veld afzonderlijk en coalesceert flash-schrijfbewerkin
 
 `POST /api/v2/settings` met `{"name":"remotetelemetry","value":true,"consentVersion":1}` zet het aan. Een Aan moet `consentVersion` meesturen gelijk aan de versie van de toestemmingstekst die het apparaat verwacht (nu `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); een ontbrekende of andere versie wordt geweigerd met `400` en `{"error":"consentVersion must be the current consent text version"}`. Een Uit heeft geen versie nodig. De optionele sleutel `"source":"prompt"` markeert een antwoord uit het toestemmingsvenster; zonder telt de wijziging als gedaan in Instellingen. Een `200` geeft de body terug. De afhandeling zit in `postSettings()` in `restAPI.ino`.
 
-`POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af.
+`POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af. Een registratie onder het oude ID blijft ook staan, tot 24 maanden na de laatste melding of tot u om verwijdering vraagt.
+
+**Instellingen voor de registratie** (TASK-3835, ADR-401, vanaf v2.0.0-beta.895): de webpagina verstuurt de registratie, niet de gateway. De gateway bewaart de schakelaar en de laatst geregistreerde versie, in het NVS en nooit in `settings.ini`. `GET /api/v2/settings` geeft `statistics` (boolean, de schakelaar), `statisticsasked` (boolean, alleen lezen: de gebruiker heeft één keer geantwoord) en `statisticsreported` (de versie zonder het deel na `+`, leeg als er geen is). Alle drie ontbreken zolang het NVS niet te lezen is. Een POST van `statistics` of `statisticsreported` heeft `"source"` nodig met `wizard`, `card` of `settings`; zonder, of met een andere waarde voor `statistics` dan true of false, is het antwoord `400`. Een `statisticsreported` die niet de versie is die nu draait, krijgt `409`. Een `200` betekent aangenomen: lees de waarde terug.
 
 **BLE heeft PSRAM nodig (TASK-2025):** een POST van `SATbleenable` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"BLE needs PSRAM: not available on this board"}`. Er wordt niets opgeslagen; een opgeslagen `true` op zo'n bord wordt bij het laden van de instellingen gewist.
 
@@ -445,15 +447,15 @@ Apparaatinformatie opvragen (firmware, hardware, netwerk). Geen authenticatie ve
 }
 ```
 
-De ESP32-S3 chip- en geheugenvelden voeden het Debug-scherm (alle integers, bytes tenzij anders vermeld): `psram_found` (`1` als PSRAM aanwezig is, `0` als afwezig), `status_pixel_gpio` (GPIO van de RGB-statuspixel op de LOLIN die de firmware aanstuurt, `47` op een S3 Mini of `8` op een S3 Mini Pro, `0` als er geen is; alleen combo- en Classic-builds), `psram_size` (totale PSRAM, 0 indien afwezig), `psram_free` (vrije PSRAM), `flash_size` (grootte flash-chip), `internal_free` (vrij intern, niet-PSRAM heap), `internal_maxblk` (grootste vrije interne heap-blok) en `chip_model_est` (string; best-effort ESP32-S3 package-onderdeelnummer afgeleid uit flash + PSRAM, bijvoorbeeld `"ESP32-S3FH4R2"`, of `"ESP32-S3FN8"` zonder PSRAM).
+De ESP32-S3 chip- en geheugenvelden voeden het Debug-scherm (alle integers, bytes tenzij anders vermeld): `psram_found` (`1` als PSRAM aanwezig is, `0` als afwezig), `status_pixel_gpio` (GPIO van de RGB-statuspixel op de LOLIN die de firmware aanstuurt, `47` op een S3 Mini of `8` op een S3 Mini Pro, `0` als er geen is; alleen builds `esp32-combo` en `esp32-classic`), `psram_size` (totale PSRAM, 0 indien afwezig), `psram_free` (vrije PSRAM), `flash_size` (grootte flash-chip), `internal_free` (vrij intern, niet-PSRAM heap), `internal_maxblk` (grootste vrije interne heap-blok) en `chip_model_est` (string; best-effort ESP32-S3 package-onderdeelnummer afgeleid uit flash + PSRAM, bijvoorbeeld `"ESP32-S3FH4R2"`, of `"ESP32-S3FN8"` zonder PSRAM).
 
-`board` is de weergavenaam van het firmware-image (`"Nodoshop OTGW Combo (ESP32-S3)"` voor de esp32-combo-build). `hardware_type` is de machineleesbare hardware-slug: `"otgw-classic"` op een OTGW Classic, waar de firmware in PIC-gatewaymodus draait.
+`board` is de weergavenaam van het firmware-image (`"Nodoshop OTGW Combo (ESP32-S3)"` voor de esp32-combo-build). `hardware_type` is de machineleesbare hardware-slug: `"otgw-classic"` op een Original OTGW, waar de firmware in PIC-gatewaymodus draait.
 
 In OT-Direct-modus (alleen op hardware zonder PIC): het veld `otdirectavailable` is `true` en aanvullende `otd*`-velden zijn aanwezig (`otdmode`, `otdbypass`, `otdmonitor`, `otdmaster`, `otdstepup`, `otdthermostat`, `otdsetback`, `otdschedtotal`, `otdschedactive`, `otdscheddisabled`, `otdoverrides`). In PIC-gatewaymodus is alleen `otdirectavailable: false` aanwezig.
 
 Het veld `otcommandinterface` is een string met de actieve OT-interface: `"PIC"`, `"OT-Direct"` of `"None"` (compatibiliteitsopmerking: eerdere versies retourneerden een boolean).
 
-Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De OTGW Classic heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren (TASK-581); `networkmode` weerspiegelt het momenteel actieve transport.
+Twee velden tonen de status van de bedrade link en hebben alleen betekenis met Ethernet-hardware: `ethernetpresent` (PHY gedetecteerd) en `ethernetlink` (kabel aangesloten en link actief). De Original OTGW heeft geen Ethernet. Wanneer de actieve netwerkmodus `ethernet` is, retourneert het `ssid`-veld de letterlijke string `"Wired"` en wordt `wifirssi` als `0` gerapporteerd. De runtime kan zonder reboot tussen WiFi en Ethernet failoveren (TASK-581); `networkmode` weerspiegelt het momenteel actieve transport.
 
 Wanneer het apparaat in AP-fallback-modus draait (het vangnet voor onbereikbare WiFi; in alle builds vanaf beta.401, daarvoor alleen in prerelease-builds), is `apfallback: true` aanwezig en bevat `ssid` de AP-SSID.
 
@@ -577,7 +579,7 @@ Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 2
 | POST | `/api/v2/sat/ble/label` | BLE-sensorlabel zetten via `{"mac": "...", "label": "..."}` (alleen ESP32) |
 | POST / DELETE | `/api/v2/sat/ble/forget` | BLE-roster-slot wissen via `{"mac": "..."}` (alleen ESP32) |
 | POST / PUT | `/api/v2/sat/ble/bindkey` | Encrypted-MiBeacon bindkey per sensor zetten via `{"mac": "...", "key": "<32 hex>"}` (alleen ESP32). Als het MAC-adres nieuw is wordt er een roster-slot voor toegewezen; een lege `key` wist de opgeslagen bindkey. De bindkey is een **alleen-schrijven geheim**: gevalideerd (leeg of exact 32 hex-tekens, anders 400), nooit gelogd, nooit teruggegeven (roster/discovery tonen alleen een `has_bindkey`/`has_key`-boolean). HTTP 507 wanneer de roster vol is. |
-| POST / PUT | `/api/v2/sat/ble/rescan` | Zonder body: een actieve-scan-burst starten om geadverteerde namen te verversen (alleen ESP32). |
+| POST / PUT | `/api/v2/sat/ble/rescan` | Zonder body: sensoren zoeken. Start de scanner tot de volgende herstart als er geen sensor is gekozen (alleen ESP32). |
 
 ##### POST /api/v2/sat/settings/{naam}
 
@@ -906,7 +908,7 @@ Tenzij anders vermeld zijn alle gepubliceerde onderwerpen retained.
 | `otgw-firmware/uptime` | Uptime in seconden (niet retained) |
 | `otgw-firmware/reboot_count` | Aantal herstarts |
 | `otgw-firmware/reboot_reason` | Reden laatste herstart |
-| `otgw-firmware/hardware_type` | Hardware-slug (`otgw-classic` op de OTGW Classic) |
+| `otgw-firmware/hardware_type` | Hardware-slug (`otgw-classic` op de Original OTGW) |
 | `otgw-firmware/hardware_mode` | Hardwaremodus (`pic` of `otdirect`) |
 | `otgw-firmware/network_mode` | Netwerkmodus (`wifi`, `ethernet` of `ap`) |
 | `otgw-firmware/boiler/unsupported_msgids` | MsgIDs waarop de ketel Unknown-DataID antwoordde, als `<id>R` (lezen) en `<id>W` (schrijven), bijvoorbeeld `14W,24R` (retained) |
@@ -1084,7 +1086,7 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 |----------------|---------|-------------|
 | `sat/target` | `"21.0"` (5 tot 30) | Doeltemperatuur van de kamer instellen (°C) |
 | `sat/climate_target` | `"21.5"` (5 tot 30) | Doeltemperatuur van de Home Assistant-thermostaatkaart (°C). Met SAT aan stelt het SAT's doel in, zoals `sat/target` (en kiest een preset met dezelfde temperatuur); met SAT uit stuurt het `TT=<waarde>`, zoals voorheen (TASK-1979) |
-| `sat/indoor_temp` | `"20.8"` | Externe kamertemperatuur doorgeven (°C) |
+| `sat/indoor_temp` | `"20.8"` | Externe kamertemperatuur doorgeven (°C); 5 minuten geldig, dus herhaal de waarde |
 | `sat/outdoor_temp` | `"7.5"` | Externe buitentemperatuur doorgeven (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 tot 50000) | PV-overschot (W) doorgeven voor PV-boost |
 | `sat/enabled` | `"true"` / `"false"` (ook `"on"` / `"off"`, `"1"` / `"0"`) | SAT in- of uitschakelen |
@@ -1171,6 +1173,7 @@ De onderstaande commando's geven de payload ongewijzigd door aan de genoemde ins
 | `sat/pv_boost_delta_c` | `SATpvboostdeltac` |
 | `sat/pv_boost_max_indoor_c` | `SATpvboostmaxindoorc` |
 | `sat/pv_boost_max_duration_min` | `SATpvboostmaxdurationmin` |
+| `sat/pv_surplus_max_age` | `SATpvsurplusmaxage` |
 
 **Gateway-commando's (elk bord)**, onder `{TopTopic}/set/{UniqueId}/otgw/`:
 

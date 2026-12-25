@@ -122,7 +122,7 @@ Published retained: on change (the PR= answer) and on every MQTT connect. Only f
 | `otgw-pic/settings/standalone_interval` | `"0"` | Standalone mode interval |
 | `otgw-pic/settings/voltage_ref` | `"3.3"` | Voltage reference |
 
-### PIC temperature sensor (PIC Classic, opt-in)
+### PIC temperature sensor (Original OTGW with PIC, opt-in)
 
 The PIC can carry its own temperature sensor. With the setting **PIC temperature sensor** on (off by default; `pictempsensor` in the REST settings, `PICtempsensor` in `settings.ini`) the gateway reads it with `PR=E` every 3 minutes and publishes each valid reading. A PIC without a sensor answers `-`; then nothing is published and Home Assistant gets no entity. OT-Direct boards have no PIC and never publish it. When the sensor's function is return water (`PR=D` answers `R`), the once-a-minute return water readout already asks `PR=E` and its replies serve both.
 
@@ -321,7 +321,7 @@ SAT topics no longer publish on every control cycle. Each topic under `sat/*` us
 
 **MQTT reconnect:** most SAT shadows are **not** reset on reconnect. Retained topics are already present on the broker. Non-retained topics re-publish within 11 minutes via the scheduled heartbeat. This is an intentional divergence from the OT publish contract (ADR-052), whose trackers are reset on a reconnect after more than 5 minutes offline. Exception: the full republish (`requestMQTTRepublishAll()`) also resets the core-state shadows (`satRepublishCoreState()`, TASK-1284), so `sat/enabled`, `sat/active`, `sat/safety_tripped`, `sat/fallback_active`, `sat/push_refused`, `sat/sh_rejected`, `sat/pm25_no_slot`, `sat/cs_not_delivered`, `sat/room_temp_lost`, `sat/ot_link_lost`, `sat/outside_temp_missing`, `sat/external_temp_enable`, `sat/simulation_available`, `sat/mode`, `sat/control_mode`, `sat/preset`, `sat/climate_target` and `sat/climate_current` publish again on the next pass.
 
-**While SAT is held back (TASK-3129):** the settings echoes (`sat/zone_count`, `sat/weather_lat`, `sat/weather_lon`, `sat/valve_offset`, the presets, the other retained `sat/*` settings) do not depend on SAT controlling the boiler. SAT is held back for the first 60 s after a boot, while the boiler has not answered for 30 s, and while no outside temperature younger than 1 h exists. In those states only the settings echo is published (47 distinct retained topics seen on the OTGW32 bench unit and 77 on a Classic ESP32-S3 bench unit, 2026-12-04; nothing that comes from the control loop, so no `sat/setpoint`, `sat/pid_output`, `sat/error` or other run-time value with zeros or defaults), once after the boot silence (as soon as MQTT is connected; on the Classic bench unit the first topic arrived 73 s after the boot and the echo was complete after about 90 s), and then only again: (1) after a change of a SAT setting, (2) after a full republish request, which happens when the broker was offline for more than 5 minutes (`MQTT_REPUBLISH_OFFLINE_THRESHOLD_MS`) or when Home Assistant comes back online (the ADR-174 epoch bump in `satRepublishCoreState()`). A short reconnect (5 minutes or less) publishes nothing again, because the broker still holds the retained topics. It is not repeated on a timer. The values that need a control tick (`sat/setpoint`, `sat/pid_output`, `sat/error`, `sat/target` and the other run-time topics) appear after the first control tick, as before. While SAT is safety-tripped (`sat/safety_tripped` is on) no echo is published, because the control loop returns at the safety check before the echo step. Publishing the echo sends nothing to the boiler.
+**While SAT is held back (TASK-3129):** the settings echoes (`sat/zone_count`, `sat/weather_lat`, `sat/weather_lon`, `sat/valve_offset`, the presets, the other retained `sat/*` settings) do not depend on SAT controlling the boiler. SAT is held back for the first 60 s after a boot, while the boiler has not answered for 30 s, and while no outside temperature younger than 1 h exists. In those states only the settings echo is published (47 distinct retained topics seen on the OTGW32 bench unit and 77 on an Original OTGW ESP32-S3 bench unit, 2026-12-04; nothing that comes from the control loop, so no `sat/setpoint`, `sat/pid_output`, `sat/error` or other run-time value with zeros or defaults), once after the boot silence (as soon as MQTT is connected; on the Original OTGW bench unit the first topic arrived 73 s after the boot and the echo was complete after about 90 s), and then only again: (1) after a change of a SAT setting, (2) after a full republish request, which happens when the broker was offline for more than 5 minutes (`MQTT_REPUBLISH_OFFLINE_THRESHOLD_MS`) or when Home Assistant comes back online (the ADR-174 epoch bump in `satRepublishCoreState()`). A short reconnect (5 minutes or less) publishes nothing again, because the broker still holds the retained topics. It is not repeated on a timer. The values that need a control tick (`sat/setpoint`, `sat/pid_output`, `sat/error`, `sat/target` and the other run-time topics) appear after the first control tick, as before. While SAT is safety-tripped (`sat/safety_tripped` is on) no echo is published, because the control loop returns at the safety check before the echo step. Publishing the echo sends nothing to the boiler.
 
 **Home Assistant restart:** the ADR-174 republish resets the OT trackers and the SAT core-state shadows listed above. The other SAT shadows keep their last-published state, so the other non-retained `sat/*` topics (the BLE values included) wait for their next change or heartbeat, up to 11 minutes.
 
@@ -536,7 +536,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/manufacturer` | `"Remeha"` | Detected/configured boiler manufacturer name |
 | `sat/manufacturer_id` | `"5"` | Configured manufacturer setting as a number (`SATmanufacturer`) |
 | `sat/simulation` | `"ON"` / `"OFF"` | Simulation mode setting (same value as `sat/simulation_enable`, other payload) |
-| `sat/sensor_max_age` | `"300"` | Max age for external sensor readings (s) |
+| `sat/sensor_max_age` | `"300"` | Max age of the external room temperature (s) |
 | `sat/error_monitoring` | `"true"` / `"false"` | Error-monitoring setting. It has no other effect today |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Heating mode. Stored and published; the control loop does not use it today |
 | `sat/cycles_per_hour` | `"3"` | Target PWM cycles per hour |
@@ -602,6 +602,7 @@ All retained.
 | `sat/pv_boost_delta_c` | `"1.0"` | yes | Target raise during a boost (°C) |
 | `sat/pv_boost_max_indoor_c` | `"23.0"` | yes | No boost above this room temperature (°C) |
 | `sat/pv_boost_max_duration_min` | `"240"` | yes | Maximum boost duration (min) |
+| `sat/pv_surplus_max_age` | `"21600"` | yes | Max age of the pushed PV surplus (s) |
 | `sat/pv_surplus_w` | `"1800"` | yes | Last pushed PV surplus (W). Published only while PV boost is on |
 | `sat/pv_surplus_valid` | `"true"` / `"false"` | yes | Whether the pushed surplus is fresh. Published only while PV boost is on |
 | `sat/pv_boost_active` | `"true"` / `"false"` | yes | Boost active. Published only while PV boost is on |
@@ -1052,8 +1053,8 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | ------------ | ------- | ----------- |
 | `sat/target` | `"21.5"` | Set SAT target room temperature (5.0-30.0 °C, persisted to flash) |
 | `sat/climate_target` | `"21.5"` | The Home Assistant thermostat card's target (°C). While SAT is enabled it sets SAT's target like `sat/target` (and selects a preset with the same temperature); while SAT is off it sends `TT=<value>` as before (TASK-1979). The thermostat card in Home Assistant sends the bare number here |
-| `sat/indoor_temp` | `"20.8"` | Push external indoor temperature (expires after sensor max age) |
-| `sat/outdoor_temp` | `"8.0"` | Push external outdoor temperature (expires after sensor max age) |
+| `sat/indoor_temp` | `"20.8"` | Push external indoor temperature. Valid for 5 minutes (setting `SATsensormaxage`): repeat it, for example every minute, also when it did not change. Do not send it retained: the broker would deliver an old value again after a reconnect. Frost protection never uses a retained value |
+| `sat/outdoor_temp` | `"8.0"` | Push external outdoor temperature (expires after 1 hour) |
 | `sat/enabled` | `"true"` / `"false"` | Enable or disable SAT controller |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` or `"0"` / `"1"` / `"2"`, or `"off"` | Ignored since this version, except `"off"`: SAT chooses between continuous and PWM by itself and the command only writes a log line. `"off"` switches SAT off (same as `sat/enabled` 0) |
 | `sat/preset` | `"away"` / `"eco"` / `"comfort"` / `"sleep"` / `"activity"` / `"home"` | Activate a named preset |
@@ -1103,6 +1104,7 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | `sat/pv_boost_delta_c` | `"1.0"` | Target raise (°C), setting `SATpvboostdeltac` |
 | `sat/pv_boost_max_indoor_c` | `"23.0"` | Max room temperature for a boost (°C), setting `SATpvboostmaxindoorc` |
 | `sat/pv_boost_max_duration_min` | `"240"` | Max boost duration (min), setting `SATpvboostmaxdurationmin` |
+| `sat/pv_surplus_max_age` | `"21600"` | Max age of the pushed PV surplus (s, 60 to 86400), setting `SATpvsurplusmaxage` |
 
 The OPV calibration commands (`sat/ovp_start`, `sat/ovp_stop`, `sat/ovp_value`, `sat/ovp_enabled`) were removed in TASK-891.6 and are ignored.
 
@@ -1183,7 +1185,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/preset_sleep` | `SATpresetsleep` | Sleep preset temperature |
 | `sat/preset_activity` | `SATpresetactivity` | Activity preset temperature |
 | `sat/preset_home` | `SATpresethome` | Home preset temperature |
-| `sat/sensor_max_age` | `SATsensormaxage` | Max age for external sensor readings (s) |
+| `sat/sensor_max_age` | `SATsensormaxage` | Max age of the external room temperature (s, 60 to 86400), default 300 |
 | `sat/error_monitoring` | `SATerrormon` | Error-monitoring flag. Stored and published as `sat/error_monitoring`; it has no other effect today |
 | `sat/heating_mode` | `SATheatingmode` | Heating mode: `"eco"`, `"comfort"`, or numeric |
 | `sat/cycles_per_hour` | `SATcyclesperhour` | PWM cycles per hour for gas boilers and hybrids: 3 or 4, default 3 (2 and lower store 3, 5 and higher store 4) |
@@ -1221,7 +1223,10 @@ OTGW32-specific commands are nested under the `otgw32/` sub-topic. All commands 
 | `otgw32/room_temp` | `"20.8"` | Push room temperature to OT-direct engine |
 | `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine |
 
-Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808). The value you sent before stays in force: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sensor stays away.
+Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808) and the value you sent before stays in force.
+
+- `room_temp` is valid for 5 minutes (TASK-3771). Repeat it, for example every minute, also when it did not change. Send it without the retain flag: a retained `room_temp`, the copy the broker hands out after every reconnect, is ignored, because the broker does not say how old it is. So after a restart the boiler gets no room temperature over this topic until your next message. After 5 minutes without a new value the gateway stops, as with `RT=0`: the value of a connected thermostat goes to the boiler again, and without a thermostat the gateway sends no room temperature. OpenTherm has no message to take a value back, so the boiler may go on with the last one; we did not verify what boilers do. A value set with the command `RT=` has no time limit. The last one you send counts, over MQTT or with `RT=`.
+- `room_setpoint` has no time limit: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sender stays away.
 
 **Example** -- Push room temperature to OTGW32:
 ```bash
@@ -1583,7 +1588,7 @@ Every entity's `unique_id` is `{nodeId}-<source prefix><label>`, plus `_thermost
 | Prefix | Source |
 |---|---|
 | `esp_` | ESP32 firmware and diagnostics (heap, WiFi, uptime, version) |
-| `pic_` | OpenTherm values through the PIC (OTGW Classic) |
+| `pic_` | OpenTherm values through the PIC (Original OTGW) |
 | `otd_` | OpenTherm values from the OT-Direct engine |
 | `sat_` | Smart Autotune Thermostat, including its BLE sensor entities |
 | `sensors_` | on-board sensors (Dallas DS18B20, S0 pulse counter) |

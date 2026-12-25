@@ -75,8 +75,8 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **DallasTemperature** | Arduino library for DS18B20 1-Wire temperature sensors. Used by `sensorStuff.ino`. |
 | **DHW** | Domestic Hot Water. The circuit supplying hot tap water, as distinct from the central heating circuit. |
 | **DUE()** | A timer macro from `safeTimers.h`. Returns true when the declared timer's interval has elapsed, and false otherwise. Handles `millis()` rollover safely. |
-| **1.x line** | The maintenance branch `otgw-1.x.x`, firmware for the Wemos D1 mini. Going back to 1.x means putting the Wemos D1 mini back in the OTGW Classic. |
-| **ESP32** | The Espressif ESP32-S3 on the LOLIN S3 Mini, used by the 2.x firmware in the OTGW Classic. Runs at 240 MHz and supports BLE. |
+| **1.x line** | The maintenance branch `otgw-1.x.x`, firmware for the Wemos D1 mini. Going back to 1.x means putting the Wemos D1 mini back in the Original OTGW. |
+| **ESP32** | The Espressif ESP32-S3 on the LOLIN S3 Mini, used by the 2.x firmware in the Original OTGW. Runs at 240 MHz and supports BLE. |
 | **f8.8** | OpenTherm fixed-point data format: an 8-bit signed integer plus an 8-bit fractional part (1/256 per LSB). Used for all temperature values in the protocol. |
 | **Frame Bridge** | The abstraction layer (ADR-087) that provides a uniform OpenTherm frame interface regardless of whether the underlying transport is the PIC UART (PIC gateway mode) or OTDirect (OT-Direct mode). |
 | **HA** | Home Assistant. The primary target home automation platform for this firmware. |
@@ -94,7 +94,7 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **OTGW** | OpenTherm Gateway. The NodoShop hardware device that sits in-line on the OpenTherm bus and allows monitoring and override of messages. Refers to both the hardware and to this firmware project. |
 | **OTDirect** | The firmware's direct OpenTherm bus interface, used in OT-Direct mode on hardware without a PIC. Implemented in `OTDirect.ino` and guarded by `#if HAS_DIRECT_OT`. Supports gateway, monitor, bypass, master, and loopback operating modes (ADR-064). |
 | **OPV** | Overshoot Protection Value. SAT calibration parameter (ADR-076) that limits flow temperature overshoot during burner ignition by capping the initial setpoint boost. |
-| **PIC** | The PIC16F88 or PIC16F1847 microcontroller co-processor on the NodoShop OTGW Classic board. Handles the OpenTherm electrical bus and communicates with the ESP over UART at 9600 baud. |
+| **PIC** | The PIC16F88 or PIC16F1847 microcontroller co-processor on the NodoShop Original OTGW board. Handles the OpenTherm electrical bus and communicates with the ESP over UART at 9600 baud. |
 | **PROGMEM** | Program Memory. String literals declared with `PROGMEM` (or wrapped in `F()` / `PSTR()`) are stored in flash memory instead of RAM. The rule is carried over from the 1.x line and still applies on 2.x. |
 | **PubSubClient** | The Arduino MQTT client library used by the firmware. Pinned to version 2.8.0 in `platformio.ini`. |
 | **platform.h** | The platform abstraction header (ADR-061), in `src/libraries/Platform/src/`. Provides `platformXxx()` shims and typedefs that keep platform-specific code behind a single interface; the `HAS_*` capability flags come from `boards.h`. |
@@ -103,7 +103,7 @@ The full list of all 128 message IDs, including solar storage (IDs 101-103), ven
 | **SimpleTelnet** | Bundled multi-client Telnet library (1.0.0) that provides both streaming and line-input (CLI) modes. Replaces the earlier TelnetStream and ESPTelnet libraries. Used for the debug console on port 23 and for the PIC-serial TCP bridge on port 25238. Located in `src/libraries/SimpleTelnet/`. |
 | **SLINE_SIZE** | 1200-byte MQTT autoconfig line buffer. Used exclusively in `MQTTstuff.ino` for `mqttha.cfg` processing. Larger than `CMSG_SIZE` to accommodate HA discovery JSON lines up to ~900 bytes. |
 | **SNTP** | Simple Network Time Protocol. UDP-based time synchronization, subset of NTP used for embedded devices. Port 123. |
-| **SSD1306** | OLED display controller for the optional OLED on the OTGW Classic I2C header. Driven by the `SSD1306Ascii` library. Displays device status at boot. |
+| **SSD1306** | OLED display controller for the optional OLED on the Original OTGW I2C header. Driven by the `SSD1306Ascii` library. Displays device status at boot. |
 | **WifiManager** | Arduino library that provides the captive portal for initial Wi-Fi configuration. When no credentials are saved, the device creates a temporary access point for setup. Pinned to version 2.0.17. |
 | **yield()** | Arduino cooperative scheduling call. Allows the Wi-Fi/TCP stack to process pending events. Calling `yield()` from within a background task handler can cause re-entrancy. The firmware carefully avoids `yield()` in `feedWatchDog()` for this reason. |
 
@@ -192,7 +192,7 @@ All inbound services are unencrypted (HTTP, not HTTPS; WS, not WSS). The device 
 
 #### Hardware
 
-- NodoShop OpenTherm Gateway (OTGW Classic): [https://www.nodo-shop.nl/](https://www.nodo-shop.nl/)
+- NodoShop OpenTherm Gateway (Original OTGW): [https://www.nodo-shop.nl/](https://www.nodo-shop.nl/)
 
 #### Firmware
 
@@ -248,7 +248,7 @@ The full changelog is in `CHANGELOG.md` at the repository root.
 
 Version 2.0.0 is a major release. The headline changes are:
 
-**ESP32-S3 line.** Version 2.0.0 runs on the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. One `esp32-combo` image detects the PIC at boot. A platform abstraction layer (`platform.h`, `boards.h`) isolates hardware differences. The 1.x firmware for the Wemos D1 mini (ESP8266) continues on its own maintenance line.
+**ESP32-S3 line.** Version 2.0.0 runs on the NodoShop Original OTGW with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. One `esp32-combo` image detects the PIC at boot. A platform abstraction layer (`platform.h`, `boards.h`) isolates hardware differences. The 1.x firmware for the Wemos D1 mini (ESP8266) continues on its own maintenance line.
 
 **SAT (Smart Autotune Thermostat).** The embedded PID thermostat is now a major feature. Version 2.0.0 adds PID v3 with deadband and anti-cycling, a heating curve advisor (INCREASE/DECREASE/HOLD), multi-zone room temperature averaging, summer cutoff, solar gain compensation, DHW setpoint control, boiler gas consumption estimation, and BLE room temperature sensor support.
 
@@ -317,8 +317,8 @@ The ELF file is included in GitHub release artifacts specifically to support cra
 | Environment | Target | Chip | Framework | Flash | Filesystem |
 |-------------|--------|------|-----------|-------|------------|
 | `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-classic` | Original OTGW + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-combo` | Original OTGW + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
 
 ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2368 KB main firmware slot (`app0`), 640 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
 
@@ -475,9 +475,9 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 
 ### L. Wiring and GPIO Pin Reference
 
-#### OTGW Classic with LOLIN S3 Mini / S3 Mini Pro Pin Assignments
+#### Original OTGW with LOLIN S3 Mini / S3 Mini Pro Pin Assignments
 
-The OTGW Classic uses a fixed pin assignment, defined in `boards.h`. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole; the firmware detects at boot whether a Mini or a Mini Pro is fitted. Do not attempt to remap PIC serial or OTGW-critical pins.
+The Original OTGW uses a fixed pin assignment, defined in `boards.h`. The S3 Mini and S3 Mini Pro sit in the Wemos D1 mini socket, so each signal is listed by its socket hole; the firmware detects at boot whether a Mini or a Mini Pro is fitted. Do not attempt to remap PIC serial or OTGW-critical pins.
 
 | Function | Socket hole | S3 Mini GPIO | S3 Mini Pro GPIO | Notes |
 |---|---|---|---|---|

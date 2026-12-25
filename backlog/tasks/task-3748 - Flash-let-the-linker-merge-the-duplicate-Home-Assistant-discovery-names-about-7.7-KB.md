@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:56:41Z'
-updated_date: '2026-12-24T01:23:52Z'
+updated_date: '2026-12-24T18:35:45Z'
 field_updated_at:
-  content: '2026-12-24T01:23:52.369Z'
+  content: '2026-12-24T18:35:45.776Z'
 labels:
   - flash-size
   - homeassistant
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
 ordinal: 3707000
@@ -37,4 +37,6 @@ The 860 ha_lbl and ha_name arrays become pointers to string literals, so 7666 B 
 2026-12-24: milestone from 2.1.0 to 2.0.0, after RC2. Robert, interactive in the coordinator session, read back 02:05: "Ja, na RC2 in 2.0.0 (Recommended)".
 
 2026-12-24 otgw-architect: goes in one lane with TASK-3803. This task is the first commit; the same dump proves both.
+
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
 <!-- SECTION:NOTES:END -->

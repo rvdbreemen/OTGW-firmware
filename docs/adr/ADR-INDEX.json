@@ -11256,8 +11256,8 @@
       "title": "Turn Nagle on for the WebSocket socket at connect so a slow reader cannot pin a full-segment buffer per small frame",
       "path": "ADR-267-turn-nagle-on-for-the-websocket-socket-at-connect-so-a-slow-reader-cannot-pin-a-full-segment-buffer-per-small-frame.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-20",
+      "status": "Rejected",
+      "date": "2026-12-24",
       "decision_summary": "At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD...",
       "topics": [
         "heap",
@@ -17716,6 +17716,460 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-395",
+      "title": "A search for Bluetooth sensors starts only with 72,000 B of free memory (amends ADR-365)",
+      "path": "ADR-395-a-search-for-bluetooth-sensors-starts-only-with-72-000-b-of-free-memory-amends-adr-365.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "A start of the BLE scanner after boot needs at least 72,000 B of free internal memory instead of 60,000 B.",
+      "topics": [
+        "ble",
+        "heap"
+      ],
+      "aliases": [
+        "BLE start limit",
+        "low_memory"
+      ],
+      "components": [
+        "BLE scanner activation gate (SATble)"
+      ],
+      "symbols": [
+        "BLE_LATE_START_MIN_FREE",
+        "satBLELoop"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the limit in one constant, BLELATESTARTMINFREE in SATble.ino.",
+          "Refuse at one byte below the limit and start at exactly the limit.",
+          "Write the free memory and the largest free block in the log line of a refused start."
+        ],
+        "must_not": [
+          "Use this limit for the start at boot of a chosen sensor."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Before this is accepted as final: BLE on against off on .63 with the new build, 3 starts each. More than 49,400 B means that 72,000 B is too low as well (49,400 plus 22,528 is 71,928), and the number is calculated again.",
+          "Bench on .63: free memory and largest free block just before and just after a search that starts BLE, and 2 minutes later. The web page keeps working and the unit does not hang.",
+          "tests/testbleonlywhenused.py runs one byte below the limit and exactly on it."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-396",
+      "title": "The solar surplus has its own time limit and an external room temperature is valid for 5 minutes (amends ADR-110)",
+      "path": "ADR-396-the-solar-surplus-has-its-own-time-limit-and-an-external-room-temperature-is-valid-for-5-minutes-amends-adr-110.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "An external room temperature is valid for 5 minutes by default (SATsensormaxage, 300 s), and the solar surplus has it...",
+      "topics": [
+        "sat",
+        "stale inputs"
+      ],
+      "aliases": [
+        "sensor max age",
+        "surplus max age"
+      ],
+      "components": [
+        "SAT PV boost",
+        "SAT room source"
+      ],
+      "symbols": [
+        "iPvSurplusMaxAgeS",
+        "iSensorMaxAgeS",
+        "satFrostRoomSourceOff"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-397",
+      "title": "Three repairs in AsyncTCP so a connection is always cleaned up (amends ADR-232 and ADR-393)",
+      "path": "ADR-397-three-repairs-in-asynctcp-so-a-connection-is-always-cleaned-up-amends-adr-232-and-adr-393.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "We carry one more patch of our own on AsyncTCP 3.4.10, on top of the repair of ADR-232, so that every accepted connec...",
+      "topics": [
+        "asynctcp",
+        "library-patch",
+        "memory",
+        "web-server"
+      ],
+      "aliases": [
+        "AsyncTCP use after free after abort",
+        "connection broken event",
+        "error event reserve"
+      ],
+      "components": [
+        "Build-time patch of the AsyncTCP library copy in .pio/libdeps (scripts/patch_pio_libs.py)"
+      ],
+      "symbols": [
+        "AsyncClient::~AsyncClient",
+        "AsyncTCP_detail::tcp_accept",
+        "AsyncTCP_detail::tcp_error"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Put this patch and the patch of ADR-393 in the same commit and the same build.",
+          "Check the content of AsyncTCP.cpp before and after each of the two patches. Another content stops the build.",
+          "Guard the list of reserved events with the lock of the event queue.",
+          "Keep the host test that compiles the real library file and lets each allocation fail in turn."
+        ],
+        "must_not": [
+          "Delete an AsyncClient in code that already holds the lock of lwIP. That lock cannot be taken twice by the same task, so the gateway would hang. This already held for a client with an open connection; now it holds for every client that wa...",
+          "Call the disconnect callback from the destructor. The web server deletes the client inside that callback.",
+          "Change another part of AsyncTCP under this record."
+        ],
+        "exceptions": [
+          "The outgoing connection of MQTT has no reserve. At that moment \"connection broken\" can still be lost. What the MQTT library then does was not examined."
+        ],
+        "verification": [
+          "With the gateway at rest: 0 B lost after 80 broken connections. The task was idle, so it probably handled \"new connection\" before the break arrived.",
+          "With normal requests at the same time: the loss is there. 80 connections that were closed in the ordinary way cost 0 B. 80 broken connections then cost 14440 B, on average 180.5 B per attempt, in four steps of 3208, 3604, 4024 and 3604 B...",
+          "Host test tests/testespasyncwsacceptpatch.py, on the whole real AsyncTCP.cpp. It runs three versions: the old one, the old one with only ADR-393, and both patches. The second one must show the event for a deleted client, the client that...",
+          "tests/testasynctcpacceptpatch.py: the steps of the patch and the check on the content.",
+          "The host test has no real tasks, so it cannot prove the order of the lwIP task and asynctcp. That part was read in the source; the bench is the check.",
+          "Bench, OTGW32 (OpenTherm Gateway with an ESP32-S3) without extra memory: the load of TASK-3230 and the recovery test of ADR-393.",
+          "Bench, early break: 80 connections that are broken at once (the script in report 128), before and after this change, with the free memory after a quiet period. First write down the normal spread of free memory. The old build must lose me...",
+          "Measure the size of the event and the free memory with the page and telnet open, before and after."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": "tests/test_asynctcp_accept_patch.py",
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-399",
+      "title": "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)",
+      "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "When the cable is in use, the gateway has almost no memory and 8 checks in a row show web requests without one answer...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "memory",
+        "restart"
+      ],
+      "aliases": [
+        "app starved on the wire",
+        "cable out of memory"
+      ],
+      "components": [
+        "Dead-link supervisor of the active transport"
+      ],
+      "symbols": [
+        "ethDeadRestart",
+        "linkAppJudged",
+        "wifiLinkProbeTick"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge this in one place, once per minute that is due, before wifiLinkProbeTick() takes one of its exits (network thread slow, no router address, memory too low for a ping, normal ping). An answered extra probe and the end of a chip reset...",
+          "Set the count to 0 when the active network changes and when the check is disarmed.",
+          "Use the same test for \"almost no memory\" and \"nothing finished\" as WiFi, so there is one rule for both.",
+          "Write the record before the restart.",
+          "Change the text of step in docs/api/openapi.yaml: 4 is new, and 0 also covers point 5."
+        ],
+        "must_not": [
+          "Restart because of this rule when no web request came in during the last 120 s.",
+          "Count \"MQTT is connected\" or a request that only arrived as an answer.",
+          "Store the router address for the next boot (grtcEthDead.gateway). It marks a cable that was judged dead, and this cable works.",
+          "Hold the cable, switch to WiFi or open the setup portal because of this rule."
+        ],
+        "exceptions": [
+          "A router that never answered ping or ARP does not arm the check. Such a gateway does nothing, as today.",
+          "A gateway without memory that gets only MQTT is not covered, as in ADR-330.",
+          "When MQTT messages are still handled, or bytes come in on port 25238, at least every 2 minutes, there is no restart, although the page stays dead. Also as in ADR-330: the gateway still does part of its work.",
+          "A request that is refused too early is not seen. The time of a request is noted in processAPI(). With even less memory the web server refuses the connection before that (ADR-393), or the request breaks off while it is read. When that hap..."
+        ],
+        "verification": [
+          "8 stuck checks: one restart, no chip reset, no WiFi, with and without stored WiFi. 7 checks: nothing.",
+          "Low memory all the time, an answer at check 7, then none: no restart at check 8, and a restart only after 8 new stuck checks.",
+          "7 stuck checks, then no more requests and unanswered pings: nothing at the next check; the ping rules start from 0.",
+          "Two connections that time out together: neither counts as an answer.",
+          "An answered extra probe, or a chip reset that ends, between two checks: the count stays the same.",
+          "The third restart is the last. After it: one record, no chip reset, no WiFi. The hour does not run during stuck checks.",
+          "Without requests, silent cable and low memory: the steps of ADR-364 and ADR-372 as today. With enough memory: nothing changes.",
+          "WiFi: the tests of TASK-2038 stay green.",
+          "At the limit, and on a board that may not restart: one record with step 0.",
+          "Bench: a unit with a network cable, the key H that holds memory, once with a client that asks for a page and once without. The first restarts with the text of point 4, the second does not. Write down whether the requests still reach proc..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-400",
+      "title": "A cable that is back without an address gets one restart before the emergency network opens (amends ADR-363, ADR-372 and ADR-382)",
+      "path": "ADR-400-a-cable-that-is-back-without-an-address-gets-one-restart-before-the-emergency-network-opens-amends-adr-363-adr-372-and-adr-382.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "When the cable has worked since the last start, is back in and gets no address, the gateway first resets the network...",
+      "topics": [
+        "dead-link-supervisor",
+        "ethernet",
+        "restart",
+        "setup-portal"
+      ],
+      "aliases": [
+        "cable back without address",
+        "restart before the emergency network"
+      ],
+      "components": [
+        "Recovery of the cable while it is not in use"
+      ],
+      "symbols": [
+        "ethAwayEnded",
+        "ethAwayMayRestart",
+        "ethAwayPoll",
+        "startAPFallback",
+        "wifiStartPortalInstead"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask the conditions of point 1 in one function, used by both places that open the emergency network and by the restart. When they differ, the gateway can wait for a restart that never comes.",
+          "Remember in working memory that the cable has had an address. A restart must clear it: point 5 depends on that.",
+          "Count the 2 and the 3 minutes from the moment the link came back or, when that is later, from the end of the last WiFi connection that was up at every check for 60 s. A shorter WiFi connection does not start them again. The price: WiFi t...",
+          "Look again right before the restart whether there is an address or WiFi.",
+          "Write the record of ADR-364 before the restart, inside its limit of writes per start.",
+          "Give this restart its own reason, so that a field report shows which rule asked for it, and do not write the mark of ADR-211: the next start would then skip the emergency network.",
+          "Write one log line when the emergency network waits, and one with the reason when it opens."
+        ],
+        "must_not": [
+          "Restart while the link is down and the registers of the chip are good (ADR-372 stays).",
+          "Hold back the emergency network when no restart can follow.",
+          "Restart for a cable that has had no address since the last start. A cable to a network without DHCP (Dynamic Host Configuration Protocol, which hands out addresses) looks exactly like that.",
+          "Add a general check that restarts a silent gateway. That is not part of 2.0.0."
+        ],
+        "exceptions": [
+          "A cable that is really out: see above.",
+          "A start without an address, for example after a power cut with a slow router: the emergency network opens as today. The gateway has just started, so another restart adds nothing.",
+          "With a fixed address the cable always counts as having one. The gateway then goes back to the cable, and the rules of ADR-364 and ADR-372 hold.",
+          "With the setting wifinoportal and a stored WiFi network no access point opens at all. The restart of point 4 does come."
+        ],
+        "verification": [
+          "Cable out 40 s and back, no address, stored WiFi out of reach: no access point, a chip reset after 60 s, one restart, and the access point after that restart.",
+          "Cable out 20 s and back, nothing stored: the portal opens while the cable is out, and the restart comes about 2 minutes after its return.",
+          "The cable is judged unstable (three losses in 30 s) with the link up and no address: no portal before the restart.",
+          "Low memory, so no chip reset: the restart comes at 3 minutes. Memory back at 2.5 minutes: no late reset, the same restart.",
+          "After the restart no address for 24 simulated hours: no further restart.",
+          "WiFi attempts run out while the chip reset runs, and after a reset that left the driver stopped: no access point before the restart. Red on a version that takes the link as it reads.",
+          "The address comes back while the emergency network waits: it does not open, and the gateway is back on the cable. With a link that keeps dropping: it opens after 3 minutes.",
+          "Cable stays out: emergency network at the times of today, no restart.",
+          "Address or WiFi comes back during the wait, also just before the restart: no restart.",
+          "WiFi drops for 5 s, hours after the cable came back without an address: no restart, also when a chip reset ends during that drop.",
+          "WiFi that connects for 10 s every 2 minutes: the clocks go on, and the restart comes at the first check after 3 minutes at which WiFi is not connected.",
+          "A link that keeps dropping, with an address in between, for some simulated hours: never more restarts than the count of ADR-364 allows, and the emergency network is open after that.",
+          "Count at 3, or a board that may not restart: the emergency network opens at once.",
+          "A device on the portal: the restart waits until 60 s after it has left.",
+          "Field: a tester on a public beta with this change pulls the cable for 10 s and for 1 minute, and the counters are read back. Our test bench has no gateway with a cable."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-401",
+      "title": "The web page registers a gateway at the collection point once and after every firmware change, on unless the user switches it off (amends ADR-302, ADR-318, ADR-337 and ADR-362)",
+      "path": "ADR-401-the-web-page-registers-a-gateway-at-the-collection-point-once-and-after-every-firmware-change-on-unless-the-user-switches-it-off-amends-adr-302-adr-318-adr-337-and-adr-362.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "The user's browser sends one small, fixed record about the gateway to the collection point of ADR-302: once at regist...",
+      "topics": [
+        "privacy",
+        "registration",
+        "remote-telemetry",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "register your gateway",
+        "share statistics"
+      ],
+      "components": [
+        "Collection point",
+        "Setup wizard and Settings of the web page"
+      ],
+      "symbols": [
+        "statisticsreported",
+        "statRecord",
+        "statSend"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send nothing before the user has pressed the button of the step or the card.",
+          "Build the record from named fields, and never pass on a whole answer of the gateway.",
+          "Accept a change of statistics or statisticsreported over REST only with a source of wizard, card or settings. A settings file that is posted back could otherwise answer for the user.",
+          "Store reported only when it equals the version that runs.",
+          "Read the switch again from the gateway before a report after an upgrade: another browser may have switched it off.",
+          "Send without cookies, without a referrer and without a cache, as ADR-318, and only from the data: worker, so that the address of the gateway is not sent.",
+          "Clear reported when the user makes a new ID.",
+          "Say in the step and in the card what is sent, that the ID is shared with remote telemetry and where to switch it off. Every board shows the same list, also without PSRAM. Settings says how long a registration stays and how to have it rem...",
+          "Say in the manual that the server keeps the time of each report, that the connection passes Cloudflare, which can read it, and that the data is pseudonymous. The manual also names the Discord account to write to; the screen says \"the mai...",
+          "Delete all rows of an ID 24 months after its last report, from a job in PocketBase.",
+          "Show the step or card again, once, before a new field, a finer location or a new receiver is used.",
+          "Have the server path live before a release carries the page."
+        ],
+        "must_not": [
+          "Let the gateway itself make this connection (ADR-003, ADR-218).",
+          "Send a hardware address, the chip ID, a host or network name, an IP address or a password in the record.",
+          "Raise the version of the remote telemetry text, or ask that question again, because of this.",
+          "Report on a timer, or keep trying within one page load.",
+          "Show an ID, or a location per gateway, in public.",
+          "Ask a user to post an ID in public. The remote telemetry text and guide that do so now must change in the same release."
+        ],
+        "exceptions": [
+          "A full erase of the flash loses the switch, but also the ID. Nothing is sent until the user has seen the step again."
+        ],
+        "verification": [
+          "A page on another address stores the exact record on a local PocketBase and can read the good answer. This is the first proof to run: the whole route rests on it.",
+          "No request leaves the page before the button is pressed.",
+          "The record holds exactly the fields of point 2, also when the answer of the gateway holds more.",
+          "Off stays off after a restart, an update over WiFi, a new filesystem, a restored settings file and a posted settings file.",
+          "After a good answer the next page load sends nothing. After an upgrade and a downgrade one report follows.",
+          "A missing server, no internet and a refusal do not hold up the wizard.",
+          "The four answers for the consent, also directly after the user has answered that question.",
+          "On the bench: the values match an OTGW Classic and an OTGW32.",
+          "Removal by ID, with and without recordings.",
+          "An ID whose last report is older than 24 months is deleted with all its rows. An ID with one old and one newer report stays."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-405",
+      "title": "The browser keeps the graph history per gateway in IndexedDB, 24 hours fine and 7 days at the step of the gateway (amends ADR-193 and ADR-245)",
+      "path": "ADR-405-the-browser-keeps-the-graph-history-per-gateway-in-indexeddb-24-hours-fine-and-7-days-at-the-step-of-the-gateway-amends-adr-193-and-adr-245.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of...",
+      "topics": [
+        "browser-storage",
+        "graph-history",
+        "web-ui"
+      ],
+      "aliases": [
+        "IndexedDB",
+        "TASK-3855"
+      ],
+      "components": [
+        "Store of the graph history in the browser"
+      ],
+      "symbols": [
+        "graphTrim",
+        "mergeGraphHistory",
+        "pushGraphSlot"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep a written list of the fields that are stored, and store only those.",
+          "Write in batches, at most once every 30 seconds, and once more when the page is hidden.",
+          "Remove what is too old by time, not by count (ADR-245), when the page opens and every hour.",
+          "Measure the size of one day and write it in the task."
+        ],
+        "must_not": [
+          "Store settings, passwords, keys, network names or addresses of the gateway.",
+          "Store anything while one of the two simulations runs, or while the page does not know yet whether one runs.",
+          "Send anything from the store to the gateway or to any other place.",
+          "Use a restored value as a current one, for example in a warning or as the start value of a control.",
+          "Add a request to the gateway for the store. Reading the sensors in a hidden tab belongs to TASK-3854."
+        ],
+        "exceptions": [
+          "The identification of a Dallas or Bluetooth sensor is stored with its values, because without it the lines cannot be told apart. For a Bluetooth sensor that is its hardware address. It stays in the browser of the user."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20320,6 +20774,12 @@
     {
       "source": "ADR-110",
       "target": "ADR-100",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-110",
+      "target": "ADR-396",
       "type": "related",
       "resolved": true
     },
@@ -23474,6 +23934,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-193",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-194",
       "target": "ADR-080",
       "type": "related",
@@ -24494,6 +24960,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-218",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-219",
       "target": "ADR-192",
       "type": "related",
@@ -24884,6 +25356,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-232",
+      "target": "ADR-397",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-232",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-233",
       "target": "ADR-056",
       "type": "related",
@@ -25162,6 +25646,12 @@
     {
       "source": "ADR-245",
       "target": "ADR-256",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-245",
+      "target": "ADR-405",
       "type": "related",
       "resolved": true
     },
@@ -25466,6 +25956,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-256",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-257",
       "target": "ADR-169",
       "type": "related",
@@ -25498,6 +25994,12 @@
     {
       "source": "ADR-257",
       "target": "ADR-373",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-257",
+      "target": "ADR-395",
       "type": "related",
       "resolved": true
     },
@@ -25988,6 +26490,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-291",
+      "target": "ADR-405",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-292",
       "target": "ADR-080",
       "type": "related",
@@ -26134,6 +26642,12 @@
     {
       "source": "ADR-295",
       "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-295",
+      "target": "ADR-397",
       "type": "related",
       "resolved": true
     },
@@ -26288,6 +26802,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -26354,6 +26874,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-300",
+      "target": "ADR-395",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-301",
       "target": "ADR-147",
       "type": "related",
@@ -26380,6 +26906,12 @@
     {
       "source": "ADR-301",
       "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-397",
       "type": "related",
       "resolved": true
     },
@@ -26464,6 +26996,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-385",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -27122,6 +27660,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -27416,6 +27960,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-328",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-329",
       "target": "ADR-196",
       "type": "related",
@@ -27460,6 +28010,18 @@
     {
       "source": "ADR-330",
       "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-330",
+      "target": "ADR-399",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-330",
+      "target": "ADR-399",
       "type": "related",
       "resolved": true
     },
@@ -27742,6 +28304,12 @@
     {
       "source": "ADR-337",
       "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-401",
       "type": "related",
       "resolved": true
     },
@@ -28472,6 +29040,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-362",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-363",
       "target": "ADR-127",
       "type": "related",
@@ -28544,6 +29118,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-363",
+      "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-364",
       "target": "ADR-211",
       "type": "related",
@@ -28604,6 +29184,24 @@
       "resolved": true
     },
     {
+      "source": "ADR-364",
+      "target": "ADR-399",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-364",
+      "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-365",
       "target": "ADR-092",
       "type": "related",
@@ -28612,6 +29210,12 @@
     {
       "source": "ADR-365",
       "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-365",
+      "target": "ADR-395",
       "type": "related",
       "resolved": true
     },
@@ -28870,6 +29474,18 @@
     {
       "source": "ADR-372",
       "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-372",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },
@@ -29174,6 +29790,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-382",
+      "target": "ADR-400",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-383",
       "target": "ADR-223",
       "type": "related",
@@ -29260,6 +29882,12 @@
     {
       "source": "ADR-386",
       "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-386",
+      "target": "ADR-400",
       "type": "related",
       "resolved": true
     },
@@ -29456,6 +30084,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-393",
+      "target": "ADR-397",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-393",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-394",
       "target": "ADR-149",
       "type": "related",
@@ -29482,6 +30122,240 @@
     {
       "source": "ADR-394",
       "target": "ADR-240",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-394",
+      "target": "ADR-397",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-395",
+      "target": "ADR-365",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-396",
+      "target": "ADR-110",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-396",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-232",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-393",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-397",
+      "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-399",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-363",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-364",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-372",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-382",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-386",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-400",
+      "target": "ADR-399",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-328",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-346",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-369",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-193",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-245",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-256",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-405",
+      "target": "ADR-291",
       "type": "related",
       "resolved": true
     }

@@ -2,30 +2,30 @@
 
 Canonical GPIO map for every supported OTGW hardware variant. Four configurations:
 
-1. **OTGW Classic (PIC)**: Wemos D1 mini (ESP8266) + PIC microcontroller.
+1. **Original OTGW (PIC)**: Wemos D1 mini (ESP8266) + PIC microcontroller.
 2. **OTGW32**: the OpenTherm Gateway OTGW32 board, ESP32-S3, native OTDirect (no PIC).
-3. **esp32-classic (S3 in Classic socket)**: LOLIN S3 Mini dropped into the
-   Classic D1-mini socket; fixed compile-time PIC build (ADR-126).
+3. **esp32-classic (S3 in Original OTGW socket)**: LOLIN S3 Mini dropped into the
+   Original OTGW D1-mini socket; fixed compile-time PIC build (ADR-126).
 4. **esp32-combo (ADR-127)**: one ESP32-S3 binary that carries the OTGW32 map
-   (table 2) *and* the Classic-on-S3 map (table 3) and boot-detects which board
+   (table 2) *and* the Original OTGW-on-S3 map (table 3) and boot-detects which board
    it is running on. See section 4.
 
 ## Sources of truth
 
 | Configuration | Authority | File |
 |---|---|---|
-| OTGW Classic (PIC) | **dev branch pin defines** | `dev:src/OTGW-firmware/OTGW-firmware.h` (`#define I2CSCL D1` …) |
+| Original OTGW (PIC) | **dev branch pin defines** | `dev:src/OTGW-firmware/OTGW-firmware.h` (`#define I2CSCL D1` …) |
 | OTGW32 (OTDirect) | **OTGW32 hardware definition** (`#ifdef NODO`) | `boards.h` → `BOARD_NODOSHOP_ESP32` |
 | esp32-classic | ADR-126 standalone section | `boards.h` → `BOARD_NODOSHOP_ESP32_CLASSIC` |
 | esp32-combo | ADR-127 combo delta | `boards.h` → `BOARD_NODOSHOP_ESP32_COMBO` |
 
 The S3 Mini / S3 Mini Pro are **pin-compatible with the Wemos D1 mini footprint**:
-a shield (or the OTGW Classic socket) drives the same physical holes, only the GPIO
+a shield (or the Original OTGW socket) drives the same physical holes, only the GPIO
 behind each hole changes. That is what makes the esp32-classic build possible.
 
 ---
 
-## 1. OTGW Classic + PIC: Wemos D1 mini (ESP8266)
+## 1. Original OTGW + PIC: Wemos D1 mini (ESP8266)
 
 Truth = dev branch `OTGW-firmware.h`:
 
@@ -91,9 +91,9 @@ Firmware defaults on the OTGW32 (TASK-3120): the Dallas pin starts at GPIO 4 (a 
 
 ---
 
-## 3. esp32-classic: S3 Mini in the Classic D1-mini socket (ADR-126)
+## 3. esp32-classic: S3 Mini in the Original OTGW D1-mini socket (ADR-126)
 
-Fixed compile-time PIC build (`BOARD_NODOSHOP_ESP32_CLASSIC`): the same Classic
+Fixed compile-time PIC build (`BOARD_NODOSHOP_ESP32_CLASSIC`): the same Original OTGW
 PCB as table 1, with the S3 Mini GPIO behind each D1-mini hole. No OTDirect, no
 runtime detection (ADR-126).
 
@@ -128,7 +128,7 @@ SCK=12, MISO=13, MOSI=11, SS=10).
 
 ### 3b. esp32-classic pin map (`boards.h` → `BOARD_NODOSHOP_ESP32_CLASSIC`)
 
-| Macro | S3 GPIO | From hole | Classic signal |
+| Macro | S3 GPIO | From hole | Original OTGW signal |
 |---|---|---|---|
 | `PIN_PIC_RST` | **12** | D5 | PIC reset |
 | `PIN_PIC_RX` | **44** | RX | PIC UART (ESP RX ← PIC TX) |
@@ -139,7 +139,7 @@ SCK=12, MISO=13, MOSI=11, SS=10).
 | `PIN_LED1` | **16** | D4 | LED1 (active LOW) |
 | `PIN_LED2` | **4** | D0 | LED2 (active LOW) |
 
-Capabilities: `HAS_PIC=1`, `HAS_PIC_WATCHDOG=1` (the Classic PCB carries the
+Capabilities: `HAS_PIC=1`, `HAS_PIC_WATCHDOG=1` (the Original OTGW PCB carries the
 external 0x26 I2C watchdog and this build feeds it), `HAS_DIRECT_OT=0`,
 `HAS_ETH_CAPABLE=0`, `HAS_OLED_CAPABLE=1`, SAT/BLE/weather enabled with the
 ESP32 buffer sizing.
@@ -149,7 +149,7 @@ ESP32 buffer sizing.
 ## 4. esp32-combo: one binary, boot-detected (ADR-127)
 
 `BOARD_NODOSHOP_ESP32_COMBO` derives the full OTGW32 map (table 2) as its base
-and layers the verified Classic-on-S3 pins (table 3b) on top under the
+and layers the verified Original OTGW-on-S3 pins (table 3b) on top under the
 `PIN_CLASSIC_*` / `PIN_PIC_*` macros. Boot detection (PIC-probe-first,
 persisted in `settings.iBoardMode`) decides which map is live; runtime
 accessors (`activeI2cSda/Scl()`, `activeLed1/2()`, `activeButton()`) resolve
@@ -157,16 +157,16 @@ the conflicting positions.
 
 Conflicting GPIO positions between the two physical boards:
 
-| GPIO | Classic-on-S3 | OTGW32 |
+| GPIO | Original OTGW-on-S3 | OTGW32 |
 |---|---|---|
 | 12 | PIC reset | W5500 SPI SCK |
 | 16 | LED1 | W5500 RST |
 | 4 | LED2 | 1-Wire (Dallas) |
 | 18 | Config button | I2C SDA (OLED) |
 
-The PIC UART (43/44) and the Classic I2C pair (35/36) are unused on the
+The PIC UART (43/44) and the Original OTGW I2C pair (35/36) are unused on the
 OTGW32, so the boot probe and the early 0x26 watchdog disarm are harmless
-there. Pre-detection default is the **Classic** map (the 0x26 disarm is the
+there. Pre-detection default is the **Original OTGW** map (the 0x26 disarm is the
 safety-critical consumer); after detection `applyResolvedComboPins()` re-pins
 I2C, the ledc LED channels and the OLED button onto the live map.
 
@@ -174,18 +174,18 @@ Capabilities: `HAS_PIC=1`, `HAS_DIRECT_OT=1`, `HAS_PIC_WATCHDOG=1` (0x26 feed
 runtime-gated on PIC mode; ESP32 TWDT always on), `HAS_RUNTIME_HW_DETECT=1`,
 OTGW32 peripheral set (Ethernet/OLED/SAT/BLE/weather).
 
-### 4a. Third combo variant: S3 Mini Pro in the Classic socket (ADR-158)
+### 4a. Third combo variant: S3 Mini Pro in the Original OTGW socket (ADR-158)
 
-The combo also boot-detects a **LOLIN S3 Mini Pro** dropped into the Classic
+The combo also boot-detects a **LOLIN S3 Mini Pro** dropped into the Original OTGW
 socket and selects a third pin map (`PIN_CLASSIC_PRO_*`). The Pro reroutes its
 headers to free GPIO 33–36 for its on-board TFT, so the GPIO behind each
 D1-mini hole differs from the plain S3 Mini; only the PIC UART (43/44) is the
 same. Detection is the Pro's on-board **QMI8658C IMU** (I2C 0x6A/0x6B,
 WHO_AM_I=0x05) on the Pro I2C bus (11/12), probed before the 0x26 watchdog
-disarm. An IMU hit ⇒ Classic + PIC + Pro pin map; cached/forced via
+disarm. An IMU hit ⇒ Original OTGW + PIC + Pro pin map; cached/forced via
 `settings.iBoardMode=3`.
 
-| Macro | S3 GPIO | From hole | Classic signal |
+| Macro | S3 GPIO | From hole | Original OTGW signal |
 |---|---|---|---|
 | `PIN_CLASSIC_PRO_PIC_RST` | **40** | D5 | PIC reset (= TFT SCK, cosmetic) |
 | `PIN_CLASSIC_PRO_I2C_SCL` | **11** | D1 | I2C SCL (0x26 watchdog + OLED + IMU) |
@@ -197,7 +197,7 @@ disarm. An IMU hit ⇒ Classic + PIC + Pro pin map; cached/forced via
 Conflicting GPIO positions vs the OTGW32 base (resolved by the runtime
 accessors, one owner per boot. Ethernet inits only in OTDirect mode):
 
-| GPIO | Classic-Pro | OTGW32 |
+| GPIO | Original OTGW-Pro | OTGW32 |
 |---|---|---|
 | 11 | I2C SCL | W5500 SPI MOSI |
 | 12 | I2C SDA | W5500 SPI SCK |

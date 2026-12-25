@@ -5,7 +5,8 @@ atof() made 0 of "unavailable" (Home Assistant, when a sensor drops out) and of 
 
 HOST evidence, on the REAL code cut out of the sources and compiled: the otgw32 branch of handleMQTTcallback() and, when present,
 mqttPayloadNumber() (MQTTstuff.ino); otdMqttSetRoomTemp(), otdMqttSetRoomSetpoint() and floatToF88() (OTDirect.ino).
-enqueueWriteCommand() is a stub that records what would go to the boiler. NOT run here: MQTT itself, the OpenTherm bus.
+The message comes in through the real onMqttMessage(), which hands on the retained flag (TASK-3771: a retained room_temp is ignored).
+enqueueWriteCommand() is a stub that records what would go to the boiler. NOT run here: the MQTT library and the broker, the OpenTherm bus.
 
 Red on the old code: OTGW_MQTT_INO and OTGW_OTDIRECT_INO point at older copies.
 Run: python tests/test_otgw32_room_text_3808.py
@@ -64,26 +65,36 @@ enum { OTD_MODE_GATEWAY, OTD_MODE_MASTER, OT_OVERRIDE_NONE, OT_OVERRIDE_TEMPORAR
 static int otCurrentMode; static bool otRemoteOvrWritten; static struct { int mode; } otRemoteOverride;
 static bool otdRoom16CacheSet, otdRoom16OvrSet; static uint16_t otdRoom16CacheF88, otdRoom16OvrF88;
 static bool enqueueWriteCommand(uint8_t id, uint16_t v, const char*) { char b[40]; snprintf(b, sizeof b, "%u:%g ", id, (int16_t)v / 256.0); g_queue += b; return true; }
+static uint32_t otdRoom24MqttMs, otdRoom24EndMs; static uint32_t g_now; static uint32_t otdRoom24Now() { return ++g_now; }   // TASK-3771: tests/test_room_temp_five_minutes_3771.py
 @@OTD@@
 @@NUMBER@@
-static void command(const char* topicCursor, const char* msgPayload) {
-  const char* topicToken = "otgw32";
+typedef unsigned char byte;
+#define MQTT_TOPIC_MAX_LEN 200
+#define strlcpy(d, s, n) snprintf(d, n, "%s", s)
+namespace espMqttClientTypes { struct MessageProperties { uint8_t qos; bool dup; bool retain; uint16_t packetId; }; }
+static bool _mqttMsgRetained;
+static void appProgressNote() {}   // TASK-2038: a web request was answered or a message came in
+static bool handleDiscoveryVerifyMessage(const char*, unsigned) { return false; }
+static void handleMQTTcallback(char* topicCursorBuf, byte* payload, unsigned int length, bool retained) {   // the topic here is only the sub-command
+  const char* topicCursor = topicCursorBuf; const std::string m((const char*)payload, length); const char* msgPayload = m.c_str();
+  const char* topicToken = "otgw32"; (void)retained;
 @@BRANCH@@
 }
-// stdin: <sub-command>|<m when TT= holds the slot in master mode, else -; + keeps the state of the line before>|<message to the end of the line>, with \n and \t written as such
+@@SHIM@@
+// stdin: <sub-command>|<m when TT= holds the slot in master mode, else -; + keeps the state of the line before; r the message is retained>|<message to the end of the line>, with \n and \t written as such
 int main() {
   char line[400];
   while (fgets(line, sizeof line, stdin)) {
     std::string l(line); while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
     const size_t a = l.find('|'), b = l.find('|', a + 1);
     std::string msg; for (size_t i = b + 1; i < l.size(); i++) { if (l[i] == '\\' && i + 1 < l.size()) { i++; msg += l[i] == 'n' ? '\n' : '\t'; } else msg += l[i]; }
-    const bool held = l[a + 1] == 'm', keep = l.substr(a + 1, b - a - 1).find('+') != std::string::npos;
-    if (!keep) { otdRoom16CacheSet = otdRoom16OvrSet = false; otdRoom16CacheF88 = otdRoom16OvrF88 = 0; }
+    const bool held = l[a + 1] == 'm', keep = l.substr(a + 1, b - a - 1).find('+') != std::string::npos, kept = l.substr(a + 1, b - a - 1).find('r') != std::string::npos;
+    if (!keep) { otdRoom16CacheSet = otdRoom16OvrSet = false; otdRoom16CacheF88 = otdRoom16OvrF88 = 0; otdRoom24MqttMs = g_now = 0; }
     otCurrentMode = held ? OTD_MODE_MASTER : OTD_MODE_GATEWAY; otRemoteOverride.mode = held ? OT_OVERRIDE_TEMPORARY : OT_OVERRIDE_NONE; otRemoteOvrWritten = held;
     g_dbg.clear(); g_queue.clear();
-    command(l.substr(0, a).c_str(), msg.c_str());
+    onMqttMessage({0, false, kept, 0}, l.substr(0, a).c_str(), (const uint8_t*)msg.c_str(), msg.size(), 0, msg.size());
     for (char& c : g_dbg) if (c == '\r' || c == '\n') c = ' ';
-    printf("%s|%d|%g %g|%s\n", g_queue.c_str(), (int)(otdRoom16CacheSet || otdRoom16OvrSet), (int16_t)otdRoom16CacheF88 / 256.0, (int16_t)otdRoom16OvrF88 / 256.0, g_dbg.c_str());
+    printf("%s|%d|%g %g|%u|%s\n", g_queue.c_str(), (int)(otdRoom16CacheSet || otdRoom16OvrSet), (int16_t)otdRoom16CacheF88 / 256.0, (int16_t)otdRoom16OvrF88 / 256.0, (unsigned)otdRoom24MqttMs, g_dbg.c_str());
   }
   return 0;
 }
@@ -106,7 +117,7 @@ class RoomText(unittest.TestCase):
         cls.dir = tempfile.TemporaryDirectory(prefix="room3808_")
         cls.addClassCleanup(cls.dir.cleanup)
         cpp = Path(cls.dir.name) / "room.cpp"
-        cpp.write_text(CPP.replace("@@OTD@@", parts).replace("@@NUMBER@@", number).replace("@@BRANCH@@", branch), encoding="utf-8")
+        cpp.write_text(CPP.replace("@@OTD@@", parts).replace("@@NUMBER@@", number).replace("@@BRANCH@@", branch).replace("@@SHIM@@", cut(mqtt[mqtt.rindex("static void onMqttMessage("):], "static void onMqttMessage(")), encoding="utf-8")
         cls.exe = base.compile_cpp(cpp, Path(cls.dir.name) / "room.exe")
         if cls.exe is None:
             raise unittest.SkipTest("no host C++ compiler")
@@ -116,11 +127,11 @@ class RoomText(unittest.TestCase):
         return self.send_all([(cmd, "m" if held else "-", msg)])[0][:3]
 
     def send_all(self, rows):
-        """rows (command, state, message) go to one process -> [(queued, stored, debug, kept setpoint: cache and frame override)]"""
+        """rows (command, state, message) go to one process -> [(queued, stored, debug, kept setpoint: cache and frame override, start of the 5 minutes of room_temp, 0 = none)]"""
         p = subprocess.run([str(self.exe)], input="".join("%s|%s|%s\n" % r for r in rows), capture_output=True, text=True, timeout=60)
-        out = [ln.split("|", 3) for ln in p.stdout.splitlines()]
+        out = [ln.split("|", 4) for ln in p.stdout.splitlines()]
         self.assertEqual(len(out), len(rows), p.stdout + p.stderr)
-        return [(q.strip(), stored == "1", dbg, kept) for q, stored, kept, dbg in out]
+        return [(q.strip(), stored == "1", dbg, kept, int(clock)) for q, stored, kept, clock, dbg in out]
 
     def test_text_queues_nothing_and_stores_nothing(self):
         for cmd, _ in TOPICS:
@@ -147,6 +158,21 @@ class RoomText(unittest.TestCase):
         for cmd, _ in TOPICS:
             for msg in ("-41", "128"):
                 self.assertEqual(self.send(cmd, msg)[:2], ("", False))
+
+    def test_a_retained_room_temperature_is_ignored_after_every_reconnect(self):
+        """TASK-3771, Robert 2026-12-24: the broker hands it out again after every reconnect and does not say how old it is."""
+        for q, _, dbg, _, clock in self.send_all([("room_temp", "-r", "5.9")] + [("room_temp", "-+r", "5.9")] * 3):
+            self.assertEqual((q, clock), ("", 0), "nothing for the boiler, and no 5 minutes start, so a value of RT= keeps no limit")
+            self.assertIn("room_temp ignored, the message is retained", dbg)
+
+    def test_a_live_room_temperature_works_before_and_after_a_retained_one(self):
+        rows = [("room_temp", "-", "20.5"), ("room_temp", "-+r", "5.9"), ("room_temp", "-+", "20.75"), ("room_temp", "-+r", "5.9"), ("room_temp", "-+", "21")]
+        out = self.send_all(rows)
+        self.assertEqual([r[0] for r in out], ["24:20.5", "", "24:20.75", "", "24:21"])
+        self.assertEqual([r[4] for r in out], [1, 1, 2, 2, 3], "a retained copy does not start the 5 minutes of the live value again")
+
+    def test_a_retained_room_setpoint_is_taken_as_before(self):
+        self.assertEqual(self.send_all([("room_setpoint", "-r", "20.5")])[0][0], "16:20.5")
 
     def test_the_debug_line_names_the_command(self):
         for cmd, _ in TOPICS:

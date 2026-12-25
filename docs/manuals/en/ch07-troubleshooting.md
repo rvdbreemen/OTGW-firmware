@@ -9,7 +9,7 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 | Check | What to look for |
 |---|---|
 | PIC serial connection | A loose or broken UART wire between ESP and PIC is the most common hardware cause |
-| PIC powered | The OTGW PIC needs power from the OpenTherm bus or an external supply |
+| Board powered | The OTGW needs its own power supply; the OpenTherm wires do not power it (chapter 2, Power). On an Original OTGW with a USB socket on the board the LEDs for 5 V and 24 V must be lit. The PIC gets its power from the same supply |
 | PIC firmware mode | If in diagnostic or interface mode from a previous OTmonitor session, use the web UI to reset the PIC |
 
 **Steps:**
@@ -20,22 +20,22 @@ This chapter covers the most common problems, their root causes, and step-by-ste
 
 ---
 
-### 7.1a PIC Not Detected on an OTGW Classic with an S3 Mini
+### 7.1a PIC Not Detected on an Original OTGW with an S3 Mini
 
-**Symptom:** you moved your OTGW Classic (the NodoShop board with the PIC chip) from a Wemos D1 mini to a LOLIN S3 Mini and flashed 2.0.0. The web UI comes up, but there is no OpenTherm traffic. Open `http://<ip-of-your-otgw>/api/v2/device/info` in a browser and look for these two fields:
+**Symptom:** you moved your Original OTGW (the NodoShop board with the PIC chip) from a Wemos D1 mini to a LOLIN S3 Mini and flashed 2.0.0. The web UI comes up, but there is no OpenTherm traffic. Open `http://<ip-of-your-otgw>/api/v2/device/info` in a browser and look for these two fields:
 
 ```json
 "hardwaremode": "Degraded",
 "otcommandinterface": "None",
 ```
 
-On a working Classic they read `"PIC"` and `"PIC"`. `Degraded` means the firmware looked for the PIC at boot and got no answer. `None` means it has no way to talk OpenTherm.
+On a working Original OTGW they read `"PIC"` and `"PIC"`. `Degraded` means the firmware looked for the PIC at boot and got no answer. `None` means it has no way to talk OpenTherm.
 
 #### Quick checks (start here)
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on a Classic. While you are troubleshooting, the OTGW Classic option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on a Classic: those are boards without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on an Original OTGW. While you are troubleshooting, the Original OTGW option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on an Original OTGW: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -48,24 +48,24 @@ The **Hardware board** setting decides how often it tries and what it remembers 
 
 | Hardware board | What happens at boot |
 |---|---|
-| Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Classic", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
+| Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Original OTGW", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
 | OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
-| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
-| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
+| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers, it starts OT-Direct, which is wrong for an Original OTGW. |
+| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Original OTGW and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for an Original OTGW. |
 
-While no PIC is known and OT-Direct is not running, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board, and in **Auto-detect** on a LOLIN module whose PIC did not answer (a Classic), the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** on an OTGW32 (no PIC expected) the firmware closes the serial link, starts OT-Direct and does not probe again until the next reboot.
+While no PIC is known and OT-Direct is not running, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **Original OTGW** hardware board, and in **Auto-detect** on a LOLIN module whose PIC did not answer (an Original OTGW), the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** on an OTGW32 (no PIC expected) the firmware closes the serial link, starts OT-Direct and does not probe again until the next reboot.
 
 #### The boot record: `/bootdetect.log`
 
 The boot detection runs **before** the Telnet server starts, so a Telnet capture never shows it, not even across a restart. The firmware writes the result to a small file on the device instead. Open the FSexplorer (`http://<ip>/FSexplorer.html`) and download `/bootdetect.log`. The newest boot is on top; the file keeps the last 30 boots.
 
-A Classic with an S3 Mini that found its PIC:
+An Original OTGW with an S3 Mini that found its PIC:
 
 ```text
 boot#12 t=6843ms eMode=1 pic=1 mode=1 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 ```
 
-A Classic whose PIC did not answer:
+An Original OTGW whose PIC did not answer:
 
 ```text
 boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
@@ -77,7 +77,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Result: `0` not yet detected, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` when the PIC answered |
-| `mode` | The Hardware board setting after detection: `0` auto, `1` Classic on S3 Mini, `2` OTGW32, `3` Classic on S3 Mini Pro, `4` DIYLESS shields |
+| `mode` | The Hardware board setting after detection: `0` auto, `1` Original OTGW on S3 Mini, `2` OTGW32, `3` Original OTGW on S3 Mini Pro, `4` DIYLESS shields |
 | `pro` | `1` when an S3 Mini Pro was recognised (by its on-board motion sensor) |
 | `RST` `RX` `TX` | GPIOs used for PIC reset and the serial link. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL pins. S3 Mini: 35/36 |
@@ -230,7 +230,7 @@ The firmware drives status LEDs to indicate the device state. On the S3 Mini the
 | Both LEDs off (normal operation) | WiFi connected, OpenTherm traffic flowing. LEDs are only used for brief blinks during processing. |
 | Rapid blinks during boot | Setup phase. Three quick blinks signal completion of a setup step. |
 
-An OTGW Classic with a LOLIN S3 Mini also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
+An Original OTGW with a LOLIN S3 Mini also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
 
 | Pixel colour | Meaning |
 |---|---|
@@ -362,8 +362,8 @@ When reporting a bug on GitHub, include the crash log output. The `summary` fiel
 The S3 Mini supports BLE (Bluetooth Low Energy) temperature sensor scanning. If BLE sensors are not appearing:
 
 1. Confirm BLE scanning is enabled in Settings.
-2. BLE sensors are polled on a timer-guarded interval. Allow at least one full scan cycle after enabling.
-3. Check the Telnet debug log for BLE scan results.
+2. Press **Rescan** on the Sensors page and wait a minute. Without a chosen sensor the scanner does not run until you do.
+3. Check the Telnet debug log. A line `SAT BLE: not started` means that less than 72 kB of memory was free: restart the gateway and press **Rescan** soon after.
 
 Does the gateway hang or become unreachable after you switched BLE on? See section 7.12a.
 
@@ -373,7 +373,7 @@ Does the gateway hang or become unreachable after you switched BLE on? See secti
 
 **Symptom:** some time after boot the web UI stops answering, MQTT goes quiet and the gateway cannot be reached, often after you changed a setting. On firmware before 2.0.0-beta.375 the most likely cause on a board without PSRAM is BLE scanning that you switched on after accepting the stability warning: BLE starts at boot (`initSAT()`) and its memory use can starve the web server. From beta.375 BLE cannot be switched on without PSRAM, and a stored "on" is cleared at boot (section 5.16, "PSRAM-aware default").
 
-**Automatic recovery (from 2.0.0-beta.383).** A gateway on WiFi whose network has stopped working while its memory is nearly exhausted now recovers by itself. Once a minute it pings your router; a ping that cannot be sent for lack of memory counts as a failed check when the largest free memory block is under 4 KB. After 8 failed checks in a row (about 8 minutes) it forces a WiFi reconnect; if the link is still dead 8 checks later it restarts, so about 16 minutes after the network stopped. A short WiFi reconnect while memory stays that low does not start the count again (from beta.385). No action is taken while MQTT, REST or port 25238 traffic arrived in the last minute. The check starts only after your router has answered once since the start (see Known issues in the release notes), and not on a wired connection. After 3 such restarts the gateway only forces a reconnect, at most once per 15 minutes; the count clears after the link has worked for an hour, and on a power-on. In the telnet log (port 23) look for `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead` (logged once, until the router answers again), `WiFi: re-associated while the heap is starved (largest block ... B), dead-link streak kept at ...` (logged from beta.388 whenever the streak is kept across a re-association), `WiFi: connected but no traffic, forcing a reconnect` and, after the restart, the reason `WiFi: connected but no traffic`. If this happens more than once, collect the crash log and the telnet log and ask for help (section 7.14).
+**Automatic recovery (from 2.0.0-beta.383).** A gateway on WiFi whose network has stopped working while its memory is nearly exhausted now recovers by itself. Once a minute it pings your router; a ping that cannot be sent for lack of memory counts as a failed check when the largest free memory block is under 4 KB. After 8 failed checks in a row (about 8 minutes) it forces a WiFi reconnect; if the link is still dead 8 checks later it restarts, so about 16 minutes after the network stopped. A short WiFi reconnect while memory stays that low does not start the count again (from beta.385). No action is taken while MQTT, REST or port 25238 traffic arrived in the last minute. There is one exception (from 2.0.0-beta.862): memory is that low, web requests keep coming in, and for two minutes no web request is answered, no MQTT message comes in and nothing arrives on port 25238. That minute then counts as a failed check, also when your router answers. A gateway that gets no web requests is never restarted for this reason. The reason after such a restart is `WiFi: app starved, no progress`. The check starts only after your router has answered once since the start (see Known issues in the release notes), and not on a wired connection. After 3 such restarts the gateway only forces a reconnect, at most once per 15 minutes; the count clears after the link has worked for an hour, and on a power-on. In the telnet log (port 23) look for `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead` (logged once, until the router answers again), `WiFi: re-associated while the heap is starved (largest block ... B), dead-link streak kept at ...` (logged from beta.388 whenever the streak is kept across a re-association), `WiFi: connected but no traffic, forcing a reconnect` and, after the restart, the reason `WiFi: connected but no traffic`. If this happens more than once, collect the crash log and the telnet log and ask for help (section 7.14).
 
 **Tip first:** save your settings while the gateway works. Open `http://<ip-of-your-otgw>/api/v2/settings` in a browser and save the page as a file. That gives you a list to re-enter after the steps below.
 
@@ -421,7 +421,7 @@ Connect on port 23 and type `resetwifi` to clear WiFi credentials only.
 ### 7.14 Where to Get Help
 
 1. **GitHub Issues:** `https://github.com/rvdbreemen/OTGW-firmware/issues`
-   Include: firmware version, board (for example OTGW Classic with LOLIN S3 Mini), Telnet debug log, crash log (if available), and settings (redact passwords).
+   Include: firmware version, board (for example Original OTGW with LOLIN S3 Mini), Telnet debug log, crash log (if available), and settings (redact passwords).
 
 2. **Discord:** Join the OTGW Discord server: `https://discord.gg/zjW3ju7vGQ`.
 

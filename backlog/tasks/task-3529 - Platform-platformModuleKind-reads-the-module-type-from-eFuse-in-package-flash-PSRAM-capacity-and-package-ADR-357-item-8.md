@@ -3,13 +3,14 @@ id: TASK-3529
 title: >-
   Platform: platformModuleKind() reads the module type from eFuse (in-package
   flash/PSRAM capacity and package), ADR-357 item 8
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-24T10:16:17Z'
+updated_date: '2026-12-25T13:42:56Z'
 field_updated_at:
-  content: '2026-12-24T10:16:17.092Z'
+  content: '2026-12-25T13:42:56.514Z'
+  status: '2026-12-25T13:42:56.513Z'
 labels:
   - combo
   - hardware
@@ -17,6 +18,12 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1452000
+workflow_history:
+  - at: '2026-12-25T13:40:11Z'
+    checked: {ac: [1]}
+  - at: '2026-12-25T13:42:56Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -27,7 +34,7 @@ ADR-357 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 espefuse summary of each bench module recorded in the task and ADR-357; host test maps those values to the module kinds; device/info shows the eFuse-based model on the bench units
+- [x] #1 espefuse summary of each bench module recorded in the task and ADR-357; host test maps those values to the module kinds; device/info shows the eFuse-based model on the bench units
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -52,4 +59,26 @@ Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert 
 Close review 2026-12-21 (otgw-docs, beta.694 public): NOT closed. Code 194f53f18 is in v2.0.0-beta.694, but AC1 is unfinished work, not a bench check: the espefuse summary of each bench module has to be recorded in this task and in ADR-357, and a public beta does not produce that data. Blocking AC: #1.
 
 2026-12-24 11:10 (otgw-bench-63): .63, Classic with ESP32-S3 module, 2.0.0-beta.823+5d0cbb4. espefuse v5.3.1 summary, read only: PKG_VERSION=0, FLASH_CAP=4M (code 2), FLASH_VENDOR=XMC (1), PSRAM_CAP=2M (2), PSRAM_CAP_3=False, PSRAM_VENDOR=AP_3v3 (1). device/info reports the same five codes, chip_model ESP32-S3FH4R2, module_kind flash-psram; scripts/efuse_check.py exit 0. Tuple for tests/test_platform_module_kind.py: ((0, 2, 1, 2, 1), ("flash-psram", "ESP32-S3FH4R2", ...)). Still open for AC #1: the other bench modules, the ADR-357 text, and the host test case for this tuple if it is not there yet.
+
+2026-12-24 16:02 (otgw-bench-unit2): unit 2, OTGW32 without PSRAM, 2.0.0-beta.803-benchonly3740+b68a1c9. espefuse v5.3.1 summary, read only: PKG_VERSION=0, FLASH_CAP=None (0), FLASH_VENDOR=None (0), PSRAM_CAP=None (0), PSRAM_CAP_3=False, PSRAM_VENDOR=None (0). device/info reports the same five codes, chip_model ESP32-S3, module_kind bare, flash 4 MB; scripts/efuse_check.py exit 0. The host test already has this tuple (tests/test_platform_module_kind.py:49, wroom_bare). One restart, settings equal, no crash log.
+
+Why AC1 stays open: it asks for each bench module, and for the values in ADR-357. I found no ledger line for .76 today. .63 is done (11:10).
+
+2026-12-24 19:11 (otgw-bench-tester): .76, OTGW32 without PSRAM, 2.0.0-beta.855+3ede088. espefuse v5.3.1 summary, read only: PKG_VERSION=0, FLASH_CAP=None (0), FLASH_VENDOR=None (0), PSRAM_CAP=None (0), PSRAM_CAP_3=False, PSRAM_VENDOR=None (0). device/info reports the same five codes, chip_model ESP32-S3, module_kind bare, flash 4 MB, psram_found 0; scripts/efuse_check.py exit 0. Same values as unit 2; the host test already has this tuple (wroom_bare). 174 settings and settings.ini equal, no crash log.
+
+Limit: "None" also fits an eFuse that was never burned. The marking on the module was not read.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: the espefuse values of the three units on the bench (the Original OTGW with S3 module and two OTGW32) are in this task and in ADR-357 (the last ones in 64ec2a4ff). On all three units device/info shows the same codes and the model from them: ESP32-S3FH4R2 on the Original OTGW, ESP32-S3 (bare) on both OTGW32 (build ledger lines of 2026-12-24 11:10, 16:04 and 19:11). tests/test_platform_module_kind.py holds both sets of values and is green in the full test run of 2.0.0-beta.883.
+
+Limits: a LOLIN S3 Mini Pro, which the description names, is not one of the three units and was not read; neither was a module with 8 MB of PSRAM. All codes 0 on the OTGW32 also fits values that were never burned. All criteria are ticked; stays In Review, Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+device/info names the ESP32-S3 module from its own eFuse codes, no longer from a guess on the memory size.
+
+- #1: the espefuse values of the three units on the bench (the Original OTGW with S3 module and two OTGW32) are in this task and in ADR-357. device/info shows the same codes and the right model on all three (build ledger lines of 2026-12-24 11:10, 16:04 and 19:11). tests/test_platform_module_kind.py, 14 of 14 in the full test run of 2.0.0-beta.883, holds both sets of values.
+
+Not verified: a LOLIN S3 Mini Pro, which the description names, and a module with 8 MB of PSRAM. Neither is on the bench. All codes 0 on the OTGW32 also fits values that were never burned. Follow-up: none. Done on the decision of the coordinator, 2026-12-25 14:40.
+<!-- SECTION:FINAL_SUMMARY:END -->

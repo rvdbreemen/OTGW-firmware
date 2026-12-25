@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -183,6 +183,7 @@ struct SatFrostIn {
   bool     thermostat;    // a thermostat frame within the bus window (state.otBus.bThermostatState)
   bool     otherOwner;    // SAT controls the setpoint or a user CS= is in force
   uint32_t sinceSendMs;   // time since the guard's last CS=30
+  uint32_t sinceRoomMs;   // time since the last evaluation with a valid room temperature; counts only while active
 };
 // --- satFrostTypes end
 
@@ -647,7 +648,8 @@ struct SATSection {
   float    fAreaWeight[4]     = {1.0f, 1.0f, 1.0f, 1.0f};  // Weight per area
   // SAT Python parity settings (Task #82)
   float    fMaxSetpoint        = 65.0f; // Global safety ceiling for all heating systems (Python MAXIMUM_SETPOINT)
-  uint32_t iSensorMaxAgeS     = 21600; // Max age of sensor reading before considered stale (seconds, 6h default)
+  uint32_t iSensorMaxAgeS     = 300;   // TASK-3771: max age of the external (MQTT/REST) room temperature in seconds; was 21600
+  uint32_t iPvSurplusMaxAgeS  = 21600; // TASK-3771: max age of the PV surplus in seconds (6 h), its own limit
   bool     bErrorMonitoring   = false; // Enable detailed error stats tracking
   uint8_t  iHeatingMode       = 0;     // 0=COMFORT, 1=ECO
   uint8_t  iCyclesPerHour     = 3;     // Target cycles per hour (3 or 4)
@@ -676,7 +678,7 @@ struct SATSection {
   // persisted unconditionally so settings.json round-trips across platforms
   // (zero/empty on ESP8266, which has no BLE radio). ~360 B of settings/RAM on
   // ESP8266 — matches the already-unconditional remainder of SATSection.
-  bool     bBleEnable         = true;          // TASK-975: BLE sensors scan by default on boards with PSRAM. Without PSRAM a fresh install starts with BLE off (TASK-1693, applyBleNoPsramDefault()). Existing installs keep their persisted value.
+  bool     bBleEnable         = true;          // TASK-975: BLE is allowed by default on boards with PSRAM; the scanner starts only when it is used (bleNeeded(), SATble.ino). Without PSRAM a fresh install starts with BLE off (TASK-1693, applyBleNoPsramDefault()). Existing installs keep their persisted value.
   bool     bBleRiskAck        = false;         // TASK-995: on a NO-PSRAM board, BLE only actually scans once the user has accepted the instability risk (PSRAM boards ignore this — psramFound() gates instead). See bleActive() in SATble.ino.
   bool     bBleFailover       = false;         // TASK-762, TASK-3011: when the pinned sensor (sBleMAC) goes stale, fall back to a fresh sensor the user assigned to an area. Default off (Robert, Q2 A)
   uint8_t  iRoomSource        = 0;             // TASK-3011: SAT_ROOMSRC_* primary room temperature source, default auto (0)

@@ -80,6 +80,7 @@ int main(int argc, char** argv) {
     if (a == "reset") { g_sawLocationLat = false; g_sawLocationLon = false; g_loadingSettingsFile = false; continue; }
     if (a == "send") { remoteTelemetryLocSyncSend(c); show("send"); continue; }
     if (a == "off") { remoteTelemetryWanted = false; show("off"); continue; }
+    if (a == "on") { remoteTelemetryWanted = true; show("on"); continue; }
     if (a == "snap") {   // the writer's file, then the snapshot loop of remoteTelemetrySettingsSnapshot()
       File file; g_ini.clear();
 %WRITER%
@@ -197,6 +198,19 @@ class Chain(unittest.TestCase):
         self.assertEqual(len(snap), 2)
         self.assertEqual(sorted(x.split("=")[0] for x in snap), ["SATweatherlat", "SATweatherlon"])
 
+    def test_a_place_changed_while_telemetry_is_off_is_the_one_in_the_next_snapshot(self):   # AC5, second half
+        s = run(_exe, "set:locationlat=1.5", "set:locationlon=2.5", "off", "set:locationlat=12.3", "set:locationlon=-45.6", ECHO, "send", "snap")
+        self.assertEqual(s[-1]["writes"], "0")   # nothing was sent while it was off
+        snap = dict(x.split("=") for x in s[-1]["snap"].rstrip(";").split(";"))
+        self.assertEqual({k: float(v) for k, v in snap.items()}, {"SATweatherlat": 12.3, "SATweatherlon": -45.6})
+
+    def test_the_first_sync_after_switching_on_sends_the_place_of_now(self):   # AC5, second half
+        first = 'reply=200|{"id":"abcdefghijklmno","lat":1.5,"lon":2.5}'
+        s = run(_exe, "set:locationlat=1.5", "set:locationlon=2.5", first, "send", "off", "set:locationlat=12.3", "set:locationlon=-45.6", ECHO, "send", "on", "send")
+        sends = [x for x in s if x["tag"] == "send"]
+        self.assertEqual([x["writes"] for x in sends], ["1", "1", "2"])   # on, off, on again
+        self.assertEqual((sends[2]["body"], sends[2]["synced"]), ('{"lat":12.3,"lon":-45.6}', sends[2]["gen"]))
+
 
 class Mutants(unittest.TestCase):
     def build_run(self, tag, *tokens, **kw):
@@ -216,6 +230,14 @@ class Mutants(unittest.TestCase):
             return dev.replace("if (!rtel::locDue(remoteTelemetryLoc, remoteTelemetryWanted)) return false;", "return false;")
         s = self.build_run("mut_nosend", ECHO_NULL, "send", "set:locationlat=12.3", ECHO, "send", mutate_dev=never)
         self.assertEqual(s[-1]["writes"], "0")
+
+    def test_a_place_that_is_dropped_while_telemetry_is_off_is_caught(self):
+        def drop(dev):
+            old = "if (!rtel::locDue(remoteTelemetryLoc, remoteTelemetryWanted)) return false;"
+            self.assertEqual(dev.count(old), 1)
+            return dev.replace(old, "if (!remoteTelemetryWanted) remoteTelemetryLoc.synced = remoteTelemetryLocRead().gen;\n  " + old)
+        s = self.build_run("mut_dropoff", "set:locationlat=12.3", "set:locationlon=-45.6", "off", "send", ECHO, "on", "send", mutate_dev=drop)
+        self.assertEqual(s[-1]["writes"], "0")   # with the real code the place goes out after "on"
 
     def test_a_snapshot_without_the_hold_back_gives_two_pairs(self):
         def nohold(h):

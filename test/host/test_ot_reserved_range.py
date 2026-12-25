@@ -16,6 +16,7 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -83,15 +84,18 @@ def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None, std="c++
     cc, detail = choice
     if cc == "cl":
         workdir = Path(workdir or exe.parent)
-        fwd = str(workdir).replace("\\", "/")
-        bat = workdir / "_compile_host.bat"
-        bat.write_text("@echo off\r\n"
-                       f'call "{detail}" >nul 2>nul\r\n'
-                       f"cl /nologo /EHsc /W3 /std:{std} /utf-8 /D_CRT_SECURE_NO_WARNINGS "
-                       + "".join(f"/D{d} " for d in defines)
-                       + f'/Fo:"{fwd}/" /Fe:"{exe}" ' + " ".join(f'"{s}"' for s in sources) + " "
-                       + " ".join(f'/I"{i}"' for i in includes) + "\r\n", encoding="ascii", newline="")
-        c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
+        # TASK-3821: a folder of its own for every build. With one name in a shared folder, two tests that ran at the same time
+        # compiled each other's source.
+        with tempfile.TemporaryDirectory(prefix="_build_", dir=workdir, ignore_cleanup_errors=True) as own:
+            fwd = own.replace("\\", "/")
+            bat = Path(own) / "_compile_host.bat"
+            bat.write_text("@echo off\r\n"
+                           f'call "{detail}" >nul 2>nul\r\n'
+                           f"cl /nologo /EHsc /W3 /std:{std} /utf-8 /D_CRT_SECURE_NO_WARNINGS "
+                           + "".join(f"/D{d} " for d in defines)
+                           + f'/Fo:"{fwd}/" /Fe:"{exe}" ' + " ".join(f'"{s}"' for s in sources) + " "
+                           + " ".join(f'/I"{i}"' for i in includes) + "\r\n", encoding="ascii", newline="")
+            c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
         return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
     c = subprocess.run([cc, f"-std={std}", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
                         *(f"-D{d}" for d in defines)], capture_output=True, text=True, errors="replace")

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -447,6 +447,7 @@ static void bootStartWiFi(bool forcePortal) {
   state.heapdiag.iBootBlkPreWifi = platformMaxFreeBlock();   // TASK-3652: before telnet exists; shown in the banner and the APIs
   startWiFi(CSTR(settings.sHostname), 240, forcePortal);
   bootHeapPhase(PSTR("setup-services"));
+  if (!forcePortal) wifiCheckStoredRead();   // TASK-3339
   if (state.net.bAPFallback) {
     SetupDebugf(PSTR("WiFi: running in AP fallback mode, SSID=[%s]\r\n"), state.net.sAPSSID);
   }
@@ -638,7 +639,13 @@ void setup() {
 #else
   const bool hwFirst = false;   // fixed boards: today's order
 #endif
+  // A persisted Classic can never become OT-Direct in this boot, so its PIC queues are created before the WiFi stack,
+  // which keeps its heap layout as it was. Every other board creates them below, when the mode is known.
+  if (settings.iBoardMode == 1 || settings.iBoardMode == 3) setupPICQueues();
   if (!hwFirst) bootStartWiFi(forceWifiPortal);
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst) bootGuardBegin();   // TASK-3339: from here on a crash counts
+#endif
 #if HAS_RUNTIME_HW_DETECT
   resolveHardwareMode(earlyI2c);
 #else
@@ -648,7 +655,15 @@ void setup() {
   initOTDirect();         // initialize OT-direct GPIO (OTGW32 only)
   #endif
 #endif
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst) bootGuardBoard();
+#endif
+  setupPICQueues();   // no-op in OT-Direct mode and when they already exist
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  if (hwFirst && !bootTakesWire(forceWifiPortal)) bootStartWiFi(forceWifiPortal);   // ADR-369: the cable first
+#else
   if (hwFirst) bootStartWiFi(forceWifiPortal);
+#endif
   // [boot-net-order:end]
 
   // TASK-865.17: universal human-readable boot banner for the resolved hardware
@@ -732,9 +747,8 @@ void setup() {
   // TASK-865.6 (ADR-123 Phase-1): hand the PIC UART to its dedicated FreeRTOS
   // task. Started AFTER resetOTGW()/detectPIC() so boot-time control I/O
   // (resetPic/find/version readout) has already run loop-side; from here the
-  // task is the sole runtime owner of OTGWSerial byte I/O. On an OTDirect combo
-  // boot the task immediately parks (picSerialTaskShouldPark) and never touches
-  // the closed UART. No-op on a no-PIC build.
+  // task is the sole runtime owner of OTGWSerial byte I/O. No-op on an OTDirect
+  // combo boot (the UART is closed there) and on a no-PIC build.
   startPICSerialTask();
   // TASK-865.13 (ADR-123 Phase-4): start the dedicated webhook sender task. It
   // owns the blocking HTTPClient send off the loop; evalWebhook() and the REST
@@ -745,6 +759,7 @@ void setup() {
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetrySetup();          // TASK-2901 PoC: off unless /telemetry.cfg enables it
 #endif
+  if (statshare::setup(_SEMVER_FULL) != ESP_OK) DebugTln(F("statistics: the store cannot be read; nothing is asked and nothing is sent"));   // TASK-3835
  // initSensors();        // init DS18B20 (after MQ is up! )
   applyLegacyPinDefaults();   // TASK-1698: 1.x S0/output defaults are board pins on a Classic S3
   initOutputs();
@@ -1393,6 +1408,9 @@ void loop()
     safebootMarkAppValid();
     s_appConfirmed = true;
   }
+#if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
+  bootGuardTick();   // TASK-3339: 120 s of uptime clear the crash count
+#endif
 
   if (!isFlashing()) {
     // Only run these tasks when NOT flashing firmware (ESP or PIC)
@@ -1408,6 +1426,7 @@ void loop()
 #if HAS_REMOTE_TELEMETRY
     remoteTelemetryLoop();            // TASK-2901 poc.23: flash writes the telemetry task (PSRAM stack) hands over
 #endif
+    if (statshare::loop(_SEMVER_FULL) != ESP_OK) DebugTln(F("statistics: the store cannot be written; the old answer stays"));   // TASK-3835
     connProbe(CPROBE_TIMERS);         // TASK-1757 AC3
     if (DUE(timer500ms)) {
       // LED2 fast blink (2x/s) when WiFi is up but no OT traffic for >10s

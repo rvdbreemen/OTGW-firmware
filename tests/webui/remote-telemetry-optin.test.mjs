@@ -294,7 +294,7 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
-  const fns = ['telAccepted', 'telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered()
+  const fns = ['telAccepted', 'telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'regKnown', 'regShared', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered(); TASK-3835: regKnown() is false here, so no registration step
   // TASK-3227: this sandbox tests the telemetry step; the wizard's location step has its own test (location-dialog-3227)
   const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n' +
     "function locIsSet() { return true; } function locOptedOut() { return false; } function locKey(a) { return 'location' + a; } function rtelCardShown() { return true; } var rtel = null;\n" + LOC_KNOWN;

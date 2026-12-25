@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-193"
   - "ADR-245"
+  - "ADR-405"
 topics:
   - "graph"
   - "sat"

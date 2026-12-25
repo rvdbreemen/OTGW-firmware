@@ -40,7 +40,7 @@ SAT ondersteunt vier systeemtypes: auto-detect, radiatoren, warmtepomp en vloerv
 SAT heeft een ruimtetemperatuurmeting nodig. SAT gebruikt de eerste bron met een bruikbare waarde, in deze volgorde:
 1. BLE-sensor (Xiaomi LYWSD03MMC of BTHome v2; verouderd na 5 minuten zonder update)
 2. Gewogen gemiddelde van de kamersensoren (tot 4 sensoren; als "Meerdere kamersensoren middelen" aan staat en minstens één sensor geldig is)
-3. Externe push via MQTT (`sat/indoor_temp`) of de REST API (alleen met `satexternaltemp` aan; verouderd na `satsensormaxage`, standaard 21600 s = 6 uur)
+3. Externe push via MQTT (`sat/indoor_temp`) of de REST API (alleen met `satexternaltemp` aan; verouderd na `satsensormaxage`, standaard 300 s = 5 minuten)
 4. OpenTherm bericht-ID 24 van uw thermostaat (verouderd na 5 minuten zonder verversing)
 
 ---
@@ -287,7 +287,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 De overdracht reset de PID. Die nullen worden ook op flash opgeslagen, behalve als het verlies komt vóór de eerste kamertemperatuur sinds de boot, of voordat de klok via NTP is gezet. Dan blijft de opgeslagen PID-toestand op flash staan, zodat een ketel die vlak na een boot traag antwoordt de warmstart-toestand niet wist (d06005d7d).
 
-**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de OTGW Classic (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. Zonder kamertemperatuur doet de beveiliging niets, en met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
+**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de Original OTGW (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. De beveiliging start niet zonder een kamertemperatuur van hooguit 5 minuten oud, ook als je voor de externe een langere tijd koos. Valt de temperatuur weg terwijl de beveiliging verwarmt, dan gaat ze door tot 6 uur na de laatste meting; een nieuwe meting van 7 C of meer stopt haar. Zet je die sensor uit in de instellingen, dan stopt de beveiliging meteen, tenzij de andere sensor nog een geldige temperatuur geeft. Een kamertemperatuur die de MQTT-broker na een nieuwe verbinding opnieuw stuurt (een retained bericht) telt niet voor de beveiliging. Met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
 
 ---
 
@@ -377,13 +377,14 @@ De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon`
 
 **Upgrade van een unit waarop de opt-out stond terwijl er een plaats was opgeslagen:** de opt-out maakt de opgeslagen plaats leeg bij de eerste start die haar leest (uit de code gelezen, niet gezien op een echte unit).
 
-**Wat wordt waarheen verstuurd.** Drie stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
+**Wat wordt waarheen verstuurd.** Vier stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
 
 | Stroom | Van, naar | Wanneer | Wat erin zit |
 |---|---|---|---|
 | Weeropvraag | De gateway naar `api.open-meteo.com`, gewoon HTTP, dus niet versleuteld (`SATweather.ino:94-110`) | Alleen als `satweatherenable` aan staat. Eerste opvraag ongeveer 5 minuten na het opstarten, daarna elke `satweatherinterval` seconden (standaard 900, dus 96 per dag per gateway) | Uw opgeslagen breedte- en lengtegraad met 4 decimalen, precies zoals opgeslagen (`SATweather.ino:392`), plus de lijst weervelden die wordt opgevraagd. Dit wordt **niet** op 0,1 graad afgerond. Open-Meteo ziet ook uw openbare IP-adres, zoals elke webserver |
 | Plaats zoeken | Uw browser (niet de gateway) naar de geocoding- en IP-locatiediensten uit ADR-318 | In de webinterface sinds v2.0.0-beta.558 (TASK-3227): een locatiedialoog. Die zoekt een ruwe plaats op uit uw openbare internetadres (GeoJS), zoekt een plaats of postcode (Open-Meteo geocoding) of neemt coördinaten die u typt. De tab **Mijn apparaatlocatie** vraagt de eigen geolocatie van uw browser. Coördinaten worden opgeslagen met 2 decimalen, ongeveer 1 km (`v2.js` `locFmt`, `satDetectLocation`) | Wat u in het zoekvak typt en het adres van de webpagina. De gateway stuurt hiervoor niets; alleen de coördinaten die u kiest worden op de gateway opgeslagen |
 | Telemetrie op afstand | De gateway naar de telemetrieserver van de firmwaremaker, HTTPS | Alleen als u Ja antwoordde in de toestemmingsdialoog | De locatie alleen afgerond op 0,1 graad, ongeveer 11 km (`localRecording.h:75-84`). De weermetingen daarin bevatten geen coördinaten. Zie de [gids telemetrie op afstand](../../guides/remote-telemetry.md) |
+| Registratie van de gateway (vanaf v2.0.0-beta.895) | Uw browser (niet de gateway) naar de server van de firmwaremaker, HTTPS | Nadat u de setup-wizard afrondt of op de registratiekaart op **OK** drukt, en één keer na elke firmware-update, tenzij u het hebt uitgezet | De locatie alleen afgerond op 0,1 graad, ongeveer 11 km, of leeg als er geen is ingesteld. Zie "Registratie van de gateway" in hoofdstuk 3 |
 
 Publiceert u de locatie via MQTT (`sat/weather_lat`, `sat/weather_lon`), dan publiceert de gateway de opgeslagen waarden ook terug naar uw eigen broker met 4 decimalen, retained (zie hierboven).
 
@@ -546,22 +547,22 @@ Zones ontvangen hun temperatuur en doel via MQTT. Elke zone, ook zone 1, is een 
 
 ### 5.15 BLE-temperatuursensor (alleen ESP32)
 
-Op de LOLIN S3 Mini scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. Scannen is een passieve, continue achtergrondactiviteit die **standaard aan** staat (onder voorbehoud van de PSRAM-poort hieronder), zodat sensoren vanzelf verschijnen. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
+Op de LOLIN S3 Mini scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. BLE is standaard toegestaan (onder voorbehoud van de PSRAM-poort hieronder). Druk op **Rescan** om uw sensoren te vinden; hebt u er een gekozen, dan start de scanner bij elke herstart en scant hij passief op de achtergrond. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC met custom firmware): service data UUID 0x181A. Rapporteert temperatuur, luchtvochtigheid en batterijniveau.
 - **BTHome v2**: service data UUID 0xFCD2. Standaard BTHome-protocol voor temperatuur- en luchtvochtigheidssensoren. Versleutelde advertisements worden geweigerd.
 - **Xiaomi MiBeacon** (standaard Mijia-sensoren zoals MJ_HT_V1 en de onversleutelde LYWSD03MMC): service data UUID 0xFE95. Plaintext-frames worden direct gedecodeerd. **Versleutelde MiBeacon v4/v5**-frames worden ook ondersteund: geef een bindkey per sensor op en SAT ontsleutelt ze ter plaatse met AES-128-CCM. Bindkeys worden per sensor in het roster ingevoerd (een trusted-LAN-functie). Ze zijn write-only: de UI toont alleen of er een sleutel is ingesteld, nooit de sleutel zelf.
 
-De radio voert sinds 2.0.0 een **continue scan** uit vanaf boot (TASK-494). Elk geldig advertisement wordt opgenomen in een persistent 8-slot roster, ongeacht of het geselecteerd is. De parameter `satbleinterval` regelt nu de publish/state-update-cadans en niet langer de radio-scan zelf.
+Zolang de scanner draait, scant de radio sinds 2.0.0 **continu** (TASK-494). Elk geldig advertisement wordt opgenomen in een persistent 8-slot roster, ongeacht of het geselecteerd is. De parameter `satbleinterval` regelt nu de publish/state-update-cadans en niet langer de radio-scan zelf.
 
 #### PSRAM-bewuste standaard
 
 Er wordt een enkele gecombineerde firmware-image geleverd voor alle ESP32-boards; `psramFound()` bepaalt bij runtime of BLE daadwerkelijk scant:
 
-- **Boards MET PSRAM** (de LOLIN S3 Mini): BLE draait standaard. Het extra RAM vangt de NimBLE-stack op zonder de rest van de firmware te destabiliseren.
+- **Boards MET PSRAM** (de LOLIN S3 Mini): BLE staat standaard aan. De scanner start bij het opstarten als u een sensor hebt gekozen, en anders wanneer u op **Rescan** drukt.
 - **Boards ZONDER PSRAM**: BLE kan niet worden ingeschakeld (TASK-2025, ADR-257). Zonder PSRAM gebruikt de scanner het geheugen op dat de gateway nodig heeft: op een testunit was de heap binnen ongeveer 2 minuten op en reageerde de gateway niet meer. De schakelaar **BLE-sensoren inschakelen** blijft zichtbaar maar is uitgeschakeld en grijs, met de reden als tooltip, en de BLE-kaart meldt het. Een REST- of MQTT-verzoek om BLE aan te zetten wordt geweigerd (REST antwoordt `409` met `BLE needs PSRAM: not available on this board`), en een opgeslagen `aan`, bijvoorbeeld uit instellingen van een oudere firmware, wordt bij het opstarten uitgezet en als uit opgeslagen.
 
-Kort gezegd: BLE is actief wanneer het is ingeschakeld EN het board PSRAM heeft. Firmware van vóór 2.0.0-beta.375 liet u een risicowaarschuwing accepteren om BLE zonder PSRAM te draaien; loopt zo'n gateway vast of wordt hij onbereikbaar, dan staat in paragraaf 7.12a hoe u hem herstelt.
+Kort gezegd: BLE is actief wanneer het is ingeschakeld, het board PSRAM heeft, en er een sensor is gekozen of u sinds de laatste herstart op **Rescan** hebt gedrukt. Firmware van vóór 2.0.0-beta.375 liet u een risicowaarschuwing accepteren om BLE zonder PSRAM te draaien; loopt zo'n gateway vast of wordt hij onbereikbaar, dan staat in paragraaf 7.12a hoe u hem herstelt.
 
 #### Zelfontdekkende sensor-roster (TASK-508)
 
@@ -569,7 +570,7 @@ Open de categorie **Sensors** in de webinterface om het ontdekte roster te zien,
 
 De Sensors-kaart biedt drie bedieningselementen:
 
-- **Rescan**: forceert een active-scan naam-burst zodat net ingeschakelde sensoren zich direct aankondigen in plaats van te wachten op het volgende passieve advertisement.
+- **Rescan**: zoekt sensoren. Hebt u nog geen sensor gekozen, dan start dit de scanner, die daarna draait tot de volgende herstart. De BLE-scanner gebruikt ongeveer 48 kB geheugen; na een herstart draait hij daarom alleen als u een sensor hebt gekozen: een vastgepinde sensor, een sensor in een SAT-ruimte, of een sensor met een naam of sleutel. De zoekactie heeft 72 kB vrij geheugen nodig. Is er minder, dan probeert de gateway het elke minuut opnieuw en meldt dat in de debuglog.
 - **Clear roster**: wist alle acht slots (een twee-druk-bevestiging voorkomt ongelukken).
 - **Naam-prefix filter**: typ een hoofdletterongevoelige prefix om het roster te beperken op de geadverteerde BLE-naam van de sensor. Standaard filtert dit alleen de weergave. Zet de toggle **restrict roster** aan om het te promoveren tot een ingest-poort: sensoren waarvan de bekende naam niet met de prefix overeenkomt, worden dan volledig uit het roster gehouden. Sensoren met een lege of onbekende naam worden altijd toegelaten.
 
@@ -581,12 +582,12 @@ REST-endpoints voor het roster:
 - `POST /api/v2/sat/ble/select` `{"mac":"AA:BB:.."}` -  MAC promoveren tot actieve sensor
 - `POST /api/v2/sat/ble/label`  `{"mac":"AA:BB:..","label":"Woonkamer"}` -  slot hernoemen
 - `POST /api/v2/sat/ble/bindkey` `{"mac":"AA:BB:..","key":"<32 hex>"}` -  bindkey voor versleutelde MiBeacon van een slot instellen (of wissen met een lege sleutel). Write-only.
-- `POST /api/v2/sat/ble/rescan` -  active-scan naam-burst forceren
+- `POST /api/v2/sat/ble/rescan` -  sensoren zoeken (start de scanner als die niet draait)
 - `POST /api/v2/sat/ble/forget` `{"mac":"AA:BB:.."}` -  slot wissen en HA opruimen
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
-| `satbleenable` | `true` | bool | BLE-sensor scanning inschakelen (passief, continu). No-op op boards zonder BLE-radio. Op een board zonder PSRAM altijd false: aanzetten wordt geweigerd (REST `409`) en een opgeslagen true wordt bij het opstarten gewist (TASK-2025) |
+| `satbleenable` | `true` | bool | BLE-sensor scanning inschakelen (passief, continu). De scanner start zodra er een sensor is gekozen of na **Rescan**. No-op op boards zonder BLE-radio. Op een board zonder PSRAM altijd false: aanzetten wordt geweigerd (REST `409`) en een opgeslagen true wordt bij het opstarten gewist (TASK-2025) |
 | `satbleriskack` | `false` | bool | Blijft bestaan voor instellingenbestanden van oudere firmware; opent BLE niet meer op een board zonder PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | `""` | MAC-adres | Vastgepinde sensor-MAC (via roster select gezet). Leeg = geen BLE-ruimtebron: SAT gebruikt BLE niet |
 | `satblefailover` | `false` | bool | Wordt de vastgepinde sensor verlopen, gebruik dan de eerste verse BLE-sensor die u aan een area hebt toegewezen (nooit een sensor die alleen in de buurt uitzendt). Standaard uit. SAT keert terug naar de vastgepinde sensor als die weer vers is (TASK-3011) |
@@ -694,7 +695,7 @@ Met `satfollowthermostat` aan en SAT ingeschakeld wordt een wijziging van het ka
 - Bekende beperking: als raamdetectie het raam weer sluit, herstelt die de preset van vóór het raam; dat kan een intussen overgenomen thermostaatwijziging ongedaan maken. Herspeelde thermostaatframes (de `/simulate`-bench-replay) worden net als live frames geaccepteerd.
 - De CH-enable verandert niet: zolang SAT is ingeschakeld stuurt SAT de ketel aan met eigen CS en CH, en de CH-enable van de thermostaat beslist niet. Bij SAT uit, of na een veiligheidstrip, stuurt de thermostaat de ketel weer aan.
 - Een unit zonder opgeslagen `satfollowthermostat` krijgt bij de eerste start de waarde van `satpushsetpoint`; die waarde wordt dan opgeslagen en een latere wijziging van `satpushsetpoint` verandert hem niet.
-- Eenmalig aanzetten (TASK-3340): de eerste keer dat SAT wordt ingeschakeld (uit naar aan, na het opstarten) terwijl een thermostaat is aangesloten, zet SAT `satfollowthermostat` zelf aan, ook als de waarde uit was opgeslagen, en het eerstvolgende thermostaatsetpoint wordt direct overgenomen. Een thermostaat telt als aangesloten als er in de laatste 30 seconden een thermostaatframe is gehoord. Een logregel meldt "Follow thermostat switched on once: a thermostat is connected at this SAT start". Daarna is de instelling van jou: SAT zet hem nooit uit en een latere inschakeling zet hem niet opnieuw aan. Een unit die SAT voor het eerst zonder thermostaat inschakelt, wordt later niet alsnog omgezet. Een inschakeling voor het eerste thermostaatframe sinds de start (een Classic die geen thermostaatregels meldt, of een start waarin nog geen thermostaat is gehoord) beslist niets; de volgende inschakeling beslist. Een unit waarop SAT aan blijft staan over de update heen wordt niet aangeraakt. De eenmalig-markering is intern (alleen `settings.ini`), niet in de REST-API, MQTT of de webinterface. Alleen op de host getest; niet op een echte unit gedraaid.
+- Eenmalig aanzetten (TASK-3340): de eerste keer dat SAT wordt ingeschakeld (uit naar aan, na het opstarten) terwijl een thermostaat is aangesloten, zet SAT `satfollowthermostat` zelf aan, ook als de waarde uit was opgeslagen, en het eerstvolgende thermostaatsetpoint wordt direct overgenomen. Een thermostaat telt als aangesloten als er in de laatste 30 seconden een thermostaatframe is gehoord. Een logregel meldt "Follow thermostat switched on once: a thermostat is connected at this SAT start". Daarna is de instelling van jou: SAT zet hem nooit uit en een latere inschakeling zet hem niet opnieuw aan. Een unit die SAT voor het eerst zonder thermostaat inschakelt, wordt later niet alsnog omgezet. Een inschakeling voor het eerste thermostaatframe sinds de start (een Original OTGW die geen thermostaatregels meldt, of een start waarin nog geen thermostaat is gehoord) beslist niets; de volgende inschakeling beslist. Een unit waarop SAT aan blijft staan over de update heen wordt niet aangeraakt. De eenmalig-markering is intern (alleen `settings.ini`), niet in de REST-API, MQTT of de webinterface. Alleen op de host getest; niet op een echte unit gedraaid.
 
 #### Openhaardmodus (TASK-1374)
 
@@ -760,12 +761,19 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.woonkamer_temperatuur
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.woonkamer_temperatuur.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/indoor_temp"
           payload_template: "{{ states('sensor.woonkamer_temperatuur') }}"
 ```
+
+De kamertemperatuur is 5 minuten geldig. De tweede trigger herhaalt haar elke minuut, ook als ze niet verandert; zonder die herhaling raakt SAT de kamertemperatuur kwijt zolang de kamer gelijk blijft. Na 5 minuten zonder waarde neemt SAT de volgende bron, en de SAT-pagina meldt dat de temperatuur te oud is. Met `satsensormaxage` (seconden) kies je een langere tijd. De voorwaarde stopt de herhaling als de sensor zelf een uur niets heeft gemeld. Zonder die voorwaarde kan Home Assistant de laatste waarde van een defecte sensor eindeloos herhalen, en de gateway kan dat niet zien. Kies een tijd die langer is dan de langste pauze van je sensor. Bij een MQTT-sensor telt Home Assistant een gelijke waarde alleen als melding met `force_update: true`; zet die regel in de sensor als je hem zelf definieert. Zonder die regel stopt de herhaling ook in een kamer die een uur lang precies gelijk blijft, en dan neemt SAT de volgende bron, of verwarmt het alleen op de stooklijn als die er niet is. Een langere tijd, bijvoorbeeld 3 uur (10800), voorkomt dat meestal, maar dan kan SAT ook zoveel langer doorgaan op de laatste waarde van een defecte sensor. Verstuur de waarde niet als retained: de broker zou na een nieuwe verbinding een oude waarde opnieuw afleveren. Het zonnestroomoverschot heeft een eigen grens, `satpvsurplusmaxage`, standaard 6 uur.
 
 #### Buitentemperatuur doorsturen
 

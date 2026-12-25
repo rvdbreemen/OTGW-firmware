@@ -689,7 +689,7 @@ class LedgerGate(Base):
         w.two_dry_runs_on_record()
         bp._build_ledger().open_ledger(SEMVER, w.bl_dir)
         out, err = self.refused(w, "not ready to publish", "--yes-publish")
-        self.assertIn("'build' lines need", err)
+        self.assertIn("a complete 'build' line; it needs", err)
 
     def test_a_complete_ledger_passes_the_first_gate_and_the_next_gate_speaks(self):
         w = self.world()

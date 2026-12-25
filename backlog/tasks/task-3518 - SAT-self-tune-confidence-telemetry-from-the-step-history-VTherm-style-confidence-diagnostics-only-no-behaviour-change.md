@@ -3,11 +3,14 @@ id: TASK-3518
 title: >-
   SAT self-tune confidence telemetry from the step history (VTherm-style
   confidence, diagnostics only, no behaviour change)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-22T09:02:13Z'
+updated_date: '2026-12-25T13:32:41Z'
+field_updated_at:
+  content: '2026-12-25T13:32:41.778Z'
+  status: '2026-12-25T13:32:41.778Z'
 labels:
   - sat
   - self-tune
@@ -17,6 +20,12 @@ dependencies:
   - TASK-3508
 priority: medium
 ordinal: 1441000
+workflow_history:
+  - at: '2026-12-25T13:29:25Z'
+    checked: {ac: [2]}
+  - at: '2026-12-25T13:32:41Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -28,7 +37,7 @@ VTherm 13.0.0-alpha1 exposes a learning confidence (auto_tpi_manager.py, confide
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 confidence 0..1 with its two parts (settled share from counted hours held since the last tuner step, stability share from sign flips among the last steps) and the counted-hours-since-step counter, persisted with the step history
-- [ ] #2 Shown on REST /api/v2/sat curve_tune.steps, MQTT and the SATTUNEC log; docs/api updated
+- [x] #2 Shown on REST /api/v2/sat curve_tune.steps, MQTT and the SATTUNEC log; docs/api updated
 - [x] #3 Host test: the number on known step sequences, persistence across a reboot, and identical tuner decisions and output with and without it (old-vs-new on the TASK-3508 scenarios)
 - [x] #4 esp32-combo build and evaluate --quick green; flash and RAM cost recorded
 <!-- AC:END -->
@@ -55,4 +64,19 @@ Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-351
 2026-12-22 otgw-docs: to In Review. Open: AC2. Correction to its wording: the confidence value is printed on the SATTUNEC log line (SATcontrol.ino:7934), not on SATTUNES (:7945), checked on origin/dev. It closes with one GET of /api/v2/sat (curve_tune.steps) from a unit on beta.706 with a ledger line; docs/api is already updated and MQTT was seen on a bench unit per the triage.
 
 AC2 (2026-12-22): new text approved by Robert (question 26, DM 1584812436517683311, interactive 09:43: "A. Ja, alle drie (Recommended)"). Only the name of the log line changed, SATTUNES to SATTUNEC (SATcontrol.ino:7934). AC2 stays open: nobody has seen that line on a real unit yet.
+
+2026-12-25 otgw-docs, evidence opened and read back. #2: REST and MQTT were read on a unit (build ledger lines of 2026-12-22 02:34 and 07:40). The log line was seen on a real gateway with 2.0.0-beta.823, in a remote telemetry download of 2026-12-24: "SATTUNEC band_hours=1 settled=0.02 stable=0.00 confidence=0.00". docs/api/MQTT.md, README.md and openapi.yaml describe the value. All criteria are ticked; stays In Review, Done is for the coordinator.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The self-tuning of the heating curve reports how sure it is: a number from 0 to 1 with its two parts. It is for diagnosis only and changes nothing in the control.
+
+- #1: the number, its two parts and the counter are saved with the step history (notes of the build of beta.648).
+- #2: read on a unit over REST and MQTT (build ledger lines of 2026-12-22 02:34 and 07:40). The log line was seen on a real gateway with 2.0.0-beta.823 on 2026-12-24. docs/api describes it.
+- #3: tests/test_sat_tune_step_history_3508.py, 23 of 23 in the full test run of 2.0.0-beta.883; the decisions of the tuner are the same with and without it.
+- #4: build and evaluate.py --quick green, flash and RAM cost in the notes.
+
+Not verified: a high value on a real gateway. The value seen there was 0.00, because the tuner had counted only one hour. Follow-up: the field analysis is TASK-3508, #3 and #4. Done on the decision of the coordinator, 2026-12-25 14:32.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -33,7 +33,7 @@ With SAT, every control loop cycle (default 30 seconds):
 ### 5.2 Prerequisites and Compatibility
 
 - An OpenTherm-compatible boiler. SAT includes a manufacturer table with quirk flags for Atag, Baxi, Ferroli, Geminox, Ideal, Immergas, Intergas, Itho, Nefit, Radiant, Remeha, Sime, Vaillant, Viessmann, Worcester, and others. Auto-detection is the default.
-- A room temperature source. SAT uses the first one that has a usable value, in this order: a BLE sensor (stale after 5 minutes without an update), the multi-area weighted average (when multi-area is on and at least one area is valid), an external push over MQTT (`sat/indoor_temp`) or the REST API (only with `satexternaltemp` on; stale after `satsensormaxage`, default 21600 s = 6 hours), and last the thermostat's room temperature on the OT bus (MsgID 24; stale after 5 minutes without a refresh).
+- A room temperature source. SAT uses the first one that has a usable value, in this order: a BLE sensor (stale after 5 minutes without an update), the multi-area weighted average (when multi-area is on and at least one area is valid), an external push over MQTT (`sat/indoor_temp`) or the REST API (only with `satexternaltemp` on; stale after `satsensormaxage`, default 300 s = 5 minutes), and last the thermostat's room temperature on the OT bus (MsgID 24; stale after 5 minutes without a refresh).
 - An outdoor temperature source: OT bus (MsgID 27), external MQTT push, or the built-in Open-Meteo weather API fetch.
 - You do not need to remove your wall thermostat. SAT intercepts the setpoint; your thermostat's away mode and schedule still work.
 - The OTGW must be in gateway mode (GW=1), not bypass or monitor mode.
@@ -260,7 +260,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 The hand-back resets the PID. It also saves the zeros to flash, except when the loss comes before the first room temperature reading since boot, or before the clock is set by NTP. In those cases the saved PID state stays on flash, so a boiler that is slow to answer right after a boot does not wipe the warm-start state (d06005d7d).
 
-**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the OTGW Classic (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. Without a room temperature the guard does nothing, and with a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
+**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the Original OTGW (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. The guard does not start without a room temperature of at most 5 minutes old, also when you chose a longer time for the external one. When the temperature falls away while the guard is heating, it goes on until 6 hours after the last reading; a new reading of 7 C or more stops it. When you switch that sensor off in the settings, the guard stops at once, unless the other sensor still gives a valid temperature. A room temperature that the MQTT broker sends again after a reconnect (a retained message) does not count for the guard. With a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
 
 ---
 
@@ -342,13 +342,14 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 
 **Upgrading a unit that had the opt-out set while its place was stored:** the opt-out empties the stored place at the first start that reads it (read from the code, not seen on a real unit).
 
-**What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
+**What is sent where.** Four flows touch the location. They are separate; none of them is switched on by another.
 
 | Flow | From, to | When | What it carries |
 |---|---|---|---|
 | Weather request | The gateway to `api.open-meteo.com`, plain HTTP, so not encrypted (`SATweather.ino:94-110`) | Only while `satweatherenable` is on. First fetch about 5 minutes after boot, then every `satweatherinterval` seconds (default 900, so 96 requests a day per gateway) | Your saved latitude and longitude with 4 decimals, exactly as stored (`SATweather.ino:392`), plus the list of weather fields asked for. It is **not** rounded to 0.1 degree. Open-Meteo also sees your public IP address, as any web server does |
 | Place search | Your browser (not the gateway) to the geocoding and IP-location services named in ADR-318 | In the web UI since v2.0.0-beta.558 (TASK-3227): a location dialog. It looks up a rough place from your public internet address (GeoJS), searches a place or postcode (Open-Meteo geocoding), or takes coordinates you type. The **Use my device location** tab asks your browser's own geolocation. Coordinates are saved with 2 decimals, about 1 km (`v2.js` `locFmt`, `satDetectLocation`) | What you type in the search box, and the address of the web UI page. The gateway sends nothing for this; only the coordinates you pick are saved on the gateway |
 | Remote telemetry | The gateway to the telemetry server of the firmware maker, HTTPS | Only if you answered Yes in the consent dialog | The location only rounded to 0.1 degree, about 11 km (`localRecording.h:75-84`). The weather readings in it carry no coordinates. See the [remote telemetry guide](../../guides/remote-telemetry.md) |
+| Gateway registration (from v2.0.0-beta.895) | Your browser (not the gateway) to the server of the firmware maker, HTTPS | After you finish the setup wizard or press **OK** on the registration card, and once after each firmware update, unless you turned it off | The location only rounded to 0.1 degree, about 11 km, or empty when none is set. See "Gateway registration" in chapter 3 |
 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 
@@ -511,22 +512,22 @@ Zones receive their temperature and target via MQTT. Each zone, zone 1 included,
 
 ### 5.16 BLE Temperature Sensor (ESP32 Only)
 
-On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. Scanning is a passive, continuous background activity that is **on by default** (subject to the PSRAM gate below), so sensors appear on their own over time. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
+On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. BLE is allowed by default (subject to the PSRAM gate below). Press **Rescan** to find your sensors; once you chose one, the scanner starts at every boot and scans passively in the background. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC with custom firmware): service data UUID 0x181A. Reports temperature, humidity, and battery level.
 - **BTHome v2**: service data UUID 0xFCD2. Standard BTHome protocol for temperature and humidity sensors. Encrypted advertisements are rejected.
 - **Xiaomi MiBeacon** (stock Mijia sensors such as MJ_HT_V1 and the unencrypted LYWSD03MMC): service data UUID 0xFE95. Plaintext frames are decoded directly. **Encrypted MiBeacon v4/v5** frames are also supported: provide a per-sensor bindkey and SAT decrypts them in place with AES-128-CCM. Bindkeys are entered per sensor in the roster (a trusted-LAN feature). They are write-only: the UI shows only whether a key is set, never the key itself.
 
-The radio runs a **continuous scan** from boot (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
+While the scanner runs, the radio scans **continuously** (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
 
 #### PSRAM-aware default
 
 One combined firmware image ships for all ESP32 boards; `psramFound()` decides at runtime whether BLE actually scans:
 
-- **Boards with PSRAM** (the LOLIN S3 Mini): BLE runs by default. The extra RAM absorbs the NimBLE stack without destabilising the rest of the firmware.
+- **Boards with PSRAM** (the LOLIN S3 Mini): BLE is switched on by default. The scanner starts at boot when you chose a sensor, and otherwise when you press **Rescan**.
 - **Boards without PSRAM**: BLE cannot be switched on (TASK-2025, ADR-257). Without PSRAM the scanner uses up the memory the gateway needs: on a test unit the heap ran out within about 2 minutes and the gateway stopped answering. The **Enable BLE sensors** switch stays visible but is disabled and greyed out, with the reason as its tooltip, and the BLE card says so. A REST or MQTT request to switch it on is refused (REST answers `409` with `BLE needs PSRAM: not available on this board`), and a stored `on`, for example from settings saved on an older firmware, is switched off at boot and saved as off.
 
-In short, BLE is active when it is enabled AND the board has PSRAM. Firmware before 2.0.0-beta.375 let you accept a risk warning to run BLE without PSRAM; if such a gateway hangs or becomes unreachable, section 7.12a shows how to recover it.
+In short, BLE is active when it is enabled, the board has PSRAM, and a sensor was chosen or you pressed **Rescan** since the last restart. Firmware before 2.0.0-beta.375 let you accept a risk warning to run BLE without PSRAM; if such a gateway hangs or becomes unreachable, section 7.12a shows how to recover it.
 
 #### Self-discovering roster (TASK-508)
 
@@ -534,7 +535,7 @@ Open the **Sensors** category in the web UI to see the discovered roster, an 8-s
 
 The Sensors card offers three controls:
 
-- **Rescan**: trigger an active-scan name burst so freshly powered sensors announce themselves immediately instead of waiting for the next passive advertisement.
+- **Rescan**: search for sensors. When you have not chosen a sensor yet, this starts the scanner, which then runs until the next restart. The BLE scanner uses about 48 kB of memory, so after a restart it runs only when you chose a sensor: a selected sensor, a sensor on a SAT area, or a sensor with a name or a key. The search needs 72 kB of free memory; with less the gateway tries again every minute and says so in the debug log.
 - **Clear roster**: wipe all eight slots (a two-press confirm guards against accidents).
 - **Name-prefix filter**: type a case-insensitive prefix to narrow the roster by the sensor's advertised BLE name. By default this only filters the display. Enable the **restrict roster** toggle to promote it to an ingestion gate: sensors whose known name does not match the prefix are then kept out of the roster entirely. Sensors with an empty or unknown name are always admitted.
 
@@ -546,12 +547,12 @@ The roster is exposed at:
 - `POST /api/v2/sat/ble/select` `{"mac":"AA:BB:.."}` - promote MAC to active sensor
 - `POST /api/v2/sat/ble/label`  `{"mac":"AA:BB:..","label":"Living room"}` - rename a slot
 - `POST /api/v2/sat/ble/bindkey` `{"mac":"AA:BB:..","key":"<32 hex>"}` - set (or clear, with an empty key) a slot's encrypted-MiBeacon bindkey. Write-only.
-- `POST /api/v2/sat/ble/rescan` - trigger an active-scan name burst
+- `POST /api/v2/sat/ble/rescan` - search for sensors (starts the scanner when it is not running)
 - `POST /api/v2/sat/ble/forget` `{"mac":"AA:BB:.."}` - drop slot and clean up HA
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
+| `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). The scanner starts once a sensor is chosen or after **Rescan**. No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
 | `satbleriskack` | false | bool | Kept for settings files from older firmware; it no longer opens BLE on a board without PSRAM (TASK-2025, ADR-257) |
 | `satblemac` | "" | MAC address | Pinned sensor MAC (set via roster select). Empty = no BLE room source: SAT does not use BLE |
 | `satblefailover` | false | bool | When the pinned sensor goes stale, use the first fresh BLE sensor that you assigned to an area (never a sensor that only advertises nearby). Off by default. SAT returns to the pinned sensor when it is fresh again (TASK-3011) |
@@ -652,7 +653,7 @@ A second climate entity (`climate.<hostname>_dhw_control`) exposes DHW setpoint 
 - Known limitation: when window detection closes the window, it restores the preset from before the window, which can undo a thermostat change adopted in the meantime. Replayed thermostat frames (the `/simulate` bench replay) are accepted like live ones.
 - CH enable is unchanged: while SAT is enabled it drives the boiler through its own CS and CH, and the thermostat's CH enable does not decide. When SAT is off, or has tripped a safety, the thermostat controls the boiler again.
 - A unit that has no stored `satfollowthermostat` takes the `satpushsetpoint` value the first time it starts; the value is then saved and a later change of `satpushsetpoint` does not move it.
-- Once-only switch-on (TASK-3340): the first time SAT is switched on (off to on, after start-up) while a thermostat is connected, SAT switches `satfollowthermostat` on by itself, also where it was stored off, and the next thermostat setpoint is adopted at once. A thermostat counts as connected when a thermostat frame was heard in the last 30 seconds. A log line says "Follow thermostat switched on once: a thermostat is connected at this SAT start". After that the setting is yours: SAT never switches it off, and a later enable does not switch it on again. A unit that first enables SAT without a thermostat is not switched later. An enable before the first thermostat frame since boot (a Classic that reports no thermostat lines, or a start in which no thermostat has been heard yet) decides nothing, so the next enable decides. A unit that keeps SAT on across the update is not touched. The once-only mark is internal (`settings.ini` only), not in the REST API, MQTT or the web UI. Host-tested; not run on a real unit.
+- Once-only switch-on (TASK-3340): the first time SAT is switched on (off to on, after start-up) while a thermostat is connected, SAT switches `satfollowthermostat` on by itself, also where it was stored off, and the next thermostat setpoint is adopted at once. A thermostat counts as connected when a thermostat frame was heard in the last 30 seconds. A log line says "Follow thermostat switched on once: a thermostat is connected at this SAT start". After that the setting is yours: SAT never switches it off, and a later enable does not switch it on again. A unit that first enables SAT without a thermostat is not switched later. An enable before the first thermostat frame since boot (an Original OTGW that reports no thermostat lines, or a start in which no thermostat has been heard yet) decides nothing, so the next enable decides. A unit that keeps SAT on across the update is not touched. The once-only mark is internal (`settings.ini` only), not in the REST API, MQTT or the web UI. Host-tested; not run on a real unit.
 
 **Fireplace mode (TASK-1374)**: for a home where a stove or air conditioner heats the room that holds the room sensor. With `satfireplace` on (HA switch "Fireplace mode", MQTT `sat/fireplace_mode`, SAT page setting), SAT sends only the heating curve value to the control loop, with P, I and D at 0, exactly as when the room temperature is missing; the rest of the house keeps getting heat although the sensor room reached its setpoint. The room temperature stays visible and is still recorded, but SAT does not regulate on it, learn from it, or start a PV boost from it. Switching the mode off lets the normal PID control resume.
 
@@ -708,12 +709,19 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.living_room_temperature
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.living_room_temperature.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/indoor_temp"
           payload: "{{ states('sensor.living_room_temperature') }}"
 ```
+
+The room temperature is valid for 5 minutes. The second trigger repeats it every minute, also when it did not change; without it SAT loses the room temperature while the room is steady. After 5 minutes without a value SAT takes the next room source, and the SAT page says that the temperature is too old. You can choose a longer time with `satsensormaxage` (seconds). The condition stops the repeat when the sensor itself has reported nothing for an hour. Without it Home Assistant can repeat the last value of a dead sensor without end, and the gateway cannot see that. Choose a time that is longer than the longest pause of your sensor. For an MQTT sensor Home Assistant counts an unchanged value as a report only with `force_update: true`; put that line in the sensor when you define it yourself. Without it a room that stays exactly the same for an hour also stops the repeat, and SAT then takes the next room source, or heats on the heating curve alone when there is none. A longer time, for example 3 hours (10800), prevents most of that, but SAT can then go on that much longer with the last value of a dead sensor. Do not send the value retained: the broker would deliver an old value again after a reconnect. The solar surplus has its own limit, `satpvsurplusmaxage`, 6 hours by default.
 
 **Using an external outdoor temperature source**:
 

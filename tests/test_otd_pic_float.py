@@ -76,6 +76,7 @@ static void updateWriteCache(uint8_t, uint16_t) {}
 static uint32_t otdCsc2ExpiryStamp(uint16_t) { return 1; }
 static uint32_t otCSLastCommandMs = 0, otC2LastCommandMs = 0;
 static float otFakeRoomSetpoint = 0.0f;
+static void otdRoom24OnRt(bool) {}   // TASK-3771: tests/test_room_temp_five_minutes_3771.py
 static bool otdRoom16CacheSet = false, otdRoom16OvrSet = false; static uint16_t otdRoom16CacheF88 = 0, otdRoom16OvrF88 = 0;   // TASK-1751
 static bool otRemoteOvrWritten = false;   // TASK-3571: a master TT=/TC= is written to the boiler (otRemoteOvrWritten)
 // TT=/TC=/SB= doubles

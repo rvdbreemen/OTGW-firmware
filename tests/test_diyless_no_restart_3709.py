@@ -507,8 +507,13 @@ class Callers(unittest.TestCase):
     # initEthernet() runs only when that same eFuse says no LOLIN (class PowerCutBoardHasNoWire).
     # TASK-3710, the 2nd in FSexplorer.ino: doRedirect() without memory for its page still restarts. Both of its callers, /ReBoot
     # and /ResetWireless, have answered 409 or returned before that when restartNeedsPowerCut() is true.
+    # TASK-2038, the 5th in networkStuff.ino: the app that answers nobody (ADR-330). It stands behind the same question as its
+    # neighbour "connected but no traffic": restartNeedsPowerCut() counts as "cap reached", so that board only reconnects
+    # (test_app_starved_2038.py, test_a_board_that_needs_a_power_cut_only_reconnects).
+    # TASK-3832, the 6th in networkStuff.ino: a cable that is back without an address (ADR-400). ethRestartFirst() asks
+    # ethAwayMayRestart(), and that asks restartNeedsPowerCut() (test_restart_before_emergency_3832.py, test_ac10_no_restart_possible).
     KNOWN = {
-        "doRestart": {"OTGW-firmware.ino": 2, "networkStuff.ino": 4, "helperStuff.ino": 1},
+        "doRestart": {"OTGW-firmware.ino": 2, "networkStuff.ino": 6, "helperStuff.ino": 1},
         "requestDeferredReboot": {"FSexplorer.ino": 2, "OTGW-ModUpdateServer-esp32.h": 2},
         "platformRestart": {"helperStuff.ino": 1},
         r"ESP\.restart|esp_restart|ESP\.reset": {"platform_esp32.h": 1},

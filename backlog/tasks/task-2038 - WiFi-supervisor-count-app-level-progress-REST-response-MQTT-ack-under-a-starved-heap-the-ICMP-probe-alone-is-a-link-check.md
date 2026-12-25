@@ -3,13 +3,15 @@ id: TASK-2038
 title: >-
   WiFi supervisor: count app-level progress (REST response / MQTT ack) under a
   starved heap; the ICMP probe alone is a link check
-status: To Do
+status: In Progress
 assignee:
-  - '@claude'
+  - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-24T08:22:14Z'
+updated_date: '2026-12-25T10:28:18Z'
 field_updated_at:
-  content: '2026-12-24T08:22:14.467Z'
+  status: '2026-12-24T18:37:58.294Z'
+  assignee: '2026-12-24T18:37:58.294Z'
+  content: '2026-12-25T10:28:18.341Z'
 labels:
   - wifi
   - watchdog
@@ -18,6 +20,10 @@ milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1045000
+workflow_history:
+  - at: '2026-12-24T18:37:58Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -53,4 +59,30 @@ Line correction of the plan (checked with grep on origin/dev 5628a0804): wifiLan
 2026-12-21 (coordinator decision, TASK-3628): ADR-330 is Accepted but not in the code (0 hits for ADR-330 or TASK-2038 in src/OTGW-firmware). The rules of the dead-link check now sit in one block, networkStuff.ino [link-dead-rule:start..end] (linkDeadDecide, linkProbeUnrunnableCountsDead for ADR-258, linkStreakResetsOnReconnect for ADR-261; TASK-3628 U1a, ADR-364 Proposed). When this task is built, ADR-330's rule goes into that same block, so it applies to WiFi and to the wired link at once; test it in tests/test_link_dead_rule_3628.py style with a mutant per rule.
 
 2026-12-24: moved from 2.1.0 to 2.0.0, without a condition. Robert, interactive in the coordinator session, answer received 08:52 on 2026-12-24: "Altijd naar 2.0.0".
+
+otgw-dev, 2026-12-24, beta.862. What the code does (ADR-330, WiFi only): with the largest free block under 4 KB, an armed check and a web request in the last 120 s, a minute counts as dead when nothing was handled in the last 120 s, also when the router answers ping. After 8 such minutes a reconnect, after 8 more a restart with the reason "WiFi: app starved, no progress", at most 3 restarts.
+
+What counts as handled: a web request that held a REST slot and whose answer was finished, not failed and not cut off by the 5 s ACK timeout; an MQTT message that came in; a byte on port 25238. "MQTT connected" does not count.
+
+What does not count, or counts on the safe side: a refusal sent before the request holds a slot gives no stamp (under 4 KB that one is a closed connection without an answer). A browser that gives up after the last byte was handed to TCP, but before the 5 s timeout, still counts as answered.
+
+Not on the cable. ADR-364 point 2 says that the rules are the same there. On the cable the first step is a reset of the network chip. That frees no memory, the router then answers, and the count starts again, so the restart would never come. The coordinator chose WiFi only at 16:31 on 2026-12-24; the cable gets its own rule in ADR-399, a restart after 8 minutes, which is built after this one.
+
+TASK-2916, which ADR-330 names as "first", has not landed. It is another path.
+
+Static RAM: 5 B expected (one time stamp, one flag; alignment may add to it), from reading; the build has to measure it. The mark of a connection that timed out sits in the receive timeout of that connection, so it needs no RAM of ours.
+
+The build number 862 is filled in in the documents.
+
+Second read by otgw-architect: two repairs. (1) What this rule counted or did is undone at the first check without a waiting request: the count and the "reconnect was done" flag go back, so one lost ping of a gateway that is quiet by then is not the eighth. This also covers a reconnect that the old rules would have held back. (2) Each connection carries its own mark for the 5 s ACK timeout.
+
+Red on older code, 2026-12-24. On the version before the second read 4 of 16 tests are red: the three tests for a false restart and the one with two connections that time out together. On the code without TASK-2038 7 of 15 are red. Five show the fault itself: no reconnect came. The other two (a page that closes before the eighth check, and after the reconnect) are red only because their starting situation can not occur on that code, so they are no proof.
+
+Bench: with the memory held, write down whether web requests still reach processAPI(). If they do not, that run does not prove this task. Request: OTGW-field-data/_comms/bench-request-862-2038.md.
+
+A board that can hang after a software restart (restartNeedsPowerCut()) only reconnects here, it never restarts. test_diyless_no_restart_3709 counts every place that can restart the firmware and went red on the new one. The count is raised together with a test that shows the behaviour and a wrong variant that takes the question away.
+
+Test runs, 2026-12-24, laptop, 19 files that name the changed files or functions. First round 17 green and 2 red, 3 tests: two were mistakes in the new test itself (it read a forward declaration instead of the function, and a wrong variant took away only one of the two guards for the cable), the third was the restart count above. After the repair of the tests both files are green: test_app_starved_2038 32 tests, test_diyless_no_restart_3709 30 tests. The firmware code did not change between the rounds. evaluate.py --quick: 0 failed. Not done: no build, nothing on a unit, and how AsyncTCP and lwIP behave with a largest block under 4 KB is not tested.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 76784f121, made as 2.0.0-beta.862.
 <!-- SECTION:NOTES:END -->

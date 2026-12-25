@@ -13,6 +13,7 @@ related:
   - "ADR-354"
   - "ADR-364"
   - "ADR-393"
+  - "ADR-399"
 topics:
   - "wifi"
   - "supervisor"
@@ -79,6 +80,8 @@ The risk named in TASK-2038: a false restart of a quiet but healthy unit (Decisi
 ## Decision
 
 While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the gateway answered ping; a quiet unit (Decision 6) keeps today's rules: ICMP, ADR-258 and its witness.
+
+**Amended by ADR-399 (2026-12-24).** On the network cable this rule has its own count and goes straight to the restart, without a first step. For WiFi nothing changes.
 
 1. **Hard gate.** The new rule applies only while `platformMaxFreeBlock() < WIFI_STARVED_MAXBLOCK` (the same 4096 B gate as ADR-258 and ADR-261), only when the check is armed (`wifiArmedGateway != 0`), and only for a unit with demand (point 3). With a heap that is not starved, or for a quiet unit, nothing changes.
 2. **Progress.** Within a window of 120 s, progress is any of: a completed REST response (the response was sent, not just the request received); a handled inbound MQTT message (`onMqttMessage`); a byte received on port 25238. "MQTT connected" alone is not progress (decision 2026-12-04).
@@ -149,7 +152,7 @@ While the heap is starved, a decision point counts as dead when the app shows de
 - **ADR-258** (Accepted): amended. A dead decision point can now also come from demand without progress under a starved heap; the escalation path stays.
 - **ADR-261** (Accepted): amended. Under the gate an answered probe no longer resets the streak while the app shows demand without progress.
 - **ADR-264** (Accepted): the vendored espMqttClient fork; no library change here, the server-activity getter is deferred to TASK-3431.
-- TASK-2916 (the supervisor does not run while associated without keys or IP) touches the same `loopWifi()` path; it is a different state and keeps its own decision. Order: TASK-2916 first, this change after it, one design for the decision point.
+- TASK-2916 (the supervisor does not run while associated without keys or IP) touches the same `loopWifi()` path; it is a different state and keeps its own decision. Order: TASK-2916 first, this change after it, one design for the decision point. **Corrected 2026-12-24:** TASK-2038 may go first. Without keys or an address `WiFi.status()` is not `WL_CONNECTED`, so `loopWifi()` is not in `WIFI_IDLE`, and only there does the check of this record run. The two states cannot be there at the same time. The one design stays: TASK-2916 uses `handleWifiProbeVerdict()` or says why not.
 
 ## References
 

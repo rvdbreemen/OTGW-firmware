@@ -4,11 +4,14 @@ title: 'Flash: smaller Home Assistant discovery tables, same messages, about 7.2
 status: To Do
 assignee: []
 created_date: '2026-12-24T01:23:17Z'
+updated_date: '2026-12-24T18:35:58Z'
+field_updated_at:
+  content: '2026-12-24T18:35:58.349Z'
 labels:
   - flash-size
   - homeassistant
   - mqtt
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3797
   - TASK-3748
@@ -38,3 +41,9 @@ Items A5, A18 and A19, in the same lane as TASK-3748 because one dump proves all
 - [ ] #7 The ledger has a soak line for the binary that lands; one soak may cover all tasks of the same train.
 - [ ] #8 python evaluate.py --quick shows no new FAIL and every test that names a changed file or symbol passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone from 2.0.0 to 2.0.1. Robert, interactive in the coordinator session, read back 19:20 on 2026-12-24, on the question about the savings that are not built yet: "Alleen de flashtaken". No lane or commit with code for this task was found on that day.
+<!-- SECTION:NOTES:END -->

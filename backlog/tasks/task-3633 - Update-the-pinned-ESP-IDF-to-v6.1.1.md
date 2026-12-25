@@ -4,7 +4,9 @@ title: Update the pinned ESP-IDF to v6.1.1
 status: To Do
 assignee: []
 created_date: '2026-12-21T09:49:15Z'
-updated_date: '2026-12-22T11:08:13Z'
+updated_date: '2026-12-25T08:53:58Z'
+field_updated_at:
+  content: '2026-12-25T08:53:58.588Z'
 labels:
   - build
 milestone: 2.1.0
@@ -45,4 +47,10 @@ Correction of two soft claims in the options note: 'no API break' for the 3.3.x 
 2026-12-21 otgw-docs, decision relayed by the coordinator (Robert informed, he ordered the task and the milestone himself: DM 10:46, interactive 10:48): v6.1.1 lands in 2.1.0 through pioarduino 61.04.00 (Arduino-ESP32 4.0.0) as its OWN epic, AFTER the OT timing epic (TASK-3622) and after the stable 2.0.0; 2.0.0 stays on 55.03.35. The optional 55.03.313 stepping stone is decided at plan time (one extra rebuild of the breaking change surface against smaller steps). The needs-maintainer-ok label is removed for that reason. AC2 stays open until a build proves the compatibility items listed in AC4. The NOT verified list of the research note stands: nothing was built, W5500 Ethernet, WiFiManager, AsyncTCP, NimBLE-Arduino and the unread IDF 6.0 pages are unchecked.
 
 2026-12-22 otgw-architect, found while reading for TASK-3628 (source and upstream only, nothing built): our W5500 Ethernet driver (IDF commit 9bb7aa84fe) can loop for ever on a corrupt receive length (esp-eth-drivers issue 151). The fix is ESP-IDF b37764cd1, in v5.5.6 and not in v5.5.4, so the optional stepping stone 55.03.313 (Arduino 3.3.13, IDF 5.5.6 per the research note above) would carry it. It does not explain the hang of TASK-3628, because sending goes on in that loop. Also to check at plan time: the late SEND_OK read (issue 198, fixed upstream 2026-12-14), the reset pulse of 100 us that upstream made 500 us (issue 178), and a socket that stays closed after a failed link-down (issue 201, still open).
+
+Research of 2026-12-25, read only, nothing built:
+- The note that no legacy crypto calls exist is wrong: RemoteTelemetryDevice.h uses mbedtls_sha256() and SATble.ino includes mbedtls/ccm.h; both headers are only private in TF-PSA-Crypto 1.1.0.
+- Flash fit is the first risk: arduino-esp32 issue 13200 gives +81,296 B from 3.3.12 to 4.0.0 on ESP32-C6 (indication only); beta.883 leaves 65,392 B free in the app slot.
+- Arduino 4.0.0 asks w5500 ^1.0.1, which probably lacks the RX length fix that IDF 5.5.6 (pioarduino 55.03.313) has.
+- IDF 5.5 support ends 2028-01-21, 6.1 ends 2029-02-25.
 <!-- SECTION:NOTES:END -->

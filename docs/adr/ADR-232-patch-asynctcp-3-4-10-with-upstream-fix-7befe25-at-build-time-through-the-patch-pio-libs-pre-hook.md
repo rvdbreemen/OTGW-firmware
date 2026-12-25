@@ -13,6 +13,7 @@ related:
   - "ADR-301"
   - "ADR-387"
   - "ADR-393"
+  - "ADR-397"
 topics:
   - "build"
   - "asynctcp"
@@ -95,6 +96,8 @@ Carry 7befe25 as a build-time patch on the registry copy of AsyncTCP 3.4.10, app
 The patch stays until an upstream release contains 7befe25. v3.5.0 does not. ESPAsyncWebServer 3.12 needs AsyncTCP 3.5.0, so dropping the patch is a combined AsyncTCP and ESPAsyncWebServer upgrade with its own task, not a pin bump.
 
 d233104 and 4192390 are not taken: they need the upstream refactor around them, and a hand-port would be our own code against the old structure with no upstream review.
+
+**Amended by ADR-397 (2026-12-24).** A second patch, of our own, goes on top of this one in the same file. It falls under ADR-397. The "Must Not" on other parts of AsyncTCP below still holds for this record. The final content of the file is then that of ADR-397; the hash `c786989e…e4e5` is the state after the first step.
 
 ## Decision Contract
 

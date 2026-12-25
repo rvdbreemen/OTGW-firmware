@@ -2,9 +2,9 @@
 
 ### Ondersteunde hardware
 
-#### NodoShop OTGW Classic met LOLIN S3 Mini
+#### NodoShop Original OTGW met LOLIN S3 Mini
 
-De 2.x-firmware draait op de NodoShop OTGW Classic met een LOLIN S3 Mini (ESP32-S3) in de Wemos D1 mini-voet. De S3 Mini past in de Wemos D1 mini-voet: elk Classic-signaal komt uit op de S3-GPIO achter het bijbehorende gaatje. De PIC blijft zitten. U flasht een enkel image, `esp32-combo`, dat bij het opstarten de PIC detecteert en in PIC-gatewaymodus draait. **LOLIN S3 Mini Pro:** de firmware herkent hem nog wel, maar het display werkt niet (getest door de beheerder), dus hij wordt niet aanbevolen. Gebruik de LOLIN S3 Mini, die is getest.
+De 2.x-firmware draait op de NodoShop Original OTGW met een LOLIN S3 Mini (ESP32-S3) in de Wemos D1 mini-voet. De S3 Mini past in de Wemos D1 mini-voet: elk signaal van de Original OTGW komt uit op de S3-GPIO achter het bijbehorende gaatje. De PIC blijft zitten. U flasht een enkel image, `esp32-combo`, dat bij het opstarten de PIC detecteert en in PIC-gatewaymodus draait. **LOLIN S3 Mini Pro:** de firmware herkent hem nog wel, maar het display werkt niet (getest door de beheerder), dus hij wordt niet aanbevolen. Gebruik de LOLIN S3 Mini, die is getest.
 
 Kenmerken:
 
@@ -21,7 +21,7 @@ De 1.x-lijn (onderhoudsbranch `otgw-1.x.x`) draait op de Wemos D1 mini (ESP8266)
 
 #### De OpenTherm Gateway OTGW32
 
-De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (versie 1.0 is de eerste productierun) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de OTGW Classic.
+De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (versie 1.0 is de eerste productierun) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de Original OTGW.
 
 #### DIYLESS OpenTherm-shields op een LOLIN S3 Mini (communityboard)
 
@@ -34,7 +34,7 @@ Een LOLIN S3 Mini met de DIYLESS OpenTherm Master-shield (ketelkant) en Slave-sh
 | Slave in (van de thermostaat) | D6 | 13 |
 | Slave uit (naar de thermostaat) | D7 | 11 |
 
-Automatisch herkennen kan deze stapel niet herkennen: een LOLIN S3 Mini waarop geen PIC antwoordt, kan ook een OTGW Classic met een kapotte PIC zijn. Kies hem zelf met de instelling **Hardwarebord** (volgende paragraaf).
+Automatisch herkennen kan deze stapel niet herkennen: een LOLIN S3 Mini waarop geen PIC antwoordt, kan ook een Original OTGW met een kapotte PIC zijn. Kies hem zelf met de instelling **Hardwarebord** (volgende paragraaf).
 
 **Dit bord herstarten en bijwerken.** Bij een tester bleef de gateway na een herstart door de software stil tot de stroom eraf ging, en in die tijd brandde de ketel uit zichzelf. De oorzaak is nog niet bekend. Daarom herstart de firmware dit bord niet uit zichzelf en weigert ze een herstart of update vanaf de webpagina:
 
@@ -57,13 +57,13 @@ In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware 
 
 | Optie | Waarde | Gebruik |
 |---|---|---|
-| Automatisch herkennen (standaard) | 0 | De OTGW Classic en de OTGW32. Een PIC die antwoordt betekent een Classic (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start, behalve op een LOLIN-module: daar start OT-Direct dan niet. |
-| OTGW Classic (LOLIN S3 Mini) | 1 | Een Classic met een LOLIN S3 Mini. |
-| OTGW Classic (LOLIN S3 Mini Pro) | 3 | Een Classic met een LOLIN S3 Mini Pro. |
-| OTGW32 | 2 | De OTGW32. Een PIC die antwoordt zet hem toch terug naar Classic. |
-| DIYLESS-shields op LOLIN S3 Mini | 4 | De DIYLESS-stapel hierboven. Draait alleen op een LOLIN S3 Mini (de firmware leest het moduletype uit de eFuse van de chip) waarop geen PIC antwoordt. Op een Classic zet een PIC die antwoordt hem naar Classic; op elke andere module valt hij terug op Automatisch herkennen. |
+| Automatisch herkennen (standaard) | 0 | De Original OTGW en de OTGW32. Een PIC die antwoordt betekent een Original OTGW (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start, behalve op een LOLIN-module: daar start OT-Direct dan niet. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | Een Original OTGW met een LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | Een Original OTGW met een LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | De OTGW32. Een PIC die antwoordt zet hem toch terug naar Original OTGW. |
+| DIYLESS-shields op LOLIN S3 Mini | 4 | De DIYLESS-stapel hierboven. Draait alleen op een LOLIN S3 Mini (de firmware leest het moduletype uit de eFuse van de chip) waarop geen PIC antwoordt. Op een Original OTGW zet een PIC die antwoordt hem naar Original OTGW; op elke andere module valt hij terug op Automatisch herkennen. |
 
-Staat Hardwarebord op Automatisch herkennen, is de module een LOLIN S3 Mini en antwoordt er geen PIC, dan toont de instelling een opmerking: dat is een Classic waarvan de PIC niet reageert of een DIYLESS-stapel, en alleen u weet welke. De waarden zijn de REST-sleutel `boardmode` (`/api/v2/settings`).
+Staat Hardwarebord op Automatisch herkennen, is de module een LOLIN S3 Mini en antwoordt er geen PIC, dan toont de instelling een opmerking: dat is een Original OTGW waarvan de PIC niet reageert of een DIYLESS-stapel, en alleen u weet welke. De waarden zijn de REST-sleutel `boardmode` (`/api/v2/settings`).
 
 ### Hardware-capability-vlaggen (boards.h)
 
@@ -75,7 +75,7 @@ Het headerbestand `boards.h` definieert compile-time capability-vlaggen die bepa
 | `HAS_DIRECT_OT` | 1 | OT-Direct-modus, alleen gebruikt op hardware zonder PIC. Omvat OTDirect.ino en de opentherm_library. |
 | `HAS_ETH_CAPABLE` | 1 | Ethernet-ondersteuning, alleen gebruikt met Ethernet-hardware. Omvat Ethernet.ino en de EthernetESP32-bibliotheek. |
 
-Het `esp32-combo`-image bevat zowel het PIC-pad als het OT-Direct-pad en kiest er bij het opstarten een (`HAS_RUNTIME_HW_DETECT`). Op de OTGW Classic detecteert het de PIC en draait het in PIC-gatewaymodus. `build.bat` (Windows) of `./build.sh` (Linux/macOS) bouwt dit image.
+Het `esp32-combo`-image bevat zowel het PIC-pad als het OT-Direct-pad en kiest er bij het opstarten een (`HAS_RUNTIME_HW_DETECT`). Op de Original OTGW detecteert het de PIC en draait het in PIC-gatewaymodus. `build.bat` (Windows) of `./build.sh` (Linux/macOS) bouwt dit image.
 
 Applicatiecode bewaakt platformspecifieke blokken met `#if HAS_PIC`, `#if HAS_DIRECT_OT` en `#if HAS_ETH_CAPABLE`. Gebruiksvriendelijke runtimecontroles maken gebruik van de helperfuncties `isPICEnabled()` en `isOTDirectEnabled()`, die een runtimedetectielaag toevoegen bovenop de compile-time vlag.
 
@@ -83,9 +83,9 @@ Applicatiecode bewaakt platformspecifieke blokken met `#if HAS_PIC`, `#if HAS_DI
 
 ### GPIO-pintoewijzingen
 
-De volgende tabel toont de GPIO-toewijzingen voor de OTGW Classic zoals gedefinieerd in `boards.h`. De S3 Mini en S3 Mini Pro zitten in de Wemos D1 mini-voet, dus elk signaal staat bij het gaatje in de voet. De firmware detecteert bij het opstarten of er een Mini of een Mini Pro in zit. Applicatiecode gebruikt de `PIN_*`-constanten en verwijst nooit rechtstreeks naar gaatjeslabels of ruwe GPIO-nummers.
+De volgende tabel toont de GPIO-toewijzingen voor de Original OTGW zoals gedefinieerd in `boards.h`. De S3 Mini en S3 Mini Pro zitten in de Wemos D1 mini-voet, dus elk signaal staat bij het gaatje in de voet. De firmware detecteert bij het opstarten of er een Mini of een Mini Pro in zit. Applicatiecode gebruikt de `PIN_*`-constanten en verwijst nooit rechtstreeks naar gaatjeslabels of ruwe GPIO-nummers.
 
-#### OTGW Classic met LOLIN S3 Mini / S3 Mini Pro
+#### Original OTGW met LOLIN S3 Mini / S3 Mini Pro
 
 | Functie | Gaatje in voet | S3 Mini GPIO | S3 Mini Pro GPIO | Opmerkingen |
 |---|---|---|---|---|
@@ -111,7 +111,7 @@ De OTGW wordt aangesloten in serie op de twee-draads OpenTherm bus tussen de the
   [Thermostaat] ──── OT-bus ──── [OTGW] ──── OT-bus ──── [Ketel]
 ```
 
-De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u op welke aansluitklem aansluit. De bus werkt op 24 V en levert zelf de voeding voor de OTGW. U hoeft de bestaande bedrading tussen thermostaat en ketel dus alleen op te knippen en de OTGW daartussen te plaatsen.
+De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u op welke aansluitklem aansluit. U knipt de bestaande bedrading tussen thermostaat en ketel door en plaatst de OTGW daartussen. De OTGW heeft daarnaast een eigen voeding nodig (zie Voeding hieronder).
 
 **Aansluitstappen:**
 
@@ -127,9 +127,17 @@ De OpenTherm bus is polariteitsonafhankelijk: het maakt niet uit welke draad u o
 
 #### Voeding
 
-De OTGW wordt gevoed via de OpenTherm bus. Een externe voeding is normaal gesproken niet nodig. Als u de OTGW wilt voeden zonder actieve OpenTherm-verbinding (bijv. tijdens testen op een bureau), gebruik dan de USB-aansluiting van de ESP-module.
+De OTGW heeft een eigen voeding nodig. Hij krijgt geen stroom uit de OpenTherm-draden, ook niet als de ketel en de thermostaat zijn aangesloten. Welke voeding u nodig hebt, hangt af van de print. Kijk bij een Original OTGW naar de voedingsaansluiting op de print, niet alleen naar het versienummer:
 
-De USB-aansluiting is ook de primaire manier om de firmware voor het eerst te flashen.
+| Print | Voeding |
+|---|---|
+| Original OTGW met een USB-aansluiting op de print (versie 2.3 en nieuwer, ook 2.12 en 2.13) | 5 V op die USB-aansluiting (USB-B, of USB-C op nieuwere versies), niet op de WiFi-module |
+| Original OTGW met een ronde voedingsaansluiting (oudere prints) | 19 tot 24 V gelijkspanning op die aansluiting, plus op de middenpen |
+| OTGW32 | 5 V via USB-C |
+
+Voor een Original OTGW met een USB-aansluiting noemen de handleidingen van Nodo Shop 500 mA of 1 A, afhankelijk van de versie; een voeding van 1 A is goed voor allemaal. Voor de OTGW32 noemt Nodo Shop 500 mA. Gebruik een korte, goede kabel: een zwakke voeding of een dunne kabel is een veelvoorkomende oorzaak van herstarts. Twijfelt u over uw print, kijk dan in de handleiding van Nodo Shop voor uw versie.
+
+> **Original OTGW: gebruik de USB-aansluiting van de OTGW-print, niet die van de WiFi-module.** De handleiding van Nodo Shop zegt dat u geen USB-kabel op de WiFi-module mag aansluiten zolang die in de print zit. Dat staat er voor de Wemos D1 mini; doe hetzelfde met een S3 Mini.
 
 ---
 
@@ -154,7 +162,7 @@ De ESP32-S3-firmware gebruikt een aangepaste partitielayout voor 4 MB flash (ADR
 
 #### Ethernet
 
-De OTGW Classic heeft geen Ethernet. De Ethernet-instellingen in de webinterface gelden alleen voor Ethernet-hardware.
+De Original OTGW heeft geen Ethernet. De Ethernet-instellingen in de webinterface gelden alleen voor Ethernet-hardware.
 
 #### SSD1306 OLED-display
 
@@ -166,7 +174,7 @@ Een 128x64 pixels OLED-display via I2C biedt lokale statusweergave zonder browse
 4. Dashboard (belangrijkste temperaturen en vlam-, CH- en DHW-status)
 5. Verwarming (kamersetpoints en aanvoertemperaturen van verwarmingscircuit 1 en 2)
 
-Aansluiting via de I2C-header van de OTGW Classic. Het display wordt automatisch herkend op I2C-adres 0x3C.
+Aansluiting via de I2C-header van de Original OTGW. Het display wordt automatisch herkend op I2C-adres 0x3C.
 
 Het display schakelt uit na 30 seconden zonder knopdruk; deze timeout staat vast. Zolang de AP-fallback open staat (paragraaf 6.1.3) blijft het display aan en toont het hoe u verbinding maakt.
 
@@ -180,7 +188,7 @@ De standaard GPIO-pin is GPIO 10. De pin is instelbaar via de webinterface (bere
 
 > **Van een Wemos D1 mini (1.x) naar een S3 Mini (2.x): stel de pin opnieuw in.** De instelling is een GPIO-nummer, geen gaatje op de printplaat, en hetzelfde gaatje heeft op de S3 een ander GPIO-nummer. Zet u uw 1.x-instellingen terug of houdt u het oude nummer, dan komt de 1-Wire-bus op een ander gaatje uit en verdwijnen de sensoren. Voorbeeld: een sensor op gaatje D7 is GPIO 13 op de Wemos, maar GPIO 11 op de S3 Mini. Hetzelfde geldt voor de pin van de S0-teller en de GPIO-uitgang.
 
-| Gaatje | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Vrij voor een sensor op de Classic? |
+| Gaatje | Wemos D1 mini GPIO (1.x) | S3 Mini GPIO (2.x) | S3 Mini Pro GPIO (2.x) | Vrij voor een sensor op de Original OTGW? |
 |---|---|---|---|---|
 | D6 | 12 | **13** | 39 | Ja |
 | D7 | 13 | **11** | 38 | Ja |
@@ -221,7 +229,7 @@ De scripts hebben geen Python nodig: bij het eerste gebruik downloaden ze de sta
 
 **Vereisten:**
 
-- Een USB-kabel tussen uw computer en de USB-poort van de S3 Mini
+- Een USB-kabel tussen uw computer en de USB-poort van de S3 Mini. Haal de S3 Mini eerst uit de OTGW-print (zie Voeding hierboven)
 - De S3 Mini gebruikt de ingebouwde ESP32-S3 USB-Serial/JTAG interface (Espressif VID 0x303A, PID 0x1001), normaal geen extra driver nodig. Een nieuw board met nog de fabrieksfirmware kan tot de eerste flash als PID 0x4001 verschijnen; `flash_otgw` vindt beide zonder `--port`
 - Linux: het script schakelt over op `sudo` als uw gebruiker niet in de `dialout`-groep zit. Om dat te voorkomen voegt u uw gebruiker toe aan de groep (`sudo usermod -aG dialout $USER`, dan uitloggen en weer inloggen)
 

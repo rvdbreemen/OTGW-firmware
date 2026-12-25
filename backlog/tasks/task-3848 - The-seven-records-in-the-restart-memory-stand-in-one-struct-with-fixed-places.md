@@ -1,0 +1,56 @@
+---
+id: TASK-3848
+title: The seven records in the restart memory stand in one struct with fixed places
+status: To Do
+assignee:
+  - '@otgw-dev-2'
+created_date: '2026-12-25T06:42:44Z'
+updated_date: '2026-12-25T10:34:49Z'
+field_updated_at:
+  content: '2026-12-25T10:34:49.630Z'
+labels:
+  - memory
+milestone: 2.0.0
+dependencies: []
+references:
+  - TASK-3828
+priority: high
+ordinal: 3804000
+workflow_history:
+  - at: '2026-12-25T06:42:46Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Seven records live in the RTC slow memory from 0x50000220. Each is a separate RTC_NOINIT variable in its own source file, so the linker decides the order and the source does not. In beta.855 a new record landed in the middle, and two others moved up by 8 bytes.
+
+Every record starts with its own magic word, so new firmware rejects a record that moved. Its content is then lost once, at the first start after the update. For six records that costs little. For the seventh, g_fsOtaRtc, it matters: it holds settings.ini during a filesystem update. When that update is cut off and another version is installed before the settings are put back, the gateway can start with default settings.
+
+One struct holds all seven records, in the order of the last public release. In beta.855 g_fsOtaRtc is the last one, in beta.883 it is the second and g_rtcBootGuard is the last. A new record goes behind the last one. RAM and flash should stay equal, and that is to be measured. The host tests that cut the seven declarations out of the source need the new form.
+
+This is part 1 of OTGW-field-data/_comms/rtc-records-fixed-places_2026-12-24.md. Part 2, the check against the last public release, is TASK-3828.
+
+Robert, interactive, 2026-12-25, about 07:34: "Ja, in 2.0.0 vóór RC3 (Recommended)".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The seven records stand in one struct. A static_assert on the place of each record and on the size of g_fsOtaRtc stops the compile when one moves or grows. Shown red once for a moved and once for a grown record
+- [ ] #2 The order is that of beta.855 when this lands before beta.883 is public, otherwise that of beta.883 (rtc-records-order-855-or-883_2026-12-25.md)
+- [ ] #3 The ELF of the build shows every record at the address of the chosen version
+- [ ] #4 The checks on the RTC memory and all host tests that use one of the seven records are green
+- [ ] #5 Image size and static RAM are measured against the build before it, and both stay under their limits
+- [ ] #6 Test bench: after an update from the version of criterion 2 a restart reason and the restart counts are still there, and a filesystem update puts the settings back
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Criterion 3: the ELF then holds one symbol, g_rtcRecords, not seven. The address of each record is the address of that symbol plus its place in the struct. scripts/check_rtc_layout.py makes that sum; the compiler proves the places.
+
+2026-12-25 11:30, otgw-dev-2: the change is commit 309cb6d59 on lane/rtc-records-3848, made as beta.900; not on dev, not built. The order of the records is that of beta.883. tests/test_rtc_records_3848.py: 13 tests green; the header does not compile with two records swapped or with a record that grows. 173 test files, all green in the last run of each. Evidence: OTGW-field-data/_evidence/task-3848/.
+
+2026-12-25 11:35, otgw-dev-2: the commit is now 4a61964f6 (still beta.900), not 309cb6d59. It differs from it in scripts/check_rtc_layout.py, one line of RtcRecords.h and tests/test_rtc_records_3848.py. The test runs of the note above are from before this change.
+<!-- SECTION:NOTES:END -->

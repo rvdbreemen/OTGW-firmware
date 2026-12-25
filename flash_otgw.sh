@@ -47,6 +47,8 @@ compare_settings() {
         n = split(RK, rk, " "); for (i = 1; i <= n; i++) retired[rk[i]] = 1
         for (k in a) {
             if (!(k in b)) { if (k in retired) continue; bad = bad (bad != "" ? ", " : "") k " (missing)"; continue }
+            # TASK-3771: a file from before SATpvsurplusmaxage: the firmware changes the old default of this key once
+            if (k == "SATsensormaxage" && !("SATpvsurplusmaxage" in a) && a[k] == "21600" && b[k] == "300") continue
             if (isnum(a[k]) && isnum(b[k])) {
                 d = a[k] - b[k]; if (d < 0) d = -d
                 t = a[k] < 0 ? -a[k] : a[k]; if (t < 1) t = 1

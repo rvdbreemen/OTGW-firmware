@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.835
+**  Version  : v2.0.0-beta.895
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -124,10 +124,11 @@ inline void webBodyReleaseFor(const void* req) {
   if (g_requestBody.owner == req) { g_requestBody.owner = nullptr; g_requestBody.len = 0; g_requestBody.data[0] = '\0'; }
 }
 void restSlotRelease();       // REST gate (restAPI.ino)
+void restAnswerEnded(AsyncWebServerRequest* req);   // TASK-2038 (restAPI.ino)
 // The one disconnect callback releases the REST slot and captured request body.
 inline void webArmDisconnect(AsyncWebServerRequest* req, bool restHeld) {
   req->onDisconnect([req, restHeld]() {
-    if (restHeld) restSlotRelease();
+    if (restHeld) { restAnswerEnded(req); restSlotRelease(); }
     webBodyReleaseFor(req);
   });
 }
@@ -153,6 +154,8 @@ inline void webCaptureBody(AsyncWebServerRequest* req, const uint8_t* data, size
 
 // Bind the per-request context at the top of a route handler and clear all
 // send-once / header state. ALWAYS call this first in a handler.
+// TASK-2038: the mark of a connection that the ACK timeout aborted. Kept in its own receive timeout, so each connection has one.
+#define WEB_RX_ACK_ABORTED UINT32_MAX
 #ifndef WEB_TCP_SEND_CAP
 #define WEB_TCP_SEND_CAP 2872
 #endif
@@ -168,6 +171,7 @@ inline void webBeginRequest(AsyncWebServerRequest* req) {
     platformTcpCapSendBuffer(req->client()->pcb(), WEB_TCP_SEND_CAP);
     req->client()->onTimeout([](void*, AsyncClient* c, uint32_t) {
       state.heapdiag.iWebAckAbortCount++;
+      c->setRxTimeout(WEB_RX_ACK_ABORTED);   // for restAnswerEnded(), which runs later; the library reads it only while the pcb exists
       c->abort();
     }, nullptr);
   }
@@ -754,6 +758,14 @@ private:
 // Defined in restAPI.ino: answers instead of a buffered answer that was cut. acted = the request did something, so it must not be repeated.
 void restAnswerCut(int code, bool acted);
 
+// No memory for the answer object or its headers: count it, then close the connection. resp may be null.
+inline void webAnswerNoMemory(AsyncWebServerResponse* resp) {
+  const WebHeapNow heap = webHeapNow();
+  delete resp;
+  webNoteCut(0, heap);
+  webAbortCurrentRequest();
+}
+
 // Opens g_restStream. Without memory for the answer object itself, operator new throws and nothing catches it, which ends the firmware:
 // the connection is closed instead. The caller gets nullptr then, and restFinalize() has nothing left to do.
 inline bool restOpenStream(const char* contentType, size_t bufferSize) {
@@ -762,11 +774,8 @@ inline bool restOpenStream(const char* contentType, size_t bufferSize) {
     webApplyHeaders(g_restStream);
     return true;
   } catch (const std::bad_alloc&) {   // the exception itself needs about 150 B: with less than that left the firmware still restarts
-    const WebHeapNow heap = webHeapNow();
-    delete g_restStream;
+    webAnswerNoMemory(g_restStream);
     g_restStream = nullptr;
-    webNoteCut(0, heap);
-    webAbortCurrentRequest();
     return false;
   }
 }

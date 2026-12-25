@@ -62,6 +62,23 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
 (`evaluate.py::check_esp_abstraction_boundary`) plus the host tests named under
 "Verification"; no new CI gate.
 
+**Correction, 2026-12-24 (TASK-3529).** This record called the OTGW32 module an
+"ESP32-S3FN4". That name came from an estimate by flash size, and the ESP32-S3
+datasheet (v2.2, Table 1-1) has no such part. Two OTGW32 units, bench unit 2 and
+.76, were read with espefuse: all package codes are 0 on both, so no flash and
+no PSRAM in the chip package. Both report 4 MB of flash and no PSRAM. The module
+name ESP32-S3-WROOM-1 comes from the schematic; the marking on the module itself
+was not read. The decision does not change.
+
+**Measured, 2026-12-24 (TASK-3529).** The ESP32-S3 module of bench unit .63, an
+Original OTGW, was read with espefuse too: PKG_VERSION 0, FLASH_CAP 2 (4 MB),
+FLASH_VENDOR 1 (XMC), PSRAM_CAP 2 (2 MB), PSRAM_CAP_3 0, PSRAM_VENDOR 1
+(AP_3v3). The firmware reported the same codes and named the module
+ESP32-S3FH4R2, kind `flash-psram`. This is the value this record expects for a
+LOLIN S3 Mini. With the two OTGW32 units above, these are the three units on
+the bench. A LOLIN S3 Mini Pro and an N8R8 module were not read. The decision
+does not change.
+
 ## Status History
 
 - 2026-12-17: Proposed (TASK-3527), from the analysis of
@@ -71,6 +88,8 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
   (interactive, 21:51 UTC); the board key moved to the module type (TASK-3528).
 - 2026-12-17: Accepted by Robert with C + E1 + G3 and the eFuse read
   (interactive, 21:52 UTC).
+- 2026-12-25: status unchanged. The espefuse values of bench unit .63 added as a
+  measured fact (edit by otgw-architect, TASK-3529).
 
 ## Context
 
@@ -98,7 +117,8 @@ untested.
   (`OTGW-firmware.ino:487-500`).
 - `isOtgw32HardwarePossible()` (`OTGW-firmware.h:939-943`) is false on any
   module with PSRAM (TASK-1730): the LOLIN S3 Mini/Mini Pro are ESP32-S3FH4R2
-  with in-package PSRAM, the OTGW32 module is an ESP32-S3FN4 without. So a LOLIN
+  with in-package PSRAM, the OTGW32 has a plain ESP32-S3 without PSRAM and with
+  4 MB of flash outside the chip (an ESP32-S3-WROOM-1 module). So a LOLIN
   S3 Mini without a PIC is treated as "Classic whose PIC did not answer":
   OT-Direct is not started, the PIC UART stays open for the 60 s retry.
 - The W5500 is probed only on a confirmed OTGW32 (`isConfirmedOtgw32()`,
@@ -141,7 +161,7 @@ separate decision, tracked in TASK-3528.
 
 **Decided (TASK-3528).** Robert, 2026-12-17 (interactive, 23:52 UTC): "A +
 stappen 1-3 (Recommended)". One qspi combo image stays; an N8R8 OTGW32 runs
-without its PSRAM, like the FN4 OTGW32 today (needs the bench proof of
+without its PSRAM, like today's OTGW32 (needs the bench proof of
 TASK-3528 AC#1 on a sample). The board key is the eFuse:
 
 - `platformModuleLolinVerdict()` (Platform library, `module_kind.h`) is 1 for

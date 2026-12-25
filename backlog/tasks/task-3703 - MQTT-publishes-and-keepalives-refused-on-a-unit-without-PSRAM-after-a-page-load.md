@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-24T12:43:10Z'
+updated_date: '2026-12-25T17:13:11Z'
 field_updated_at:
-  content: '2026-12-24T12:43:10.450Z'
+  content: '2026-12-25T17:13:11.367Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -18,6 +18,8 @@ ordinal: 3679000
 workflow_history:
   - at: '2026-12-24T11:53:46Z'
     checked: {ac: [6]}
+  - at: '2026-12-25T16:38:47Z'
+    checked: {ac: [3, 4]}
 ---
 
 ## Description
@@ -38,8 +40,8 @@ Not covered: the network outage of .76 after a page load (1 to 4 minutes without
 <!-- AC:BEGIN -->
 - [x] #1 Host test with the real mqttPublishRaw() and Packet.cpp: red on 35c76280a, green on the fix, on MSVC and g++
 - [ ] #2 Bench .76, at least one good boot (block after setup above 16384 B) and one bad boot (block below 16384 B), with page load and connect burst: no packet refused while free heap is above the floor plus the packet, commands subscribed, no disconnect about 90 s after the connect
-- [ ] #3 Bench .76: lowest free heap and the number of HTTP 503 answers per boot are reported next to the beta.723 boots with the same load; no crash and no restart
-- [ ] #4 Bench .76, broker stops reading for longer than the keepalive: free heap does not fall further because of queued MQTT packets once the floor is reached, no restart, and MQTT works again when the broker reads
+- [x] #3 Bench .76: lowest free heap and the number of HTTP 503 answers per boot are reported next to the beta.723 boots with the same load; no crash and no restart
+- [x] #4 Bench .76, broker stops reading for longer than the keepalive: free heap does not fall further because of queued MQTT packets once the floor is reached, no restart, and MQTT works again when the broker reads
 - [x] #5 device/info shows the refused publishes since boot (hd_mqtt_drops); openapi and MQTT.md describe it, and a test counts every kind of refusal once
 - [x] #6 Fixed RAM of the build is not above the limit of check_static_ram.py
 - [ ] #7 Field signal of a named public beta that carries the fix: hd_mqtt_drops or a tester report from a unit without PSRAM, read back and quoted here
@@ -81,4 +83,29 @@ Not explained: in one repeat with beta.731 on 2026-12-22 (D731r_b1, not counted 
 AC6 (2026-12-24): the RC2 candidate 2.0.0-beta.835+eab8669 holds this change (beta.829). Static internal RAM 224136 B, limit 233563 B, check_static_ram.py rc 0. Ledger 2.0.0-beta.835+eab8669, lines of 11:32 and 11:33.
 
 2026-12-24, 2.0.0-beta.835+eab8669 on an OTGW32 without PSRAM, five loaded starts with the page open (ledger line of 13:32): no line "packet not queued" (beta.823: 12), 0 MQTT drops, 0 HTTP 503, no crash, no extra restart; lowest free heap 46272 to 57660 B, median 50252 B (beta.823: 5580 to 19496 B, median 16008 B). The free heap never came down to the new limit of beta.829, so the new behaviour at that limit was not seen on a gateway, only in the host test. AC2, AC3 and AC4 stay open.
+
+2026-12-25 otgw-docs, evidence opened and read back. Bench by otgw-bench-tester on bench unit .76 (OTGW32 without PSRAM), 2.0.0-beta.895+ede7828, ledger of that build. 
+#3: 4 boots with the load of the beta.723 boots. File: OTGW-field-data/bench-76/gate726/A895.out, ledger 17:34.
+- beta.895: lowest free heap 61400, 64544, 62824 and 61872 B; HTTP 503 answers 0, 0, 1 and 0.
+- beta.723 (A723.out): 1256, 3220, 1096 and 716 B; 15, 5, 39 and 39.
+- No crash; each boot counted one start. In three of the four beta.723 boots a Firefox page was open as well, so only the third compares directly: 1096 B and 39 against 62824 B and 1.
+#4: run 3, the broker stops reading 2 times 110 s under web load and replayed bus traffic. File: OTGW-field-data/bench-76/2026-12-25/tri/3703_run3.out, ledger 16:05.
+- Floor reached: hd_mqtt_drops 0 to 8 to 12. In the telnet log a value is refused at 18636 B free (the limit is 22528 B) and stays unseen, so it is sent later.
+- No restart, no crash log, MQTT back 19 s and 13 s after the broker reads again, then 84 kB free.
+- Limit: the lowest free heap was 3244 B, below the floor. The floor limits MQTT only; the web pages were served at the same time. There is no run with the same web load and a broker that reads, so the share of the web pages was not measured apart. Without web load (runs 1 and 2) the floor was not reached.
+
+#2 stays open: the good half is shown by 4 boots (block 31732 to 38900 B after setup, 0 packets refused, MQTT connected). The bad boot, with a block below 16384 B, did not occur, so that half is not proven. #7 waits for a field signal.
+
+2026-12-25 otgw-docs, correction of my note above on #4. Two things in it are wrong:
+- The limit of MQTT is 23808 B plus the packet (MQTTstuff.ino:362), not 22528 B. The 22528 B belongs to the REST gate.
+- The telnet line "nothing published, slot stays unseen" at 18636 B is no proof of a refusal. The same line is in this log at 94404 B free (15:52:48). The ledger line of 16:05 uses it in the same way.
+What #4 does rest on in run 3:
+- hd_mqtt_drops counts every publish that is refused while the client is connected (MQTTstuff.ino:372 and 376). It was 0 before the first stall and rose only while the broker did not read: to 8 in round 1, to 12 in round 2.
+- Free heap went down for about a minute in each round. From the first refusal on, the samples show no further fall: 35156, 22852, 29632 and 28716 B in round 1, 28128 and 28296 B in round 2.
+- No restart, no crash log, and MQTT came back.
+Limit: the lowest value, 3244 B, fell between two samples, with web requests running. The share of the web pages is not measured; that run is named in TASK-3818.
+
+2026-12-25 17:44, the coordinator: the tick on #4 stays, on the three points in the correction above. The minimum of 3244 B stays unexplained until the measurement named in TASK-3818.
+
+2026-12-25 18:11, on the unexplained minimum of 3244 B in the run of #4: otgw-bench-tester ran the same load three times with a broker that kept reading (OTGW-field-data/bench-76/2026-12-25/tri/3818.out; details in TASK-3818). Lowest free heap 42488, 42976 and 16344 B, no refused message, no restart. So the load alone already takes a large part of the memory, and the stalled broker came on top of it in the run of #4. The exact moment of the 3244 B stays unexplained. The tick on #4 does not change.
 <!-- SECTION:NOTES:END -->

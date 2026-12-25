@@ -44,7 +44,10 @@ def driver():
     d = _BASE_DRIVER()
     old = "static bool g_fault = false;"
     assert d.count(old) == 1
-    d = d.replace(old, old + "\nstatic bool g_noWeather = false;")
+    d = d.replace(old, old + "\nstatic bool g_noWeather = false;\nstatic float g_extRoom = NAN;")
+    old = "  g_sent[0] = 0;\n  handleCommandQueue();\n"
+    assert d.count(old) == 1
+    d = d.replace(old, "  if (!isnan(g_extRoom)) { char b[16]; snprintf(b, sizeof b, \"%.2f\", g_extRoom); satHandleExternalTemp(b); }   // a sensor that repeats its value\n" + old)
     old = "static void weather() {"
     assert d.count(old) == 1
     d = d.replace(old, old + "\n  if (g_noWeather) { state.sat.weather.bValid = false; return; }")
@@ -52,8 +55,7 @@ def driver():
     assert d.count(old) == 1
     cmds = (
         '    else if (!strcmp(cmd, "noweather")) g_noWeather = atoi(a) != 0;\n'
-        '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; settings.sat.iSensorMaxAgeS = 1000000; state.sat.bExternalTempValid = true; '
-        'state.sat.fExternalTemp = (float)v; state.sat.iExternalTempLastMs = g_ms ? g_ms : 1; }\n'
+        '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; g_extRoom = (float)v; }\n'
         '    else if (!strcmp(cmd, "froststate")) ev("FROST", "active=%d otLost=%d outMissing=%d flowMissing=%d", (int)_sat_frostActive, '
         '(int)state.sat.bOtLinkLost, (int)state.sat.bOutsideTempMissing, (int)state.sat.bFlowTempMissing);\n')
     return d.replace(old, cmds + old)

@@ -3,19 +3,26 @@ id: TASK-3645
 title: >-
   Test tooling: eight test files belong to no gate area, and three host C++
   tests fail by compiler or by a cut that misses a helper
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-21T15:55:15Z'
-updated_date: '2026-12-23T23:39:25Z'
+updated_date: '2026-12-25T13:29:31Z'
 field_updated_at:
-  content: '2026-12-23T23:39:25.529Z'
+  content: '2026-12-25T13:29:31.938Z'
+  status: '2026-12-25T13:29:31.937Z'
 labels:
   - tooling
 milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 3636000
+workflow_history:
+  - at: '2026-12-25T13:29:30Z'
+    checked: {ac: [2]}
+  - at: '2026-12-25T13:29:31Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -33,7 +40,7 @@ Proposed fix (no code yet, for the coordinator to assign). A: add the five famil
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 tests/test_gate.py passes on dev: every tracked test file belongs to an area or a listed family, including test_eth_dhcp_once_3641 when it lands
-- [ ] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
+- [x] #2 Host C++ tests choose their compiler in one shared place, the run names the compiler used, and an environment variable can pin it
 - [x] #3 test_net_link_loss_services_3617 compiles and passes under MSVC: red before, green after
 - [x] #4 test_ha_force_update compiles and passes under MSVC: red before, green after
 - [x] #5 test_pic_settings_cycle_drip compiles and passes on current dev: red before, green after; the note says why it passed in otgw-dev-2's worktree
@@ -68,4 +75,19 @@ Follow-up filed as TASK-3646 (2.0.0, low): the 21 files with their own compiler 
 2026-12-23, page test harness: a page start that failed (no Chrome slot, or no DevTools endpoint) left the test server and Chrome running, so node --test never ended and held the machine-wide test queue. startPage() now stops what was started and then reports the error. New test harness-start-fail.test.mjs with a real Chrome: 2 of 2 green with the repair (exit after 1.0 s and 22.7 s), 2 of 2 red on the old harness (process still alive after the failed start); harness-stall 1 of 1 green. Evidence: OTGW-field-data/_builds/artifacts-b2b/3645-harness/.
 
 Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
+
+2026-12-25 otgw-docs, evidence opened and read back. #2: tests/hostcc.py is the one place that picks the compiler, it names it once per run ("[hostcc] compiler: ...") and OTGW_HOST_CXX pins it without a silent fallback. The other files that mention a compiler ask hostcc first. tests/test_hostcc.py: 14 of 14 on the landing tree of beta.883 (2026-12-25 06:21).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every test file belongs to a gate area again, the three tests that failed were repaired, and all C++ host tests pick their compiler in one place.
+
+- #1: tests/test_gate.py passed on dev, see the notes.
+- #2: tests/hostcc.py picks and names the compiler and OTGW_HOST_CXX pins it; tests/test_hostcc.py 14 of 14 on the landing tree of beta.883.
+- #3, #4, #5: the three tests are red before and green after the repair, see the notes.
+- #6: evaluate.py --quick had no FAIL.
+
+Not verified: that every moved file has the same number of tests under g++ as under MSVC. That is TASK-3646, #1 and #2.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -225,7 +225,7 @@ Two pseudo-IDs are used to hang non-OT entities off the bitmap:
 
 Dallas sensors have their own path (`streamDallasSensorDiscovery`) because their discovery depends on the actual 1-Wire address read at runtime, and they are published via `configSensors()` once those addresses are known.
 
-The PIC temperature sensor (OTGW Classic, setting **PIC temperature sensor**, off by default) is announced the same just-in-time way: the sensor `PIC_Temperature_Reading` (state topic `otgw-pic/temperature_reading`, temperature in °C, on the Sensors device) appears with the first valid reading. A PIC without a sensor answers `-`, so no entity is created. It is not the diagnostic entity `PIC_Temp_Sensor`, which shows what the sensor is used for (`O` outside, `R` return water).
+The PIC temperature sensor (Original OTGW, setting **PIC temperature sensor**, off by default) is announced the same just-in-time way: the sensor `PIC_Temperature_Reading` (state topic `otgw-pic/temperature_reading`, temperature in °C, on the Sensors device) appears with the first valid reading. A PIC without a sensor answers `-`, so no entity is created. It is not the diagnostic entity `PIC_Temp_Sensor`, which shows what the sensor is used for (`O` outside, `R` return water).
 
 #### Heap safety
 
@@ -424,7 +424,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | `sat/target` | Float, e.g. `21.0` | Set target room temperature |
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Set control mode; `off` switches SAT off (same as `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | Enable or disable SAT |
-| `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor |
+| `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor; valid for 5 minutes, so repeat it |
 | `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source |
 | `sat/sun_elevation` | Float, e.g. `32.5` | Push the sun elevation in degrees (HA `sun` entity). SAT uses it while the value is younger than 1 hour; otherwise it computes it from latitude and longitude |
 

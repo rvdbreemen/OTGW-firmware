@@ -7,9 +7,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T19:59:05Z'
-updated_date: '2026-12-24T13:26:49Z'
+updated_date: '2026-12-24T20:14:12Z'
 field_updated_at:
-  content: '2026-12-24T13:26:49.418Z'
+  content: '2026-12-24T20:14:12.569Z'
 labels:
   - bug
   - needs-info
@@ -17,6 +17,9 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1438000
+workflow_history:
+  - at: '2026-12-24T20:14:12Z'
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -27,8 +30,8 @@ Field report from a tester on beta.637, a wired OTGW32 (relayed by the coordinat
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 AC1 success path and settings, on an OTGW32 with RC2 or later, weather enabled, valid place, one WebSocket client, and never more requests at the same time than rest_max_inflight reports, 1 s ping: switch the weather setting off and on 3 times 10 s apart, write the same place twice (a no-op), write a changed place (starts a fetch 5 s later). Green = ping loss under 3 s, every 5 s REST probe answered within 5 s, crashlog none, lastreset unchanged, files and a table per step kept. Red = ping or REST stops for 10 s or more, or the unit resets: keep the run and record the second of each POST and of the 'Weather: fetching' line.
-- [ ] #2 AC2 the same steps while the fetch fails, same green and red limits as AC1: the unit itself gets a temporary fixed WiFi address with a DNS server that does not answer. Nothing changes on the router, the network or other machines. The settings are saved first and put back. Other ways to fail (TCP connect dropped, server stalls) are listed under AC4 as not covered.
+- [x] #1 AC1 success path and settings, on an OTGW32 with RC2 or later, weather enabled, valid place, one WebSocket client, and never more requests at the same time than rest_max_inflight reports, 1 s ping: switch the weather setting off and on 3 times 10 s apart, write the same place twice (a no-op), write a changed place (starts a fetch 5 s later). Green = ping loss under 3 s, every 5 s REST probe answered within 5 s, crashlog none, lastreset unchanged, files and a table per step kept. Red = ping or REST stops for 10 s or more, or the unit resets: keep the run and record the second of each POST and of the 'Weather: fetching' line.
+- [x] #2 AC2 the same steps while the fetch fails, same green and red limits as AC1: the unit itself gets a temporary fixed WiFi address with a DNS server that does not answer. Nothing changes on the router, the network or other machines. The settings are saved first and put back. Other ways to fail (TCP connect dropped, server stalls) are listed under AC4 as not covered.
 - [ ] #3 AC3 result: if AC1 and AC2 are green, record 'not reproduced' with the tables and files. If either is red, name the limiter from counters taken during the run, not a guess: hd_min_free_heap and largest block per second around the fetch, hd_min_task and hd_min_phase (TASK-3499), a debug line at fetch start and end (prerelease only), the lwIP socket count; state which candidate it is: a DNS block on the webhook task, heap or largest-block starvation by HTTPClient and the socket, a loop stall in the settings flush, or another cause.
 - [ ] #4 AC4 what was NOT covered, written in the task: the wired W5500 netif and DHCP DNS (the bench unit is on WiFi), the tester's Home Assistant polling, the failing-fetch variants if AC2 could not run them; plus the tester's later answers (uptime and bootcount before and after, lastreset, crashlog, power cycle needed or not, link LED, DNS, first hang) quoted as his words, not as facts.
 - [ ] #5 AC5 only if red: name the fix options without choosing one: (A) require a minimum largest free block before a fetch, not only not HEAP_CRITICAL (SATweather.ino:487); (B) skip the fetch while another outbound job runs on the webhook task; (C) a literal-IP or cached fallback for the DNS step. Measure flash and RAM cost per option; KISS and YAGNI apply; no new counters unless AC3 shows they are needed. The fix itself is a separate task.
@@ -68,4 +71,32 @@ Same-second result, bench-tester's reading: weather repro, 11 rows with blk 7668
 Old text of AC1: AC1 success path and settings (bench-tester on .76, beta.642, weather enabled, valid place, 4 parallel REST pollers and one WebSocket client, 1 s ping): switch the weather setting off and on 3 times 10 s apart, write the same place twice (a no-op), write a changed place (starts a fetch 5 s later). Green = ping loss under 3 s, every 5 s REST probe answered within 5 s, crashlog none, lastreset unchanged, files and a table per step kept. Red = ping or REST stops for 10 s or more, or the unit resets: keep the run and record the second of each POST and of the 'Weather: fetching' line.
 
 Old text of AC2: AC2 failing-fetch variants (DNS dropped, TCP connect dropped, server stalls), same green and red thresholds as AC1: run only if the bench-tester can do it without touching the router, the production network or other machines. If not, this AC is not ticked for the variants and they are listed under AC4 as not covered, said plainly.
+
+Bench 2026-12-24, otgw-bench-tester: not reproduced. Unit .76 (OTGW32, WiFi, no PSRAM), 2.0.0-beta.855+3ede088, bench-request-3515-weather.md. SAT on without simulation, made-up places, one /ws client, telnet open, ping every second, one GET health every 5 s.
+
+| | Part 1: the fetch works | Part 2: the fetch fails |
+|---|---|---|
+| Time | 20:49:10 to 20:56:59 | 20:57:44 to 21:05:56 |
+| Weather fetches | 2, both good within 2 s | 5, each ended after 7 to 8 s: "no connection to the weather server" |
+| Ping lost, .76 / reference unit | 0 / 0 | 0 / 0 |
+| REST probes good | 94 of 94, slowest 0.10 s | 99 of 99, slowest 0.12 s |
+| Slowest answer to a write | 0.11 s | 0.11 s |
+| Boot counter, crash log | 405, empty | 406, empty |
+| hd_min_free_heap at the end | 73288 B | 54340 B |
+| Lowest largest block (1 s samples) | 36852 B | 34804 B |
+| Verdict by the limits of the request | GREEN | GREEN |
+
+Steps in both parts: weather off and on 3 times 10 s apart, the same place written twice, another place written. In part 2 the weather was switched off while a failing fetch was still running (21:02:35), which is close to what the tester did.
+How it was made to fail: fixed address equal to the DHCP address and a DNS server on a documentation address that nobody uses, only on .76. Nothing changed on the router. Afterwards DHCP again; 174 settings and settings.ini equal.
+
+NOT covered (AC4):
+- a cable (W5500) and its DHCP DNS: the tester's unit is wired, .76 was on WiFi;
+- a TCP connect that gets no answer, and a server that takes the connection and then says nothing;
+- the tester's Home Assistant polling, and parallel pollers (the red run on beta.642 came with 4 of them);
+- the paused SAT state after a missing outside temperature: it needs a boiler that answers;
+- beta.637 itself: this is the state of 855, one run per part.
+
+Evidence: OTGW-field-data/bench-76/3515/ (part1.out, part2.out, fixed.out, restore.out). The *.local files hold private values.
+
+AC1 and AC2 ticked by otgw-docs after reading w.py, part1.out, part2.out, part1.json and part2.json. Against the text: RC2 or later (855), one /ws client, ping every second with 0 lost, 94 and 99 REST probes all good, the cause of the last reset and the boot counter equal before and after each part, no crash log, the settings put back. The unit reported rest_max_inflight 4; the script sends one probe and one write at the same time at most. In part 2 the write of the new place fell together with a fetch that had just started (21:03:41); the fetch for that place followed at 21:03:49. The task stays open: the tester has a cable and the test bench has none.
 <!-- SECTION:NOTES:END -->

@@ -162,6 +162,7 @@ def extract_head_and_dhw(src: str, have: str) -> str:
                         ("satCurveTuneNoteTick", "struct SatTuneTickIn { bool satActive = false, dhw = false; float error = 0; };\n"
                                                  "static void satCurveTuneNoteTick(const SatTuneTickIn&) { }"),
                         ("satCycleNoteDhwTick", "static void satCycleNoteDhwTick(uint32_t) { }"),
+                        ("_sat_quietHandedBack", "static bool _sat_quietHandedBack = false;"),   # TASK-3807
                         ("satSendMMDuringDhw", "static void satSendMMDuringDhw() { }"),
                         ("satPublishMQTT", "static void satPublishMQTT() { }")):
         if not re.search(r"\b%s\b" % token, have):
