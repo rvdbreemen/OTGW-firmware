@@ -102,7 +102,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 
 **Webinterface**
 - Herontworpen v2 Web UI (`v2.html`): mobielvriendelijk en de enige web-UI op de 2.0.0-lijn; de klassieke UI is verwijderd zodat alles in de LittleFS-partitie van de WiFi-update-indeling past. Bevat een first-time-setup onboarding wizard die eenmalig draait op een vers apparaat en opnieuw te starten is vanuit Instellingen.
-- De webinterface is uitsluitend Engelstalig. Resterende Nederlandse strings zijn verwijderd (TASK-569). Dit handboek blijft Nederlandstalig.
+- Webinterface in vijf talen: Engels, Nederlands, Duits, Grieks en Italiaans, met een keuzemenu bovenaan de pagina (TASK-1764, TASK-3566). Zie hoofdstuk 3.
 
 **Build en tooling**
 - PlatformIO-build met één `esp32-combo`-image, via `build.bat` (Windows) of `./build.sh` (Linux/macOS)

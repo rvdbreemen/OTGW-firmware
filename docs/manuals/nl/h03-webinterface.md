@@ -6,7 +6,13 @@ De webinterface van OTGW-firmware is een single-page application (SPA) die door 
 
 De interface werkt in de huidige plus twee voorgaande major-versies van Google Chrome, Mozilla Firefox en Apple Safari. Andere browsers worden niet officieel ondersteund.
 
-**Let op:** op de 2.0.0-lijn is de webinterface Engelstalig. De Nederlandse UI-teksten die er nog in zaten, zijn verwijderd (TASK-569). Deze handleiding blijft Nederlands; de schermteksten waarnaar verwezen wordt, zijn in het Engels.
+**Taal.** De webinterface is er in het Engels, Nederlands, Duits, Grieks en Italiaans. Bij het eerste bezoek volgt de pagina de taal van uw browser als dat Nederlands, Duits of Grieks is; anders is de pagina Engels. Wilt u een andere taal, open dan het menu met de vlag bovenaan de pagina. De pagina verandert direct en deze browser onthoudt de keuze voor dit adres; een andere browser of telefoon maakt een eigen keuze.
+
+- Nederlands, Duits en Grieks staan op de gateway zelf en werken dus ook zonder internet. U hoeft niets te installeren.
+- Italiaans (in het menu gemarkeerd met "online", machinaal vertaald) staat niet op de gateway. Kiest u het, dan haalt uw browser het op bij de GitHub Pages-site van de firmware, en opnieuw telkens als u de pagina opent. Zoals bij elke website ziet GitHub dan uw internetadres. Zonder internet blijft de pagina Engels.
+- Tekst die nog niet vertaald is, verschijnt in het Engels. Altijd Engels zijn: MQTT-topics, namen van entiteiten in Home Assistant, de REST API, het telnetlog, de updatepagina's en de vraag over remote telemetry.
+
+Deze handleiding noemt veel schermteksten nog in het Engels. Staat uw pagina op Nederlands, dan heet **Settings** daar bijvoorbeeld **Instellingen**.
 
 De SPA wordt als één gzip-bestand (`v2.html.gz`, met stijlen, JavaScript en lettertypen erin) opgeslagen op het LittleFS-bestandssysteem van het apparaat. Communicatie met de firmware verloopt via de REST API (JSON over HTTP) voor instellingen en opdrachten, en via WebSocket voor de realtime OpenTherm-log.
 

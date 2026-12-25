@@ -83,7 +83,7 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 - **Flat per-value MQTT topics (ADR-101)**: Each sensor or control value publishes as a plain scalar on its own topic. No aggregated JSON state topics. This is a deliberate design choice that keeps auto-discovery transparent and avoids the need for a custom HA component.
 - **Redesigned v2 Web UI**: A new, mobile-friendly web interface (`v2.html`), the only web UI on the 2.0.0 line; the classic UI was removed to fit the LittleFS partition of the WiFi-update layout. It includes a first-time-setup onboarding wizard that runs once on a fresh device and can be re-run from Settings.
 - **Unified climate entity**: The Home Assistant climate entity now supports off / heat / cool. Its mode and action are derived from the OpenTherm status bits and published on their own topics (see Chapter 4).
-- **English-only web UI**: Leftover Dutch UI strings have been removed. The web UI is now consistently English (TASK-569).
+- **Web UI in five languages**: English, Dutch, German, Greek and Italian, with a menu at the top of the page (TASK-1764, TASK-3566). See Chapter 3.
 - **Nightly restart scheduling**: Configurable automatic reboot at a chosen time and day to recover from heap fragmentation on long-running devices.
 - **Platform abstraction (boards.h)**: A new `boards.h` header defines pin maps, feature flags (`HAS_PIC`, `HAS_DIRECT_OT`, `HAS_ETH_CAPABLE`, `HAS_OLED_CAPABLE`), and hardware capabilities per board variant. This cleanly separates platform-specific configuration from application logic.
 - **SimpleTelnet**: The telnet debug log now uses SimpleTelnet, a unified multi-client telnet library that replaces the separate TelnetStream and ESPTelnet libraries used in v1.x.
@@ -535,7 +535,13 @@ If you have a firmware binary file and want to upload it directly:
 
 The OTGW web interface is a single-page application (SPA) served directly by the device itself, with no cloud service or external server required. Open it in any modern browser by navigating to `http://otgw2.local/` or to the device's IP address: `http://<device-ip>/`.
 
-The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari. The UI is English-only on the 2.0.0 line: the localised Dutch strings it used to carry have been removed (TASK-569).
+The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
+
+**Language.** The web interface is available in English, Dutch, German, Greek and Italian. On the first visit it follows the language of your browser when that is Dutch, German or Greek; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+
+- Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
+- Italian (marked "online" in the menu, machine translated) is not on the gateway. When you choose it, your browser fetches it from the firmware's GitHub Pages site, and again each time you open the page. As with any website, GitHub sees your internet address. Without internet the page stays English.
+- Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:
 

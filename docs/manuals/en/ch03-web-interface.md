@@ -4,7 +4,13 @@
 
 The OTGW web interface is a single-page application (SPA) served directly by the device itself, with no cloud service or external server required. Open it in any modern browser by navigating to `http://otgw2.local/` or to the device's IP address: `http://<device-ip>/`.
 
-The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari. The UI is English-only on the 2.0.0 line: the localised Dutch strings it used to carry have been removed (TASK-569).
+The supported browsers are the current and previous two major versions of Chrome, Firefox, and Safari.
+
+**Language.** The web interface is available in English, Dutch, German, Greek and Italian. On the first visit it follows the language of your browser when that is Dutch, German or Greek; otherwise it is English. To choose another language, open the menu with the flag at the top of the page. The page changes at once, and this browser remembers the choice for this address; another browser or phone makes its own choice.
+
+- Dutch, German and Greek are stored on the gateway, so they also work without internet. There is nothing to install.
+- Italian (marked "online" in the menu, machine translated) is not on the gateway. When you choose it, your browser fetches it from the firmware's GitHub Pages site, and again each time you open the page. As with any website, GitHub sees your internet address. Without internet the page stays English.
+- Text that is not translated yet shows in English. These parts are always English: MQTT topics, entity names in Home Assistant, the REST API, the telnet log, the update pages and the question about remote telemetry.
 
 The interface provides:
 
