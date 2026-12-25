@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T23:45:17Z'
-updated_date: '2026-12-25T09:04:53Z'
+updated_date: '2026-12-25T13:32:45Z'
 field_updated_at:
   status: '2026-12-25T08:59:04.207Z'
-  content: '2026-12-25T09:04:53.812Z'
+  content: '2026-12-25T13:32:45.959Z'
 labels:
   - docs
   - webui
@@ -58,4 +58,6 @@ Robert, interactive in the coordinator session, 2026-12-25 00:54, on the board n
 Robert, interactive in the coordinator session, 2026-12-25 02:02, on the name in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md: "Ja, vervangen (Recommended)". Only the product name "OTGW Classic" becomes "Original OTGW"; no rule changes and code names such as otgw-classic stay. The coordinator makes this change; the commit follows here.
 
 #6: the coordinator changed the name in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md in fca054c11 (on dev, 2026-12-25). Read back on dev: no "OTGW Classic" is left in the three files. The coordinator reports tests/test_adr_governance.py 21 passed.
+
+2026-12-25 otgw-docs, for #5: the release skill is changed and the posts since the rule use the names (one post of 00:32 was corrected at 00:41). Still open: the drafts for the RC3 texts of 2026-12-24 say "OTGW Classic". #5 is ticked when the RC3 texts are out with the right names.
 <!-- SECTION:NOTES:END -->

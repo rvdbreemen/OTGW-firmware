@@ -9,9 +9,9 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T12:08:39Z'
+updated_date: '2026-12-25T13:35:01Z'
 field_updated_at:
-  content: '2026-12-25T12:08:39.994Z'
+  content: '2026-12-25T13:35:01.438Z'
 labels:
   - telemetry
   - registration
@@ -87,4 +87,14 @@ otgw-webui, 2026-12-25: page unit 1 is beta.894 (first written as beta.877 on an
 beta.895 (page, 2026-12-25): wizard step after remote telemetry, one-time card behind the header chip for a gateway that was set up before, and the card in Settings > System. Page tests on this commit's page: 216 results, all green in the end. registration-3835 13/13, registration-ui-3835 19/19, registration-phone-3835 10/10 (five languages, light and dark, 390 and 375 px).
 
 The two last files were red first (10:25 and 10:30): ten of ten and six tests of the Settings card. Cause: the fake gateway sent no visible setting of the System group, so the page left out that group and the card with it. Seen in the running test page: the rail had only MQTT, Behavior and SAT. A real gateway always sends hostname (restAPI.ino, addStr hostname). The test data now has that row; the page did not change. NOT verified: a real gateway, the real server, a real phone; no native reader for de, el and it.
+
+Bench on an OTGW32 without PSRAM, 2026-12-25 13:50 to 14:26, trial build 2.0.0-beta.895+ede7828: 7 of 7 checks PASS (build ledger of that build, line of 14:26). Seen there: the three new settings start as false, false and empty; a wrong or missing source is refused; no request goes to the server before OK is pressed; the answer, also "off", stays after a restart and after the filesystem image was written again; when the server cannot be reached the page goes on working and shows "Not sent yet". 15 minutes of soak: 90 of 90 answers, no restart.
+
+Not tested on a unit: a report that arrives (#7), a report after an upgrade or a downgrade (#8), of #9 a firmware update with "off" stored, a restored settings.ini and a posted settings dump, and the step in the wizard (#1, #2).
+
+No criterion is ticked by this note: the code was not on dev when it was written.
+
+Robert, interactive in the coordinator session, 2026-12-25 14:29:
+- On publishing beta.895 while the server for the registration is not live (ADR-401): "Eerst server live". The public beta waits for the server, and the live step on the server needs a yes of its own. This replaces the earlier answer "Nee, wel publiceren", whose question did not name ADR-401.
+- On naming the registration in the release text: "Ja, kort noemen (Recommended)".
 <!-- SECTION:NOTES:END -->
