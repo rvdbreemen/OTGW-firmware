@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T09:00:45Z'
-updated_date: '2026-12-25T16:38:47Z'
+updated_date: '2026-12-25T16:43:09Z'
 field_updated_at:
-  content: '2026-12-25T16:38:47.560Z'
+  content: '2026-12-25T16:43:09.249Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -95,4 +95,13 @@ AC6 (2026-12-24): the RC2 candidate 2.0.0-beta.835+eab8669 holds this change (be
 - Limit: the lowest free heap was 3244 B, below the floor. The floor limits MQTT only; the web pages were served at the same time. There is no run with the same web load and a broker that reads, so the share of the web pages was not measured apart. Without web load (runs 1 and 2) the floor was not reached.
 
 #2 stays open: the good half is shown by 4 boots (block 31732 to 38900 B after setup, 0 packets refused, MQTT connected). The bad boot, with a block below 16384 B, did not occur, so that half is not proven. #7 waits for a field signal.
+
+2026-12-25 otgw-docs, correction of my note above on #4. Two things in it are wrong:
+- The limit of MQTT is 23808 B plus the packet (MQTTstuff.ino:362), not 22528 B. The 22528 B belongs to the REST gate.
+- The telnet line "nothing published, slot stays unseen" at 18636 B is no proof of a refusal. The same line is in this log at 94404 B free (15:52:48). The ledger line of 16:05 uses it in the same way.
+What #4 does rest on in run 3:
+- hd_mqtt_drops counts every publish that is refused while the client is connected (MQTTstuff.ino:372 and 376). It was 0 before the first stall and rose only while the broker did not read: to 8 in round 1, to 12 in round 2.
+- Free heap went down for about a minute in each round. From the first refusal on, the samples show no further fall: 35156, 22852, 29632 and 28716 B in round 1, 28128 and 28296 B in round 2.
+- No restart, no crash log, and MQTT came back.
+Limit: the lowest value, 3244 B, fell between two samples, with web requests running. The share of the web pages is not measured; that run is named in TASK-3818.
 <!-- SECTION:NOTES:END -->
