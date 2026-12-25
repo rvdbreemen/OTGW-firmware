@@ -62,7 +62,7 @@ reboot location diag debug telnet sim setting open no migrate manual graph field
 dallas crashlog commit check bridge boiler backlog app adr w5500 usb uptime trim tlsdyn thermo telemetry tcp
 submodule static selftune s0 run rtel rtc root reset replay refresh rec rebump push progmem prerelease prepush
 platform pb partition outside ota net loop local loadtest legacy ipc ino heaphold heap health gpio fsexplorer
-firmware favicon evaluate espasyncws esp elevation docs dl discovery device core cleanup claude clamp
+firmware favicon evaluate espasyncws esp elevation docs dl discovery device core control cleanup claude clamp
 buildledger bridge25238 bootcount bat asynctcp assert ap analyze agentic agent gate hygiene
 bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status thermal
 boot eth link hourly restack hostcc ledger pad protected rule setup webhook wolf worktree

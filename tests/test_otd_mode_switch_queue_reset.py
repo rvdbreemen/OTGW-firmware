@@ -299,7 +299,7 @@ def setUpModule():
     global TMP, EXE
     TMP = tempfile.mkdtemp(prefix="otd_queue_reset_")
     cpp = Path(TMP) / "t.cpp"
-    cpp.write_text(build_source(), encoding="utf-8")
+    cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + build_source(), encoding="utf-8")
     EXE = compile_cpp(cpp, Path(TMP) / ("t.exe" if os.name == "nt" else "t"))
     if EXE is None:
         raise unittest.SkipTest("no host compiler")

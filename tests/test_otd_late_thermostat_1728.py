@@ -491,7 +491,7 @@ class LateThermostat(unittest.TestCase):
     @classmethod
     def build(cls, name, naive, with_frost=None):
         cpp = Path(cls.tmp.name) / (name + ".cpp")
-        cpp.write_text(source(alt.OTD_INO, naive, with_frost), encoding="utf-8-sig")
+        cpp.write_text(f'#include "{alt.REPO}/src/OTGW-firmware/controlRevision.h"\n' + source(alt.OTD_INO, naive, with_frost), encoding="utf-8-sig")
         exe = alt.compile_cpp(cpp, cpp.with_suffix(".exe"))
         if exe is None:
             raise unittest.SkipTest("no C++ compiler")

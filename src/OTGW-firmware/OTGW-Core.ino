@@ -1414,7 +1414,7 @@ void pollPICsettingsQuery() {
   Dispatches based on register letter: updates state, publishes MQTT.
   Special cases: 'M' (gateway mode), 'A' (firmware banner).
 */
-static void handlePRresponse(const char* buf, size_t len) {
+static void handlePRresponse(const char* buf, size_t len, bool replayed) {
   // buf = "PR: X=value"; PR=A answers "PR: A=OpenTherm Gateway x.x"
   if (len < 4 || buf[0] != 'P' || buf[1] != 'R' || buf[2] != ':') return;
 
@@ -1455,6 +1455,7 @@ static void handlePRresponse(const char* buf, size_t len) {
     }
     state.otBus.bGatewayMode = isGateway;
     state.otBus.bGatewayModeKnown = true;
+    if (!replayed && isPICEnabled()) controlPicMode(isGateway);
     if (isGateway != prevGatewayMode || !prevGatewayKnown) {
       sendMQTTDataPic(F("gateway_mode"), CCONOFF(isGateway));
       prevGatewayMode = isGateway;
@@ -4210,6 +4211,7 @@ CmdQueueResult addCommandToQueue(const char* buf, const int len, const bool forc
   if (len >= 2) triggerReadoutForSettingsCmd(buf);
 
   OTDebugFlush();
+  if (buf[0] == 'G' && buf[1] == 'W') controlBump();  // PIC only, PR=M may be paused by a bridge client
   otOverrideNoteCommand(buf, len);   // TASK-3033: every Dropped path above returned before this line
   return result;
 }
@@ -4659,7 +4661,8 @@ bool sendPICSerial(const char* buf, int len)
       }
     } else {
       otdCmdTextDrain();
-      handleOTDirectCommand(buf, len);
+      // The deferred path already observes acceptance in otdCmdTextDrain().
+      if (handleOTDirectCommand(buf, len) && otdBridgeLine) controlCommand(buf, len);
     }
 #else
     OTDebugTln(F("sendPICSerial: No PIC detected - command ignored"));
@@ -6051,6 +6054,7 @@ static uint8_t otOverrideJudge(float sentC, uint32_t sinceMs, float tr, uint8_t 
 // Called with every command text the OT-Direct handler accepted (loop task: addCommandToQueue, otdCmdTextDrain) and
 // with every command text queued for the PIC (addCommandToQueue, any task). Not with a SAT-blocked external one.
 void otOverrideNoteCommand(const char* buf, int len) {
+  controlCommand(buf, len);  // include repeats and cancellations before verdict filtering
   if (buf == nullptr || len < 4 || buf[0] != 'T' || (buf[1] != 'T' && buf[1] != 'C') || buf[2] != '=') return;
   char v[12];
   const int n = (len - 3) < (int)sizeof(v) - 1 ? (len - 3) : (int)sizeof(v) - 1;
@@ -6848,7 +6852,7 @@ static void processOTnonFrameLine(const char *buf, int len, bool replayed){
 #endif
     checkCommandResponse(buf, len);
     if (buf[0] == 'P' && buf[1] == 'R') {
-      handlePRresponse(buf, len);  // process PR: responses (PIC settings, gateway mode; PR=A's register A is ignored)
+      handlePRresponse(buf, len, replayed);  // process PR: responses (PIC settings, gateway mode; PR=A's register A is ignored)
     }
     Debugln(buf);
     reportOTGWEvent(buf, '<', true);
@@ -6894,6 +6898,7 @@ static void processOTnonFrameLine(const char *buf, int len, bool replayed){
     sendEventToWebSocket('!', cMsg);
 #if HAS_PIC
   } else if (strstr(buf, OTGW_BANNER)!=NULL){
+    if (!replayed && !isOTDirectEnabled()) controlPicRestart();
     //found a banner, so get the version of PIC
     // TASK-1650: not while OT-Direct runs: there is no PIC then, so the banner came from the replay.
     // A banner on a PIC board, replayed or real, still makes SAT resend (bench scenario SB15).
@@ -7196,6 +7201,7 @@ void handlePICSerial()
           if (bytes_write > 0) sendEventToWebSocket('>', sWrite); // log every ser2net command
           // Track ser2net activity and remove conflicting queue entries
           if (bytes_write >= 3 && sWrite[2] == '=') {
+            controlCommand(sWrite, bytes_write, true);  // GW= can suppress PR=M polling while connected
             lastSer2netCmdMs = millis();
             triggerReadoutForSettingsCmd(sWrite);
             // Remove matching command from queue to prevent override

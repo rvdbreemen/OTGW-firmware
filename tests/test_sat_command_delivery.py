@@ -314,7 +314,8 @@ int main(int argc, char** argv) {
 
 def build_source() -> str:
     pre = pm.STUBS.split("@BODY@")[0]
-    pre = pre.replace("struct State { PicState pic; };", SAT_STATE + "struct State { PicState pic; SatState sat; };")
+    assert pm.PIC_STATE in pre
+    pre = pre.replace(pm.PIC_STATE, SAT_STATE + pm.PIC_STATE.removesuffix("};") + " SatState sat; };")
     stub_void = "static void handleOTDirectCommand(const char* b, int n, bool = false) { strncat(g_direct, b, n); strcat(g_direct, \";\"); }"
     stub_bool = "static bool handleOTDirectCommand(const char* b, int n, bool = false) { strncat(g_direct, b, n); strcat(g_direct, \";\"); return true; }"
     stub = stub_bool if stub_bool in pre else stub_void

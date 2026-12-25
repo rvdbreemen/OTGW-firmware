@@ -5,6 +5,7 @@
 //   banner.inc    : the statements between the OTGW_BANNER test and the PIC-recovery block
 // Only the state fields they touch and millis()/isOTDirectEnabled()/satNotifyPicRestart() are test doubles.
 
+#include "../../src/OTGW-firmware/controlRevision.h"
 #include <cstdio>
 #include <cstdint>
 #include <cmath>

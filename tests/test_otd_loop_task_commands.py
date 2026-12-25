@@ -235,6 +235,9 @@ class SourceChecks(unittest.TestCase):
                 fn = fn[:h] + fn[end:]
             # TASK-3033: the note of an accepted TT=/TC= override only reads the text; it is left out of this comparison.
             fn = "".join(l for l in fn.splitlines(True) if "otOverrideNoteCommand(buf, len);" not in l)
+            # GH #737: the PIC acceptance hook is exercised by test_pic_pm_chain.py.
+            hook = "if (buf[0] == 'G' && buf[1] == 'W') controlBump();"
+            fn = "".join(l for l in fn.splitlines(True) if l.split("//", 1)[0].strip() != hook)
             return fn
         self.assertEqual(pic_part(CORE), pic_part(base))
 

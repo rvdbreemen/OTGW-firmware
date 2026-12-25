@@ -76,6 +76,8 @@ static const uint8_t OTGWpictempid = 239;
 static bool picTempSensorHasData() { return false; }
 static void setMQTTConfigPending(uint8_t) {}
 
+#include "../../src/OTGW-firmware/controlRevision.h"
+static bool isPICEnabled() { return true; }
 #include "pic_settings_handler.inc"
 
 // ---- cases -------------------------------------------------------------

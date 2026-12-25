@@ -44,6 +44,8 @@ PRE = r"""
 #define snprintf_P snprintf
 enum OTDirectMode { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR = 2, OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
 static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
+// Check the state at publication, before the next instruction can change it.
+#define controlBump() do { if (otCurrentMode != newMode) exit(3); (controlBump)(); } while (0)
 static int g_resets = 0, g_settingWrites = 0;
 static char g_lastMode[8] = "";
 static void resetTransientState() { g_resets++; }
@@ -68,7 +70,7 @@ int main(int argc, char** argv) {
   // argv: running mode, then each GW= mode in order
   otCurrentMode = (OTDirectMode)atoi(argv[1]);
   for (int i = 2; i < argc; i++) setOTDirectMode((OTDirectMode)atoi(argv[i]));
-  printf("%d %d %d %s\n", g_resets, (int)otCurrentMode, g_settingWrites, g_lastMode);
+  printf("%u %d %d %d %s\n", controlRevision(), g_resets, (int)otCurrentMode, g_settingWrites, g_lastMode);
   return 0;
 }
 """
@@ -87,7 +89,7 @@ class GwSameMode(unittest.TestCase):
             return
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE + func("static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(parts) + MAIN, encoding="utf-8")
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + PRE + func("static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(parts) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"
@@ -106,6 +108,7 @@ class GwSameMode(unittest.TestCase):
     def run_gw(self, running, *modes):
         out = subprocess.run([str(self.exe), str(running)] + [str(m) for m in modes],
                              capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(int(out.pop(0)), sum(a != b for a, b in zip((running, *modes), modes)))
         return int(out[0]), int(out[1]), int(out[2]), (out[3] if len(out) > 3 else "")
 
     def test_gw1_in_gateway_mode_keeps_the_state(self):

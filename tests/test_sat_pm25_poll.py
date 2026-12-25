@@ -235,8 +235,8 @@ def build_source(core, sat, pm25_h, literal_slot=False):
                  " SatPm25Bus pm25; };\n"
                  "struct SatStub { bool bActive = true, bFlowTempMissing = false, bPm25NoSlot = false; uint32_t iPm25Sent = 0, iPm25Answered = 0, iPm25Unanswered = 0; };\n"
                  "struct State { PicState pic; OTBusStub otBus; SatStub sat; };")
-    assert "struct State { PicState pic; };" in head
-    head = head.replace("struct State { PicState pic; };", state_new)
+    assert pmc.PIC_STATE in head
+    head = head.replace(pmc.PIC_STATE, state_new)
     head = head.replace("@QUEUE_TYPES@", types).replace("@PICMAX@", m.group(1) if m else "14")
     parse = _cut(core, "    const char *bufval = buf + 1;", "OTdata.bReplayed = replayed;")
     pair = _cut(core, "    if (!bOTframeDelayed) {",

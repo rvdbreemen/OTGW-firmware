@@ -51,19 +51,19 @@ struct JsonEmit {
 
 // ---- MQTT publish: STUB: every publish helper only records that it was called; no broker, no heartbeat timing, no on-change shadow logic
 static int g_mqttPublishes = 0;
-static bool publishIfChangedF(const __FlashStringHelper*, float, SATShadowF&, float, uint8_t, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedI(const __FlashStringHelper*, int32_t, SATShadowI&, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedB(const __FlashStringHelper*, bool, SATShadowB&, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedS(const __FlashStringHelper*, const char*, SATShadowS&, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedBStr(const __FlashStringHelper*, bool, SATShadowB&, const char*, const char*, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedF(const char*, float, SATShadowF&, float, uint8_t, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedI(const char*, int32_t, SATShadowI&, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedB(const char*, bool, SATShadowB&, bool) { g_mqttPublishes++; return false; }
-static bool publishIfChangedS(const char*, const char*, SATShadowS&, bool) { g_mqttPublishes++; return false; }
-static bool publishJsonAttrIfChanged(const __FlashStringHelper*, const char*, uint32_t&, bool, bool) { g_mqttPublishes++; return false; }
-static bool satPublishDeferred() { return false; }          // STUB: the connect-pace window never defers a publish
-static void satPublishDeferredClear() {}
-static bool mqttConnectPaceHold() { return false; }
+inline bool publishIfChangedF(const __FlashStringHelper*, float, SATShadowF&, float, uint8_t, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedI(const __FlashStringHelper*, int32_t, SATShadowI&, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedB(const __FlashStringHelper*, bool, SATShadowB&, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedS(const __FlashStringHelper*, const char*, SATShadowS&, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedBStr(const __FlashStringHelper*, bool, SATShadowB&, const char*, const char*, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedF(const char*, float, SATShadowF&, float, uint8_t, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedI(const char*, int32_t, SATShadowI&, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedB(const char*, bool, SATShadowB&, bool) { g_mqttPublishes++; return false; }
+inline bool publishIfChangedS(const char*, const char*, SATShadowS&, bool) { g_mqttPublishes++; return false; }
+inline bool publishJsonAttrIfChanged(const __FlashStringHelper*, const char*, uint32_t&, bool, bool) { g_mqttPublishes++; return false; }
+inline bool satPublishDeferred() { return false; }          // STUB: the connect-pace window never defers a publish
+inline void satPublishDeferredClear() {}
+inline bool mqttConnectPaceHold() { return false; }
 static void sendMQTTData(const char*, const char*, const bool = false) { g_mqttPublishes++; }                       // STUB: no broker
 static void sendMQTTData(const __FlashStringHelper*, const char*, const bool = false) { g_mqttPublishes++; }
 static void sendMQTTData(const __FlashStringHelper*, const __FlashStringHelper*, const bool = false) { g_mqttPublishes++; }
