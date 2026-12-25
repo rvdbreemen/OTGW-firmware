@@ -8,7 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-23T00:11:43Z'
+updated_date: '2026-12-25T20:15:09Z'
+field_updated_at:
+  content: '2026-12-25T20:15:09.450Z'
 labels:
   - network
   - otdirect
@@ -100,7 +102,7 @@ Milestone: this task moves from 2.1.0 to 2.0.0 on Robert's answer Q1 above (task
 
 Waived AC #6, only its cable part (the bench has no unit with a W5500 and a cable; the part about a missing W5500 and the three-boot crash-loop check stays open as far as a bench unit can run it): '...a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it; ledger lines'. Full AC text verbatim: Bench: an OTGW32 without W5500 (or with the W5500 absent) and no stored WiFi opens the portal and does not crash-loop over three boots; a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it; ledger lines
 
-Risk that stays after the waiver: the boot order change reaches every OTGW32 in the 2.0.0 stable without a hardware cable test on our side. A wrong flap or DHCP case could cost a wired unit its network until the WiFi fallback acts. Mitigations: the WiFi fallback (stored credentials) and the Start WiFi setup button stay available; the AP and portal path without a cable is unchanged; the link-down wait and the 3-events-in-30-s rule come from Robert's answers of the same evening. Follow-up: a tester with a cable validates after the beta that carries the change (berserker_031 has a cabled OTGW32; the validation checklist is a draft for BlueFlame, in the architect evidence folder); the new review task for the field test results is to be created by the coordinator when he orders it (no id yet).
+Risk that stays after the waiver: the boot order change reaches every OTGW32 in the 2.0.0 stable without a hardware cable test on our side. A wrong flap or DHCP case could cost a wired unit its network until the WiFi fallback acts. Mitigations: the WiFi fallback (stored credentials) and the Start WiFi setup button stay available; the AP and portal path without a cable is unchanged; the link-down wait and the 3-events-in-30-s rule come from Robert's answers of the same evening. Follow-up: a tester with a cable validates after the beta that carries the change (one tester has a cabled OTGW32; the validation checklist is a draft for BlueFlame, in the architect evidence folder); the new review task for the field test results is to be created by the coordinator when he orders it (no id yet).
 
 NOT waived, because the bench units can run them: regression of the WiFi-only path and the Classic path on .76 (OTGW32 without cable and without W5500) and .63 (Classic): AC #7, #10 and #11 stay; host tests of the boot-order decision and the unstable-link counter with fake link events, red on the old code and green on the new, stay (AC #1, #2, #3, #4, #8, #9 as they are, adapted to the new rules by the task split proposal).
 
@@ -151,4 +153,50 @@ AC3 has one added sentence since 2026-12-22: while the guard is closed the W5500
 Guard timer and the wait (architect, read in BootEarlyPath.h, not run): the 120 s of the guard is uptime since the start of the boot (bootGuardStableDue(), BOOT_STABLE_MS), so the wait of at most 15 s counts inside it and does not make it longer. The guard must be armed before the wait starts, and a crash during the wait counts. After the longest wait at least 105 s of the 120 s are left to see a crash. Test this: a crash during the wait counts, and the record is cleared at 120 s of uptime, not at 120 s after the wait.
 
 2026-12-23 (otgw-heap): test/host/test_mqtt_broker_address.py did not compile since a502b19a4 of this task: startMQTT now calls platformGetMacAddress() and the test had no stand-in for it (error C3861: identifier not found). Red on origin/dev 1043831e7, on 4984436b4 and on 5b9005d93; green with a two-line stand-in in test/host/test_mqtt_broker_address.cpp (ALL CASES PASSED). Tests only, no change to the firmware.
+
+2026-12-24, otgw-dev owns U3 to U6 now (coordinator, 2026-12-23 20:49; before that otgw-dev-2). Plan and a test for the wait at boot and the boot-loop guard are written (tests/test_boot_wire_first_3339.py in lane/task-3485-3339, not committed, never run). No code yet: the wait makes the time "heating enabled, no setpoint" after a restart up to 15 s longer, so the code waits for the SAT question Q-BOOT60 or the 24 hour rule. Conflicts with ADR-363, 364, 369, 372 and 382 are listed in the plan; ADR-369 against ADR-363 (5 s wait without link) is settled by ADR-369 itself.
+
+First part (entry 703): on OT-Direct without a thermostat the 60 s without SAT commands after a boot, and the wait for the clock, count from the first message to the boiler. satBootCountStartMs() in SATcontrol.ino gives the start for both; otdOwnFirstFrameMs() in OTDirect.ino gives the time of the first message.
+
+Our own choice, not in entry 703 and accepted by the coordinator (2026-12-24, 05:03): when the first message comes after the start of SAT, the start of SAT counts, as before. The earlier of the two moments counts, so the silence never gets longer than 60 s from the start of SAT.
+
+Unchanged: the Classic, an OTGW32 with a thermostat, and the 360 s wait for a first flow temperature.
+
+Not in the host test: the path over OT-Direct; the bench run has to show it.
+
+2026-12-24, otgw-dev, beta.819, repair of beta.813 (found by otgw-architect). The time of our first message to the boiler came from the timing statistics, which exist only in a prerelease, so a stable build did not compile. It also counted a message of the thermostat that we pass on, so the silent minute (register entry 703) could end too early. It now has its own variable in every build, set only by our own messages that really started, on the timer line and on the RMT line.
+
+Evidence 2026-12-24: tests/test_own_first_frame_stable_3339.py compiles the real code as a stable build and as a prerelease. On beta.813: red, 'otdTiming: undeclared identifier' in the stable build and 1000 instead of 0 for a thermostat that talks first and leaves. On the repair: 16 of 16 green, and 10 other test files green (08:02 to 08:10). Not shown: a whole stable image, and the times on a unit. 4 bytes of static RAM, counted from the source.
+
+2026-12-24 otgw-docs: beta.813 is on dev since 08:41 (9366793ea) and the repair of beta.819 since 10:23 (b02d4eb15, beta.823). Bench S1 on .76, ledger 2.0.0-beta.823+5d0cbb4, 10:18: the silent minute ends 59.999, 60.002 and 60.003 s after our first message to the boiler, the first SAT command follows after 60.015, 60.018 and 60.025 s, none earlier; WiFi and MQTT back after each of the 3 restarts, no crash. No boiler on this unit. No criterion ticked.
+
+2026-12-24 otgw-docs: Q-BOOT60 is decided, nobody waits for the 24 hour rule any more. Robert, interactive in the coordinator session, read back 02:27 on 2026-12-24: "A: vanaf eerste bericht (Recommended)". The 60 s without SAT commands after a restart count from our first message to the boiler. Sergeant D gets a notice and can correct it.
+
+2026-12-24, otgw-dev: step A is beta.847 (guard and chip start), step B (the wait before WiFi) is beta.848. Read by otgw-architect: no error found in the source.
+
+Effects to know: (1) every crash in the first 120 s counts, whatever its cause. (2) The flag stands until initEthernet() has looked for the chip, so an OTGW32 without the chip that crashes twice before that point also closes the guard; it then only says "Ethernet is off". (3) A unit with only a cable has no network while the guard is closed, until the power was off (ADR-369). (4) With a fixed address the start waits at most 1 s instead of 3 s, so such a unit can start on WiFi and go to the cable at the next 5 s check; step B repairs that.
+
+To check on the linked build: check_rtc_layout.py, and nm of beta.835 against beta.847: g_rtcRebootReason has to stay at 0x50000220, and for every other RTC record that moves, what the first start after an update loses.
+
+Not proven: a real crash, that the RTC record survives it, and a real W5500.
+
+Tests of beta.847, 2026-12-24: test_boot_guard_3339.py 18 of 18 green on beta.847 and 12 of 18 red by assertion on beta.836 (7 wrong variants of the guard all go red); 22 more test files that name the changed functions or documents are green; evaluate.py --quick 0 failed. The full test run of the RC3 candidate still has to follow.
+
+beta.868, part B, the wait for the cable (ADR-369). At a start an OTGW32 with the network chip looks for a link for at most 5 s and then for an address for at most 10 s. With link and address it starts on the cable and WiFi does not start. The OpenTherm engine runs during the wait.
+
+beta.868, after the read by otgw-architect: when the cable goes after such a start, the WiFi driver starts for the first time. A start that fails is tried again every 5 s, and only then the driver itself says whether a network is stored. The count of lost cables is cleared when a start takes the cable. The telnet banner shows the time to the link and to the address (AC7).
+
+beta.868, evidence: 22 host test files green, 2026-12-24 21:36. Among them test_boot_wire_first_3339.py, 17 tests: the 5 s and 10 s limits, the engine in the wait, no wait on a board without the chip or on a Classic, and a cable that goes after a start on the cable. The same tests without the repair are in the queue; the result goes to otgw-architect. The call that clears the count of lost cables is a stub in these tests, so no test covers that line.
+
+beta.868, not proven: no unit of ours has the network chip, so the wait itself has never run on hardware. The bench can only show that .63 and .76 do not wait. To measure on a unit: after the wait the engine stands still again until setup() ends. platformWifiStored() has to be compared with the driver with a stored network and after clearing WiFi. The triple reset count is cleared up to 15 s after such a start, later than its window of 10 s.
+
+2026-12-25 otgw-dev: beta.868 (50006e66e): tests/test_wifi_clear_3759.py is red on this commit alone. It looks up two texts in the shared test model that this commit changed. It is a fault in the test, not in the firmware. Repaired in the commit of beta.869 (ee4ba4f7c): 9 of 9 green.
+
+The question to the WiFi driver whether a network is stored, right before WiFi starts for the first time: without it the gateway closes its own web page for a setup page that never opens, and the page is back within seconds. So in beta.868 this part prevents a short loss of the web page, not a gateway that stays away. The first test did not see that; the stricter test is in beta.870 (603dcc486). Red without the question, green with it.
+
+For a tester with a cable, two more checks: start the gateway on the cable, pull the cable, and see whether <hostname>.local still answers over WiFi; and note the free memory at the moment WiFi starts for the first time.
+
+Host tests only; there is no unit with a network cable on the test bench. This part needs a signal from the field, so the task ends In Review at most.
+
+2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 50006e66e, made as 2.0.0-beta.868.
 <!-- SECTION:NOTES:END -->
