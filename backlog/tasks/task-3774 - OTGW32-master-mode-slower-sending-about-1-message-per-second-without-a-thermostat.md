@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-25T08:54:47Z'
+updated_date: '2026-12-25T10:32:45Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-25T08:54:47.570Z'
+  content: '2026-12-25T10:32:45.931Z'
 labels:
   - ot-direct
   - firmware
@@ -71,4 +71,6 @@ PM=25 on OT-Direct (The Boss, 2026-12-25 06:50): a status (MsgID 0) of 3 s old g
 Known exception, accepted by Robert (2026-12-25, interactive, relayed by The Boss at 07:40): "Accepteren (Recommended)". The case: the gateway is the master, its command queue is never empty, the boiler knows every ID, and one answer of MsgID 25 (boiler water temperature) is lost. The time between two valid values of MsgID 25 is then 88 s, above SAT's limit of 60 s. Without the priority for a status older than 3 s it would be 66 s. Without a queue that is always full it is 41 s at the longest. These figures come from the host test, not from a gateway. ADR-378 names the case under Consequences.
 
 Robert, interactive in the coordinator session, 2026-12-25 00:54, on the boiler status (message 0) and ADR-378: "A: voorrang na 3 seconden (Recommended)". The status is sent at most every 3 s, or 4 s when commands are waiting.
+
+2026-12-25 11:30, otgw-dev-2: Rebased on dev b9da4d2f2 (beta.883), local on lane/otd-land-3773-3776, not on dev, not built and not run on a gateway: TASK-3773 023018c82 (beta.896), TASK-3774 34e799b94 (beta.897), TASK-3775 ab0f59674 (beta.898), TASK-3776 05d0aac49 (beta.899). Approved by otgw-architect by reading, 2026-12-25 10:05. Host tests on 05d0aac49: 210 files, 209 green, 1 red: tests/test_sat_min_start_setpoint_3269.py, 2 of its 41 tests. The same two are red on dev; that test is behind the firmware (notes of TASK-3269, 11:29). Evidence: OTGW-field-data/_evidence/task-3775-3776/wide/result_05d0aac49.txt.
 <!-- SECTION:NOTES:END -->

@@ -1,14 +1,14 @@
 ---
 id: TASK-3795
 title: 'Web UI: a changed setting can be lost while the page saves'
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-24T01:23:06Z'
-updated_date: '2026-12-25T10:28:30Z'
+updated_date: '2026-12-25T10:32:39Z'
 field_updated_at:
-  status: '2026-12-24T08:52:05.151Z'
-  content: '2026-12-25T10:28:30.418Z'
+  status: '2026-12-25T10:32:39.475Z'
+  content: '2026-12-25T10:32:39.475Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -25,6 +25,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T12:56:49Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-25T10:32:39Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -69,4 +72,6 @@ Goes along with this task, after RC2, in one commit (The Boss, 2026-12-24): a bo
 2026-12-24, otgw-webui, beta.867: a boiler power row that is not on the page when the boiler stops reporting its power showed the old value, 28 instead of the saved 35. sat-boiler-row-offscreen-3795.test.mjs: 2 of 3 red on the page of RC3 (row3795-dev.log), 3 of 3 green on the new page. Results: OTGW-field-data/_builds/artifacts-b2b/tests-867/result.txt.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 5a890f661, made as 2.0.0-beta.867.
+
+2026-12-25 11:32, coordinator: to In Review. Every criterion is ticked; the task waits for a field signal of 2.0.0-beta.883.
 <!-- SECTION:NOTES:END -->

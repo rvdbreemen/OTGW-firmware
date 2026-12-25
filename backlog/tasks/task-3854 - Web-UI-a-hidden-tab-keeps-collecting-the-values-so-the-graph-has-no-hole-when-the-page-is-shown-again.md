@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-25T10:21:51Z'
+updated_date: '2026-12-25T10:32:34Z'
 field_updated_at:
   labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-25T10:21:51.197Z'
+  content: '2026-12-25T10:32:34.186Z'
 labels:
   - webui
   - sat
@@ -43,6 +43,8 @@ The cause is not proven. The notes say what the gateway did on 21 and 25 Decembe
 
 Order of Robert (2026-12-25 11:20, typed in the coordinator session, quoted as he typed it by speech; "SHT" is SAT): "Laat op de achtergrond, als een pagina hidden is, SHT toch de data ophalen, zodat het in de browser beschikbaar blijft. Het geldt voor andere waarden ook. Als de pagina's hidden zijn, zorg ervoor dat data wel opgehaald blijft worden. Zodat je wel op het moment dat je het weer zichtbaar maakt, de grafiek kan redrawen met alle data daarin. SHT houdt zelf geen, of de firmware houdt zelf geen historie bij. Dus dat is niet handig."
 
+Addition of Robert, 2026-12-25 about 11:30, typed in the coordinator session: "Ook Dallas sensors en andere sensors uitlezen als die er zijn natuurlijk."
+
 What to build: a hidden tab keeps asking for the values. When the tab is shown again, the graph is drawn with the whole period. When the browser stopped the page (sleep, a frozen tab), the history of the gateway fills the hole.
 
 For the record: the firmware does keep a history for the graph, with the SAT target and the SAT room in it (ADR-193, ADR-245, ADR-256, ADR-291).
@@ -57,6 +59,7 @@ This replaces the "pause hidden" half of the choice of 2026-11-09 in TASK-1741 (
 - [ ] #3 After sleep or a frozen tab the history of the gateway fills the hole, also in points that the page already has with empty SAT values, and values that the page does have are not overwritten; a test is red on the old code and green on the new code
 - [ ] #4 Two open tabs, one hidden and one visible, give no visible "could not load" message; the refused requests (503) per minute are measured on a gateway before and after the change, and both numbers are in the notes
 - [ ] #5 The tests of TASK-1741, TASK-3321 and TASK-3731 are green, or changed with the reason in the notes; the web UI tests and evaluate.py --quick show no new failure
+- [ ] #6 Every sensor that is present is read in a hidden tab too: Dallas, Bluetooth, S0 and others; a sensor that is not there gives no extra requests
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -73,4 +76,6 @@ Likely, NOT proven: the tab was hidden during the gaps. This fits the missing re
 2026-12-25 11:21, coordinator: put the order of Robert in this task, no maintainer approval needed any more, priority high. Milestone 2.0.0 is an assumption of the coordinator: Robert named no version. Implementer: otgw-webui.
 
 Points for the implementer (otgw-docs, from reading, not run). (1) tests/webui/poll-spread-hidden.test.mjs demands today that a hidden tab asks nothing; that part must change with this order. (2) On hide the page also drops the values of the Dallas sensors and the weather (gDallas, dropWeatherOutside in the visibilitychange listener); with a tab that keeps asking, that reason is gone. (3) Browsers slow down the timers of a hidden tab, and can stop the page. How much differs per browser and is not checked here: the filling of the hole from the history stays needed. (4) mergeGraphHistory skips the points that the page already has, so loading the history again is not enough by itself. (5) loadGraphHistory does not load again within 10 minutes after a good load (GHIST_RELOAD_MS).
+
+The history of the gateway does not hold the Dallas sensors or the hot water temperature. A hole in those lines after sleep or a frozen tab therefore cannot be filled from the gateway. TASK-3855 keeps the values that the page did receive, over a reload; it does not fill such a hole either.
 <!-- SECTION:NOTES:END -->

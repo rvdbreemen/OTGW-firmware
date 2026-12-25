@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T06:42:44Z'
-updated_date: '2026-12-25T06:45:19Z'
+updated_date: '2026-12-25T10:32:50Z'
 field_updated_at:
-  content: '2026-12-25T06:45:19.904Z'
+  content: '2026-12-25T10:32:50.876Z'
 labels:
   - memory
 milestone: 2.0.0
@@ -49,4 +49,6 @@ Robert, interactive, 2026-12-25, about 07:34: "Ja, in 2.0.0 vóór RC3 (Recommen
 
 <!-- SECTION:NOTES:BEGIN -->
 Criterion 3: the ELF then holds one symbol, g_rtcRecords, not seven. The address of each record is the address of that symbol plus its place in the struct. scripts/check_rtc_layout.py makes that sum; the compiler proves the places.
+
+2026-12-25 11:30, otgw-dev-2: the change is commit 309cb6d59 on lane/rtc-records-3848, made as beta.900; not on dev, not built. The order of the records is that of beta.883. tests/test_rtc_records_3848.py: 13 tests green; the header does not compile with two records swapped or with a record that grows. 173 test files, all green in the last run of each. Evidence: OTGW-field-data/_evidence/task-3848/.
 <!-- SECTION:NOTES:END -->

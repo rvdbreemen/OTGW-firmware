@@ -7,7 +7,9 @@ status: To Do
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-26T17:11:00Z'
-updated_date: '2026-12-10T19:41:04Z'
+updated_date: '2026-12-25T10:32:35Z'
+field_updated_at:
+  content: '2026-12-25T10:32:35.792Z'
 labels:
   - tester-request
   - webui
@@ -42,4 +44,6 @@ Assignee later: architect.
 2026-12-07 01:00 otgw-architect: options compared with numbers in OTGW-field-data/_comms/task3108_graph_history_across_upgrade_2026-12-07.md. Key facts (origin/dev a55a139e2): ring 5046 x 18 B = 90,828 B = 23 LittleFS blocks (92 KiB); LittleFS headroom is 8 KiB (beta.563 build log: 536 KiB assets + 96 KiB reserve <= 640 KiB; the reserve is already allocated to named files, build.py:1008-1021); the partition table fills the 4 MiB flash; a filesystem OTA rewrites the partition. So a flash copy (at OTA time or every 15 min) does not fit and does not survive a filesystem OTA; every 15 min would also cost about 2,208 block erases per day. Only a browser round trip (the update page saves /api/v2/graph/history and posts it back after the reboot) survives both OTA kinds with no flash writes. AC1 question for Robert on the morning list (recommendation: yes, the browser round trip, PSRAM boards only). AC2 waits for that answer; no ADR written yet.
 
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists and nobody is working on it. It waits on Robert's decision for AC1 (do we want the Monitor graph history kept across a firmware upgrade, and for which boards).
+
+2026-12-25: TASK-3855 (2.0.0) keeps the graph history in the browser, so in that one browser the graph is still there after an update. It does not put the history back in the gateway. The decision of this task stays open.
 <!-- SECTION:NOTES:END -->
