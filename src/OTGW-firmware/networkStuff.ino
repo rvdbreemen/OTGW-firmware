@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.929
+**  Version  : v2.0.0-beta.930
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1121,7 +1121,7 @@ static bool linkProbeFollowTransport(bool wired)
     if (ethReset && !wired) ethReset->lostGateway = ethWireIsHeld() ? 0 : wifiArmedGateway;   // held: g_rtcEthDead has it
     wifiLinkProbeReset();
     linkProbeWired = wired;
-    if (ethReset) {   // ADR-400: the wire was in use, so it had an address; now, because a replug ends the hold but not its reason
+    if (ethReset) {   // ADR-400: the wire was in use, so it had an address; a dead wire counts from the moment it is put back (ADR-404)
       EthAwayWatch &w = ethReset->away;
       w.left = !wired && !ethWireIsHeld();
       w.back = w.resetCounts = w.failed = w.addressSeen = w.waits = w.wifiUp = false;

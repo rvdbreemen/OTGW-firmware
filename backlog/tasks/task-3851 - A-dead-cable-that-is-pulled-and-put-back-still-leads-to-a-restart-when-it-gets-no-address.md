@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T07:23:24Z'
+updated_date: '2026-12-25T23:56:01Z'
+field_updated_at:
+  content: '2026-12-25T23:56:01.974Z'
 labels:
   - network
   - otgw32
@@ -52,3 +55,9 @@ Built after TASK-3846, TASK-3838, TASK-2038 and TASK-3790.
 - [ ] #6 Image size and static RAM are measured against the build before it, and both stay under their limits
 - [ ] #7 Release notes and manual do not say that this repairs a hang that users reported
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, otgw-dev, beta.930. ADR-404: a cable that was judged dead and is put back counts from that moment as any other cable that was out, so a restart follows when it gets no address. Host test: the class PutBack in tests/test_restart_before_emergency_3832.py (test_restart_before_emergency_3832.py 43 green); on the code before it 6 of its 10 tests are red, by assertion and without an error. Cable tests on the same tree: test_eth_dead_recovery_3628.py 44 green, test_eth_chip_reset_3740.py 104 green. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM and under 50 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. Not shown on a real gateway with a cable. No tick in this note.
+<!-- SECTION:NOTES:END -->

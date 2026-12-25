@@ -375,7 +375,7 @@ struct EthAwayWatch {
   bool     lowHeap;                          // TASK-3790: at the last check a reset was due and only the low memory held it back
   uint32_t deviceMs;                         // last time a device was connected to our access point or the portal
   // ADR-400. In RAM only: a restart clears it, so a cable without an address since that restart gets no second one.
-  bool     left;                             // the wire was in use since the start and was left, not because it was judged dead
+  bool     left;                             // the wire was in use since the start and was left; a dead one counts once it is put back
   bool     back;                             // backMs is valid
   bool     resetCounts;                      // the present reset began while a restart may follow it
   bool     failed;                           // that reset did not help
@@ -407,6 +407,14 @@ static inline void ethAwayTrack(EthAwayWatch &w, uint32_t nowMs, bool linkThere,
   if (!linkThere || inReach) { w.back = w.resetCounts = w.failed = w.addressSeen = false; return; }
   if (!w.back) { w.back = true; w.backMs = nowMs; }
   if (hasAddress) { w.addressSeen = true; w.addressMs = nowMs; w.failed = false; }
+}
+
+// ADR-404. A cable that was judged dead was put back: from now on it is like any other cable that was out. The clock starts at
+// the next ethAwayTrack(); it was running already when no check saw the link go down.
+static inline void ethAwayPutBack(EthAwayWatch &w)
+{
+  w.left = true;
+  w.back = w.resetCounts = w.failed = w.addressSeen = false;
 }
 
 static inline bool ethAwayAddressRecent(const EthAwayWatch &w, uint32_t nowMs)

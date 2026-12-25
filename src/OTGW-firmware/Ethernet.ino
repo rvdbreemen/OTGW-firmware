@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.929
+**  Version  : v2.0.0-beta.930
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -181,6 +181,7 @@ static bool ethHoldUpdate(bool linkUp) {
   if (!linkUp) ethLinkDropped = true;
   if (!linkUp || !ethLinkDropped) return true;
   ethWireHeld = false;
+  if (ethReset) ethAwayPutBack(ethReset->away);   // ADR-404: the restart after a dead verdict ends with the hold, this one takes over
   DebugTln(F("Ethernet: cable was replugged, the wire may be used again"));
   return false;
 }

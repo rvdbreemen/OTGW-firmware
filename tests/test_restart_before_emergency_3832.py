@@ -5,6 +5,7 @@ The program of test_eth_dead_recovery_3628.py: the REAL Ethernet.ino, networkStu
 model of the chip, the driver, lwIP and WiFi. "Emergency network" is the setup portal (no WiFi stored) or the access point.
 
 Class Order holds AC1 to AC4; it is red on 3ede088df (OTGW_ETH_INO, OTGW_NETWORK_INO and OTGW_FW_DIR point at old code).
+Class PutBack (TASK-3851, ADR-404) holds a cable that was judged dead and is put back; it is red on b0f54be87.
 Class AddressFlag is about the "has an address" flag that ESP-IDF clears 120 s late when the link stays up.
 Class Variants breaks the code in one place at a time; each variant must turn its check red.
 
@@ -31,6 +32,8 @@ UNSTABLE = SILENT + "cable=0,run=4,cable=1,run=4," * 3     # three losses inside
 STARVED = ALIVE + "stays=1,fault=%d,cable=0,run=40,heap=1,cable=1," % TX_STUCK
 FLAPS = "cable=0,run=3,cable=1,run=7,"                     # down for a moment, back, and an address 2 s later
 WIRE_START = "boot=0,wireword=1,run=300,"                    # a start on the cable: WiFi has not run yet (TASK-3339)
+DEAD = ALIVE + "traffic=0,"                                 # the link stays up and nothing answers: judged dead, then the stored WiFi
+BLINK = "link=0,link=1"                                     # out and in between two checks of the driver and of the loop
 LEASE_GONE = ALIVE + "traffic=0,lease=0,"                  # the router hands out nothing any more, the link stays up
 
 
@@ -42,6 +45,13 @@ def for_the_cable(r):
 def opened(r):
     """The emergency network opened: the access point or the portal after a lost cable."""
     return r["SUM"]["ap"] + sum(e == "start_wifi" for _, e in r["EV"])
+
+
+def judged_dead(exe):
+    """A run in which nobody touches the dead cable, and the seconds from "traffic=0" to just after the switch to WiFi."""
+    r = er.run(exe, DEAD + "run=1800", stored=1)
+    assert r["SWITCH"], "no dead verdict\n" + r["OUT"][-2500:]
+    return r, int(r["SWITCH"][0]["t"] - er.at(r, "traffic=0")[0]) + 1
 
 
 class Cases(Base):
@@ -201,8 +211,81 @@ class Ends(Cases):
     def test_a_cable_judged_dead_keeps_its_own_steps(self):
         r = self.go(ALIVE + "traffic=0,run=1800", stored=1, up=1)
         self.assertEqual((r["RESTART"], r["STATE"]["held"]), (None, 1), r["OUT"][-2500:])
-        r = self.go(ALIVE + "traffic=0,run=1500,cable=0,run=20,cable=1,run=60,wifiup=0,wifidrop=1,run=900", stored=1, up=1)
+        r = self.go(DEAD + "run=1500,wifiup=0,wifidrop=1,run=900", stored=1, up=1)
         self.assertNotIn("before the emergency network opens", r["OUT"])
+
+
+class PutBack(Cases):
+    """TASK-3851 (ADR-404): judged dead, the stored WiFi out of reach, and somebody pulls the cable and puts it back."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.untouched, cls.verdict = judged_dead(cls.exe)
+
+    def put_back(self, after, out, tail="run=900", **kw):
+        """after: seconds between the verdict and the pull. out: script of the pull and the return."""
+        return self.go(DEAD + "run=%d,stays=1,fault=%d,%s,%s" % (self.verdict + after, TX_STUCK, out, tail), **dict(dict(stored=1), **kw))
+
+    def one_restart(self, r, low, high, step="cable=1"):
+        self.assertIsNotNone(r["RESTART"], "no restart\n" + r["OUT"][-3000:])
+        self.assertEqual((r["RESTART"][1], r["STATE"]["count"]), (REASON, 1), r["OUT"][-3000:])
+        after = r["RESTART"][0] - self.t(r, step, -1)
+        self.assertTrue(low <= after <= high, "restart %d s after the cable was put back\n%s" % (after, r["OUT"][-3000:]))
+        self.assertNotIn("entering AP fallback", r["OUT"])
+        self.assertNotIn("start_wifi", [e for _, e in r["EV"]])
+
+    def test_ac1_out_and_in_within_a_minute(self):
+        for after, out in ((2, 10), (5, 25), (20, 20), (35, 10)):
+            with self.subTest(after=after, out=out):
+                self.one_restart(self.put_back(after, "cable=0,run=%d,cable=1" % out), 100, 192)
+
+    def test_ac2_so_short_that_no_check_saw_it(self):
+        """Only the event tells. The clock starts at the return, not at the verdict: with little memory there is no chip reset, so
+        the restart comes at 3 minutes. At five places between two checks."""
+        for after in (31, 32, 33, 34, 35):
+            with self.subTest(after=after):
+                self.one_restart(self.put_back(after, "heap=1," + BLINK), 175, 192, "link=1")
+
+    def test_ac2_with_a_chip_reset_first(self):
+        r = self.put_back(33, BLINK)
+        self.one_restart(r, 58, 192, "link=1")
+        self.assertEqual(len([p for p in self.pulses(r) if p > self.t(r, "link=1")]), 1, "the chip was not reset first")
+
+    def test_ac3_a_cable_that_nobody_touches(self):
+        r = self.untouched
+        self.assertIsNotNone(r["RESTART"], r["OUT"][-2500:])
+        self.assertEqual((r["RESTART"][1], r["STATE"]["count"], r["STATE"]["held"]), ("Ethernet: link up but no traffic", 1, 1), r["OUT"][-2500:])
+        self.assertTrue(40 <= r["RESTART"][0] - r["SWITCH"][0]["t"] <= 100, r["OUT"][-2500:])
+
+    def test_ac4_wifi_is_connected(self):
+        r = self.go(DEAD + "run=1500,stays=1,fault=%d,cable=0,run=20,cable=1,run=%d" % (TX_STUCK, HOUR), stored=1, up=1)
+        self.assertEqual((r["RESTART"], r["STATE"]["online"], r["STATE"]["held"]), (None, 1, 0), r["OUT"][-2500:])
+
+    def test_ac4_the_cable_gets_an_address(self):
+        r = self.go(DEAD + "run=%d,cable=0,run=20,traffic=1,cable=1,run=900" % (self.verdict + 10), stored=1)
+        self.assertEqual((r["RESTART"], r["STATE"]["wired"], r["SUM"]["ap"]), (None, 1, 0), r["OUT"][-2500:])
+
+    def test_ac4_the_limit(self):
+        for count, restarts in ((2, True), (3, False)):
+            r = self.put_back(10, "cable=0,run=20,cable=1", "run=%d" % HOUR, soft=1, count=count)
+            self.assertEqual((r["RESTART"] is not None, r["STATE"]["count"]), (restarts, 3), r["OUT"][-2500:])
+        self.assertEqual(r["SUM"]["ap"], 1, "no emergency network")
+
+    def test_ac4_not_a_second_time(self):
+        """The start after it: the cable never worked in this start."""
+        r = self.go("stays=1,fault=%d,traffic=0,boot=0,run=%d" % (TX_STUCK, 2 * HOUR), stored=1, soft=1, count=1)
+        self.assertEqual((r["RESTART"], r["STATE"]["count"], r["SUM"]["ap"]), (None, 1, 1), r["OUT"][-2500:])
+
+    def test_ac4_the_cable_stays_out(self):
+        r = self.go(DEAD + "run=%d,cable=0,run=%d" % (self.verdict + 10, HOUR), stored=1)
+        self.assertFalse(for_the_cable(r), r["OUT"][-2500:])
+
+    def test_wifi_that_goes_later(self):
+        """Judged dead, put back without an address while WiFi works. An hour later WiFi goes: the same as for any other cable."""
+        r = self.go(DEAD + "run=1500,stays=1,fault=%d,cable=0,run=20,cable=1,run=%d,wifiup=0,wifidrop=1,run=900" % (TX_STUCK, HOUR), stored=1, up=1)
+        self.assertTrue(for_the_cable(r), r["OUT"][-2500:])
+        self.assertTrue(40 <= r["RESTART"][0] - self.t(r, "wifiup=0") <= 200, r["OUT"][-2500:])
 
 
 class WifiInUse(Cases):
@@ -308,7 +391,8 @@ class AddressFlag(Cases):
 
 
 # name: (file, old, new, script, arguments, what the good code does). A script that is a function gets the number of seconds
-# from the return of the cable to the restart at low memory, so that it can act at the check right before it.
+# from the return of the cable to the restart at low memory, so that it can act at the check right before it. VERDICT stands for the
+# seconds until a cable without traffic is judged dead.
 VARIANTS = {
     "a stored network waits too after a start on the cable": (
         "net", "    if (!wifiCredsStored && ethEmergencyWaits()) return;", "    if (ethEmergencyWaits()) return;",
@@ -321,7 +405,16 @@ VARIANTS = {
         OUT_40 + "run=600", dict(stored=1), lambda r: for_the_cable(r)),
     "a held wire counts as left": (
         "net", "w.left = !wired && !ethWireIsHeld();", "w.left = !wired;",
-        ALIVE + "traffic=0,run=1500,cable=0,run=20,cable=1,run=20,wifiup=0,wifidrop=1,run=900", dict(stored=1, up=1), lambda r: not r["RESTART"]),
+        DEAD + "run=1500,wifiup=0,wifidrop=1,run=900", dict(stored=1, up=1), lambda r: not r["RESTART"]),
+    "a dead cable that is put back stays dead": (
+        "eth", "  if (ethReset) ethAwayPutBack(ethReset->away);", "",
+        DEAD + "run=VERDICT,run=10,cable=0,run=10,cable=1,run=900", dict(stored=1), lambda r: for_the_cable(r)),
+    "the clock goes on from the verdict": (
+        "rules", "  w.left = true;\n  w.back = w.resetCounts = w.failed = w.addressSeen = false;\n", "  w.left = true;\n",
+        DEAD + "run=VERDICT,run=33,heap=1," + BLINK + ",run=900", dict(stored=1), lambda r: for_the_cable(r) and r["RESTART"][0] - er.at(r, "link=1")[0] >= 175),
+    "the restart of a dead cable also comes after the return": (
+        "net", "  return ethWireIsHeld() && g_rtcEthDead.count", "  return g_rtcEthDead.count",
+        DEAD + "run=VERDICT,run=10,cable=0,run=10,cable=1,run=900", dict(stored=1), lambda r: for_the_cable(r)),
     "the portal does not wait": (
         "net", "    if (!wifiCredsStored && ethEmergencyWaits()) return;", "    if (false) return;",
         UNSTABLE + "run=600", {}, lambda r: opened(r) == 0),
@@ -381,11 +474,13 @@ class Variants(unittest.TestCase):
 
             low = er.run(good, STARVED + "run=600", stored=1)
             due = low["RESTART"][0] - er.at(low, "cable=1")[0]
+            verdict = str(judged_dead(good)[1])
 
             def one(item):
                 i, (name, (which, old, new, script, kw, check)) = item
                 if callable(script):
                     script = script(due)
+                script = script.replace("VERDICT", verdict)
                 right = er.run(good, script, **kw)
                 if not check(right):
                     return name + ": the real code fails this check"
