@@ -7,7 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T13:24:25Z'
-updated_date: '2026-12-21T09:29:37Z'
+updated_date: '2026-12-25T13:33:53Z'
+field_updated_at:
+  content: '2026-12-25T13:33:53.747Z'
 labels:
   - telemetry
   - firmware
@@ -72,4 +74,6 @@ AC evidence (otgw-dev-2, 2026-12-20, code c8cd13355, beta.686): AC1 tests/test_r
 AC5 field row 1 (otgw-dev-2 2026-12-21; pull by dashboard-builder 05:58, tier A dashboard series, read-only; unit of a public tester on 2.0.0-beta.686+c8cd133, id kept out of this note; window 2026-12-20 15:50Z-21:00Z, step 60 s): 310 of 310 one-minute points, no gap; unit active, last_seen 2026-12-21 04:47Z; 12112 batches on 2026-12-20. So the upload kept delivering on the build with the burst connection reuse, with no outage of 1 minute or more in the first 5 hours. NOT shown: the 'reused' counter, connects per burst, upload errors, validation_not_unique, heap and uptime resets (tier A has no debug text, frames, events or boot field; tier B' needs the batches route, which still answers 502 after 30 s). AC5 stays open for bench or a tier B' field read; no tick.
 
 AC5 field row 2 (otgw-dev-2 2026-12-21; pull by dashboard-builder 10:28, tier A dashboard series, read-only; same public tester unit as row 1, id kept out of this note; window 2026-12-20 21:00Z to 2026-12-21 09:20Z, step 60 s). SEEN: 740 of 740 one-minute points (21:00Z to 09:19Z), no gap; room, roomSet, flow, mod and flame without nulls; firmware 2.0.0-beta.686+c8cd133, state active, last_seen 08:26Z, the same build as row 1; batches per day 12215 (12-19), 12112 (12-20), 4519 (12-21 so far), no dip at day level. With row 1 (310 of 310 points, 15:50Z to 21:00Z) the upload delivered every minute for about 17.5 h on the build with burst connection reuse. NOT SEEN (the source cannot show it): the 'reused' counter, connects per burst, upload errors, validation_not_unique, heap and uptime resets (tier A carries no debug text, frames, events or boot field); a restart shorter than about 1 minute would leave no gap; whether the firmware changed inside the window (unit.json holds only the current value); dips per hour (days[] is per day). The batches route (tier B') still answers HTTP 502 after 30.3 s (one light probe), so no debug text. AC5 stays open: the field rows show delivery without interruption, not connection reuse; closing it needs the telnet 'reused' count from a bench unit or a tier B' read once the batches route is fixed.
+
+2026-12-25, judgement of otgw-bench-63 on #5: the log of 2026-12-23 (build 802, Original OTGW with S3 module) does not cover it, so it stays open. Shown there: nine groups of four or five records about 0.4 s apart, each on one connection. Missing: the drain rate after a forced outage. A run of today with a backlog made by low memory will give a drain rate, but the server stays reachable in it, so it is not the outage that the criterion asks for.
 <!-- SECTION:NOTES:END -->
