@@ -3,13 +3,14 @@ id: TASK-3422
 title: >-
   SAT band stop waits 600 s of burn for a heat pump (ADR-343, register entry
   650)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-11T20:35:05Z'
-updated_date: '2026-12-25T16:38:39Z'
+updated_date: '2026-12-25T16:40:29Z'
 field_updated_at:
-  content: '2026-12-25T16:38:39.197Z'
+  content: '2026-12-25T16:40:29.749Z'
+  status: '2026-12-25T16:40:29.749Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,6 +26,9 @@ workflow_history:
     checked: {ac: [3, 5]}
   - at: '2026-12-25T16:38:39Z'
     checked: {ac: [4]}
+  - at: '2026-12-25T16:40:29Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -92,3 +96,16 @@ Still open: AC4, bench.
 - Gas boiler: CH=0 at +180.0 s through the band, the narration names 180 s (OTGW-field-data/bench-76/2026-12-25/tri/sat_round2.out, ledger 16:35). The first gas run of that afternoon failed as a test: the cold cutoff ended it at +120 s.
 Limit: a simulated boiler. The commands of SAT stay off the bus; the proof is the command that SAT gives in the telnet log.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A heat pump now burns at least 600 s before the tolerance band stops it; a gas boiler, a hybrid and AUTO keep 180 s. Code: 569cf1a7c, public since then and in beta.895.
+#1, #6, #7: tests/test_sat_cold_cut_min_burn.py, red on the old source (13 of 25 fail), green on the fix, and wrong versions are noticed.
+#2: the comments are corrected in the same commit.
+#3: evaluate 0 failed and the build log of build 767.
+#4: bench on .76, beta.895: CH=0 at +600 s for a heat pump and at +180.0 s for a gas boiler (OTGW-field-data/bench-76/2026-12-25/tri/sat/sat895.out and sat_round2.out).
+#5: ADR-343 is Accepted since 2026-12-17.
+Full test run on beta.883 (240132f1c), OTGW-field-data/_evidence/cand-883/result.txt: the test files of this task are green. The file runs 51 tests now. The task has no Definition of Done list; the PR checklist was used instead. The field run recipe named only 180 s; that is corrected.
+Not tested: a real boiler or heat pump. The bench used the SAT simulation, so the commands stayed off the bus.
+<!-- SECTION:FINAL_SUMMARY:END -->
