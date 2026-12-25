@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.925
+**  Version  : v2.0.0-beta.926
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1108,6 +1108,7 @@ static bool linkProbeFollowTransport(bool wired)
       ethReset->extraProbe       = false;
       ethReset->limits.troubleMs = millis();
       ethReset->away.restart     = false;
+      ethReset->appStuck         = 0;   // TASK-3838
       if (wired) ethLostGatewayRestore();
     }
   }
@@ -1152,11 +1153,11 @@ static bool linkStreakResetsOnReconnect(uint32_t maxBlock)
 }
 
 // ADR-330 (TASK-2038): with a starved heap and web requests coming in, the link is judged by what the gateway gets done, not by the
-// router. No request, no judgement: a quiet gateway is never touched by this. WiFi only: on the wire the first step is a reset of the
-// network chip, which frees no memory.
-static bool linkAppJudged(bool wired, bool armed, uint32_t maxBlock, bool demand)
+// router. No request, no judgement: a quiet gateway is never touched by this. WiFi and the wire share this rule; what follows differs
+// (the wire: ethAppStarvedCheck(), ADR-399).
+static bool linkAppJudged(bool armed, uint32_t maxBlock, bool demand)
 {
-  return !wired && armed && maxBlock < WIFI_STARVED_MAXBLOCK && demand;
+  return armed && maxBlock < WIFI_STARVED_MAXBLOCK && demand;
 }
 // [link-dead-rule:end]
 
@@ -1258,14 +1259,81 @@ static bool ethResetBegin(uint8_t trigger, uint8_t deadProbes)
 }
 // [eth-reset-begin:end]
 
+// Something was finished: an answer was sent, an MQTT message handled, or a byte came in on port 25238.
+static bool linkAppProgress()
+{
+  return appProgressWithin(WIFI_APP_PROGRESS_MS) || otgwStreamRxWithin(WIFI_APP_PROGRESS_MS);
+}
+
+// [eth-app-starved:start]
+// TASK-3838 (ADR-399): the wire works, web requests come in, and for lack of memory nothing is answered. A reset of the network chip
+// frees no memory and WiFi would leave a good cable, so 8 of these checks in a row lead straight to a restart.
+static bool ethAppJudged()
+{
+  if (!ethReset || !linkProbeWired || !restRequestWithin(WIFI_APP_PROGRESS_MS)) return false;   // first: the block size walks the heap
+  return linkAppJudged(wifiArmedGateway != 0, platformMaxFreeBlock(), true);
+}
+
+// While the app is judged a missed ping says nothing about the wire: the rules for a dead wire start from 0 afterwards. A silence
+// that is forgotten here starts the hour that clears the restart count again, as the first answer after it does.
+static void ethForgetMissedPings()
+{
+  if (wifiDeadProbes > 0 || wifiDeadReconnectDone || wifiWitnessLogged) wifiLinkAliveSinceMs = millis();
+  wifiDeadProbes        = 0;
+  wifiDeadReconnectDone = false;
+  wifiWitnessLogged     = false;
+}
+
+// Once per minute that is due, before every other way out of wifiLinkProbeTick(). True: a stuck check, and no ping goes out this
+// minute. Calls nothing that waits for the lwIP thread; a probe that is still open is ended by the next loop pass.
+static bool ethAppStarvedCheck(uint32_t now)
+{
+  if (!ethAppJudged()) {
+    if (ethReset) ethReset->appStuck = 0;
+    return false;
+  }
+  EthReset &r = *ethReset;
+  ethForgetMissedPings();
+  if (linkAppProgress()) {
+    r.appStuck = 0;   // the ping goes out: its answer proves the wire, a miss is forgotten (handleWifiProbeVerdict())
+    return false;
+  }
+  wifiProbeNextMs = now + WIFI_PROBE_INTERVAL_SEC * 1000UL;
+  wifiLinkAliveSinceMs = now;   // the hour that clears the restart count starts again
+  r.limits.troubleMs   = now;   // and so does the hour for a router that is not armed (ethChipPoll())
+  if (r.appStuck < 0xFF) r.appStuck++;
+  if (r.appStuck == 1) {
+    DebugTf(PSTR("Eth: web requests come in but no answer goes out, memory low (largest block %u B), acting after %u checks\r\n"),
+            (unsigned)platformMaxFreeBlock(), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
+  }
+  if (r.appStuck != WIFI_PROBE_FAILS_TO_ACT) return true;
+  const bool restart = !restartNeedsPowerCut() && g_rtcEthDead.count < WIFI_DEAD_RESTART_CAP;
+  if (!restart && r.appNoted) return true;
+  linkDeadRecordVerdict(WIFI_PROBE_FAILS_TO_ACT, restart ? LINK_DEAD_STEP_APP : LINK_DEAD_STEP_NONE, false, true);
+  if (!restart) {
+    r.appNoted = true;
+    DebugTln(F("Eth: no web request was answered for 8 checks, but no restart: 3 were done, or this board needs its power cut"));
+    return true;
+  }
+  g_rtcEthDead.gateway = 0;   // also not the one of an earlier start: it marks a wire that was judged dead, and this one works
+  g_rtcEthDead.count++;
+  doRestart("Ethernet: app starved, no progress");
+  return true;
+}
+// [eth-app-starved:end]
+
 static void handleWifiProbeVerdict(bool gatewayAnswered)
 {
   const uint32_t now = millis();
+  if (!gatewayAnswered && ethAppJudged()) {   // TASK-3838: a ping that was missed for lack of memory
+    ethForgetMissedPings();
+    return;
+  }
   // An answer of a gateway that was not armed yet only arms the check.
   const bool armed = wifiArmedGateway != 0 && (!gatewayAnswered || wifiArmedGateway == wifiProbeTarget);
-  const uint32_t maxBlock = linkProbeWired ? UINT32_MAX : platformMaxFreeBlock();
-  const bool appJudged = linkAppJudged(linkProbeWired, armed, maxBlock, restRequestWithin(WIFI_APP_PROGRESS_MS));
-  const bool appProgress = appJudged && (appProgressWithin(WIFI_APP_PROGRESS_MS) || otgwStreamRxWithin(WIFI_APP_PROGRESS_MS));
+  const uint32_t maxBlock = linkProbeWired ? UINT32_MAX : platformMaxFreeBlock();   // the wire has ethAppStarvedCheck()
+  const bool appJudged = linkAppJudged(armed, maxBlock, restRequestWithin(WIFI_APP_PROGRESS_MS));
+  const bool appProgress = appJudged && linkAppProgress();
   const bool appStarved = appJudged && !appProgress;   // counts as dead, also when the router answered
   if (gatewayAnswered && appStarved) wifiAppHeldBack = true;
   if (wifiAppHeldBack && !appJudged) {   // the requests stopped or the memory is back: do now what the held answer would have done
@@ -1399,7 +1467,7 @@ static bool wifiProbeStarvedDead(PGM_P why)
 {
   const uint32_t maxBlock = platformMaxFreeBlock();
   if (!linkProbeUnrunnableCountsDead(wifiArmedGateway != 0, maxBlock)) return false;
-  if (!wifiStarvedLogged) {
+  if (!wifiStarvedLogged && !ethAppJudged()) {   // while the app is judged the miss is forgotten
     wifiStarvedLogged = true;
     DebugTf(PSTR("%s: gateway probe not possible (%s), heap starved (largest block %u B): counted as dead\r\n"),
             linkProbeTag(), why, (unsigned)maxBlock);
@@ -1729,6 +1797,8 @@ static void wifiLinkProbeTick()
     wifiProbeNextMs = now + WIFI_PROBE_INTERVAL_SEC * 1000UL;
     return;
   }
+
+  if ((int32_t)(now - wifiProbeNextMs) >= 0 && ethAppStarvedCheck(now)) return;   // TASK-3838 (ADR-399)
 
   // TASK-3628: every probe shim takes the lwIP core lock without a time limit. While the lwIP thread owes an answer none
   // is called (an open probe stays parked; the span check below drops it later). A probe that is due then counts as

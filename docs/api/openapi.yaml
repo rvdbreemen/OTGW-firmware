@@ -883,11 +883,14 @@ paths:
           `stream` (seconds since the network thread, the Ethernet driver and each
           witness last showed life, -1 = never), `post_fail`, `heap`, `block`,
           `begins`, `renews`, `dns_lost`, `blips`, `step` (what followed the verdict:
-          0 = nothing, no stored WiFi and three restarts used up; 1 = switch to the
+          0 = nothing: no stored WiFi and three restarts used up, or as 4 but three
+          restarts used up or a board that needs its power cut; 1 = switch to the
           stored WiFi; 2 = restart; 3 = reset of the network chip in place, TASK-3740,
           with `probes` 0 = its registers were wrong or, with `wired` 0, the wire had
           a link but no address, 3 = nothing came in, 8 = the 8 minute check). A restart because that WiFi could not be reached
-          leaves `step` at 1; the reboot reason shows it. No addresses or names.
+          leaves `step` at 1; the reboot reason shows it; 4 = restart because the
+          memory was so full that no web request was answered for 8 checks, while the
+          cable worked (TASK-3838). No addresses or names.
           `eth_wire_held` (boolean): the unit left a dead wire for WiFi and does not
           go back to it until the cable is replugged or the unit restarts.
           `eth_dead_restarts` (number): restarts by this check that count toward its

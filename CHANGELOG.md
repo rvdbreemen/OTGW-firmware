@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A Bluetooth sensor that has sent no humidity yet no longer shows 0 %, and an old humidity no longer stays. Without a humidity of the last 5 minutes, the web page, MQTT and the REST API show none; before, 0 % or an old value. A sensor that really measures 0 % still shows 0 % (TASK-3863)
 - A Bluetooth sensor that has sent no battery level yet no longer shows a battery of 0 %. Until its first battery message MQTT, so also Home Assistant, and the REST API give no level. After that the last level stays until the sensor sends a new one (TASK-3864)
 - OTGW32 with a network cable: after a frame with an impossible length the driver of the network chip no longer keeps reading the same data without end, which stopped all reception. The firmware now has its own copy of that driver file, from ESP-IDF v5.5.6 with one extra line. Tested on a simulated chip, not yet on a gateway with a cable. It is not known whether this ever happened to a user (TASK-3846, ADR-402)
+- An OTGW32 on a network cable that is almost out of memory and answers no web request for about 10 minutes now restarts by itself, at most three times in a row. It does not leave the cable for WiFi and does not reset the network chip for this, because the cable works. A gateway that gets no web requests is left alone. Checked with host tests, not yet on a gateway with a cable (TASK-3838, ADR-399)
 
 ## [2.0.0-beta.895] - 2026-12-25
 

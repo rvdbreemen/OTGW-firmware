@@ -556,7 +556,8 @@ class SkipPortalSourceGates(unittest.TestCase):
         self.assertEqual(sorted(restarts), sorted(['"WiFi: connected but no traffic"', '"WiFi: app starved, no progress"', '"WiFi: too many reconnect failures"',
                                                    '"WiFi: configured through the config portal"',
                                                    '"Ethernet: link up but no traffic"',
-                                                   '"Ethernet: cable back without an address"']),   # TASK-3832: no mark, the network must open after it
+                                                   '"Ethernet: cable back without an address"',   # TASK-3832: no mark, the network must open after it
+                                                   '"Ethernet: app starved, no progress"']),   # TASK-3838: no mark, the wire works
                          "a new doRestart() in networkStuff.ino: decide whether it is a supervisor restart")
 
     def test_restart_path_adds_no_flash_write(self):

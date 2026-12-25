@@ -368,9 +368,12 @@ static void dumpRtc(const char *) {
 // A lookup of the broker name holds the loop for 7 s per DNS server when nobody answers (platformResolveHost()), and
 // handleMQTT() repeats it about 72 s later: 42 s of waiting and attempts of 3, 6, 9 and 12 s. 0 = the broker is an address.
 static uint32_t g_lookupMs = 0, g_nextLookupMs = 0;
+static uint32_t g_pollMs = 0, g_answerMs = 0;   // TASK-3838: a web request every so often, and something finished every so often (0: never)
 static void runFor(uint32_t seconds) {
   const uint32_t end = g_ms + seconds * 1000UL;
   while (g_ms < end) {
+    if (g_pollMs && g_ms % g_pollMs == 0) g_restAt = g_ms;
+    if (g_answerMs && g_ms % g_answerMs == 0) g_progressAt = g_ms;
     evRun();
     worldTick();
     // the broker is reached whenever the active link passes traffic and the firmware may send
@@ -464,6 +467,9 @@ static int script(char *s) {
     else if (!strcmp(step, "heap")) { g_heap = (HeapHealthLevel)v; g_freeHeap = v ? 6000 : 56448; }
     else if (!strcmp(step, "maxblock")) g_maxBlock = (uint32_t)v;
     else if (!strcmp(step, "rest")) g_restWitness = v;
+    else if (!strcmp(step, "mqtt")) settings.mqtt.bEnable = v;          // 0: no broker, so no other traffic proves that the wire works
+    else if (!strcmp(step, "poll")) g_pollMs = 1000UL * v;              // the browser asks every v seconds
+    else if (!strcmp(step, "answer")) { g_answerMs = 1000UL * v; if (v) g_progressAt = g_ms; }   // and something is finished
     else if (!strcmp(step, "reg")) g_chip[v >> 16][(v >> 8) & 0xFF] = (uint8_t)v;
     else return 5;
   }

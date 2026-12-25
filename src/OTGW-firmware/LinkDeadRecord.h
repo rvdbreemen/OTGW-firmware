@@ -31,6 +31,7 @@
 #define LINK_DEAD_STEP_WIFI    1             // hold the wire and switch to the stored WiFi
 #define LINK_DEAD_STEP_RESTART 2             // no stored WiFi: restart
 #define LINK_DEAD_STEP_CHIP    3             // TASK-3740: reset of the W5500. deadProbes tells why: 0 registers, 3 silent wire, 8 verdict
+#define LINK_DEAD_STEP_APP     4             // TASK-3838 (ADR-399): restart, the wire works but no web request is answered for lack of memory
 
 struct LinkDeadEntry {
   uint32_t uptimeS;        // since boot, at the verdict

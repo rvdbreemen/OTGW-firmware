@@ -549,6 +549,8 @@ struct EthReset {
   uint8_t           resets, succeeded;       // since boot, for device/info; they stop at 255
   uint8_t           lastTrigger;
   uint8_t           badRegisters;            // of the last bad sample
+  uint8_t           appStuck;                // TASK-3838: checks in a row with web requests, no answer and almost no memory
+  bool              appNoted;                // the record of a stuck gateway that may not restart is written, once per boot
   EthAwayWatch      away;
   uint32_t          wifiDns;                 // the DNS server of the present WiFi connection, 0 = not seen yet
   uint32_t          lostGateway;             // it had answered when the link of the wire was lost

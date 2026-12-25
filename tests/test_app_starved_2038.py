@@ -281,9 +281,8 @@ class WrongVariants(Machine):
         self.assertIsNotNone(self.go(exe, "no_answer", power_cut=1)["RESTART"])
 
     def test_with_the_rule_on_the_cable(self):
-        # two guards keep the cable out: the rule itself, and the free block that is not read there
-        r = self.go(self.build("m_wired", "return !wired && armed", "return armed",
-                               ("linkProbeWired ? UINT32_MAX : platformMaxFreeBlock()", "platformMaxFreeBlock()")), "wired_no_answer")
+        # the free block is not read there; the cable has its own step (ADR-399, test_eth_app_starved_3838.py)
+        r = self.go(self.build("m_wired", "linkProbeWired ? UINT32_MAX : platformMaxFreeBlock()", "platformMaxFreeBlock()"), "wired_no_answer")
         self.assertTrue(self.logs(r, "no answer goes out"), "the scenario of the cable cannot see the rule")
 
     def test_with_a_window_of_one_minute(self):
