@@ -64,6 +64,7 @@ New in the REST API: `POST /api/v2/discovery/cleanup`, and a `cleanup` part in `
 ## Good to know
 
 - **When the one-time clean-up runs.** It starts after 1 hour of uptime, or after 24 hours when the bus history file is missing, which is the case right after a filesystem flash. An ID that appears on your bus later is announced again by itself. You can start the clean-up by hand with `POST /api/v2/discovery/cleanup`.
+- **After `POST /api/v2/discovery/republish`, the clean-up does not work straight away.** It skips every ID that is announced at that moment, so the empty entities stay. Restart the gateway first, wait until MQTT is connected, and then call `POST /api/v2/discovery/cleanup`. After the next daily discovery check it works too, without a restart.
 - **With `PS=1`,** the clean-up can now and then remove an entity that does have a value. The next `PS=1` summary announces it again.
 - **S0 counter:** if you switch it off while MQTT is not connected and then restart, its entities stay until you start that clean-up by hand.
 - **Do not upgrade the PIC firmware with OTmonitor over the network: it can brick the PIC.** Use the "PIC firmware" page in the web interface.
