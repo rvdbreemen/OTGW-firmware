@@ -57,6 +57,8 @@ format: "canonical"
 
 Accepted, 2026-10-29. Partly superseded by ADR-204 (2026-10-30): decision 8 (Resets) is replaced; ADR-204 leaves decisions 1 to 7 unchanged.
 
+Amended by ADR-408 (Accepted 2026-12-25): Kp uses a fixed factor 2 instead of the coefficient, the Kd factor is 0.04, gains round to 6 decimals and the output to 1, and the restore after a restart waits for the clock. The words "no NTP gate" in decision 7 and in the correction note no longer hold.
+
 This ADR is the proposed successor to ADR-069 (SAT PID v3 Controller Implementation, Accepted). ADR-069 stays Accepted and its file is untouched while this ADR is Proposed. The `supersedes` list in the front matter is therefore empty: adr-kit writes both sides of a supersession at once (`adr supersede ADR-069 --by ADR-197`), and running it now would retire ADR-069 before this decision is accepted; `adr lint --strict` also rejects a one-sided link. That command runs on acceptance, which needs the maintainer's explicit OK (TASK-1355).
 
 Guideline-level per ADR-080: no CI (continuous integration) gate checks the PID against `pid.py`.
@@ -90,6 +92,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: Related to ADR-259
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Status unchanged. Note added that ADR-408 amends this record."
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context

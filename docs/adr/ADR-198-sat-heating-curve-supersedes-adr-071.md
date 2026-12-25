@@ -45,6 +45,8 @@ format: "canonical"
 
 Accepted, 2026-10-28.
 
+Amended by ADR-408 (Accepted 2026-12-25): point 6 no longer holds. Kp uses a fixed factor 2 instead of the coefficient and is rounded to 6 decimals.
+
 This ADR is the proposed successor to ADR-071 (TASK-1355). ADR-071 stays Accepted and its file is untouched while this ADR is Proposed, so the `supersedes` list in the front matter is empty for now: adr-kit's supersede command writes both sides of a supersession at once (adr-kit 0.59.1 `adr_catalog.py:300`), and a link on this side only would contradict ADR-071's unchanged `superseded_by`. Whether `adr-lint --strict` rejects a one-sided link was not verified: `bin/adr-lint` contains no supersession check, and `bin/adr-lint --strict docs/adr` crashed on 2026-10-24 (`AttributeError` in `severity_of`). The supersession is recorded on both sides (`adr supersede ADR-071 --by ADR-198`) only after the maintainer's explicit OK. Guideline-level per ADR-080: no CI (continuous integration) gate checks this decision.
 
 ## Status History
@@ -71,6 +73,11 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: Related to ADR-205
     changed_via: adr-kit lifecycle
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Status unchanged. Note added that ADR-408 amends this record."
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
