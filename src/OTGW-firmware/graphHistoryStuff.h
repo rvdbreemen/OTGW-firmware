@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.h
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -54,6 +54,7 @@
 #define GRAPH_HIST_FLAG_FLAME  0x01
 #define GRAPH_HIST_FLAG_DHW    0x02
 #define GRAPH_HIST_FLAG_CH     0x04
+#define GRAPH_HIST_ACC_SIM     0x80  // only in GraphHistClock::flagsAcc: a simulation ran in this interval, it becomes an empty slot (ADR-405)
 
 static const int16_t GRAPH_HIST_NO_TEMP = INT16_MIN;  // no value for a temperature column
 static const uint8_t GRAPH_HIST_NO_MOD  = 255;        // no value for the modulation column
@@ -100,6 +101,7 @@ struct GraphHistClock {
   uint32_t lastCommitMs;
   uint8_t  flagsAcc;
   bool     started;
+  bool     statusReplayed;   // the status flags come from a replayed recording, no real boiler status since (TASK-3855)
 };
 
 inline void graphHistInit(GraphHistRing& r, GraphHistClock& c, GraphHistSlot* slots, uint16_t cap, uint16_t intervalS) {
@@ -113,6 +115,7 @@ inline void graphHistInit(GraphHistRing& r, GraphHistClock& c, GraphHistSlot* sl
   c.lastCommitMs = 0;
   c.flagsAcc = 0;
   c.started = false;
+  c.statusReplayed = false;
 }
 
 // ---- encoders --------------------------------------------------------------
@@ -183,6 +186,7 @@ inline void graphHistCommit(GraphHistRing& r, GraphHistClock& c, uint32_t k, Gra
   if (gaps > r.cap) gaps = r.cap;
   const GraphHistSlot empty = graphHistEmptySlot();
   for (uint32_t i = 0; i < gaps; i++) graphHistPush(r, empty);
+  if (c.flagsAcc & GRAPH_HIST_ACC_SIM) { values = empty; c.flagsAcc = 0; }
   values.flags = c.flagsAcc;
   graphHistPush(r, values);
   c.flagsAcc = 0;

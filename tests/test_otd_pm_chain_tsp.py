@@ -67,7 +67,8 @@ struct OpenTherm {
     return f;
   }
 };
-struct OTScheduleEntry { uint8_t msgId; bool disabled; uint32_t lastSentMs; };
+struct OTScheduleEntry { uint8_t msgId; bool disabled; uint32_t lastSentMs; uint32_t intervalMs() const { return 10000; } };
+static uint32_t millis() { return 1000000; }
 static OTScheduleEntry otSchedule[] = { {0, false, 5}, {25, false, 5} };
 static constexpr uint8_t OT_SCHEDULE_SIZE = sizeof(otSchedule) / sizeof(otSchedule[0]);
 static std::vector<uint32_t> g_q;

@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_sat_published_curve import compile_cpp  # noqa: E402
+from rtc_records_host import include_for  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 FW_DIR = Path(os.environ.get("OTGW_FW_DIR", REPO / "src" / "OTGW-firmware"))
@@ -475,7 +476,7 @@ def cut_state_machine(src):
     if a < 0 or b < 0:
         raise AssertionError("WiFi state machine not found in networkStuff.ino")
     m = re.compile(r"\r?\n\}\r?\n").search(src, b)
-    return RADIO_ON + STORED + src[a:m.end()]
+    return RADIO_ON + STORED + include_for(src[a:m.end()]) + src[a:m.end()]
 
 
 def parse(out):

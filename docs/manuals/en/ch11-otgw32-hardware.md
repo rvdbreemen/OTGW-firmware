@@ -43,6 +43,8 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 
 When a thermostat appears later, the unit changes from master mode to gateway mode by itself and keeps the commands you gave (`CS=`, `HW=`, `TT=` and so on). This also happens when you chose master mode yourself. The stored mode does not change. When the thermostat goes away again, the unit stays in gateway mode and polls the boiler itself after about 3 seconds.
 
+In master mode the unit sends about one message per second, like the PIC. Every value gets its turn: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, the return temperature and the modulation about every 15 to 23 seconds, most other temperatures about once a minute, and counters about every 10 minutes. After a restart it can take some minutes before all values are there. You set the time between two messages with **Message interval** (`MI=`, 100 to 1275 ms, default 1000). A lower value sends faster; a value above 1000 works as 1000.
+
 If you choose master mode while a thermostat is connected, the choice is stored and gateway mode keeps running. To run master mode with a thermostat wired, first switch off **Enable slave (thermostat) passthrough** and then choose master mode. The thermostat then gets no answer. If master mode is already running, switching the option off takes effect at once.
 
 ### 11.3 First install and updating

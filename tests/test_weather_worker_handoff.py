@@ -43,6 +43,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 from test_weather_stream_tail import make_json  # noqa: E402
 
 WEATHER_INO = Path(os.environ.get("OTGW_SATWEATHER_INO", REPO / "src" / "OTGW-firmware" / "SATweather.ino"))
+CONTROL_INO = REPO / "src" / "OTGW-firmware" / "SATcontrol.ino"
 CORE_INO = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
 WEBHOOK_INO = Path(os.environ.get("OTGW_WEBHOOK_INO", REPO / "src" / "OTGW-firmware" / "webhook.ino"))
 
@@ -272,7 +273,7 @@ int main(int argc, char** argv) {
   runWorker(json, 200); weatherConsumeResult();
 
   // ---- C4 failure path and first-fetch backoff through weatherLoop
-  state.sat.weather.bValid = false; g_restartTimer = 0; g_ms = 400000UL;
+  state.sat.weather.bValid = false; state.sat.weather.iLastUpdateMs = 0; g_restartTimer = 0; g_ms = 400000UL;   // never fetched
   c0 = g_createCalls;
   weatherLoop();                               // first try starts
   P("c4_started", g_createCalls - c0);
@@ -302,7 +303,7 @@ int main(int argc, char** argv) {
 
   // ---- C6 TASK-1897: only a fresh, non-zero MsgID 27 skips the weather fetch (the resolver's rule)
   auto c6 = [&](bool fresh, float tout) {
-    state.sat.weather.bValid = false; _wxFirstRetryMs = 0;
+    state.sat.weather.bValid = false; state.sat.weather.iLastUpdateMs = 0; _wxFirstRetryMs = 0;
     g_otFresh = fresh; OTcurrentSystemState.Toutside = tout;
     int before = g_createCalls;
     weatherLoop();
@@ -329,7 +330,7 @@ int main(int argc, char** argv) {
     return -1L;
   };
   state.sat.weather.bValid = true; g_otFresh = false; g_otNearExpiry = false; OTcurrentSystemState.Toutside = 0.0f;
-  g_due = false; g_ms = 900000UL; _wxFirstRetryMs = 0;
+  g_due = false; g_ms = 900000UL; _wxFirstRetryMs = 0; state.sat.weather.iLastUpdateMs = g_ms;   // fetched before
   P("c8_idle_no_fetch", c8wait(60000));                       // nothing moved: no fetch (valid weather, poll timer not due)
   settings.location.fLat = 51.0f; weatherLocationChanged();
   P("c8_fetch_after_ms", c8wait(60000));
@@ -357,6 +358,28 @@ int main(int argc, char** argv) {
   P("c8_busy_then_fetch", c8wait(60000));
   P("c8_busy_lat", _wxWork.fReqLat);
   runWorker(json, 200); weatherConsumeResult();
+
+  // ---- C9 TASK-3856: the service cannot be reached for 5 hours, one loop pass per second, the poll timer due every 900 s
+  g_otFresh = false; OTcurrentSystemState.Toutside = 0.0f; _wxFirstRetryMs = 0; g_ms = 0xFFFFFFFFUL - 5400000UL;   // millis() wraps during the outage
+  weatherRequestFetch(); runWorker(json, 200); weatherConsumeResult();
+  P("c9_valid_fresh", restValid());
+  { const int before = g_createCalls; int offGrid = 0;
+    for (uint32_t s = 1; s <= 18000; s++) {
+      g_ms += 1000; g_due = s % 900 == 0;
+      const int n = g_createCalls; weatherLoop();
+      if (g_createCalls != n) { if (!g_due) offGrid++; runWorker(json, 503); }
+      if (s == 3599) P("c9_valid_59m59", restValid());
+      if (s == 3600) P("c9_valid_1h", restValid());
+    }
+    P("c9_fetches", g_createCalls - before); P("c9_fetches_between", offGrid); }
+  P("c9_valid_5h", restValid());
+  P("c9_age", restAge());
+  g_due = true; weatherLoop(); g_due = false; runWorker(json, 200); weatherLoop();
+  P("c9_valid_again", restValid());
+  P("c9_age_again", restAge());
+  settings.sat.bWeatherEnable = false; g_ms += 3600000UL; weatherLoop(); settings.sat.bWeatherEnable = true;
+  P("c9_valid_switched_off_1h", restValid());
+  weatherRequestFetch(); runWorker(json, 200); weatherConsumeResult();
 
   // ---- manual fetch dumps once on consume
   g_dumps = 0;
@@ -386,7 +409,17 @@ def cut(src: str) -> str:
 
 def run_harness(workdir: Path):
     cut_text = cut(read(WEATHER_INO))
-    (workdir / "weather_cut.inc").write_text(cut_text, encoding="utf-8")
+    src = read(WEATHER_INO).replace("\r\n", "\n")
+    # what GET /api/v2/sat/weather answers for valid and age_seconds: the lines of the firmware
+    valid = re.search(r'^ +je\.field\(F\("valid"\).*$', src, re.M).group(0)
+    a = src.index("    // Age in seconds\n")
+    age = src[a:src.index("#if HAS_WEATHER_FORECAST", a)]
+    limit = re.search(r"^static const uint32_t SAT_OUTSIDE_VALID_MS\s*=.*?;", read(CONTROL_INO), re.M).group(0)
+    rest = ('struct RestStub { long valid = -9, age = -9; void field(const char* k, bool v) { if (!strcmp(k, "valid")) valid = v; }\n'
+            '  void field(const char* k, int32_t v) { if (!strcmp(k, "age_seconds")) age = v; } };\n'
+            "static RestStub restAnswer() { RestStub je;\n" + valid + "\n" + age + "  return je; }\n"
+            "static long restValid() { return restAnswer().valid; }\nstatic long restAge() { return restAnswer().age; }\n")
+    (workdir / "weather_cut.inc").write_text(limit + "\n" + cut_text + rest, encoding="utf-8")
     cpp = workdir / "handoff_host.cpp"
     # code from before TASK-3341 has no weatherLocationChanged(): a no-op stands in, so the C8 cases fail on behaviour, not on the compile
     shim = "" if "void weatherLocationChanged()" in cut_text else "static void weatherLocationChanged() {}"
@@ -495,6 +528,20 @@ class Compiled(unittest.TestCase):
         o = self.out
         self.assertEqual(o["c7_near_expiry_fetches"], 1, "no weather fetch in the last 10 min of MsgID 27")
         self.assertEqual(o["c7_fresh_ahead_still_skips"], 0, "the TASK-1897 API saving is lost")
+
+    def test_c9_a_value_without_a_new_fetch_is_not_valid_after_an_hour(self):
+        # TASK-3856: valid stayed true for as long as the gateway ran
+        o = self.out
+        self.assertEqual([o[k] for k in ("c9_valid_fresh", "c9_valid_59m59", "c9_valid_1h", "c9_valid_5h")], [1, 1, 0, 0])
+        self.assertEqual(o["c9_valid_switched_off_1h"], 0, "the option switched off does not keep an old value valid")
+        self.assertEqual(o["c9_age"], 18000, "the age stays known")
+
+    def test_c9_the_next_good_fetch_makes_it_valid_again(self):
+        self.assertEqual([self.out["c9_valid_again"], self.out["c9_age_again"]], [1, 0])
+
+    def test_c9_an_outage_does_not_change_how_often_is_fetched(self):
+        # green on the old code too: once per poll interval, 20 times in 5 hours
+        self.assertEqual([self.out["c9_fetches"], self.out["c9_fetches_between"]], [20, 0])
 
     def test_c8_location_change_fetches_the_new_place_within_60s(self):
         # TASK-3341 (ADR-336 decision 6). Red on origin/dev e737f1596: the fetch waited for the 15 min poll.

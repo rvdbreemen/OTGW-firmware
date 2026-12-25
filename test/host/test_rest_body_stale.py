@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""TASK-1565 host harness: a request must never read the previous request's body.
+"""TASK-1565 host harness: a request must never read another request's body, of the previous one or of one that arrives at the same time.
 
     python test/host/test_rest_body_stale.py                    # working tree
     python test/host/test_rest_body_stale.py --old-rev <rev>    # old vs fix
 
 The body-capture code is sliced out of src/OTGW-firmware/webServerCompat.h by
-anchor (WebRequestBody .. webCaptureBody incl. webArmDisconnect, hasBodyCompat, bodyCompat, webArmSlotRelease), never copied.
+anchor (WEB_BODY_MAX_LEN .. webCaptureBody incl. webArmDisconnect, hasBodyCompat, bodyCompat, webArmSlotRelease), never copied.
 With --old-rev both revisions run against the same harness: the run passes only
-when FIX passes every case and OLD fails the defect cases S5, S5b, S6, S7 while passing
-the controls S1-S4. Compiler: MSVC (vswhere). Exit: 0 PASS, 1 FAIL, 2 error.
+when FIX passes every case and OLD fails the defect cases P1 and P2 while passing
+the other cases. Compiler: MSVC (vswhere). Exit: 0 PASS, 1 FAIL, 2 error.
 """
 import argparse
 import re
@@ -19,10 +19,9 @@ from test_ot_reserved_range import GEN, HERE, host_cxx_build, slice_by_anchor
 from test_pic_banner_dispatch import read
 
 SRC = "src/OTGW-firmware/webServerCompat.h"
-# --old-rev must be d74eb9593 (first fix) or later: S2 is a control there. OLD = HEAD
-# is the comparison for the second fix (single onDisconnect slot, webArmDisconnect).
-DEFECT = ["S5", "S5b", "S6", "S7"]
-CONTROL = ["S1", "S2", "S3", "S4"]
+# --old-rev must be a version with one buffer for all requests in which S1-S7 pass already, for example 64ec2a4ff.
+DEFECT = ["P1", "P2"]
+CONTROL = ["S1", "S2", "S3", "S4", "S5", "S5b", "S6", "S7", "P2a", "P3", "P4", "P5", "P6", "P7", "P8"]
 
 
 def export(rev, out_dir):
@@ -41,6 +40,8 @@ def export(rev, out_dir):
              slice_by_anchor(lines, r"^inline bool hasBodyCompat\("),
              slice_by_anchor(lines, r"^inline const char\* bodyCompat\("),
              arm]
+    if "struct WebRequestBody" in parts[0]:
+        parts.insert(0, "#define ONE_BUFFER 1")
     origin = f"git {rev}" if rev else "working tree"
     # Only old source needs the obsolete disconnect-owned file-slot context.
     if any("g_fileSlotHeld" in part for part in parts):
@@ -70,6 +71,20 @@ def main():
     args = ap.parse_args()
     fix_dir = GEN / "rest_body_stale" / "fix"
     export(None, fix_dir)
+    # A request without memory for its body was broken off by webCaptureBody(): processAPI() must stop before it looks at anything.
+    rest = read("src/OTGW-firmware/restAPI.ino", None)
+    head = rest[rest.index("\nvoid processAPI(AsyncWebServerRequest *request)\n{"):]
+    if not 0 < head.find("if (request->isSent()) return;") < head.find("webConnCapExceeded()"):
+        print("processAPI() does not stop for a request that was broken off")
+        print("RESULT: FAIL")
+        return 1
+    # Only /api takes a body: any other route would go on with a request that was broken off, and leak its answer.
+    code = re.sub(r"//.*", "", read("src/OTGW-firmware/FSexplorer.ino", None))
+    api = re.search(r'server\.on\("/api", HTTP_ANY, processAPI, nullptr,(.*?)\}\);', code, re.S)
+    if not api or "webCaptureBody(" not in api.group(1) or code.count("webCaptureBody(") != 1 or "onRequestBody(" in code:
+        print("webCaptureBody() must hang on /api and nowhere else")
+        print("RESULT: FAIL")
+        return 1
     fix_rc, fix_cases = build_and_run("FIX (working tree)", fix_dir)
     if not args.old_rev:
         ok = fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL)

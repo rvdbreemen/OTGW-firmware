@@ -142,6 +142,7 @@ int main(int argc, char** argv) {
     OTcurrentSystemState.MaxTSet = (float)atof(argv[6]);
     for (int i = 7; i < argc; i++) {
       if (!strcmp(argv[i], "tick")) satMaxTSetSendStep();
+      else if (!strcmp(argv[i], "again")) satMaxTSetSendAgain();   // TASK-3775: OT-Direct cleared its values
       else if (!strncmp(argv[i], "set=", 4)) settings.sat.fMaxTSetUser = (float)atof(argv[i] + 4);
       else if (!strncmp(argv[i], "raw=", 4)) OTcurrentSystemState.MaxTSetUBMaxTSetLB = (uint16_t)atoi(argv[i] + 4);
       else if (!strncmp(argv[i], "src=", 4)) settings.sat.iHeatingSource = atoi(argv[i] + 4);
@@ -242,6 +243,15 @@ class SatMaxTSet(unittest.TestCase):
     def setter(self, value, current):
         out = subprocess.run([str(self.exe), "setter", value, current], capture_output=True, text=True, check=True).stdout
         return dict(kv.split("=") for kv in out.split())
+
+    # --- TASK-3775: OT-Direct cleared its values (mode change by the user, GW=R) ---
+    def test_3775_the_chosen_maximum_goes_out_once_more(self):
+        r = self.boot(70, steps=["tick", "tick", "again", "tick", "tick"])
+        self.assertEqual(r["queue"], ["SH=70", "SH=70"])
+
+    def test_3775_nothing_chosen_or_sat_off_sends_nothing(self):
+        self.assertEqual(self.boot(0, steps=["tick", "again", "tick"])["queue"], [])
+        self.assertEqual(self.boot(70, steps=["sat=0", "again", "tick"])["queue"], [])
 
     # --- not chosen: default ceiling, nothing sent ---
     def test_not_chosen_radiators_default_62_and_no_sh(self):

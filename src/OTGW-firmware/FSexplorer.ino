@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -204,14 +204,9 @@ void startWebserver(){
   // all other api calls are caught in the FSexplorer onNotFound catch-all; the
   // explicit /api prefix is also routed to processAPI for any method.
   //
-  // TASK-879: the POST/PUT body MUST be captured on THIS handler. The global
-  // server.onRequestBody() below is the CATCH-ALL handler's onBody
-  // (AsyncWebServer::onRequestBody -> _catchAllHandler->onBody, WebServer.cpp), so
-  // it fires ONLY for requests that fall through to the catch-all. /api/* matches
-  // this explicit handler first, so without an onBody here the body was silently
-  // dropped and every POST /api/v2/settings returned 400 "Invalid JSON" (the async
-  // web UI's settings save was broken). Attach the same capture as this handler's
-  // own onBody.
+  // TASK-879: a POST/PUT body is only delivered to the onBody of the handler that matches the address. /api and everything under it match
+  // this one, and only the REST handlers read a body. So the catch-all has no onBody: it would take memory for a body that nobody reads,
+  // and a request that was broken off for lack of memory would still go on to handleFile().
   server.on("/api", HTTP_ANY, processAPI, nullptr,
     [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
       webCaptureBody(request, data, len, index, total);
@@ -221,14 +216,6 @@ void startWebserver(){
   // (no collectHeaders() allowlist needed, unlike the sync WebServer). The
   // If-None-Match / Origin / Referer headers the cache + CSRF logic reads are
   // therefore always present via headerCompat().
-
-  // Global POST/PUT body capture (TASK-865.9): the sync WebServer surfaced the
-  // raw body as arg("plain")/arg(0); the async server streams it through this
-  // hook. webCaptureBody() accumulates it into g_requestBody, read back by the
-  // REST handlers via bodyCompat(). Fires before the matching route handler runs.
-  server.onRequestBody([](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
-    webCaptureBody(request, data, len, index, total);
-  });
 
   // TASK-3812 (ADR-394): before the listener, so the first page already profits. Every boot path comes here with a running
   // network stack.

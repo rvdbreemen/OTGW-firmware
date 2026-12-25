@@ -1175,7 +1175,7 @@
       "otdenableslave": "De thermostaatinterface (slave) actief houden in Master-modus. Standaard aan.",
       "otdsummermode": "Het zomerstandbit in de master-status zetten (SM=). De ketel bepaalt wat hij ermee doet.",
       "otdfailsafe": "FS= veilige stand, opgeslagen en beantwoord zoals bij de PIC, waar het kiest voor een start in monitormodus na een watchdog-reset. Geen effect op OT-Direct.",
-      "otdmsginterval": "Minimale tijd tussen OpenTherm-berichten in ms, 100 tot 1275. Standaard 100.",
+      "otdmsginterval": "Tijd tussen twee OpenTherm-berichten in ms, 100 tot 1275. Standaard 1000, ongeveer één bericht per seconde. Meer dan 1000 werkt als 1000.",
       "satovershootprotection": "In PWM-modus zet SAT een override op de gevraagde aanvoertemperatuur (CS) om de brander op zijn laagste stand te houden. Standaard aan.",
       "satpushsetpoint": "Het SAT-doel naar het display van de thermostaat sturen (TC=). De SAT-pagina meldt het als de thermostaat weigert. Standaard uit.",
       "satfollowthermostat": "Een setpoint-wijziging op de kamerthermostaat wordt het SAT-doel. Vereist dat SAT is ingeschakeld.",

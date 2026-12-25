@@ -2,7 +2,7 @@
 """TASK-1954: the gateway's own frames keep the 100 ms master wait time (MWT) after the END of a conversation.
 
 OT spec v4.2 :1100: "The master unit must wait 100ms (MWT) from the end of a previous conversation before initiating a
-new conversation." scheduleMasterRequest() gapped its frames only by MI= (otMinIntervalMs, default 100 ms) counted from
+new conversation." scheduleMasterRequest() gapped its frames only by MI= (default 100 ms then) counted from
 the START of the previous send; with a late boiler answer (here 900 ms) the next frame started right at the end of the
 answer, 0 ms into the MWT. The OpenTherm library itself only waits RESPONSE_TIME (50 ms) after a received frame
 (OpenTherm.cpp:443). Now handleMasterResponse() stamps otdLastConvEndMs and the scheduler waits OTD_MWT_MS from it.
@@ -33,6 +33,8 @@ int main(int argc, char** argv) {
   const uint32_t answerMs = (uint32_t)atoi(argv[1]);
   const bool timeoutCase = argc > 2 && argv[2][0] == 't';   // no answer: the library's 1 s TIMEOUT, no end stamp
   uint32_t maxStartGap = 0, lastStart = 0;
+  const uint16_t mi = argc > 3 ? (uint16_t)atoi(argv[3]) : 100;   // 100: only the MWT holds the next frame back
+  otMinIntervalMs = mi; settings.otd.iMsgInterval = mi;
   otCurrentMode = OTD_MODE_MASTER;
   for (int i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i] = schedEntry(0, OT_SLOW_INTERVAL_MS, true);
   otSchedule[0] = schedEntry(0, OT_STATUS_INTERVAL_MS, false);
@@ -90,10 +92,10 @@ class Mwt(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def run_case(self, answer_ms, mode="a"):
+    def run_case(self, answer_ms, mode="a", mi=100):
         if not self.exe:
             self.skipTest("no host compiler")
-        out = subprocess.run([str(self.exe), str(answer_ms), mode], capture_output=True, text=True, check=True).stdout
+        out = subprocess.run([str(self.exe), str(answer_ms), mode, str(mi)], capture_output=True, text=True, check=True).stdout
         print(answer_ms, out.strip())
         return {k: int(v) for k, v in (kv.split("=") for kv in out.split())}
 
@@ -114,8 +116,9 @@ class Mwt(unittest.TestCase):
         # frame past the spec's 1.15 s master interval (v4.2 :1101) for any answer delay a slave may use (20-800 ms,
         # :1097) up to the library's 1 s timeout. Start-to-start gap, no loop latency in this harness.
         for answer in (20, 30, 300, 600, 800, 900, 990):
-            with self.subTest(answer=answer):
-                self.assertLessEqual(self.run_case(answer)["maxstartgap"], 1150)
+            for mi in (100, 1000):   # TASK-3774: 1000 is the default
+                with self.subTest(answer=answer, mi=mi):
+                    self.assertLessEqual(self.run_case(answer, mi=mi)["maxstartgap"], 1150)
 
     def test_the_scheduler_still_sends(self):
         self.assertGreater(self.run_case(30)["sent"], 50, "about one frame per 130 ms for 19 s")

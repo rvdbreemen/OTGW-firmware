@@ -191,6 +191,8 @@ from the file at create time.
    with its reason (internal only, CI only, no behaviour change).
    **Embargo:** a fix under embargo (e.g. TASK-1934 until v1.7.10) gets one neutral line and
    nothing next to it that hints at the issue (no paths, no example requests, no "security").
+   **RTC records (TASK-3828):** when `scripts/rtc_layout_release.json` holds lines in `moved_on_purpose`, the notes say what is lost
+   once at the update and give the reason of those lines.
 4. README: beta disclaimer and highlights match the build. Docs-only commits may be
    pushed at any time.
 5. Optional, for a beta with many changes: `/update-docs-2x --release <semver>-beta.N`
@@ -495,6 +497,8 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    numbers, release URL, SHA match, post IDs). Waived ACs stay unchecked, the waiver
    is named, and the open work moves to a follow-up task. Then Done.
 2. Commit + push the backlog files (docs-only).
+   In the same commit the RTC records of this release become the base of the check:
+   `python scripts/check_rtc_layout.py --write <the ELF of this build>`, then commit `scripts/rtc_layout_release.json`.
 3. The ledger stays 7 days after its `PUBLISHED` line; the nightly cleanup archives it (`python scripts/buildledger.py archive --days 7`).
 
 ## Post-publication corrections

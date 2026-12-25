@@ -1985,6 +1985,8 @@ On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as t
 - **BTHome v2**: service data UUID 0xFCD2. Standard BTHome protocol for temperature and humidity sensors. Encrypted advertisements are rejected.
 - **Xiaomi MiBeacon** (stock Mijia sensors such as MJ_HT_V1 and the unencrypted LYWSD03MMC): service data UUID 0xFE95. Plaintext frames are decoded directly. **Encrypted MiBeacon v4/v5** frames are also supported: provide a per-sensor bindkey and SAT decrypts them in place with AES-128-CCM. Bindkeys are entered per sensor in the roster (a trusted-LAN feature). They are write-only: the UI shows only whether a key is set, never the key itself.
 
+A sensor must send a temperature at least every 5 minutes. After 5 minutes without one, the gateway treats the sensor as having no temperature, and SAT uses its next source. Humidity or battery messages do not count. If your sensor sends less often and lets you set the interval, choose a shorter one. The humidity has the same limit: without a recent one, the gateway shows none.
+
 While the scanner runs, the radio scans **continuously** (TASK-494). Every format-pass advertisement is folded into a persistent 8-slot roster, regardless of whether it is currently selected. The `satbleinterval` setting controls the publish / state-update cadence; it does **not** throttle the radio scan itself.
 
 #### PSRAM-aware default
@@ -5720,7 +5722,7 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 | `HW=1` | Force hot water on |
 | `HW=0` | Force hot water off |
 | `HW=P` | One-time DHW push (comfort tap) |
-| `HW=A` | Return to automatic (thermostat-controlled) DHW |
+| `HW=A` | Return to automatic (thermostat-controlled) DHW. On an OTGW32 without a thermostat hot water is then off, as on the PIC: use `HW=1` to keep it on |
 
 #### Gateway Mode Commands
 
@@ -5965,6 +5967,8 @@ A fifth mode, **bypass** (the thermostat wired straight to the boiler through a 
 The mode is stored in the setting `OTDmode` and kept across restarts. In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs in master mode for that start only; the next start looks again.
 
 When a thermostat appears later, the unit changes from master mode to gateway mode by itself and keeps the commands you gave (`CS=`, `HW=`, `TT=` and so on). This also happens when you chose master mode yourself. The stored mode does not change. When the thermostat goes away again, the unit stays in gateway mode and polls the boiler itself after about 3 seconds.
+
+In master mode the unit sends about one message per second, like the PIC. Every value gets its turn: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, the return temperature and the modulation about every 15 to 23 seconds, most other temperatures about once a minute, and counters about every 10 minutes. After a restart it can take some minutes before all values are there. You set the time between two messages with **Message interval** (`MI=`, 100 to 1275 ms, default 1000). A lower value sends faster; a value above 1000 works as 1000.
 
 If you choose master mode while a thermostat is connected, the choice is stored and gateway mode keeps running. To run master mode with a thermostat wired, first switch off **Enable slave (thermostat) passthrough** and then choose master mode. The thermostat then gets no answer. If master mode is already running, switching the option off takes effect at once.
 

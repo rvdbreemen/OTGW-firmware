@@ -408,6 +408,7 @@ static float satGetMaxSetpoint()
 static int16_t _sat_lastSentSH = -1;                        // -1 = nothing sent since boot
 static bool satShCurrent();                                 // TASK-1541: SAT's SH= is on the boiler (defined with the hand-back)
 static void satShNoteBeforeSend(float boilerValue);
+void satMaxTSetSendAgain() { _sat_lastSentSH = -1; }         // TASK-3775: OT-Direct cleared its values (mode change, GW=R)
 static void satMaxTSetSendStep()
 {
   if (!satIsEnabled() || !hasOTCommandInterface()) return;
@@ -2017,6 +2018,7 @@ bool satPwmIsIdle() { return _pwm_idle; }
 static bool     _flood_active   = false;
 static uint32_t _flood_startMs  = 0;
 static int16_t  _flood_lastStep = -1;
+bool satNoReturnFloodActive() { return _flood_active; }   // TASK-3774: OT-Direct sends twice as fast meanwhile
 
 // Same gates as the 3 s suppression refresh, except the hot-water check: the relight after a draw can come before the control tick
 // clears bDhwActive, so only the live boiler bits (fault, DHW active) count.
@@ -3020,6 +3022,7 @@ static float satGetRoomTemp()
 float satRoomForHistory()
 {
   const float v = satGetRoomTemp();
+  if (_sat_roomSrc == 'T' && otValueReplayed(24)) return NAN;   // TASK-3855: the room of a recording is not stored
   return satRoomTempUsable(v) ? v : NAN;
 }
 

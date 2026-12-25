@@ -65,7 +65,8 @@ static char otLedFunctions[7] = "FXOMPC";
 static char otTempSensor = 'O';
 static uint8_t otIgnoreTransitions = 1;
 static uint8_t otOverrideHB = 0;
-static uint32_t otMinIntervalMs = 100;
+static uint32_t otMinIntervalMs = 100;   // before TASK-3774
+static struct { struct { uint16_t iMsgInterval = 100; } otd; } settings;
 static uint8_t otVoltageRef = 3;
 static char platformGetResetReasonChar() { return 'P'; }
 static int g_mode = 'G';

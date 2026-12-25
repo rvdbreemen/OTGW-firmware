@@ -145,6 +145,8 @@ def snapshot_block(src):
             raise SystemExit("fsOtaRtcSnapshot block: FS_OTA_RTC_MIN_ADDR define not found once")
         if "fsOtaRtcMarkConsistent" not in b:   # the first (A), benched on .63 2026-11-14, had no such step
             b += "\ninline void fsOtaRtcMarkConsistent() {}\n"
+        if "static RTC_NOINIT_ATTR" not in b:   # TASK-3848: the record is in the struct of RtcRecords.h
+            b = '#include "%s"\n' % (REPO / FW / "RtcRecords.h").as_posix() + b
     return b
 
 

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -49,7 +49,6 @@ uint16_t                g_restSizeCap   = 0;
 bool                    g_responseSent  = false;
 bool                    g_restSlotHeld  = false;
 WebPendingHeaders       g_pendingHeaders{};
-WebRequestBody          g_requestBody{};
 
 FSInfo LittleFSinfo;
 std::atomic<bool> LittleFSmounted{false};   // TASK-1995: also written by the fsWriter task (write probe, mount check)
@@ -669,12 +668,7 @@ static int wifiRetryCount = 0;
 // applies to one boot. No NVS or flash write. A power cycle, a boot without saved
 // credentials, the triple reset and every other restart still get the portal.
 #define WIFI_SKIP_PORTAL_MAGIC  0x4F545350UL   // "OTSP"
-
-struct WifiSkipPortalRtc {
-  uint32_t magic;
-  uint32_t marked;   // 1: the previous run ended in a WiFi supervisor restart
-};
-static RTC_NOINIT_ATTR WifiSkipPortalRtc g_rtcWifiSkipPortal;
+// The record g_rtcWifiSkipPortal is in RtcRecords.h.
 static bool wifiSkipPortalBoot = false;   // this boot follows a WiFi supervisor restart
 
 // Called right before a WiFi supervisor doRestart(). Not while Ethernet is the active link:
@@ -788,11 +782,7 @@ static uint8_t wifiNextStateAfterFailedAttempt(int retryCount, bool noPortal)
 #define WIFI_IP4_ARGS(a) (unsigned)((a) & 0xFF), (unsigned)(((a) >> 8) & 0xFF), \
                          (unsigned)(((a) >> 16) & 0xFF), (unsigned)(((a) >> 24) & 0xFF)
 
-struct WifiDeadRestartRtc {
-  uint32_t magic;
-  uint32_t count;
-};
-static RTC_NOINIT_ATTR WifiDeadRestartRtc g_rtcWifiDeadRestarts;
+// The record g_rtcWifiDeadRestarts is in RtcRecords.h.
 
 static bool     wifiProbeScheduled      = false;  // wifiProbeNextMs is valid
 static uint32_t wifiProbeNextMs         = 0;
@@ -1016,12 +1006,7 @@ static void writeWifiDeadRestarts(uint32_t count)
 // check on the wire after a restart or a replug: a fixed address goes back to a wire that is still dead, where no gateway
 // will ever answer to arm it. No address leaves this struct for a log or the record.
 #define ETH_DEAD_MAGIC  0x4F544544UL   // "OTED"
-struct EthDeadRtc {
-  uint32_t magic;
-  uint32_t count;
-  uint32_t gateway;
-};
-static RTC_NOINIT_ATTR EthDeadRtc g_rtcEthDead;
+// The record g_rtcEthDead is in RtcRecords.h.
 static bool ethHeldAttempt = false;   // the WiFi attempt that runs now started from a wire that was judged dead
 
 uint8_t ethDeadRestartCount() { return (uint8_t)g_rtcEthDead.count; }
@@ -2164,9 +2149,11 @@ static void sendTelnetBanner(const char* ip)
 #if HAS_SAT_BLE
   // TASK-742: gate the BLE status line on the capability flag (not raw ESP32)
   // so a BLE-less board does not print a misleading "sensors 0" line.
-  _debugPrintf_P(PSTR("  BLE  : sensors %u   batt %u%%   rssi %d dBm\r\n"),
+  char battBuf[5] = "-";
+  if (state.sat.bBleTempValid && state.sat.iBleBattery != BLE_BATT_NONE) snprintf_P(battBuf, sizeof(battBuf), PSTR("%u%%"), (unsigned)state.sat.iBleBattery);
+  _debugPrintf_P(PSTR("  BLE  : sensors %u   batt %s   rssi %d dBm\r\n"),
     (unsigned)state.sat.iBleSensorCount,
-    (unsigned)state.sat.iBleBattery,
+    battBuf,
     (int)state.sat.iBleRssi);
 #endif
   debugTelnet.println(F("--------------------------------------------"));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TASK-1937: the 24 h graph ring (ADR-193) stores the weather value only while it is fresh.
+"""TASK-1937: the 24 h graph ring (ADR-193) stores the weather value only while it is fresh, and nothing while a simulation runs (TASK-3855).
 
     python tests/test_graph_outside_source.py                        # the working tree
     OTGW_GRAPH_REV=<sha> python tests/test_graph_outside_source.py   # another revision (old vs fix)
@@ -46,11 +46,20 @@ HARNESS = r"""
 #include "graphHistoryStuff.h"
 #include <cstdio>
 
-struct { struct { struct { bool bValid; float fTemperature; uint32_t iLastUpdateMs; } weather; } sat; } state;
+struct { struct { struct { bool bValid; float fTemperature; uint32_t iLastUpdateMs; } weather; } sat; struct { bool bOTGWSimulation; } debug; } state;
+struct { struct { bool bSimulation; } sat; } settings;
 struct { float Toutside; } OTcurrentSystemState;
 static bool g_otSeen = false;
 static uint32_t g_now = 0;
-static bool graphHistSeen(uint8_t id) { return id == 27 && g_otSeen; }
+static bool g_replayed = false, g_boilerSilent = false;   // the origin of the values; a boiler that does not answer MsgID 0
+static uint16_t getMsgLastUpdated(uint8_t id) { return id == 27 && g_otSeen ? 1 : 0; }
+static bool otValueReplayed(uint8_t) { return g_replayed; }
+static int32_t boilerAnswerAgeS(uint8_t, uint32_t) { return g_boilerSilent ? 40 : 0; }
+@@SEEN@@
+static char _sat_roomSrc = 'T';
+static float satGetRoomTemp() { return 20.5f; }
+static bool satRoomTempUsable(float v) { return !isnan(v); }
+@@SATROOM@@
 static uint32_t millis_() { return g_now; }
 #define millis millis_
 
@@ -66,7 +75,46 @@ static int16_t outsideOf(bool valid, float wx, uint32_t ageMs, bool everFetched,
   return s.outside;
 }
 
+// The first lines of graphHistoryTick(): what one second adds to the interval. One interval with a commit after the ticks.
+static GraphHistClock graphHistClock;
+static bool isFlameStatus() { return true; }
+static bool isDomesticHotWaterActive() { return false; }
+static bool isCentralHeatingActive() { return true; }
+static void tick(bool replay, bool boilerSim) {
+  state.debug.bOTGWSimulation = replay; settings.sat.bSimulation = boilerSim;
+@@TICK@@
+}
+static int16_t flowAfter(bool replay, bool boilerSim) {   // a simulation in the first second only, then the real bus
+  GraphHistSlot store[10]; GraphHistRing ring; graphHistInit(ring, graphHistClock, store, 10, 30);
+  graphHistIntervalsDue(ring, graphHistClock, 1000);
+  tick(replay, boilerSim); tick(false, false);
+  GraphHistSlot s = graphHistEmptySlot(); s.flow = 400;
+  graphHistCommit(ring, graphHistClock, graphHistIntervalsDue(ring, graphHistClock, 31000), s);
+  return ring.count == 1 ? (store[0].flow == 400 && store[0].flags == 5 ? 1 : (store[0].flow == GRAPH_HIST_NO_TEMP && store[0].flags == 0 ? 0 : -1)) : -2;
+}
+
+static int flagsAfterReplay() {   // the flags of the second interval, after a replay that ran in the first one
+  GraphHistSlot store[10]; GraphHistRing ring; graphHistInit(ring, graphHistClock, store, 10, 30);
+  graphHistIntervalsDue(ring, graphHistClock, 1000);
+  tick(true, false);
+  graphHistCommit(ring, graphHistClock, graphHistIntervalsDue(ring, graphHistClock, 31000), graphHistEmptySlot());
+  tick(false, false);
+  graphHistCommit(ring, graphHistClock, graphHistIntervalsDue(ring, graphHistClock, 61000), graphHistEmptySlot());
+  return store[1].flags;
+}
+
 int main() {
+  g_boilerSilent = true;  printf("flags_no_boiler|%d\n", flagsAfterReplay());
+  g_boilerSilent = false; printf("flags_boiler|%d\n", flagsAfterReplay());
+  g_replayed = true;
+  printf("replayed_outside|%d\n", outsideOf(false, 0.0f, 0, false, 9.0f, true) == graphHistEncTemp(0, false));
+  printf("replayed_satroom|%d\n", isnan(satRoomForHistory()) ? 1 : 0);
+  _sat_roomSrc = 'B'; printf("ble_satroom|%d\n", satRoomForHistory() == 20.5f ? 1 : 0); _sat_roomSrc = 'T';
+  g_replayed = false;
+  printf("real_satroom|%d\n", satRoomForHistory() == 20.5f ? 1 : 0);
+  printf("sim_none|%d\n", flowAfter(false, false));
+  printf("sim_replay|%d\n", flowAfter(true, false));
+  printf("sim_boiler|%d\n", flowAfter(false, true));
   const int16_t WX = graphHistEncTemp(4.5f, true), OT = graphHistEncTemp(9.0f, true), NONE = graphHistEncTemp(0, false);
   printf("fresh|%d\n", outsideOf(true, 4.5f, 10UL * 60000UL, true, 9.0f, true) == WX);
   printf("stale_ot|%d\n", outsideOf(true, 4.5f, 2UL * 3600000UL, true, 9.0f, true) == OT);
@@ -85,7 +133,13 @@ class GraphOutsideSource(unittest.TestCase):
         ino = read(FW + "graphHistoryStuff.ino")
         a = ino.find("  // Outside follows the browser rule")
         b = ino.find("  platformMutexLock(graphHistMutex);", a)
-        if a < 0 or b < 0:
+        t = ino.find("  uint8_t f = 0;\n")
+        seen = re.search(r"^static inline bool graphHistSeen.*$", ino, re.M).group(0)
+        sat = read(FW + "SATcontrol.ino")
+        r = sat.index("float satRoomForHistory()\n{")
+        room = sat[r:sat.index("\n}\n", r) + 3]
+        u = ino.find("  const uint32_t k = graphHistIntervalsDue(", t)
+        if a < 0 or b < 0 or t < 0 or u < 0:
             raise AssertionError("outside-source block not found in graphHistoryTick()")
         cls.tmp = tempfile.TemporaryDirectory()
         d = Path(cls.tmp.name)
@@ -96,7 +150,7 @@ class GraphOutsideSource(unittest.TestCase):
             text = re.sub(r"#include\s*<(Arduino|platform)\.h>", r'#include "\1.h"', read(FW + h))
             (d / h).write_text(text, encoding="utf-8")
         cpp = d / "t.cpp"
-        cpp.write_text(HARNESS.replace("@@SLICE@@", ino[a:b]), encoding="utf-8")
+        cpp.write_text(HARNESS.replace("@@SLICE@@", ino[a:b]).replace("@@TICK@@", ino[t:u]).replace("@@SEEN@@", seen).replace("@@SATROOM@@", room), encoding="utf-8")
         exe = compile_cpp(cpp, d / "t.exe")
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")
@@ -107,6 +161,19 @@ class GraphOutsideSource(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def test_an_interval_with_a_simulation_is_an_empty_slot(self):
+        # ADR-405, TASK-3855: the replay of a recording and the simulated boiler of SAT were stored as measured values
+        self.assertEqual([self.rows[k] for k in ("sim_none", "sim_replay", "sim_boiler")], ["1", "0", "0"])
+
+    def test_after_a_replay_its_last_values_are_not_stored(self):
+        # they stay in memory until the real bus replaces them
+        self.assertEqual([self.rows[k] for k in ("replayed_outside", "replayed_satroom")], ["1", "1"])
+        self.assertEqual([self.rows[k] for k in ("real_satroom", "ble_satroom")], ["1", "1"], "a real room, and another source than MsgID 24, is stored")
+        self.assertEqual(self.rows["flags_no_boiler"], "0", "the flame of the recording")
+
+    def test_the_flags_are_back_once_the_boiler_answers(self):
+        self.assertEqual(self.rows["flags_boiler"], "5")
 
     def test_fresh_weather_value_is_stored(self):
         self.assertEqual(self.rows["fresh"], "1")

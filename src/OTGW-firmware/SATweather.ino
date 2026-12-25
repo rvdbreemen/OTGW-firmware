@@ -337,7 +337,7 @@ static void weatherDumpStateToTelnet()
   // rounded by the one rule of the text paths (diagLocationTenth, TASK-3423 P4)
   Debugf(PSTR("  Coords        : %.1f, %.1f (0.1 degree)\r\n"),
          diagLocationTenth(settings.location.fLat), diagLocationTenth(settings.location.fLon));
-  if (!state.sat.weather.bValid) {
+  if (state.sat.weather.iLastUpdateMs == 0) {
     Debugln(F("  (no successful fetch yet — check enable flag, coords, network)"));
     Debugln(F("---"));
     return;
@@ -574,14 +574,14 @@ static void weatherNoteFirstFetchOutcome(bool ok)
 static void weatherConsumeResult()
 {
   if (__atomic_load_n(&_wxState, __ATOMIC_ACQUIRE) != WX_READY) return;
-  const bool wasValid = state.sat.weather.bValid;
+  const bool fetchedBefore = state.sat.weather.iLastUpdateMs != 0;
   const bool ok       = weatherApplyResult();
   const bool manual   = _wxManual;
   _wxManual = false;
   __atomic_store_n(&_wxState, WX_IDLE, __ATOMIC_RELEASE);
   if (manual) {
     weatherDumpStateToTelnet();
-  } else if (!wasValid) {
+  } else if (!fetchedBefore) {
     weatherNoteFirstFetchOutcome(ok);
   }
 }
@@ -626,6 +626,8 @@ void weatherLocationChanged()
 void weatherLoop()
 {
   weatherConsumeResult();   // apply a result the worker published, also when the feature was switched off meanwhile
+  // TASK-3856: a value that no fetch renewed for 1 h is no longer valid, for every reader. When to fetch follows iLastUpdateMs, not this mark.
+  if (state.sat.weather.bValid && (uint32_t)(millis() - state.sat.weather.iLastUpdateMs) >= SAT_OUTSIDE_VALID_MS) state.sat.weather.bValid = false;
   if (!settings.sat.bWeatherEnable) return;
   if (__atomic_exchange_n(&_wxLocationMoved, false, __ATOMIC_ACQ_REL)) {
     _wxLocationPending = true;
@@ -661,8 +663,8 @@ void weatherLoop()
   // reaches the backoff in weatherConsumeResult() on a later pass.
   // Without coordinates there is nothing to fetch and no try is counted, so the
   // first fetch follows right after the coordinates are entered.
-  // Once valid, the normal interval takes over, counted from that fetch.
-  if (!state.sat.weather.bValid) {
+  // After the first good fetch the normal interval takes over, counted from that fetch, also when the value gets too old (TASK-3856).
+  if (state.sat.weather.iLastUpdateMs == 0) {
     if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) return;
     if (_wxFirstRetryMs != 0 && (millis() - _wxLastFirstTryMs) < _wxFirstRetryMs) return;
     const int started = weatherRequestFetch();
@@ -719,7 +721,7 @@ void weatherSendStatusJSON()
     je.field(F("fetch_errors"), (int32_t)state.sat.weather.iFetchErrors);
 
     // Age in seconds
-    if (state.sat.weather.bValid && state.sat.weather.iLastUpdateMs > 0) {
+    if (state.sat.weather.iLastUpdateMs != 0) {   // also of a value that is no longer valid
       uint32_t ageSec = (millis() - state.sat.weather.iLastUpdateMs) / 1000;
       je.field(F("age_seconds"), (int32_t)ageSec);
     } else {

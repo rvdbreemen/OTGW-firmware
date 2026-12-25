@@ -63,6 +63,7 @@ def swap(text, old, new):
 def pre():
     p = alt.PRE
     for stub in ("static void applyOTDirectMode(OTDirectMode) {}\n",
+                 "static void otdApplyChosenMode(OTDirectMode) {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py\n",
                  "static void handleMasterModeSlaveFrame(unsigned long) {}\n",
                  "static void checkThermostatTimeout() {}\n",
                  "static void otdFollowLateThermostat() {}   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py\n",
@@ -87,8 +88,8 @@ def pre():
              '  if (strcmp(name, "timerOTSchedule") != 0) return false;\n')
     p = swap(p, "struct { bool bThermostatConnected; } otd;",
              "struct { bool bThermostatConnected; OTRemoteOverrideMode eOverrideMode; uint16_t iOverrideF88; } otd;")
-    p = swap(p, "struct { bool bEnableSlave; int iMode; } otd;",
-             "struct { bool bEnableSlave = true; int iMode = 1; bool bAutoDetect = true, bSummerMode = false; int iVentSetpoint = 0;\n"
+    p = swap(p, "struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000; } otd;",
+             "struct { bool bEnableSlave = true; int iMode = 1; uint16_t iMsgInterval = 1000; bool bAutoDetect = true, bSummerMode = false; int iVentSetpoint = 0;\n"
              "    uint8_t iDhwOverride = 0xFF; float fDhwSetpoint = 0, fMaxChSetpoint = 0; bool bIgnoreTransitions = true, bOverrideHB = true;\n"
              "    char sUnknownIds[64] = \"\"; } otd;")
     p = swap(p, "  bool isReady() { return !waiting || answered; }\n", "  bool isReady() { return open && (!waiting || answered); }   // as the library: a closed port is not ready\n")
@@ -110,6 +111,9 @@ static void clearWriteOverride(uint8_t msgId);
 static void otdRemoteWriteStep();
 static void checkThermostatTimeout();
 static void otdFollowLateThermostat();   // only declared on code from before the fix
+static void otdApplyChosenMode(OTDirectMode newMode);   // the same, TASK-3775
+static void otdRestoreStored();
+static int g_satShAgain = 0; static void satMaxTSetSendAgain() { g_satShAgain++; }   // TASK-3775, real in tests/test_sat_max_tset.py; asked at every restore
 static OTDirectMode otdModeToRun(OTDirectMode chosen);   // the same
 static void updateSetting(const char* field, const char* value);
 #ifndef snprintf_P
@@ -140,12 +144,12 @@ def extra(src, have):
     """The functions the alt-slots slices do not hold. `have` is what is already there."""
     heads = (r"^static bool enqueueWriteCommand\(", r"^static void clearWriteOverride\(", r"^static bool otdWriteRemoteOverride\(",
              r"^static void otdReleaseRemoteWrites\(", r"^static void otdRemoteWriteStep\(", r"^static void clearRemoteOverride\(", r"^static void setRemoteOverride\(",
-             r"^static void otdFlushCmdQueue\(", r"^static void clearAllResponseModifiers\(", r"^static void resetTransientState\(", r"^static void applyOTDirectMode\(",
+             r"^static void otdFlushCmdQueue\(", r"^static void clearAllResponseModifiers\(", r"^static void resetTransientState\(", r"^static bool otdModeKeepsState\(", r"^static void applyOTDirectMode\(", r"^static void otdApplyChosenMode\(",
              r"^static void checkThermostatTimeout\(", r"^static void otdFollowLateThermostat\(", r"^static OTDirectMode otdModeToRun\(", r"^static void setOTDirectMode\(", r"^static void handleMasterModeSlaveFrame\(",
-             r"^static void otdRestorePersistedCommands\(", r"^static void otdBootHandshake\(")
+             r"^static void otdRestorePersistedCommands\(", r"^static void otdRestoreStored\(", r"^static void otdBootHandshake\(")
     out = []
     for h in heads:
-        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun")):
+        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun", "otdModeKeepsState", "otdApplyChosenMode", "otdRestoreStored")):
             continue                     # code from before the fix
         body = alt.construct(src, h + r"[^;\n]*\)\s*\{")     # the definition, not a declaration higher up in the file
         if "\n" + body.split("\n", 1)[0] not in have:
@@ -233,6 +237,7 @@ static Win window(size_t from, size_t to) {
 
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "late";
+  if (argc > 2) settings.otd.iMsgInterval = (uint16_t)atoi(argv[2]);
   stream();
   g_now = 1000;
   settings.otd.iDhwOverride = 0; settings.otd.fDhwSetpoint = 55; settings.otd.fMaxChSetpoint = 65; settings.otd.iVentSetpoint = 35;
@@ -290,6 +295,18 @@ int main(int argc, char** argv) {
     loopOTDirect();
     int own = 0; for (size_t i = n0; i < otMaster.sent.size(); i++) if (!(idOf(otMaster.sent[i]) == 0 && (otMaster.sent[i] & 0x0800))) own++;
     printf("pass_sent=%d pass_own=%d pass_connected=%d pass_mode=%d\n", (int)(otMaster.sent.size() - n0), own, (int)state.otd.bThermostatConnected, (int)otCurrentMode);
+  }
+  if (mode == "losshour") {                              // TASK-3773: after an hour with a thermostat, how long do MsgID 0 and 25 wait?
+    g_boiler = true; g_thermostat = true; g_nextT = g_now + 1; run(3600000);
+    g_thermostat = false; while (state.otd.bThermostatConnected) run(1);
+    const uint32_t t0 = g_now; const size_t n0 = otMaster.sent.size(); run(60000);
+    uint32_t last[2] = { t0, t0 }, gap[2] = { 0, 0 }, frameGap = 0;
+    for (size_t i = n0 + 1; i < otMaster.sent.size(); i++) if (otMaster.sentAt[i] - otMaster.sentAt[i - 1] > frameGap) frameGap = otMaster.sentAt[i] - otMaster.sentAt[i - 1];
+    for (size_t i = n0; i < otMaster.sent.size(); i++) { const uint8_t id = idOf(otMaster.sent[i]); if (id != 0 && id != 25) continue;
+      const int k = id ? 1 : 0; if (otMaster.sentAt[i] - last[k] > gap[k]) gap[k] = otMaster.sentAt[i] - last[k]; last[k] = otMaster.sentAt[i]; }
+    for (int k = 0; k < 2; k++) if (g_now - last[k] > gap[k]) gap[k] = g_now - last[k];
+    printf("loss_frames=%d loss_gap0=%u loss_gap25=%u loss_framegap=%u\n", (int)(otMaster.sent.size() - n0), (unsigned)gap[0], (unsigned)gap[1], (unsigned)frameGap);
+    return 0;
   }
   if (mode == "choosemon") { applyOTDirectMode(OTD_MODE_MONITOR); settings.otd.iMode = OTD_MODE_MONITOR; run(500); }
   if (mode == "offlater" || mode == "offon") settings.otd.bEnableSlave = false;   // the port was opened when master mode started
@@ -497,8 +514,8 @@ class LateThermostat(unittest.TestCase):
             raise unittest.SkipTest("no C++ compiler")
         return exe
 
-    def go(self, mode, exe=None):
-        p = subprocess.run([str(exe or self.exe), mode], capture_output=True, text=True, timeout=60)
+    def go(self, mode, exe=None, mi=1000):
+        p = subprocess.run([str(exe or self.exe), mode, str(mi)], capture_output=True, text=True, timeout=60)
         if p.returncode:      # a crash is never a red result
             raise RuntimeError("harness exit %d: %s" % (p.returncode, p.stderr))
         r = {}
@@ -517,6 +534,14 @@ class LateThermostat(unittest.TestCase):
         self.assertEqual(r["own0"], 0, r)
         self.assertEqual(r["followed"], r["of"], r)
         self.assertEqual(r["answers"], r["asked"], r)
+
+    def test_3773_after_an_hour_with_a_thermostat_the_old_values_do_not_go_first(self):
+        r = self.go("losshour")
+        # TASK-3774: one frame per second, and MsgID 0 every 2 s, or 3 s while IDs are still unknown (before: more than 60 frames and 2 s)
+        self.assertGreaterEqual(r["loss_frames"], 55, r)
+        self.assertLessEqual(r["loss_framegap"], 1150, r)   # between any two frames (spec v4.2 :1101)
+        self.assertLessEqual(r["loss_gap0"], 3000, r)       # between two status frames (ADR-378)
+        self.assertLessEqual(r["loss_gap25"], 16000, r)
 
     # --- AC 1 -------------------------------------------------------------------------------------------------------
     def test_ac1_no_own_frame_after_the_first_thermostat_frame(self):
@@ -564,15 +589,18 @@ class LateThermostat(unittest.TestCase):
 
     # --- AC 4 -------------------------------------------------------------------------------------------------------
     def test_ac4_own_frames_again_when_the_thermostat_is_gone_and_followed_again_when_it_is_back(self):
-        r = self.go("late")
-        self.assertGreater(r["gone_own_after5s"], 5, r)
-        self.assertEqual((r["back_own0"], r["back_own"]), (0, 0), r)
-        self.assertGreater(r["back_followed"], 10, r)
+        for mi in (1000, 100):
+            with self.subTest(mi=mi):
+                r = self.go("late", mi=mi)
+                self.assertGreater(r["gone_own_after5s"], 5, r)
+                self.assertEqual((r["back_own0"], r["back_own"]), (0, 0), r)
+                self.assertGreater(r["back_followed"], 10, r)
 
     def test_ac4_the_return_check_can_go_red_when_only_the_one_second_tick_sees_it(self):
         if alt.OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n").count(TICK[0]) != 1:
             self.skipTest("code from before the fix")
-        self.assertGreater(self.go("late", self.build("tick", TICK))["back_own"], 0)
+        # At MI=100: with the default of 1000 ms (TASK-3774) no own frame falls in the second that this spoiled code is late.
+        self.assertGreater(self.go("late", self.build("tick", TICK), mi=100)["back_own"], 0)
 
     def test_ac1_no_own_frame_in_the_pass_of_the_switch(self):
         r = self.go("samepass")

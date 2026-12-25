@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1713,7 +1713,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       // message ID 27 populates this field.
       const bool needs = (millis() >= 300000UL)
                       && (OTcurrentSystemState.Toutside == 0.0f)
-                      && (!state.sat.weather.bValid);
+                      && (state.sat.weather.iLastUpdateMs == 0);   // never fetched; an outage is no missing setup (TASK-3856)
       webPushHeader(F("Cache-Control"), F("no-cache"));
       {
         AsyncResponseStream* strm = restBeginStream("application/json");
@@ -2939,7 +2939,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("state.sat.ble_humidity"), snap->st.sat.fBleHumidity);
     je.field(F("state.sat.ble_valid"), snap->st.sat.bBleTempValid);
     je.field(F("state.sat.ble_count"), (uint32_t)snap->st.sat.iBleSensorCount);
-    je.field(F("state.sat.ble_battery"), (uint32_t)snap->st.sat.iBleBattery);
+    if (snap->st.sat.iBleBattery != BLE_BATT_NONE) je.field(F("state.sat.ble_battery"), (uint32_t)snap->st.sat.iBleBattery);   // TASK-3864
     je.field(F("state.sat.ble_rssi"), (int32_t)snap->st.sat.iBleRssi);
 #endif
 
@@ -3337,6 +3337,7 @@ void processAPI(AsyncWebServerRequest *request)
   // Bind the per-request context. processAPI is reached from the /api route AND
   // the onNotFound catch-all (which already bound it); rebinding is idempotent.
   webBeginRequest(request);
+  if (request->isSent()) return;   // webCaptureBody() had no memory for the body and broke the connection off: do nothing
 
   // TASK-884: backpressure. Reject excess concurrent requests with a cheap 503
   // BEFORE building any JSON, so the device can never be driven out of memory by
@@ -3344,7 +3345,7 @@ void processAPI(AsyncWebServerRequest *request)
   // chunked responses pile up). The server sends "Connection: close" and closes
   // after every response (no keep-alive), so the request's disconnect callback fires
   // exactly once. The library keeps ONE such callback per request, so the REST
-  // slot and body cleanup are armed together through webArmSlotRelease().
+  // slot is armed through webArmSlotRelease().
   // File responses independently own their file slot. The diagnostic logs
   // the heap at the cap so we can tell transient concurrency from a real leak.
   if (webConnCapExceeded()) {

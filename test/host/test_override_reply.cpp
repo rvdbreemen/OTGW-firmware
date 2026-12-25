@@ -192,6 +192,8 @@ static bool otdModeSettingPending = false;
 static OTDirectMode otdModeFromSetting(int iMode) { return static_cast<OTDirectMode>(iMode); }
 static OTDirectMode otdModeToRun(OTDirectMode m) { return m; }   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py
 static void applyOTDirectMode(OTDirectMode) {}
+static void otdApplyChosenMode(OTDirectMode) {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py
+static void otdBetweenFrames() {}         // TASK-3774: the saved mode and the commands of other tasks, tests/test_otd_command_silent_boiler_3774.py
 static void otCmdApplyPendingFlush() {}   // the ring flush itself: tests/test_otd_mode_switch_queue_reset.py
 static void otdCmdTextDrain() {}          // TASK-1761: the off-loop command ring, tests/test_otd_loop_task_commands.py
 static void otdMasterStatus() {}   // TASK-1980: mirrors the in-flight flag to state.otd, not under test here

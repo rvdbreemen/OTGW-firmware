@@ -54,6 +54,7 @@ static int g_mode = -1, g_resets = 0;
 static char g_reply[32] = "";
 static void setOTDirectMode(OTDirectMode m) { g_mode = (int)m; }
 static void resetTransientState() { g_resets++; }
+static void otdRestoreStored() {}   // TASK-3775
 static void synthesizeResponse(const char* cmd, const char* v) { snprintf(g_reply, sizeof(g_reply), "%c%c: %s", cmd[0], cmd[1], v); }
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeof(g_reply), "%s", s); }
 static void delay(int) {}

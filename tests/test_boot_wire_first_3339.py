@@ -20,6 +20,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rtc_records_host import include_for  # noqa: E402
 from test_net_switch_model import func, one  # noqa: E402
 from test_sat_pwm_override import compile_cpp  # noqa: E402
 from test_wire_lost_opens_portal_3485 import with_port_80  # noqa: E402
@@ -167,7 +168,7 @@ def program(eth=ETH):
     if waits:
         p += "bool bootTakesWire(bool);\n" + func(NET, "void wifiNotStartedAtBoot() {")
     if m:
-        p += func(eth, "static void ethBeginOnce(uint8_t *mac) {") + func(eth, "static bool ethStartChip() {") + m.group(1)
+        p += func(eth, "static void ethBeginOnce(uint8_t *mac) {") + func(eth, "static bool ethStartChip() {") + include_for(m.group(1)) + m.group(1)
     else:   # the old code: declared here, so that it fails on what it does and not on a name
         p += "static BootEarlyGuard g_rtcBootGuard;\nstatic void bootGuardTick() {}\nbool ethOffByGuard() { return false; }\n"
         p += func(eth, "static bool startEthernet(uint16_t waitMs, uint8_t *mac) {")

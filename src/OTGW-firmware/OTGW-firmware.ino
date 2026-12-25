@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -274,8 +274,7 @@ static void applyResolvedComboPins()
 // slow memory (scripts/check_rtc_layout.py). Pinned by tests/test_board_hint_no_nvs_3537.py.
 // [board-hint:begin]
 #define BOARD_HINT_MAGIC 0x42484E54UL   // "BHNT"
-struct BoardHintRtc { uint32_t magic; uint8_t mode; };
-static RTC_NOINIT_ATTR BoardHintRtc g_rtcBoardHint;
+// The record g_rtcBoardHint is in RtcRecords.h.
 uint8_t bootBoardModeHint() {
   if (g_rtcBoardHint.magic != BOARD_HINT_MAGIC || g_rtcBoardHint.mode > 4) return 0xFF;
   return g_rtcBoardHint.mode;

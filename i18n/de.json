@@ -1175,7 +1175,7 @@
       "otdenableslave": "Die Thermostat-Schnittstelle (Slave) im Master-Modus aktiv halten. Standard an.",
       "otdsummermode": "Das Sommerbetrieb-Bit im Master-Status setzen (SM=). Der Kessel entscheidet, was er tut.",
       "otdfailsafe": "FS=-Ausfallsicherheit, gespeichert und beantwortet wie beim PIC, wo sie nach einem Watchdog-Reset einen Start im Monitor-Modus wählt. Keine Wirkung bei OT-Direct.",
-      "otdmsginterval": "Mindestabstand zwischen OpenTherm-Nachrichten in ms, 100 bis 1275. Standard 100.",
+      "otdmsginterval": "Zeit zwischen zwei OpenTherm-Nachrichten in ms, 100 bis 1275. Standard 1000, etwa eine Nachricht pro Sekunde. Mehr als 1000 wirkt wie 1000.",
       "satovershootprotection": "Im PWM-Betrieb übersteuert SAT den Vorlauf-Sollwert (CS), damit der Brenner auf kleinster Stufe bleibt. Standard an.",
       "satpushsetpoint": "Das SAT-Ziel an die Thermostatanzeige senden (TC=). Die SAT-Seite zeigt es an, wenn das Thermostat ablehnt. Standard aus.",
       "satfollowthermostat": "Eine Sollwertänderung am Wandthermostat wird zum SAT-Ziel. Braucht aktiviertes SAT.",

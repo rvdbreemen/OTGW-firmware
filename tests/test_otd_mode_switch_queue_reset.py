@@ -83,7 +83,7 @@ static float otFakeRoomSetpoint;
 static bool otdRoom16CacheSet = false, otdRoom16OvrSet = false; static uint16_t otdRoom16CacheF88 = 0, otdRoom16OvrF88 = 0;   // TASK-1751
 static bool otRemoteOvrWritten = false;   // TASK-3571: a master TT=/TC= is written to the boiler (otRemoteOvrWritten)
 static OTDirectMode otCurrentMode = OTD_MODE_MASTER;
-struct { struct { bool bSummerMode = false; bool bEnableSlave = false; } otd; } settings;
+struct { struct { bool bSummerMode = false; bool bEnableSlave = false; uint16_t iMsgInterval = 1000; } otd; } settings;
 struct { struct { bool bSetbackActive; bool bThermostatConnected = true; OTRemoteOverrideMode eOverrideMode;
                   uint16_t iOverrideF88; } otd;
          struct { bool bOnline = true; } otBus; } state;
@@ -104,7 +104,12 @@ struct OpenTherm { static unsigned long buildRequest(OpenThermMessageType, OpenT
 static constexpr uint32_t OT_OFFLINE_RETRY_MS = 60000;
 static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS = 1000;
 static bool otMasterRequestActive = false;
-static uint32_t otMinIntervalMs = 100;
+static uint32_t otMinIntervalMs = 1000;   // before TASK-3774; now settings.otd.iMsgInterval
+static constexpr uint32_t OT_FRAME_GAP_MS = 1000, OT_FLOOD_GAP_MS = 500, OT_STATUS_FIRST_MS = 3000, OT_UNKNOWN_RETRY_MS = 30000;   // TASK-3774
+static bool g_flood = false;
+static bool satNoReturnFloodActive() { return g_flood; }
+static uint8_t g_unknown[256];
+static uint8_t getUnknownCount(uint8_t id) { return g_unknown[id]; }
 static uint32_t otLastAnySendMs = 0;
 static uint8_t otScheduleIdx = 0;
 static uint32_t g_now = 0;
@@ -140,9 +145,9 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin)
 
 
 def schedule_entry(src):
-    """The real struct of a schedule row with its four intervals, and schedEntry() to fill a read row (TASK-3742)."""
-    names = ("OT_STATUS_INTERVAL_MS", "OT_TEMP_INTERVAL_MS", "OT_SLOW_INTERVAL_MS", "OT_WRITE_INTERVAL_MS")
-    consts = ["static constexpr uint32_t %s = %s;" % (n, re.search(r"uint32_t %s\s*=\s*(\d+);" % n, src).group(1)) for n in names]
+    """The real struct of a schedule row with all its intervals, and schedEntry() to fill a read row (TASK-3742)."""
+    consts = ["static constexpr uint32_t %s = %s;" % m for m in
+              re.findall(r"^static constexpr uint32_t (OT_(?!VENT|OFFLINE)\w+_INTERVAL_MS)\s*=\s*(\d+);", src, re.M)]
     at = src.index("struct OTScheduleEntry {")
     struct = src[at:src.index("\n};\n", at) + 4]
     interval = "e.intervalIdx = OTScheduleEntry::idxOf(interval);" if "intervalIdx" in struct else "e.intervalMs = interval;"
@@ -285,6 +290,8 @@ def build_source():
         (cut_braced(src, "static void otdFlushCmdQueue()")   # TASK-1839: the flush is its own helper now
          if "static void otdFlushCmdQueue()" in src else ""),
         cut_braced(src, "static void resetTransientState()"),
+        (cut_braced(src, "static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to)")   # TASK-3775
+         if "static bool otdModeKeepsState(" in src else ""),
         cut_braced(src, "static void applyOTDirectMode(OTDirectMode newMode, bool keepState)")
         .replace("bool keepState)", "bool keepState = false)", 1),
     ]

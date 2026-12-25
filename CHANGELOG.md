@@ -5,9 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)
+
 ### Fixed
 
 - **`flash_esp.py --download` can flash a 2.x release again.** It stopped because it looked for an image that 2.x releases no longer have. The script now also says before it writes that the WiFi login, the settings or both are lost (TASK-3866).
+- OTGW32 without a thermostat: a message interval (`MI=`) of 800 ms or more no longer stops the reading of everything except the boiler status. Before, no flow temperature came in, and SAT gave the boiler back (TASK-3773)
+- OTGW32: values that you stored stay in force when you change the gateway mode, and after a gateway reset (`GW=R`). The hot-water choice, the hot-water setpoint, the maximum heating temperature, the ventilation setpoint and the list of unknown IDs came back only after a restart. When you chose a maximum in SAT, SAT sends that one again (TASK-3775)
+- OTGW32 without a thermostat: `HW=A` switches hot water off at once. Before, it stayed on until the next restart and was off after it. Use `HW=1` to keep hot water on (TASK-3776)
+- What the gateway keeps in memory during a restart, such as the reason of that restart, now has a fixed place in every version. Before, a new version could put it somewhere else, and then it was lost at the update. Nothing moves compared with beta.861 and beta.883 (TASK-3848)
+- The outside temperature from the weather service is no longer shown as valid when the gateway cannot fetch a new one for an hour. `outside_temperature.valid` and the other places that report it then say so; the last value and its age stay visible in the REST answer, and MQTT no longer repeats an old weather value (TASK-3856)
+- The graph history on the gateway no longer stores values of a simulation or of a replayed recording. The time a simulation ran stays empty in the graphs, and values that a replay left behind come back only after the thermostat or boiler sent them again (TASK-3855)
+- A Bluetooth temperature sensor that has only sent its humidity or battery so far no longer counts as 0.0 °C, and such messages no longer keep an old temperature valid. SAT, the web page, MQTT and REST show no temperature until the sensor sends one. A sensor must send a temperature at least every 5 minutes; the manual says so (TASK-3858)
+- Two settings that are saved at the same moment, for example from two browser tabs or by a script, can no longer mix. Before, one save could be refused, or a setting could get the value of the other one while the gateway answered that all was well. When there is no memory for a request, the gateway breaks the connection off and stores nothing (TASK-3859)
+- A Bluetooth sensor that has sent no humidity yet no longer shows 0 %, and an old humidity no longer stays. Without a humidity of the last 5 minutes, the web page, MQTT and the REST API show none; before, 0 % or an old value. A sensor that really measures 0 % still shows 0 % (TASK-3863)
+- A Bluetooth sensor that has sent no battery level yet no longer shows a battery of 0 %. Until its first battery message MQTT, so also Home Assistant, and the REST API give no level. After that the last level stays until the sensor sends a new one (TASK-3864)
 
 ## [2.0.0-beta.895] - 2026-12-25
 

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -340,13 +340,7 @@ bool updateLittleFSStatus(const __FlashStringHelper *probePath)
 // so the magic word is mandatory. No NVS or LittleFS write: a reboot loop would wear the flash and the
 // write would sit in the shutdown path.
 #define REBOOT_REASON_MAGIC     0x4F545252UL  // "OTRR"
-
-struct RebootReasonRtc {
-  uint32_t magic;
-  char     reason[48];
-};
-
-static RTC_NOINIT_ATTR RebootReasonRtc g_rtcRebootReason;
+// The record g_rtcRebootReason is in RtcRecords.h.
 
 void storeRebootReason(const char *reason)
 {

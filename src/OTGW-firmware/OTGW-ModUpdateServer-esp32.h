@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -286,18 +286,9 @@ inline void safebootMarkAppValid() {
 // takes no write (09 on .63, 2026-11-14). It holds the cleartext secrets of settings.ini (ADR-056): never
 // printed, wiped as early as possible.
 #define FS_OTA_RTC_MAGIC      0x46534F54UL   // "FSOT"
-#define FS_OTA_RTC_DATA_BYTES 7424           // RTC slow 7680 B, minus the other RTC_NOINIT records and a margin
-#define FS_OTA_RTC_SLOTS      3
 #define FS_OTA_RTC_MIN_ADDR   0x50000220UL   // the safeboot updater loads 0x20 B at 0x50000200 (TASK-1918)
 
-struct FsOtaRtcSnapshot {
-  uint32_t magic;
-  uint32_t crc;                        // over len[] and the used part of data[]
-  uint16_t len[FS_OTA_RTC_SLOTS];      // 0 = slot empty
-  uint16_t consistent;                 // 1 = the partition holds a complete image or a fresh format again
-  uint8_t  data[FS_OTA_RTC_DATA_BYTES];
-};
-static RTC_NOINIT_ATTR FsOtaRtcSnapshot g_fsOtaRtc;
+// The record g_fsOtaRtc, its size and its number of slots are in RtcRecords.h.
 
 // settings.ini first: it is the file that matters most, and the only one the image ships a default of.
 static const char *const kFsOtaRtcPath[FS_OTA_RTC_SLOTS] = {"/settings.ini", "/reboot_count.txt", "/reboot_log.txt"};

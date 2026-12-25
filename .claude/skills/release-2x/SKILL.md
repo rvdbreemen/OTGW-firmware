@@ -106,6 +106,8 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 1. `docs/releases/RELEASE_NOTES_<v>.md`: start from the last beta's notes. Remove
    the beta disclaimer; keep the SAT status as it really is; BREAKING changes since
    the 1.x line (first stable) or since the previous 2.x stable; Known issues;
+   what is lost once at the update when `scripts/rtc_layout_release.json` holds lines in `moved_on_purpose` (TASK-3828),
+   with their reason;
    upgrade routes (USB first flash for a new S3 Mini, `/update` with the zip on a
    2.x unit, `--migrate` for an old layout); how to report.
 2. CHANGELOG: on release/2.x rename `## [Unreleased]` to `## [<v>] - <date>`, add an
@@ -244,6 +246,8 @@ The build hashes, the bench results, the soak and the field proof are ledger lin
    `_VERSION_PRERELEASE alpha.1` with `autoinc-semver.py --prerelease alpha.1 --update-all`;
    on dev the CHANGELOG keeps an empty `[Unreleased]` above the `[<v>]` section.
    Ask Robert for the next version number when it is not obvious.
+   Then make the RTC records of this release the base of the check: `python scripts/check_rtc_layout.py --write <the ELF of this
+   release>` and commit `scripts/rtc_layout_release.json` (TASK-3828).
 3. Close the tracking task with evidence per AC (build lines, bench numbers, release
    URL, SHA match, post links). Remove `../wt-release-2x`.
 

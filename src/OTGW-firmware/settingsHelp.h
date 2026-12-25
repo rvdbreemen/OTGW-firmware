@@ -95,7 +95,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "otdenableslave":"Keep the thermostat (slave) interface active in Master mode. Default on.",
 "otdsummermode":"Set the summer-mode bit in the master status (SM=). The boiler decides what it does.",
 "otdfailsafe":"FS= fail safety, stored and answered like the PIC, where it chooses a monitor-mode start after a watchdog reset. No effect on OT-Direct.",
-"otdmsginterval":"Minimum gap between OpenTherm messages in ms, 100 to 1275. Default 100.",
+"otdmsginterval":"Time between two OpenTherm messages in ms, 100 to 1275. Default 1000, about one message per second. More than 1000 works as 1000.",
 "satovershootprotection":"In PWM, SAT overrides the control setpoint (CS) to keep the burner at its lowest level. Default on.",
 "satpushsetpoint":"Send the SAT target to the thermostat display (TC=). The SAT page says so if the thermostat refuses. Default off.",
 "satfollowthermostat":"A setpoint change on the wall thermostat becomes the SAT target. Needs SAT enabled.",

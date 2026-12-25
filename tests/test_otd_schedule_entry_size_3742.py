@@ -4,7 +4,7 @@
 The real struct, table and interval constants of OTDirect.ino are compiled on the host. What the table must hold is read from
 the text of its rows (R_ENTRY / W_ENTRY, the Data-ID and the name of the interval), so not from the code under test.
 Also checked: a write of one flag leaves the other flags, the Data-ID and the interval alone, and an interval that is
-not one of the four does not compile.
+not in the list does not compile.
 Not covered here: the bytes in the image; those come from the symbol table of the build.
 
 Run: python tests/test_otd_schedule_entry_size_3742.py      OTGW_FW_DIR=<folder> tests another copy of the firmware.
@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 import hostcc  # noqa: E402
 
 FW = Path(os.environ.get("OTGW_FW_DIR") or HERE.parent / "src" / "OTGW-firmware")
-NAMES = ("OT_STATUS_INTERVAL_MS", "OT_TEMP_INTERVAL_MS", "OT_SLOW_INTERVAL_MS", "OT_WRITE_INTERVAL_MS")
+INTERVAL = r"^static constexpr uint32_t (OT_(?!VENT|OFFLINE)\w+_INTERVAL_MS)\s*=\s*(\d+);"   # four, and six from TASK-3774 on
 FLAGS = ("disabled", "isWrite", "valueSet", "thermostatWrites")
 MAIN = r"""
 template <typename T> auto ms(const T& e, int) -> decltype(e.intervalMs()) { return e.intervalMs(); }   // new: a function
@@ -51,8 +51,8 @@ class ScheduleEntry(unittest.TestCase):
     def setUpClass(cls):
         src = (FW / "OTDirect.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
         cls.tmp = tempfile.TemporaryDirectory()
-        consts = [re.search(r"^static constexpr uint32_t %s\s*=\s*(\d+);" % n, src, re.M) for n in NAMES]
-        cls.value = {n: int(m.group(1)) for n, m in zip(NAMES, consts)}
+        consts = list(re.finditer(INTERVAL, src, re.M))
+        cls.value = {m.group(1): int(m.group(2)) for m in consts}
         a = src.index("struct OTScheduleEntry {")
         cls.table = src[a:src.index("#undef R_ENTRY", a)]
         cls.pre = "#include <cstdint>\n#include <cstdio>\n" + "\n".join(m.group(0) for m in consts) + "\n"
@@ -76,7 +76,7 @@ class ScheduleEntry(unittest.TestCase):
 
     def test_every_row_has_its_id_direction_and_interval(self):
         self.assertGreater(len(self.rows), 100)
-        self.assertEqual(sorted({r[2] for r in self.rows}), sorted(self.value.values()))     # all four intervals are in use
+        self.assertEqual(sorted({r[2] for r in self.rows}), sorted(self.value.values()))     # all intervals are in use
         got = [line for line in self.out if line.startswith("row ")]
         self.assertEqual(got, ["row %d %d %d 00 0 0" % r for r in self.rows])
 
@@ -86,8 +86,8 @@ class ScheduleEntry(unittest.TestCase):
     def test_a_write_of_one_flag_leaves_the_rest_alone(self):
         self.assertIn("flags 0", self.out)
 
-    def test_an_interval_outside_the_four_does_not_compile(self):
-        bad = re.sub(r"R_ENTRY\(\s*28\s*,\s*OT_TEMP_INTERVAL_MS\s*\)", "R_ENTRY(28, 20000)", self.table)
+    def test_an_interval_outside_the_list_does_not_compile(self):
+        bad = re.sub(r"R_ENTRY\(\s*28\s*,\s*\w+\s*\)", "R_ENTRY(28, 20000)", self.table)
         self.assertNotEqual(bad, self.table)
         with self.assertRaises(Exception) as ctx:
             self.build("bad", bad)

@@ -60,6 +60,16 @@ status_history:
     changed_by: "User: Robert van den Breemen"
     reason: "First Must changed, status unchanged: no wait for Sergeant D. Robert, typed in the otgw-dev-2 session at 02:20 (2026-12-24T01:20:08Z and 01:20:42Z): 'Ik heb dat rustiger zenden goedgekeurd, Sergeant D gaat niet over de techniek, maar over SAT.' and 'Dus ik kies ervoor om Sergeant D niet te vragen, implementeer het. En meld het bij hem, en als hij dan nog opmerkingen heeft, dan kunnen we dat alsnog verwerken.'"
     changed_via: "edit by otgw-architect"
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Point 1 gets a deadline for MsgID 0, status unchanged. Robert, interactive 00:54 on 2026-12-25 (2026-12-24T23:54:46Z), on the question whether the boiler status on the OTGW32 may go first once it is 3 s old: 'A: voorrang na 3 seconden (Recommended)'"
+    changed_via: "edit by otgw-architect"
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "The known exception of a command queue that is never empty is accepted, status unchanged. Robert, interactive in the coordinator session, 2026-12-25 07:38 (2026-12-25T06:38:43Z): 'Accepteren (Recommended)'"
+    changed_via: "edit by otgw-architect"
 ```
 
 ## Context
@@ -80,7 +90,7 @@ Only raising the gap does not work. MsgID 0 goes first whenever its 800 ms have 
 
 When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share those turns by how overdue they are, with longer intervals.
 
-1. **Precondition: fair turns.** Of the entries that are due, the one with the largest age divided by its interval goes first, MsgID 0 included. `otdAltScheduleIndex()` (`:2949`) already does this in gateway mode. This repairs the defect above (TASK-3773) and lands first, or in the same build. It is a bug fix, not a part of this decision.
+1. **Precondition: fair turns.** Of the entries that are due, the one with the largest age divided by its interval goes first, MsgID 0 included. **One exception:** when MsgID 0 was sent 3 s ago or longer, it takes the next turn of the schedule. That is a deadline, not a standing first place: this way it gets at most one in three of all turns, and one in two of the schedule turns while commands keep waiting (point 5). `otdAltScheduleIndex()` (`:2949`) already does this in gateway mode. This repairs the defect above (TASK-3773) and lands first, or in the same build. It is a bug fix, not a part of this decision.
 2. **Default gap: 1000 ms, was 100 ms.** Counted from the start of one frame to the start of the next, as today (`:2553`, `:2814`). Robert, 2026-12-23, interactive, 18:56: "Ja, je moet default naar 1000."; 19:02: "We gaan niet meten, we gaan gelijk van 100ms, naar 1000ms." There is no measurement beforehand. A frame may start at most 150 ms late before the time between two frames passes 1.15 s; today that is 350 ms in the worst case (status alone, 800 ms). The bench comparison after the build reports how often that happens.
 3. **Never silent.** If no entry is due when the gap has passed, MsgID 0 is sent.
 4. **Status changes do not wait their turn.** When a bit of the master status changes (heating, hot water, cooling), MsgID 0 is due at once and goes in the next free turn.
@@ -110,14 +120,15 @@ When OT-Direct is the master it sends one frame of its own per default gap of 10
 - Land fair turns before the larger default gap, or in the same build.
 - Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.
 - Reach every active entry at any accepted MI=.
-- Send MsgID 25 often enough for SAT's limit of 60 s, with a boiler that answers every ID as well.
+- Send MsgID 25 often enough for SAT's limit of 60 s, also with a boiler that answers every ID and with one lost answer. The one exception is a command queue that is never empty, see the Consequences.
 - Send a changed master status bit in the next free turn.
+- Send MsgID 0 at most 3 turns apart, and at most 4 turns while commands wait: 3 s and 4 s at the default gap, plus late starts by loop delay.
 - Keep the 100 ms wait after a conversation.
 
 ### Must Not
 
 - Change the frames in gateway mode with a thermostat, except which value gets a free slot.
-- Give one entry or the command queue fixed priority over all others.
+- Give one entry or the command queue fixed priority over all others. The 3 s deadline of MsgID 0 (point 1) is not such a priority.
 - Change the three-answer rule, the table sizes, the queue size, the merging of queued commands or the peek before dequeue of ADR-068.
 
 ### Exceptions
@@ -129,7 +140,7 @@ When OT-Direct is the master it sends one frame of its own per default gap of 10
 Guideline-level (ADR-080): no CI gate of its own; host tests on the real scheduler and one bench run are the check. Apart from the probe in the Context nothing has run.
 
 - Red today, green after the precondition: at MI=800, 1000 and 1275 MsgID 25 keeps coming.
-- With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the table under Consequences, also when the boiler answers every ID.
+- With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the second table under Consequences, for both boilers, in the first 20 minutes and after them.
 - A change of CH enable reaches the boiler in the next free turn, with a full command queue as well.
 - `tests/test_otd_status_priority.py` now demands MsgID 0 within 1150 ms; it becomes "any frame within 1150 ms". `tests/test_otd_offline_retry.py` stays green.
 - Settings: a stored 100 becomes 1000 once; 250 stays; 100 chosen after the update is still 100 after the next boot.
@@ -160,6 +171,23 @@ Average and longest time between two frames, in seconds. Calculated by otgw-dev-
 | WRITE of MsgID 1 | 15 / 15 | 15 / 20 |
 | Slow group, longest | 61 | about 600 |
 
+The table above was made before the deadline of point 1, for a normal boiler after the first round. Longest time between two frames with the deadline, in seconds:
+
+| Value | First 20 min, normal boiler | First 20 min, boiler that knows every ID | After that, normal boiler | After that, boiler that knows every ID |
+| --- | --- | --- | --- | --- |
+| MsgID 0 | 3 | 3 | 3 | 3 |
+| MsgID 25 | 15 | 21 | 12 | 17 |
+| MsgID 28 | 22 | 29 | 17 | 24 |
+| MsgID 17 | 23 | 29 | 17 | 24 |
+| WRITE of MsgID 1 | 21 | 29 | 18 | 24 |
+| MsgID 18 | 44 | 58 | 33 | 48 |
+| 60 s group | 85 | 113 | 63 | 95 |
+| Slow group | 604 | 845 | 604 | 851 |
+
+Measured by otgw-dev-2 on 2026-12-25 with the real scheduler in a host test on a test clock (MI=1000, no delay in the loop), not on a gateway. "Normal" is a boiler with 18 entries in use; the other one answers all 105. Without the deadline MsgID 0 came up to 5 to 6 s apart in the first 20 minutes. With late starts (a loop pass of up to 140 ms) MsgID 0 stays at 3 turns, at most 3.31 s.
+
+One lost answer of MsgID 25 makes the time between two valid values 41 s at the longest, and 33 s after the first 20 minutes. SAT's limit is 60 s.
+
 **Positive:**
 
 - About half the frames, so shorter logs that are easier to follow, at the pace of the PIC.
@@ -170,6 +198,7 @@ Average and longest time between two frames, in seconds. Calculated by otgw-dev-
 
 - **Risk: a time above 1.15 s between two frames is not ruled out beforehand.** The margin for loop delay goes from 350 to 150 ms, and one earlier run showed a longest loop gap of 580 ms (ADR-354). What a boiler does then is not known; a short circuit counts only after 5 s without a valid frame (`:1015-1016`). If the bench comparison or a tester shows harm, a user can set a smaller MI= at once.
 - SAT sees flame, hot water, fault, flow and return values later. A flame or a hot water draw shorter than about 3 s can be missed.
+- **Known exception: a command queue that is never empty.** Accepted by Robert, interactive, 2026-12-25 07:38: "Accepteren (Recommended)". With a boiler that knows every ID, MsgID 0 then comes at most 4 s apart and MsgID 25 at most 44 s, against 34 s without the deadline. One lost answer of MsgID 25 makes that 88 s (66 s without the deadline), above SAT's limit of 60 s (ADR-333), so SAT then hands the boiler back. The main cost of that is that SAT's PID starts again; this was read in the code, not run with SAT. The slow group comes after up to 42 minutes instead of 10; every entry still gets its turn. With a normal boiler it is 20 s for MsgID 25, and 40 s with one lost answer. SAT itself does not send that much, from reading the code: it takes something outside that keeps sending different commands, more than one per 2 s. There is no field data on that.
 - Values of the slow group on the web pages and in MQTT can be 10 minutes old.
 - After a boot, every known value is read once in about 6 minutes, and the unknown IDs are gone after about 14 minutes instead of 3 (calculated with a status interval of 3 s).
 - Twelve waiting commands take up to 24 s instead of about 3 s (estimate). The reasoning of ADR-068 on the queue size used about 800 ms per frame.

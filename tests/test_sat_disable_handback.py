@@ -74,6 +74,14 @@ int main(int argc, char** argv) {
     printf("-- loaded stored %d %d dirty+%d\n", (int)g_persistSH, (int)g_persistSW, g_persistDirty - d);
     g_satEnabled = false; satDisable(); printf("-- stored after %d %d\n", (int)g_persistSH, (int)g_persistSW);
   }
+#ifdef HAS_SEND_AGAIN
+  else if (!strcmp(sc, "mode_change")) {     // TASK-3775: the real SH= step before and after a mode change of OT-Direct; 60 C chosen in SAT
+    OTcurrentSystemState.MaxTSet = 45.0f; satMaxTSetSendStep();          // the user's stored 45 is on the boiler, SAT sends 60
+    OTcurrentSystemState.MaxTSet = 60.0f; satMaxTSetSendStep();          // nothing new
+    show("mode change"); satMaxTSetSendAgain(); satMaxTSetSendStep(); satMaxTSetSendStep();
+    show("off"); g_satEnabled = false; satDisable();
+  }
+#endif
   else if (!strcmp(sc, "reenable")) {        // switch-off, SAT takes over again, switch-off: pre-SAT values are kept
     satChangedBoiler(); g_satEnabled = false; satDisable(); show("off 1");
     g_satEnabled = true;
@@ -83,6 +91,12 @@ int main(int argc, char** argv) {
   printf("-- end\n");
   return 0;
 }
+"""
+
+
+SH_STEP_STUBS = r"""
+#define HAS_SEND_AGAIN 1
+#define satMaxTSetBoilerValue(user, floor, bounds, cap, chosen) (*(chosen) = true, 60.0f)
 """
 
 
@@ -99,6 +113,15 @@ def build_cpp(src: str) -> str:
     if "satShNoteBeforeSend" not in src:   # old file: the sender hooks and the TC flag do not exist
         cpp += ("\nstatic void satShNoteBeforeSend(float) {}\nstatic void satSwNoteBeforeSend(float) {}\n"
                 "static bool _sat_tcPushed = false;\n")
+    if "void satMaxTSetSendAgain()" in src:   # TASK-3775: the real SH= step, with 60 C chosen by the user
+        a, b = src.index("static int16_t _sat_lastSentSH = -1;"), src.index("\n}\n", src.index("static void satMaxTSetSendStep()\n{")) + 3
+        old = "struct OTSys { uint8_t SlaveStatus = 0; };"
+        assert old in cpp
+        cpp = cpp.replace(old, "struct OTSys { uint8_t SlaveStatus = 0; float MaxTSet = 0.0f; };")
+        stand_in = "static void satMaxTSetSendStep() {}"
+        assert cpp.count(stand_in) == 1
+        cpp = cpp.replace(stand_in, "static void satMaxTSetSendStep();")   # the real one follows below
+        cpp += SH_STEP_STUBS + src[a:b]
     return cpp + MAIN
 
 
@@ -178,6 +201,10 @@ class Handback(unittest.TestCase):
     def test_restore_clears_the_stored_values(self):
         out = self.run_sc("restore")
         self.assertEqual(out[-1], "-- end")   # the stored pair is checked in the reboot scenarios above
+
+    def test_3775_a_mode_change_does_not_change_what_sat_gives_back(self):
+        # 60 is on the boiler at the change; what SAT gives back is still the 45 from before SAT
+        self.assertEqual(self.run_sc("mode_change"), ["SH=60", "-- mode change", "SH=60", "-- off", "CS=0", "CH=1", "MM=T", "SH=45", "-- end"])
 
     def test_pre_sat_values_survive_a_re_enable(self):
         out = self.run_sc("reenable")

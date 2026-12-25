@@ -59,6 +59,7 @@ PRE = r"""
 #include <strings.h>
 #endif
 #define SAT_BLE_MAX_ROSTER 8
+#define BLE_BATT_NONE 0xFF
 #define PSTR(x) x
 #define F(x) x
 typedef int portMUX_TYPE;
@@ -80,10 +81,11 @@ static void satNarratef_P(const char*, ...) { g_narr++; }
 static void satNarrate_P(const char*) { g_narr++; }
 @STRUCT@
 static BLERuntime _bleRuntime[SAT_BLE_MAX_ROSTER] = {};
+@TEMP@
 @FUNC@
 static void seen(int slot, const char* mac, float t, uint32_t age) {
   strcpy(settings.sat.sBleMac[slot], mac);
-  _bleRuntime[slot].fTemperature = t; _bleRuntime[slot].fHumidity = NAN; _bleRuntime[slot].iLastSeenMs = g_ms - age;
+  _bleRuntime[slot].fTemperature = t; _bleRuntime[slot].iTempMs = g_ms - age; _bleRuntime[slot].fHumidity = NAN; _bleRuntime[slot].iLastSeenMs = g_ms - age;
 }
 static void reset() { memset(&settings, 0, sizeof settings); memset(&state, 0, sizeof state); memset(_bleRuntime, 0, sizeof _bleRuntime); _bleFailoverActive = false; }
 int main(int argc, char** argv) {
@@ -128,7 +130,8 @@ int main(int argc, char** argv) {
 def build_ble(src):
     st = re.search(r"^struct BLERuntime \{.*?^\};\n", src, re.S | re.M).group(0)
     fn = func(src, "void satBLEUpdateState()\n{")
-    return PRE.replace("@STRUCT@", st).replace("@FUNC@", fn)
+    temp = "".join(m.group(0) for m in re.finditer(r"^static (?:bool +bleRecent|float ble(?:Temp|Hum)OrNan|uint8_t bleBattOrNone)\(.*\n", src, re.M))   # TASK-3858, TASK-3863 and TASK-3864, one line each; absent in older sources
+    return PRE.replace("@TEMP@", temp).replace("@STRUCT@", st).replace("@FUNC@", fn)
 
 
 def build_mig(src):

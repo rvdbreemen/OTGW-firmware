@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -532,6 +532,7 @@ static unsigned long applyResponseModifiers(unsigned long response);
 // TASK-466: TT=/TC= remote-override state machine helpers
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius);
 static void applyOTDirectMode(OTDirectMode newMode, bool keepState = false);
+static void otdApplyChosenMode(OTDirectMode newMode);   // TASK-3775
 static OTDirectMode otdModeToRun(OTDirectMode chosen);
 static void clearRemoteOverride();
 static void onThermostatMsgID16(uint8_t msgType, uint16_t f88);
@@ -544,10 +545,18 @@ static bool otdRelayRewriteRead(unsigned long, unsigned long &);      // TASK-18
 // ---------------------------------------------------------------------------
 // Master request scheduler — periodic polls and writes to the boiler
 // ---------------------------------------------------------------------------
-static constexpr uint32_t OT_STATUS_INTERVAL_MS   = 800;    // MsgID 0 (status) every 800ms (OT-Thing parity)
-static constexpr uint32_t OT_TEMP_INTERVAL_MS     = 10000;  // Temperature reads every 10s
-static constexpr uint32_t OT_SLOW_INTERVAL_MS     = 60000;  // Slow-poll items every 60s
-static constexpr uint32_t OT_WRITE_INTERVAL_MS    = 15000;  // Periodic writes every 15s (keep boiler values alive)
+// TASK-3774 (ADR-378): as master about one frame per second, as the PIC without a thermostat. The entries share those turns, see
+// scheduleMasterRequest(); an interval is what an entry gets when there are turns enough.
+static constexpr uint32_t OT_FRAME_GAP_MS         = 1000;   // the default gap, and the longest: the spec wants a frame within 1.15 s (v4.2 :1101)
+static constexpr uint32_t OT_FLOOD_GAP_MS         = 500;    // during SAT's start-up flood
+static constexpr uint32_t OT_STATUS_INTERVAL_MS   = 2000;   // MsgID 0 (status): SAT sees the flame through it
+static constexpr uint32_t OT_STATUS_FIRST_MS      = 3000;   // MsgID 0: at this age it goes first; also its interval until the unknown Data-IDs are known
+static constexpr uint32_t OT_TEMP_INTERVAL_MS     = 10000;  // MsgID 25, the flow temperature: SAT hands back after 60 s without it
+static constexpr uint32_t OT_MID_INTERVAL_MS      = 15000;  // return temperature, modulation and the WRITE of MsgID 1
+static constexpr uint32_t OT_WRITE_INTERVAL_MS    = 30000;  // the other writes (keep boiler values alive) and the water pressure
+static constexpr uint32_t OT_READ_INTERVAL_MS     = 60000;  // the other temperatures and measurements
+static constexpr uint32_t OT_SLOW_INTERVAL_MS     = 600000; // configuration, counters, diagnostics
+static constexpr uint32_t OT_UNKNOWN_RETRY_MS     = 30000;  // an ID answered Unknown-DataID once or twice is asked again after this
 
 // Status flags to send in MsgID 0 (master status byte)
 static uint8_t otMasterStatusFlags = 0x01;  // bit0=CH enable: board default on; in master mode buildStatusRequest() decides what the boiler sees
@@ -604,8 +613,8 @@ static uint32_t otLastThermostatMs  = 0;       // millis() of last thermostat fr
 // Phase 1: Additional master status flags (moved here: used before original definition)
 static bool otSummerMode       = false;     // SM= summer mode (bit5 of MsgID 0 master status)
 
-// Phase 4: Message interval — MI= global minimum inter-message gap
-static uint32_t otMinIntervalMs  = 100;     // default 100ms
+// Phase 4: Message interval: the MI= gap is settings.otd.iMsgInterval, read at every turn, so the settings page works at once as well.
+// The page writes it on another task. That is safe without a lock: one aligned 16 bit number, limited to 100..1275 before the write.
 static uint32_t otLastAnySendMs  = 0;       // timestamp of last frame sent
 // TASK-1954: the master waits 100 ms (MWT) from the END of the previous conversation before it starts a new one
 // (OT spec v4.2 :1100). MI= counts from the start of the previous send, so with a late boiler answer it alone could
@@ -634,26 +643,28 @@ static bool otSummaryPending  = false;      // PS=1 asked for one summary line (
 // Write entries periodically re-send a cached value to keep the boiler in sync.
 // Entries with `disabled = true` are skipped (auto-set on UNKNOWN_DATA_ID response).
 // TASK-3742: 8 B per entry in internal RAM (it was 20 B, plus 1 B in a second array). The interval is one of
-// the four above, in 2 bits. The flags share one byte, so a write of one flag rewrites the others: every writer runs on the
+// the six above, in 3 bits (TASK-3774). The flags share one byte, so a write of one flag rewrites the others: every writer runs on the
 // loop task (or in setup() before it). Commands of other tasks arrive through the OT-Direct text ring (TASK-1761).
 struct OTScheduleEntry {
   uint32_t lastSentMs;
   uint16_t cachedValue;           // f8.8 or raw value for writes
   uint8_t  msgId;
-  uint8_t  intervalIdx      : 2;
+  uint8_t  intervalIdx      : 3;
   bool     disabled         : 1;  // self-disabling: set true when boiler returns UNKNOWN_DATA_ID
   bool     isWrite          : 1;  // true = send WRITE_DATA with cachedValue instead of READ_DATA
   bool     valueSet         : 1;  // true = cachedValue has been set at least once
   bool     thermostatWrites : 1;  // the thermostat writes this Data-ID itself, see otdAltScheduleIndex()
   static constexpr uint8_t idxOf(uint32_t ms) {
-    return ms == OT_STATUS_INTERVAL_MS ? 0 : ms == OT_TEMP_INTERVAL_MS ? 1 : ms == OT_WRITE_INTERVAL_MS ? 2 : ms == OT_SLOW_INTERVAL_MS ? 3 : 255;
+    return ms == OT_STATUS_INTERVAL_MS ? 0 : ms == OT_TEMP_INTERVAL_MS ? 1 : ms == OT_MID_INTERVAL_MS ? 2 : ms == OT_WRITE_INTERVAL_MS ? 3
+         : ms == OT_READ_INTERVAL_MS ? 4 : ms == OT_SLOW_INTERVAL_MS ? 5 : 255;
   }
   template <uint32_t MS> static constexpr uint8_t rowIdx() {
-    static_assert(idxOf(MS) < 4, "a row of otSchedule uses one of the four intervals");
+    static_assert(idxOf(MS) < 6, "a row of otSchedule uses one of the six intervals");
     return idxOf(MS);
   }
   uint32_t intervalMs() const {
-    return intervalIdx == 0 ? OT_STATUS_INTERVAL_MS : intervalIdx == 1 ? OT_TEMP_INTERVAL_MS : intervalIdx == 2 ? OT_WRITE_INTERVAL_MS : OT_SLOW_INTERVAL_MS;
+    return intervalIdx == 0 ? OT_STATUS_INTERVAL_MS : intervalIdx == 1 ? OT_TEMP_INTERVAL_MS : intervalIdx == 2 ? OT_MID_INTERVAL_MS
+         : intervalIdx == 3 ? OT_WRITE_INTERVAL_MS : intervalIdx == 4 ? OT_READ_INTERVAL_MS : OT_SLOW_INTERVAL_MS;
   }
 };
 static_assert(sizeof(OTScheduleEntry) == 8, "otSchedule has over 100 entries in internal RAM");
@@ -664,11 +675,11 @@ static_assert(sizeof(OTScheduleEntry) == 8, "otSchedule has over 100 entries in 
 
 static OTScheduleEntry otSchedule[] = {
   // === Fast poll — essential for control loop and dashboard ===
-  R_ENTRY( 0, OT_STATUS_INTERVAL_MS),   // Status (mandatory, ≤1s)
+  R_ENTRY( 0, OT_STATUS_INTERVAL_MS),   // Status (mandatory); its cachedValue holds the last status sent
 
-  // === Periodic writes — keep boiler setpoints alive (15s refresh) ===
+  // === Periodic writes: keep boiler setpoints alive ===
   // Write entries are inactive until a value is set by a command.
-  W_ENTRY( 1, OT_WRITE_INTERVAL_MS),    // Control setpoint (TSet) — CS=/TC=
+  W_ENTRY( 1, OT_MID_INTERVAL_MS),      // Control setpoint (TSet): CS=/TC=
   W_ENTRY( 7, OT_WRITE_INTERVAL_MS),    // Cooling control signal — CC=
   W_ENTRY( 8, OT_WRITE_INTERVAL_MS),    // Control setpoint CH2 (TsetCH2) — C2=
   W_ENTRY(14, OT_WRITE_INTERVAL_MS),    // Max relative modulation — MM=
@@ -679,22 +690,22 @@ static OTScheduleEntry otSchedule[] = {
   W_ENTRY(57, OT_WRITE_INTERVAL_MS),    // Max CH water setpoint (MaxTSet) — SH=
   W_ENTRY(71, OT_WRITE_INTERVAL_MS),    // Ventilation setpoint (Vset) — VS= (TASK-1831)
 
-  // === Temperature & modulation reads — 10s interval ===
+  // === Temperature & modulation reads ===
   R_ENTRY(25, OT_TEMP_INTERVAL_MS),     // Boiler flow temp (Tboiler)
-  R_ENTRY(28, OT_TEMP_INTERVAL_MS),     // Return water temp (Tret)
-  R_ENTRY(26, OT_TEMP_INTERVAL_MS),     // DHW temp (Tdhw)
-  R_ENTRY(17, OT_TEMP_INTERVAL_MS),     // Relative modulation level
-  R_ENTRY(18, OT_TEMP_INTERVAL_MS),     // CH water pressure
-  R_ENTRY(19, OT_TEMP_INTERVAL_MS),     // DHW flow rate
-  R_ENTRY(29, OT_TEMP_INTERVAL_MS),     // Solar storage temperature
-  R_ENTRY(30, OT_TEMP_INTERVAL_MS),     // Solar collector temperature (s16)
-  R_ENTRY(31, OT_TEMP_INTERVAL_MS),     // Flow temp CH2
-  R_ENTRY(32, OT_TEMP_INTERVAL_MS),     // DHW2 temperature
-  R_ENTRY(35, OT_TEMP_INTERVAL_MS),     // Fan speed setpoint/actual
-  R_ENTRY(36, OT_TEMP_INTERVAL_MS),     // Flame current (µA)
-  R_ENTRY(38, OT_TEMP_INTERVAL_MS),     // Relative humidity
+  R_ENTRY(28, OT_MID_INTERVAL_MS),      // Return water temp (Tret)
+  R_ENTRY(26, OT_READ_INTERVAL_MS),     // DHW temp (Tdhw)
+  R_ENTRY(17, OT_MID_INTERVAL_MS),      // Relative modulation level
+  R_ENTRY(18, OT_WRITE_INTERVAL_MS),    // CH water pressure
+  R_ENTRY(19, OT_READ_INTERVAL_MS),     // DHW flow rate
+  R_ENTRY(29, OT_READ_INTERVAL_MS),     // Solar storage temperature
+  R_ENTRY(30, OT_READ_INTERVAL_MS),     // Solar collector temperature (s16)
+  R_ENTRY(31, OT_READ_INTERVAL_MS),     // Flow temp CH2
+  R_ENTRY(32, OT_READ_INTERVAL_MS),     // DHW2 temperature
+  R_ENTRY(35, OT_READ_INTERVAL_MS),     // Fan speed setpoint/actual
+  R_ENTRY(36, OT_READ_INTERVAL_MS),     // Flame current (µA)
+  R_ENTRY(38, OT_READ_INTERVAL_MS),     // Relative humidity
 
-  // === Slow poll — config/diagnostics, 60s interval ===
+  // === Slow poll: config/diagnostics ===
   // All entries auto-disable if boiler responds UNKNOWN_DATA_ID.
   R_ENTRY( 3, OT_SLOW_INTERVAL_MS),     // Slave configuration / member ID
   R_ENTRY( 5, OT_SLOW_INTERVAL_MS),     // ASF flags / OEM fault code
@@ -794,7 +805,6 @@ static OTScheduleEntry otSchedule[] = {
 #undef W_ENTRY
 
 static constexpr uint8_t OT_SCHEDULE_SIZE = sizeof(otSchedule) / sizeof(otSchedule[0]);
-static uint8_t otScheduleIdx = 0;
 
 // TASK-583: fast ventilation poll interval — 10s when slave app is vent/HRV.
 // Only MsgIDs 70 (V/H status) and 71 (V/H setpoint) move to this tier;
@@ -1906,7 +1916,7 @@ static void otdBootHandshake() {
 // ---------------------------------------------------------------------------
 // initOTDirect — called from setup() on OTGW32 builds
 // ---------------------------------------------------------------------------
-static void otdRestorePersistedCommands();   // TASK-1836, defined with the command handlers
+static void otdRestoreStored();   // TASK-3775, defined with the command handlers
 void initOTDirect() {
   DebugTln(F("OT-direct: Initializing direct GPIO OpenTherm..."));
 
@@ -1942,7 +1952,6 @@ void initOTDirect() {
   otSetbackTemp     = settings.otd.fSetbackTemp;
   otSummerMode      = settings.otd.bSummerMode;
   otFailSafeEnabled = settings.otd.bFailSafe;
-  otMinIntervalMs   = settings.otd.iMsgInterval;
   if (otSummerMode) otMasterStatusFlags |= 0x20;
 
 
@@ -2041,16 +2050,7 @@ void initOTDirect() {
 
   // TASK-1944: the persisted command state is restored after the auto-detect, so the full reset of its switch into master
   // (applyOTDirectMode -> resetTransientState) cannot wipe it again.
-  // TASK-584: restore persisted ventilation setpoint to write cache so the
-  // scheduler will re-apply it to the boiler after boot without a new command.
-  if (settings.otd.iVentSetpoint > 0) {
-    uint16_t ventData = (uint16_t)settings.otd.iVentSetpoint;   // TASK-1831: MsgID 71 LB (spec v4.2 MsgID 71)
-    updateWriteCache(71, ventData);
-    setOverride(71, ventData);
-    OTDDebugTf(PSTR("OT-direct: restored vent setpoint %u%% from settings\r\n"),
-               settings.otd.iVentSetpoint);
-  }
-  otdRestorePersistedCommands();   // TASK-1836: HW, SW, SH, IT, OH and the UI= list
+  otdRestoreStored();   // HW, SW, SH, IT, OH, the UI= list (TASK-1836) and VS (TASK-584)
 
   // 10. TASK-1835 (PIC 6.8 parity audit N5): the boot status request and the protocol handshake go out only when the
   //     gateway is the master, i.e. in master mode, also when the auto-detect above just chose it for this boot. In
@@ -2534,6 +2534,7 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
     unsigned long response = simulateLoopbackResponse(request);
     bridgeFrameToParser('B', response);
     state.otBus.bOnline = true;
+    otLastAnySendMs = millis();   // TASK-3774: the same pace as with a boiler; without it a frame goes out at every call of the scheduler
 
     // Cache response for master mode slave handler (reuses same cache)
     otBoilerCacheStore(response);
@@ -2556,7 +2557,7 @@ static bool sendMasterRequestAsync(unsigned long request, OTDirectRequestOrigin 
     const uint8_t  mid = (uint8_t)((request >> 16) & 0xFF);
     const uint16_t val = (uint16_t)(request & 0xFFFF);
     snprintf_P(otCmd, sizeof(otCmd), PSTR("MID=%u VAL=%u"), mid, val);
-    if (satSimulationBlocksBusTx(otCmd, F("otdirect-tx"))) return false;
+    if (satSimulationBlocksBusTx(otCmd, F("otdirect-tx"))) { otLastAnySendMs = millis(); return false; }   // TASK-3774: held back, try again after the normal gap
   }
 
   if (!otMaster.isReady()) return false;  // bus busy — try again later
@@ -2841,23 +2842,11 @@ static void scheduleMasterRequest() {
   uint32_t now = millis();
 
   // MI= global minimum inter-message gap
-  if ((now - otLastAnySendMs) < otMinIntervalMs) return;
+  uint32_t gap = settings.otd.iMsgInterval < OT_FRAME_GAP_MS ? settings.otd.iMsgInterval : OT_FRAME_GAP_MS;
+  if (gap > OT_FLOOD_GAP_MS && satNoReturnFloodActive()) gap = OT_FLOOD_GAP_MS;
+  if ((now - otLastAnySendMs) < gap) return;
   // TASK-1954: and the MWT, 100 ms from the end of the previous conversation (spec v4.2 :1100)
   if ((now - otdLastConvEndMs) < OTD_MWT_MS) return;
-
-  // Pending commands from the ring buffer take priority.
-  // Peek first — only dequeue after successful async send (Codex P1 fix).
-  otCmdApplyPendingFlush();
-  otCmdSkipTombstones();   // TASK-1992
-  if (!otCmdQueueEmpty()) {
-    uint32_t cmdFrame = otCmdQueue[otCmdTail];
-    if (sendMasterRequestAsync(cmdFrame, OT_DIRECT_ORIGIN_GATEWAY)) {
-      otdNoteCmdSent(cmdFrame, now);   // TASK-1855: the schedule refresh waits its interval
-      otCmdTail = (otCmdTail + 1) % OT_CMD_QUEUE_SIZE;  // consume on success
-      otCmdApplyPendingFlush();  // a reset during the send flushes now; a stale snapshot is rejected
-    }
-    return;
-  }
 
   // When the bus is offline: only probe MsgID 0, no point cycling through the full schedule if nobody is home.
   // TASK-1802: at its normal interval, so the boiler sees a frame within the spec's 1.15 s (OT spec v4.2 :1101) after
@@ -2865,70 +2854,129 @@ static void scheduleMasterRequest() {
   // boiler 5-6 s without a frame, and the spec lets it treat 5 s without a valid frame as a short circuit (:1006-1016).
   bool busOffline = !state.otBus.bOnline;
 
-  // TASK-1804 Bug 4: MsgID 0 (status) goes first whenever it is due. In the round-robin below it only came round when
-  // the scan wrapped, so a chain of due entries (the 10 s tier, the 60 s slow-poll burst) held it back by seconds; the
-  // MWT of TASK-1954 made each frame longer and that worse. The PIC sends its status in every standalone cycle
-  // (MessageTable, gateway.asm 6.6 :1818-1836).
+  // TASK-3773: after a time without turns every value is far past its interval, and by age alone the 60 s group would keep MsgID 0 and 25 waiting
+  // until it had all gone out. All entries then start level: due, and no more than that. Two signs of such a time: the boiler has been away for
+  // 10 s, or the scheduler itself sent nothing for 10 s (monitor mode, a thermostat, a SAT simulation that holds the frames back). The age of an entry is no sign, also not that of MsgID 0: with
+  // more to send than the gap allows it can pass 10 s, and levelling at every turn would then keep the end of the table waiting for good.
+  // (A thermostat that leaves is handled in otdForgetThermostatWrites(): the values it read itself are young. An entry with lastSentMs 0 was
+  // never asked, after a boot or a reset; it keeps that mark, and below it is due from the start of this first round on.)
+  static constexpr uint32_t AWAY_MS = 10000;
+  uint32_t youngest = UINT32_MAX;
+  static uint32_t lastTurnMs = 0;
+  bool away = lastTurnMs == 0 || (now - lastTurnMs) > AWAY_MS;
+  bool firstRound = false, learning = false;   // learning: some IDs have not had their answer, or not yet three times Unknown-DataID
+  static uint32_t roundStartMs = 0;            // when the entries that were never asked became due; 0 = there are none
+  bool anyNew = false;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
-    OTScheduleEntry &st = otSchedule[i];
-    if (st.msgId != 0 || st.disabled || st.isWrite) continue;
-    if ((now - st.lastSentMs) < st.intervalMs()) break;
-    if (sendMasterRequestAsync(buildStatusRequest(), OT_DIRECT_ORIGIN_GATEWAY)) st.lastSentMs = now;
-    return;
+    const OTScheduleEntry &e = otSchedule[i];
+    if (e.disabled) continue;
+    if (e.lastSentMs == 0 && (!e.isWrite || e.valueSet)) anyNew = true;
+    if (e.isWrite) continue;
+    const uint32_t age = now - e.lastSentMs;
+    if (e.msgId == 0) { if (e.lastSentMs == 0) away = true; continue; }   // a boot or a reset: the first round starts now, also halfway another one
+    if (age < youngest) youngest = age;
+    // An ID can count as unknown before its first turn here (the read of MsgID 5 at a fault goes through the queue). It waits for the end of the
+    // round like the others, so it must not keep that round open.
+    const uint8_t strikes = getUnknownCount(e.msgId);
+    if (e.lastSentMs == 0 && strikes == 0) firstRound = learning = true;
+    else if (strikes > 0 && strikes < 3) learning = true;
+  }
+  // The unknown IDs waited for the end of the first round. That wait gives them no priority: they are just due now, or ten of them would go
+  // out in a row before the next status.
+  static bool wasFirstRound = false;
+  if (wasFirstRound && !firstRound) {
+    for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+      OTScheduleEntry &e = otSchedule[i];
+      if (!e.isWrite && e.msgId != 0 && getUnknownCount(e.msgId) > 0 && (e.lastSentMs == 0 || (now - e.lastSentMs) > e.intervalMs())) e.lastSentMs = now - e.intervalMs();
+    }
+  }
+  wasFirstRound = firstRound;
+  if (!anyNew) roundStartMs = 0;
+  else if (roundStartMs == 0) roundStartMs = now ? now : 1;
+  if (away || (busOffline && youngest > AWAY_MS)) {
+    if (anyNew) roundStartMs = now ? now : 1;
+    for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+      if (otSchedule[i].lastSentMs != 0 && (now - otSchedule[i].lastSentMs) > otSchedule[i].intervalMs()) otSchedule[i].lastSentMs = now - otSchedule[i].intervalMs();
+    }
   }
 
-  // Round-robin through the schedule table, skipping disabled entries. Two passes: first only the entries whose interval
-  // is shorter than the slow-poll tier, then all of them. TASK-1981: with one pass a 10 s entry that came due just after
-  // the 60 s burst had started (about 80 IDs, ~9 s at one frame per 100 ms MWT) waited for the whole burst, so SAT's
-  // flow read (MsgID 25) was up to 19 s apart once a minute on OT-Direct (regression of the status-first rule above).
-  for (uint8_t pass = 0; pass < 2; pass++) {
-  uint8_t startIdx = otScheduleIdx;
-  do {
-    OTScheduleEntry &entry = otSchedule[otScheduleIdx];
-    otScheduleIdx = (otScheduleIdx + 1) % OT_SCHEDULE_SIZE;
+  // TASK-3773: fair turns. Of the entries that are due, the one furthest past its interval goes out (largest age / interval), MsgID 0
+  // included, as otdAltScheduleIndex() does for a free slot in gateway mode. A short interval ages faster, so MsgID 0 (TASK-1804) and MsgID 25
+  // (TASK-1981) still pass the slow group. Before this MsgID 0 went first whenever it was due: from MI=800 up that was at every turn, and nothing
+  // else in the table was sent. When there is more to send than the gap allows, every interval stretches by about the same factor.
+  // After a boot (TASK-3774) an entry that was never asked is due at once, and its age counts from there: with a fixed place behind every
+  // overdue value it would never get a turn on a boiler that answers every ID. An ID that answered Unknown-DataID is not asked again in
+  // that first round; after it, it is due again after 30 s and counts as just due (age / interval 1) until its own interval has passed.
+  const unsigned long status = buildStatusRequest();
+  OTScheduleEntry *entry = nullptr;
+  uint32_t entryAge = 0, entryInterval = 1;
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+    OTScheduleEntry &e = otSchedule[i];
+    if (e.disabled) continue;                       // boiler doesn't support this MsgID
+    if (busOffline && e.msgId != 0) continue;       // the online/offline probe only
+    if (e.isWrite && !e.valueSet) continue;         // write entries only go out when a command has set a value
 
-    if (entry.disabled) continue;  // boiler doesn't support this MsgID
-
-    // Offline: skip everything except MsgID 0 (the online/offline probe)
-    if (busOffline && entry.msgId != 0) continue;
-
-    // Write entries only fire when a value has been set by a command
-    if (entry.isWrite && !entry.valueSet) continue;
-
-    uint32_t interval = entry.intervalMs();
     // TASK-583: promote MsgID 70 (V/H status) and 71 (V/H setpoint) to fast-poll
     // when the slave configuration (MsgID 3 HB bits 6-7 == 0b11) indicates a
     // ventilation/HRV application.  MsgIDs 72-76 remain in the slow-poll tier.
-    if ((entry.msgId == 70 || entry.msgId == 71) && otIsVentSlave()) {
-      interval = OT_VENT_FAST_INTERVAL_MS;
+    const uint32_t interval = ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) ? OT_VENT_FAST_INTERVAL_MS
+                              : (e.msgId == 0 && learning) ? OT_STATUS_FIRST_MS : e.intervalMs();
+    const bool unknown = !e.isWrite && e.msgId != 0 && getUnknownCount(e.msgId) > 0;
+    if (unknown && firstRound) continue;
+    uint32_t age = e.lastSentMs == 0 ? interval + (now - roundStartMs) : now - e.lastSentMs;
+    // A changed master status bit (heating, hot water, cooling) takes the next turn of the table
+    if (e.msgId == 0 && e.lastSentMs != 0 && e.cachedValue != (uint16_t)(status & 0xFFFF)) { entry = &e; break; }
+    // The longest wait of the status is 3 s: from then on it takes the next turn of the table. That is at most one turn in three.
+    if (e.msgId == 0 && e.lastSentMs != 0 && age >= OT_STATUS_FIRST_MS) { entry = &e; break; }
+    if (age < interval) {
+      if (!unknown || age < OT_UNKNOWN_RETRY_MS) continue;
+      age = interval;
     }
-    if (pass == 0 && interval >= OT_SLOW_INTERVAL_MS) continue;   // TASK-1981: the faster tiers first
-
-    if ((now - entry.lastSentMs) >= interval) {
-      unsigned long request;
-      if (entry.msgId == 0) {
-        request = buildStatusRequest();
-      } else if (entry.isWrite) {
-        // Periodic write: send WRITE_DATA with cached value
-        request = OpenTherm::buildRequest(
-          OpenThermMessageType::WRITE_DATA,
-          static_cast<OpenThermMessageID>(entry.msgId),
-          entry.cachedValue
-        );
-      } else {
-        request = OpenTherm::buildRequest(
-          OpenThermMessageType::READ_DATA,
-          static_cast<OpenThermMessageID>(entry.msgId),
-          0
-        );
-      }
-
-      if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {
-        entry.lastSentMs = now;  // Only advance timer on successful send
-      }
-      return;  // One request per call
+    if (!entry || (uint64_t)age * entryInterval > (uint64_t)entryAge * interval) {
+      entry = &e; entryAge = age; entryInterval = interval;
     }
-  } while (otScheduleIdx != startIdx);
+  }
+
+  // Commands and table take turns when both have work: SAT's start-up flood fills the queue every second, and with the queue always first
+  // the status would not go out. A command alone never waits. Peek first: only dequeue after successful async send (Codex P1 fix).
+  otCmdApplyPendingFlush();
+  otCmdSkipTombstones();   // TASK-1992
+  static bool tableTurn = false;   // a queued command went out last
+  if (!otCmdQueueEmpty() && !(tableTurn && entry)) {
+    uint32_t cmdFrame = otCmdQueue[otCmdTail];
+    if (sendMasterRequestAsync(cmdFrame, OT_DIRECT_ORIGIN_GATEWAY)) {
+      otdNoteCmdSent(cmdFrame, now);   // TASK-1855: the schedule refresh waits its interval
+      otCmdTail = (otCmdTail + 1) % OT_CMD_QUEUE_SIZE;  // consume on success
+      otCmdApplyPendingFlush();  // a reset during the send flushes now; a stale snapshot is rejected
+      tableTurn = true;
+      lastTurnMs = now ? now : 1;
+    }
+    return;
+  }
+
+  // Nothing due: MsgID 0 fills the turn when the last frame is a second old, so the boiler always has a frame within the 1.15 s of the spec,
+  // also while it does not answer.
+  if (!entry && (now - otLastAnySendMs) >= OT_FRAME_GAP_MS) {
+    for (uint8_t i = 0; i < OT_SCHEDULE_SIZE && !entry; i++) if (otSchedule[i].msgId == 0 && !otSchedule[i].disabled) entry = &otSchedule[i];
+  }
+  if (!entry) return;
+
+  unsigned long request;
+  if (entry->msgId == 0) {
+    request = status;
+  } else {
+    // Periodic write: WRITE_DATA with the cached value
+    request = OpenTherm::buildRequest(
+      entry->isWrite ? OpenThermMessageType::WRITE_DATA : OpenThermMessageType::READ_DATA,
+      static_cast<OpenThermMessageID>(entry->msgId),
+      entry->isWrite ? entry->cachedValue : 0
+    );
+  }
+  if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {   // a refused send keeps its turn
+    entry->lastSentMs = now;
+    if (entry->msgId == 0) entry->cachedValue = (uint16_t)(status & 0xFFFF);
+    tableTurn = false;
+    lastTurnMs = now ? now : 1;
   }
 }
 
@@ -2983,7 +3031,8 @@ static uint8_t otdAltScheduleIndex(uint32_t now) {
     if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || e.thermostatWrites))) continue;
     uint32_t interval = e.intervalMs();
     if ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) interval = OT_VENT_FAST_INTERVAL_MS;
-    const uint64_t age = (uint32_t)(now - e.lastSentMs);
+    // TASK-3774: an entry that was never asked counts as due, or the 600 s group would wait half an hour for its first slot
+    const uint64_t age = (uint64_t)(uint32_t)(now - e.lastSentMs) + (e.lastSentMs == 0 ? interval : 0);
     if (best == OT_SCHEDULE_SIZE || age * bestInterval > bestAge * interval) {
       best = i; bestAge = age; bestInterval = interval;
     }
@@ -3058,8 +3107,14 @@ static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
     if (type == 1 && otSchedule[i].isWrite) otSchedule[i].thermostatWrites = true;
   }
 }
+// The thermostat is gone and the gateway sends by itself again: its writes are ours, and the values nobody read meanwhile start level with the
+// others (due, not hours late), so that they do not go before MsgID 0 and 25 (TASK-3773, scheduleMasterRequest()).
 static void otdForgetThermostatWrites() {
-  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) otSchedule[i].thermostatWrites = false;
+  const uint32_t now = millis();
+  for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+    otSchedule[i].thermostatWrites = false;
+    if ((now - otSchedule[i].lastSentMs) > otSchedule[i].intervalMs()) otSchedule[i].lastSentMs = now - otSchedule[i].intervalMs();
+  }
 }
 // ---------------------------------------------------------------------------
 // TASK-1759, ADR-224 (Sergeant D entries 287 and 291; Robert entry 290): the return temperature
@@ -3369,6 +3424,7 @@ static void otdRoom24OnRt(bool cleared) {
 
 // Once per second. 5 seconds after the end the value also leaves Tr, when no thermostat ever sent one: SAT would go on with it as the
 // room of a thermostat, without an age. Not at once: the decoder runs one frame behind and could store the last write again.
+// If the time between two frames ever grows above about 2 s, look at these 5 seconds again.
 static void otdRoom24Expire() {
   if (otdRoom24MqttMs != 0 && (uint32_t)(millis() - otdRoom24MqttMs) > OTD_ROOM24_MQTT_MAX_MS) {
     OTDDebugTln(F("OTD: MQTT room temperature is older than 5 minutes, clearing MsgID 24 override"));
@@ -3419,19 +3475,25 @@ static void otdMasterStatus() {
 }
 // --- otdMasterStatus end
 
+// --- otdBetweenFrames begin
+// What other tasks asked for and what may only run without a master request in flight: a saved mode, then their commands.
+static void otdBetweenFrames() {
+  if (otMasterRequestActive) return;
+  // TASK-1702: a saved OTDmode takes effect at once. Compared with the running mode, not
+  // the stored one, so choosing Gateway after the boot auto-detect picked Master switches back.
+  if (__atomic_exchange_n(&otdModeSettingPending, false, __ATOMIC_ACQ_REL)) {
+    OTDirectMode wanted = otdModeToRun(otdModeFromSetting(settings.otd.iMode));
+    if (wanted != otCurrentMode) otdApplyChosenMode(wanted);
+  }
+  otdCmdTextDrain();   // TASK-1761: commands from other tasks, in order
+}
+// --- otdBetweenFrames end
+
 void loopOTDirect() {
   // Apply a pending command-ring flush every pass, also in modes where no consumer runs.
   otCmdApplyPendingFlush();
 
-  // TASK-1702: a saved OTDmode takes effect at once. Compared with the running mode, not
-  // the stored one, so choosing Gateway after the boot auto-detect picked Master switches
-  // back. Waits while a master request is in flight.
-  if (!otMasterRequestActive && __atomic_exchange_n(&otdModeSettingPending, false, __ATOMIC_ACQ_REL)) {
-    OTDirectMode wanted = otdModeToRun(otdModeFromSetting(settings.otd.iMode));
-    if (wanted != otCurrentMode) applyOTDirectMode(wanted);
-  }
-  // TASK-1761: commands from other tasks, in order, between frames.
-  if (!otMasterRequestActive) otdCmdTextDrain();
+  otdBetweenFrames();
   otdRemoteWriteStep();   // TASK-3571: a thermostat appears while a master-mode TT=/TC= is written to the boiler (a lost one clears it, A3)
 
   // Process OpenTherm library state machines (drives ISR-based TX/RX)
@@ -3445,6 +3507,9 @@ void loopOTDirect() {
   // Check if an async master request has completed
   if (otMasterRequestActive && otMaster.isReady()) {
     handleMasterResponse();
+    // TASK-3774: here as well as at the start of the pass. A missing answer takes 1000 ms, as long as the gap, so the next frame can start further
+    // down in this same pass; with a silent boiler a request would then be in flight at the start of every pass and nothing above would ever run.
+    otdBetweenFrames();
   }
 
   // TASK-1728 (ADR-376): with OTDenableslave off master mode does not hear the thermostat. A frame can still be pending from
@@ -3551,7 +3616,8 @@ void loopOTDirect() {
   // Schedule periodic master requests (non-blocking, skips if bus busy)
   // In monitor mode the gateway must not inject its own frames — transparent pass-through only.
   otdSimExitFlush();   // TASK-1992
-  DECLARE_TIMER_MS(timerOTSchedule, 100, SKIP_MISSED_TICKS);
+  // TASK-3774: every 10 ms (was 100): the gap is 1000 ms and the spec allows 1150, so a turn may not wait another 100 ms for this timer.
+  DECLARE_TIMER_MS(timerOTSchedule, 10, SKIP_MISSED_TICKS);
   if (DUE(timerOTSchedule) && !IS_MONITOR_MODE()) {
     scheduleMasterRequest();
   }
@@ -4103,6 +4169,11 @@ static void resetTransientState() {
   otdMsgId3FromBoiler = false;
 }
 
+// Between gateway and monitor the command state stays (TASK-1839); every other mode change clears it.
+static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to) {
+  return (from == OTD_MODE_GATEWAY && to == OTD_MODE_MONITOR) || (from == OTD_MODE_MONITOR && to == OTD_MODE_GATEWAY);
+}
+
 // ---------------------------------------------------------------------------
 // applyOTDirectMode — switch operating mode with hardware reconfiguration, in RAM only.
 // The boot auto-detect uses it directly, so the mode it picks is decided again on every
@@ -4117,9 +4188,7 @@ static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
   // expiry clock (loopOTDirect, every mode). Monitor mode applies none of it (transparent relay, no
   // own frames). The PIC has no master, loopback or bypass mode; a switch into or out of one of
   // those still clears the transient state.
-  const bool keep = (otCurrentMode == OTD_MODE_GATEWAY && newMode == OTD_MODE_MONITOR) ||
-                    (otCurrentMode == OTD_MODE_MONITOR && newMode == OTD_MODE_GATEWAY);
-  if (keep)            otdFlushCmdQueue();
+  if (otdModeKeepsState(otCurrentMode, newMode)) otdFlushCmdQueue();
   else if (!keepState) resetTransientState();
   otCurrentMode  = newMode;
 
@@ -4211,6 +4280,16 @@ static OTDirectMode otdModeToRun(OTDirectMode chosen) {
   return (chosen == OTD_MODE_MASTER && settings.otd.bEnableSlave && otdThermostatServed()) ? OTD_MODE_GATEWAY : chosen;
 }
 
+// otdApplyChosenMode (TASK-3775): a mode the user chose, on the settings page or with GW=/REST. A switch into or out of master,
+// loopback or bypass clears the running state; what is stored (HW, SW, SH, UI, VS) is applied again, as after a boot, else it
+// was gone until the next restart. Not in applyOTDirectMode(): the boot calls that before its own restore, so SW and SH would go
+// out twice.
+static void otdApplyChosenMode(OTDirectMode newMode) {
+  const bool kept = otdModeKeepsState(otCurrentMode, newMode);
+  applyOTDirectMode(newMode);
+  if (!kept) otdRestoreStored();
+}
+
 // setOTDirectMode — a mode change chosen by the user (command, REST): apply it and persist it
 // via the public updateSetting() API, which handles the dirty flag and the debounce timer.
 static void setOTDirectMode(OTDirectMode newMode) {
@@ -4219,7 +4298,7 @@ static void setOTDirectMode(OTDirectMode newMode) {
   // Before, every GW= reset the transient state, so a client sending PS=0;GW=1 lost CS, HW, MM, SR= and UI=.
   // The setting is still written: after a boot auto-detect the running mode and the stored one can differ.
   const OTDirectMode run = otdModeToRun(newMode);
-  if (run != otCurrentMode) applyOTDirectMode(run);
+  if (run != otCurrentMode) otdApplyChosenMode(run);
   char modeBuf[4];
   snprintf_P(modeBuf, sizeof(modeBuf), PSTR("%d"), (int)newMode);
   updateSetting("OTDmode", modeBuf);
@@ -4707,6 +4786,22 @@ static void otdRestorePersistedCommands() {
 }
 // --- otdRestorePersistedCommands end
 
+// Everything that is stored, applied to the running state: at boot, and after a reset of that state (TASK-3775).
+// Also while SAT is enabled: a stored value is a setting, not a command from outside (ADR-380). SAT then sends its own SH= again, when
+// the user chose a maximum there, so SAT's value is the last one.
+static void otdRestoreStored() {
+  // TASK-584: the stored ventilation setpoint goes to the write cache, so the scheduler sends it without a new command.
+  if (settings.otd.iVentSetpoint > 0) {
+    uint16_t ventData = (uint16_t)settings.otd.iVentSetpoint;   // TASK-1831: MsgID 71 LB (spec v4.2 MsgID 71)
+    updateWriteCache(71, ventData);
+    setOverride(71, ventData);
+    OTDDebugTf(PSTR("OT-direct: restored vent setpoint %u%% from settings\r\n"),
+               settings.otd.iVentSetpoint);
+  }
+  otdRestorePersistedCommands();
+  satMaxTSetSendAgain();
+}
+
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   otdWriteRefused = false;
 #if HAS_REMOTE_TELEMETRY
@@ -5093,8 +5188,9 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       otMasterStatusFlags &= ~0x02;
       otDHWOverride = 0;
     } else {
-      // Any other char = auto (thermostat controls DHW)
-      otMasterStatusFlags |= 0x02;  // default on for auto
+      // Any other char = auto (thermostat controls DHW). Without a thermostat hot water is off, before and after a restart, as
+      // on the PIC: HW=A clears both HW bits (gateway.asm 6.8 :4400-4401) and its own status starts from zeros (TASK-3776).
+      otMasterStatusFlags &= ~0x02;
       otDHWOverride = 0xFF;
       v = 'A';
     }
@@ -5283,6 +5379,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       memset(otdPsValues, 0, sizeof(otdPsValues));
       otHideReports = false;
       otSummaryPending = false;
+      otdRestoreStored();   // TASK-3775: the PIC reads its stored values back at every reset (gateway.asm 6.8 :1205-1240)
       // Restart OT interfaces
       otMaster.end();
       otSlave.end();
@@ -5430,7 +5527,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       case 'N':
         // Message interval in centiseconds (10ms units), matching PIC PR=N format
         // TASK-440: report MI in milliseconds (PIC PrintInterval parity).
-        snprintf_P(prBuf, sizeof(prBuf), PSTR("PR: N=%u"), (unsigned)otMinIntervalMs);
+        snprintf_P(prBuf, sizeof(prBuf), PSTR("PR: N=%u"), (unsigned)settings.otd.iMsgInterval);
         otDirectBridgeProcessPRResponse(prBuf);
         break;
       case 'V':
@@ -5530,7 +5627,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     bool found = false;
     for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
       if (otSchedule[i].msgId == msgId) {
-        otSchedule[i].lastSentMs = 0;  // force immediate on next cycle
+        // immediate on the next cycle: 16 intervals late, so before every other value; only a status that is 3 s old goes first (ADR-378). Not 0: that means never asked.
+        otSchedule[i].lastSentMs = (millis() - 16UL * otSchedule[i].intervalMs()) | 1UL;
         otSchedule[i].disabled = false; // re-enable if it was disabled
         found = true; break;
       }
@@ -5768,7 +5866,6 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     if (last > 2) ticks++;
     if (ticks < 100 / 5) { otDirectBridgeProcessStatus("OR"); return false; }
     const uint16_t val = (uint16_t)ticks * 5;
-    otMinIntervalMs = val;
     otdPersistU16(settings.otd.iMsgInterval, val);   // TASK-1836: SaveConfig (gateway.asm:4610-4611)
     // TASK-440: PIC SetInterval/PrintInterval reports milliseconds, not
     // centiseconds. Internally PIC stores 5ms ticks but echoes ms.

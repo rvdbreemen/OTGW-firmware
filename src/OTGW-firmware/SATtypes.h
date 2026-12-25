@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -344,7 +344,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
     uint16_t iWeatherCode    = 0;      // weather_code (WMO code) — for UI display
     bool     bIsDay          = true;   // is_day flag (1=day, 0=night) — solar gain
     // --- State ---
-    bool     bValid          = false;  // true after first successful fetch
+    bool     bValid          = false;  // the value is younger than 1 h, SAT's own limit, weather option on or off (TASK-3856); "ever fetched" is iLastUpdateMs != 0
     uint32_t iLastUpdateMs   = 0;      // millis() of last successful fetch
     uint16_t iFetchErrors    = 0;      // consecutive or total fetch error count
   } weather;
@@ -499,7 +499,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bBleTempValid          = false;  // BLE reading available and non-stale
   uint32_t iBleTempLastMs         = 0;      // Last BLE temperature update timestamp
   uint8_t  iBleSensorCount        = 0;      // Number of active BLE sensors seen
-  uint8_t  iBleBattery            = 0;      // Battery level of primary BLE sensor
+  uint8_t  iBleBattery            = 0;      // Battery level of primary BLE sensor; BLE_BATT_NONE = it has not sent one
   int8_t   iBleRssi               = 0;      // RSSI of primary BLE sensor
 };
 
@@ -541,6 +541,7 @@ static inline SATCycleClass satReportedLastCycleClass(const SATRuntimeSection& s
 // 8 slots: typical setup is 1 active sensor + ~7 visible neighbours. See
 // SATSection sBleMac/sBleLabel below and SATble.ino _bleRuntime[].
 #define SAT_BLE_MAX_ROSTER 8
+#define BLE_BATT_NONE 0xFF   // TASK-3864: a BLE sensor that has not sent its battery level; also in the remote telemetry
 
 // TASK-3011 (Robert, follow-up A): the primary room temperature source (SATroomsource). auto = the fixed order
 // pinned BLE > areas > external > thermostat; another value puts that source first, the rest follow in the auto order.

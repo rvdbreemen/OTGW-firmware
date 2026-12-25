@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.ino
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -37,8 +37,9 @@ void graphHistoryInit()
   if (graphHistMutex == nullptr) graphHistMutex = platformMutexCreate();
 }
 
-// A value counts as present only after the boiler has answered that MsgID.
-static inline bool graphHistSeen(uint8_t msgId) { return getMsgLastUpdated(msgId) != 0; }
+// A value counts as present only after the boiler has answered that MsgID. After a replay the values of the recording stay in memory
+// until the real bus replaces them: those do not count (ADR-405).
+static inline bool graphHistSeen(uint8_t msgId) { return getMsgLastUpdated(msgId) != 0 && !otValueReplayed(msgId); }
 
 // Called from doTaskEvery1s() on the loop task, the task that runs processOT(),
 // so OTcurrentSystemState is read without a lock. Only the ring write and the
@@ -49,6 +50,11 @@ void graphHistoryTick()
   if (isFlameStatus())             f |= GRAPH_HIST_FLAG_FLAME;
   if (isDomesticHotWaterActive())  f |= GRAPH_HIST_FLAG_DHW;
   if (isCentralHeatingActive())    f |= GRAPH_HIST_FLAG_CH;
+  if (state.debug.bOTGWSimulation || settings.sat.bSimulation) f |= GRAPH_HIST_ACC_SIM;   // ADR-405: replay or simulated boiler, not measured
+  // The flags of a recording stay in memory too, until the boiler itself answers MsgID 0; a request alone also marks that value as real.
+  if (state.debug.bOTGWSimulation) graphHistClock.statusReplayed = true;
+  else if (graphHistClock.statusReplayed && boilerAnswerAgeS(0, millis()) == 0) graphHistClock.statusReplayed = false;
+  if (graphHistClock.statusReplayed) f &= GRAPH_HIST_ACC_SIM;
   graphHistClock.flagsAcc |= f;
 
   const uint32_t k = graphHistIntervalsDue(graphHistRing, graphHistClock, millis());
@@ -70,11 +76,11 @@ void graphHistoryTick()
   }
   // TASK-1578: a slot taken during a room dropout stores no value (same rule as the live graph).
   const uint16_t trAt = getMsgLastUpdated(24);   // 0 = never reported
-  s.room    = graphHistEncRoom(OTcurrentSystemState.Tr, trAt != 0, satIsEnabled() && state.sat.bRoomTempLost,
+  s.room    = graphHistEncRoom(OTcurrentSystemState.Tr, graphHistSeen(24), satIsEnabled() && state.sat.bRoomTempLost,
                                elapsedTrackedSeconds(currentTrackedSeconds(), trAt));
   s.mod     = graphHistEncMod (OTcurrentSystemState.RelModLevel, graphHistSeen(17));
   // Outside follows the browser rule (v2.js): weather API when valid, else MsgID 27. TASK-1937: valid means fresh,
-  // SAT's rule (bValid only ever goes true, so after the fetch stops the last value would be written forever).
+  // SAT's rule. Since TASK-3856 bValid also goes off when the last fetch is too old; the age check here covers the time until that happens.
   const bool wxFresh = state.sat.weather.bValid && state.sat.weather.iLastUpdateMs != 0 &&
                        (uint32_t)(millis() - state.sat.weather.iLastUpdateMs) < GRAPH_HIST_WEATHER_VALID_MS;
   if (wxFresh) s.outside = graphHistEncTemp(state.sat.weather.fTemperature, true);

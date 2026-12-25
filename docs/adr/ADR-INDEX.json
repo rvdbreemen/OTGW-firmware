@@ -9516,7 +9516,7 @@
       "path": "ADR-239-the-main-firmware-keeps-its-rtc-noinit-records-out-of-the-first-32-bytes-of-rtc-slow-memory-which-the-safeboot-updater-owns.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-11-14",
+      "date": "2026-12-25",
       "decision_summary": "The first 32 bytes of RTC slow memory (0x50000200-0x5000021F) belong to the safeboot updater: the main firmware holds...",
       "topics": [
         "memory layout",
@@ -9540,9 +9540,12 @@
         "must": [
           "Keep grtcSafebootGuard (32 B, RTCDATAATTR, used, referenced once in setup() so --gc-sections keeps it) at 0x50000200, so rtcnoinitstart is exactly 0x50000220.",
           "Run scripts/checkrtclayout.py on the ELF of every ESP32 build (build.py, collectpioartifacts()) and fail the build when the guard is missing or not at 0x50000200, when rtcnoinitstart is not exactly 0x50000220 (the records keep their addr...",
-          "Validate every RTC record with a magic word (and the snapshot with its CRC32), so the bytes another layout leaves behind are rejected."
+          "Validate every RTC record with a magic word (and the snapshot with its CRC32), so the bytes another layout leaves behind are rejected.",
+          "Keep every RTCNOINIT record of the main firmware in RtcRecords, with one RTCRECORD line that states its place and size. A new record goes behind the last one. A record that is no longer used leaves its bytes in the struct.",
+          "Compare the records of every build with the last public release (scripts/rtclayoutrelease.json). A move on purpose needs a reason in that file and a line in the release notes."
         ],
         "must_not": [
+          "Change the size or the place of a record, or put a new one in between. A field that gets another meaning needs a new magic word, because the check cannot see that.",
           "Place an RTCNOINIT record of the main firmware in 0x50000200-0x5000021F, or add initialised or zeroed RTC data (RTCDATAATTR, RTCBSS) that moves rtcnoinitstart away from 0x50000220.",
           "Change safeboot's RTC usage without re-checking this range."
         ],
@@ -9552,7 +9555,8 @@
         "verification": [
           "scripts/checkrtclayout.py : red on the beta.243 ELF (grtcRebootReason at 0x50000200), green on the fix build; tests/testrtclayoutcheck.py (synthetic layouts plus the real old ELF).",
           "Upgrade transition, real code: tests/testrebootreason.py (case 8), tests/testwifiskipportal.py and tests/testwifideadlink.py (old-layout subtests), test/host/testfsotartcsnapshot.py T13 (no format, no restore from an old snapshot read 0x...",
-          "Bench (TASK-1918 AC3): after an app OTA through safeboot the boot shows - [OTA] handover to safeboot."
+          "Bench (TASK-1918 AC3): after an app OTA through safeboot the boot shows - [OTA] handover to safeboot.",
+          "One struct (TASK-3848): tests/testrtcrecords3848.py, and the check above on the ELF of the build."
         ]
       },
       "scope": {
@@ -16655,7 +16659,7 @@
       "path": "ADR-378-ot-direct-as-master-sends-about-one-frame-per-second-in-fair-turns-with-longer-intervals-amends-adr-068.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-24",
+      "date": "2026-12-25",
       "decision_summary": "When OT-Direct is the master it sends one frame of its own per default gap of 1000 ms, and the schedule entries share...",
       "topics": [
         "message-interval",
@@ -16682,13 +16686,14 @@
           "Land fair turns before the larger default gap, or in the same build.",
           "Keep the time between two frame starts within 1.15 s, apart from late starts by loop delay, which the bench comparison after the build reports.",
           "Reach every active entry at any accepted MI=.",
-          "Send MsgID 25 often enough for SAT's limit of 60 s, with a boiler that answers every ID as well.",
+          "Send MsgID 25 often enough for SAT's limit of 60 s, also with a boiler that answers every ID and with one lost answer. The one exception is a command queue that is never empty, see the Consequences.",
           "Send a changed master status bit in the next free turn.",
+          "Send MsgID 0 at most 3 turns apart, and at most 4 turns while commands wait: 3 s and 4 s at the default gap, plus late starts by loop delay.",
           "Keep the 100 ms wait after a conversation."
         ],
         "must_not": [
           "Change the frames in gateway mode with a thermostat, except which value gets a free slot.",
-          "Give one entry or the command queue fixed priority over all others.",
+          "Give one entry or the command queue fixed priority over all others. The 3 s deadline of MsgID 0 (point 1) is not such a priority.",
           "Change the three-answer rule, the table sizes, the queue size, the merging of queued commands or the peek before dequeue of ADR-068."
         ],
         "exceptions": [
@@ -16696,7 +16701,7 @@
         ],
         "verification": [
           "Red today, green after the precondition: at MI=800, 1000 and 1275 MsgID 25 keeps coming.",
-          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the table under Consequences, also when the boiler answers every ID.",
+          "With a simulated clock: any two frame starts within 1150 ms; the longest time per entry as in the second table under Consequences, for both boilers, in the first 20 minutes and after them.",
           "A change of CH enable reaches the boiler in the next free turn, with a full command queue as well.",
           "tests/testotdstatuspriority.py now demands MsgID 0 within 1150 ms; it becomes \"any frame within 1150 ms\". tests/testotdofflineretry.py stays green.",
           "Settings: a stored 100 becomes 1000 once; 250 stays; 100 chosen after the update is still 100 after the next boot.",
@@ -18161,6 +18166,67 @@
       },
       "scope": {
         "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-406",
+      "title": "The body of a web request is kept with that request on the heap, at most 2560 bytes (amends ADR-053 and ADR-132)",
+      "path": "ADR-406-the-body-of-a-web-request-is-kept-with-that-request-on-the-heap-at-most-2560-bytes-amends-adr-053-and-adr-132.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-25",
+      "decision_summary": "Each request keeps its own body in one block on the heap, at most 2560 bytes, and the web server library frees that b...",
+      "topics": [
+        "memory",
+        "rest-api",
+        "web-server"
+      ],
+      "aliases": [
+        "request body",
+        "TASK-3859"
+      ],
+      "components": [
+        "Capture of the request body"
+      ],
+      "symbols": [
+        "bodyCompat",
+        "hasBodyCompat",
+        "WEB_BODY_MAX_LEN",
+        "webCaptureBody"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Allocate the body once per request, at its first piece, with calloc or malloc, because the library uses free.",
+          "Limit the block to WEBBODYMAXLEN, whatever Content-Length says.",
+          "Check for null. Without memory: break the connection off and do nothing else for that request.",
+          "Check isSent() in every handler that has this capture, before it does any work. The library does not free an answer that is sent after the connection was broken off."
+        ],
+        "must_not": [
+          "Share one buffer between requests for data that arrives in pieces.",
+          "Free or replace tempObject in firmware code.",
+          "Use this exception for other buffers. ADR-053 stays the rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "test/host/testrestbodystale.py: two bodies that arrive in turns, a small one in between, a request that ends halfway, a body that is too long, a very large Content-Length, no memory, and no block left behind. The cases with mixed bodies...",
+          "After the build: the static RAM is lower by about 2568 bytes. This is calculated from the size of the struct, not measured yet."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/OTGW-firmware/*.{ino,h}"
+        ]
       },
       "metadata": {
         "binding": false,
@@ -19700,6 +19766,18 @@
     {
       "source": "ADR-053",
       "target": "ADR-090",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-406",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-406",
       "type": "related",
       "resolved": true
     },
@@ -21993,6 +22071,18 @@
       "source": "ADR-132",
       "target": "ADR-139",
       "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-132",
+      "target": "ADR-406",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-132",
+      "target": "ADR-406",
+      "type": "related",
       "resolved": true
     },
     {
@@ -30596,6 +30686,36 @@
     {
       "source": "ADR-405",
       "target": "ADR-291",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-406",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-406",
+      "target": "ADR-132",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-406",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-406",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-406",
+      "target": "ADR-397",
       "type": "related",
       "resolved": true
     },

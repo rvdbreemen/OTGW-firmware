@@ -60,6 +60,7 @@ enum OTDirectMode { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR 
 enum OTRemoteOverrideMode { OT_OVERRIDE_NONE = 0, OT_OVERRIDE_TEMPORARY = 1, OT_OVERRIDE_CONSTANT = 2 };
 @REMOTE@
 static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
+static void otdRestoreStored() {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py
 static uint8_t otCmdHead = 7, otCmdFlushHead = 0; static bool otCmdFlushPending = false;
 static uint8_t otOperModeDHW = 0, otOperModeCH1 = 0, otOperModeCH2 = 0;
 static bool otOperModeWrite = false;   // TASK-1906: the PIC's opermodewrite
@@ -136,13 +137,15 @@ class ModeChangeKeepsState(unittest.TestCase):
                  "static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {",
                  "static void setOTDirectMode(OTDirectMode newMode) {")
         parts = [func(SRC, h) for h in names]
+        new = [func(SRC, h) for h in ("static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to) {",
+                                      "static void otdApplyChosenMode(OTDirectMode newMode) {")]   # TASK-3775
         if not all(parts[:2] + parts[3:]):
             cls.err = "resetTransientState / applyOTDirectMode / setOTDirectMode not found"
             return
         remote = struct(TYPES, "OTRemoteOverrideState")
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE.replace("@REMOTE@", remote) + func(SRC, "static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(p for p in parts if p).replace("bool keepState) {", "bool keepState = false) {", 1) + MAIN, encoding="utf-8")
+        cpp.write_text(PRE.replace("@REMOTE@", remote) + func(SRC, "static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(p for p in parts[:4] + new[:1] + parts[4:5] + new[1:] + parts[5:] if p).replace("bool keepState) {", "bool keepState = false) {", 1) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"

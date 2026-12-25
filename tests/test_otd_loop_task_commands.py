@@ -217,8 +217,13 @@ class LoopTaskCommands(unittest.TestCase):
 class SourceChecks(unittest.TestCase):
     def test_loop_drains_between_frames(self):
         fn = braced(OTD, OTD.index("void loopOTDirect() {"))
-        self.assertIn("if (!otMasterRequestActive) otdCmdTextDrain();", fn)
-        self.assertLess(fn.index("otdCmdTextDrain();"), fn.index("otMaster.process();"))
+        between = braced(OTD, OTD.index("static void otdBetweenFrames() {"))
+        self.assertLess(between.index("if (otMasterRequestActive) return;"), between.index("otdCmdTextDrain();"))
+        self.assertNotIn("otdCmdTextDrain", fn)      # only through otdBetweenFrames()
+        self.assertLess(fn.index("otdBetweenFrames();"), fn.index("otMaster.process();"))
+        # and before the next frame can start, tests/test_otd_command_silent_boiler_3774.py
+        self.assertLess(fn.index("handleMasterResponse();"), fn.rindex("otdBetweenFrames();"))
+        self.assertLess(fn.rindex("otdBetweenFrames();"), fn.index("scheduleMasterRequest();"))
 
     def test_pic_path_of_add_command_to_queue_unchanged(self):
         base = subprocess.run(["git", "-C", str(REPO), "show", "origin/dev:src/OTGW-firmware/OTGW-Core.ino"],

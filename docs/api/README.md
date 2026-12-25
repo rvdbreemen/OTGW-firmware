@@ -1283,7 +1283,7 @@ Flushes short-lived SAT data (PID integral accumulator and cycle statistics wind
 
 #### `GET /api/v2/sat/weather/needs-setup`
 
-Reports whether the browser-side weather setup wizard should be shown (TASK-511). Becomes `true` only after a 5-minute startup grace window AND when the canonical outside temperature (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is still zero AND the SAT weather provider has not produced a valid reading.
+Reports whether the browser-side weather setup wizard should be shown (TASK-511). Becomes `true` only after a 5-minute startup grace window AND when the canonical outside temperature (`OTcurrentSystemState.Toutside`, populated from OT MsgID 27) is still zero AND no weather reading was ever fetched since the start. An outage of the weather service later on does not make it `true` again (TASK-3856).
 
 **Authentication**: Required (when password is configured)
 
@@ -1393,7 +1393,7 @@ Updates one of the four slots (TASK-587). Addresses are validated as 16 hex char
 
 The `/v2/sat/ble/*` family is only mounted on ESP32 builds (TASK-508). On ESP8266 builds these paths return 404.
 
-- `GET /api/v2/sat/ble/discovery`: stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state).
+- `GET /api/v2/sat/ble/discovery`: stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state). `temp` is left out until the sensor has sent a temperature, and when its last temperature is more than 5 minutes old; `hum` follows the same rule for the humidity. `battery` is left out until the sensor has sent it.
 - `POST /api/v2/sat/ble/select`: body `{"mac":"AA:BB:CC:DD:EE:FF"}`; promote a roster MAC to the active sensor slot.
 - `POST /api/v2/sat/ble/label`: body `{"mac":"...","label":"Living room"}`; set the persistent label.
 - `POST | PUT | DELETE /api/v2/sat/ble/forget`: body `{"mac":"..."}`; drop the slot and unpublish its HA discovery config.

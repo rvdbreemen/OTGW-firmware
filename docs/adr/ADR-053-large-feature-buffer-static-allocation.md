@@ -7,12 +7,14 @@ binding: false
 gate: null
 documents_shipped: false
 verified_in: []
-superseded_by: null
 supersedes:
   - "ADR-004"
+superseded_by: null
+related:
+  - "ADR-406"
 ---
 # ADR-053: Large Feature Buffer Static Allocation
-**Status:** Accepted. The [ADR-141](ADR-141-adopt-arduinojson-v7-esp32s3.md) (2026-06-15) narrowing, which let REST-response and inbound JSON I/O on the 2.0.0 ESP32-S3-only line use ArduinoJson v7 heap documents, was reverted by [ADR-146](ADR-146-revert-adr141-streaming-jsonemit-rest-esp32s3.md) (2026-06-19): ArduinoJson is removed and REST JSON returns to a static/streaming writer (`jsonEmit.h`), so the static-buffer rule again governs the REST JSON path in addition to the **settings-persistence** path (manual `wStrF`/`applySettingFromFile`, TASK-867 AC#6) and all non-JSON buffers. This status line is the sanctioned immutability exception (body below unedited). Partly superseded by ADR-263 (2026-11-20): on a board with external pseudo-static memory (PSRAM), buffers of Bluetooth Low Energy (BLE) and remote telemetry may be allocated from PSRAM once, at init, and are never freed; without PSRAM only the local recording may fall back to a bounded internal allocation; every other feature keeps this ADR.  
+**Status:** Accepted. The [ADR-141](ADR-141-adopt-arduinojson-v7-esp32s3.md) (2026-06-15) narrowing, which let REST-response and inbound JSON I/O on the 2.0.0 ESP32-S3-only line use ArduinoJson v7 heap documents, was reverted by [ADR-146](ADR-146-revert-adr141-streaming-jsonemit-rest-esp32s3.md) (2026-06-19): ArduinoJson is removed and REST JSON returns to a static/streaming writer (`jsonEmit.h`), so the static-buffer rule again governs the REST JSON path in addition to the **settings-persistence** path (manual `wStrF`/`applySettingFromFile`, TASK-867 AC#6) and all non-JSON buffers. This status line is the sanctioned immutability exception (body below unedited). Partly superseded by ADR-263 (2026-11-20): on a board with external pseudo-static memory (PSRAM), buffers of Bluetooth Low Energy (BLE) and remote telemetry may be allocated from PSRAM once, at init, and are never freed; without PSRAM only the local recording may fall back to a bounded internal allocation; every other feature keeps this ADR. Amended by ADR-406 (2026-12-25): the body of a web request may be allocated on the heap, once per request and at most 2560 bytes.  
 **Date:** 2026-03-21  
 **Supersedes:** ADR-004 (Static Buffer Allocation Strategy)
 

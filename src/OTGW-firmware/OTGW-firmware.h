@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.895
+**  Version  : v2.0.0-beta.923
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -173,6 +173,7 @@ inline const char* CSTR(char* x) { return x ? x : ""; }
 #include "Hardwaretypes.h"
 #include "Networktypes.h"
 #include "LinkDeadRecord.h"      // TASK-3628: record of a dead wired link, kept over a power cycle
+#include "RtcRecords.h"          // TASK-3848: the records that survive a restart, each at a fixed place
 #include "EthChipReset.h"        // TASK-3740: reset of a W5500 that lost its setup or went silent
 #include "PICtypes.h"
 #include "OTBustypes.h"
@@ -350,6 +351,7 @@ int32_t boilerAnswerAgeS(uint8_t id, uint32_t nowMs);   // -1 = not seen this bo
 const char* boilerAnswerStatus(uint8_t id);              // PSTR: never_seen / ack / unknown_dataid / data_invalid
 enum : uint8_t { OT_VALSRC_NONE = 0, OT_VALSRC_BOILER, OT_VALSRC_GATEWAY, OT_VALSRC_THERMOSTAT, OT_VALSRC_SUMMARY, OT_VALSRC_REPLAY };  // TASK-1965
 void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which frame wrote the served value
+bool otValueReplayed(uint8_t id);                          // TASK-3855: still the value of a replayed recording
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
 void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
 uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done
@@ -522,6 +524,7 @@ void satControlLoop();
 // safety-tripped SAT is still the owner, it just is not commanding, and handing
 // TSet back to the heating curve in that window is how the two used to fight.
 bool satOwnsControlSetpoint();
+bool satNoReturnFloodActive();   // TASK-3774: the start-up flood of SAT runs
 // TASK-3017: one /ws client as device/info shows it (webSocketStuff.ino webSocketSnapshotClients, async_tcp only).
 struct WsClientSnap { uint32_t id; const char* status; uint16_t queueLen; uint32_t statusAgeS; uint32_t ageS; };
 uint8_t webSocketSnapshotClients(WsClientSnap* out, uint8_t max, uint32_t now);
@@ -584,6 +587,7 @@ void satNarrate_P(PGM_P msg_P);
 void satNarratef_P(PGM_P fmt_P, ...);
 bool satSimulationBlocksBusTx(const char* cmd, const __FlashStringHelper* source);  // TASK-795 plan §4.1: bus-tx isolation gate
 void satNotifyPicRestart();       // TASK-1570: PIC banner seen -> SAT resends its on-change MM=/CH=
+void satMaxTSetSendAgain();       // TASK-3775: OT-Direct cleared its values -> SAT sends its SH= again
 void satNotifyBoilerFrameSeen();  // TASK-795 plan §4.2: slave-frame edge hook → deferred auto-disable
 bool satIsEnabled();              // SATcontrol.ino; used by OTDirect.ino (TASK-1759 MsgID 28 slot)
 uint8_t satRoomSourceParse(const char* v, uint8_t current);   // SATcontrol.ino; SATroomsource name/number -> SAT_ROOMSRC_* (TASK-3011)
@@ -1247,7 +1251,7 @@ bool        g_extWdResetAtBoot = false;   // TASK-1904: the external 0x26 watchd
 // starts (an app OTA). This guard holds that range, so every RTC_NOINIT record of this firmware starts at or above
 // 0x50000220. It is initialised RTC data (.rtc.data), which the IDF linker script places before .rtc.bss and
 // .rtc_noinit, so its place does not depend on source or LTO order (an RTC_NOINIT guard landed after the static
-// records). The bootloader reloads it on every boot of this firmware; it is padding, never read or written as data.
+// records). TASK-3848: the records are one struct now, RtcRecords.h. The bootloader reloads it on every boot of this firmware; it is padding, never read or written as data.
 // scripts/check_rtc_layout.py, run by build.py on the ELF, fails the build when a record lands below 0x50000220.
 RTC_DATA_ATTR __attribute__((used)) uint8_t g_rtcSafebootGuard[32] = {0x5B};
 uint32_t    MQTTautoConfigMap[8] = { 0 };

@@ -2866,6 +2866,7 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
             collected.append(elf_dest)
             # TASK-1918 / ADR-239: no RTC_NOINIT record may sit in the 0x20 B at 0x50000200 that the safeboot
             # updater's bootloader load overwrites. The linker decides the order, so check the real ELF.
+            # TASK-3828: and every record keeps the place it has in the last public release, or has a reason.
             if "bootloader_offset" in tcfg:
                 rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_rtc_layout.py"),
                                    str(elf_src)])
