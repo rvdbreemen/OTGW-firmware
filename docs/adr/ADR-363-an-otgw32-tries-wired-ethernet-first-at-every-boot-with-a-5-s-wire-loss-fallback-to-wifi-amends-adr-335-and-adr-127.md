@@ -57,7 +57,7 @@ status_history:
   - date: 2026-12-21
     status: Accepted
     changed_by: "User: Robert van den Breemen"
-    reason: "Robert, interactive 10:41 on 2026-12-21, verbatim: \"Accepteerr ADR 363\" (relayed by the coordinator, who asked: ADR-363 accepteren, met de 10 s voor link up geen adres, advies 10 s te houden). Labelled interpretation the coordinator acts on: accepted as written, including the 10 s value for link up but no address. Open Question 1 (2.0.0, DM 1584236255607267372) and Open Question 2 (Optie 1, DM 1584250306970263703) were decided earlier. The architect set the status on the coordinator's order with these words. Evidence added 2026-12-21: BerserkeR capture, firmware 642, WiFi/AP starts before Ethernet DHCP."
+    reason: "Robert, interactive 10:41 on 2026-12-21, verbatim: \"Accepteerr ADR 363\" (relayed by the coordinator, who asked: ADR-363 accepteren, met de 10 s voor link up geen adres, advies 10 s te houden). Labelled interpretation the coordinator acts on: accepted as written, including the 10 s value for link up but no address. Open Question 1 (2.0.0, DM 1584236255607267372) and Open Question 2 (Optie 1, DM 1584250306970263703) were decided earlier. The architect set the status on the coordinator's order with these words. Evidence added 2026-12-21: a tester capture, firmware 642, WiFi/AP starts before Ethernet DHCP."
     changed_via: adr-kit lifecycle
 ```
 
@@ -113,7 +113,7 @@ Decision points, each from his words (labelled):
 ### Verification
 
 - Host tests on the real decision code (ADR-335 Verification), widened with a stored-WiFi boot where the wire wins; red on dev before the change, green after.
-- The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester (berserker_031 has a cabled OTGW32) and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our own hardware.
+- The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester (a tester has a cabled OTGW32) and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our own hardware.
 
 ## Alternatives Considered
 
