@@ -18181,7 +18181,7 @@
       "title": "The body of a web request is kept with that request on the heap, at most 2560 bytes (amends ADR-053 and ADR-132)",
       "path": "ADR-406-the-body-of-a-web-request-is-kept-with-that-request-on-the-heap-at-most-2560-bytes-amends-adr-053-and-adr-132.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "Each request keeps its own body in one block on the heap, at most 2560 bytes, and the web server library frees that b...",
       "topics": [
@@ -19581,6 +19581,12 @@
       "source": "ADR-053",
       "target": "ADR-090",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-406",
+      "type": "amended-by",
       "resolved": true
     },
     {
@@ -21878,6 +21884,12 @@
     {
       "source": "ADR-132",
       "target": "ADR-139",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-132",
+      "target": "ADR-406",
       "type": "amended-by",
       "resolved": true
     },

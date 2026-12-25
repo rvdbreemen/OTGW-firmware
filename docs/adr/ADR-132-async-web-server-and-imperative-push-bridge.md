@@ -25,6 +25,9 @@ JS/CSS served as plain files via AsyncFileResponse, no `?v=` query versioning, n
 chunked index rewriter). The rest of this ADR (imperative-push to async-pull
 bridge, send-once invariant, REST `AsyncResponseStream` routing) stands unchanged.
 
+Amended by ADR-406 (2026-12-25): `g_requestBody` in decision points 1 and 4 is gone. Each request
+keeps its own body on the heap, at most 2560 bytes, and only the `/api` route takes a body.
+
 This is the **Phase 3** networking step that ADR-123 (the 2.0.0 concurrency-model
 decision) anticipated: move the web stack off the cooperative `loop()` and onto the
 event-driven async server. ADR-123 deferred the concrete HTTP surface to the ADR

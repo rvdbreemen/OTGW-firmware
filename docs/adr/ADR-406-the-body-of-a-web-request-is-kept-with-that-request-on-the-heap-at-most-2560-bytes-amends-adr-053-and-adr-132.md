@@ -1,7 +1,7 @@
 ---
 id: "ADR-406"
 title: "The body of a web request is kept with that request on the heap, at most 2560 bytes (amends ADR-053 and ADR-132)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed 2026-12-24 02:37 in the coordinator session (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' He gave this in advance and did not read this text; the coordinator read it and had no objection, 2026-12-25 15:34"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
