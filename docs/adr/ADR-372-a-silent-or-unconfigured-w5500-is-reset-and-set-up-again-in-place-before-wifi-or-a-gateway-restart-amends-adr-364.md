@@ -84,7 +84,7 @@ Since then three independent source readings showed that the chip can be pulsed 
 
 **A silent wire can be seen sooner.** The driver writes the chip's receive read pointer Sn_RX_RD after every frame it takes or throws away (`esp_eth_mac_w5500.c:743`, `:776`). A frame the chip filters out never moves it. A pointer that stands still while the gateway does not answer means that nothing reaches the unit at all. "MQTT (Message Queuing Telemetry Transport) connected" cannot say that: a dead broker is noticed only after up to two keepalives of 60 s (`MQTTstuff.ino:1686`, `networkStuff.ino:700-703`).
 
-**Not known.** The cause of the hangs in the field. All of them ended with a power cycle. It is **not shown that this reset ends any of them.** Nothing here was run on hardware, and our bench has no cabled unit.
+**Not known.** The cause of the hangs in the field. It is **not shown that this reset ends any of them.** Nothing here was run on hardware, and our bench has no cabled unit.
 
 ## Decision
 

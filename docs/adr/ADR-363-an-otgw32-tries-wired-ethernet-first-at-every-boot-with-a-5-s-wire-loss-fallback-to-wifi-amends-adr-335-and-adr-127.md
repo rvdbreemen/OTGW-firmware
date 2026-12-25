@@ -113,7 +113,7 @@ Decision points, each from his words (labelled):
 ### Verification
 
 - Host tests on the real decision code (ADR-335 Verification), widened with a stored-WiFi boot where the wire wins; red on dev before the change, green after.
-- The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester (a tester has a cabled OTGW32) and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our own hardware.
+- The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our own hardware.
 
 ## Alternatives Considered
 

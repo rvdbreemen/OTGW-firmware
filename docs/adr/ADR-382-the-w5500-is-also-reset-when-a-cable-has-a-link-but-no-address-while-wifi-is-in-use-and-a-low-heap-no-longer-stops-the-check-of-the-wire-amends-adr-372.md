@@ -119,7 +119,7 @@ On the wire the gateway check runs its ping also when free heap is below 8192 B,
 
 ### 4. An ARP answer counts next to the ping
 
-ARP (Address Resolution Protocol) is the question "who has this IP address?". A device must answer it before another device on the network can send it anything. A router or firewall that drops ping therefore still answers ARP. Until now the check was armed only by an answered ping, so on such a network it stayed off. That has been seen in the field.
+ARP (Address Resolution Protocol) is the question "who has this IP address?". A device must answer it before another device on the network can send it anything. A router or firewall that drops ping therefore still answers ARP. Until now the check was armed only by an answered ping, so on such a network it stayed off.
 
 On the wire the gateway has answered when it replies to the ping, or to an ARP question sent with each ping of the same probe. Either answer arms the check. A probe counts as failed only when both stay silent. The number of pings, the 60 s, the 8 failed probes, the witnesses and the steps stay as they are. On WiFi only the ping counts.
 

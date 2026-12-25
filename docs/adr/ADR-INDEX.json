@@ -15546,8 +15546,8 @@
           "Host test of the learning phase and the slot and probe state machine: no discovery request before minute 30 and one only after (red on a rule that probes at minute 29, while the bus is offline or in master mode), and red first on a rule...",
           "Passive bench on .76 with the real thermostat setup for 30 minutes (bench-tester): the discovery sent-frame counter stays 0, and the frame counts per ID, the boiler answer types and the thermostat read rate are captured; this also answer...",
           "Bench with a thermostat simulator and a boiler simulator (bench-tester): frame counts per side before and after (0 thermostat frames lost or retried), the delay of forwarded frames measured with the TASK-3522 histogram or a logic analyze...",
-          "Host test of an ID that acks 0.0 forever (as the ID 26 and ID 17 of the first capture): the state machine marks it acked, does not probe it again, does not loop, polls it at the slowest tier and sets the constant-zero mark after N sample...",
-          "A real boiler that answers IDs 18 and 26 (tester capture, Nefit): the discovered list shows them and their values appear in gateway mode."
+          "Host test of an ID that acks 0.0 forever: the state machine marks it acked, does not probe it again, does not loop, polls it at the slowest tier and sets the constant-zero mark after N samples; a later non-zero value clears the mark.",
+          "A real boiler that answers IDs 18 and 26: the discovered list shows them and their values appear in gateway mode."
         ]
       },
       "scope": {
@@ -15837,7 +15837,7 @@
         ],
         "verification": [
           "Host tests on the real decision code (ADR-335 Verification), widened with a stored-WiFi boot where the wire wins; red on dev before the change, green after.",
-          "The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester (a tester has a cabled OTGW32) and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our o..."
+          "The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on our own hardware."
         ]
       },
       "scope": {

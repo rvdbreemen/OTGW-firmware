@@ -69,7 +69,7 @@ A cable that goes silent while it is in use already gets a restart first (ADR-36
 - after 60 s without an address the network chip is reset (ADR-382);
 - when that does not help and the chip looks good, nothing more follows than a new try every 15 minutes. ADR-382 forbids a restart there.
 
-A cable that stays silent after it was out for a moment has been seen in the field. The cause is not proven, and nobody has seen the steps of ADR-382 on hardware yet.
+By the code of the driver a cable can stay silent after it was out for a moment (ADR-364). Nobody has seen the steps of ADR-382 on hardware yet.
 
 ## Decision
 
@@ -194,7 +194,7 @@ Not chosen: the gateway stays off the cable until somebody restarts it.
 
 **Risks and mitigations**
 
-- *Risk:* the restart does not help either. That it repairs this fault is not proven: the chip gets a reset but keeps its power, and in the field a gateway has come back after its power was off, without a plain restart being tried first. *Mitigation:* it comes once, and then the emergency network opens.
+- *Risk:* the restart does not help either. That it repairs this fault is not proven: the chip gets a reset but keeps its power. *Mitigation:* it comes once, and then the emergency network opens.
 - *Risk:* the emergency network never opens because the gateway keeps waiting. *Mitigation:* it waits only while a restart can follow, and the wait ends a little over 3 minutes after the link came back at the latest. While a device holds the restart back, that device is already on the emergency network.
 - *Risk:* a loose plug that makes contact now and then causes more restarts. *Mitigation:* the limit of 3, which clears only after an hour of a working cable.
 
@@ -209,7 +209,7 @@ Not chosen: the gateway stays off the cable until somebody restarts it.
 
 ## References
 
-- TASK-3740 (reset of the network chip and the field reports).
+- TASK-3740 (reset of the network chip).
 - `src/OTGW-firmware/networkStuff.ino`, lines of 3ede088df: 1781 (the portal opens), 1835 to 1838 (the access point opens), 1486 and 1537 (when a restart is allowed off the cable).
 - `src/OTGW-firmware/EthChipReset.h`: `ethAwayWantsReset()`. `src/OTGW-firmware/Ethernet.ino`: `loopEthernet()`, `ethLeaveLostWire()`.
 
