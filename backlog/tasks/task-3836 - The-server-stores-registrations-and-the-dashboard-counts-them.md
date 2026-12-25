@@ -1,14 +1,14 @@
 ---
 id: TASK-3836
 title: The server stores registrations and the dashboard counts them
-status: In Progress
+status: In Review
 assignee:
   - '@dashboard-builder'
 created_date: '2026-12-24T21:49:54Z'
-updated_date: '2026-12-25T16:31:31Z'
+updated_date: '2026-12-25T19:39:40Z'
 field_updated_at:
-  content: '2026-12-25T16:31:31.443Z'
-  status: '2026-12-25T16:31:31.443Z'
+  status: '2026-12-25T19:39:40.137Z'
+  content: '2026-12-25T19:39:40.137Z'
 labels:
   - telemetry
   - registration
@@ -26,6 +26,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5, 6, 14]}
+  - at: '2026-12-25T19:39:40Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [7, 8, 9, 10, 11, 12, 13]}
 ---
 
 ## Description
@@ -56,13 +60,13 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #4 A second row with the same id is accepted.
 - [x] #5 `delete-all` and `deregister` remove registrations; `delete-all` works without a device record.
 - [x] #6 Rules and limits of `devices` and `batches` are unchanged; the way back loses no rows.
-- [ ] #7 The total of registered gateways counts ids, never rows.
-- [ ] #8 The Statistics tab covers all eight values; one id counts once and the newest source wins.
-- [ ] #9 One release is one bar, also when it comes from both sources.
-- [ ] #10 Missing is "unknown"; every chart names its base; recording charts say they are telemetry-only.
-- [ ] #11 Blocked, removed and locally excluded ids are left out; no id is in the repo.
-- [ ] #12 The existing unit, storage and liveness figures do not change.
-- [ ] #13 The deployment sheet has sha256, backup and way back. Nothing goes live without Robert's yes.
+- [x] #7 The total of registered gateways counts ids, never rows.
+- [x] #8 The Statistics tab covers all eight values; one id counts once and the newest source wins.
+- [x] #9 One release is one bar, also when it comes from both sources.
+- [x] #10 Missing is "unknown"; every chart names its base; recording charts say they are telemetry-only.
+- [x] #11 Blocked, removed and locally excluded ids are left out; no id is in the repo.
+- [x] #12 The existing unit, storage and liveness figures do not change.
+- [x] #13 The deployment sheet has sha256, backup and way back. Nothing goes live without Robert's yes.
 - [x] #14 An id whose newest report is older than 24 months is removed from the server by a job
 <!-- AC:END -->
 
@@ -81,4 +85,16 @@ Full suite of 14:47 to 14:57: 74 modules, 654 tests, 2 modules bad; both green i
 
 Open, because the live dashboard is still 0.13.7 and shows none of it: #7 to #12. #11 also needs the list of test units from Robert. #12 needs the live figures before and after. #13: the server step and the tunnel path are done, the dashboard step still needs its own yes from Robert.
 Also to do: Robert removes the invented test row; a second page load must not make a second row (not checked).
+
+2026-12-25 otgw-docs, evidence opened and read back. Asked by dashboard-builder at 20:36 and 20:38. Dashboard 0.14.0 is live since 19:42. I read the files and the tests named here; I did not run the tests again and did not open the live pages. This replaces the "Open" part of the note of 17:30.
+#7: Home shows the registered gateways and, next to it, how many only share remote telemetry; live 1 and 17, equal to a separate count from the tables (live_registry_1225_2034.txt). Two rows of one id counting once: local test test_ids_are_counted_never_rows.
+#8: the live statistics hold all eight values, location too; each chart adds up to 18 gateways, so the one that is in both sources counts once. "The newest source wins": local tests.
+#9: local test test_one_release_is_one_bar with four gateways; live, the release of the registered gateway is one bar.
+#10: the browser test checks "unknown", the base of every chart and the sentence "Gateways with remote telemetry only" at the nine recording charts; screenshots with invented data in pages/. According to dashboard-builder the live pages show the same at 20:37.
+#11: local tests for blocked, removed and excluded ids. None of the 14 telemetry ids known on this laptop is in the 453 files of the repository; its history was not searched. Live, no id is left out: Robert chose to go live without a list of test units ("Overslaan, uitrollen (Recommended)"), so they count for now.
+#12: live_ac12_before_after_1225.txt, the last overview of 0.13.7 against the first of 0.14.0: 18 units, the same fields, states and map counts. The upload counts grew by 0.09 to 1.13 percent, which fits the uploads of the 13 minutes between them.
+#13: docs/DEPLOY-0.14.0.md has the hashes (the first 16 characters of the sha256; equal to the files of commit 171ff5f), the backup and the way back per step. Robert's words for the server step, the tunnel path, the removal of the test row and the dashboard are recorded with the coordinator.
+Extra for #5: delete-all without a device record also worked live at 18:22; only the invented test row went.
+Not proven: a phone browser; a second page load that must not make a second row; the limit of ten an hour per real address; deregister on the live server.
+Open for Robert: the list of test units, if they want one. Known older fault, not of this task: chart 8 on the Statistics tab draws no bars.
 <!-- SECTION:NOTES:END -->
