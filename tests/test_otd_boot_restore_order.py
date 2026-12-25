@@ -33,22 +33,25 @@ class BootRestoreOrder(unittest.TestCase):
         self.i_shake = self.body.index("if (IS_MASTER_MODE()) otdBootHandshake();")
 
     def test_persisted_commands_are_restored_after_the_auto_detect_switch(self):
-        i = self.body.index("otdRestorePersistedCommands();")
+        i = self.body.index("otdRestoreStored();")
         self.assertGreater(i, self.i_switch, "the restore runs before the auto-detect switch, whose full reset wipes it")
         self.assertLess(i, self.i_shake, "the restore must come before the boot handshake")
-        self.assertEqual(self.body.count("otdRestorePersistedCommands();"), 1)
+        self.assertEqual(self.body.count("otdRestoreStored("), 1)
 
     def test_vent_setpoint_is_restored_after_the_auto_detect_switch(self):
-        i = self.body.index("updateWriteCache(71, ventData);")
-        self.assertGreater(i, self.i_switch)
-        self.assertLess(i, self.i_shake)
-        self.assertGreater(self.body.index("setOverride(71, ventData);"), self.i_switch)
+        # TASK-3775: one function restores all that is stored; its place in the boot is checked above
+        src = OTD_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        a = src.index("static void otdRestoreStored() {")
+        restore = src[a:src.index("\n}\n", a)]
+        for call in ("updateWriteCache(71, ventData);", "setOverride(71, ventData);", "otdRestorePersistedCommands();", "satMaxTSetSendAgain();"):
+            self.assertIn(call, restore)
+            self.assertNotIn(call, self.body)
 
     def test_the_restore_does_not_depend_on_the_mode_switch(self):
         # the restore is not inside the auto-detect block: it also runs in gateway, monitor, bypass and a persisted master mode
         detect = self.body[self.body.index("if (settings.otd.bAutoDetect && otCurrentMode == OTD_MODE_GATEWAY) {"):]
         detect = detect[:detect.index("\n  }\n") + 4]
-        self.assertNotIn("otdRestorePersistedCommands();", detect)
+        self.assertNotIn("otdRestoreStored(", detect)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - OTGW32 without a thermostat: a message interval (`MI=`) of 800 ms or more no longer stops the reading of everything except the boiler status. Before, no flow temperature came in, and SAT gave the boiler back (TASK-3773)
+- OTGW32: values that you stored stay in force when you change the gateway mode, and after a gateway reset (`GW=R`). The hot-water choice, the hot-water setpoint, the maximum heating temperature, the ventilation setpoint and the list of unknown IDs came back only after a restart. When you chose a maximum in SAT, SAT sends that one again (TASK-3775)
 
 ## [2.0.0-beta.883] - 2026-12-25
 

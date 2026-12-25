@@ -70,6 +70,7 @@ static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
 static bool otMasterRequestActive = false;
 static int nApply = 0;
 static void applyOTDirectMode(OTDirectMode m) { nApply++; otCurrentMode = m; }
+static void otdApplyChosenMode(OTDirectMode m) { applyOTDirectMode(m); }   // TASK-3775: this and the restore
 static void otCmdApplyPendingFlush() {}   // the ring flush itself is covered by test_otd_mode_switch_queue_reset.py
 struct OtStub { void process() {} } otMaster, otSlave;
 static void updateSetting(const char* field, const char* newValue);

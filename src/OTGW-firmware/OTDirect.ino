@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.897
+**  Version  : v2.0.0-beta.898
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -532,6 +532,7 @@ static unsigned long applyResponseModifiers(unsigned long response);
 // TASK-466: TT=/TC= remote-override state machine helpers
 static void setRemoteOverride(OTRemoteOverrideMode mode, float celsius);
 static void applyOTDirectMode(OTDirectMode newMode, bool keepState = false);
+static void otdApplyChosenMode(OTDirectMode newMode);   // TASK-3775
 static OTDirectMode otdModeToRun(OTDirectMode chosen);
 static void clearRemoteOverride();
 static void onThermostatMsgID16(uint8_t msgType, uint16_t f88);
@@ -1915,7 +1916,7 @@ static void otdBootHandshake() {
 // ---------------------------------------------------------------------------
 // initOTDirect — called from setup() on OTGW32 builds
 // ---------------------------------------------------------------------------
-static void otdRestorePersistedCommands();   // TASK-1836, defined with the command handlers
+static void otdRestoreStored();   // TASK-3775, defined with the command handlers
 void initOTDirect() {
   DebugTln(F("OT-direct: Initializing direct GPIO OpenTherm..."));
 
@@ -2049,16 +2050,7 @@ void initOTDirect() {
 
   // TASK-1944: the persisted command state is restored after the auto-detect, so the full reset of its switch into master
   // (applyOTDirectMode -> resetTransientState) cannot wipe it again.
-  // TASK-584: restore persisted ventilation setpoint to write cache so the
-  // scheduler will re-apply it to the boiler after boot without a new command.
-  if (settings.otd.iVentSetpoint > 0) {
-    uint16_t ventData = (uint16_t)settings.otd.iVentSetpoint;   // TASK-1831: MsgID 71 LB (spec v4.2 MsgID 71)
-    updateWriteCache(71, ventData);
-    setOverride(71, ventData);
-    OTDDebugTf(PSTR("OT-direct: restored vent setpoint %u%% from settings\r\n"),
-               settings.otd.iVentSetpoint);
-  }
-  otdRestorePersistedCommands();   // TASK-1836: HW, SW, SH, IT, OH and the UI= list
+  otdRestoreStored();   // HW, SW, SH, IT, OH, the UI= list (TASK-1836) and VS (TASK-584)
 
   // 10. TASK-1835 (PIC 6.8 parity audit N5): the boot status request and the protocol handshake go out only when the
   //     gateway is the master, i.e. in master mode, also when the auto-detect above just chose it for this boot. In
@@ -3491,7 +3483,7 @@ static void otdBetweenFrames() {
   // the stored one, so choosing Gateway after the boot auto-detect picked Master switches back.
   if (__atomic_exchange_n(&otdModeSettingPending, false, __ATOMIC_ACQ_REL)) {
     OTDirectMode wanted = otdModeToRun(otdModeFromSetting(settings.otd.iMode));
-    if (wanted != otCurrentMode) applyOTDirectMode(wanted);
+    if (wanted != otCurrentMode) otdApplyChosenMode(wanted);
   }
   otdCmdTextDrain();   // TASK-1761: commands from other tasks, in order
 }
@@ -4177,6 +4169,11 @@ static void resetTransientState() {
   otdMsgId3FromBoiler = false;
 }
 
+// Between gateway and monitor the command state stays (TASK-1839); every other mode change clears it.
+static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to) {
+  return (from == OTD_MODE_GATEWAY && to == OTD_MODE_MONITOR) || (from == OTD_MODE_MONITOR && to == OTD_MODE_GATEWAY);
+}
+
 // ---------------------------------------------------------------------------
 // applyOTDirectMode — switch operating mode with hardware reconfiguration, in RAM only.
 // The boot auto-detect uses it directly, so the mode it picks is decided again on every
@@ -4191,9 +4188,7 @@ static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
   // expiry clock (loopOTDirect, every mode). Monitor mode applies none of it (transparent relay, no
   // own frames). The PIC has no master, loopback or bypass mode; a switch into or out of one of
   // those still clears the transient state.
-  const bool keep = (otCurrentMode == OTD_MODE_GATEWAY && newMode == OTD_MODE_MONITOR) ||
-                    (otCurrentMode == OTD_MODE_MONITOR && newMode == OTD_MODE_GATEWAY);
-  if (keep)            otdFlushCmdQueue();
+  if (otdModeKeepsState(otCurrentMode, newMode)) otdFlushCmdQueue();
   else if (!keepState) resetTransientState();
   otCurrentMode  = newMode;
 
@@ -4285,6 +4280,16 @@ static OTDirectMode otdModeToRun(OTDirectMode chosen) {
   return (chosen == OTD_MODE_MASTER && settings.otd.bEnableSlave && otdThermostatServed()) ? OTD_MODE_GATEWAY : chosen;
 }
 
+// otdApplyChosenMode (TASK-3775): a mode the user chose, on the settings page or with GW=/REST. A switch into or out of master,
+// loopback or bypass clears the running state; what is stored (HW, SW, SH, UI, VS) is applied again, as after a boot, else it
+// was gone until the next restart. Not in applyOTDirectMode(): the boot calls that before its own restore, so SW and SH would go
+// out twice.
+static void otdApplyChosenMode(OTDirectMode newMode) {
+  const bool kept = otdModeKeepsState(otCurrentMode, newMode);
+  applyOTDirectMode(newMode);
+  if (!kept) otdRestoreStored();
+}
+
 // setOTDirectMode — a mode change chosen by the user (command, REST): apply it and persist it
 // via the public updateSetting() API, which handles the dirty flag and the debounce timer.
 static void setOTDirectMode(OTDirectMode newMode) {
@@ -4293,7 +4298,7 @@ static void setOTDirectMode(OTDirectMode newMode) {
   // Before, every GW= reset the transient state, so a client sending PS=0;GW=1 lost CS, HW, MM, SR= and UI=.
   // The setting is still written: after a boot auto-detect the running mode and the stored one can differ.
   const OTDirectMode run = otdModeToRun(newMode);
-  if (run != otCurrentMode) applyOTDirectMode(run);
+  if (run != otCurrentMode) otdApplyChosenMode(run);
   char modeBuf[4];
   snprintf_P(modeBuf, sizeof(modeBuf), PSTR("%d"), (int)newMode);
   updateSetting("OTDmode", modeBuf);
@@ -4780,6 +4785,22 @@ static void otdRestorePersistedCommands() {
   }
 }
 // --- otdRestorePersistedCommands end
+
+// Everything that is stored, applied to the running state: at boot, and after a reset of that state (TASK-3775).
+// Also while SAT is enabled: a stored value is a setting, not a command from outside (ADR-380). SAT then sends its own SH= again, when
+// the user chose a maximum there, so SAT's value is the last one.
+static void otdRestoreStored() {
+  // TASK-584: the stored ventilation setpoint goes to the write cache, so the scheduler sends it without a new command.
+  if (settings.otd.iVentSetpoint > 0) {
+    uint16_t ventData = (uint16_t)settings.otd.iVentSetpoint;   // TASK-1831: MsgID 71 LB (spec v4.2 MsgID 71)
+    updateWriteCache(71, ventData);
+    setOverride(71, ventData);
+    OTDDebugTf(PSTR("OT-direct: restored vent setpoint %u%% from settings\r\n"),
+               settings.otd.iVentSetpoint);
+  }
+  otdRestorePersistedCommands();
+  satMaxTSetSendAgain();
+}
 
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   otdWriteRefused = false;
@@ -5357,6 +5378,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       memset(otdPsValues, 0, sizeof(otdPsValues));
       otHideReports = false;
       otSummaryPending = false;
+      otdRestoreStored();   // TASK-3775: the PIC reads its stored values back at every reset (gateway.asm 6.8 :1205-1240)
       // Restart OT interfaces
       otMaster.end();
       otSlave.end();

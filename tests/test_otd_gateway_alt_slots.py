@@ -237,6 +237,7 @@ static uint16_t otdOperModeData(bool);   // the real one is cut in further down
 template <typename T> static T __atomic_exchange_n(T* p, T v, int) { T o = *p; *p = v; return o; }
 #endif
 static void applyOTDirectMode(OTDirectMode) {}
+static void otdApplyChosenMode(OTDirectMode) {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py
 
 struct LogEntry { char prefix; unsigned long frame; };
 static std::vector<LogEntry> g_log;

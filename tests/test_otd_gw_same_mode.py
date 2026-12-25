@@ -47,6 +47,7 @@ static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
 static int g_resets = 0, g_settingWrites = 0;
 static char g_lastMode[8] = "";
 static void resetTransientState() { g_resets++; }
+static void otdRestoreStored() {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py
 static void otdFlushCmdQueue() {}   // TASK-1839 AC2: the queue flush of a gateway <-> monitor switch
 static void sendWebSocketJSON(const char*) {}
 static bool updateSetting(const char*, const char* v) { g_settingWrites++; strncpy(g_lastMode, v, sizeof(g_lastMode) - 1); return true; }
@@ -81,13 +82,14 @@ class GwSameMode(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        keeps, chosen = func("static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to) {") or "", func("static void otdApplyChosenMode(OTDirectMode newMode) {") or ""   # TASK-3775
         parts = [(func("static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {") or "").replace("bool keepState) {", "bool keepState = false) {", 1), func("static void setOTDirectMode(OTDirectMode newMode) {")]
         if not all(parts):
             cls.err = "applyOTDirectMode / setOTDirectMode not found"
             return
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE + func("static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join(parts) + MAIN, encoding="utf-8")
+        cpp.write_text(PRE + func("static OTDirectMode otdModeToRun(OTDirectMode chosen) {") + "\n".join([keeps, parts[0], chosen, parts[1]]) + MAIN, encoding="utf-8")
         cls.exe = compile_cpp(cpp, Path(cls.tmp.name) / ("t.exe" if os.name == "nt" else "t"))
         if cls.exe is None:
             cls.err = "SKIP no host compiler"

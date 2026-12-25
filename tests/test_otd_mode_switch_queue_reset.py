@@ -290,6 +290,8 @@ def build_source():
         (cut_braced(src, "static void otdFlushCmdQueue()")   # TASK-1839: the flush is its own helper now
          if "static void otdFlushCmdQueue()" in src else ""),
         cut_braced(src, "static void resetTransientState()"),
+        (cut_braced(src, "static bool otdModeKeepsState(OTDirectMode from, OTDirectMode to)")   # TASK-3775
+         if "static bool otdModeKeepsState(" in src else ""),
         cut_braced(src, "static void applyOTDirectMode(OTDirectMode newMode, bool keepState)")
         .replace("bool keepState)", "bool keepState = false)", 1),
     ]

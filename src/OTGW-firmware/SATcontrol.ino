@@ -408,6 +408,7 @@ static float satGetMaxSetpoint()
 static int16_t _sat_lastSentSH = -1;                        // -1 = nothing sent since boot
 static bool satShCurrent();                                 // TASK-1541: SAT's SH= is on the boiler (defined with the hand-back)
 static void satShNoteBeforeSend(float boilerValue);
+void satMaxTSetSendAgain() { _sat_lastSentSH = -1; }         // TASK-3775: OT-Direct cleared its values (mode change, GW=R)
 static void satMaxTSetSendStep()
 {
   if (!satIsEnabled() || !hasOTCommandInterface()) return;

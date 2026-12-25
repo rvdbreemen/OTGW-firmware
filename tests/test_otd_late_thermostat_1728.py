@@ -63,6 +63,7 @@ def swap(text, old, new):
 def pre():
     p = alt.PRE
     for stub in ("static void applyOTDirectMode(OTDirectMode) {}\n",
+                 "static void otdApplyChosenMode(OTDirectMode) {}   // TASK-3775, real in tests/test_otd_stored_commands_3775.py\n",
                  "static void handleMasterModeSlaveFrame(unsigned long) {}\n",
                  "static void checkThermostatTimeout() {}\n",
                  "static void otdFollowLateThermostat() {}   // TASK-1728, real in tests/test_otd_late_thermostat_1728.py\n",
@@ -110,6 +111,9 @@ static void clearWriteOverride(uint8_t msgId);
 static void otdRemoteWriteStep();
 static void checkThermostatTimeout();
 static void otdFollowLateThermostat();   // only declared on code from before the fix
+static void otdApplyChosenMode(OTDirectMode newMode);   // the same, TASK-3775
+static void otdRestoreStored();
+static int g_satShAgain = 0; static void satMaxTSetSendAgain() { g_satShAgain++; }   // TASK-3775, real in tests/test_sat_max_tset.py; asked at every restore
 static OTDirectMode otdModeToRun(OTDirectMode chosen);   // the same
 static void updateSetting(const char* field, const char* value);
 #ifndef snprintf_P
@@ -140,12 +144,12 @@ def extra(src, have):
     """The functions the alt-slots slices do not hold. `have` is what is already there."""
     heads = (r"^static bool enqueueWriteCommand\(", r"^static void clearWriteOverride\(", r"^static bool otdWriteRemoteOverride\(",
              r"^static void otdReleaseRemoteWrites\(", r"^static void otdRemoteWriteStep\(", r"^static void clearRemoteOverride\(", r"^static void setRemoteOverride\(",
-             r"^static void otdFlushCmdQueue\(", r"^static void clearAllResponseModifiers\(", r"^static void resetTransientState\(", r"^static void applyOTDirectMode\(",
+             r"^static void otdFlushCmdQueue\(", r"^static void clearAllResponseModifiers\(", r"^static void resetTransientState\(", r"^static bool otdModeKeepsState\(", r"^static void applyOTDirectMode\(", r"^static void otdApplyChosenMode\(",
              r"^static void checkThermostatTimeout\(", r"^static void otdFollowLateThermostat\(", r"^static OTDirectMode otdModeToRun\(", r"^static void setOTDirectMode\(", r"^static void handleMasterModeSlaveFrame\(",
-             r"^static void otdRestorePersistedCommands\(", r"^static void otdBootHandshake\(")
+             r"^static void otdRestorePersistedCommands\(", r"^static void otdRestoreStored\(", r"^static void otdBootHandshake\(")
     out = []
     for h in heads:
-        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun")):
+        if any(n in h and n not in src for n in ("otdFollowLateThermostat", "otdModeToRun", "otdModeKeepsState", "otdApplyChosenMode", "otdRestoreStored")):
             continue                     # code from before the fix
         body = alt.construct(src, h + r"[^;\n]*\)\s*\{")     # the definition, not a declaration higher up in the file
         if "\n" + body.split("\n", 1)[0] not in have:
