@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T21:20:29Z'
-updated_date: '2026-12-25T10:28:53Z'
+updated_date: '2026-12-25T16:39:06Z'
 field_updated_at:
   status: '2026-12-24T22:06:21.024Z'
   assignee: '2026-12-24T21:21:28.421Z'
-  content: '2026-12-25T10:28:53.978Z'
+  content: '2026-12-25T16:39:06.545Z'
 labels:
   - telemetry
   - registration
@@ -76,4 +76,6 @@ For the web page (not in this change): rtel.id_none says 'it appears after the f
 2026-12-25 otgw-bench-tester, unit .76 (OTGW32 without PSRAM), 2.0.0-beta.883+240132f, files in OTGW-field-data/bench-76/2026-12-25/883/: PASS. The id was empty on 2.0.0-beta.861; after the update it has 10 characters, and it is equal after each of two restarts. The telemetry switch and "asked" did not change. No line about a failed id, an upload or a recording in 1366 telnet lines. Limit: telnet connects only after the start, so lines of the first seconds can be missed.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 507f589e1, made as 2.0.0-beta.873.
+
+2026-12-25 (otgw-heap), criterion 4: new test tests/test_remote_telemetry_secret_stays_private_3833.py, 7 of 7 pass on 342db73a6. It runs the real login and write functions on 7 server answers, plants leaks that must be found, and checks a list of the only places that may use the secret. The four other tests around the id pass too (17 tests). A search over the files of .63 on 2.0.0-beta.883, with telemetry on, found no text in the form of the secret in settings, device info, MQTT or telnet. Files: OTGW-field-data/_evidence/task-3833/.
 <!-- SECTION:NOTES:END -->
