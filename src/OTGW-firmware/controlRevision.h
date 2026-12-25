@@ -1,15 +1,16 @@
 #pragma once
+#include <atomic>
 #include <stdint.h>
 
 // Single firmware translation unit. The loop and async_tcp both accept commands.
 // This is an invalidation token, not a count of physical changes or an owner ID.
 static uint32_t controlBootId;
-static uint32_t controlRevisionValue;
+static std::atomic<uint32_t> controlRevisionValue{0};
 static inline void controlBump() {
-  __atomic_fetch_add(&controlRevisionValue, 1u, __ATOMIC_RELAXED);
+  controlRevisionValue.fetch_add(1u, std::memory_order_release);
 }
 static inline uint32_t controlRevision() {
-  return __atomic_load_n(&controlRevisionValue, __ATOMIC_RELAXED);
+  return controlRevisionValue.load(std::memory_order_acquire);
 }
 
 static inline void controlCommand(const char* cmd, int len, bool picBridge = false) {

@@ -1440,9 +1440,9 @@ static void handlePRresponse(const char* buf, size_t len, bool replayed) {
       OTDebugTf(PSTR("handlePRresponse: PR=M unexpected value [%c]\r\n"), modeVal);
       return;
     }
-    if (!replayed && isPICEnabled()) controlPicMode(isGateway);
     state.otBus.bGatewayMode = isGateway;
     state.otBus.bGatewayModeKnown = true;
+    if (!replayed && isPICEnabled()) controlPicMode(isGateway);
     if (isGateway != prevGatewayMode || !prevGatewayKnown) {
       sendMQTTDataPic(F("gateway_mode"), CCONOFF(isGateway));
       prevGatewayMode = isGateway;

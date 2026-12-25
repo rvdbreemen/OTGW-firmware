@@ -24,6 +24,10 @@ class ControlRevision(unittest.TestCase):
             cpp = Path(tmp) / "revision.cpp"
             cpp.write_text(f'#include "{header}"\n' + harness + r"""
 #include <cassert>
+#include <atomic>
+#include <type_traits>
+static_assert(std::is_same<decltype(controlRevisionValue), std::atomic<uint32_t>>::value,
+              "Use a portable atomic revision counter");
 int main() {
   assert(controlRevision() == 0);
   otOverrideOnThermostatSetpoint(18);
@@ -114,7 +118,7 @@ int main() {
     def test_pic_banner_and_mode(self):
         # Exercise the actual dispatch guards, keeping unrelated SAT/MQTT calls out.
         banner = CORE.split('} else if (strstr(buf, OTGW_BANNER)!=NULL){', 1)[1].split('//found a banner', 1)[0]
-        mode = CORE.split("if (reg == 'M') {", 1)[1].split("state.otBus.bGatewayMode =", 1)[0]
+        mode = CORE.split("if (reg == 'M') {", 1)[1].split("if (isGateway != prevGatewayMode", 1)[0]
         with tempfile.TemporaryDirectory() as tmp:
             cpp = Path(tmp) / "pic.cpp"
             cpp.write_text(f'#include "{SRC}/controlRevision.h"\n' + r"""
@@ -126,7 +130,15 @@ bool isPICEnabled() { return !direct; }
 void bannerReceived(bool replayed) {
 """ + banner + """
 }
+struct { struct { bool bGatewayMode, bGatewayModeKnown; } otBus; } state;
+void checkMode(bool gateway) {
+  assert(state.otBus.bGatewayModeKnown);
+  assert(state.otBus.bGatewayMode == gateway);
+  controlPicMode(gateway);
+}
+#define controlPicMode checkMode
 void modeReceived(const char* value, bool replayed) {
+  state.otBus.bGatewayModeKnown = false;
 """ + mode + """
 }
 int main() {
