@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)
+- A gateway on WiFi that is almost out of memory and no longer answers its web page now connects to WiFi again, or restarts, only when it cannot send values over MQTT either. In beta.883 a dead web page alone was enough. Web requests that are refused for lack of memory now count too. A gateway that can still send values over MQTT is left alone; its web page can then stay away until memory comes back (TASK-2038, ADR-403)
 
 ### Fixed
 
@@ -23,7 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A Bluetooth sensor that has sent no humidity yet no longer shows 0 %, and an old humidity no longer stays. Without a humidity of the last 5 minutes, the web page, MQTT and the REST API show none; before, 0 % or an old value. A sensor that really measures 0 % still shows 0 % (TASK-3863)
 - A Bluetooth sensor that has sent no battery level yet no longer shows a battery of 0 %. Until its first battery message MQTT, so also Home Assistant, and the REST API give no level. After that the last level stays until the sensor sends a new one (TASK-3864)
 - OTGW32 with a network cable: after a frame with an impossible length the driver of the network chip no longer keeps reading the same data without end, which stopped all reception. The firmware now has its own copy of that driver file, from ESP-IDF v5.5.6 with one extra line. Tested on a simulated chip, not yet on a gateway with a cable. It is not known whether this ever happened to a user (TASK-3846, ADR-402)
-- An OTGW32 on a network cable that is almost out of memory and answers no web request for about 10 minutes now restarts by itself, at most three times in a row. It does not leave the cable for WiFi and does not reset the network chip for this, because the cable works. A gateway that gets no web requests is left alone. Checked with host tests, not yet on a gateway with a cable (TASK-3838, ADR-399)
+- An OTGW32 on a network cable that is almost out of memory, answers no web request and cannot send values over MQTT either now restarts by itself after about 10 minutes, at most three times in a row. It does not leave the cable for WiFi and does not reset the network chip for this, because the cable works. A gateway that gets no web requests is left alone. Checked with host tests, not yet on a gateway with a cable (TASK-3838, ADR-399)
 
 ## [2.0.0-beta.895] - 2026-12-25
 

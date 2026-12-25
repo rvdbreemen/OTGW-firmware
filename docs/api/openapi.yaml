@@ -889,8 +889,8 @@ paths:
           with `probes` 0 = its registers were wrong or, with `wired` 0, the wire had
           a link but no address, 3 = nothing came in, 8 = the 8 minute check). A restart because that WiFi could not be reached
           leaves `step` at 1; the reboot reason shows it; 4 = restart because the
-          memory was so full that no web request was answered for 8 checks, while the
-          cable worked (TASK-3838). No addresses or names.
+          memory was so full that no web request was answered for 8 checks and MQTT
+          could not send, while the cable worked (TASK-3838). No addresses or names.
           `eth_wire_held` (boolean): the unit left a dead wire for WiFi and does not
           go back to it until the cable is replugged or the unit restarts.
           `eth_dead_restarts` (number): restarts by this check that count toward its

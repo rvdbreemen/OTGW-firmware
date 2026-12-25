@@ -120,6 +120,19 @@ def write(out_dir, name, origin, parts):
     (out_dir / name).write_text(head + "\n\n".join(parts) + "\n", encoding="utf-8")
 
 
+def room_check(mino, rev):
+    """mqttHasRoom(), when the revision has it. It can name the limit of the MQTT library, which every build gets from platformio.ini."""
+    if not any(l.startswith("static bool mqttHasRoom(") for l in mino):
+        return []
+    body = construct(mino, r"^static bool mqttHasRoom\(uint32_t need, bool isStatus\) \{")
+    if "EMC_MIN_FREE_MEMORY" not in re.sub(r"//.*", "", body):
+        return [body]
+    limits = re.findall(r"-D\s*EMC_MIN_FREE_MEMORY=(\d+)", read("platformio.ini", rev))
+    if len(limits) != 1:
+        raise SystemExit(f"EMC_MIN_FREE_MEMORY is set {len(limits)} times in platformio.ini")
+    return ["#define EMC_MIN_FREE_MEMORY " + limits[0], body]
+
+
 def has_drip_step(mino):
     """TASK-1699: the per-entity drip (doAutoConfigureMsgidImpl + doAutoConfigureMsgidStep) exists in this revision."""
     return any(l.startswith("DripStepResult doAutoConfigureMsgidStep(") for l in mino)
@@ -193,8 +206,7 @@ def export(rev, out_dir):
         construct(mino, r"^bool satBLEPublishHaDiscovery\(const char\* macCompact, const char\* macWithColons,\s*$"),
         construct(mino, r"^void satBLEUnpublishDiscovery\(const char\* macCompact\)\s*$"),
         construct(mino, r"^static bool buildDiscoveryDeviceBlock\(char \*dest, size_t destSize, HaDiscoveryContext &ctx\)\s*$"),
-        *([construct(mino, r"^static bool mqttHasRoom\(uint32_t need, bool isStatus\) \{")]   # TASK-3703
-          if any(l.startswith("static bool mqttHasRoom(") for l in mino) else []),
+        *room_check(mino, rev),   # TASK-3703
         *([construct(mino, r"^static bool discoveryCanPublishNow\(\) \{"),
            construct(mino, r"^static bool discSlot\(DiscoveryEmitGate \*g\) \{"),
            construct(mino, r"^static bool discNote\(DiscoveryEmitGate \*g, bool ok, bool isConfig = true\) \{")]

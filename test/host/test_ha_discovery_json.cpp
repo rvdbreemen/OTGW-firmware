@@ -29,6 +29,7 @@
 #include "platform.h"     // ha_disc_shim: platformFreeHeap()
 #include "MQTTstuff.h"    // the revision's own header (generated directory)
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstring>
 #include <string>

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.926
+**  Version  : v2.0.0-beta.927
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -362,7 +362,9 @@ static bool mqttHasRoom(uint32_t need, bool isStatus) {
   constexpr uint32_t PUBLISH_FREE_FLOOR = 14336U + 3072U + 4U * 1600U;   // 23808 B, see above
   constexpr uint32_t PUBLISH_BLOCK_ROOM = 512U;                          // header, allocator and the outbox node
   if (platformHasPsram()) return true;
-  return (isStatus || platformFreeHeap() >= PUBLISH_FREE_FLOOR + need) && platformMaxFreeBlock() >= need + PUBLISH_BLOCK_ROOM;
+  // The library refuses every publish while the largest block is below EMC_MIN_FREE_MEMORY (Packet::_allocate()), so do not say yes there.
+  return (isStatus || platformFreeHeap() >= PUBLISH_FREE_FLOOR + need)
+      && platformMaxFreeBlock() >= std::max<uint32_t>(need + PUBLISH_BLOCK_ROOM, EMC_MIN_FREE_MEMORY);
 }
 
 bool mqttPublishRaw(const char* topic, const uint8_t* payload, size_t len, bool retain) {
@@ -382,6 +384,12 @@ bool mqttPublishRaw(const char* topic, const uint8_t* payload, size_t len, bool 
 // file-static MQTTclient, so it tests link state through this narrow bridge.
 bool mqttIsConnected() {
   return isUplinkUp() && MQTTclient.connected();   // TASK-3617: callers skip their compose + malloc while the link is down
+}
+
+// ADR-403 (TASK-2038): can a value of ordinary size go out over MQTT now? For the rule that restarts a gateway with a dead web page. The
+// same conditions as sendMQTTData(), but not through canPublishMQTT(): that counts a dropped value at every call.
+bool mqttCanSend() {
+  return settings.mqtt.bEnable && mqttIsConnected() && getHeapHealth() != HEAP_CRITICAL && mqttHasRoom(256, false);
 }
 
 // ---------------------------------------------------------------------------

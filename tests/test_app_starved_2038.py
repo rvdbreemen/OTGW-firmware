@@ -11,7 +11,8 @@ Part 2 compiles the REAL webBeginRequest(), webArmDisconnect() and restAnswerEnd
 Mutants: every condition has a wrong variant that must turn its own scenario red.
 
 Old against new: OTGW_NETWORK_INO=<old networkStuff.ino> turns the tests of the fault red and leaves the quiet ones green.
-Not covered: a real unit (how AsyncTCP and lwIP behave with a 2 KB block), and the cable: the rule is for WiFi only for now.
+Not covered: a real unit (how AsyncTCP and lwIP behave with a 2 KB block). The cable: test_eth_app_starved_3838.py. When MQTT can send, and
+requests that the web server refused (ADR-403): test_page_and_mqtt_dead_2038.py.
 Run: python tests/test_app_starved_2038.py
 """
 import os
@@ -80,7 +81,7 @@ int main(int argc, char **argv) {
   ev("starved");
   g_heap = starvedHeap; g_maxBlock = 2048;
   if (sc == "no_answer" || sc == "wired_no_answer") { g_answerMs = 0; live(40 * 60); }
-  else if (sc == "no_answer_mqtt") { g_answerMs = 0; state.mqtt.bConnected = true; live(40 * 60); }       // connected, no messages
+  else if (sc == "no_answer_mqtt") { g_answerMs = 0; g_freeHeap = 6000; state.mqtt.bConnected = true; live(40 * 60); }   // connected, no room to send
   else if (sc == "rare_requests") { g_answerMs = 0; g_pollMs = 100000; live(40 * 60); }                   // one per 100 s: inside 120 s
   else if (sc == "quiet") { g_pollMs = g_answerMs = 0; live(60 * 60); }                                   // MQTT off, no requests
   else if (sc == "quiet_mqtt") { g_pollMs = g_answerMs = 0; state.mqtt.bConnected = true; live(60 * 60); }
@@ -186,7 +187,7 @@ class Starved(Machine):
     def test_requests_without_an_answer_while_no_ping_can_be_sent(self):
         self.acts("no_answer", 1)
 
-    def test_only_connected_to_mqtt_is_no_progress(self):
+    def test_only_connected_to_mqtt_is_no_progress(self):   # and no memory for a value; with room to send: test_page_and_mqtt_dead_2038.py
         for low in (0, 1):
             self.acts("no_answer_mqtt", low)
 

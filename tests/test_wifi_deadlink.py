@@ -88,6 +88,13 @@ static uint32_t platformMaxFreeBlock() { return g_maxBlock; }
 #define HEAP_LOW_THRESHOLD 8192               // helperStuff.ino; TASK-2923 AP fallback heap check
 static uint32_t g_freeHeap = 56448;   // TASK-2923: free heap (healthy bench value)
 static uint32_t platformFreeHeap() { return g_freeHeap; }
+// ADR-403: web requests that the web server refused, and the REAL code that says whether MQTT can send
+#include <algorithm>
+uint32_t otgw_asyncws_parse_refused = 0;
+static bool g_psram = false;
+static bool platformHasPsram() { return g_psram; }
+static bool mqttIsConnected() { return state.mqtt.bConnected; }
+@MQTT_SEND@
 
 // ---- fake network -----------------------------------------------------------------------------
 enum { WL_IDLE_STATUS = 0, WL_CONNECTED = 3, WL_DISCONNECTED = 6 };
@@ -470,6 +477,18 @@ RADIO_ON = "static bool s_wifiRadioStopped = false;\nstatic bool wifiRadioOn() {
 STORED = "static bool platformWifiStoredInDriver() { return wifiCredsStored; }\n"   # TASK-3339
 
 
+def mqtt_send_code():
+    """mqttHasRoom() and mqttCanSend() of MQTTstuff.ino, with the limit of the MQTT library. Empty for code from before ADR-403."""
+    src = (FW_DIR / "MQTTstuff.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+    parts = [re.search(p, src, re.M | re.S) for p in (r"^static bool mqttHasRoom\(.*?^\}", r"^bool mqttCanSend\(\) \{.*?^\}")]
+    if None in parts:
+        return ""
+    limits = re.findall(r"-D\s*EMC_MIN_FREE_MEMORY=(\d+)", (REPO / "platformio.ini").read_text(encoding="utf-8"))
+    if len(limits) != 1:
+        raise AssertionError("EMC_MIN_FREE_MEMORY is set %d times in platformio.ini" % len(limits))
+    return "#define EMC_MIN_FREE_MEMORY %s\n" % limits[0] + "\n".join(m[0] for m in parts)
+
+
 def cut_state_machine(src):
     a = src.find("enum WifiState_t {")
     b = src.find("void loopWifi() {")
@@ -506,6 +525,7 @@ def parse(out):
 MAGIC = 0x4F544452
 STATE_STUBS = STATE_STUBS.replace("@RECORD_H@", (FW_DIR / "LinkDeadRecord.h").as_posix())
 STATE_STUBS = STATE_STUBS.replace("@RESET_H@", (FW_DIR / "EthChipReset.h").as_posix())
+STATE_STUBS = STATE_STUBS.replace("@MQTT_SEND@", mqtt_send_code())
 
 
 class WifiDeadLinkStateMachine(unittest.TestCase):

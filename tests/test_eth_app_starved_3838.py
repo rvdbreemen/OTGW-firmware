@@ -5,6 +5,8 @@ The program of test_eth_dead_recovery_3628.py: the REAL Ethernet.ino, networkStu
 the driver, lwIP and WiFi. poll=5 is a page that asks every 5 s; an answer is a time stamp in the model. Which answer counts as sent, also
 with two connections that time out together, is tested on the real web code in part 2 of test_app_starved_2038.py: WiFi and cable share it.
 
+MQTT is connected in most scripts, but free=6000 leaves no room for a value (ADR-403, test_page_and_mqtt_dead_2038.py).
+
 Two forms of the fault: with heap=1 no ping can be sent; without it the router answers every ping and hides the fault.
 Old against new: OTGW_NETWORK_INO, OTGW_ETH_INO and OTGW_FW_DIR point at old code; class Stuck is red there, by its assertions.
 Class Variants breaks the code in one place at a time; each variant must turn its check red.
@@ -23,10 +25,10 @@ import test_eth_dead_recovery_3628 as er  # noqa: E402
 from test_eth_chip_reset_3740 import ALIVE, Base  # noqa: E402
 
 REASON = "Ethernet: app starved, no progress"
-FULL = "poll=5,maxblock=2048,"
+FULL = "poll=5,free=6000,maxblock=2048,"
 FULL_NO_PING = "poll=5,heap=1,maxblock=2048,"
 DEAF = "mqtt=0,gwpings=0,arp=0,"   # the router answers nothing and there is no broker to prove that the wire works; other frames still come in
-RARE = "poll=110,maxblock=2048,"   # a request every 110 s: too old for the witness of 60 s, recent enough for this rule (120 s)
+RARE = "poll=110,free=6000,maxblock=2048,"   # a request every 110 s: too old for the witness of 60 s, recent enough for this rule (120 s)
 ANSWERED_ONCE = ALIVE + FULL + "run=400,answer=1,run=1,answer=0,run=900"
 MEMORY_BACK = ALIVE + FULL + "run=400,maxblock=40000,run=61,maxblock=2048,run=900"
 PAGE_CLOSED = ALIVE + FULL + "run=280,poll=0,run=200,poll=6,run=900"
@@ -37,11 +39,11 @@ CHIP_FAULT = ALIVE + FULL + "run=300,fault=1,run=900"
 CABLE_AWAY = ALIVE + FULL + "run=400,cable=0,run=15,cable=1,run=900"
 TWO_PAGES = ALIVE + FULL + "run=600,poll=0,run=300,poll=5,run=600"
 QUIET_NET = ALIVE + "quiet=1," + FULL + "run=900"
-HOUR = "boot=0,run=3300,poll=5,maxblock=2048,run=240,maxblock=40000,run=600"
-HOUR_OTHER_ROUTER = "boot=0,run=3500,poll=5,maxblock=2048,run=240,maxblock=40000,poll=0,othergw=1,run=120"
+HOUR = "boot=0,run=3300,poll=5,free=6000,maxblock=2048,run=240,maxblock=40000,run=600"
+HOUR_OTHER_ROUTER = "boot=0,run=3500,poll=5,free=6000,maxblock=2048,run=240,maxblock=40000,poll=0,othergw=1,run=120"
 # five missed pings after 50 minutes, then the router is back and requests are answered while memory is low
 HOUR_SILENCE = "boot=0,run=3000," + DEAF + "run=300,gwpings=1,arp=1,poll=5,answer=5,maxblock=2048,run=120,maxblock=40000,run=600"
-HOUR_ANSWERED = ALIVE + "poll=5,answer=5,maxblock=2048,run=3600"
+HOUR_ANSWERED = ALIVE + "poll=5,answer=5,free=6000,maxblock=2048,run=3600"
 KEPT = "boot=0," + DEAF + FULL + "run=900"                       # with the router of an earlier dead wire in memory
 
 
@@ -152,7 +154,7 @@ class Quiet(Base):
             self.assertTrue(untouched(r), r["OUT"][-2500:])
 
     def test_no_request_or_enough_memory(self):
-        for script in ("maxblock=2048,run=5400", "poll=5,maxblock=4096,run=5400", "poll=5,heap=1,maxblock=4096,run=5400"):
+        for script in ("free=6000,maxblock=2048,run=5400", "poll=5,free=6000,maxblock=4096,run=5400", "poll=5,heap=1,maxblock=4096,run=5400"):
             r = self.go(ALIVE + script, stored=1, up=1)
             self.assertTrue(untouched(r), script + "\n" + r["OUT"][-2500:])
 
@@ -213,7 +215,7 @@ class NoRestart(Base):
 class Text(unittest.TestCase):
     def test_the_api_document_names_the_step(self):
         doc = " ".join((er.dl.FW_DIR.parent.parent / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8").split())
-        self.assertIn("4 = restart because the memory was so full that no web request was answered for 8 checks", doc)
+        self.assertIn("4 = restart because the memory was so full that no web request was answered for 8 checks and MQTT could not send", doc)
         self.assertIn("or as 4 but three restarts used up or a board that needs its power cut", doc)
 
 
@@ -221,7 +223,7 @@ class Text(unittest.TestCase):
 VARIANTS = {
     "seven checks": ("r.appStuck != WIFI_PROBE_FAILS_TO_ACT", "r.appStuck != 7", ALIVE + FULL + "run=415", {}, untouched),
     "seven checks, then the page closes": ("r.appStuck != WIFI_PROBE_FAILS_TO_ACT", "r.appStuck != 7", MISSED_BEFORE, {}, pings_start_at_0),
-    "a request counts for 60 s": ("!restRequestWithin(WIFI_APP_PROGRESS_MS)", "!restRequestWithin(WIFI_WITNESS_WINDOW_MS)", ALIVE + RARE + "run=900", {},
+    "a request counts for 60 s": ("restRequestWithin(WIFI_APP_PROGRESS_MS)", "restRequestWithin(WIFI_WITNESS_WINDOW_MS)", ALIVE + RARE + "run=900", {},
                                   restarted),
     "an answer does not count": ("  if (linkAppProgress()) {\n    r.appStuck = 0;", "  if (false) {\n    r.appStuck = 0;", ANSWERED_ONCE, {},
                                  lambda r: between(535, after(r, "answer=0"), 605)),
@@ -229,8 +231,8 @@ VARIANTS = {
                                            lambda r: between(535, after(r, "answer=0"), 605)),
     "other checks keep the count": ("    if (ethReset) ethReset->appStuck = 0;\n", "", MEMORY_BACK, {},
                                     lambda r: between(415, after(r, "maxblock=2048"), 485)),
-    "nobody has to ask": ("!restRequestWithin(WIFI_APP_PROGRESS_MS)", "false", ALIVE + "maxblock=2048,run=900", {}, untouched),
-    "the memory is not looked at": ("platformMaxFreeBlock(), true)", "0, true)", ALIVE + "poll=5,run=900", {}, untouched),
+    "nobody has to ask": ("return asked && !mqttCanSend();", "return !mqttCanSend();", ALIVE + "free=6000,maxblock=2048,run=900", {}, untouched),
+    "the memory is not looked at": ("platformMaxFreeBlock(), true)", "0, true)", ALIVE + "mqtt=0,poll=5,run=900", {}, untouched),
     "a check that is not armed judges": ("linkAppJudged(wifiArmedGateway != 0,", "linkAppJudged(true,", "boot=0," + DEAF + FULL + "run=900", {},
                                          lambda r: not restarted(r)),
     "missed pings are kept": ("  ethForgetMissedPings();\n  if (linkAppProgress())", "  if (linkAppProgress())", MISSED_BEFORE, {}, pings_start_at_0),

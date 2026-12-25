@@ -369,15 +369,17 @@ static void dumpRtc(const char *) {
 // handleMQTT() repeats it about 72 s later: 42 s of waiting and attempts of 3, 6, 9 and 12 s. 0 = the broker is an address.
 static uint32_t g_lookupMs = 0, g_nextLookupMs = 0;
 static uint32_t g_pollMs = 0, g_answerMs = 0;   // TASK-3838: a web request every so often, and something finished every so often (0: never)
+static uint32_t g_refuseMs = 0; static bool g_broker = true;   // ADR-403: a refused web request every so often; the broker can be reached
 static void runFor(uint32_t seconds) {
   const uint32_t end = g_ms + seconds * 1000UL;
   while (g_ms < end) {
     if (g_pollMs && g_ms % g_pollMs == 0) g_restAt = g_ms;
+    if (g_refuseMs && g_ms % g_refuseMs == 0) otgw_asyncws_parse_refused++;
     if (g_answerMs && g_ms % g_answerMs == 0) g_progressAt = g_ms;
     evRun();
     worldTick();
     // the broker is reached whenever the active link passes traffic and the firmware may send
-    state.mqtt.bConnected = !isUplinkUp() ? false : state.net.eMode == NET_ETHERNET ? (g_ethHasIp && wirePasses(true))
+    state.mqtt.bConnected = !g_broker || !isUplinkUp() ? false : state.net.eMode == NET_ETHERNET ? (g_ethHasIp && wirePasses(true))
                                                             : (WiFi.status() == WL_CONNECTED && g_traffic);
     if (g_driverRuns) g_driverSeenMs = g_ms;
     loopWifi();
@@ -466,6 +468,10 @@ static int script(char *s) {
     else if (!strcmp(step, "lwipstuck")) { g_lwipStuck = v; if (!v) g_ackCount++; }
     else if (!strcmp(step, "heap")) { g_heap = (HeapHealthLevel)v; g_freeHeap = v ? 6000 : 56448; }
     else if (!strcmp(step, "maxblock")) g_maxBlock = (uint32_t)v;
+    else if (!strcmp(step, "free")) g_freeHeap = (uint32_t)v;           // after heap=, which sets it too
+    else if (!strcmp(step, "psram")) g_psram = v;
+    else if (!strcmp(step, "refuse")) g_refuseMs = 1000UL * v;          // the web server refuses a request every v seconds
+    else if (!strcmp(step, "broker")) g_broker = v;
     else if (!strcmp(step, "rest")) g_restWitness = v;
     else if (!strcmp(step, "mqtt")) settings.mqtt.bEnable = v;          // 0: no broker, so no other traffic proves that the wire works
     else if (!strcmp(step, "poll")) g_pollMs = 1000UL * v;              // the browser asks every v seconds

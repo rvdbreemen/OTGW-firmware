@@ -443,7 +443,9 @@ class WebhookTaskLinkLoss(unittest.TestCase):
 
 
 AP_PROG = MSVC_ATOMICS + r"""
+#include <algorithm>
 #include <cstdio>
+#define EMC_MIN_FREE_MEMORY 2048   // platformio.ini
 #include <cstring>
 #include <cstdint>
 #include <new>

@@ -43,6 +43,7 @@ extern EspStub ESP;
 """
 
 MAIN = r"""
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -59,10 +60,12 @@ static uint32_t platformMaxFreeBlock() { return g_block; }
 static bool platformHasPsram() { return g_psram != 0; }
 static char MQTTPubNamespace[] = "OTGW/value/otgw";
 static bool g_connected = true;
+static int g_asked = 0;   // how often the firmware left the decision to the library
 struct { struct { uint32_t iMqttDropsTotal = 0; } heapdiag; } state;
 struct Client {   // the library's own packet decides; an accepted packet stays queued and costs its bytes
   bool connected() { return g_connected; }
   uint16_t publish(const char* t, uint8_t q, bool r, const uint8_t* p, size_t n) {
+    g_asked++;
     Error e = Error::SUCCESS; Packet k(e, (uint16_t)1, t, p, n, q, r);
     if (e != Error::SUCCESS || !g_connected) return 0;
     g_free -= (uint32_t)k.size() + 32; return 1;
@@ -78,7 +81,7 @@ int main(int argc, char** argv) {   // free block psram payload count status con
   const char* topic = atoi(argv[6]) ? MQTTPubNamespace : "t/0123456789";
   g_connected = atoi(argv[7]) != 0;
   for (int i = 0; i < n; i++) sent += mqttPublishRaw(topic, body.data(), body.size() - 1, false);
-  std::printf("%d %u %d %d %u\n", sent, (unsigned)g_free, ping(), subscribe(), (unsigned)state.heapdiag.iMqttDropsTotal);
+  std::printf("%d %u %d %d %u %d\n", sent, (unsigned)g_free, ping(), subscribe(), (unsigned)state.heapdiag.iMqttDropsTotal, g_asked);
 }
 """
 
@@ -129,10 +132,10 @@ class PublishRoom(unittest.TestCase):
     def run_raw(self, free, block, psram=0, payload=100, count=1, status=0, connected=1):
         args = (free, block, psram, payload, count, status, connected)
         out = subprocess.run([str(self.exe), *map(str, args)], capture_output=True, text=True, check=True)
-        return tuple(map(int, out.stdout.split()))   # sent, free heap left, ping, subscribe, hd_mqtt_drops
+        return tuple(map(int, out.stdout.split()))   # sent, free heap left, ping, subscribe, hd_mqtt_drops, library asked
 
     def run_case(self, *args, **kw):
-        sent, left, ping, sub, _ = self.run_raw(*args, **kw)
+        sent, left, ping, sub, *_ = self.run_raw(*args, **kw)
         return sent, left, bool(ping), bool(sub)
 
     def sent_and_drops(self, *args, **kw):
@@ -175,7 +178,15 @@ class PublishRoom(unittest.TestCase):
         self.assertEqual(self.sent_and_drops(30000, 8180), (1, 0))
         self.assertEqual(self.sent_and_drops(20000, 8180, count=5), (0, 5), "free heap below the floor")
         self.assertEqual(self.sent_and_drops(40000, 700, payload=300, count=3), (0, 3), "no block for the packet")
-        self.assertEqual(self.sent_and_drops(40000, 1500, count=2), (0, 2), "refused by the library, block below 2048")
+        self.assertEqual(self.sent_and_drops(40000, 1500, count=2), (0, 2), "block below the 2048 of the library")
+
+    def test_the_firmware_says_no_where_the_library_would(self):   # ADR-403: mqttCanSend() trusts the answer of mqttHasRoom()
+        for payload, status in ((6, 1), (100, 0), (244, 0), (1105, 0)):
+            for block in (700, 767, 768, 1500, 2047, 2048, 2200, 4000):
+                with self.subTest(payload=payload, block=block):
+                    r = self.run_raw(40000, block, payload=payload, status=status)
+                    self.assertEqual(r[0], r[5], "the firmware saw room, the library did not")
+                    self.assertEqual(r[0], int(block >= max(2048, 12 + payload + 512)))
 
     def test_without_a_connection_nothing_counts(self):
         self.assertEqual(self.sent_and_drops(20000, 8180, connected=0), (0, 0))

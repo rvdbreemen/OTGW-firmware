@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.926
+**  Version  : v2.0.0-beta.927
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1043,6 +1043,29 @@ static bool wifiLanTrafficSeen()
   return otgwStreamRxWithin(WIFI_WITNESS_WINDOW_MS);
 }
 
+// ADR-403 (TASK-2038): a request that the web server refuses for lack of memory never reaches processAPI(), only this counter goes up (it is
+// in the patched ESPAsyncWebServer). Looked at on every pass of loopWifi(): the checks can be minutes apart, and an old refusal is no demand.
+extern uint32_t otgw_asyncws_parse_refused;
+static uint32_t webRefusedSeen = 0;
+static uint32_t webRefusedMs   = 0;   // 0 = none since boot
+static void webRefusedNote()
+{
+  const uint32_t refused = otgw_asyncws_parse_refused;
+  if (refused == webRefusedSeen) return;
+  webRefusedSeen = refused;
+  const uint32_t now = millis();
+  webRefusedMs = now ? now : 1;
+}
+
+// ADR-403: somebody asks for the page or the API, and MQTT cannot send values either. Only then do ADR-330 (WiFi) and ADR-399 (the wire)
+// judge what the gateway gets done. MQTT that can send is no sign of life in that judgement: there is nothing to judge then.
+static bool webAskedAndMqttStuck()
+{
+  const bool asked = restRequestWithin(WIFI_APP_PROGRESS_MS)
+                  || (webRefusedMs != 0 && (uint32_t)(millis() - webRefusedMs) < WIFI_APP_PROGRESS_MS);
+  return asked && !mqttCanSend();
+}
+
 static void wifiProbeSkipped(PGM_P why)
 {
   if (wifiProbeSkipLogged) return;
@@ -1152,9 +1175,9 @@ static bool linkStreakResetsOnReconnect(uint32_t maxBlock)
   return maxBlock >= WIFI_STARVED_MAXBLOCK;
 }
 
-// ADR-330 (TASK-2038): with a starved heap and web requests coming in, the link is judged by what the gateway gets done, not by the
-// router. No request, no judgement: a quiet gateway is never touched by this. WiFi and the wire share this rule; what follows differs
-// (the wire: ethAppStarvedCheck(), ADR-399).
+// ADR-330 (TASK-2038): with a starved heap and web requests coming in while MQTT cannot send (demand, webAskedAndMqttStuck()), the link is
+// judged by what the gateway gets done, not by the router. No request, no judgement: a quiet gateway is never touched by this. WiFi and the
+// wire share this rule; what follows differs (the wire: ethAppStarvedCheck(), ADR-399).
 static bool linkAppJudged(bool armed, uint32_t maxBlock, bool demand)
 {
   return armed && maxBlock < WIFI_STARVED_MAXBLOCK && demand;
@@ -1266,11 +1289,11 @@ static bool linkAppProgress()
 }
 
 // [eth-app-starved:start]
-// TASK-3838 (ADR-399): the wire works, web requests come in, and for lack of memory nothing is answered. A reset of the network chip
+// TASK-3838 (ADR-399): the wire works, web requests come in, and for lack of memory nothing is answered or sent. A reset of the network chip
 // frees no memory and WiFi would leave a good cable, so 8 of these checks in a row lead straight to a restart.
 static bool ethAppJudged()
 {
-  if (!ethReset || !linkProbeWired || !restRequestWithin(WIFI_APP_PROGRESS_MS)) return false;   // first: the block size walks the heap
+  if (!ethReset || !linkProbeWired || !webAskedAndMqttStuck()) return false;
   return linkAppJudged(wifiArmedGateway != 0, platformMaxFreeBlock(), true);
 }
 
@@ -1303,7 +1326,7 @@ static bool ethAppStarvedCheck(uint32_t now)
   r.limits.troubleMs   = now;   // and so does the hour for a router that is not armed (ethChipPoll())
   if (r.appStuck < 0xFF) r.appStuck++;
   if (r.appStuck == 1) {
-    DebugTf(PSTR("Eth: web requests come in but no answer goes out, memory low (largest block %u B), acting after %u checks\r\n"),
+    DebugTf(PSTR("Eth: web requests come in but no answer goes out and MQTT cannot send, memory low (largest block %u B), acting after %u checks\r\n"),
             (unsigned)platformMaxFreeBlock(), (unsigned)WIFI_PROBE_FAILS_TO_ACT);
   }
   if (r.appStuck != WIFI_PROBE_FAILS_TO_ACT) return true;
@@ -1332,14 +1355,14 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   // An answer of a gateway that was not armed yet only arms the check.
   const bool armed = wifiArmedGateway != 0 && (!gatewayAnswered || wifiArmedGateway == wifiProbeTarget);
   const uint32_t maxBlock = linkProbeWired ? UINT32_MAX : platformMaxFreeBlock();   // the wire has ethAppStarvedCheck()
-  const bool appJudged = linkAppJudged(armed, maxBlock, restRequestWithin(WIFI_APP_PROGRESS_MS));
+  const bool appJudged = linkAppJudged(armed, maxBlock, webAskedAndMqttStuck());
   const bool appProgress = appJudged && linkAppProgress();
   const bool appStarved = appJudged && !appProgress;   // counts as dead, also when the router answered
   if (gatewayAnswered && appStarved) wifiAppHeldBack = true;
-  if (wifiAppHeldBack && !appJudged) {   // the requests stopped or the memory is back: do now what the held answer would have done
+  if (wifiAppHeldBack && !appJudged) {   // the requests stopped, MQTT can send or the memory is back: do now what the held answer would have done
     wifiAppHeldBack = false;
     if (!gatewayAnswered) {
-      DebugTln(F("WiFi: no web request is waiting any more, dead-link check starts again"));
+      DebugTln(F("WiFi: no web request is waiting or MQTT can send, dead-link check starts again"));
       wifiDeadProbes        = 0;
       wifiDeadReconnectDone = false;
       wifiWitnessLogged     = false;
@@ -1389,7 +1412,7 @@ static void handleWifiProbeVerdict(bool gatewayAnswered)
   if (wifiDeadProbes < 255) wifiDeadProbes++;
   if (wifiDeadProbes == 1 && !wifiWitnessLogged) {
     if (appStarved) {
-      DebugTf(PSTR("WiFi: web requests come in but no answer goes out, memory low (largest block %u B): counted as dead (acting after %u checks)\r\n"),
+      DebugTf(PSTR("WiFi: web requests come in but no answer goes out and MQTT cannot send, memory low (largest block %u B): counted as dead (acting after %u checks)\r\n"),
               (unsigned)maxBlock, (unsigned)WIFI_PROBE_FAILS_TO_ACT);
     } else if (!linkProbeWired) {
       DebugTf(PSTR("WiFi: gateway %u.%u.%u.%u stopped answering ping (acting after %u probes)\r\n"),
@@ -1910,6 +1933,7 @@ static bool wifiDeadLinkFailedRetry()
 
 void loopWifi() {
   wifiLinkEventsLog();   // TASK-1446: every pass, before the Ethernet early return
+  webRefusedNote();      // ADR-403: the same
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
   // ADR-382: a chip reset while WiFi, the access point or the portal is in use, and the clocks behind its gates.
   if (ethReset && state.net.eMode != NET_ETHERNET) {

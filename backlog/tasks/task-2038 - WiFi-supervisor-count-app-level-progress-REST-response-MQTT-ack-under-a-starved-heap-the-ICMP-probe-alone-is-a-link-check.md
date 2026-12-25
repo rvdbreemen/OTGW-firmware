@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-25T10:28:18Z'
+updated_date: '2026-12-25T23:55:00Z'
 field_updated_at:
   status: '2026-12-24T18:37:58.294Z'
   assignee: '2026-12-24T18:37:58.294Z'
-  content: '2026-12-25T10:28:18.341Z'
+  content: '2026-12-25T23:55:00.212Z'
 labels:
   - wifi
   - watchdog
@@ -85,4 +85,6 @@ A board that can hang after a software restart (restartNeedsPowerCut()) only rec
 Test runs, 2026-12-24, laptop, 19 files that name the changed files or functions. First round 17 green and 2 red, 3 tests: two were mistakes in the new test itself (it read a forward declaration instead of the function, and a wrong variant took away only one of the two guards for the cable), the third was the restart count above. After the repair of the tests both files are green: test_app_starved_2038 32 tests, test_diyless_no_restart_3709 30 tests. The firmware code did not change between the rounds. evaluate.py --quick: 0 failed. Not done: no build, nothing on a unit, and how AsyncTCP and lwIP behave with a largest block under 4 KB is not tested.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 76784f121, made as 2.0.0-beta.862.
+
+2026-12-25, otgw-dev, beta.927. ADR-403: a gateway almost without memory that no longer answers its web page connects to WiFi again or restarts only when it cannot send values over MQTT either. A web request that is refused for lack of memory now counts as a request. Host tests: test_page_and_mqtt_dead_2038.py 14 green, test_app_starved_2038.py 32 green. test_ha_discovery_json.py  green: this test builds the changed function too and did not compile any more; it now takes the limit of the MQTT library from platformio.ini. On beta.883 the first file has 23 failures, all by assertion, no error. This follows from the bench run on beta.883: 0 of 90 requests were answered, and the gateway saw no request at all. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: 8 B of static RAM (webRefusedMs, webRefusedSeen) and about 190 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. Not shown on the bench with this code. No tick in this note.
 <!-- SECTION:NOTES:END -->
