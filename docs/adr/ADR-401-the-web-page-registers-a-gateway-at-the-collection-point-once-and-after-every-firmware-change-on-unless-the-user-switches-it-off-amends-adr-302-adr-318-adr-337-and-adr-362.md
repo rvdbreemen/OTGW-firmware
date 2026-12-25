@@ -45,6 +45,8 @@ format: "canonical"
 
 Accepted, 2026-12-24.
 
+Amended by ADR-407 (Accepted 2026-12-25): after a failed attempt the open page tries again every 5 minutes. "There is no report on a timer", "One attempt per page load" and the ban on trying again within one page load no longer hold after a failure.
+
 ## Status History
 
 ```yaml
@@ -63,6 +65,11 @@ status_history:
     status: Accepted
     changed_by: "User: Robert van den Breemen"
     reason: "Status unchanged. Point 2 now says what the server really sees, as measured; Robert approved the sentence of the step, interactive 00:54 (2026-12-24T23:54:46Z): 'Ja, deze zin (Recommended)'. One known consequence added by otgw-architect, on the word of the coordinator."
+    changed_via: "edit by otgw-architect"
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Status unchanged. Note added that ADR-407 amends the retry."
     changed_via: "edit by otgw-architect"
 ```
 

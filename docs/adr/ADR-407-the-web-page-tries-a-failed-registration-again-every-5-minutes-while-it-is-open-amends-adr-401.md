@@ -1,7 +1,7 @@
 ---
 id: "ADR-407"
 title: "The web page tries a failed registration again every 5 minutes while it is open (amends ADR-401)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -34,7 +34,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-25.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -45,6 +45,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Robert ordered the retry, typed 2026-12-25 21:45; this record writes it down and changes ADR-401 on this point"
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen ordered it, typed in the coordinator session 2026-12-25 21:45 (2026-12-25T20:45:35Z): 'Zorg dat als een registratie bij de backend niet gelijk lukt. Dat je het blijft proberen elke paar minuten in de webapplicatie'. For the text itself: typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it in full at b1c48ffcf and approved it, 2026-12-25 21:57."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -90,7 +95,7 @@ What the browser sends does not change, and neither does the server.
 
 ### Verification
 
-Nothing is built yet. Cases in `tests/webui/registration-3835.test.mjs`, with a shortened timer, each red on the code before this change where the behaviour is new:
+Nothing is built yet (TASK-3870). Cases in `tests/webui/registration-3835.test.mjs`, with a shortened timer, each red on the code before this change where the behaviour is new:
 
 - Answers 404, 403, 429, 500 and no answer: a second attempt after the wait, and after a 201 the version is stored and nothing follows. This replaces the part "one attempt" of case R10.
 - Sharing switched off, or the version reported by another tab, between two attempts: nothing more is sent.

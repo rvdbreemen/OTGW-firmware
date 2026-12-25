@@ -18176,7 +18176,7 @@
       "title": "The web page tries a failed registration again every 5 minutes while it is open (amends ADR-401)",
       "path": "ADR-407-the-web-page-tries-a-failed-registration-again-every-5-minutes-while-it-is-open-amends-adr-401.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "As long as a registration has not succeeded, the open web page tries again every 5 minutes.",
       "topics": [
@@ -30390,6 +30390,12 @@
       "source": "ADR-401",
       "target": "ADR-369",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-401",
+      "target": "ADR-407",
+      "type": "amended-by",
       "resolved": true
     },
     {
