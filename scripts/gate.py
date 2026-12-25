@@ -66,7 +66,7 @@ firmware favicon evaluate espasyncws esp elevation docs dl discovery device core
 buildledger bridge25238 bootcount bat asynctcp assert ap analyze agentic agent gate hygiene
 bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status thermal
 boot eth link hourly restack hostcc ledger pad protected rule setup webhook wolf worktree
-otgw32 own timer timers weeks wire restart room
+otgw32 own timer timers weeks wire restart room statistics
 """.split())
 
 

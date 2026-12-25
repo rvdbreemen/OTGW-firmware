@@ -8,15 +8,18 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-23T23:39:15Z'
+updated_date: '2026-12-25T17:25:52Z'
 field_updated_at:
-  content: '2026-12-23T23:39:15.025Z'
+  content: '2026-12-25T17:25:52.441Z'
 labels:
   - ci
 milestone: 2.1.0
 dependencies: []
 priority: high
 ordinal: 1372000
+workflow_history:
+  - at: '2026-12-25T17:25:52Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -27,7 +30,7 @@ Today the list of which tests to run before a push is prose, and the gates are r
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 scripts/gate.py has the areas sat, otd, webui and full. Each runs its listed tests ONE AT A TIME (no parallel jobs for sat and otd), prints one result per file and a total, and exits non-zero on any failure. The list per area lives in code, and a test fails when a tests/ file belongs to no area and is not marked unlisted on purpose.
+- [x] #1 scripts/gate.py has the areas sat, otd, webui and full. Each runs its listed tests ONE AT A TIME (no parallel jobs for sat and otd), prints one result per file and a total, and exits non-zero on any failure. The list per area lives in code, and a test fails when a tests/ file belongs to no area and is not marked unlisted on purpose.
 - [ ] #2 Each run appends one line to the build ledger OTGW-field-data/_builds/<build>.md through scripts/buildledger.py: area, passed, failed, skipped, the git sha it ran on and whether the tree was dirty. Evidence: the ledger lines of one real run per area.
 - [x] #3 gate.py refuses to run the full area on a dirty tree, and says which sha it ran on, so the 2026-12-16 case (sweep started on a tip that was not final) is visible in the ledger line; this refusal is a proposal of this plan, not a decision of Robert, and the developer may replace it with a lighter rule if it is shown to get in the way.
 - [x] #4 A second command (for example gate.py artifact <file>) computes the sha256 of a build artifact and compares it with the sha256 in the ledger of that build; exit non-zero on mismatch. Red case: an artifact of a different build than the ledger names; green case: the artifact the ledger names. Evidence: both runs with exit codes.
@@ -51,4 +54,7 @@ AC5, the gap of 2026-12-16 on the real files: gate.py sat with --only test_sat_r
 Still open: AC1, because the run of tests/test_gate.py after the last family change is not recorded here yet. AC2, because no ledger line of a real run per area exists: the gate.py runs on the final tip of the integrated build give those. AC6: the summary text exists in 8cb249799 and is written here when AC1 and AC2 are done.
 
 Milestone 2.0.0 to 2.1.0. Robert, interactive, read back 00:08 on 2026-12-24 by the coordinator: "Ja, alle negen (Recommended)", for TASK-3126, 3142 and 3385 to 2.0.1 and TASK-3448, 3462, 3500, 3616, 3645 and 3646 to 2.1.0. Status and criteria unchanged.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: tests/test_gate.py, 15 of 15 (OTGW-field-data/_evidence/triage-1413/gate_dev_green.log, 18:24). It shows that files of sat never overlap, also when more jobs are asked, that a failing file gives a non-zero exit and is named, and that a test file without an area is found. That last check was red before this commit: tests/test_statistics_share_3835.py of beta.876 belonged to no area. The family "statistics" is now in the list for full (gate_dev_red.log).
+Open: #2 (a real run of each area with its ledger line) and #6 (the Final Summary).
 <!-- SECTION:NOTES:END -->

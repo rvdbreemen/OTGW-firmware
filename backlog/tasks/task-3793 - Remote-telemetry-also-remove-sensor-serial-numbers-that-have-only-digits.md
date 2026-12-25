@@ -1,14 +1,14 @@
 ---
 id: TASK-3793
 title: 'Remote telemetry: also remove sensor serial numbers that have only digits'
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:53Z'
-updated_date: '2026-12-25T15:45:31Z'
+updated_date: '2026-12-25T17:25:49Z'
 field_updated_at:
-  status: '2026-12-24T20:28:42.816Z'
-  content: '2026-12-25T15:45:31.308Z'
+  status: '2026-12-25T17:25:49.088Z'
+  content: '2026-12-25T17:25:49.088Z'
 labels:
   - remote-telemetry
   - privacy
@@ -26,6 +26,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T15:45:31Z'
     checked: {ac: [2, 3, 4, 5, 6]}
+  - at: '2026-12-25T17:25:49Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -42,7 +46,7 @@ The consent text does not change, so its version stays 1 and nobody is asked aga
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real filter code: a sensor address of 12 and of 16 characters with only digits is removed from a diagnostic line, an MQTT topic and an MQTT value. Red on the old code, green on the fix.
+- [x] #1 Host test on the real filter code: a sensor address of 12 and of 16 characters with only digits is removed from a diagnostic line, an MQTT topic and an MQTT value. Red on the old code, green on the fix.
 - [x] #2 Host test: a counter and a time stamp with 12, 13 and 16 digits that are not a sensor address stay readable.
 - [x] #3 The existing tests of the filter and the consent text pass, and CONSENT_VER_CURRENT stays 1.
 - [x] #4 docs/telemetry/field-list.md says what the filter does after the change.
@@ -84,4 +88,7 @@ On dev in the merge 291a85ceb (2026-12-24), change of beta.856. The alpha zip is
 #5: check_static_ram.py on the image of beta.883: 224248 B, 0 B above the baseline, far below 241843 B. The baseline itself went up after this change: 40 B at beta.861, of which 32 B is padding that came with beta.856 (this task) and beta.860, and 64 B at beta.883, accepted by Robert (interactive, 2026-12-25 00:54).
 #6: evaluate.py --quick 0 failed on dev at 99fdedf5e.
 #1 stays open: the first run on the old filter did not compile, because a helper of the test was too old. It runs again.
+
+2026-12-25 otgw-docs, evidence opened and read back. #1: tests/test_remote_telemetry_digit_serials_3793.py on the filter from before the change (OTGW-field-data/_evidence/triage-1413/3793_old_src.log, 18:24): 6 of 11 red. The old filter left the addresses of 12 and of 16 digits readable in a diagnostic line, in an MQTT topic and in an MQTT value, and sent the number of a room sensor. On the fix 11 of 11 pass (full test run of beta.883).
+One of the six, test_mutants, is red only because the line that it changes is not in the old code; it is not counted as proof.
 <!-- SECTION:NOTES:END -->

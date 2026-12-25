@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T17:20:51Z'
+updated_date: '2026-12-25T17:25:47Z'
 field_updated_at:
   status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-25T17:20:51.790Z'
+  content: '2026-12-25T17:25:47.332Z'
 labels:
   - telemetry
   - registration
@@ -32,6 +32,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T17:20:51Z'
     checked: {ac: [6]}
+  - at: '2026-12-25T17:25:47Z'
+    checked: {ac: [9, 10]}
 ---
 
 ## Description
@@ -66,8 +68,8 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #6 The consent value is right in all five states and directly after an answer.
 - [x] #7 After a 2xx the gateway stores the reported release; the next page load sends nothing.
 - [x] #8 After an upgrade and after a downgrade one report follows without a question.
-- [ ] #9 Off survives a restart, OTA, filesystem flash, restored `settings.ini` and a posted settings dump. That dump also cannot answer the question for the user.
-- [ ] #10 A missing server path, no internet or a refusal does not delay or break the wizard.
+- [x] #9 Off survives a restart, OTA, filesystem flash, restored `settings.ini` and a posted settings dump. That dump also cannot answer the question for the user.
+- [x] #10 A missing server path, no internet or a refusal does not delay or break the wizard.
 - [x] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
 - [x] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
@@ -146,4 +148,13 @@ In the first run 4 of the 11 cases were invalid by a fault in the test setup; th
 Limit: the states other than Yes were made in the test browser, and the answers were not stored on the gateway, because remote telemetry of that unit may not be switched.
 Files: OTGW-field-data/bench-63/3835ac6/ (criteria.md, consent.mjs, run1.out, run2.out).
 #13 still needs a page test in the repository for the value directly after an answer: this script runs only on the bench.
+
+2026-12-25 otgw-docs, evidence opened and read back. Measured by otgw-bench-unit2 on an OTGW32 without PSRAM, full build 2.0.0-beta.895+ede7828, one run per route (build ledger, lines of 18:24; OTGW-field-data/bench-unit2/3835/). A stand-in took the place of the server, so nothing was registered.
+#9: "off" stayed after a posted settings dump that said on, a restored settings.ini that said on, a restart, the filesystem image, the app over WiFi, and an update from beta.803 to beta.895. After each of the six the page was open for 76 s or more: 0 requests. The dump and the settings.ini were also tried on a gateway that was never asked: the question stayed open. That last check stands only in the ledger line, it has no output file of its own.
+Limit of #9: the dump was posted without the passwords, the network, the host name, the telemetry and the board mode.
+#10: with the server answering 404 or 403, with a name that cannot be found (stands for no internet) and with a server that never answers, the wizard was done in 431 to 652 ms, against 456 ms with the switch off. No error message, the dashboard opened, the page said "Not sent yet".
+Limit of #10: the question had been answered with "off" before these runs.
+Also proven now: a second page load sends nothing. One report was stored; a new page load, and one after a restart, gave 0 requests.
+Still open on a unit: a report after an update between two versions that both have the registration.
+#2 stays open: the wizard with the switch off sent nothing, but the short time in which a report can still go out is in this build; the repair is build 916. #13 to #17 wait for build 916.
 <!-- SECTION:NOTES:END -->
