@@ -6789,11 +6789,10 @@
         // s.temperature/s.humidity which the firmware never sends.)
         var bt = (s.temp !== undefined) ? s.temp : s.temperature;
         var bh = (s.hum !== undefined) ? s.hum : s.humidity;
-        if (bt !== undefined || bh !== undefined) {
-          var val = document.createElement('div'); val.className = 'ble-val';
-          val.textContent = (bt !== undefined ? bt + '°' : '—') + (bh !== undefined ? '  ' + (Math.round(bh * 10) / 10) + '%' : '');
-          row.appendChild(val);
-        }
+        // TASK-3858: always there, so that a sensor without any value yet shows a dash and not an empty row.
+        var val = document.createElement('div'); val.className = 'ble-val';
+        val.textContent = (bt !== undefined ? bt + '°' : '—') + (bh !== undefined ? '  ' + (Math.round(bh * 10) / 10) + '%' : '');
+        row.appendChild(val);
         // TASK-931: bindkey state — encrypted Xiaomi MiBeacon sensors show a lock
         // when a key is set. The key itself is write-only (never sent back).
         if (s.has_key) { var kt = document.createElement('span'); kt.className = 'ble-tag'; kt.textContent = '🔒 ' + t('values.ble_key'); nm.appendChild(kt); }
