@@ -1,0 +1,56 @@
+---
+id: TASK-3865
+title: >-
+  A settings.ini that the gateway cannot read is accepted without a message and
+  puts all settings on default
+status: To Do
+assignee: []
+created_date: '2026-12-25T18:07:08Z'
+updated_date: '2026-12-25T18:07:14Z'
+field_updated_at:
+  content: '2026-12-25T18:07:14.421Z'
+labels:
+  - web
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 3821000
+workflow_history:
+  - at: '2026-12-25T18:07:12Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A settings.ini that holds all settings on one line is taken without an error. After the restart every setting is on its default, also the MQTT broker. The old settings.ini is already replaced at that moment, so the settings are lost, unless the user has a copy.
+
+Seen by otgw-bench-unit2 on an OTGW32 with 2.0.0-beta.895+ede7828, 2026-12-25 17:52 (build ledger, note of 18:24): all settings were on default for about a minute, with the MQTT broker homeassistant.local. The bench put the saved copy back.
+
+How a user can get such a file: a program that saves JSON may put everything on one line. No report from a user is known.
+
+Robert, interactive in the coordinator session, 2026-12-25, about 18:28: "In 2.0.0 vóór RC3". The order that came with it: such a file must be refused or reported.
+
+What the code of dev 420d4a9eb does (read by otgw-docs, not run):
+- The upload checks only whether the whole file arrived, then puts it in the place of settings.ini (settingsUploadCommit(), FSexplorer.ino:730).
+- At the next start readSettings() (settingStuff.ino) reads the file line by line, into a buffer of 256 bytes. It skips a longer line without a message. With everything on one line nothing is read, and every setting keeps its default.
+- From the same code: one line that is too long in a normal file loses only that setting, also without a message.
+
+Limits: this is about a settings.ini that a user uploads. A file with a good form and wrong values is not part of it.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A settings.ini with all settings on one line does not put the settings on default without a word: the gateway refuses it, or reports it before anything changes; a test on the real code is red on the old code and green on the fix
+- [ ] #2 When the gateway refuses a file, the settings.ini that was there stays as it was, also after a restart, and settings can still be saved
+- [ ] #3 The user sees on the page where the file was uploaded that it was not accepted, and why
+- [ ] #4 The same holds for a file without any known setting, for example an empty object or a text file with the name settings.ini
+- [ ] #5 A settings.ini that the gateway wrote itself is still accepted, with LF and with CRLF line ends, and so is one of 1.x and one of an older 2.0.0 beta; shown by a test
+- [ ] #6 Bench on a real gateway: the file on one line is refused or reported and all settings are equal before and after; a normal settings.ini is restored as before
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25 19:05, coordinator: implementer otgw-heap, build 924, before RC3.
+<!-- SECTION:NOTES:END -->
