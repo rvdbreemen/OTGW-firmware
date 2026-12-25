@@ -3,13 +3,14 @@ id: TASK-3108
 title: >-
   Tester request: keep the Monitor graph history across a firmware upgrade
   (indigo_light, #alpha-testing 1575559464507936870)
-status: To Do
+status: Done
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-26T17:11:00Z'
-updated_date: '2026-12-25T10:32:35Z'
+updated_date: '2026-12-25T11:55:00Z'
 field_updated_at:
-  content: '2026-12-25T10:32:35.792Z'
+  content: '2026-12-25T11:55:00.091Z'
+  status: '2026-12-25T11:55:00.091Z'
 labels:
   - tester-request
   - webui
@@ -17,6 +18,11 @@ milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1032000
+workflow_history:
+  - at: '2026-12-25T11:55:00Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -27,7 +33,7 @@ Tester request, input only (needs-maintainer-ok): indigo_light asks to retain gr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Maintainer decision recorded: do we want it (yes or no) and for which boards (PSRAM only?)
+- [x] #1 Maintainer decision recorded: do we want it (yes or no) and for which boards (PSRAM only?)
 - [ ] #2 If yes: options compared with measured sizes and flash writes per upgrade (RTC snapshot not possible at about 70 KB; flash copy at OTA time vs every 15 min), with an ADR amending ADR-245
 - [ ] #3 Implementation with a host test and a bench check that the graph survives an app OTA and a filesystem OTA (or the documented limit)
 <!-- AC:END -->
@@ -47,3 +53,19 @@ Assignee later: architect.
 
 2026-12-25: TASK-3855 (2.0.0) keeps the graph history in the browser, so in that one browser the graph is still there after an update. It does not put the history back in the gateway. The decision of this task stays open.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed without firmware work. Robert, interactive, between 12:49 and 12:53, exact minute not recorded, 2026-12-25: "Sluiten (Recommended)". Reason: the store in the browser of TASK-3855 covers the wish in the same browser.
+
+Criterion 1: met. The decision is no: the gateway itself does not keep the graph history over an update, on any board.
+Criteria 2 and 3: not built, waived with the lines below. The comparison of the options of 2026-12-07 stays in the notes.
+
+Waiver AC2 (Robert, interactive, between 12:49 and 12:53, exact minute not recorded): "Sluiten (Recommended)" for "If yes: options compared with measured sizes and flash writes per upgrade (RTC snapshot not possible at about 70 KB; flash copy at OTA time vs every 15 min), with an ADR amending ADR-245"
+
+Waiver AC3 (Robert, interactive, between 12:49 and 12:53, exact minute not recorded): "Sluiten (Recommended)" for "Implementation with a host test and a bench check that the graph survives an app OTA and a filesystem OTA (or the documented limit)"
+
+What stays: after an update or a restart the history in the gateway starts empty. Another browser, another device or another address of the same gateway then shows no earlier graph. TASK-3855 is not built yet, so until then nothing changes for the user.
+Follow-up: TASK-3855 (2.0.0, before RC3).
+<!-- SECTION:FINAL_SUMMARY:END -->
