@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- OTGW32 on a network cable: `/api/v2/device/info` shows with `eth_traffic_log` how many seconds ago MQTT was connected, an API request came in, a client on port 25238 sent something and the router last answered. It also keeps the longest time in which the router answered while the other three were silent. The gateway only shows this and does nothing with it. After a reset of the network chip because the cable had a link but no address, `eth_chip_bad` now shows which registers were wrong just before it; until now such a reset did not change it. And `eth_link_log` has a new value, `reset_low_heap`: at how many checks, 5 s apart, such a reset had to wait because less than 8192 bytes of memory were free, and when that was last so (TASK-3790)
+
 ### Changed
 
 - **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)

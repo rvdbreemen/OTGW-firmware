@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:43Z'
+updated_date: '2026-12-25T23:55:20Z'
+field_updated_at:
+  content: '2026-12-25T23:55:20.319Z'
 labels:
   - network
   - diagnostics
@@ -42,3 +45,9 @@ Source: OTGW-field-data/_comms/task-3740-wip-20261223/question-ping-works-rest-d
 - [ ] #6 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [ ] #7 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25, otgw-dev, beta.928. Device info has the text field eth_traffic_log on a cable: how long ago the last MQTT connection, web request and byte on port 25238 were, how long the check of the router was answered, and the longest silence since the start. eth_link_log also shows at how many checks a reset of the network chip was due and waited only for memory. Counting only, no action. Host test: test_eth_traffic_log_3790.py 27 green; on the code before it all 27 are red, by assertion. The decisions of the cable check with and without the field are compared in that test. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM (48 B more in a block from the heap) and about 500 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. No tick in this note.
+<!-- SECTION:NOTES:END -->

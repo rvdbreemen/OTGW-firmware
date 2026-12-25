@@ -372,6 +372,7 @@ struct EthAwayWatch {
   bool     restart;                          // the last reset failed, the chip is bad and no WiFi is stored: a restart is due
   bool     stored;                           // the record of this boot has one of these resets
   bool     device;                           // deviceMs is valid
+  bool     lowHeap;                          // TASK-3790: at the last check a reset was due and only the low memory held it back
   uint32_t deviceMs;                         // last time a device was connected to our access point or the portal
   // ADR-400. In RAM only: a restart clears it, so a cable without an address since that restart gets no second one.
   bool     left;                             // the wire was in use since the start and was left, not because it was judged dead
@@ -435,10 +436,12 @@ static inline bool ethAwayNetworkWaits(const EthAwayWatch &w, uint32_t nowMs, bo
 static inline bool ethAwayWantsReset(EthAwayWatch &w, uint32_t nowMs, bool linkUp, bool hasAddress, bool held,
                                      bool chipMayBeRead, bool lwipSlow, bool heapHealthy)
 {
+  w.lowHeap = false;
   if (held || hasAddress || (!linkUp && !w.stopped)) { w.counting = false; return false; }
   if (!w.counting) { w.counting = true; w.sinceMs = nowMs; }
   if ((uint32_t)(nowMs - w.sinceMs) < ETH_AWAY_NO_ADDRESS_MS) return false;
   if (w.ended && (uint32_t)(nowMs - w.endedMs) < ETH_RESET_RETRY_MS) return false;
+  w.lowHeap = chipMayBeRead && !lwipSlow && !heapHealthy;
   return chipMayBeRead && !lwipSlow && heapHealthy;
 }
 
@@ -447,12 +450,15 @@ static inline bool ethAwayWantsReset(EthAwayWatch &w, uint32_t nowMs, bool linkU
 #define ETH_LOG_REGISTERS   7
 #define ETH_LOG_LOW_HEAP    8192UL           // below this the heap does not count as healthy
 #define ETH_LOG_TEXT_SIZE   176              // 7 x "tx_fsr=65535@4294967295 " and the end
+#define ETH_LOG_TRAFFIC_KINDS  3             // TASK-3790: MQTT, web, port 25238
+#define ETH_LOG_ANSWER_GAP_S   150           // one missed probe leaves 120 s between two answers
 
 struct EthLog {
   uint32_t answeredS;                        // uptime of the last answered probe on the wire, 0 = none
   uint32_t lowHeapS;                         // uptime of the first free heap below ETH_LOG_LOW_HEAP, 0 = never
   uint32_t lowestHeap;                       // of the samples, 0 = none yet
   uint32_t toWifiS;                          // uptime of the last change from the wire to WiFi, 0 = never
+  uint32_t resetHeldS;                       // TASK-3790: uptime of the last check at which low memory held a due reset back, 0 = never
   uint32_t changedS[ETH_LOG_REGISTERS];      // uptime of the last change of each value
   uint16_t value[ETH_LOG_REGISTERS];         // Sn_RX_RD, Sn_RX_RSR, Sn_TX_FSR, Sn_TX_RD, Sn_TX_WR, Sn_CR, Sn_IR of socket 0
   bool     read;                             // the registers were read at least once
@@ -461,6 +467,13 @@ struct EthLog {
   uint8_t  phycfgr;
   uint32_t addressLostS;                     // uptime of the last loss of the address, 0 = never
   uint32_t phyReadS;                         // uptime of the last good read of phycfgr, 0 = never
+  uint32_t trafficMs[ETH_LOG_TRAFFIC_KINDS]; // TASK-3790: the time stamps at the last look, only to see that they changed
+  uint32_t trafficS[ETH_LOG_TRAFFIC_KINDS];  // uptime of the last traffic on the wire, 0 = never
+  uint32_t quietFromS;                       // the gateway answers and there is no traffic since then, 0 = not so now
+  uint32_t quietS, quietEndS;                // the longest of those stretches, and the uptime of its last answer
+  uint32_t readS;                            // only in the copy for device/info: the uptime of the reading
+  uint16_t resetHeld;                        // the number of those checks, 5 s apart
+  bool     mqttOn;                           // only in the copy too
 };
 
 static inline void ethLogHeap(EthLog &l, uint32_t nowS, uint32_t freeHeap)
@@ -530,10 +543,57 @@ static inline void ethLogCableText(char *out, size_t size, const EthLog &l)
            (unsigned long)l.addressLostS, link, speed, duplex, (unsigned long)l.phyReadS);
 }
 
+// TASK-3790: when was the last real traffic on the wire, and how long did the gateway answer the check without any? Count only,
+// nothing acts on it. Every 5 s. stampsMs: the millis() of the last traffic of each kind. It is compared with the one of the last
+// look and nothing else, so the end of millis() after 49 days plays no part. Traffic over WiFi is followed but does not count.
+static inline void ethLogTraffic(EthLog &l, uint32_t nowS, const uint32_t *stampsMs, bool wired)
+{
+  bool traffic = false;
+  for (uint8_t i = 0; i < ETH_LOG_TRAFFIC_KINDS; i++) {
+    if (stampsMs[i] == l.trafficMs[i]) continue;
+    l.trafficMs[i] = stampsMs[i];
+    if (!wired) continue;
+    l.trafficS[i] = nowS;
+    traffic = true;
+  }
+  const bool answers = wired && l.answeredS != 0 && nowS - l.answeredS <= ETH_LOG_ANSWER_GAP_S;
+  if (traffic || !answers) { l.quietFromS = 0; return; }
+  if (l.quietFromS == 0) { l.quietFromS = nowS; return; }
+  if (l.answeredS <= l.quietFromS || l.answeredS - l.quietFromS <= l.quietS) return;
+  l.quietS    = l.answeredS - l.quietFromS;
+  l.quietEndS = l.answeredS;
+}
+
+static inline void ethLogAgo(char (&out)[11], uint32_t nowS, uint32_t atS)
+{
+  if (atS == 0) snprintf(out, sizeof(out), "never");
+  else snprintf(out, sizeof(out), "%lu", (unsigned long)(nowS - atS));
+}
+
+// "mqtt=2 web=never port25238=never answered=31 quiet=1840 ended=95": seconds ago, and quiet is a length in seconds.
+static inline void ethLogTrafficText(char *out, size_t size, const EthLog &l)
+{
+  char mqtt[11], web[11], port[11], answered[11], ended[11];
+  ethLogAgo(mqtt, l.readS, l.trafficS[0]);
+  ethLogAgo(web, l.readS, l.trafficS[1]);
+  ethLogAgo(port, l.readS, l.trafficS[2]);
+  ethLogAgo(answered, l.readS, l.answeredS);
+  ethLogAgo(ended, l.readS, l.quietEndS);
+  snprintf(out, size, "mqtt=%s web=%s port25238=%s answered=%s quiet=%lu ended=%s", l.mqttOn ? mqtt : "off", web, port, answered,
+           (unsigned long)l.quietS, ended);
+}
+
+static inline void ethLogResetHeld(EthLog &l, uint32_t nowS)
+{
+  if (l.resetHeld < 0xFFFF) l.resetHeld++;
+  l.resetHeldS = nowS;
+}
+
 static inline void ethLogLinkText(char *out, size_t size, const EthLog &l)
 {
-  snprintf(out, size, "answered=%lu low_heap=%lu min_heap=%lu to_wifi=%lu", (unsigned long)l.answeredS,
-           (unsigned long)l.lowHeapS, (unsigned long)l.lowestHeap, (unsigned long)l.toWifiS);
+  snprintf(out, size, "answered=%lu low_heap=%lu min_heap=%lu to_wifi=%lu reset_low_heap=%u@%lu", (unsigned long)l.answeredS,
+           (unsigned long)l.lowHeapS, (unsigned long)l.lowestHeap, (unsigned long)l.toWifiS, (unsigned)l.resetHeld,
+           (unsigned long)l.resetHeldS);
 }
 
 // ---- everything together, on the heap: once, at boot, and only when the chip was found ------------------------------

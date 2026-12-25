@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Ethernet.ino
-**  Version  : v2.0.0-beta.927
+**  Version  : v2.0.0-beta.928
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -419,6 +419,8 @@ static void ethLogSample() {
   // TASK-3831: the flag of the library alone stays set for 120 s when a lease is lost and the link stays up; the address
   // itself is empty at once. localIP() reads it without waiting for the lwIP task.
   ethLogAddress(log, nowS, ethHasAddress());
+  const uint32_t traffic[ETH_LOG_TRAFFIC_KINDS] = { state.mqtt.iLastConnectedMs, restLastRequestMs(), otgwStreamLastRxMs() };
+  ethLogTraffic(log, nowS, traffic, state.net.eMode == NET_ETHERNET);   // TASK-3790
   const bool mayRead = !ethResetBusy() && ethChipMayRead();
   uint8_t phy[ETH_LOG_PHY_BYTES];
   ethLogPhy(log, nowS, phy, mayRead && !w5500Driver.read(0x2E, 0x00, phy, sizeof(phy)));

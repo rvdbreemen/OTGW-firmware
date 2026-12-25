@@ -370,17 +370,20 @@ static void dumpRtc(const char *) {
 static uint32_t g_lookupMs = 0, g_nextLookupMs = 0;
 static uint32_t g_pollMs = 0, g_answerMs = 0;   // TASK-3838: a web request every so often, and something finished every so often (0: never)
 static uint32_t g_refuseMs = 0; static bool g_broker = true;   // ADR-403: a refused web request every so often; the broker can be reached
+static uint32_t g_bytesMs = 0;                  // TASK-3790: a byte on port 25238 every so often
 static void runFor(uint32_t seconds) {
   const uint32_t end = g_ms + seconds * 1000UL;
   while (g_ms < end) {
-    if (g_pollMs && g_ms % g_pollMs == 0) g_restAt = g_ms;
+    if (g_pollMs && g_ms % g_pollMs == 0) g_restAt = g_restLast = g_ms;
     if (g_refuseMs && g_ms % g_refuseMs == 0) otgw_asyncws_parse_refused++;
+    if (g_bytesMs && g_ms % g_bytesMs == 0) g_streamLast = g_ms;
     if (g_answerMs && g_ms % g_answerMs == 0) g_progressAt = g_ms;
     evRun();
     worldTick();
     // the broker is reached whenever the active link passes traffic and the firmware may send
     state.mqtt.bConnected = !g_broker || !isUplinkUp() ? false : state.net.eMode == NET_ETHERNET ? (g_ethHasIp && wirePasses(true))
                                                             : (WiFi.status() == WL_CONNECTED && g_traffic);
+    if (state.mqtt.bConnected && settings.mqtt.bEnable) state.mqtt.iLastConnectedMs = g_ms;   // handleMQTT()
     if (g_driverRuns) g_driverSeenMs = g_ms;
     loopWifi();
     loopEthernet();
@@ -417,6 +420,9 @@ static void dumpChip() {
   if (ethLogCopy(&l)) { ethLogLinkText(text, sizeof(text), l); printf("LOGLINK|%s\n", text); ethLogRegisterText(text, sizeof(text), l); printf("LOGCHIP|%s\n", text); }
 #ifdef ETH_LOG_CHIP_ID_OFFSET
   if (ethLogCopy(&l)) { ethLogCableText(text, sizeof(text), l); printf("LOGCABLE|%s\n", text); }
+#endif
+#ifdef ETH_LOG_TRAFFIC_KINDS
+  if (ethLogCopy(&l)) { ethLogTrafficText(text, sizeof(text), l); printf("LOGTRAFFIC|%s\n", text); }
 #endif
 #endif
 }
@@ -474,6 +480,7 @@ static int script(char *s) {
     else if (!strcmp(step, "broker")) g_broker = v;
     else if (!strcmp(step, "rest")) g_restWitness = v;
     else if (!strcmp(step, "mqtt")) settings.mqtt.bEnable = v;          // 0: no broker, so no other traffic proves that the wire works
+    else if (!strcmp(step, "bytes")) g_bytesMs = 1000UL * v;            // a client on port 25238 sends something every v seconds
     else if (!strcmp(step, "poll")) g_pollMs = 1000UL * v;              // the browser asks every v seconds
     else if (!strcmp(step, "answer")) { g_answerMs = 1000UL * v; if (v) g_progressAt = g_ms; }   // and something is finished
     else if (!strcmp(step, "reg")) g_chip[v >> 16][(v >> 8) & 0xFF] = (uint8_t)v;

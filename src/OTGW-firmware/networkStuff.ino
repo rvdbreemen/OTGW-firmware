@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.927
+**  Version  : v2.0.0-beta.928
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1691,8 +1691,10 @@ void ethAwayPoll(bool linkUp, bool hasAddress)
     r.away.restart = ethAwayMayRestart() && (r.away.stopped || ethChipTake(linkUp).bad != 0);
     if (r.away.restart) ethAwayRestart();
   }
-  if (!ethAwayWantsReset(r.away, now, linkUp, hasAddress, ethWireIsHeld(), mayRead, linkLwipSlow(), getHeapHealth() == HEAP_HEALTHY)) return;
+  const bool reset = ethAwayWantsReset(r.away, now, linkUp, hasAddress, ethWireIsHeld(), mayRead, linkLwipSlow(), getHeapHealth() == HEAP_HEALTHY);
+  if (!reset && !r.away.lowHeap) return;
   if (restartFirst && (uint32_t)(now - r.away.backMs) >= ETH_AWAY_LAST_RESET_MS) return;   // too late, the restart comes first
+  if (!reset) { ethLogResetHeld(r.log, platformUptimeSeconds()); return; }   // TASK-3790: only written down
   r.away.resetCounts = restartFirst;
   if (!r.away.stored) {   // at most once per boot, and never over a dead verdict, of this boot or an earlier one
     r.away.stored = true;
@@ -1701,8 +1703,10 @@ void ethAwayPoll(bool linkUp, bool hasAddress)
   r.away.restart = false;
   if (r.resets < 0xFF) r.resets++;
   r.lastTrigger = ETH_RESET_BY_NO_ADDRESS;
+  r.badRegisters = ethChipTake(linkUp).bad;   // TASK-3790: only written down, the reset comes whatever they say
   ethResetStart(r.m, ETH_RESET_BY_NO_ADDRESS, 0, linkUp, false, now);
-  DebugTf(PSTR("Eth: link up but no address, resetting the network chip (reset %u of this boot)\r\n"), (unsigned)r.resets);
+  DebugTf(PSTR("Eth: link up but no address, registers bad %02X, resetting the network chip (reset %u of this boot)\r\n"),
+          (unsigned)r.badRegisters, (unsigned)r.resets);
 }
 
 // It ended. Success: loopEthernet() finds link and address and goes back to the wire.
@@ -1800,6 +1804,8 @@ bool ethLogCopy(EthLog *out)
 {
   if (!ethReset) return false;
   *out = ethReset->log;
+  out->readS  = platformUptimeSeconds();   // after the copy, so that no time in it is later
+  out->mqttOn = settings.mqtt.bEnable;
   return true;
 }
 // [eth-reset-run:end]

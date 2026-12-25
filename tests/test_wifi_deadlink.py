@@ -233,7 +233,8 @@ static bool platformRtcWrite(uint32_t slot, const uint32_t *d, size_t n) {
 static uint32_t platformUptimeSeconds() { return g_ms / 1000; }
 static uint32_t g_restLast = 0;
 static uint32_t restLastRequestMs() { return g_restLast; }
-static uint32_t otgwStreamLastRxMs() { return 0; }
+static uint32_t g_streamLast = 0;
+static uint32_t otgwStreamLastRxMs() { return g_streamLast; }
 static void linkDeadFillWired(LinkDeadEntry &e) {
   e.flags |= LINK_DEAD_F_LINK | LINK_DEAD_F_ADDRESS;
   e.ethBegins = 1; e.dnsRenews = 2; e.dnsLostAtSwitch = 3; e.linkBlips = 4;
