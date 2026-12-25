@@ -569,7 +569,7 @@ Open de categorie **Sensors** in de webinterface om het ontdekte roster te zien,
 
 De Sensors-kaart biedt drie bedieningselementen:
 
-- **Rescan**: zoekt sensoren. Hebt u nog geen sensor gekozen, dan start dit de scanner, die daarna draait tot de volgende herstart. De BLE-scanner gebruikt ongeveer 48 kB geheugen; na een herstart draait hij daarom alleen als u een sensor hebt gekozen: een vastgepinde sensor, een sensor in een SAT-ruimte, of een sensor met een naam of sleutel.
+- **Rescan**: zoekt sensoren. Hebt u nog geen sensor gekozen, dan start dit de scanner, die daarna draait tot de volgende herstart. De BLE-scanner gebruikt ongeveer 48 kB geheugen; na een herstart draait hij daarom alleen als u een sensor hebt gekozen: een vastgepinde sensor, een sensor in een SAT-ruimte, of een sensor met een naam of sleutel. De zoekactie heeft 72 kB vrij geheugen nodig. Is er minder, dan probeert de gateway het elke minuut opnieuw en meldt dat in de debuglog.
 - **Clear roster**: wist alle acht slots (een twee-druk-bevestiging voorkomt ongelukken).
 - **Naam-prefix filter**: typ een hoofdletterongevoelige prefix om het roster te beperken op de geadverteerde BLE-naam van de sensor. Standaard filtert dit alleen de weergave. Zet de toggle **restrict roster** aan om het te promoveren tot een ingest-poort: sensoren waarvan de bekende naam niet met de prefix overeenkomt, worden dan volledig uit het roster gehouden. Sensoren met een lege of onbekende naam worden altijd toegelaten.
 
