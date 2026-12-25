@@ -380,3 +380,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-405 | Accepted | - | The web page keeps the points of the graph and the last sensor values in IndexedDB, per gateway: 24 hours in steps of... |
 | ADR-407 | Accepted | - | As long as a registration has not succeeded, the open web page tries again every 5 minutes. |
 | ADR-408 | Accepted | - | This record decides nothing new. |
+| ADR-409 | Proposed | - | While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run. |

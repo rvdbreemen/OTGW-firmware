@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-253"
   - "ADR-343"
+  - "ADR-409"
 topics:
   - "sat"
   - "tolerance band"

@@ -18296,6 +18296,66 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-409",
+      "title": "The 5 minute count from PWM to continuous does not run in a SAT tolerance band pause (amends ADR-250)",
+      "path": "ADR-409-the-5-minute-count-from-pwm-to-continuous-does-not-run-in-a-sat-tolerance-band-pause-amends-adr-250.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-25",
+      "decision_summary": "While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run.",
+      "topics": [
+        "continuous mode",
+        "pwm",
+        "sat",
+        "tolerance band"
+      ],
+      "aliases": [
+        "entry 705",
+        "Q-PAUSECOUNT",
+        "saturation count in a band pause"
+      ],
+      "components": [
+        "SAT control loop"
+      ],
+      "symbols": [
+        "SAT_SATURATION_SUSTAIN_MS",
+        "satCycleCheckPwmExits",
+        "satCycleResetSustainGuards",
+        "satCycleSkipAutoSwitch"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep SAT from going to continuous on the 5 minute count while a band pause holds heating off.",
+          "Let the count begin only once the pause ends, give or take one control tick."
+        ],
+        "must_not": [
+          "Must not end PWM because of the pause itself (ADR-250)."
+        ],
+        "exceptions": [
+          "A request at the maximum setpoint still switches PWM to continuous at once, also in a pause. That is a different rule, and entry 705 does not cover it."
+        ],
+        "verification": [
+          "By reading the code at the lines above, by two readers.",
+          "No host test in the repository holds this behaviour yet. tests/testsattoleranceband.py runs the real control tick and is the place for one: PWM with an off time of 0, a pause longer than 300 s, the mode stays PWM in the pause and becomes..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": true,
+        "verified_in": [
+          "src/OTGW-firmware/SATcontrol.ino:satCycleSkipAutoSwitch",
+          "src/OTGW-firmware/SATcycles.ino:satCycleResetSustainGuards"
+        ],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -25950,6 +26010,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-250",
+      "target": "ADR-409",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-251",
       "target": "ADR-157",
       "type": "related",
@@ -27338,6 +27404,12 @@
     {
       "source": "ADR-305",
       "target": "ADR-374",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-409",
       "type": "related",
       "resolved": true
     },
@@ -30554,6 +30626,18 @@
     {
       "source": "ADR-408",
       "target": "ADR-259",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-409",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-409",
+      "target": "ADR-305",
       "type": "related",
       "resolved": true
     }
