@@ -89,6 +89,18 @@ Naast het label van elke instelling staat een **i**-knop. Beweeg de muis erheen,
 
 Klik op **Opslaan** onderaan een sectie om de wijzigingen toe te passen. De meeste instellingen zijn onmiddellijk actief; voor sommige (zoals Wi-Fi-instellingen) is een herstart vereist.
 
+#### Registratie van de gateway
+
+Vanaf v2.0.0-beta.895 kan uw browser uw gateway registreren bij de maker van de firmware. Zo is te zien hoeveel gateways er in gebruik zijn, en met welke firmware en hardware. Het werkt hetzelfde op de Original OTGW (met een ESP32-S3-module) en op de OTGW32. Het staat los van remote telemetry en er gaan geen verwarmingsgegevens mee.
+
+- **Wanneer:** op een nieuwe gateway is het een stap in de setup-wizard. Op een gateway die al in gebruik is, opent de knop **Gateway registreren** bovenaan de pagina een kaart. De schakelaar staat aan totdat u hem uitzet. Er wordt niets verstuurd voordat u de wizard afrondt of op de kaart op **OK** drukt. Daarna stuurt uw browser na elke firmware-update nog één melding, zodra u de pagina opent. De gateway zelf maakt deze verbinding niet.
+- **Wat er wordt verstuurd:** de firmwareversie en het type board, het type en de hoeveelheid geheugen van de ESP32-S3, wifi of kabel, of het board een netwerkaansluiting heeft, uw locatie als u die hebt ingesteld (afgerond op ongeveer 11 km), of remote telemetry is toegestaan, en het gateway-ID.
+- **Wat de server bewaart:** deze lijst en het tijdstip van elke melding. Het verzoekenlogboek van de server bewaart daarnaast ongeveer 7 dagen het tijdstip, de browser en het besturingssysteem zoals uw browser die doorgeeft, en het resultaat van het verzoek. Uw internetadres staat niet in dat logboek.
+- **Wat er verder zichtbaar is:** de server ziet ook uw internetadres, uw besturingssysteem, en het type, de versie en de taal van uw browser. De verbinding loopt via Cloudflare, dat de gegevens kan lezen en ook uw internetadres ziet.
+- **Pseudoniem, niet anoniem:** het gateway-ID is niet terug te rekenen naar het MAC-adres. Remote telemetry gebruikt hetzelfde ID. Een registratie en de opnames van dezelfde gateway zijn dus aan elkaar te koppelen.
+- **Uitzetten:** **Instellingen > Systeem**, schakelaar **Deze gateway registreren**. Er gaan dan geen nieuwe meldingen meer uit. Eerdere meldingen worden daarmee niet verwijderd.
+- **Hoe lang het blijft staan:** een registratie wordt 24 maanden na de laatste melding verwijderd. Wilt u dat eerder? Zet dan eerst de registratie uit, en ook remote telemetry als u dat gebruikt. Stuur daarna het gateway-ID, dat op dezelfde pagina staat, in een privébericht op Discord naar `number3nl`. Alle gegevens onder dat ID worden binnen 7 dagen verwijderd. Zet het ID niet in een openbaar bericht.
+
 #### Wi-Fi sectie
 
 | Instelling | Omschrijving | Standaard |

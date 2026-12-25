@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T21:49:56Z'
-updated_date: '2026-12-24T22:50:01Z'
+updated_date: '2026-12-25T16:00:41Z'
 field_updated_at:
-  content: '2026-12-24T22:50:01.019Z'
+  content: '2026-12-25T16:00:41.347Z'
 labels:
   - docs
   - registration
@@ -21,6 +21,8 @@ ordinal: 3793000
 workflow_history:
   - at: '2026-12-24T21:49:58Z'
     status: To Do
+  - at: '2026-12-25T16:00:03Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -46,7 +48,7 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [ ] #3 Every line that says that nothing is sent is corrected.
 - [ ] #4 The registration has its own field list; docs/telemetry/field-list.md stays about recordings.
 - [ ] #5 The changelog has a line for users.
-- [ ] #6 The guide of remote telemetry says that a user asks for removal in a private message on Discord, and names no other way
+- [x] #6 The guide of remote telemetry says that a user asks for removal in a private message on Discord, and names no other way
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -71,4 +73,11 @@ Not decided: whether the own address of the page still reaches the server. Do no
 Correction by the coordinator, 23:49 on 2026-12-24. This replaces the sentence about the request log above: the log keeps the user agent, which names the browser, its version and the operating system. So the manual says: "The request log of the server keeps the time, the type and version of the browser and the operating system for 7 days."
 
 The own address of the page does not reach the server any more. Reported by the coordinator as measured on the real page in three browsers with a local receiver; otgw-docs has not seen that measurement. Read its evidence before the manual says it. The text on the screen follows after an answer of Robert, expected on 2026-12-25.
+
+2026-12-25 otgw-docs, evidence opened and read back. #6: docs/guides/remote-telemetry.md, docs/guides/remote-telemetry-faq.md and docs/releases/RELEASE_NOTES_2.0.0.md now say: turn off remote telemetry and the registration, then send the gateway ID in a private message on Discord. The old ways (a GitHub issue, the support channel) are gone from these three files, searched after the change. The account is named only in the manual.
+Also done for beta.895: a section "Gateway registration" in chapter 3 of the manual, English and Dutch, with the time of each report, Cloudflare and "pseudonymous", and a line in the table of chapter 5 on where the location goes. Source: ADR-401 and the texts of the page (reg.* in v2.js and i18n/nl.json).
+Not in it yet: the request log of the server. Its settings have to be read again first; dashboard-builder has the question.
+#1 to #5 stay open: "Longer explanation" was not compared point by point, and the API docs, the field list and the changelog are not done.
+
+2026-12-25, answer of dashboard-builder, read on the live server at 16:59, after the registrations went live: the request log keeps the time, the browser text as sent, the address on the server that was called, the result, how long it took and an error text, for 7 days (the oldest row was 7 days and 1 hour old). None of the newest 4000 rows holds an internet address. The manual now says so, with "about 7 days". Not known: what Cloudflare keeps.
 <!-- SECTION:NOTES:END -->

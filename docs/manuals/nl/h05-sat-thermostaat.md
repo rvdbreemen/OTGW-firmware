@@ -377,13 +377,14 @@ De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon`
 
 **Upgrade van een unit waarop de opt-out stond terwijl er een plaats was opgeslagen:** de opt-out maakt de opgeslagen plaats leeg bij de eerste start die haar leest (uit de code gelezen, niet gezien op een echte unit).
 
-**Wat wordt waarheen verstuurd.** Drie stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
+**Wat wordt waarheen verstuurd.** Vier stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
 
 | Stroom | Van, naar | Wanneer | Wat erin zit |
 |---|---|---|---|
 | Weeropvraag | De gateway naar `api.open-meteo.com`, gewoon HTTP, dus niet versleuteld (`SATweather.ino:94-110`) | Alleen als `satweatherenable` aan staat. Eerste opvraag ongeveer 5 minuten na het opstarten, daarna elke `satweatherinterval` seconden (standaard 900, dus 96 per dag per gateway) | Uw opgeslagen breedte- en lengtegraad met 4 decimalen, precies zoals opgeslagen (`SATweather.ino:392`), plus de lijst weervelden die wordt opgevraagd. Dit wordt **niet** op 0,1 graad afgerond. Open-Meteo ziet ook uw openbare IP-adres, zoals elke webserver |
 | Plaats zoeken | Uw browser (niet de gateway) naar de geocoding- en IP-locatiediensten uit ADR-318 | In de webinterface sinds v2.0.0-beta.558 (TASK-3227): een locatiedialoog. Die zoekt een ruwe plaats op uit uw openbare internetadres (GeoJS), zoekt een plaats of postcode (Open-Meteo geocoding) of neemt coördinaten die u typt. De tab **Mijn apparaatlocatie** vraagt de eigen geolocatie van uw browser. Coördinaten worden opgeslagen met 2 decimalen, ongeveer 1 km (`v2.js` `locFmt`, `satDetectLocation`) | Wat u in het zoekvak typt en het adres van de webpagina. De gateway stuurt hiervoor niets; alleen de coördinaten die u kiest worden op de gateway opgeslagen |
 | Telemetrie op afstand | De gateway naar de telemetrieserver van de firmwaremaker, HTTPS | Alleen als u Ja antwoordde in de toestemmingsdialoog | De locatie alleen afgerond op 0,1 graad, ongeveer 11 km (`localRecording.h:75-84`). De weermetingen daarin bevatten geen coördinaten. Zie de [gids telemetrie op afstand](../../guides/remote-telemetry.md) |
+| Registratie van de gateway (vanaf v2.0.0-beta.895) | Uw browser (niet de gateway) naar de server van de firmwaremaker, HTTPS | Nadat u de setup-wizard afrondt of op de registratiekaart op **OK** drukt, en één keer na elke firmware-update, tenzij u het hebt uitgezet | De locatie alleen afgerond op 0,1 graad, ongeveer 11 km, of leeg als er geen is ingesteld. Zie "Registratie van de gateway" in hoofdstuk 3 |
 
 Publiceert u de locatie via MQTT (`sat/weather_lat`, `sat/weather_lon`), dan publiceert de gateway de opgeslagen waarden ook terug naar uw eigen broker met 4 decimalen, retained (zie hierboven).
 

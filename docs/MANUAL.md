@@ -620,6 +620,18 @@ Next to each setting label is an **i** button. Hover it, focus it with the keybo
 
 Remote telemetry (optional, off unless you say yes) is switched under Settings > System. On a board with PSRAM it is the preferred way to send us data; on a board without PSRAM there is no remote telemetry option, and the capture script from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`) is the way. What it sends, what is masked and how long it is kept: [Remote telemetry guide](guides/remote-telemetry.md).
 
+#### Gateway registration
+
+From v2.0.0-beta.895 your browser can register your gateway with the maker of the firmware. That shows how many gateways are in use, and with which firmware and hardware. It works the same on the Original OTGW (with an ESP32-S3 module) and on the OTGW32. It is separate from remote telemetry and sends no heating data.
+
+- **When:** on a new gateway it is a step in the setup wizard. On a gateway that is already in use, the button **Register gateway** at the top of the page opens a card. The switch is on until you turn it off. Nothing is sent before you finish the wizard or press **OK** on the card. After that, your browser reports once more after each firmware update, when you open the page. The gateway itself does not make this connection.
+- **What is sent:** the firmware version and the board type, the type and memory size of the ESP32-S3, Wi-Fi or cable, whether the board has a network port, your location if you set one (rounded to about 11 km), whether remote telemetry is allowed, and the gateway ID.
+- **What the server keeps:** this list and the time of each report. The request log of the server also keeps the time, the browser and operating system as your browser reports them, and the result of the request, for about 7 days. That log does not keep your internet address.
+- **What else can be seen:** the server also sees your internet address, your operating system, and the type, version and language of your browser. The connection passes through Cloudflare, which can read it and sees your internet address too.
+- **Pseudonymous, not anonymous:** the gateway ID cannot be turned back into the MAC address. Remote telemetry uses the same ID, so a registration and the recordings of the same gateway can be linked.
+- **Turn it off:** **Settings > System**, switch **Register this gateway**. That stops new reports. It does not remove earlier ones.
+- **How long it stays:** a registration is deleted 24 months after its last report. To have it removed earlier, first turn off the registration, and remote telemetry too if you use it. Then send the gateway ID, shown on the same page, to `number3nl` in a private message on Discord. All data under that ID is deleted within 7 days. Do not post the ID in public.
+
 #### Wi-Fi
 
 | Setting | Description |
@@ -1791,13 +1803,14 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 
 **Upgrading a unit that had the opt-out set while its place was stored:** the opt-out empties the stored place at the first start that reads it (read from the code, not seen on a real unit).
 
-**What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
+**What is sent where.** Four flows touch the location. They are separate; none of them is switched on by another.
 
 | Flow | From, to | When | What it carries |
 |---|---|---|---|
 | Weather request | The gateway to `api.open-meteo.com`, plain HTTP, so not encrypted (`SATweather.ino:94-110`) | Only while `satweatherenable` is on. First fetch about 5 minutes after boot, then every `satweatherinterval` seconds (default 900, so 96 requests a day per gateway) | Your saved latitude and longitude with 4 decimals, exactly as stored (`SATweather.ino:392`), plus the list of weather fields asked for. It is **not** rounded to 0.1 degree. Open-Meteo also sees your public IP address, as any web server does |
 | Place search | Your browser (not the gateway) to the geocoding and IP-location services named in ADR-318 | In the web UI since v2.0.0-beta.558 (TASK-3227): a location dialog. It looks up a rough place from your public internet address (GeoJS), searches a place or postcode (Open-Meteo geocoding), or takes coordinates you type. The **Use my device location** tab asks your browser's own geolocation. Coordinates are saved with 2 decimals, about 1 km (`v2.js` `locFmt`, `satDetectLocation`) | What you type in the search box, and the address of the web UI page. The gateway sends nothing for this; only the coordinates you pick are saved on the gateway |
 | Remote telemetry | The gateway to the telemetry server of the firmware maker, HTTPS | Only if you answered Yes in the consent dialog | The location only rounded to 0.1 degree, about 11 km (`localRecording.h:75-84`). The weather readings in it carry no coordinates. See the [remote telemetry guide](guides/remote-telemetry.md) |
+| Gateway registration (from v2.0.0-beta.895) | Your browser (not the gateway) to the server of the firmware maker, HTTPS | After you finish the setup wizard or press **OK** on the registration card, and once after each firmware update, unless you turned it off | The location only rounded to 0.1 degree, about 11 km, or empty when none is set. See "Gateway registration" in chapter 3 |
 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 

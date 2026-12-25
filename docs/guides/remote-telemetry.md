@@ -67,7 +67,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 - A PocketBase server run by the maintainer on a NAS at home, in the EU and self-hosted (ADR-302 point 6, Accepted; the constraint is in ADR-290), reached over HTTPS through a Cloudflare tunnel. The page states the place from that decision; the live server was not inspected for this page. Cloudflare terminates TLS and can technically see the data in transit; the maintainer accepted that on 2026-11-15 (`tools/remote-telemetry/pocketbase/README.md:33-34`, `src/OTGW-firmware/data/v2.js:208`).
 - The device checks the server certificate against four pinned roots (`RemoteTelemetryRoots.h`, list in `RemoteTelemetryDevice.h:50-58`).
 - Retention: every hour at minute 17 all batches older than 30 days are deleted. It is fixed, not a setting (`tools/remote-telemetry/pocketbase/pb_hooks/retention.pb.js:2-3`). That makes the longest a stored record lives 30 days plus one hour.
-- Deletion on request: quote the gateway ID and the maintainer deletes it within 7 days (`src/OTGW-firmware/data/v2.js:210`).
+- Deletion on request: first turn off remote telemetry and the gateway registration, then send the gateway ID (Settings > System) to the maintainer in a private message on Discord. Do not post the ID in public. The maintainer deletes all data under that ID, the registration included, within 7 days (`rtel.delete_hint` in `src/OTGW-firmware/data/v2.js`).
 - The server does not store your internet address: new request-log rows hold no client IP, and the older rows that did were purged on 2 December 2026 (evidence in the register, item 1).
 - Residuals, named openly: see "What can still be in the data" below.
 
