@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-25T17:24:06Z'
+updated_date: '2026-12-25T22:42:09Z'
 field_updated_at:
-  content: '2026-12-25T17:24:06.100Z'
+  content: '2026-12-25T22:42:09.193Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -63,4 +63,8 @@ Criterion #6 is added. Robert, interactive in the coordinator session, 2026-12-2
 Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the last message, also one without a temperature (line 596). After 5 minutes of silence only that time is cleared, the old temperature stays (lines 854 to 858). So the next message without a temperature makes the old value look new. For the chosen sensor that time also becomes the age of the temperature (line 930).
 
 2026-12-25 otgw-docs, for the implementer: the list of Bluetooth sensors on the web page (v2.js:6790 to 6795 of fd29512e9) checks only whether "temp" and "hum" are there at all. When REST sends null, that code gives "null°" and "0%" (tried with the same expression in Node). So leave the field out, or change the page too.
+
+2026-12-25 otgw-docs, bench output of otgw-bench-63 opened, no criterion ticked. 2.0.0-beta.895 gives temperature 0 over REST for a sensor that was in the list and not heard yet, 83 times. 2.0.0-beta.923+6454054 leaves the temperature out for such a sensor, and the 3 sensors that were heard give it. On 895 the sensor was marked not valid each time, so this run does not show the valid 0.0 C of the title. Also not shown: SAT or an area that uses a false value, a sensor with only some of its values, the 5 minute limit, a real 0.0 C, MQTT, remote telemetry and the web page. Original OTGW with an S3 module and PSRAM, 1 run per build: a restart, then the Bluetooth list over REST every 3 s for 150 s, 50 samples and 0 errors per build. Evidence: OTGW-field-data/bench-63/923/part1.out (895), ble_923.out and criteria.md, ledger line of 23:31. When this note was written, the commit of 923 was not on dev.
+
+2026-12-25 otgw-docs, second bench run of otgw-bench-63, output opened, #3 not ticked. 2.0.0-beta.923+6454054, Original OTGW with an S3 module and PSRAM, 23:36 to 23:41, 1 run, the chosen sensor not heard since the restart. MQTT, until 255 s after the restart: no temperature, humidity or battery topic for that sensor, so no 0. This is no proof of old against new: the code of 895 would not have sent them here either. Web page, Settings, Sensors: no 0 any more; with the answer of 895 made in the browser the same row shows 0 degrees and 0 %. Open for #3: with no value at all the row stays empty, and the criterion asks that the page shows that there is no temperature yet; with only a humidity the row shows a dash. Whether an empty row is enough is not decided. Remote telemetry and MQTT for a sensor that sends only part of its values were not checked. Evidence: OTGW-field-data/bench-63/3858ac3/run.out and criteria.md, ledger line of 23:41.
 <!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: A Bluetooth sensor shows 0 % battery before its first battery message
 status: To Do
 assignee: []
 created_date: '2026-12-25T17:23:44Z'
-updated_date: '2026-12-25T17:24:09Z'
+updated_date: '2026-12-25T22:32:23Z'
 field_updated_at:
-  content: '2026-12-25T17:24:09.367Z'
+  content: '2026-12-25T22:32:23.253Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -49,4 +49,6 @@ Limits: only the time before the first battery message. After that the last leve
 2026-12-25 18:24, coordinator: implementer otgw-dev-2, build 923, after TASK-3863 (build 922), which changes the same lines.
 
 The web page does not show the battery of a Bluetooth sensor (no use of the field in v2.js of fd29512e9), so no criterion asks for the page.
+
+2026-12-25 otgw-docs, bench output of otgw-bench-63 opened, no criterion ticked. 2.0.0-beta.895 gives battery 0 over REST for a sensor that was not heard yet, 83 times. 2.0.0-beta.923+6454054 leaves the battery level out for such a sensor, and the 3 sensors that were heard give it. This was after a restart, for a sensor already in the list. Not shown: a new sensor, a level that stays for more than 5 minutes, a real 0 %, MQTT and remote telemetry. Original OTGW with an S3 module and PSRAM, 1 run per build: a restart, then the Bluetooth list over REST every 3 s for 150 s, 50 samples and 0 errors per build. Evidence: OTGW-field-data/bench-63/923/part1.out (895), ble_923.out and criteria.md, ledger line of 23:31. When this note was written, the commit of 923 was not on dev.
 <!-- SECTION:NOTES:END -->

@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T17:08:42Z'
-updated_date: '2026-12-25T17:24:07Z'
+updated_date: '2026-12-25T22:32:21Z'
 field_updated_at:
-  content: '2026-12-25T17:24:07.731Z'
+  content: '2026-12-25T22:32:21.731Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Limits: humidity only. The battery value also starts at zero; that is not part o
 2026-12-25 18:24: the start value of the battery, left out here, is TASK-3864 (build 923).
 
 2026-12-25 otgw-docs, for the implementer: the list of Bluetooth sensors on the web page (v2.js:6790 to 6795 of fd29512e9) checks only whether "temp" and "hum" are there at all. When REST sends null, that code gives "null°" and "0%" (tried with the same expression in Node). So leave the field out, or change the page too.
+
+2026-12-25 otgw-docs, bench output of otgw-bench-63 opened, no criterion ticked. 2.0.0-beta.895 gives humidity 0 over REST for a sensor that was not heard yet, 83 times. 2.0.0-beta.923+6454054 leaves the humidity out for such a sensor, and the 3 sensors that were heard give it. Not shown: the 5 minute limit, a real 0 %, a sensor without a humidity that does send other values, MQTT, remote telemetry and the web page. Original OTGW with an S3 module and PSRAM, 1 run per build: a restart, then the Bluetooth list over REST every 3 s for 150 s, 50 samples and 0 errors per build. Evidence: OTGW-field-data/bench-63/923/part1.out (895), ble_923.out and criteria.md, ledger line of 23:31. When this note was written, the commit of 923 was not on dev.
 <!-- SECTION:NOTES:END -->
