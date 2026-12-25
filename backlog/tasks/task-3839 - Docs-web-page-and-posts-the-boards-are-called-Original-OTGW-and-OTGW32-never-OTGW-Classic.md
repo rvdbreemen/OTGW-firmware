@@ -3,13 +3,14 @@ id: TASK-3839
 title: >-
   Docs, web page and posts: the boards are called Original OTGW and OTGW32,
   never OTGW Classic
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-24T23:45:17Z'
-updated_date: '2026-12-25T08:55:30Z'
+updated_date: '2026-12-25T08:59:04Z'
 field_updated_at:
   content: '2026-12-25T08:55:30.374Z'
+  status: '2026-12-25T08:59:04.207Z'
 labels:
   - docs
   - webui
@@ -20,6 +21,9 @@ ordinal: 3795000
 workflow_history:
   - at: '2026-12-24T23:45:18Z'
     status: To Do
+  - at: '2026-12-25T08:59:04Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
