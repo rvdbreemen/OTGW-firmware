@@ -18239,7 +18239,7 @@
       "title": "SAT gains, rounding and the restore of the PID state as decided since ADR-197 (amends ADR-197 and ADR-198)",
       "path": "ADR-408-sat-gains-rounding-and-the-restore-of-the-pid-state-as-decided-since-adr-197-amends-adr-197-and-adr-198.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-25",
       "decision_summary": "This record decides nothing new.",
       "topics": [
@@ -18273,7 +18273,7 @@
         ],
         "must_not": [
           "Multiply Kp by the heating curve coefficient.",
-          "Add a setting, REST key or MQTT topic for the two factors.",
+          "Add a setting, REST key or MQTT (Message Queuing Telemetry Transport) topic for the two factors.",
           "Discard a stored state because of its age."
         ],
         "exceptions": [

@@ -1,7 +1,7 @@
 ---
 id: "ADR-408"
 title: "SAT gains, rounding and the restore of the PID state as decided since ADR-197 (amends ADR-197 and ADR-198)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-25"
 binding: false
 gate: null
@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-25. Guideline-level per ADR-080: host tests check it, no gate in `evaluate.py`.
+Accepted, 2026-12-25.
 
 ## Status History
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "ADR-197 no longer matches the decisions taken after it; this record writes them down and decides nothing new"
     changed_via: adr-kit
+  - date: 2026-12-25
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, typed 2026-12-24 02:37 (2026-12-24T01:37:23Z): 'Alle ADR's die je nog wilt voorleggen, ben ik bij voorbaat akkoord mee.' They did not read this text; the coordinator read it in full at 0cb659e8b and approved it, 2026-12-25 22:18; after that only abbreviations were written out. The decisions themselves are older: the register entries named in the text."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
