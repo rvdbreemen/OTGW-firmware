@@ -78,7 +78,7 @@ The weather location of the gateway is today a SAT (Smart Autotune Thermostat) s
   3. EV_MQTT_PUB on the topics `sat/weather_lat` and `sat/weather_lon`, only with SAT and MQTT on
      (`SATcontrol.ino:5858-5859`, gate `:5307-5308`).
   The dashboard reads only path 3 (`app/dashboard/stats.py:82-89` at dashboard bdc17ea), so a gateway without SAT
-  has no location on the map. Tim reported exactly that (DM 1580351184559013969). Real pulls carry both forms
+  has no location on the map. A tester reported exactly that (DM 1580351184559013969). Real pulls carry both forms
   (`OTGW-field-data/remote-telemetry/*/decoded/events.log`: `setting {'field': 'SATweatherlat', ...}` and
   `mqtt_pub {'topic': 'sat/weather_lat', ...}`).
 - **Change takes effect late.** A new location reaches RAM (random-access memory) and the sun calculation at once
@@ -198,7 +198,7 @@ remote telemetry is switched on, while every name that a telemetry decoder or da
 
 **Positive:**
 
-- A gateway without SAT has a location in remote telemetry and on the map (Tim's case).
+- A gateway without SAT has a location in remote telemetry and on the map (the tester's case).
 - One place for the location, used by SAT and telemetry alike.
 - Every existing decoder, dashboard and Home Assistant automation keeps working unchanged.
 

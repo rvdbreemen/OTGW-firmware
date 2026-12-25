@@ -24,7 +24,7 @@ aliases:
   - "Ethernet first"
   - "Ethernet without WiFi"
   - "portal-first exception"
-  - "Tim's Ethernet proposal"
+  - "a tester's Ethernet proposal"
 components:
   - "Boot network choice before the WiFi setup portal"
 symbols:
@@ -63,7 +63,7 @@ status_history:
 ## Context
 
 A new OTGW32 (the OT-Direct board with a W5500 Ethernet chip) that has never had WiFi set up does not use its Ethernet
-cable. Tester Tim (tjfs) reported it on beta.580: "If you don't configure the wifi and plug in the ethernet nothing
+cable. A tester reported it on beta.580: "If you don't configure the wifi and plug in the ethernet nothing
 happens". The firmware has no Ethernet on/off setting; the switch he read as one is "Use static IP" (`v2.js:4792`,
 `Networktypes.h:47-48`). Code read on origin/dev 56548a581 (v2.0.0-beta.580); line numbers cited in this ADR for files in this repository were refreshed on 2026-12-18 against origin/dev a8c046adc. The implementation lane (commit bb0ef86d6, TASK-3339) is not on origin/dev: citations marked "lane" point at that commit and cannot be opened on dev.
 Three independent readers checked the claims (TASK-3338 notes and the workflow record of 2026-12-09); nothing was run on
@@ -211,8 +211,8 @@ Decision record (acceptance): Robert, interactive 09:41 on 2026-12-18, verbatim:
   OT-Direct on every boot of a wired-only unit without stored WiFi.
 - **C, document it and fix it later.** A quick-start line "set up WiFi once, also for Ethernet". Not chosen: Robert
   chose A. A wired-only unit without stored WiFi would keep the portal loop, also after a triple reset.
-- **An Ethernet on/off setting (Tim's literal proposal).** The firmware already starts Ethernet when the chip is found
-  (`Ethernet.ino:148-165`); a setting does not get the boot past the portal. Folded into A as "Tim's proposal in the
+- **An Ethernet on/off setting (a tester's literal proposal).** The firmware already starts Ethernet when the chip is found
+  (`Ethernet.ino:148-165`); a setting does not get the boot past the portal. Folded into A as "the tester's proposal in the
   form the code allows".
 - **Decision 5 option A: every restart counts**, and only a power-on or the reset button clears the counter. Not
   chosen: Robert chose B (DM 1580900184504672380). Read from the code, not seen on hardware: a unit without cable
@@ -239,7 +239,7 @@ Decision record (acceptance): Robert, interactive 09:41 on 2026-12-18, verbatim:
 **Negative:**
 
 - **The 2.0.0 stable keeps the reported problem.** A fresh OTGW32 without stored WiFi on 2.0.0 still opens the WiFi
-  setup portal and does not use its cable until WiFi is set up once (tester Tim's report, Context). *Mitigation:* none
+  setup portal and does not use its cable until WiFi is set up once (a tester's report, Context). *Mitigation:* none
   in this ADR; a quick-start line in the 2.0.0 docs (the text of option C) is possible and not decided here.
 - **Boot path change.** *Mitigation:* the early path is limited to Decision 1; every other unit keeps today's order; the
   whole bench list of Verification, the W5500 part included, runs before the change lands for 2.1.0.

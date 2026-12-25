@@ -14222,10 +14222,10 @@
         "wifi-portal"
       ],
       "aliases": [
+        "a tester's Ethernet proposal",
         "Ethernet first",
         "Ethernet without WiFi",
-        "portal-first exception",
-        "Tim's Ethernet proposal"
+        "portal-first exception"
       ],
       "components": [
         "Boot network choice before the WiFi setup portal"
