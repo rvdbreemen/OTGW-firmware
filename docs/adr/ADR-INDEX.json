@@ -18821,6 +18821,68 @@
       }
     },
     {
+      "id": "ADR-415",
+      "title": "A failed registration is tried again with growing waits, and the browser remembers an accepted one (amends ADR-407)",
+      "path": "ADR-415-a-failed-registration-is-tried-again-with-growing-waits-and-the-browser-remembers-an-accepted-one-amends-adr-407.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "After a failure the page waits 1, 3, 5 and 10 minutes and then 15 minutes each time, and a report that the server acc...",
+      "topics": [
+        "registration",
+        "statistics",
+        "web-ui"
+      ],
+      "aliases": [
+        "back-off of the registration",
+        "registration remembered in the browser"
+      ],
+      "components": [
+        "Setup wizard and Settings of the web page"
+      ],
+      "symbols": [
+        "maybeRegister",
+        "regSend",
+        "statisticsreported"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Compare both the ID and the version. One of the two is not enough.",
+          "Keep one timer and one attempt at a time per page, for sending and for storing together.",
+          "Read the switch before every attempt, also when only the storing is left (ADR-407).",
+          "Write the text of the card without a number of minutes, in every language: \"Your browser keeps trying while this page is open\"."
+        ],
+        "must_not": [
+          "Send because the gateway did not store the version, when the browser knows that the server has it.",
+          "Treat the entry in the browser as permission to share. Only the switch in the gateway decides.",
+          "Store anything else of the report in the browser, such as the location.",
+          "Store the version in the gateway before the server accepted the report."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Six failures in a row: the waits are 1, 3, 5, 10, 15 and 15 minutes. After a new page load the first wait is 1 minute again.",
+          "The server accepts and the gateway does not store: one report. After a new page load no second report, and the version is stored in the gateway.",
+          "The same browser with another ID, or with another version: a report is sent.",
+          "localStorage throws an error: the report still goes out, and the page does not repeat it while it is open.",
+          "A failed report leaves nothing in the browser."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-416",
       "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
       "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
@@ -31707,6 +31769,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-401",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-402",
       "target": "ADR-225",
       "type": "related",
@@ -31869,6 +31937,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-407",
+      "target": "ADR-415",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-407",
+      "target": "ADR-415",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-408",
       "target": "ADR-197",
       "type": "related",
@@ -31937,6 +32017,18 @@
     {
       "source": "ADR-413",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-415",
+      "target": "ADR-401",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-415",
+      "target": "ADR-407",
       "type": "related",
       "resolved": true
     },

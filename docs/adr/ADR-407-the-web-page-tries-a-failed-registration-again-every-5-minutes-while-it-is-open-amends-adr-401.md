@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-401"
+  - "ADR-415"
 topics:
   - "registration"
   - "statistics"
@@ -35,6 +36,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-25.
+
+Amended by ADR-415 (Accepted 2026-12-26): the waits are 1, 3, 5, 10 and then 15 minutes instead of 5 each time, and the browser remembers an accepted report, with the ID and the version, before the gateway stores it.
 
 ## Status History
 
