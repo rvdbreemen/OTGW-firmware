@@ -38,7 +38,7 @@ PRE = r"""
 enum { OTGW_BOILER = 1 };
 enum { SAT_SRC_GAS_BOILER = 1, SAT_SRC_HEAT_PUMP = 2 };
 enum { OT_READ, OT_WRITE, OT_RW };
-enum { OT_WRITE_DATA = 1, OT_READ_ACK = 4, OT_WRITE_ACK = 5 };
+enum { OT_READ_DATA = 0, OT_WRITE_DATA = 1, OT_READ_ACK = 4, OT_WRITE_ACK = 5 };
 enum { OT_Statusflags = 0, OT_StatusVH = 70, OT_SolarStorageMaster = 101 };
 struct OpenthermData_t { int id, type; bool skipthis; int rsptype; uint8_t valueHB, valueLB; bool bLocalAnswer, bReplayed; uint16_t u16() const { return (uint16_t)(valueHB << 8 | valueLB); } };
 struct OTlookup_t { int msgcmd; const char* label; };
@@ -76,7 +76,9 @@ class SlaveConfigFlags(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         src = CORE.read_text(encoding="utf-8").replace("\r\n", "\n")
         cpp = Path(cls.tmp.name) / "t.cpp"
-        cpp.write_text(PRE + alt.construct(src, r"^bool is_value_valid\(") + alt.construct(src, r"^void print_slavememberid\(uint16_t& value\)") + MAIN, encoding="utf-8-sig")
+        helper = re.search(r"^static bool isStatusMsgId\(byte id\).*\n", src, re.M)   # TASK-3879; an older revision has none
+        helper = helper.group(0).replace("byte id", "int id") if helper else ""
+        cpp.write_text(PRE + helper + alt.construct(src, r"^bool is_value_valid\(") + alt.construct(src, r"^void print_slavememberid\(uint16_t& value\)") + MAIN, encoding="utf-8-sig")
         cls.exe = compile_cpp(cpp, cpp.with_suffix(".exe"))
         if cls.exe is None:
             raise unittest.SkipTest("no C++ compiler")
