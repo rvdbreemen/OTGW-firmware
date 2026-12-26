@@ -3,14 +3,15 @@ id: TASK-3705
 title: >-
   MQTT messages count as sent when MQTT refused them: SAT values, discovery
   configs, PIC settings and cleanups
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-26T19:24:10Z'
+updated_date: '2026-12-26T21:32:27Z'
 field_updated_at:
-  content: '2026-12-26T19:24:10.474Z'
+  status: '2026-12-26T21:32:09.073Z'
   assignee: '2026-12-26T19:24:10.474Z'
+  content: '2026-12-26T21:32:27.465Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -18,6 +19,10 @@ references:
   - TASK-3703
 priority: high
 ordinal: 3681000
+workflow_history:
+  - at: '2026-12-26T21:32:09Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -77,4 +82,10 @@ Two limits of that fix, recorded here on the coordinator's order. (1) Without PS
 Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
 
 2026-12-26: from otgw-dev-2 to otgw-heap, order of the coordinator (20:17), planned as beta.1006.
+
+2026-12-26, taken over by otgw-heap from otgw-dev-2 on the word of the coordinator (20:18). The change is on the RC4 stack as beta.1009 (40ad2f0fb), without TASK-3738. On the old code the new test shows 9 of 9 red, two of them on behaviour (92 of 104 SAT cases and 13 of 20 other cases); on the new code all cases are green. Not on a unit yet. Reported by otgw-heap.
+
+Static RAM measured on 40ad2f0fb: 204264 B in total, with 8 B for this task by the sizes in the ELF (otgw-heap). Robert, 2026-12-26 about 22:16, interactive with the coordinator: "Ja, 3705 blijft (Recommended)". TASK-3705 may use 8 B of the approved 120 B of static RAM; the limit stays 204376 B.
+
+Note of 2026-12-24 from the session that wrote the change, copied here by otgw-docs because it was never committed: "test_orphan_discovery_cleanup forbade the ok flag in runTopologyCleanupStep(). My reading of the reason: an OT ID that is refused every time would hold the TASK-648 migration for ever, so its end is never stored. Commit 54dd42ad3 (TASK-3582) added that rule and does not say this in words. The 3705 code tries an ID at most 30 times, 1 s apart, and then passes it. The test now requires such a limit and has three mutants that must fail: no limit, a limit of 255, and a second way to wait."
 <!-- SECTION:NOTES:END -->
