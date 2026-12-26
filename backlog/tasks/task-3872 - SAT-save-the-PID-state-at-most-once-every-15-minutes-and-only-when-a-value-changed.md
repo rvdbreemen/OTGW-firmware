@@ -3,12 +3,15 @@ id: TASK-3872
 title: >-
   SAT: save the PID state at most once every 15 minutes, and only when a value
   changed
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T21:21:30Z'
-updated_date: '2026-12-25T22:01:48Z'
+updated_date: '2026-12-26T02:51:47Z'
 field_updated_at:
-  content: '2026-12-25T22:01:48.021Z'
+  content: '2026-12-26T02:51:47.015Z'
+  status: '2026-12-26T02:51:47.015Z'
+  assignee: '2026-12-26T02:51:47.015Z'
 labels:
   - sat
   - heap
@@ -24,6 +27,9 @@ ordinal: 3828000
 workflow_history:
   - at: '2026-12-25T21:21:35Z'
     status: To Do
+  - at: '2026-12-26T02:51:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -57,8 +63,22 @@ Points for the implementer (from reading, not run):
 - [ ] #8 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Save the PID state at most once per 15 minutes and only on a change; no save before the clock is set; save at a planned restart, with guards for a flash in progress and for low memory.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 otgw-docs, the words of Robert, interactive in the coordinator session, about 22:17, passed on by the coordinator: "Vóór RC3". The question was whether the saving of the PID state must follow his decision of 2026-10-28 before or after RC3.
+
+Landed as beta.944. Fields that count as a change: integral, derivative, raw derivative and its time, error, the held room temperature and the outside temperature; an equal outside temperature is saved again when its measurement is 30 minutes newer, so it stays under the 1 hour limit of the restore. Host test: red on the old code, 10 of 10 on the new code; without the guards of doRestart() and without the clock and update guards it is red on exactly those cases.
+
+Checks asked by the coordinator. A filesystem update that starts before SAT has read its files: initSAT() no longer counts the files as loaded then, so the restart leaves the restored file alone. During a flash and with a largest free block under 4096 bytes doRestart() skips the save. By reading: the write waits at most 1 second for a full queue plus the 2 seconds that were there. Not shown: behaviour of a unit that is really out of memory.
+
+Tests that changed: test_sat_pid_cadence.py (new interval) and test_fs_update_keep.py (the save for a restart is part of the flush). 213 older test files green, evaluate.py --quick 0 FAIL. Evidence OTGW-field-data/_evidence/task-3872/ (red-green.txt, run1-older-tests.txt).
+
+Wear, calculated with the numbers of TASK-1415 (at most 1538 erases per 100000 updates in the simulation): at most 35040 writes a year is about 539 erases a year, about 5400 in ten years, 6 % of the rated 100000. The measurement of the wear with the new rule is not done. The file pid-checkpoint-ten-year-spec.md that the task names was not found.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-24T11:55:04Z'
-updated_date: '2026-12-25T08:53:46Z'
+updated_date: '2026-12-26T02:32:29Z'
 field_updated_at:
   status: '2026-12-25T08:53:46.673Z'
   assignee: '2026-12-25T08:53:46.673Z'
-  content: '2026-12-25T08:53:46.673Z'
+  content: '2026-12-26T02:32:29.665Z'
 labels:
   - bug
   - firmware
@@ -48,8 +48,16 @@ From otgw-heap. Robert, interactive in the coordinator session, 12:52 on 2026-12
 - [ ] #5 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Take the labels lock out of every path that logs; write the default labels through the temp file; keep a file that was uploaded while the loop writes the old copy.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25: picked up by otgw-heap on base 240132f1c, worktree wt-3817, branch lane/task-3817. The code of the description is still there. Found while reading: after an upload of the labels or markers file the loop task can read the file before it is closed; it then sees an empty file, and the names in memory are empty until the next restart. That belongs to AC3 and is repaired in this task.
+
+Landed as beta.935. Red on the old code 10 of 10, green 10 of 10 on the new code, mutations red as expected; evidence OTGW-field-data/_evidence/task-3817/ (red-green.txt, mutations.txt, older-*.txt).
 <!-- SECTION:NOTES:END -->

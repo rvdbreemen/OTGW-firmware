@@ -3,12 +3,15 @@ id: TASK-3869
 title: >-
   Less static RAM before RC3: web request texts without a second copy, a smaller
   reset reason and a tighter Bluetooth record
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T19:53:48Z'
-updated_date: '2026-12-25T19:53:55Z'
+updated_date: '2026-12-26T02:44:27Z'
 field_updated_at:
-  content: '2026-12-25T19:53:55.472Z'
+  content: '2026-12-26T02:44:27.766Z'
+  status: '2026-12-26T02:44:27.766Z'
+  assignee: '2026-12-26T02:44:27.766Z'
 labels:
   - heap
   - web
@@ -19,6 +22,9 @@ ordinal: 3825000
 workflow_history:
   - at: '2026-12-25T19:53:51Z'
     status: To Do
+  - at: '2026-12-26T02:44:27Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -50,8 +56,16 @@ May touch TASK-3766 (web buffers) and TASK-3761. TASK-3868 repairs the bug that 
 - [ ] #8 The build passes and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+A1: the four accessors return the text of the request itself instead of a static copy. A3: the reset reason buffer gets the length of the longest text. A6: see the note.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 otgw-docs: the coordinator gives this task to otgw-heap, after TASK-3866.
+
+Landed as beta.940. Host test: the 2 accessor tests red on the old code, 5 of 5 green, reset reason names 4 of 4, chunked answers 11 of 11, reboot listener 6 of 6, 69 older test files green. Callers, by reading: value(), host() and url() of the request return a reference that is valid as long as the request; no caller keeps the pointer across a send or an abort; the path is copied into URI[50] and a longer one gets 414; the same-origin check copies into 128 and 64 bytes on the stack. A6: TASK-3858 and TASK-3864 added two fields to BLERuntime, so by calculation the record is 60 bytes in either order; the new order has no use any more and is not in this commit. Criterion 6 waits for Robert. Evidence OTGW-field-data/_evidence/task-3869/.
 <!-- SECTION:NOTES:END -->

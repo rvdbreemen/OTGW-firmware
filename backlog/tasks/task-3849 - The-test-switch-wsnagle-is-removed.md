@@ -1,10 +1,14 @@
 ---
 id: TASK-3849
 title: The test switch wsnagle is removed
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T06:45:20Z'
+updated_date: '2026-12-26T02:32:34Z'
+field_updated_at:
+  status: '2026-12-26T02:32:34.782Z'
+  content: '2026-12-26T02:32:34.782Z'
 labels:
   - memory
   - cleanup
@@ -18,6 +22,9 @@ ordinal: 3805000
 workflow_history:
   - at: '2026-12-25T06:45:22Z'
     status: To Do
+  - at: '2026-12-26T02:32:34Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -36,3 +43,15 @@ Nothing changes for a user: the live connection stays without Nagle, as it is no
 - [ ] #2 A test shows that the firmware never turns Nagle on for the live connection of the web page; the test of the old switch is removed or rewritten
 - [ ] #3 Image size and static RAM are measured against the build before it
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Remove the telnet switch wsnagle, its state and the counter in the diagnostics; keep the behaviour of today: no Nagle on the live connection.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Landed as beta.936. The no-delay setting comes from ESPAsyncWebServer (WebServer.cpp:112, _server.setNoDelay(true)); our own firmware calls setNoDelay(false) only for the debug telnet (TASK-1333). Host test: 2 of 3 red on the old code, 3 of 3 green. Evidence OTGW-field-data/_evidence/task-3849/.
+<!-- SECTION:NOTES:END -->
