@@ -1,6 +1,6 @@
 /*
 **  Program  : output_ext.ino
-**  Version  : v2.0.0-beta.997
+**  Version  : v2.0.0-beta.998
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Contributed by Sjorsjuhmaniac
@@ -262,7 +262,6 @@ void initSimulatedDallasSensors()
 
   for (int i = 0; i < SIM_SENSOR_COUNT; i++)
   {
-    DallasrealDevice[i].id = i;
     memcpy(DallasrealDevice[i].addr, DallasSimDeviceAddresses[i], sizeof(DeviceAddress));
     DallasrealDevice[i].tempC = 30.0f + (i * 5.0f);
     DallasrealDevice[i].lasttime = 0;
@@ -331,7 +330,6 @@ void initSensors() {
     if (sensors.getAddress(DallasrealDevice[i].addr, i))
     {
     DEBUG_GATED(bSensors, DBGREC_SENSORS, DebugTfX, PSTR("Device address %u device(s)\r\n"), (unsigned int) DallasrealDevice[i].addr);
-    DallasrealDevice[i].id = DallasrealDeviceCount ;
     DallasrealDevice[i].tempC = 0 ;
     DallasrealDevice[i].lasttime = 0 ;
     
@@ -443,7 +441,7 @@ static bool dallasReadingValid(float tempC, bool havePrev, float prevC)
       }
       DallasrealDevice[i].tempC = tempC;
     }
-    DallasrealDevice[i].lasttime = now ;
+    DallasrealDevice[i].lasttime = (uint32_t)now ;
 #if HAS_REMOTE_TELEMETRY
     remoteTelemetryEvDallas((uint8_t)i, strDeviceAddress, DallasrealDevice[i].tempC);   // TASK-1473
 #endif

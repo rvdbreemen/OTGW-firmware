@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : WsUtf8.h
-**  Version  : v2.0.0-beta.997
+**  Version  : v2.0.0-beta.998
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -64,7 +64,8 @@ static inline bool wsUtf8Valid(const char* s)
 // Copy in to out (outSize bytes, always NUL-terminated). Valid sequences are
 // copied unchanged, each byte that cannot start or complete a valid sequence
 // becomes '?', and an incomplete sequence at the end of the string is
-// dropped. The output is never longer than the input. Returns the output length.
+// dropped. The output is never longer than the input, so out may be the same buffer as in.
+// Returns the output length.
 static inline size_t wsUtf8Sanitize(const char* in, char* out, size_t outSize)
 {
   if (out == nullptr || outSize == 0) return 0;
@@ -74,7 +75,7 @@ static inline size_t wsUtf8Sanitize(const char* in, char* out, size_t outSize)
       const size_t n = wsUtf8SeqLen(in);
       if (n > 0) {
         if (o + n > outSize - 1) break;
-        memcpy(out + o, in, n);
+        memmove(out + o, in, n);   // in and out can overlap
         o += n;
         in += n;
         continue;

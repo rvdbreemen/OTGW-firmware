@@ -87,7 +87,6 @@ struct SATDailyBucket {
   uint16_t nUnderheat;   // of which UNDERHEAT or UNDERHEAT_PWM
   uint16_t nLong;        // of which on-time >= SAT_LONG_CYCLE_SEC
   uint32_t sumOnMs;      // total flame-on ms
-  uint32_t sumOffMs;     // total flame-off ms (for duty)
 };
 static SATDailyBucket _daily[SAT_DAILY_BUCKETS];
 static uint8_t        _dailyHead  = 0;   // next write position
@@ -579,7 +578,7 @@ void satGetWindow4hStats()
 //=== Rolling 24-hour DAILY window (TASK-891.4) ===
 // Record a completed cycle into the coarse hourly-bucket ring. Reuses the current
 // bucket while the cycle-end falls in the same wall-clock hour, else opens a new one.
-static void _dailyRecord(uint32_t nowMs, uint32_t onMs, uint32_t offMs,
+static void _dailyRecord(uint32_t nowMs, uint32_t onMs,
                          SATCycleClass cls, float durationSec)
 {
   uint32_t bidx = nowMs / SAT_DAILY_BUCKET_MS;
@@ -610,7 +609,6 @@ static void _dailyRecord(uint32_t nowMs, uint32_t onMs, uint32_t offMs,
   if (cls == SAT_CYCLE_UNDERHEAT || cls == SAT_CYCLE_UNDERHEAT_PWM) _daily[slot].nUnderheat++;
   if (durationSec >= SAT_LONG_CYCLE_SEC) _daily[slot].nLong++;
   _daily[slot].sumOnMs  += onMs;
-  _daily[slot].sumOffMs += offMs;
 }
 
 // Aggregate the last 24h of hourly buckets into state.sat.f24h*. Reduced-resolution:
@@ -1103,7 +1101,7 @@ void satCycleOnFlameChange(bool flameOn)
     satNarratef_P(PSTR("Flame lit: flow %.0f\xc2\xb0""C, setpoint %.0f\xc2\xb0""C"),
                   satGetFlowTemp(), state.sat.fFinalSetpoint);
     {
-      static char _wsMsg[80];
+      char _wsMsg[80];   // textAll() copies the text
       snprintf_P(_wsMsg, sizeof(_wsMsg), PSTR("{\"type\":\"status\",\"msg\":\"Heating active, setpoint %.1f deg C\"}"), _cycle_setpointAtStart);
       sendWebSocketJSON(_wsMsg);
     }
@@ -1150,7 +1148,7 @@ void satCycleOnFlameChange(bool flameOn)
     SATDebugTf(PSTR("SAT cycle: flame OFF dur=%.0fs maxFlow=%.1f\r\n"),
                durationSec, _cycle_maxFlowTemp);
     {
-      static char _wsMsg[72];
+      char _wsMsg[72];
       if (isnan(OTcurrentSystemState.Tr)) {
         strlcpy_P(_wsMsg, PSTR("{\"type\":\"status\",\"msg\":\"Heating off, room temp unknown\"}"), sizeof(_wsMsg));
       } else {
@@ -1246,7 +1244,7 @@ void satCycleOnFlameChange(bool flameOn)
       if (_win4hCount < SAT_WIN4H_SIZE) _win4hCount++;
 
       // Mirror into the reduced-resolution 24h daily window (TASK-891.4 AC#5)
-      _dailyRecord(now, onMs, offKnown ? offMs : 0, cls, durationSec);
+      _dailyRecord(now, onMs, cls, durationSec);
     }
 
     // Remember this flame-off edge for the next cycle's off-with-demand gating (AC#5)
@@ -1749,7 +1747,7 @@ const char* satHeatingCurveRecommendation()
   SATDebugTf(PSTR("SAT HCR: recommendation=%s (inc=%u dec=%u n=%u)\r\n"),
           rec, (unsigned)consecIncrease, (unsigned)consecDecrease, (unsigned)_hcr_count);
   if (consecIncrease == HCR_SUSTAIN_DAYS || consecDecrease == HCR_SUSTAIN_DAYS) {
-    static char _wsMsg[80];
+    char _wsMsg[80];
     snprintf_P(_wsMsg, sizeof(_wsMsg), PSTR("{\"type\":\"status\",\"msg\":\"Heating curve: %s gradient recommended\"}"), rec);
     sendWebSocketJSON(_wsMsg);
   }

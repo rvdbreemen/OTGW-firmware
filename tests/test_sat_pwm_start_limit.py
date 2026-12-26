@@ -87,7 +87,7 @@ static uint8_t satGetEffectiveHeatingSource() { return (uint8_t)g_source; }
 static bool hasOTCommandInterface() { return true; }
 static bool satEnqueueIfChangedCS(float cs) { g_csSent++; g_csLast = cs; return true; }
 static void sendWebSocketJSON(const char*) {}
-static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) {}
+static void _dailyRecord(uint32_t, uint32_t, SATCycleClass, float) {}
 static uint32_t _win4hOnMsFromBuckets(uint32_t) { return 0; }   // TASK-3741: the hourly buckets are not in this harness
 #define satNarratef_P(...) ((void)0)
 #define snprintf_P snprintf

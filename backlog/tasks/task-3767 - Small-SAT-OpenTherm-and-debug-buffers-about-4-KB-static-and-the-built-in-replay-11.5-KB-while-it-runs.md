@@ -3,12 +3,15 @@ id: TASK-3767
 title: >-
   Small SAT, OpenTherm and debug buffers, about 4 KB static, and the built-in
   replay 11.5 KB while it runs
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T15:15:24Z'
-updated_date: '2026-12-26T08:55:44Z'
+updated_date: '2026-12-26T14:51:40Z'
 field_updated_at:
-  content: '2026-12-26T08:55:44.622Z'
+  status: '2026-12-26T14:37:10.175Z'
+  assignee: '2026-12-26T14:37:10.175Z'
+  content: '2026-12-26T14:51:40.668Z'
 labels:
   - heap
   - debug
@@ -19,6 +22,9 @@ ordinal: 3726000
 workflow_history:
   - at: '2026-12-23T15:18:27Z'
     status: To Do
+  - at: '2026-12-26T14:37:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -41,4 +47,12 @@ Fourteen small items: working buffers of the other board type (1088 B), settings
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+
+2026-12-26, beta.998, one commit (number block decided by the coordinator, 15:27). Parts and calculated static RAM: daily off-time sum nobody reads 96 B; Dallas record 24 to 16 bytes 128 B; three SAT message buffers to locals 232 B; line buffer of both telnet objects 128 to 4 bytes 248 B; second copy of a log line 512 B; replay line buffer 512 B, back in use while a replay runs (ADR-421). Total 1728 B. The build gives the measured value.
+
+Who uses what: the log line buffer has one writer, the loop task; every caller has printed the text to telnet before the send and clears the buffer after it, so the UTF-8 repair happens in that buffer. The replay line buffer is used by the loop task only and is freed in the branch that ends the replay, not in otgwFixtureFree(), because that also runs when an uploaded recording is opened again. A failed allocation turns the replay off, so the PIC task does not stay parked.
+
+Stack: the three message buffers are 72 to 80 bytes. The path that ends a cycle already calls _flowPercentile() with 1024 bytes on the stack of the same task. The free stack of the loop task is not measured.
+
+Left out of RC3: the shorter simulation command trace (criterion 2, coordinator 15:24, changes an API answer); pressure ring in 16 bits (242 B): the pressure alarm tests feed values finer than two decimals and then go red; settings parse buffers (521 B): updateSetting() can reach writeSettings(), which writes the shared buffer; buffers of the other board type (1088 B); per-message tables (134 B); forecast (192 B); built-in replay without inflating; telnet receive ring (252 B).
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.997
+**  Version  : v2.0.0-beta.998
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -421,7 +421,7 @@ bool     discoveryDripHeapHealthy();   // ADR-170: drip's own restore predicate,
 void     bootHeapPhase(const char *pstrName);  // TASK-1339 diagnostics: close the running boot heap window (log line), open the next
 struct BootHeapRec { const char *name; uint32_t ms, min, free, maxblk, outbox; uint8_t sburst, cburst; int16_t drip; };  // TASK-1339: one closed boot heap phase
 void     incPublishedTopicCount();    // called by streaming helpers in MQTTHaDiscovery.cpp (ADR-044 shim)
-void sendLogToWebSocket(const char* logMessage);
+void sendLogToWebSocket(char* logMessage);
 
 // Forward declarations for functions defined in later .ino files
 // (Arduino auto-prototype generation can fail for these)
@@ -1300,10 +1300,9 @@ bool      bSensorsDetected = false;              // Runtime: true when sensors i
 // Define structure to store temperature device addresses found on bus with their latest tempC value
 struct
 {
-  int id;
   DeviceAddress addr;
   float tempC;
-  time_t lasttime;
+  uint32_t lasttime;   // epoch seconds; 32 bits keep the record at 16 bytes and make the read by the web server one step
 } DallasrealDevice[MAXDALLASDEVICES];
 // prototype to allow use in restAPI.ino
 char* getDallasAddress(DeviceAddress deviceAddress);

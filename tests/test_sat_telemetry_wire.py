@@ -208,14 +208,14 @@ def build_cycle_exe(wd: Path):
     parts = base.split("\n", n_const)
     base_consts, base_rest = parts[:n_const], parts[n_const]
     fwd = ("static uint8_t _hourCountGet(uint32_t);\nstatic void _hourCountRecord(uint32_t);\n"
-           "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float);\n"
+           "static void _dailyRecord(uint32_t, uint32_t, SATCycleClass, float);\n"
            + ("static uint32_t _win4hOnMsFromBuckets(uint32_t);\n" if buckets else ""))
     body = ("\n".join(base_consts) + "\n" + "\n".join(consts) + "\n" + daily_struct + "\n" + "\n".join(globs) + "\n" + fwd + base_rest
             + "\n" + "\n".join(funcs) + "\n")
     stubs = tcc.STUBS.replace("@SETTINGS@", tcc.SETTINGS_REAL).replace("@IDLE_RET@", tcc.idle_return_type(SAT_INO.read_text(encoding="utf-8")))
     for line in ("static void _hourCountRecord(uint32_t) {}\n", "static uint8_t _hourCountGet(uint32_t) { return 1; }\n",
                  "static uint32_t _win4hOnMsFromBuckets(uint32_t) { return 0; }   // the hourly buckets are not in this harness; the wire harness has them\n",
-                 "static int g_dailyCalls = 0;\n", "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }\n"):
+                 "static int g_dailyCalls = 0;\n", "static void _dailyRecord(uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }\n"):
         assert line in stubs, "stub not found in the classifier harness: " + line
         stubs = stubs.replace(line, "")
     stubs += "#define strlcpy otgw_test_strlcpy\n"   # TASK-3020: musl declares strlcpy extern in <string.h>

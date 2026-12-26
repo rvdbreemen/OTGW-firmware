@@ -168,7 +168,9 @@ class ReplaySourceInCore(unittest.TestCase):
                          "File stays false for the built-in source; the pump must not key on it")
         self.assertEqual(body.count("closeOTGWSimulationSource(otgwSimulationFile)"), 3,
                          "enable edge, disable edge and the start re-select must each reset the source choice")
-        self.assertNotIn("bOTGWSimulation = false", body)
+        # TASK-3767: only a failed line buffer turns the replay off, never a missing source
+        self.assertEqual(body.count("bOTGWSimulation = false"), 1)
+        self.assertLess(body.index("malloc(replaySize)"), body.index("bOTGWSimulation = false"))
 
     def test_close_resets_source_and_cursor(self):
         body = function_body(self.src, "closeOTGWSimulationSource")
