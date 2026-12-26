@@ -1269,6 +1269,7 @@
       "dbg_ip_address": "IP Address",
       "dbg_mac_address": "MAC Address",
       "dbg_wifi_ssid": "Wi-Fi Network (SSID)",
+      "dbg_wifi_stored": "Wi-Fi network stored",
       "dbg_wifi_rssi": "Wi-Fi Signal Strength (dBm)",
       "dbg_wifi_quality": "Wi-Fi Quality",
       "dbg_grp_hardware": "Hardware",
@@ -7826,7 +7827,7 @@
       ]],
       [t('sensors.dbg_grp_network'), [
         [t('sensors.dbg_hostname'), d.hostname], [t('sensors.dbg_ip_address'), d.ipaddress], [t('sensors.dbg_mac_address'), d.macaddress],
-        [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
+        [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_stored'), yesno(d.wifi_stored)], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
       ]],
       [t('sensors.dbg_grp_hardware'), [
         [t('sensors.dbg_chip_model'), (d.chip_model && d.chip_model !== 'unknown') ? d.chip_model : d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
@@ -7847,7 +7848,7 @@
     // Raw key as the label: the hd_* counters match the MQTT stats topic names. Zero and
     // false are kept (a zero counter is information); otgwsimulation is skipped as classic did.
     var CURATED = ['fwversion', 'compiled', 'picfwversion', 'picfwtype', 'picdeviceid', 'board',
-      'hostname', 'ipaddress', 'macaddress', 'ssid', 'wifirssi', 'wifiquality', 'wifiquality_text',
+      'hostname', 'ipaddress', 'macaddress', 'ssid', 'wifi_stored', 'wifirssi', 'wifiquality', 'wifiquality_text',
       'chip_model', 'module_kind', 'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
       'psram_found', 'psram_size', 'psram_free', 'LittleFSsize', 'flashchipmode',
       'freeheap', 'maxfreeblock', 'hd_fragmentation_pct', 'uptime', 'bootcount', 'lastreset',

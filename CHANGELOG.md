@@ -37,6 +37,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Web page, Advanced > Debug: a line says whether the gateway has a Wi-Fi network stored, also while it is on a cable. It does not name the network. (TASK-3791)
 - Web page, graph: a page in a background tab keeps collecting values, those of the connected sensors too. Before, the SAT lines stopped after 2.5 minutes. After sleep, the page fills the gap from the history of the gateway where it can; the gateway keeps no history of Dallas sensors and of the hot water temperature. (TASK-3854)
 
 ## [2.0.0-beta.934] - 2026-12-26

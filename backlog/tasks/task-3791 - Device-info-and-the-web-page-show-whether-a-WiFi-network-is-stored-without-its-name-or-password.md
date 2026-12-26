@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-26T07:20:57Z'
+updated_date: '2026-12-26T13:39:37Z'
 field_updated_at:
   status: '2026-12-26T02:29:01.370Z'
-  content: '2026-12-26T07:20:57.195Z'
+  content: '2026-12-26T13:39:37.075Z'
 labels:
   - network
   - web-ui
@@ -65,4 +65,8 @@ The firmware knows this already: networkStuff.ino reads getWiFiIsSaved() at star
 #4 and #5 stay open: both are also about the line on the web page, which otgw-webui still has to make.
 
 The line on the web page (#4, #5) is part of RC3. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "WiFi opgeslagen-regel (Aanbevolen)". For otgw-webui, version beta.956.
+
+2026-12-26 otgw-webui, criterion 4 (version in the commit of this note): Advanced > Debug, group Network, has the line 'Wi-Fi network stored: Yes/No' in the five languages. No line with firmware that lacks the field, and no network name in it. Page test wifi-stored-3791: 6 of 6 green, 0 of 6 on the page before it. Pictures of both cases with synthetic data. Evaluate 114 passed, 0 failed. Not tested: a real gateway.
+
+Repeated on the RC3 stack, 2026-12-26 13:41: wifi-stored-3791 6 of 6 green. An independent review found no blocker; the designer approved the pictures.
 <!-- SECTION:NOTES:END -->

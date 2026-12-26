@@ -947,6 +947,7 @@
     "dbg_ip_address": "IP-adres",
     "dbg_mac_address": "MAC-adres",
     "dbg_wifi_ssid": "Wi-Fi-netwerk (SSID)",
+    "dbg_wifi_stored": "Wi-Fi-netwerk opgeslagen",
     "dbg_wifi_rssi": "Wi-Fi-signaalsterkte (dBm)",
     "dbg_wifi_quality": "Wi-Fi-kwaliteit",
     "dbg_grp_hardware": "Hardware",

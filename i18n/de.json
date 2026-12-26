@@ -947,6 +947,7 @@
     "dbg_ip_address": "IP-Adresse",
     "dbg_mac_address": "MAC-Adresse",
     "dbg_wifi_ssid": "WLAN-Netz (SSID)",
+    "dbg_wifi_stored": "WLAN-Netz gespeichert",
     "dbg_wifi_rssi": "WLAN-Signalstärke (dBm)",
     "dbg_wifi_quality": "WLAN-Qualität",
     "dbg_grp_hardware": "Hardware",

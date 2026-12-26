@@ -947,6 +947,7 @@
     "dbg_ip_address": "Διεύθυνση IP",
     "dbg_mac_address": "Διεύθυνση MAC",
     "dbg_wifi_ssid": "Δίκτυο Wi-Fi (SSID)",
+    "dbg_wifi_stored": "Αποθηκευμένο δίκτυο Wi-Fi",
     "dbg_wifi_rssi": "Ισχύς σήματος Wi-Fi (dBm)",
     "dbg_wifi_quality": "Ποιότητα Wi-Fi",
     "dbg_grp_hardware": "Υλικό",
