@@ -2,8 +2,9 @@
 // input moved. The tab was hidden: fetchWeather() skips a hidden tab (TASK-1741) and the
 // visibilitychange handler only cleared model.wxValid, so model.outside kept the last weather
 // value and pushGraphSlot() (v2.js, which copies model.outside into every graph slot) recorded it.
-//   1. A hidden tab drops the weather value: model.outside becomes null (a gap in the graph).
-//   2. Shown again, even after a short hide, the weather is fetched at once and OUTSIDE is back.
+//   1. TASK-3854 (Robert 2026-12-25): a hidden tab keeps asking, so the value is no longer dropped on hide. That an old
+//      value is not recorded for hours is now an age limit, tested in hidden-tab-keeps-data-3854.test.mjs.
+//   2. A hide/show storm stays within the request limits.
 //   3. A weather answer that turns invalid drops the old weather value too.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. Point OTGW_DATA_DIR at an
 // older copy of data/ to see it red.
@@ -30,16 +31,17 @@ function apiWith(state) {
   };
 }
 
-test('hidden tab drops the weather OUTSIDE value; shown again it is fetched at once', { skip: !CHROME && 'no Chrome' }, async () => {
+test('a short look at another tab keeps the weather OUTSIDE value', { skip: !CHROME && 'no Chrome' }, async () => {
   const state = { valid: true, temp: 8.3 };
   const h = await startPage({ api: apiWith(state), beforeScript: HIDDEN });
   try {
     assert.ok(await h.until('window.OTGWv2 && window.OTGWv2.model.outside === 8.3', 15000), 'weather OUTSIDE 8.3 after start-up');
     await setHidden(h, true);
-    assert.ok(await h.until('window.OTGWv2.model.outside === null', 2000), 'hidden: OUTSIDE is ' + (await outside(h)) + ', not dropped');
-    state.temp = 2.0;   // the weather moved while the tab was hidden
-    await setHidden(h, false);   // a short hide (< 15 s): before the fix nothing was refetched
-    assert.ok(await h.until('window.OTGWv2.model.outside === 2', 5000), 'shown: OUTSIDE is ' + (await outside(h)) + ', expected the fresh 2.0');
+    await h.sleep(300);
+    assert.equal(await outside(h), 8.3, 'hidden: OUTSIDE stays, it is still a live value');
+    await setHidden(h, false);
+    await h.sleep(300);
+    assert.equal(await outside(h), 8.3, 'shown again');
   } finally { await h.close(); }
 });
 

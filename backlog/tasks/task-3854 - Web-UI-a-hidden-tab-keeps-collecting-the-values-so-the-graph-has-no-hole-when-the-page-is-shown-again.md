@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-25T11:28:43Z'
+updated_date: '2026-12-26T13:38:28Z'
 field_updated_at:
   labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-25T11:28:43.419Z'
+  content: '2026-12-26T13:38:28.227Z'
 labels:
   - webui
   - sat
@@ -80,4 +80,18 @@ Points for the implementer (otgw-docs, from reading, not run). (1) tests/webui/p
 The history of the gateway does not hold the Dallas sensors or the hot water temperature. A hole in those lines after sleep or a frozen tab therefore cannot be filled from the gateway. TASK-3855 keeps the values that the page did receive, over a reload; it does not fill such a hole either.
 
 2026-12-25 12:28: lines for the temperatures of Bluetooth sensors are a task of their own, TASK-3857.
+
+2026-12-26 otgw-webui, page part, version in the commit of this note. A hidden page asks for the values in one slow round, due every 45 s: SAT status, weather, and the Dallas, Bluetooth and S0 sensors and SAT rooms that are there. After hiding or sleep the page loads the history of the gateway again. That history fills holes and empty values; a value that the page has is never overwritten, and a room that SAT lost stays empty.
+
+Tests in headless Chrome and in node, no real gateway: hidden-tab-keeps-data-3854 11 of 11 on the change and 9 of 11 red on the page of beta.895. Three broken copies are each red on one case: a page without the round, a page that does not draw again, and one that does not load the history again. The history retry test passes 5 of 5, and 11 other changed or related test files pass.
+
+Tests changed for #5. TASK-1741 (poll-spread-hidden): it demanded no request at all from a hidden tab; the order of Robert replaces that with at most one slow round, still without health requests. TASK-1875 (outside-weather-dropped): the weather value was dropped on hiding because nobody asked for a new one; now it is dropped when it is 150 s old. TASK-3321 and TASK-3731 test the same behaviour as before; only the names that they cut out of the page changed.
+
+Open: the screenshot of a real gateway (#2) and the refused requests per minute before and after on a real gateway (#4). In a simulation of a gateway, one run per case, a hidden and a visible tab together gave 0 refused requests. The Dallas sensors and the hot water temperature are not in the history of the gateway, so a hole in those lines after sleep stays.
+
+2026-12-26, addition: on the version merged with beta.923 one case was red now and then ("shown again", SAT target empty in 1 point). Repeated with a diagnosis: 2 of 6 runs red on the merged version, 3 of 6 on the version before the merge, so the green run above was partly luck. The empty point is always the 5 s point in which the tab is shown; it is recorded before the first SAT answer. The page is not changed: the graph shows no break (that needs more than 150 s), only the CSV can have one point without SAT values.
+
+The test now allows only that one point to be empty and also demands that the SAT lines have no hole of more than 150 s. With this test: 4 full runs of 11 of 11 green, the page of beta.895 red on 9 of 11, a page that does not draw again and a page that does not fill empty values each red on this case (92 of 132 points empty). The 13 other test files are green on the merged version.
+
+2026-12-26 otgw-webui: all 77 page tests that need no Chrome were run on this change; two tests that cut code out of the page (ws-silence-watchdog, ws-reconnect-backoff-3124) missed a name of this change and were repaired. The page itself did not change.
 <!-- SECTION:NOTES:END -->

@@ -45,8 +45,13 @@ function extractVar(src, name, end) {
   return src.slice(a, src.indexOf(end, a) + end.length);
 }
 
+// TASK-3854: the sample store and the helpers of the slot recorder and the merge; absent in an older page.
+const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors']
+  .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
+
 function load() {
   const body =
+    STORE + 'function graphBusSilent() { return false; } var gDallasAt = 0, wxAt = 0, gSens = null, gSensAt = {}, GBREAK_MS = 150000, SAT_STALE_MS = 150000;\n' +
     'var clock = 0, fakeDate = { now: function () { return clock; } };\n' +
     'var model = { flow: 50, ret: 35, dhw: null, outside: 8, room: 20.1, roomAt: 0, roomSet: 19.0, chSet: 45,' +
     ' mod: 30, pressure: null, flame: false, ch: false, dhw_on: false };\n' +

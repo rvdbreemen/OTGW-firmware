@@ -34,6 +34,8 @@ function page() {
     function renderConnMap() { SHOWN.push(CONN.ws.s); } function renderConnStrip() {} function scheduleRender() {} function t(k) { return k; }
     function dropWeatherOutside() {} function fetchWeather() {} function fetchConn() {} function fetchSatPage() {} function fetchSatStatus() {}
     function pollDallasDiscovery() {} function fetchBle() {}
+    var gHistFails = 0, hidLastMs = 0, HID_DUE_MS = 45000, HID_FIRST_MS = 15000;   // TASK-3854
+    function hiddenRound() {} function graphHistoryAgain() {} function isMonitorVisible() { return false; } function renderGraph() {}
     ${cut('function connectWs()', '// ---------- render scheduling')}
     ${cut('var hiddenSince = 0;', '// Hooks for later phases')}
     return { connectWs: connectWs, conn: CONN, pause: function () { wsPaused = true; }, state: function () { return { attempt: wsAttempt, hasTimer: !!wsTimer, paused: wsPaused }; },

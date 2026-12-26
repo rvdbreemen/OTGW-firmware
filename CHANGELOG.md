@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- Web page: File Explorer asks before it clears the Wi-Fi network, restarts the gateway or deletes a file. Flashing a PIC asks in a dialog that names the file, the version on the PIC, the version in the file and the risk; before, that warning was only in a tooltip. (TASK-3840)
 - **BREAKING (MQTT): `supports_pump_control` now says `ON` when the boiler allows it, and `supports_remote_reset` is now `supports_remote_water_filling`, `ON` when that function is available or unknown (TASK-3885, ADR-416).** In MsgID 3 a 1 in these bits means "not allowed" and "not available", so both topics said the opposite. Automations that use them must swap `ON` and `OFF`, and use the new name. The gateway removes the old Home Assistant entity. The names of 1.x (`master_low_off_pump_control_function`, `remote_water_filling_function`), `slave_configuration` and SAT are unchanged.
 - SAT saves its learned PID state at most once every 15 minutes, and only when something changed; it was every 5 minutes. That spares the flash. A power cut can now cost up to 15 minutes of learning. (TASK-3872)
 - SAT also saves its PID state when you restart the gateway from the web page, and no longer before the clock is set, so a good saved state cannot be overwritten just after a start. (TASK-3872)
@@ -14,6 +15,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Web page: the room temperature and the outside temperature no longer jump to 0.0 when a boiler confirms the message with an empty value. (TASK-3880)
+- Web page: the boiler fault that was called "Air Temperature" is now called "Air Pressure Fault", in all languages. The name in the REST API stays `airtemp`. (TASK-3880)
+- Web page, gateway registration: the card behind "Register gateway" keeps the switch off when you close it and open it again, or when the gateway could not save your choice. Before, it went back to on, and OK would then have registered the gateway (TASK-3835)
+- Web page, gateway registration: when you switch it off just as the page is about to send its report, that report is no longer sent (TASK-3835)
 - **OTGW32: a boiler that does not know the hot water setpoint no longer clears it (TASK-3886).** When the boiler answered MsgID 56 with Unknown-DataID, the gateway dropped the `SW=` value, also the stored one. It now keeps the value, as the PIC does, and a thermostat that reads MsgID 56 gets that value instead of the upper bound. Data-Invalid still clears the value, now also after a restart. `CS=` (MsgID 1) is unchanged.
 - Remote telemetry: a slow or hanging upload no longer costs records. A finished record now goes into the large buffer straight away, also while an upload is still waiting for an answer. A record that cannot be stored at that moment is kept and tried again. (TASK-3890)
 - Remote telemetry: a record now leaves the gateway's buffer only when the collection point confirms that it is stored. If a record is refused, the gateway tries the same record again after about 5 minutes and once more after about 10. Only a third refusal drops it, and the loss is counted. A short failure of the collection point therefore costs nothing. (TASK-3893)
@@ -30,6 +35,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
 - SAT: a step that could send a fixed setpoint of 45 °C after 2 hours without a new room temperature is gone. It did not run in practice: only a room sensor that reported exactly -10.0 or 50.0 °C for 2 hours, while SAT had taken over after a loss of MQTT, could reach it. SAT now treats such a reading as any other. (TASK-3871)
+
+### Added
+
+- Web page, Advanced > Debug: a line says whether the gateway has a Wi-Fi network stored, also while it is on a cable. It does not name the network. (TASK-3791)
+- Web page, graph: a page in a background tab keeps collecting values, those of the connected sensors too. Before, the SAT lines stopped after 2.5 minutes. After sleep, the page fills the gap from the history of the gateway where it can; the gateway keeps no history of Dallas sensors and of the hot water temperature. (TASK-3854)
 
 ## [2.0.0-beta.934] - 2026-12-26
 

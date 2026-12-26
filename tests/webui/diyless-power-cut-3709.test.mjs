@@ -369,10 +369,16 @@ test('FSexplorer, field absent with boardmode 4 and a failing device/info: nothi
   } finally { await h.close(); }
 });
 
-test('FSexplorer, flag false: Reset Wireless submits without a question and without powercut', { skip, timeout: 90000 }, async () => {
+test('FSexplorer, flag false: Reset Wireless asks the normal question (TASK-3840) and submits without powercut', { skip, timeout: 90000 }, async () => {
   const { h, dev } = await fsOpen({ flag: false });
   try {
+    await h.evalJs(`sessionStorage.setItem('q', '[]'); window.__yes = false; window.confirm = function (m) { sessionStorage.setItem('q', JSON.stringify(JSON.parse(sessionStorage.getItem('q')).concat(m))); return window.__yes; };`);
+    const asked = async () => JSON.parse(await h.evalJs(`sessionStorage.getItem('q')`));
     await fsClick(h, 'Reset Wireless');
+    assert.equal((await asked()).length, 1, 'one question'); assert.deepEqual(dev.calls, [], 'Cancel sends nothing');
+    await h.evalJs(`window.__yes = true`);
+    await fsClick(h, 'Reset Wireless');
+    assert.equal((await asked()).length, 2, 'one question per click'); assert.match((await asked())[1], /reboots the device into AP-mode setup/);
     assert.ok(dev.info.length > 0, 'device/info read at the click');
     assert.equal(dev.calls.length, 1);
     assert.match(dev.calls[0], /^\/ResetWireless/);

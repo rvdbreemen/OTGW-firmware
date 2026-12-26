@@ -71,7 +71,7 @@ async function runPoll(body, seenAddrs) {
   const tEn = (k, p) => String(k.split('.').reduce((o, x) => (o && o[x] !== undefined ? o[x] : undefined), EN) ?? k)
     .replace(/\{\{(\w+)\}\}/g, (m, n) => (p && p[n] !== undefined ? p[n] : m));
   const make = new Function('fetch', 'APIGW', 'discoverSeenSet', 'showDiscoverCard', 'setTimeout', 'pushGraphSlot', 'document', 't',
-    'var gDallas = null;\n' + src + '\nreturn pollDallasDiscovery;');
+    'var gDallas = null, gDallasAt = 0, sensorsNone = false; function noteSensors() {}\n' + src + '\nreturn pollDallasDiscovery;');
   const poll = make(fetchStub, '/api/', () => seen, (o) => cards.push(o), () => 0, () => {}, { hidden: false }, tEn);
   poll(0);
   for (let k = 0; k < 10; k++) await new Promise((r) => setImmediate(r));   // drain the promise chain
