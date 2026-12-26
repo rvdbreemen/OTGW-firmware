@@ -62,7 +62,7 @@ def patched_program(overrides=None):
             ("const __FlashStringHelper*, const char*, SATShadowS&, bool", "const __FlashStringHelper* t_, const char*, SATShadowS&, bool r_", "0.0"),
             ("const __FlashStringHelper*, bool, SATShadowB&, const char*, const char*, bool",
              "const __FlashStringHelper* t_, bool v_, SATShadowB&, const char*, const char*, bool r_", "(double)v_")):
-        m = re.search(r"static bool publishIfChanged\w+\(" + re.escape(sig) + r"\) \{ g_mqttPublishes\+\+; return false; \}", src)
+        m = re.search(r"\b(?:static|inline) bool publishIfChanged\w+\(" + re.escape(sig) + r"\) \{ g_mqttPublishes\+\+; return false; \}", src)
         assert m, sig
         text = m.group(0)
         new = text.replace("(" + sig + ")", "(" + named + ")", 1).replace(
@@ -71,9 +71,10 @@ def patched_program(overrides=None):
         src = src.replace(text, new, 1)
         n += 1
     assert n == 5
-    j = "static bool publishJsonAttrIfChanged(const __FlashStringHelper*, const char*, uint32_t&, bool, bool) { g_mqttPublishes++; return false; }"
-    assert src.count(j) == 1
-    src = src.replace(j, "static bool publishJsonAttrIfChanged(const __FlashStringHelper* t_, const char*, uint32_t&, bool, bool r_) { g_mqttPublishes++; printf(" + chr(34) + "PUB %s %d 0" + chr(92) + "n" + chr(34) + ", (const char*)t_, (int)r_); return false; }", 1)
+    j = "bool publishJsonAttrIfChanged(const __FlashStringHelper*, const char*, uint32_t&, bool, bool) { g_mqttPublishes++; return false; }"
+    # Match either linkage and leave it intact when instrumenting the JSON publisher.
+    assert len(re.findall(r"\b(?:static|inline) " + re.escape(j), src)) == 1
+    src = src.replace(j, "bool publishJsonAttrIfChanged(const __FlashStringHelper* t_, const char*, uint32_t&, bool, bool r_) { g_mqttPublishes++; printf(" + chr(34) + "PUB %s %d 0" + chr(92) + "n" + chr(34) + ", (const char*)t_, (int)r_); return false; }", 1)
     return src
 
 
