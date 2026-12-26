@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-23T15:27:46Z'
-updated_date: '2026-12-26T15:28:01Z'
+updated_date: '2026-12-26T18:36:40Z'
 field_updated_at:
-  content: '2026-12-26T15:28:01.591Z'
   status: '2026-12-26T15:28:01.591Z'
+  content: '2026-12-26T18:36:40.564Z'
 labels:
   - heap
   - telemetry
@@ -56,4 +56,8 @@ Evidence. tests/test_graph_ring_absent_3769.py: PSRAM ring there, its allocation
 Not proven. No gateway has run this yet: free memory and the largest free block before and after on both boards, and the graph history there (criterion 4), follow on the bench with beta.999.
 
 Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3 (milestone 2.0.1 becomes 2.0.0). Coordinator, 16:28: the Bluetooth roster part is not in RC3; that replaces the coordinator's order of 15:22 to do criterion 2 as written.
+
+2026-12-26 otgw-docs: the part about the list of Bluetooth sensors, which did not go into RC3, is now TASK-3898 (milestone 2.0.0, words of Robert there).
+
+2026-12-26 otgw-docs: correction, the task for the list of Bluetooth sensors is TASK-3899, not TASK-3898.
 <!-- SECTION:NOTES:END -->
