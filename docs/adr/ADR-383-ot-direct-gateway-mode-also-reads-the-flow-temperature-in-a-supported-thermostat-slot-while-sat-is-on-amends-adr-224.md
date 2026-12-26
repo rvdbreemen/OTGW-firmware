@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-224"
   - "ADR-333"
+  - "ADR-422"
 topics:
   - "ot-direct"
   - "flow temperature"
@@ -35,6 +36,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-23.
+
+Amended by ADR-422 (Proposed 2026-12-26): no own read of MsgID 25 while the thermostat asked it in the last 45 s, a new try after 10 s while SAT still has a fresh value, and both reads stop after three Unknown-DataID answers in a row instead of at the stored mark.
 
 ## Status History
 

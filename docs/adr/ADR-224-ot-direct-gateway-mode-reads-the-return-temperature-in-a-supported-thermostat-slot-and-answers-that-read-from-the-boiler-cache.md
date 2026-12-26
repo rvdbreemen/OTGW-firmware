@@ -14,6 +14,7 @@ related:
   - "ADR-376"
   - "ADR-378"
   - "ADR-383"
+  - "ADR-422"
 topics:
   - "otdirect"
   - "opentherm"
@@ -46,6 +47,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-11-10.
+
+Amended by ADR-422 (Proposed 2026-12-26): reads of MsgID 28 stop after three Unknown-DataID answers in a row instead of at the stored mark, and questions with an index are never replaced.
 
 **Decision Maker:** to be decided by User: Robert van den Breemen (maintainer). The choice of option A+C itself was his, made on 2026-11-09 at 21:52:17 UTC (Coordinated Universal Time) in #dev-sat-mqtt: "I think A+C would be best, for each hardware setup the optimal solution." (msg 1569469705461440577; corrections entry 290).
 
