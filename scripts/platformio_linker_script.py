@@ -1,4 +1,5 @@
-"""PlatformIO post script: link with our generated copy of sections.ld (ADR-373, TASK-3743, scripts/ble_iram_ld.py).
+"""PlatformIO post script: link with our generated copy of sections.ld (ADR-373, TASK-3743, scripts/ble_iram_ld.py), and keep
+framework code out of internal memory that needs no place there (ADR-392, TASK-3745, scripts/iram_trim.py).
 
 A post script, because the framework sets LINKFLAGS after the pre scripts ran.
 """
@@ -8,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.join(env["PROJECT_DIR"], "scripts"))
 import ble_iram_ld
+import iram_trim
 
 try:
     _libs = os.path.join(env.PioPlatform().get_package_dir("framework-arduinoespressif32-libs"), "esp32s3")
@@ -17,4 +19,13 @@ try:
     print(f"platformio_linker_script: linking with {_ld} (ADR-373)")
 except ble_iram_ld.LinkerScriptError as _err:
     print(f"platformio_linker_script: FAILED (ADR-373): {_err}")
+    env.Exit(1)
+
+try:
+    _ring = iram_trim.ring_object(_libs, env.BoardConfig().get("build.arduino.memory_type"), env.subst("$BUILD_DIR"))
+    env.Append(LINKFLAGS=[_ring.as_posix()])
+    env.Depends(os.path.join("$BUILD_DIR", "${PROGNAME}.elf"), str(_ring))
+    print(f"platformio_linker_script: ring buffer code to flash, {_ring.name} (ADR-392)")
+except iram_trim.TrimError as _err:
+    print(f"platformio_linker_script: FAILED (ADR-392): {_err}")
     env.Exit(1)
