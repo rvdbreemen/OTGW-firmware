@@ -18741,6 +18741,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-418",
+      "title": "A telemetry record is ticked off only on proof of storage, and is dropped only after three refusals with 5 and 10 minutes in between (amends ADR-315 and ADR-353)",
+      "path": "ADR-418-a-telemetry-record-is-ticked-off-only-on-proof-of-storage-and-is-dropped-only-after-three-refusals-with-5-and-10-minutes-in-between-amends-adr-315-and-adr-353.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The upload ticks a record off only when the collection point proves that it has it; after a refusal the upload waits...",
+      "topics": [
+        "recorder",
+        "remote-telemetry",
+        "upload"
+      ],
+      "aliases": [
+        "proof of storage",
+        "refused telemetry record",
+        "third refusal"
+      ],
+      "components": [
+        "Remote telemetry uploader"
+      ],
+      "symbols": [
+        "classifyReply",
+        "remoteTelemetryOutcomeKeeps",
+        "remoteTelemetryReadStatus",
+        "remoteTelemetryUpload",
+        "remoteTelemetryUploadDone"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Read an answer with a Content-Length, one that is chunked, and one that ends when the connection closes. Without that, the id can be missed and the upload would stand still.",
+          "Decide on proof from the answer to the record itself, not from a later request on that connection.",
+          "Keep counting a skipped record in refusedlost and in the next record, as today.",
+          "Go on recording during the waits."
+        ],
+        "must_not": [
+          "Wait shorter than 5 minutes after the first refusal or 9 minutes after the second, or longer than 10 minutes after any refusal.",
+          "Drop a record for any other reason than a third refusal or a full ring (ADR-315).",
+          "Add a second place that holds records (ADR-315)."
+        ],
+        "exceptions": [
+          "The user's Off and a new consent forget what was recorded (ADR-315 decision 7). That is no loss."
+        ],
+        "verification": [
+          "A collection point that refuses everything for 10 minutes and then accepts: every record is stored, none is skipped.",
+          "One record that is always refused: offered three times, with 5 to 6 and 9 to 10 minutes in between, then dropped and counted once. The next record follows.",
+          "Refused, no answer, refused, refused: skipped at the third refusal, not earlier or later.",
+          "A 200 without an id, a chunked 200 with an id, a chunked duplicate, a 400 from the login: kept, stored, stored, kept."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -28225,6 +28288,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-315",
+      "target": "ADR-418",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-418",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-316",
       "target": "ADR-191",
       "type": "related",
@@ -29439,6 +29514,18 @@
     {
       "source": "ADR-353",
       "target": "ADR-417",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-418",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-418",
       "type": "related",
       "resolved": true
     },
@@ -31323,6 +31410,30 @@
     {
       "source": "ADR-417",
       "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-417",
+      "target": "ADR-418",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-418",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-418",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-418",
+      "target": "ADR-417",
       "type": "related",
       "resolved": true
     }

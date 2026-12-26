@@ -15,6 +15,7 @@ related:
   - "ADR-315"
   - "ADR-317"
   - "ADR-417"
+  - "ADR-418"
 topics:
   - "remote-telemetry"
   - "upload-retry"
@@ -49,6 +50,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-17.
+
+Amended by ADR-418 (Accepted 2026-12-26): rule 2, the row for a 400: the waits after the first and the second refusal are 5 to 6 and 9 to 10 minutes. It changes no other wait.
 
 ## Status History
 

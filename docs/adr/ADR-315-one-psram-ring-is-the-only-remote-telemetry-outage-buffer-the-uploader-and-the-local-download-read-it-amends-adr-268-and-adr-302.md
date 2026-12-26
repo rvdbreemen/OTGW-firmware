@@ -13,6 +13,7 @@ related:
   - "ADR-317"
   - "ADR-353"
   - "ADR-417"
+  - "ADR-418"
 topics:
   - "remote-telemetry"
   - "recorder"
@@ -52,6 +53,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-11. Guideline-level (ADR-080) until its host test exists: the gate is `tests/test_rec_ring_upload_cursor.py` (see Verification), written by the implementation task TASK-3217.
+
+Amended by ADR-418 (Accepted 2026-12-26): decision 4: a 200 releases a record only with the id of the stored record, and the waits between the three refusals before a drop are about 5 and 10 minutes.
 
 Amended by ADR-417 (Accepted 2026-12-26): decision 2: a small task of its own moves the records from staging into the ring, also while an upload runs, and a slot is freed only when its record is stored or discarded on purpose.
 
