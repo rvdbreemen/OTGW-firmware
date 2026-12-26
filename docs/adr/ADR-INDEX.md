@@ -389,3 +389,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |
 | ADR-418 | Accepted | - | The upload ticks a record off only when the collection point proves that it has it; after a refusal the upload waits... |
 | ADR-419 | Accepted | - | No wait of the remote telemetry upload is longer than 10 minutes, whatever the reason, and the random part never goes... |
+| ADR-420 | Proposed | - | On a boot where the large PSRAM ring cannot be allocated, graphHistoryInit() takes the small ring as one block of 226... |

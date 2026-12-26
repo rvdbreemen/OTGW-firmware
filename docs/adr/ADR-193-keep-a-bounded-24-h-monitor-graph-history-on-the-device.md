@@ -13,6 +13,7 @@ related:
   - "ADR-245"
   - "ADR-256"
   - "ADR-405"
+  - "ADR-420"
 topics:
   - "web-ui"
   - "v2"
@@ -46,6 +47,8 @@ format: "canonical"
 Accepted, 2026-10-23.
 integration) gate in `evaluate.py` or `tests/`. The ring sizes, slot layout and REST
 contract are checked at PR review and by the TASK-1296 acceptance criteria.
+
+Amended by ADR-420 (Proposed 2026-12-26): without a PSRAM ring the small ring of 126 slots is one internal heap block of 2268 bytes, taken at boot and never freed; the static array goes away.
 
 ## Status History
 

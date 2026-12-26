@@ -13,6 +13,7 @@ related:
   - "ADR-193"
   - "ADR-256"
   - "ADR-405"
+  - "ADR-420"
 topics:
   - "graph"
   - "psram"
