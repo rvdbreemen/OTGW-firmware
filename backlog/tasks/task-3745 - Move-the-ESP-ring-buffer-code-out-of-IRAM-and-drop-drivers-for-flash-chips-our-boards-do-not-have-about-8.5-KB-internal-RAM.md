@@ -3,12 +3,15 @@ id: TASK-3745
 title: >-
   Move the ESP ring buffer code out of IRAM and drop drivers for flash chips our
   boards do not have, about 8.5 KB internal RAM
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T08:54:53Z'
+updated_date: '2026-12-26T16:23:35Z'
 field_updated_at:
   content: '2026-12-26T08:54:53.020Z'
+  status: '2026-12-26T16:23:35.685Z'
+  assignee: '2026-12-26T16:23:35.685Z'
 labels:
   - heap
   - build
@@ -18,6 +21,9 @@ ordinal: 3704000
 workflow_history:
   - at: '2026-12-24T08:22:10Z'
     checked: {ac: [1]}
+  - at: '2026-12-26T16:23:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
