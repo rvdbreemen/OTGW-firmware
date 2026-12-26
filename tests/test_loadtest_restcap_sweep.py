@@ -6,6 +6,9 @@ in-flight count has reached the effective cap = min(override, heap tier), like r
 restAPI.ino (tier: maxblk < 24000 gives 2, < 16000 gives 1). It serves GET/POST /api/v2/debug/flags with the
 restcap override, /api/v2/device/info with the counters, and can reboot, run low on heap, or ignore the override.
 
+TASK-3806: a refused client asks again at once, so how many refusals fall in a second follows the speed of the computer. A
+test may therefore count on some refusals or on none, and not on a number of them.
+
     python tests/test_loadtest_restcap_sweep.py
 """
 import contextlib
@@ -49,6 +52,8 @@ class FakeDevice:
         self.mqtt = True
         self.ws_disc = 0
         self.delay = 0.03
+        self.refusal_delay = 0.0      # a slower computer: every 503 takes this much longer
+        self.cap_has_effect = True    # False: the override reads back, but the gate stays at 2
         self.reboot_when_cap = None   # reboot once, 15 gated requests into a run with this cap
         self.reboot_outage = 0.4
         self.down_until = 0.0
@@ -63,6 +68,8 @@ class FakeDevice:
         self.__dict__.update(kw)
 
     def effective_cap(self):
+        if not self.cap_has_effect:
+            return 2
         if self.maxblk < 16000:
             return 1
         if self.maxblk < 24000:
@@ -121,11 +128,16 @@ def make_handler(dev):
                         dev.down_until = now + dev.reboot_outage
                         self.close_connection = True
                         return
-                    if dev.inflight >= dev.effective_cap():
+                    refused = dev.inflight >= dev.effective_cap()
+                    if refused:
                         dev.rest503 += 1
-                        return self.send(503, {"error": "busy"})
-                    dev.inflight += 1
-                    dev.inflight_hwm = max(dev.inflight_hwm, dev.inflight)
+                    else:
+                        dev.inflight += 1
+                        dev.inflight_hwm = max(dev.inflight_hwm, dev.inflight)
+                if refused:
+                    if dev.refusal_delay:
+                        time.sleep(dev.refusal_delay)
+                    return self.send(503, {"error": "busy"})
                 time.sleep(dev.delay)
                 with dev.lock:
                     dev.inflight -= 1
@@ -178,17 +190,29 @@ class Base(unittest.TestCase):
 
 
 class Sweep(Base):
-    def test_a_higher_cap_sheds_fewer_503_and_the_cap_is_restored(self):
-        host = self.start()
-        res, d = self.sweep(host)
+    def higher_cap_sheds_fewer(self, **device):
+        """5 clients and the sampler are never more than 6 requests at a time, so a cap of 6 refuses nobody, on any computer."""
+        host = self.start(**device)
+        res, d = self.sweep(host, offered=5)
         self.assertEqual(self.rc, 0)
-        a2, a6 = res["arms"]["2@6"], res["arms"]["6@6"]
+        a2, a6 = res["arms"]["2@5"], res["arms"]["6@5"]
+        print("share of 503: cap 2 %.3f, cap 6 %.3f %s" % (a2["share_503"], a6["share_503"], device or ""), file=sys.stderr)
         self.assertEqual((a2["repeats_run"], a6["repeats_run"]), (6, 2), "N=2 runs between every other arm and is pooled")
-        self.assertGreater(a2["share_503"], 0.2, "6 clients against cap 2 are shed")
-        self.assertLess(a6["share_503"], a2["share_503"] * 0.5, "cap 6 sheds far less")
+        self.assertGreater(a2["share_503"], 0.2, "5 clients against cap 2 are shed")
+        self.assertEqual(a6["share_503"], 0, "cap 6 sheds nobody")
         self.assertEqual(a6["effective_cap_share_at_n"], 1.0)
         self.assertEqual(self.dev.cap, 2, "the override is set back to 2 at the end")
-        self.assertGreaterEqual(self.dev.inflight_hwm, 6, "the device really saw 6 in flight")
+        self.assertGreater(self.dev.inflight_hwm, 2, "the device really saw more in flight than the base cap")
+
+    def test_a_higher_cap_sheds_fewer_503_and_the_cap_is_restored(self):
+        self.higher_cap_sheds_fewer()
+
+    def test_the_same_on_a_slower_computer(self):
+        self.higher_cap_sheds_fewer(refusal_delay=0.02)
+
+    def test_a_cap_without_effect_is_noticed(self):
+        with self.assertRaisesRegex(AssertionError, "cap 6 sheds nobody"):
+            self.higher_cap_sheds_fewer(cap_has_effect=False)
 
     def test_the_cap_is_restored_when_the_sweep_is_interrupted_with_a_high_cap(self):
         host = self.start()
