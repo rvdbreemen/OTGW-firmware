@@ -78,7 +78,7 @@ A negative time means that the line arrived on `/ws` first. p95: 95 % of the lin
 - Four replayed lines per second, SAT (Smart Autotune Thermostat) off, no page open, no real boiler, and not measured on an OTGW Classic.
 - It is the state of beta.855. TASK-3235 (beta.861) changed the network library after that.
 
-**What stays.** Nagle stays off on `/ws`. The test switch `wsnagle` is still in the firmware, with 0 (off) as its default. When low memory with a slow `/ws` reader shows up again, measure first and write a new ADR.
+**What stays.** Nagle stays off on `/ws`. The test switch `wsnagle` was removed on 2026-12-26 (TASK-3849). When low memory with a slow `/ws` reader shows up again, measure first and write a new ADR.
 
 ## Context
 
