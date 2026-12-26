@@ -8303,6 +8303,7 @@
       // An opaqueredirect (type 'opaqueredirect', status 0) is the success path here.
       if (r.type === 'opaqueredirect' || r.ok || r.status === 0) { bleToast(t('adv.fs_uploaded', { name: inp.files[0].name })); }
       else if (r.status === 401 || r.status === 403) { bleToast(t('adv.fs_not_authorized'), true); }
+      else if (r.status === 400) { r.text().then(function (why) { bleToast(t('adv.fs_upload_failed_status', { status: why }), true); }); }
       else { bleToast(t('adv.fs_upload_failed_status', { status: r.status }), true); }
       inp.value = ''; if (btn) btn.disabled = true;
       setTimeout(fetchFsList, 400);

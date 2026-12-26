@@ -1593,7 +1593,7 @@ These routes are served directly by the web server (not under `/api`):
 |-------|-------------|
 | `/` or `/index` or `/index.html` or `/v2.html` | Web UI (`v2.html.gz`, gzipped, one file); FSexplorer when it is missing |
 | `/pic` | PIC firmware upload page |
-| `/upload` (POST) | File upload handler |
+| `/upload` (POST) | File upload handler. Success is a 303 redirect. A `settings.ini` must have one setting per line and the `hostname` line; any other file with that name is refused with 400 and a text, and the stored settings stay (TASK-3865). 507: the file could not be stored |
 | `/ReBoot` | Restart the gateway. A DIYLESS board (`restart_needs_power_cut` is `true` in `/api/v2/device/info`) answers 409 and does not restart: remove the power for 10 seconds |
 | `/ResetWireless` | Clear the WiFi settings and restart. A DIYLESS board clears them only with `?powercut=1` and does not restart; without it the answer is 409 and nothing changes |
 | `/update` | Firmware and filesystem update over WiFi. A DIYLESS board shows a page about the USB update, and answers 409 to an upload and to `POST /safeboot` |
