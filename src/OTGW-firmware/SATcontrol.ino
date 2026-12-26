@@ -4291,6 +4291,7 @@ static void satMigrateFile(PGM_P oldPath, PGM_P newPath)
 //=== PID State Persistence (Tasks #6, #49, #222) ===
 static const char* SAT_PID_STATE_FILE PROGMEM = "/sat_pid_state.json";
 static uint32_t _pidLastSaveMs = 0;
+static bool _pidFileWaitsForClock = false;   // TASK-3872: a saved state is on flash, not read back yet because the clock was not set
 
 // The saved PID state has no age limit (entry 74, Q24: thermo-nova restores whatever is stored, pid.py:141-157, and
 // only "no stored data" skips the restore, pid.py:147-148). A long gap shows as a large derivative delta time on the
@@ -4321,12 +4322,12 @@ static int satPidStateBuild(char* buf, size_t size, time_t ts)
 void satSavePidState()
 {
   // TASK-1900: a SAT simulation run learns on the simulated room only, so the real PID state on flash stays as it was
-  // (the TASK-1869 rule). This covers every caller: the 5-minute save, satPersistAllToFs, satDisable and the flush.
+  // (the TASK-1869 rule). This covers every caller: the periodic save, satPidSaveForRestart, satDisable and the flush.
   if (settings.sat.bSimulation) return;
   char buf[256];
   time_t ts = time(nullptr);
   int n = satPidStateBuild(buf, sizeof(buf), ts);
-  // A clamp, not a guard: the file is always written (the forced write of satPersistAllToFs() relies on it).
+  // A clamp, not a guard: the file is always written (the forced write of satPidSaveForRestart() relies on it).
   n = (n > 0 && (size_t)n < sizeof(buf) - 2) ? n : 0;
   n = satPidStateAppendOutside(buf, n, sizeof(buf), ts);   // entry 126 (TASK-1482)
   buf[n] = '}';
@@ -4345,6 +4346,7 @@ static const uint8_t SAT_PIDLOAD_RESTORED = 1;
 static const uint8_t SAT_PIDLOAD_WAIT_NTP = 2;
 uint8_t satLoadPidState()
 {
+  _pidFileWaitsForClock = false;
   File f = LittleFS.open(FPSTR(SAT_PID_STATE_FILE), "r");
   if (!f) return SAT_PIDLOAD_NONE;
   char buf[256];
@@ -4375,6 +4377,7 @@ uint8_t satLoadPidState()
   if (nowTs < 1000000L) {
     // NTP not yet synced at boot — skip restore; PID starts from zero.
     SATDebugTln(F("SAT: PID state skipped (NTP not synced yet)"));
+    _pidFileWaitsForClock = true;
     return SAT_PIDLOAD_WAIT_NTP;
   }
   // Entry 126: the saved outside temperature counts while it was measured less than 1 hour ago. Restored apart
@@ -4562,10 +4565,53 @@ static void satLoadEstimatedEnergy()
 static bool _sat_stateLoaded = false;
 bool satStateLoaded() { return _sat_stateLoaded; }   // read by the update server when a filesystem write starts
 
+// --- satPidSave begin
+// TASK-3872 (Robert, 2026-12-25): no save before the clock is set, so a good file is not overwritten before it was read back.
+// Not for satDisable() and the flush: they store zeros on purpose, and a skipped save would bring the old state back later.
+static bool satPidClockReady() { return !_pidFileWaitsForClock && time(nullptr) >= 1000000L; }
+
+// A planned restart (doRestart()) and a filesystem update save at once.
+void satPidSaveForRestart()
+{
+  if (!LittleFSmounted || !_sat_stateLoaded) return;
+  if (satPidRoomSeen() && satPidClockReady()) satSavePidState();   // entry 115: a restored state with no room reading yet stays on flash
+}
+
+// The periodic save: at most once per 15 minutes, and only when a stored value changed (Robert, 2026-10-28, TASK-1415: wear of
+// the flash). A power cut costs at most the last 15 minutes. The save time itself is no change, and neither are the derivative and
+// outside times as text: they are computed from the save time and can differ by 1 s. Their uptime stamps count instead.
+static const uint32_t SAT_PID_SAVE_MS        = 900000UL;
+static const uint32_t SAT_PID_SAVE_OUTSIDE_MS = 1800000UL;   // an equal outside temperature, measured this much later, is saved again: the restore takes it for 1 hour (entry 126)
+static uint32_t _pidSavedSum = 0;         // FNV-1a over the stored values of the last periodic save
+static uint32_t _pidSavedOutsideMs = 0;   // when the outside temperature in it was measured
+
+static void satPidPeriodicSave()
+{
+  // Entry 115: not while no room temperature has been seen since boot or reset, so a restored state stays on flash.
+  if ((uint32_t)(millis() - _pidLastSaveMs) < SAT_PID_SAVE_MS || !satPidRoomSeen() || !satPidClockReady() || settings.sat.bSimulation) return;
+  char buf[160];
+  int n = satPidStateBuild(buf, sizeof(buf), 0);   // time 0: the integral, both derivatives and the error, without a time
+  if (n < 0 || (size_t)n >= sizeof(buf)) n = 0;
+  bool errHeld, tempHeld; float lastTemp; uint32_t derivMs;
+  satPidGetPersistLast(&errHeld, &tempHeld, &lastTemp, &derivMs);
+  float outside = 0.0f; uint32_t outsideMs = 0;
+  const bool hasOutside = satResolveOutsideTemp(&outside, &outsideMs);
+  snprintf_P(buf + n, sizeof(buf) - n, PSTR("%d%.3f,%lu,%d%.2f"), (int)tempHeld, lastTemp, (unsigned long)derivMs, (int)hasOutside, hasOutside ? outside : 0.0f);
+  uint32_t sum = 2166136261u;
+  for (const char* p = buf; *p; p++) sum = (sum ^ (uint8_t)*p) * 16777619u;
+  if (sum == _pidSavedSum && !(hasOutside && (int32_t)(outsideMs - _pidSavedOutsideMs) >= (int32_t)SAT_PID_SAVE_OUTSIDE_MS)) return;
+  const uint32_t before = _pidLastSaveMs;
+  satSavePidState();
+  if (_pidLastSaveMs == before) return;   // the queue refused it: the next tick tries again
+  _pidSavedSum = sum;
+  _pidSavedOutsideMs = outsideMs;
+}
+// --- satPidSave end
+
 void satPersistAllToFs()
 {
   if (!LittleFSmounted || !_sat_stateLoaded) return;
-  if (satPidRoomSeen()) satSavePidState();   // entry 115: a restored state with no room reading yet stays on flash
+  satPidSaveForRestart();
   satSaveEnergyState();
   satSaveEstimatedEnergy();
   satSavePresetState();      // TASK-1487
@@ -7103,7 +7149,9 @@ void initSAT()
   satLoadEstimatedEnergy();  // Restore estimated gas energy from LittleFS (Task #232)
   satLoadPresetState();      // Restore preset + window target after readSettings() (TASK-1487)
   satHCRLoadState();         // Restore daily-median recommendation ring from LittleFS (Task #228)
-  _sat_stateLoaded = true;   // TASK-1771: from here satPersistAllToFs() writes RAM, which now holds the files
+  // TASK-1771: from here satPersistAllToFs() writes RAM, which now holds the files. TASK-3872: not when a filesystem image is being
+  // written: the files could not be read, and a save at the restart would put the defaults over the files the update puts back.
+  if (!::state.flash.bFsImageWriting) _sat_stateLoaded = true;
   satCycleInit();
   satPwmReset();
   state.sat.bActive = false;
@@ -9682,12 +9730,7 @@ static void satControlLoopRun()
 
   state.sat.iLastControlMs = millis();
 
-  // Periodically save PID state to LittleFS (every 5 min)
-  // Entry 115: not while no room temperature has been seen since boot or reset, so a restored state stays on
-  // flash. The explicit resets (satDisable, flush) still persist their zeros.
-  if ((millis() - _pidLastSaveMs) >= 300000UL && satPidRoomSeen()) {
-    satSavePidState();
-  }
+  satPidPeriodicSave();   // TASK-3872: at most once per 15 minutes, and only a change
   {   // TASK-1525: heating curve self-tune sample, see the satCurveTune block (signal = clamp(praw) - curve)
     SatTuneTickIn ti = {};
     ti.satActive = true; ti.dhw = false;

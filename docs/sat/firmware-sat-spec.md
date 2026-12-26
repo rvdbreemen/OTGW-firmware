@@ -4,7 +4,7 @@ This document describes SAT (Smart Autotune Thermostat) in the OTGW firmware as 
 
 This firmware is the leading SAT implementation; other implementations follow it.
 
-- **Code version.** Commit `3e6b7e4b6`, firmware version 2.0.0-beta.895, dated 2026-12-25 (`version.h:10-11`). One later change is worked in: the fixed 45 °C setpoint after 2 hours without a room temperature is gone from the code (TASK-3871), so it is not described here.
+- **Code version.** Commit `3e6b7e4b6`, firmware version 2.0.0-beta.895, dated 2026-12-25 (`version.h:10-11`). One later change is worked in: the fixed 45 °C setpoint after 2 hours without a room temperature is gone from the code (TASK-3871), so it is not described here. A second one: the periodic save of the PID state at most once per 15 minutes and only on a change, no such save before the clock is set, and a save at a planned restart (TASK-3872). Its lines are cited by function name.
 - **Citation convention.** A citation `file:line` or `file:line-line` points to that file at commit `3e6b7e4b6`. A bare file name such as `SATcontrol.ino:909` is relative to `src/OTGW-firmware/`. A path that starts with `src/`, `docs/` or `tests/` is relative to the repository root. A statement without a citation is not part of this specification. The appendix is an older record with its own line numbers.
 - **Rank.** The recorded decisions of Sergeant D and Robert (`docs/sat/decisions/sergeant-d-corrections.md`, referred to by entry number) win over this text and over the code; where the code and a recorded decision disagree, the code is a bug (`docs/adr/ADR-292-sat-ground-truth-our-implementation-and-the-recorded-decisions-are-leading-alex-wijn-s-sat-is-a-reference-supersedes-adr-196.md:141-146`). The firmware code, the SAT ADRs and this specification share the next rank (same lines). This text describes the commit above, so newer code wins over it.
 - **Reading guide.** Each section has the same structure: purpose, inputs, behaviour in time order, formulas, constants and defaults, state kept, outputs, edge cases, and a final list "Not found in the code / unclear".
@@ -281,7 +281,7 @@ The first output that contains PID terms leaves D out (`SATpid.ino:453-458`).
 10. Mode rules: maximum reached leaves PWM, overshoot switch, PWM schedule, PWM exits (`SATcontrol.ino:9554-9596`).
 11. Control setpoint for the mode, clamp, modulation value (`SATcontrol.ino:9600-9638`). A cold cutoff in force sets the setpoint to 10 and pauses PWM (`SATcontrol.ino:9643-9659`).
 12. Send `CS`, `MM`, `CH`, and `TC` when push setpoint is on (`SATcontrol.ino:9688-9701`). Without a command interface count a failure; after 5 the safety trips (`SATcontrol.ino:9703-9711`, `SATcontrol.ino:155`).
-13. Save the PID state when 300 s passed since the last save and a room temperature has been seen (`SATcontrol.ino:9719-9721`), log and publish (`SATcontrol.ino:9746-9759`).
+13. Save the PID state when 15 minutes passed since the last save, a stored value changed, the clock is set and a room temperature has been seen (`satPidPeriodicSave()`), log and publish (`SATcontrol.ino:9746-9759`).
 
 **E3. The first burn (setpoint hold and modulation suppression).**
 
@@ -338,7 +338,7 @@ ends       flame off                                                            
 | `MM`, `CH` | on change, or again after 59 s | repair | `SATcontrol.ino:788-789`, `SATcontrol.ino:809-810` |
 | PIC `CS` keepalive | after 31 s, for `CS` of 8 or more | repeat last `CS` | `SATcontrol.ino:755-771` |
 | Preset state save | checked every 1 s | write on change | `SATcontrol.ino:2348-2356` |
-| PID save | 300 s, on a full tick | state file | `SATcontrol.ino:9719-9721` |
+| PID save | at most once per 15 minutes and only on a change, on a full tick | state file | `satPidPeriodicSave()` |
 | Energy save | 3600 s; estimate at each 0.1 kWh when a rated power is set | energy files | `SATcontrol.ino:6609-6620`, `SATcontrol.ino:4494` |
 
 `MM` and the Immergas `TP=11:12` go together (`SATcontrol.ino:792-799`). See ADR-207 and ADR-235.
@@ -374,7 +374,7 @@ ends       flame off                                                            
 - **Safety trip** (5 ticks without a command interface) disables through `satDisable()` and stops later passes (`SATcontrol.ino:9703-9711`, `SATcontrol.ino:9123`). Enabling SAT again clears it (`settingStuff.ino:1401-1403`), and so does a restart (`SATcontrol.ino:7117`).
 - **Flush** (REST or MQTT) resets the PID, saves the zeroed state and clears the cycle window (`SATcontrol.ino:5010-5017`, `restAPI.ino:1537-1539`, `MQTTstuff.ino:724-726`).
 - **Filesystem update:** the update server writes the SAT state from memory back to the new filesystem, when that state was loaded before the update started; the PID state only when a room temperature has been seen (`OTGW-ModUpdateServer-esp32.h:921`, `SATcontrol.ino:4570-4578`).
-- **Planned restart:** settings and the file writer queue are flushed; SAT state is not saved first (`helperStuff.ino:1039-1045`). After the restart the files hold the last save.
+- **Planned restart:** the settings and the PID state are saved and the file writer queue is emptied (`doRestart()`); other SAT state is not saved first. After the restart the files hold the last save.
 - **Resume after a lost link, outside or flow temperature:** the command cache is reset and, when PWM was paused, it resumes (`SATcontrol.ino:4789-4791`, `SATcontrol.ino:4934-4942`, `SATcontrol.ino:4980-4986`, `SATcontrol.ino:9584-9586`).
 
 #### Timeline
@@ -516,7 +516,7 @@ else floor = flow - fFlowOffset
 | Cold cutoff and tolerance band latches | not cut, demand on | no | `SATcontrol.ino:9214-9222`, `SATcontrol.ino:9508` |
 | Safety trip | false | no | `SATcontrol.ino:7117` |
 
-The PID state file is written on a full tick every 300 s, by `satDisable()`, by a flush, and by `satPersistAllToFs()` around a filesystem update (there only when a room temperature has been seen) (`SATcontrol.ino:9719-9721`, `SATcontrol.ino:4679`, `SATcontrol.ino:5010-5017`, `SATcontrol.ino:4570-4578`). It is not written in simulation (`SATcontrol.ino:4330`). An ordinary restart flushes settings and the writer queue but does not save SAT state first (`helperStuff.ino:1039-1045`).
+The PID state file is written on a full tick at most once per 15 minutes and only when a stored value changed (`satPidPeriodicSave()`), by `satDisable()`, by a flush, and by `satPidSaveForRestart()` at a planned restart and around a filesystem update (`SATcontrol.ino:4679`, `SATcontrol.ino:5010-5017`). The periodic save and the save for a restart need a room temperature that has been seen, a set clock, and a saved state that was read back: before that they would overwrite a good file. What counts as a change: the integral, both derivatives, the last error and whether one is held, the last room temperature and the moment it appeared, and the outside temperature (2 decimals). The save time does not count. An outside temperature that stays equal is saved again when its measurement is 30 minutes newer than the saved one, because a restart takes it for 1 hour only. It is not written in simulation (`SATcontrol.ino:4330`). An ordinary restart saves the PID state, but no other SAT state, before it empties the writer queue (`doRestart()`).
 
 <a id="s1-outputs-to-the-boiler-to-mqtt"></a>
 
@@ -635,7 +635,7 @@ The heating curve self-tune (on by default) can change the coefficient through t
    - Without one, the output is the heating curve only (SATpid.ino:502). A restored integral and raw derivative are kept (SATpid.ino:233-242). Each later loop pass looks again, and the first usable reading takes a step at once and restarts the timer (SATpid.ino:486, SATpid.ino:494-500, register entry 115).
 8. On the takeover pass after boot the control tick is made due at once (SATcontrol.ino:4994-4998). The first output that contains the PID terms has D = 0 (SATpid.ino:456-457, register entry 95).
 
-**Late NTP.** The retry in step 4 also runs when NTP arrives after PID steps have already been taken. It then overwrites the live integral and raw derivative with the file content and arms D = 0 once more; the last error, temperature and derivative time stay live if a room temperature has been seen (SATcontrol.ino:9069-9071, SATpid.ino:126-137, SATpid.ino:170). The file may by then hold this boot's own 300 s save (SATcontrol.ino:9719-9720).
+**Late NTP.** The retry in step 4 also runs when NTP arrives after PID steps have already been taken. It then overwrites the live integral and raw derivative with the file content and arms D = 0 once more; the last error, temperature and derivative time stay live if a room temperature has been seen (SATcontrol.ino:9069-9071, SATpid.ino:126-137, SATpid.ino:170). The file cannot hold a periodic save of this boot by then: that waits until the saved state was read back (`satPidClockReady()`).
 
 **C. Stepping and reading**
 
@@ -834,7 +834,7 @@ With coefficient 1.5 and the same inputs, `curveValue = 34.7` and `Kp = 23.13333
 | Outside temperature validity | 1 h | SATcontrol.ino:3256 |
 | Boot silence | 60 s | SATcontrol.ino:4831 |
 | PID state file | `/sat_pid_state.json` | SATcontrol.ino:4297 |
-| PID state periodic save | 300 s | SATcontrol.ino:9719 |
+| PID state periodic save | 900 s, only on a change | `SAT_PID_SAVE_MS` |
 | Zone count default / range | 0 / 0 to 4 | SATtypes.h:661, settingStuff.ino:1600 |
 | Zone timeout default / range | 300 s / 30 to 3600 s | SATtypes.h:662, settingStuff.ino:1602 |
 | Zone percentile / headroom | 0.75 / 5.0 | SATcontrol.ino:4140, SATcontrol.ino:4163 |
@@ -863,8 +863,9 @@ The file also holds `d` (Kd times raw derivative), a time stamp `ts`, and the ou
 
 **When the state is saved.** Never during simulation (SATcontrol.ino:4330). The write is queued to the file writer task (SATcontrol.ino:4341). Saving itself does not wait for a synchronised clock: `ts` is whatever `time()` returns, and below 1000000 the last temperature, the derivative time and the outside temperature are left out (SATcontrol.ino:4332, SATcontrol.ino:4318, SATcontrol.ino:3339). Once the clock is set, a restore rejects an existing file only when its time stamp is missing or zero, so such a save with a non-zero stamp replaces the older file and is restored later (SATcontrol.ino:4379-4399). Only the hand-backs for a lost OpenTherm link, a missing outside temperature and a missing flow temperature require a synchronised clock before they save (SATcontrol.ino:4784, SATcontrol.ino:4917, SATcontrol.ino:4962).
 
-- at the end of a full control tick when 300 s have passed since the last save and a room temperature has been seen (SATcontrol.ino:9719-9720);
-- in `satPersistAllToFs()`, used after a filesystem update, when a room temperature has been seen (SATcontrol.ino:4570-4573, OTGW-ModUpdateServer-esp32.h:921);
+- at the end of a full control tick when 15 minutes have passed since the last save, a stored value changed, the clock is set and a room temperature has been seen (`satPidPeriodicSave()`);
+- at a planned restart, when the clock is set and a room temperature has been seen (`satPidSaveForRestart()`); not while a firmware or filesystem image is being written, and not when the largest free memory block is under 4096 bytes: the file on flash then stays as it is (`doRestart()`);
+- in `satPersistAllToFs()`, used after a filesystem update, under the same conditions as a planned restart (SATcontrol.ino:4570-4573, OTGW-ModUpdateServer-esp32.h:921);
 - by `satDisable()`, after its reset, when its caller asks for it (SATcontrol.ino:4678-4679);
 - by the flush command, after its reset (SATcontrol.ino:5014-5015).
 
@@ -1108,7 +1109,7 @@ Each pass of the main loop first runs the gates described under "At start-up" an
 18. **Modulation value** (SATcontrol.ino:9631-9637).
 19. **Cold cutoff** (SATcontrol.ino:9643-9659).
 20. **Send** `CS=`, `MM=`, `CH=`, and `TC=` when push setpoint is on (SATcontrol.ino:9688-9701). Without a command interface a counter counts up and at 5 SAT trips safety (SATcontrol.ino:9704-9710, SATcontrol.ino:155).
-21. **Save** the PID state every 5 min once a room temperature was seen (SATcontrol.ino:9719-9720).
+21. **Save** the PID state at most once per 15 minutes and only on a change, once a room temperature was seen and the clock is set (`satPidPeriodicSave()`).
 22. **Self-tune sample**, telnet `SATTICK` line, MQTT publish (SATcontrol.ino:9722-9759).
 
 **Cold cutoff, hold and band** (ADR-199, ADR-311, ADR-322, ADR-250, ADR-350). The latch sets when the request is at or below the cold setpoint and clears only above the cold setpoint plus the hysteresis (0.5 °C radiators, 0.0 underfloor) (SATchEnable.h:71-73, SATcontrol.ino:143-144, SATcontrol.ino:9508). When it takes effect the control setpoint is 10 °C, PWM is paused and `MM` is the configured maximum (SATcontrol.ino:9654-9658, SATcontrol.ino:1985). For a heat pump or hybrid a cut that arrives while the burn is younger than the minimum burn (600 s heat pump, 180 s hybrid) is held until that time, the flame goes out, or hot water starts (SATcontrol.ino:325-328, SATcontrol.ino:1488-1491, SATcontrol.ino:1537-1561). The hold starts only on the tick where the latch sets and only while the last `CH` sent was 1; a request that is already cold at SAT start or on a resume acts at once (SATcontrol.ino:1542-1556, SATcontrol.ino:9214). While held in PWM the previous CS is sent, because the schedule is skipped (SATcontrol.ino:9584, SATcontrol.ino:1828-1829); in continuous mode the normal rule applies. The tolerance band only takes away `CH`: demand stops when every counted room is 0.1 °C or more above its target and starts again when one is less than 0.1 °C above it. A pause waits for the minimum burn and, once CH was off, lasts at least 600 s (SATchEnable.h:27-30, SATchEnable.h:49-52, SATcontrol.ino:9516-9533).
@@ -1248,7 +1249,7 @@ Also computed: at target 20, coefficient 2.0 and P, I and D zero, the rounded cu
 | Zone overshoot margin / headroom / slope / output headroom | 0.3 / 10 / 4 / 5 | SATcontrol.ino:4137-4140 |
 | Solar offset default, solar gain default | 2.0 °C, off | SATtypes.h:637, SATtypes.h:639 |
 | Maximum relative modulation default, range | 100, 0 to 100 | SATtypes.h:585, settingStuff.ino:1467 |
-| PID state save interval | 300 s | SATcontrol.ino:9719 |
+| PID state save interval | 900 s, only on a change | `SAT_PID_SAVE_MS` |
 | Daily median ring / intra-day ring (ESP32) | 30 days / 1440 samples | src/libraries/Platform/src/boards.h:209-210 |
 
 <a id="s3-state-kept-between-passes"></a>
@@ -3405,7 +3406,7 @@ The full timeline, including a later enable, is in [section 1](#s1).
 | Continuous mode clamp refresh of `CS=`, see section 4 | 5 s | SATcontrol.ino:1005, SATcontrol.ino:2845 |
 | No-return start-up flood of `CS=`, see section 4 | checked every pass | SATcontrol.ino:9186 |
 | PID service | every pass calls it; own timing, see section 2 | SATcontrol.ino:9202 |
-| PID state save | 300 s, only after a room temperature was seen | SATcontrol.ino:9719-9721 |
+| PID state save | at most once per 900 s, only on a change, after a room temperature was seen and with a set clock | `satPidPeriodicSave()` |
 | Summer check | 300 s | SATcontrol.ino:8717, SATcontrol.ino:8733 |
 | Frost guard evaluation | 5 s | SATcontrol.ino:3043, SATcontrol.ino:3167 |
 

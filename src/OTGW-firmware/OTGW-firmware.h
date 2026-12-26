@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.942
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -614,6 +614,7 @@ const char* satHeatingCurveRecommendation();
 // Cycle window persistence and flush (Task #237, defined in SATcycles.ino / SATcontrol.ino)
 void satFlushCycleWindow();
 void satFlushShortLivedData();
+void satPidSaveForRestart();               // TASK-3872: doRestart()
 void satResetControlState();               // TASK-1414: PID integral + raw derivative (primary and zones), SATcontrol.ino
 void satPersistAllToFs();                  // TASK-1286: write the SAT learned state from RAM (filesystem update write-back)
 bool satStateLoaded();   // TASK-1771: SAT files loaded into RAM (initSAT() done)

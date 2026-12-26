@@ -421,13 +421,14 @@ class TestSatWriteBack(unittest.TestCase):
     def test_pid_save_gated_on_room_seen(self):
         """Sergeant D entry 115 (TASK-1365): a PID state restored at boot, with no room reading
         since, stays on flash; satPersistAllToFs saves it only once a room reading was seen."""
-        body = function_body(SATCTL, r"\nvoid satPersistAllToFs\(\)")
-        self.assertRegex(body, r"if\s*\(\s*satPidRoomSeen\(\)\s*\)\s*satSavePidState\(\);")
+        self.assertTrue(is_plain_statement(function_body(SATCTL, r"\nvoid satPersistAllToFs\(\)"), "satPidSaveForRestart();"))
+        body = function_body(SATCTL, r"\nvoid satPidSaveForRestart\(\)")   # TASK-3872: shared with doRestart(), and only with a set clock
+        self.assertRegex(body, r"if\s*\(\s*satPidRoomSeen\(\) && satPidClockReady\(\)\s*\)\s*satSavePidState\(\);")
         self.assertFalse(is_plain_statement(body, "satSavePidState();"),
                          "satSavePidState must stay gated on satPidRoomSeen() (entry 115)")
 
     def test_savers_write_unconditionally(self):
-        """The 'due' guards (hourly timer, 0.1 kWh boundary, 5 min PID timer) belong to the
+        """The 'due' guards (hourly timer, 0.1 kWh boundary, the PID save rule) belong to the
         callers; a guard inside a saver would make the forced write skip."""
         # TASK-1900: the one allowed extra guard is the SAT simulation guard of the PID and HCR savers. It is not a 'due'
         # guard: during a simulation run the file on flash holds the real state, which the update server's KEEP_LIST

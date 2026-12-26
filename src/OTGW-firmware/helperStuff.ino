@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.942
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1036,6 +1036,9 @@ void doRestart(const char* str) {
   DebugTf(PSTR("[reboot]   flushSettings: %lums\r\n"), (unsigned long)(millis() - t));
 
   flushDHWWaterMeter();   // TASK-1123: an orderly restart loses no litres of the DHW water total
+  // TASK-3872: the periodic save is up to 15 minutes old. Not during a flash, and not when memory is nearly gone: the file on
+  // flash is then the safer copy. After the settings and the water total, so it cannot cost those; the wait below has a limit.
+  if (!isFlashing() && platformMaxFreeBlock() >= 4096) satPidSaveForRestart();
   if (!fsWriterDrain(2000)) DebugTln(F("[reboot]   fswriter: queue not empty after 2 s"));   // TASK-1989
 
   prepareForReboot();     // graceful shutdown: MQTT LWT, WS close frames, TCP FINs

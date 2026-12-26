@@ -14,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **OTGW32 without a thermostat (master mode): the gateway sends about one OpenTherm message per second; it was up to 10.** Every value still comes in, but less often: the boiler status every 2 to 4 seconds, the flow temperature about every 10 to 15 seconds, most other temperatures about once a minute, and settings and counters of the boiler about every 10 minutes. A switch of heating, hot water or cooling still goes out in the next message. The default message interval is now 1000 ms; a stored 100, the old default, becomes 1000 once at the update. Set it back to 100 to send faster (TASK-3774, ADR-378)
 - A gateway on WiFi that is almost out of memory and no longer answers its web page now connects to WiFi again, or restarts, only when it cannot send values over MQTT either. In beta.883 a dead web page alone was enough. Web requests that are refused for lack of memory now count too. A gateway that can still send values over MQTT is left alone; its web page can then stay away until memory comes back (TASK-2038, ADR-403)
+- SAT saves its learned PID state at most once every 15 minutes, and only when something changed; it was every 5 minutes. That spares the flash. A power cut can now cost up to 15 minutes of learning. (TASK-3872)
+- SAT also saves its PID state when you restart the gateway from the web page, and no longer before the clock is set, so a good saved state cannot be overwritten just after a start. (TASK-3872)
 
 ### Fixed
 

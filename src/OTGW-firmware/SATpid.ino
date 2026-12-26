@@ -227,7 +227,7 @@ void satPidReset()
 // the integral and raw derivative restored from flash are kept, and state.sat.fPidI still shows the restored integral,
 // but none of P, I and D is in the output: the output is the curve alone (entries 115, 388 option B; entry 357's
 // curve + P + I + D is for 2.1.0). satPidCurveOnlyActive() marks this (REST pid_curve_only, TASK-1866), so a client
-// can tell the shown I from the applied one. satSavePidState() does not write (satPidRoomSeen()) so the restored
+// can tell the shown I from the applied one. the periodic save does not write (satPidRoomSeen()) so the restored
 // state is not overwritten.
 // state.sat.fError reads 0 meanwhile: no NaN reaches the publishers, the persisted state or the statistics.
 float satPidCurveOnly(float heatingCurveValue)

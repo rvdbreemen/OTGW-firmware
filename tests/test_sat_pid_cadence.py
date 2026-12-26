@@ -701,8 +701,8 @@ class SourceTruth(unittest.TestCase):
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         a = sat.index("void satSavePidState()")
         self.assertNotIn("satPidRoomSeen", sat[a:a + 200])
-        self.assertIn("if (satPidRoomSeen()) satSavePidState();", sat)
-        self.assertIn(">= 300000UL && satPidRoomSeen()) {", sat)
+        self.assertIn("if (satPidRoomSeen() && satPidClockReady()) satSavePidState();", sat)   # TASK-3872
+        self.assertIn("< SAT_PID_SAVE_MS || !satPidRoomSeen() ||", sat)
         for fn, save in (("void satDisable(", "satPidReset();\n  if (persistPid) satSavePidState();"),
                          ("void satFlushShortLivedData(", "satPidReset();\n  satSavePidState();")):
             b = sat.index(fn)
