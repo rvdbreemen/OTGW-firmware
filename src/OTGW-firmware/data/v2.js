@@ -3654,7 +3654,7 @@
     try {
       ws = new WebSocket(url);
       // TASK-3017: every message, the 30 s keepalive included, proves the stream is alive (wsWatchdogTick)
-      ws.onmessage = function (ev) { wsLastMsgMs = Date.now(); onWsMessage(ev); };
+      ws.onmessage = function (ev) { wsLastMsgMs = Date.now(); onWsMessage(ev); hiddenRound(); };   // TASK-3854: a no-op on a visible page
       ws.onopen = function () { wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; wsHid = wsAway; noteWsMark(true); renderLiveLink(); };
       ws.onclose = function () { ws = null; noteWsMark(false); wsHandleClose(Date.now()); renderLiveLink(); seedThrottled(); };
       ws.onerror = function () { try { if (ws) ws.close(); } catch (e) { } };
@@ -3730,6 +3730,7 @@
     renderConnDetail();
   }
   function seedThrottled() {
+    if (document.hidden) return;   // TASK-3854: the hidden round asks otmonitor when there is no live link
     var now = Date.now();
     if (now - seedLastMs < SEED_MIN_GAP_MS) return;
     seedLastMs = now; fetchSeed();
@@ -4302,21 +4303,55 @@
     if (sat.roomLost) return true;
     return model.room !== null && !!model.roomAt && now - model.roomAt > GROOM_STALE_MS;
   }
+  // TASK-3854: the graph samples live in one place. Only these three functions touch gHist: the record of the slot at t
+  // (made when it is new), the whole list replaced after a merge with the device history, and the records since a time.
+  function gStoreSlot(t, now) {
+    var r = gHist[gHist.length - 1];
+    if (r && r.t === t) return r;
+    r = { t: t, flame: 0, dhw_on: 0, ch: 0 }; gHist.push(r);
+    if (++gTrimN >= 60) { gTrimN = 0; gHist = graphTrim(gHist, now); }   // trim once per 5 minutes (TASK-1963)
+    return r;
+  }
+  function gStoreSet(list) { gHist = list; }
+  function gStoreSince(cutoff) { return gHist.filter(function (r) { return r.t >= cutoff; }); }
+  // TASK-3854: a Dallas or weather value counts as live for as long as a SAT value does (SAT_STALE_MS). An older one is
+  // dropped before a slot is recorded, so a page that could not ask (sleep, a busy device) records an empty value.
+  var gDallasAt = 0;
+  // Every other sensor the gateway has (Robert 2026-12-25: "Ook Dallas sensors en andere sensors uitlezen als die er zijn"):
+  // BLE temperature and humidity, S0 power and the SAT rooms, as { 'ble_<mac>_temp': 20.1, 's0_kw': 1.2, 'zone_1_room': 19.5 }.
+  // gSens is shared by the records and replaced, never changed. One answer replaces all values of its group ('ble_', 's0_',
+  // 'zone_'), so a sensor that is gone leaves. They are in the CSV; the graph does not draw them.
+  var gSens = null, gSensAt = {};
+  function noteSensors(group, vals, now) {
+    var o = {};
+    Object.keys(gSens || {}).forEach(function (k) { if (k.indexOf(group) !== 0) o[k] = gSens[k]; });
+    Object.keys(vals).forEach(function (k) { if (typeof vals[k] === 'number' && isFinite(vals[k])) o[group + k] = vals[k]; });
+    gSens = Object.keys(o).length ? o : null; gSensAt[group] = now;
+  }
+  // TASK-3854: no frame and no otmonitor answer for SAT_STALE_MS: the bus values of the page are old. A Dallas answer still
+  // records a slot then, and must not record those as live ones.
+  function graphBusSilent(now) { return now - Math.max(wsLastFrameMs, otmonLastOkMs) >= SAT_STALE_MS; }
+  function graphDropOld(now) {
+    Object.keys(gSensAt).forEach(function (g) { if (now - gSensAt[g] >= SAT_STALE_MS) { noteSensors(g, {}, now); delete gSensAt[g]; } });
+    if (gDallas && now - gDallasAt >= SAT_STALE_MS) gDallas = null;
+    if (model.wxValid && now - wxAt >= SAT_STALE_MS) dropWeatherOutside();
+  }
   function pushGraphSlot() {
-    var now = Date.now(), t = now - now % GSLOT, r = gHist[gHist.length - 1];
-    if (!r || r.t !== t) {
-      r = { t: t, flame: 0, dhw_on: 0, ch: 0 }; gHist.push(r);
-      if (++gTrimN >= 60) { gTrimN = 0; gHist = graphTrim(gHist, now); }   // trim once per 5 minutes (TASK-1963)
-    }
-    ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'dhw', 'mod'].forEach(function (k) { r[k] = model[k]; });   // dhw: MsgID 26, live only (TASK-1776: not in the device history)
+    var now = Date.now(), t = now - now % GSLOT;
+    graphDropOld(now);
+    var r = gStoreSlot(t, now);
+    var silent = graphBusSilent(now);   // TASK-3854
+    ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'dhw', 'mod'].forEach(function (k) { r[k] = silent && !(k === 'outside' && model.wxValid) ? null : model[k]; });   // dhw: MsgID 26, live only (TASK-1776: not in the device history)
     // TASK-2018 (ADR-256): the SAT target while SAT is enabled, the firmware's rule for the device history column
     r.satTarget = (satEnabledLive === true && satFresh() && typeof sat.target === 'number' && !isNaN(sat.target)) ? sat.target : null;
     // TASK-3007 (ADR-291): the room SAT regulates on, while SAT is enabled and its room is not lost (the firmware's rule)
     r.satRoom = (satEnabledLive === true && satFresh() && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room)) ? sat.room : null;
+    r.satX = satEnabledLive === true && satFresh() && sat.roomLost ? 1 : 0;   // TASK-3854: empty because SAT lost its room, not because nobody asked
     r.roomX = graphRoomLost(now) ? 1 : 0;   // TASK-1546: a dropout is no reading: the room value is empty (CSV, line break)
     if (r.roomX) r.room = null;
-    ['flame', 'dhw_on', 'ch'].forEach(function (k) { if (model[k]) r[k] = 1; });
+    ['flame', 'dhw_on', 'ch'].forEach(function (k) { if (silent) r[k] = r[k] || null; else r[k] = model[k] ? 1 : (r[k] || 0); });
     r.d = gDallas;   // shared object, replaced (never mutated) on each sensors poll
+    if (gSens) r.x = gSens;   // TASK-3854
     if (now - gLastRender > 2000 && isMonitorVisible('mgraph')) renderGraph();
   }
   // TASK-1296: merge the device history `j` (GET /api/v2/graph/history) into the history
@@ -4325,7 +4360,10 @@
   // (newest_age_ms is the age of the newest slot END); x is snapped to GSLOT and used as the
   // record's t, the same "start of the slot" stamp live records carry; `span` (the interval in
   // ms) says the record stands for data up to t + span, which renderGraph uses for its gap test.
-  // A device slot is kept only when no live record falls inside its interval. A slot with no
+  // A device slot is kept only when no live record falls inside its interval. When there are live records in it, the
+  // device values fill the EMPTY numbers of those records (TASK-3854: a page that could not ask sat/status recorded points
+  // without SAT values). A value the page has is never overwritten, a room dropout (roomX, satX) stays one, and the on/off lanes
+  // are left alone (0 is a value). A filled record is a copy, marked f: 1. A slot with no
   // data at all (every value null, no flag) is dropped: it only marks a hole, which renderGraph
   // shows as a break.
   // Records from an earlier load (h: 1) are replaced, so a reload never duplicates. The result
@@ -4351,7 +4389,6 @@
     for (var i = 0; i < n; i++) {
       var x = nowMs - age - (n - i) * ivMs, t = x - x % GSLOT;
       while (li < live.length && live[li].t < t) li++;
-      if (li < live.length && live[li].t < t + ivMs) continue;   // a live record covers this slot
       var r = { t: t, d: null, h: 1, span: ivMs }, any = false;
       for (var k = 0; k < TCOLS.length; k++) {
         var v = j[TCOLS[k]][i];
@@ -4369,6 +4406,24 @@
       r.mod = (typeof m === 'number') ? m : null;
       r.flame = j.flame[i] ? 1 : 0; r.dhw_on = j.dhw_on[i] ? 1 : 0; r.ch = j.ch[i] ? 1 : 0;
       if (!any && r.mod === null && !r.flame && !r.dhw_on && !r.ch) continue;   // pure gap slot
+      if (li < live.length && live[li].t < t + ivMs) {   // live records cover this slot
+        // TASK-3854: a hole in the live records (more than GBREAK_MS, it would be drawn as one) that starts or ends in this slot
+        // gets the device values for its part of the slot.
+        if (hasRoom && r.room === null) r.roomX = 1;
+        var from = li ? live[li - 1].t + (live[li - 1].span || 0) + GSLOT : t, q = li;
+        for (;; q++) {
+          var inSlot = q < live.length && live[q].t < t + ivMs, to = q < live.length ? live[q].t : nowMs;
+          var a0 = Math.max(from, t), a1 = Math.min(to, t + ivMs);
+          if (to - from > GBREAK_MS && a1 - a0 >= GSLOT) {
+            var part = {}; for (var pk in r) part[pk] = r[pk];
+            part.t = a0 - a0 % GSLOT; part.span = a1 - part.t; out.push(part);
+          }
+          if (!inSlot) break;
+          from = live[q].t + (live[q].span || 0) + GSLOT;
+          if (!live[q].h) live[q] = graphFillEmpty(live[q], r);
+        }
+        continue;
+      }
       if (hasRoom && r.room === null) r.roomX = 1;
       if (out.length && out[out.length - 1].t === t) out[out.length - 1] = r; else out.push(r);
     }
@@ -4379,6 +4434,16 @@
       else merged.push(live[b++]);
     }
     return graphTrim(merged, nowMs);   // TASK-1963: by time (7 d device, 24 h live), not by count
+  }
+  // TASK-3854: `rec` with its empty numbers taken from the device record `dev`; `rec` itself when there is nothing to fill.
+  function graphFillEmpty(rec, dev) {
+    var c = null;
+    ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'mod', 'satTarget', 'satRoom'].forEach(function (k) {
+      if (typeof dev[k] !== 'number' || (rec[k] !== null && rec[k] !== undefined) || (k === 'room' && rec.roomX) || (k === 'satRoom' && rec.satX)) return;
+      if (!c) { c = {}; Object.keys(rec).forEach(function (x) { c[x] = rec[x]; }); c.f = 1; }
+      c[k] = dev[k];
+    });
+    return c || rec;
   }
   // 'idle' -> 'loading' -> 'done' | 'unavailable' (404 on older firmware, permanent for the page).
   // A failed, empty or unusable load goes back to 'idle'; a 'done' load is repeated when the tab
@@ -4393,7 +4458,7 @@
     if (gHistRetryTimer || ++gHistFails > 5) return;
     gHistRetryTimer = setTimeout(function () {
       gHistRetryTimer = 0;
-      if (isMonitorVisible('mgraph')) loadGraphHistory();
+      if (!document.hidden && isMonitorVisible('mgraph')) loadGraphHistory();   // TASK-3854: hidden: asked again when shown
     }, Math.min(30000, 4000 * Math.pow(2, gHistFails - 1)));
   }
   function loadGraphHistory() {
@@ -4416,16 +4481,22 @@
       // TASK-1963: the 7-day chip only on a board whose ring holds days (2 min slots or longer: PSRAM).
       if (typeof j.interval_s === 'number') document.querySelectorAll('#mgraph .tchip[data-psram-only]').forEach(function (c) { c.hidden = !(j.interval_s >= 120); });
       gHistHours = hours || 24;
-      var merged = mergeGraphHistory(gHist, j, tHead);
-      if (merged === gHist || !merged.some(function (r) { return r.h; })) { gHistState = 'idle'; return; }
-      gHist = merged;
+      var had = gStoreSince(0), merged = mergeGraphHistory(had, j, tHead);
+      if (merged === had || !merged.some(function (r) { return r.h || r.f; })) { gHistState = 'idle'; return; }
+      gStoreSet(merged);
       gHistState = 'done'; gHistLoadedAt = Date.now(); gHistFails = 0;
       renderGraph();
     }).catch(function () { finish(); gHistState = 'idle'; scheduleGraphHistoryRetry(); });
   }
+  // TASK-3854: the page was away (hidden or asleep), so the last load no longer counts. Asked now when the graph is on
+  // screen, otherwise when the Graph tab is opened.
+  function graphHistoryAgain() {
+    gHistLoadedAt = 0; gHistFails = 0;
+    if (!document.hidden && isMonitorVisible('mgraph')) loadGraphHistory();
+  }
   function windowedSamples() {
     var cutoff = Date.now() - (graphWindowMs || 3600000);
-    return gHist.filter(function (s) { return s.t >= cutoff; });
+    return gStoreSince(cutoff);
   }
   // Series present in arr: the fixed set plus every Dallas address seen ('d:<addr>').
   function graphKeys(arr) {
@@ -6984,7 +7055,7 @@
   function fetchOtmonitor() {
     if (otmonInflight || Date.now() < otmonPauseUntil) return;
     otmonInflight = true;
-    fetch(APIGW + 'v2/otgw/otmonitor').then(function (r) {
+    return fetch(APIGW + 'v2/otgw/otmonitor').then(function (r) {
       if (r.status === 429) return retryAfterMs(r, 3000).then(function (ms) { otmonPauseUntil = Date.now() + ms; return null; });
       return r.ok ? r.json() : null;
     }).then(function (j) {
@@ -7039,15 +7110,15 @@
   // device/time window in restAPI.ino must stay at or below 90% of it.
   var DEVTIME_POLL_MS = 10000;
   var psMode = false, wsOpenMs = 0, wsLastFrameMs = 0, devTimeInflight = false, devTimeLastMs = 0;
-  function psCheckTick() {
+  function psCheckTick(bg) {
     wsWatchdogTick();   // TASK-3017: also in a hidden tab, so a stuck socket is replaced before the tab is shown again
-    if (document.hidden || devTimeInflight || !ws || ws.readyState !== 1) return;
+    if ((document.hidden && bg !== true) || devTimeInflight || !ws || ws.readyState !== 1) return;
     var now = Date.now();
     var quietSince = Math.max(wsOpenMs, wsLastFrameMs);
     if (!psMode && now - quietSince < 15000) return;
     if (now - devTimeLastMs < DEVTIME_POLL_MS) return;
     devTimeInflight = true; devTimeLastMs = now;
-    fetch(APIGW + 'v2/device/time').then(function (r) {
+    return fetch(APIGW + 'v2/device/time').then(function (r) {
       if (r.status === 429) return retryAfterMs(r, 5000).then(function (ms) { devTimeLastMs = Date.now() + ms - DEVTIME_POLL_MS; return null; });
       return r.ok ? r.json() : null;
     }).then(function (j) {
@@ -7300,11 +7371,15 @@
     });
   }
 
-  function fetchSatStatus() {
-    if (document.hidden) return;   // TASK-1741
-    fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  // TASK-1741: the periodic polls skip a hidden tab. bg === true is the hidden round (TASK-3854), which may ask.
+  function fetchSatStatus(bg) {
+    if (document.hidden && bg !== true) return;
+    return fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var st = j && (j.sat || j); if (!st) return;
       sat.okAt = Date.now();   // TASK-3321
+      var zv = {};   // TASK-3854: the SAT rooms; null until a room has data
+      (Array.isArray(st.zones) ? st.zones : []).forEach(function (z) { zv[z.index + '_room'] = z.room_temp; zv[z.index + '_set'] = z.setpoint; });
+      noteSensors('zone_', zv, sat.okAt);
       if (st.heating_source !== undefined) { sat.source = st.heating_source | 0; sat.srcKnown = true; }   // TASK-1837
       if (st.heating_source_detected !== undefined) sat.detected = st.heating_source_detected | 0;
       if (st.target_temp !== undefined) sat.target = parseFloat(st.target_temp);
@@ -7334,14 +7409,16 @@
     model.wxValid = false;
   }
   var wxBusy = false;   // TASK-1875: one weather request at a time, also when hide/show toggles fast
-  function fetchWeather() {
-    if (document.hidden || wxBusy) return;   // TASK-1741
+  var wxAt = 0, wxOff = false;   // TASK-3854: when the value was asked, and whether the last answer said that the weather is switched off
+  function fetchWeather(bg) {
+    if ((document.hidden && bg !== true) || wxBusy) return;   // TASK-1741
     wxBusy = true;
-    fetch(APIGW + 'v2/sat/weather').then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
+    return fetch(APIGW + 'v2/sat/weather').then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
       if (!w) return;
+      wxOff = w.enabled === false;
       if (w.enabled && w.valid) {
         var t = parseFloat(w.temperature);
-        if (!isNaN(t)) { model.outside = t; model.wxValid = true; scheduleRender(); return; }
+        if (!isNaN(t)) { wxAt = Date.now(); model.outside = t; model.wxValid = true; scheduleRender(); return; }
       }
       dropWeatherOutside();
     }).catch(function () { }).then(function () { wxBusy = false; });
@@ -7464,9 +7541,12 @@
   }
   function ts() { var d = new Date(); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
   function exportCsv() {
-    var arr = windowedSamples(), keys = graphKeys(arr);
-    var lines = ['epoch_ms,' + keys.map(function (k) { return k.replace(':', '_'); }).join(',')];
-    arr.forEach(function (s) { lines.push(s.t + ',' + keys.map(function (k) { var x = gVal(s, k); return x === null || x === undefined ? '' : x; }).join(',')); });
+    var arr = windowedSamples(), keys = graphKeys(arr), more = [];
+    arr.forEach(function (s) { Object.keys(s.x || {}).forEach(function (k) { if (more.indexOf(k) < 0) more.push(k); }); });   // TASK-3854: BLE, S0, SAT rooms
+    more.sort();
+    function cell(x) { return x === null || x === undefined ? '' : x; }
+    var lines = ['epoch_ms,' + keys.map(function (k) { return k.replace(':', '_'); }).concat(more).join(',')];
+    arr.forEach(function (s) { lines.push(s.t + ',' + keys.map(function (k) { return cell(gVal(s, k)); }).concat(more.map(function (k) { return s.x ? cell(s.x[k]) : ''; })).join(',')); });
     downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), 'otgw-graph-' + ts() + '.csv');
   }
   // TASK-1267: an SVG drawn as an image cannot load v2-bundle.css, so .axis-txt text rendered
@@ -9871,12 +9951,20 @@
     bleDiscoverTimer = setTimeout(bleDiscoverDismiss, 15000);
   }
   // BLE discovery: /api/v2/sat/ble/discovery (mac + temp/hum).
-  function pollDiscovery(retriesLeft) {
-    if (document.hidden) return;   // TASK-1741
-    fetch(APIGW + 'v2/sat/ble/discovery', { cache: 'no-store' })
+  // bg === true (the hidden round, TASK-3854): only the values for the samples; a discovery card would come and go unseen.
+  var bleOff = false;   // the last answer said that BLE is switched off or cannot run (no PSRAM)
+  function pollDiscovery(retriesLeft, bg) {
+    if (document.hidden && bg !== true) return;   // TASK-1741
+    return fetch(APIGW + 'v2/sat/ble/discovery', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) {
-        if (!j || !Array.isArray(j.sensors)) return;
+        if (!j) return;
+        bleOff = j.ble_enable === false || j.psram === 0 || j.psram === false;
+        if (!Array.isArray(j.sensors)) return;
+        var bv = {};
+        j.sensors.forEach(function (s) { if (s && s.valid && s.mac) { bv[s.mac + '_temp'] = s.temp; bv[s.mac + '_hum'] = s.hum; } });
+        noteSensors('ble_', bv, Date.now());
+        if (bg === true) return;
         var seen = discoverSeenSet();
         var fresh = false;
         j.sensors.forEach(function (s) {
@@ -9901,15 +9989,20 @@
   // 1-Wire/Dallas discovery: /api/v2/sensors returns sensors.devices as an object
   // keyed by address: {"<addr>":{"temp":..,"epoch":..}} (restAPI.ino sendSensorStatus).
   // Each detected address surfaces once (seen-tracked, shared with BLE).
-  function pollDallasDiscovery(retriesLeft) {
-    if (document.hidden) return;   // TASK-1741
-    fetch(APIGW + 'v2/sensors', { cache: 'no-store' })
+  var sensorsNone = false;   // the last answer had no Dallas sensor and the S0 counter is off
+  function pollDallasDiscovery(retriesLeft, bg) {
+    if (document.hidden && bg !== true) return;   // TASK-1741
+    return fetch(APIGW + 'v2/sensors', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) {
-        var d = j && j.sensors && j.sensors.devices; if (!d || typeof d !== 'object') return;
+        var d = j && j.sensors && j.sensors.devices, s0 = j && j.sensors && j.sensors.s0;
+        if (j && j.sensors) sensorsNone = !Object.keys(d || {}).length && !(s0 && s0.enabled);
+        if (s0) noteSensors('s0_', s0.enabled && s0.epoch ? { kw: s0.power_kw, pulses: s0.total } : {}, Date.now());   // TASK-3854
+        if (!d || typeof d !== 'object') return;
         var dt = {};   // TASK-1226: Dallas temps for the graph
         Object.keys(d).forEach(function (a) { if (d[a] && typeof d[a].temp === 'number') dt[a] = d[a].temp; });
-        gDallas = dt; pushGraphSlot();
+        gDallas = dt; gDallasAt = Date.now(); pushGraphSlot();
+        if (bg === true) return;
         var seen = discoverSeenSet();
         Object.keys(d).forEach(function (addr) {
           var s = d[addr] || {}; if (!addr || seen[addr]) return;
@@ -9931,6 +10024,38 @@
   var TAB_PHASE_MS = Math.floor(Math.random() * 15000);
   function every(fn, periodMs, offsetMs) {
     setTimeout(function () { fn(); setInterval(fn, periodMs); }, periodMs + offsetMs);
+  }
+
+  // TASK-3854 (Robert 2026-12-25: a hidden page keeps fetching, so the graph can be redrawn with everything). A hidden tab
+  // asks what the live link does not carry (SAT status, weather, and the sensors it has: Dallas, S0, BLE) in ONE round, strictly one request after the other,
+  // so it has at most one request in flight. It is not a loosened guard per poller: a browser checks the timers of a tab that
+  // is hidden for some minutes once a minute and all together (Chrome 88, intensive throttling), so those would all fire at
+  // once and bring back the 503s of TASK-1741. A round is due 45 s after the last one: checked once a minute that is 60 s, and
+  // one refused request (no retry) still leaves the values younger than SAT_STALE_MS. With 60 s a check that comes a moment
+  // too early would make it 120 s, too long for one refusal. Messages on the live link do the check too.
+  // PS=1: the socket carries no frames, so the round also asks device/time and otmonitor.
+  var HID_DUE_MS = 45000, HID_CHECK_MS = 15000, HID_STUCK_MS = 120000, HID_FIRST_MS = 15000, SLEPT_MS = 90000;
+  var hidLastMs = 0, hidBusy = 0, hidTickMs = 0;
+  function hiddenRound() {
+    var now = Date.now();
+    if (!document.hidden || now - hidLastMs < HID_DUE_MS || (hidBusy && now - hidBusy < HID_STUCK_MS)) return;
+    hidLastMs = now; hidBusy = now;
+    var steps = [function () { return fetchSatStatus(true); }];
+    if (!wxOff) steps.push(function () { return fetchWeather(true); });
+    if (!sensorsNone) steps.push(function () { return pollDallasDiscovery(0, true); });   // Dallas and S0 are one answer
+    if (!bleOff) steps.push(function () { return pollDiscovery(0, true); });
+    steps.push(function () { return psCheckTick(true); }, function () { if (psMode || !ws || ws.readyState !== 1) return fetchOtmonitor(); });   // no frames: PS=1 or no live link
+    steps.reduce(function (p, step) {
+      return p.then(function () { return document.hidden && hidBusy === now ? step() : null; });   // shown again: the normal polls take over; a round that hung stops when a newer one runs
+    }, Promise.resolve()).catch(function () { }).then(function () { if (hidBusy === now) hidBusy = 0; });
+  }
+  // Also notices that the page itself stood still (a laptop that slept, a frozen tab): a check once a minute is normal in a
+  // hidden tab, a longer pause is not. Then the device history has what the page missed, also when the tab was never hidden.
+  function hiddenTick() {
+    var now = Date.now(), slept = hidTickMs && now - hidTickMs >= SLEPT_MS;
+    hidTickMs = now;
+    if (slept) graphHistoryAgain();
+    hiddenRound();
   }
 
   // Discovery scheduler: skip the boot asset-burst, then poll on a 25 s cycle in the free slots
@@ -12140,17 +12265,19 @@
     setTimeout(checkFsMismatch, 5200);
     every(fetchSatStatus, 30000, TAB_PHASE_MS + 7500);   // TASK-1741: spread, see every()
     every(fetchWeather, 60000, TAB_PHASE_MS + 22500);   // TASK-954: refresh weather-API OUTSIDE
-    // TASK-1741: the pollers skip a hidden tab. While hidden, the Dallas and weather values are
-    // not refreshed, so they are dropped (the graph shows a gap, OUTSIDE falls back to the OT
-    // bus) instead of being recorded as live. When the tab is shown after at least 15 s, the
-    // pollers are refreshed once, staggered like the startup burst.
+    every(hiddenTick, HID_CHECK_MS, TAB_PHASE_MS);   // TASK-3854
+    // TASK-1741: the pollers skip a hidden tab; the hidden round (TASK-3854) keeps the values of the graph fresh, the first
+    // one 15 s after the hide. When the tab is shown after at least 15 s, the pollers are refreshed once, staggered like the
+    // startup burst. The graph is drawn at once from the page's own samples; after a minute away the device history is
+    // asked again, for what the browser did not let the page collect.
     var hiddenSince = 0;
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { wsHide(); hiddenSince = Date.now(); gDallas = null; dropWeatherOutside(); return; }
+      var now = Date.now();
+      if (document.hidden) { wsHide(); hiddenSince = now; hidLastMs = now - HID_DUE_MS + HID_FIRST_MS; return; }
       wsShow();   // TASK-3731: before the 15 s shortcut, a short app switch can drop the socket too
-      // TASK-1875: the weather value was dropped on hide, so ask for it again on every show.
-      // (fetchSatPage's own weather call only renders the SAT card, it does not set OUTSIDE.)
-      if (Date.now() - hiddenSince < 15000) { setTimeout(fetchWeather, 700); return; }
+      if (isMonitorVisible('mgraph')) renderGraph();
+      if (now - hiddenSince >= 60000 || gHistFails) { hidTickMs = now; graphHistoryAgain(); }   // hidTickMs: a sleep in this time is covered, hiddenTick must not ask again
+      if (now - hiddenSince < 15000) return;
       fetchConn();
       if (satPollTimer) setTimeout(fetchSatPage, 700);   // the SAT page asks sat/status itself
       else setTimeout(fetchSatStatus, 700);

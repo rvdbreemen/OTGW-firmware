@@ -46,8 +46,13 @@ function extractFunction(src, name) {
 }
 
 // Fresh model + graph history per call; returns the shipped functions bound to it.
+// TASK-3854: the sample store and the helpers of the slot recorder and the merge; absent in an older page.
+const STORE = ['gStoreSlot', 'gStoreSet', 'gStoreSince', 'graphDropOld', 'graphFillEmpty', 'noteSensors']
+  .filter((n) => SRC.includes('function ' + n + '(')).map((n) => extractFunction(SRC, n)).join('\n') + '\n';
+
 function load() {
   const body =
+    STORE + 'function graphBusSilent() { return false; } var gDallasAt = 0, wxAt = 0, gSens = null, gSensAt = {}, GBREAK_MS = 150000, SAT_STALE_MS = 150000;\n' +
     'var clock = 0, fakeDate = { now: function () { return clock; } };\n' +
     'var model = { flow: null, ret: null, dhw: null, outside: null, room: null, roomSet: null, chSet: null,' +
     ' mod: null, pressure: null, flame: false, ch: false, dhw_on: false, fault: false, fresh: false, wxValid: false };\n' +

@@ -33,6 +33,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
 - SAT: a step that could send a fixed setpoint of 45 °C after 2 hours without a new room temperature is gone. It did not run in practice: only a room sensor that reported exactly -10.0 or 50.0 °C for 2 hours, while SAT had taken over after a loss of MQTT, could reach it. SAT now treats such a reading as any other. (TASK-3871)
 
+### Added
+
+- Web page, graph: a page in a background tab keeps collecting values, those of the connected sensors too. Before, the SAT lines stopped after 2.5 minutes. After sleep, the page fills the gap from the history of the gateway where it can; the gateway keeps no history of Dallas sensors and of the hot water temperature. (TASK-3854)
+
 ## [2.0.0-beta.934] - 2026-12-26
 
 ### Added

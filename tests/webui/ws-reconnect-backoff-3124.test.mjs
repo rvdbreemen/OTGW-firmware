@@ -44,6 +44,7 @@ function harness(sockets, rnd = () => 0.5) {
   }
   const body = `
     var ws = null, wsTimer = null, wsOpenMs = 0, wsLastMsgMs = 0, WS_PATH = '/ws', BASE = '', location = { protocol: 'http:', host: 'x' };
+    var document = { hidden: false }; function hiddenRound() {}   // TASK-3854
     var psMode = false;
     function noteWsMark() {} function onWsMessage() {} function fetchSeed() { H.seeds++; } function renderConnDetail() { H.render++; }
     var CONN = { ws: {} }; function renderConnMap() {} function renderConnStrip() {} function scheduleRender() {} function t(k) { return k; }

@@ -47,6 +47,7 @@ function load() {
     'var ws = null, wsTimer = null, wsOpenMs = 0, wsLastMsgMs = 0, psMode = false, reconnects = 0, seen = [];\n' +
     'function noteWsMark() {}\nfunction fetchSeed() {}\nfunction renderConnDetail() {}\nfunction renderLiveLink() {}\nfunction scheduleReconnect() { reconnects++; }\n' +
     'function onWsMessage(ev) { seen.push(ev.data); }\n' +
+    'function hiddenRound() {}\n' +   // TASK-3854
     'function WebSocket(url) { this.url = url; this.readyState = 0; this.closed = 0; }\n' +
     'WebSocket.prototype.close = function () { this.closed++; this.readyState = 3; if (this.onclose) this.onclose({}); };\n' +
     extractVarLine(SRC, 'WS_SILENCE_MS') + '\n' +

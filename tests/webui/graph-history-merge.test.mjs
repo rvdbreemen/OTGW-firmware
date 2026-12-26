@@ -48,8 +48,9 @@ const m = SRC.match(/\bGBREAK_MS\s*=\s*(\d+)/);
 const GBREAK_MS = m ? Number(m[1]) : undefined;
 // TASK-1963: the merge trims by time through graphTrim() (7 d device records, 24 h live records).
 const GHIST_LIVE_MS = 86400000, GHIST_SPAN_MS = 7 * 86400000;
-const merge = new Function('GSLOT', 'GHIST_MAX', 'GHIST_LIVE_MS', 'GHIST_SPAN_MS',
-  extractFunction(SRC, 'graphTrim') + '\n' + extractFunction(SRC, 'mergeGraphHistory') + '\nreturn mergeGraphHistory;')(GSLOT, GHIST_MAX, GHIST_LIVE_MS, GHIST_SPAN_MS);
+const merge = new Function('GSLOT', 'GHIST_MAX', 'GHIST_LIVE_MS', 'GHIST_SPAN_MS', 'GBREAK_MS',
+  extractFunction(SRC, 'graphTrim') + '\n' + extractFunction(SRC, 'mergeGraphHistory') + '\n' +
+  (SRC.includes('function graphFillEmpty(') ? extractFunction(SRC, 'graphFillEmpty') : '') + '\nreturn mergeGraphHistory;')(GSLOT, GHIST_MAX, GHIST_LIVE_MS, GHIST_SPAN_MS, GBREAK_MS);
 
 const NOW = 1_800_000_000_000;   // a multiple of 5000
 const IV = 120000;
@@ -211,7 +212,8 @@ test('a reload replaces the earlier history instead of duplicating it', () => {
   const tFirst = NOW + 625000 - 30000 - 10 * IV;
   const fresh = h.filter(s => s.t >= floor5(tFirst));
   assert.ok(fresh.length > 0);
-  for (const s of fresh) assert.equal((s.t - floor5(tFirst)) % IV, 0, 'the overlap comes from the new response only: ' + s.t);
+  // TASK-3854: a part of a slot at the edge of a hole (shorter than IV) starts at the end of the live record, not on the grid
+  for (const s of fresh.filter((x) => x.span === IV)) assert.equal((s.t - floor5(tFirst)) % IV, 0, 'the overlap comes from the new response only: ' + s.t);
   assert.ok(h.length > fresh.length, 'history older than the new response is kept');
 });
 
@@ -302,3 +304,34 @@ test('a window where the room never reported has no dropout (no roomX)', () => {
   assert.equal(r.length, 4);
   assert.ok(r.every(x => !x.roomX));
 });
+
+// TASK-3854: a page that could not ask, or slept.
+const T0 = 1_800_000_000_000 - (1_800_000_000_000 % 600000);
+const dev = (n, iv, extra) => { const c = (v) => Array.from({ length: n }, () => v); return Object.assign({ interval_s: iv, newest_age_ms: 0, count: n, scale: 10,
+  flow: c(444), ret: c(333), chSet: c(450), roomSet: c(190), room: c(188), outside: c(77), mod: c(30), flame: c(0), dhw_on: c(0), ch: c(0), satTarget: c(199), satRoom: c(188) }, extra); };
+const own = (t, extra) => Object.assign({ t, flow: 50, ret: 35, chSet: 45, roomSet: 19, room: 20, outside: 8, mod: 0, satTarget: 21, satRoom: 20, flame: 1, dhw_on: 0, ch: 1, roomX: 0, satX: 0 }, extra);
+const longest = (rows) => Math.max(...rows.slice(1).map((r, i) => r.t - (rows[i].t + (rows[i].span || 0))));
+
+test('TASK-3854: empty values of a live point come from the device; its own values, dropouts and on/off lanes stay', () => {
+  const live = [own(T0 - 100000, { satTarget: null, satRoom: null }), own(T0 - 95000, { room: null, roomX: 1, satRoom: null, satX: 1 }), own(T0 - 90000)];
+  const kept = JSON.stringify(live), m = merge(live, dev(1, 120), T0);
+  const at = (t) => m.find((r) => r.t === t);
+  assert.equal(at(T0 - 100000).satTarget, 19.9); assert.equal(at(T0 - 100000).satRoom, 18.8);
+  assert.deepEqual([at(T0 - 100000).flow, at(T0 - 100000).mod, at(T0 - 100000).flame], [50, 0, 1], 'own values, 0 included');
+  assert.equal(at(T0 - 95000).room, null, 'room dropout'); assert.equal(at(T0 - 95000).satRoom, null, 'SAT room dropout');
+  assert.deepEqual(at(T0 - 90000), live[2]);
+  assert.equal(JSON.stringify(live), kept, 'the input is not changed');
+});
+
+for (const [iv, sleep] of [[120, 230], [600, 1190], [600, 1495], [30, 200]]) {
+  test('TASK-3854: a page asleep for ' + sleep + ' s has no hole left with device slots of ' + iv + ' s', () => {
+    const a = T0 - 3600000 + 5000, live = [];
+    for (let t = a - 600000; t <= a; t += 5000) live.push(own(t));
+    for (let t = a + sleep * 1000; t < T0; t += 5000) live.push(own(t));
+    const m = merge(live, dev(Math.round(7200 / iv), iv), T0), part = m.filter((r) => r.t >= a - 600000);
+    assert.ok(longest(part) <= 10000, 'longest hole ' + longest(part) / 1000 + ' s');
+    assert.ok(m.every((r, i) => !i || r.t > m[i - 1].t), 'ascending, one record per time');
+    assert.equal(m.filter((r) => !r.h).length, live.length, 'every own point is there');
+    assert.equal(merge(m, dev(Math.round(7200 / iv), iv), T0).length, m.length, 'a second load adds nothing');
+  });
+}

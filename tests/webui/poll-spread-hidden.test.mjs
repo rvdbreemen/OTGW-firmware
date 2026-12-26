@@ -6,8 +6,8 @@
 //   1. Within one tab, the slow pollers (health 15 s, sat/status 30 s, weather 60 s) never
 //      dispatch together.
 //   2. Each tab has its own phase: the first periodic health poll moves with Math.random.
-//   3. A hidden tab sends no health, sat/status, weather or discovery polls, and refreshes once
-//      when it is shown again.
+//   3. A hidden tab sends no health polls and only the slow round of TASK-3854 (Robert 2026-12-25: a hidden page keeps
+//      fetching the values), and refreshes once when it is shown again.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. A beforeScript runs
 // every page timer SCALE times faster and stamps each fetch dispatch in virtual ms since the
 // page registered its first timer (about init()), so 150 s of polling take ~3 s.
@@ -127,7 +127,7 @@ test('two tabs: each has its own poll phase (health and the Monitor > Values otm
   assert.ok(circ >= 500, 'otmonitor phases ' + p.map(Math.round).join(' vs ') + ' ms in the 2 s period');
 });
 
-test('a hidden tab does not poll, and refreshes once when shown', { skip: !CHROME && 'no Chrome' }, async () => {
+test('a hidden tab only does its slow round, and refreshes once when shown', { skip: !CHROME && 'no Chrome' }, async () => {
   const h = await startPage({ api, beforeScript: instrument() });
   const POLLED = ['/v2/health', '/v2/sat/status', '/v2/sat/weather', '/v2/sat/ble/discovery', '/v2/sensors'];
   const count = (r) => r.filter((x) => POLLED.some((p) => x.u.includes(p))).length;
@@ -136,8 +136,11 @@ test('a hidden tab does not poll, and refreshes once when shown', { skip: !CHROM
     await h.evalJs('window.__hidden = true; document.dispatchEvent(new Event("visibilitychange"))');
     const n0 = count(await reqs(h));
     await h.sleep(150000 / SCALE);   // 150 s virtual hidden
-    const hidden = count(await reqs(h)) - n0;
-    assert.equal(hidden, 0, hidden + ' poll requests from a hidden tab');
+    const all = (await reqs(h)).filter((x) => POLLED.some((p) => x.u.includes(p))).slice(n0), n = (p) => all.filter((x) => x.u.includes(p)).length;
+    assert.equal(n('/v2/health'), 0, 'health polls from a hidden tab');
+    // a round is due every 45 s, checked every 15 s: 3 or 4 in 150 s
+    for (const p of POLLED.slice(1)) assert.ok(n(p) <= 4, n(p) + ' ' + p + ' requests from a hidden tab in 150 s');
+    assert.ok(n('/v2/sat/status') >= 2, n('/v2/sat/status') + ' sat/status requests in 150 s');
     const r0 = (await reqs(h)).length;
     await h.evalJs('window.__hidden = false; document.dispatchEvent(new Event("visibilitychange"))');
     await h.sleep(2000);   // the refresh is staggered over 1.4 s real
@@ -179,7 +182,7 @@ test('a hidden tab pauses the SAT page poll (5 s)', { skip: !CHROME && 'no Chrom
     assert.ok(await h.until(`document.getElementById('page-sat') && document.getElementById('page-sat').classList.contains('active')`, 15000), 'SAT page open');
     const r = await hiddenSilence(h, '/v2/sat/status');
     assert.ok(r.visible >= 4, r.visible + ' sat/status polls in 30 s visible');
-    assert.equal(r.hidden, 0, r.hidden + ' sat/status polls from a hidden SAT page');
+    assert.ok(r.hidden <= 2, r.hidden + ' sat/status polls in 60 s from a hidden SAT page');   // the round of TASK-3854
   } finally { await h.close(); }
 });
 
@@ -194,6 +197,6 @@ test('a hidden tab pauses the Settings > Sensors BLE roster poll (4 s)', { skip:
     assert.ok(await h.until(`!!document.getElementById('setcard-ble')`, 15000), 'Sensors category with the BLE card open');
     const r = await hiddenSilence(h, '/v2/sat/ble/discovery');
     assert.ok(r.visible >= 5, r.visible + ' roster polls in 30 s visible');
-    assert.equal(r.hidden, 0, r.hidden + ' roster polls from a hidden Sensors page');
+    assert.ok(r.hidden <= 2, r.hidden + ' roster polls in 60 s from a hidden Sensors page');   // the round of TASK-3854
   } finally { await h.close(); }
 });
