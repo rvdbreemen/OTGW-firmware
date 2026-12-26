@@ -78,11 +78,12 @@ RING, UART = r"C:/b\otgw_ringbuf.c.obj", r"D:/x/lib\libesp_driver_uart.a(uart.c.
 
 
 class Checker(unittest.TestCase):
-    def image(self, at=0x42001000, iram=0, dram=0, users=(RING, UART), ring_file=RING, extra=()):
+    def image(self, at=0x42001000, iram=0, dram=0, users=(RING, UART), ring_file=RING, inner=0x42001020):
         elf = make_elf([(".iram0.text", 1, 6, 0x40374000, struct.pack("<II", 1, iram)),
                         (".dram0.data", 1, 3, 0x3FC90000, struct.pack("<I", dram)),
-                        (".flash.text", 1, 6, 0x42001000, b"\0" * 64)], [("xRingbufferSend", at, 32, 2), *extra])
+                        (".flash.text", 1, 6, 0x42001000, b"\0" * 64)], [("xRingbufferSend", at, 32, 2)])
         mp = ("Linker script and memory map\n\n" f" .text.xRingbufferSend\n                0x{at:08x}       0x20 {ring_file}\n"
+              f" .text.prvReceiveGeneric\n                0x{inner:08x}       0x10 {RING}\n"
               "\nCross Reference Table\n\nSymbol  File\n"
               + f"{'xRingbufferSend':<50}{users[0]}\n" + "".join(" " * 50 + f + "\n" for f in users[1:]))
         return chk.check_ring(Elf(elf), mp)
@@ -98,6 +99,7 @@ class Checker(unittest.TestCase):
     def test_rule1_ring_in_internal_memory_or_from_the_archive(self):
         self.red(1, at=0x40374000)
         self.red(1, ring_file=r"D:/x/lib\libesp_ringbuf.a(ringbuf.c.obj)")
+        self.red(1, inner=0x40374100)
 
     def test_rule2_caller_or_table_in_internal_memory(self):
         self.red(2, iram=0x42001000)

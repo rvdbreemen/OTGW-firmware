@@ -2,7 +2,7 @@
 """ADR-392 / TASK-3745: prove on a built ELF and its map that the trimmed framework code is safe where it is now.
 
 The ring buffer code runs from flash. During a flash write the flash cache is off, so then nothing may call it. Red when:
-  1. a ring function is not in flash, or the ring code still comes out of libesp_ringbuf.a;
+  1. a ring function (or an inner function or constant of it) is not in flash, or the ring code still comes out of libesp_ringbuf.a;
   2. code in internal memory, or a table there, holds the address of a ring function: such code can run during a flash write;
   3. an object file uses the ring that is not in KNOWN_USERS (cross reference table of the map);
   4. a source file under src/ asks for an interrupt that stays on during a flash write (ESP_INTR_FLAG_IRAM);
@@ -53,6 +53,10 @@ def check_ring(elf, map_text):
             bad.append(f"rule 1: {n} is at 0x{v:08x}, not in flash")
     if any(RING_LIB + "(" in f for _a, _s, _n, f in placed):
         bad.append(f"rule 1: code or data still comes out of {RING_LIB}")
+    own = [(a, n) for a, _s, n, f in placed if f.endswith(RING_OUT) and n.startswith((".text", ".literal"))]
+    if not own:
+        bad.append(f"rule 1: no code of {RING_OUT} in the map")
+    bad += [f"rule 1: {n} of {RING_OUT} is at 0x{a:08x}, not in flash" for a, n in own if not FLASH_CODE[0] <= a < FLASH_CODE[1]]
     for name, _typ, _flags, addr, _size, data in elf.sections:
         if name.startswith((".iram", ".dram")):
             for at in range(0, len(data) - 3, 4):
