@@ -4,8 +4,13 @@ title: >-
   Telnet keys u and o drive the GPIO output pin without the check for a board
   pin
 status: To Do
-assignee: []
+assignee:
+  - '@otgw-dev'
 created_date: '2026-12-26T10:29:39Z'
+updated_date: '2026-12-26T10:52:32Z'
+field_updated_at:
+  assignee: '2026-12-26T10:52:32.584Z'
+  content: '2026-12-26T10:52:32.585Z'
 labels:
   - firmware
   - bug
@@ -41,3 +46,9 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:18: "JA, in 2.
 - [ ] #3 The manual (chapter 7, telnet keys, English and Dutch) says when the keys do nothing
 - [ ] #4 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: before RC3, owner otgw-dev. Robert, typed in the coordinator session, 2026-12-26 11:42, on the question whether this task goes before RC3: "4. Ja".
+<!-- SECTION:NOTES:END -->

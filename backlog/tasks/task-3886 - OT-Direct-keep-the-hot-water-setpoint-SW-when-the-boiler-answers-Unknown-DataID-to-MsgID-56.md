@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:30:00Z'
-updated_date: '2026-12-26T10:33:26Z'
+updated_date: '2026-12-26T10:52:24Z'
 field_updated_at:
-  content: '2026-12-26T10:33:16.802Z'
   status: '2026-12-26T10:33:26.211Z'
+  content: '2026-12-26T10:52:24.668Z'
 labels:
   - firmware
   - bug
@@ -58,3 +58,9 @@ Source: the OpenTherm audit of 2026-12-25; the PIC source and our code were read
 - [ ] #5 The CHANGELOG has a line about it
 - [ ] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs, found by otgw-dev-2 during the work: after a restart a Data-Invalid answer did not clear the stored setpoint, because the gateway sent it again but did not remember it. otgw-dev-2 repairs this in the same change. Test: test_data_invalid_clears_both_also_after_a_restart. Not run by otgw-docs.
+<!-- SECTION:NOTES:END -->

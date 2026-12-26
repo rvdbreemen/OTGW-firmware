@@ -28,6 +28,7 @@ from what the entry itself states; nothing is guessed:
     python scripts/sat_corrections_index.py --check    # exit 1 when the index is stale
 
 Run --update after adding an entry to the register.
+To search the register and the answer registers: python scripts/register_search.py --help
 """
 import json
 import re

@@ -69,6 +69,25 @@ ground truth blocks of CLAUDE.md. In short:
   `docs/sat/decisions/sergeant-d-corrections.md` in the same session, before it is implemented.
 - The OTGW32 may be named in docs and on GitHub (Robert, 2026-11-27); it is one of the two supported hardware configurations for 2.0. No Discord announcement of the hardware launch until Robert says so (silent launch).
 
+## Searching the registers
+
+Before asking or answering, check whether it is already settled. `scripts/register_search.py` prints
+whole records from the SAT registers, the local answer registers in `../OTGW-field-data/_comms` and
+the directive changelog (standard library only, no network):
+
+```bash
+python scripts/register_search.py relay timeout          # all words must match
+python scripts/register_search.py --entry 412 --full     # one SAT entry, or a Q-/K-id
+python scripts/register_search.py --task TASK-123
+python scripts/register_search.py --date 2026-11 -r sat
+python scripts/register_search.py --list                 # what is searched, and from where
+```
+
+If the private submodule is not checked out, add
+`--decisions <checkout>/docs/sat/decisions` (or set `OTGW_DECISIONS_DIR`). A SAT hit that a later
+entry corrects is marked on its first line. The mark is a text match: no mark does not prove the
+entry is still in force, and a mark is worth checking in the later entry. `--help` has the rest.
+
 ## When calls fail
 
 Symptom: Discord calls fail with "Expected token to be set" or HTTP 401. The Java process has
