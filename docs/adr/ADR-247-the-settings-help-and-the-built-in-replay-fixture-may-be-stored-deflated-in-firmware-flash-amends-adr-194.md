@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-421"
 topics:
   - "flash budget"
   - "progmem assets"
@@ -38,6 +40,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-11-15.
+
+Amended by ADR-421 (Accepted 2026-12-26): the 512-byte line buffer of the replay is a second heap buffer that lives only while a replay runs, freed only when the replay ends.
 
 ## Status History
 

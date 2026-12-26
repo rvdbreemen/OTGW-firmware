@@ -85,6 +85,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-053: Large Feature Buffer Static Allocation](ADR-053-large-feature-buffer-static-allocation.md)** 🆕  
   Extends ADR-004: large feature-specific working buffers must be declared as file-static globals (`static T buf;`), never heap-allocated with `new` — even for "allocate-once, never-free" patterns. Canonical example: MQTT Home Assistant auto-discovery uses the shared static `sLine` buffer for payloads and `cMsg` as the topic buffer in `MQTTstuff.ino`.
   **Amended by ADR-406** (Accepted 2026-12-25): the body of a web request may be allocated on the heap, once per request and at most 2560 bytes.
+  **Amended by ADR-420** (Accepted 2026-12-26): the small graph ring may be one internal heap block of 2268 bytes, taken at boot and never freed, on a boot without a PSRAM ring.
+  **Amended by ADR-421** (Accepted 2026-12-26): the 512-byte line buffer of the OpenTherm replay may be on the heap while a replay runs.
 
 - **[ADR-180: Keep the Arduino String class out of hot-path source files](ADR-180-keep-the-arduino-string-class-out-of-hot-path-source-files.md)** 🆕 *(Accepted)*  
   Re-homes the 'no `String` in hot paths' rule from the superseded ADR-004: new code in source files whose names start with `SAT`, `MQTTstuff`, `restAPI`, `OTGW-Core` or `OTDirect` uses `char[]` buffers with `strlcpy()`/`snprintf_P()`. Guideline-level per ADR-080: `evaluate.py` reports each usage as WARN with its call site (10 known usages, all on on-demand paths).
@@ -569,6 +571,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-193: Keep a bounded 24 h Monitor graph history on the device](ADR-193-keep-a-bounded-24-h-monitor-graph-history-on-the-device.md)** 🆕 *(Accepted)*  
   Every board keeps a static ring of 126 slots of 30 s (1 h, ~1.8 KB internal DRAM, ADR-053); boards with PSRAM instead use one never-freed PSRAM block of 726 slots of 120 s (24 h), a recorded exception to ADR-053. `GET /api/v2/graph/history` serves the newest 120 or 720 slots as integer columnar JSON through the chunked writer with a frozen per-response snapshot. The v2 graph loads it when Monitor > Graph opens and continues live. Dallas sensors are not recorded (TASK-1296).  
   **Amended by ADR-405** (Accepted 2026-12-25): the browser keeps a copy per gateway, the page merges per value, and the gateway stores an empty step during a simulation.
+  **Amended by ADR-420** (Accepted 2026-12-26): without a PSRAM ring the small ring of 126 slots is one internal heap block of 2268 bytes, taken at boot and never freed; the static array goes away.
+
+- **[ADR-420: The small graph ring comes from the internal heap at boot, only when there is no PSRAM ring (amends ADR-193 and ADR-053)](ADR-420-the-small-graph-ring-comes-from-the-internal-heap-at-boot-only-when-there-is-no-psram-ring-amends-adr-193-and-adr-053.md)** 🆕 *(Accepted 2026-12-26)*  
+  A board with PSRAM no longer carries the unused static ring of 2268 bytes (TASK-3769). Without PSRAM the ring is one heap block taken at boot; when that fails there is no history in that boot.
 
 - **[ADR-245: On boards with PSRAM the Monitor graph history keeps 7 days; a response holds at most 1008 slots and a longer window is thinned (amends ADR-193)](ADR-245-on-boards-with-psram-the-monitor-graph-history-keeps-7-days-a-response-holds-at-most-1008-slots-and-a-longer-window-is-thinned-amends-adr-193.md)** 🆕 *(Accepted, amends ADR-193)*  
   The PSRAM ring grows to 5046 slots of 120 s (7 days, about 70 KB, RAM only). GET /api/v2/graph/history keeps 24 h at full resolution by default; `?hours=` up to 168 serves a longer window thinned to at most 1008 slots (7 days at 10 minutes), because the chunked response re-runs the whole emitter for every TCP window. Boards without PSRAM are unchanged.  
@@ -1036,6 +1042,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   `nl.json.gz`/`de.json.gz` served with `Content-Encoding: gzip` and an ETag like the ADR-215 pages; ADR-194's no-gzip rule stands for every other asset (TASK-1689).
 - **[ADR-247: The settings help and the built-in replay fixture may be stored deflated in firmware flash (amends ADR-194)](ADR-247-the-settings-help-and-the-built-in-replay-fixture-may-be-stored-deflated-in-firmware-flash-amends-adr-194.md)** 🆕 *(Accepted)*  
   `/settings-help.json` as a gzip PROGMEM array sent with `Content-Encoding: gzip`, the built-in replay fixture deflated and inflated once with the ROM tinfl while a replay runs; about 22 KB of flash (TASK-1955).
+  **Amended by ADR-421** (Accepted 2026-12-26): the 512-byte line buffer of the replay is a second heap buffer that lives only while a replay runs, freed only when the replay ends.
+
+- **[ADR-421: The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053)](ADR-421-the-line-buffer-of-the-opentherm-replay-lives-on-the-heap-only-while-a-replay-runs-amends-adr-247-and-adr-053.md)** 🆕 *(Accepted 2026-12-26)*  
+  The line buffer of the replay (512 bytes, static in every image) is allocated when a replay starts and freed when it ends (TASK-3767). Without memory for it the replay does not start.
 
 - **[ADR-222: On boards without PSRAM BLE starts off and warns when the user enables it](ADR-222-on-boards-without-psram-ble-starts-off-and-warns-when-the-user-enables-it.md)** 🆕 *(Accepted)*  
   No-PSRAM boards default BLE off with no dialog at boot; the stability warning appears once when the user switches BLE on, and only an accepted warning stores BLE on with the ack. Supersedes ADR-169 (TASK-1693).
@@ -1491,8 +1501,8 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 384 |
-| Accepted | 320 |
+| Total ADRs | 386 |
+| Accepted | 322 |
 | Amended | 2 |
 | Proposed | 3 |
 | Rejected | 6 |
@@ -1887,4 +1897,6 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-417 | A task of its own moves telemetry records from staging into the ring, and a slot is freed only when its record is stored (amends ADR-315) | Accepted | 2026-12-26 | - | ADR-417-a-task-of-its-own-moves-telemetry-records-from-staging-into-the-ring-and-a-slot-is-freed-only-when-its-record-is-stored-amends-adr-315.md |
 | ADR-418 | A telemetry record is ticked off only on proof of storage, and is dropped only after three refusals with 5 and 10 minutes in between (amends ADR-315 and ADR-353) | Accepted | 2026-12-26 | - | ADR-418-a-telemetry-record-is-ticked-off-only-on-proof-of-storage-and-is-dropped-only-after-three-refusals-with-5-and-10-minutes-in-between-amends-adr-315-and-adr-353.md |
 | ADR-419 | No wait of the remote telemetry upload is longer than 10 minutes (amends ADR-353 and ADR-317) | Accepted | 2026-12-26 | - | ADR-419-no-wait-of-the-remote-telemetry-upload-is-longer-than-10-minutes-amends-adr-353-and-adr-317.md |
+| ADR-420 | The small graph ring comes from the internal heap at boot, only when there is no PSRAM ring (amends ADR-193 and ADR-053) | Accepted | 2026-12-26 | - | ADR-420-the-small-graph-ring-comes-from-the-internal-heap-at-boot-only-when-there-is-no-psram-ring-amends-adr-193-and-adr-053.md |
+| ADR-421 | The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053) | Accepted | 2026-12-26 | - | ADR-421-the-line-buffer-of-the-opentherm-replay-lives-on-the-heap-only-while-a-replay-runs-amends-adr-247-and-adr-053.md |
 <!-- adr-kit-index:end -->

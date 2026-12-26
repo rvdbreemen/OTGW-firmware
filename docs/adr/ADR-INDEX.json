@@ -18922,6 +18922,129 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-420",
+      "title": "The small graph ring comes from the internal heap at boot, only when there is no PSRAM ring (amends ADR-193 and ADR-053)",
+      "path": "ADR-420-the-small-graph-ring-comes-from-the-internal-heap-at-boot-only-when-there-is-no-psram-ring-amends-adr-193-and-adr-053.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "On a boot where the large PSRAM ring cannot be allocated, graphHistoryInit() takes the small ring as one block of 226...",
+      "topics": [
+        "graph",
+        "heap",
+        "history",
+        "static-ram"
+      ],
+      "aliases": [
+        "graph history without PSRAM",
+        "small graph ring on the heap"
+      ],
+      "components": [
+        "graph history ring buffer"
+      ],
+      "symbols": [
+        "graphHistoryInit",
+        "graphHistoryTick",
+        "graphHistSmallSlots",
+        "sendGraphHistory"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask for the PSRAM block first, and for the internal block only when that fails.",
+          "Allocate during graphHistoryInit(), before the web server and the every-second tick can use the ring.",
+          "Check for a missing ring before every use: the tick, the snapshot and the request. A ring without slots has capacity 0 and interval 0, and the code divides by both."
+        ],
+        "must_not": [
+          "Free the block, change its size or ask for it again later in the same boot.",
+          "Use this exception for another buffer."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test: no ring at all. The tick stores nothing, the request gives the answer for too little memory, and nothing divides by zero. This test must be red on the code without the check.",
+          "Host test: PSRAM present, PSRAM allocation fails, no PSRAM. Each gives the right size, and the small block is not asked for when the PSRAM block exists.",
+          "tests/testgraphhistory.cpp keeps the size of 2268 bytes for the small ring.",
+          "Static RAM of the image is 2268 bytes lower. This replaces the check of ADR-193 that the small ring is in .bss.",
+          "Bench on both boards: largest free block before and after, and the graph still shows data from before a reload of the page."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-421",
+      "title": "The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053)",
+      "path": "ADR-421-the-line-buffer-of-the-opentherm-replay-lives-on-the-heap-only-while-a-replay-runs-amends-adr-247-and-adr-053.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The line buffer of the OpenTherm replay is allocated on the heap when a replay starts and freed when that replay ends.",
+      "topics": [
+        "heap",
+        "replay",
+        "simulation",
+        "static-ram"
+      ],
+      "aliases": [
+        "replay line buffer on the heap",
+        "sReplay"
+      ],
+      "components": [
+        "OpenTherm replay"
+      ],
+      "symbols": [
+        "handleOTReplay",
+        "handlePICSerialSimulation",
+        "otgwFixtureFree",
+        "replayNextOTGWSimulationLine"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Free the buffer only where the replay ends, after the last use of a line.",
+          "Allocate it before the first line is read. A line that waits for its time stays in it between two passes of the loop.",
+          "Use it on the loop task only.",
+          "Switch the replay off when the allocation fails, and tell the web pages, as for a normal stop."
+        ],
+        "must_not": [
+          "Free it inside otgwFixtureFree(). That function also runs when an uploaded recording is opened again at its end (src/OTGW-firmware/OTGW-Core.ino:4909). The replay goes on then, and the same call still writes into the line buffer.",
+          "Allocate per line.",
+          "Use this exception for another buffer."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test: the built-in replay gives the same bytes as tests/fixtures/otgwsimulation.builtin.log.",
+          "Host test with an uploaded recording that ends and starts again, with a check on use after free (AddressSanitizer or a test allocator).",
+          "Host test: the allocation fails. The replay is off, there is one log line, and the PIC task runs on.",
+          "Start and stop a replay a number of times: the free heap comes back to the same value."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20278,6 +20401,18 @@
     {
       "source": "ADR-053",
       "target": "ADR-406",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-420",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-421",
       "type": "related",
       "resolved": true
     },
@@ -24728,6 +24863,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-193",
+      "target": "ADR-420",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-193",
+      "target": "ADR-420",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-194",
       "target": "ADR-080",
       "type": "related",
@@ -26480,6 +26627,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-245",
+      "target": "ADR-420",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-246",
       "target": "ADR-233",
       "type": "related",
@@ -26506,6 +26659,18 @@
     {
       "source": "ADR-247",
       "target": "ADR-221",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-247",
+      "target": "ADR-421",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-247",
+      "target": "ADR-421",
       "type": "related",
       "resolved": true
     },
@@ -31636,6 +31801,36 @@
     {
       "source": "ADR-419",
       "target": "ADR-418",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-420",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-420",
+      "target": "ADR-193",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-420",
+      "target": "ADR-245",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-421",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-421",
+      "target": "ADR-247",
       "type": "related",
       "resolved": true
     }
