@@ -4,12 +4,12 @@ title: 'Web UI: the temperatures of Bluetooth sensors as lines in the graph'
 status: To Do
 assignee: []
 created_date: '2026-12-25T11:28:34Z'
-updated_date: '2026-12-25T13:14:35Z'
+updated_date: '2026-12-26T08:56:09Z'
 field_updated_at:
-  content: '2026-12-25T13:14:35.590Z'
+  content: '2026-12-26T08:56:09.144Z'
 labels:
   - webui
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - TASK-3854
@@ -59,4 +59,6 @@ Limits: temperatures only. Humidity and battery are not part of this task. ADR-4
 2026-12-25 12:28, coordinator: implementer otgw-webui with otgw-ux-designer. Build number 907.
 
 2026-12-25 14:11, Robert, interactive in the coordinator session: "Na RC3 (Recommended)". This replaces "Nu BLE-temperaturen" of the same day; the words "before RC3" in the description no longer hold. Reason (coordinator): it is more than lines. It needs its own panel, a view for the phone, a time axis and the export as PNG, and it comes after TASK-3854. The milestone stays 2.0.0. Build number 907 is not in use for it now.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 <!-- SECTION:NOTES:END -->

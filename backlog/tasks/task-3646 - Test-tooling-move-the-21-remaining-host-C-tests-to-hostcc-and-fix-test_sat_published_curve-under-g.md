@@ -7,14 +7,14 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T16:13:38Z'
-updated_date: '2026-12-25T13:29:28Z'
+updated_date: '2026-12-26T08:56:46Z'
 field_updated_at:
   status: '2026-12-24T01:37:17.104Z'
   assignee: '2026-12-24T01:37:17.104Z'
-  content: '2026-12-25T13:29:28.665Z'
+  content: '2026-12-26T08:56:46.885Z'
 labels:
   - tooling
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 3637000
@@ -81,4 +81,6 @@ Still open: the count comparison between MSVC and g++ for all files (AC "The 21 
 AC4: evaluate.py --quick 112 passed, 0 failed on 7b4a9826f, 2026-12-24, before the push of 08:43 (otgw-dev-2).
 
 2026-12-25 otgw-docs, evidence opened and read back. #3: no file in tests, test or scripts imports _vcvars any more, and test_no_other_test_file_picks_its_own_compiler in tests/test_hostcc.py guards it. #1 and #2 stay open: the counts of MSVC and g++ have not been compared for all files.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.1.0, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 <!-- SECTION:NOTES:END -->

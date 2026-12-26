@@ -4,12 +4,12 @@ title: 'OTGW32: find the cause of the short dips of the free memory'
 status: To Do
 assignee: []
 created_date: '2026-12-24T11:55:06Z'
-updated_date: '2026-12-25T17:13:09Z'
+updated_date: '2026-12-26T08:56:21Z'
 field_updated_at:
-  content: '2026-12-25T17:13:09.865Z'
+  content: '2026-12-26T08:56:21.422Z'
 labels:
   - memory
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 3774000
@@ -57,4 +57,6 @@ Also seen: hd_min_max_block stayed at 31732 B while the debug text showed a larg
 Criterion 1 stays open: there is no network capture next to the memory yet.
 
 Files: OTGW-field-data/bench-76/2026-12-25/tri/3818.out and tri/3818/telnet.local.log.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 <!-- SECTION:NOTES:END -->

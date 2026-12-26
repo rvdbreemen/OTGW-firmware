@@ -4,11 +4,14 @@ title: 'MQTT: repeat time of the SAT values in 16 bits, about 900 B less static 
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:50:51Z'
+updated_date: '2026-12-26T08:55:59Z'
+field_updated_at:
+  content: '2026-12-26T08:55:59.164Z'
 labels:
   - heap
   - mqtt
   - sat
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - TASK-3765
@@ -48,3 +51,9 @@ For the user nothing changes: an unchanged value is still repeated after 7 to 11
 - [ ] #8 Bench: one hour of MQTT with the repeat times of a few unchanged topics between 7 and 11 minutes.
 - [ ] #9 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+<!-- SECTION:NOTES:END -->

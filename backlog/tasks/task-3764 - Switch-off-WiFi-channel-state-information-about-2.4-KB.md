@@ -4,10 +4,13 @@ title: Switch off WiFi channel state information, about 2.4 KB
 status: To Do
 assignee: []
 created_date: '2026-12-23T15:11:02Z'
+updated_date: '2026-12-26T08:55:33Z'
+field_updated_at:
+  content: '2026-12-26T08:55:33.683Z'
 labels:
   - heap
   - network
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 3723000
@@ -30,3 +33,9 @@ Channel state information (CSI) is on in the prebuilt default and the firmware n
 - [ ] #4 The ADR text the chosen route needs is accepted by Robert before the push
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+<!-- SECTION:NOTES:END -->

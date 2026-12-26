@@ -7,9 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-26T07:20:52Z'
+updated_date: '2026-12-26T08:57:04Z'
 field_updated_at:
-  content: '2026-12-26T07:20:52.004Z'
+  content: '2026-12-26T08:57:04.263Z'
 labels:
   - wifi
   - network
@@ -49,11 +49,13 @@ Points for the implementer:
 - [ ] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
 - [ ] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
 - [ ] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
-- [ ] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, the 30 seconds and the 5 minutes stay as they are. Host test, red on the old code.
+- [ ] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, a try still ends after 30 seconds and the next one comes after 5 minutes. In both cases a join that is still waiting for its address gets 30 seconds more (criterion #1) and is broken off after that (criterion #2). Host test, red on the old code.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 #6 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:06, passed on by the coordinator: "Ook blijven proberen (Aanbevolen)". Text by otgw-dev.
+
+2026-12-26 otgw-docs: criterion 6 has a clearer text. The old one said that with a device on the access point "the 30 seconds and the 5 minutes stay as they are", which contradicted criteria 1 and 2. Robert, interactive in the BlueFlame session, 2026-12-26, about 09:51, passed on by the coordinator: "Ja, deze tekst".
 <!-- SECTION:NOTES:END -->

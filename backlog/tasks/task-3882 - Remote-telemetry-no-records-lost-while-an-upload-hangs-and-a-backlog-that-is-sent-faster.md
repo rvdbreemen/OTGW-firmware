@@ -6,9 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T07:32:20Z'
+updated_date: '2026-12-26T08:56:06Z'
+field_updated_at:
+  content: '2026-12-26T08:56:06.423Z'
 labels:
   - telemetry
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 3838000
@@ -39,3 +42,9 @@ ADR-353 sets the retry times and the limit of the catch-up; a change of those ne
 - [ ] #5 The record that got HTTP 400 in the failure of 2026-12-26 is explained, or the notes say why that is not possible any more
 - [ ] #6 Free memory and largest block during the catch-up, and static RAM and image size, are measured against the build before it; python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". Criterion 10 of TASK-3516, which stays in 2.0.0, needs this repair.
+<!-- SECTION:NOTES:END -->

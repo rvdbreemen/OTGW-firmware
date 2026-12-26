@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:27:33Z'
+updated_date: '2026-12-26T08:56:42Z'
+field_updated_at:
+  content: '2026-12-26T08:56:42.124Z'
 labels:
   - network
   - webui
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 1395000
@@ -31,3 +34,9 @@ Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): 
 - [ ] #6 Bench on .63 or .76: press the button, the unit restarts, the setup AP appears, credentials are still stored; ledger lines.
 - [ ] #7 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+<!-- SECTION:NOTES:END -->

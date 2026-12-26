@@ -6,10 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T14:18:57Z'
+updated_date: '2026-12-26T08:56:13Z'
+field_updated_at:
+  content: '2026-12-26T08:56:13.428Z'
 labels:
   - bug
   - web-ui
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 3817000
@@ -39,3 +42,9 @@ Both were seen on a real gateway with 2.0.0-beta.883, in Chrome and in Firefox. 
 - [ ] #5 N2: after the question is closed, the focus is on the control that had it before.
 - [ ] #6 A page test for N1 and one for N2 are red on the old page and green on the new one.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+<!-- SECTION:NOTES:END -->

@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T19:41:13Z'
-updated_date: '2026-12-25T23:02:38Z'
+updated_date: '2026-12-26T08:56:34Z'
 field_updated_at:
-  content: '2026-12-25T23:02:38.858Z'
+  content: '2026-12-26T08:56:34.706Z'
 labels:
   - safeboot
   - ota
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 ordinal: 1314000
 workflow_history:
@@ -41,4 +41,6 @@ Follow-up of TASK-3141 (forced Done by the 2026-12-10 backlog audit). ota_flash.
 
 2026-12-26 otgw-docs, evidence opened and read back, #2 ticked at the request of the coordinator. The second half, a unit without PSRAM: OTGW32, 2.0.0-beta.895+ede7828, 2026-12-25 23:31 to 23:41, 5 app updates in a row over WiFi, 5 of 5 on the first try with HTTP 200, no Empty reply, in safeboot at most 23.4 to 23.9 s (limit 60 s). With the half of 22:47 (Bluetooth on, at most 24.2 s) both units are done.
 Limits: the app image only, and it was the image that was already on the unit; the filesystem image and the update page in the browser are not covered. Open: #1, the cause. Evidence: OTGW-field-data/bench-unit2/3379/run.out, ledger line of 23:41.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 <!-- SECTION:NOTES:END -->
