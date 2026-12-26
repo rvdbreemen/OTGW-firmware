@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.999] - 2026-12-26
+
+Third release candidate (RC3) of 2.0.0.
+
 ### Changed
 
 - Web page: File Explorer asks before it clears the Wi-Fi network, restarts the gateway or deletes a file. Flashing a PIC asks in a dialog that names the file, the version on the PIC, the version in the file and the risk; before, that warning was only in a tooltip. (TASK-3840)
@@ -2012,7 +2016,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.999...HEAD
+[2.0.0-beta.999]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...v2.0.0-beta.999
 [2.0.0-beta.934]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...v2.0.0-beta.934
 [2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895
 [2.0.0-beta.883]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...v2.0.0-beta.883

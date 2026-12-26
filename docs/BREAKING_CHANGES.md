@@ -23,6 +23,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Removed: support for ESP32-S3 modules with octal flash (TASK-3745, ADR-392)
+
+The firmware no longer contains the driver for octal flash chips. That leaves more internal memory free.
+
+**Who is affected:** only a gateway with a module that has octal flash, such as the ESP32-S3-WROOM-2. No board that we support has one: the LOLIN S3 Mini in the Original OTGW and the module of the OTGW32 have quad flash.
+
+**Migration:** do not install this version on such a module. Use a supported module.
+
 ### Changed: `supports_pump_control` is the other way round, and `supports_remote_reset` is now `supports_remote_water_filling` (TASK-3885, ADR-416)
 
 Both MQTT topics come from the boiler's configuration, MsgID 3. There a 1 means that the boiler does **not** allow the pump control function, or does **not** have the remote water filling function. The topics gave the bit itself, so they said the opposite of their name.

@@ -8,9 +8,9 @@
 
 - Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take the [latest stable release](https://github.com/rvdbreemen/OTGW-firmware/releases/latest) (currently v1.7.11) and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
 - Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
-- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta.
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta; the latest version is release candidate 3 (RC3).
 
-> **Disclaimer: v2.0.0-beta.934 is a beta of 2.0.0.** The latest release candidate is still [RC2 (beta.835)](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.835), which we tested longer. This beta is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of this beta](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.934) first, including the known issues.
+> **Disclaimer: v2.0.0-beta.999 is the third release candidate (RC3) for 2.0.0.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of RC3](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.999) first, including the known issues.
 >
 > If you need a gateway that just works, stay on the 1.x line for now: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x) and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
 
@@ -81,7 +81,7 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 - **New flash layout, one USB flash per unit** (beta.522, breaking): the firmware slot grows from 2240 KB to 2368 KB. A running unit cannot move its own partition table, so units set up before beta.522 need the migration over USB once; after that updates go over WiFi again. Steps: [docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md](docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md).
 - **Relicensed to GNU GPLv3** (was MIT).
 
-**Breaking changes**: 2.0.0 changes MQTT topics, REST fields and settings compared with 1.x. Check your Home Assistant automations, Node-RED flows and scripts against the [breaking changes in the release notes](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/releases/RELEASE_NOTES_2.0.0-beta.503.md#since-the-1x-line) before you upgrade.
+**Breaking changes**: 2.0.0 changes MQTT topics, REST fields and settings compared with 1.x. Check your Home Assistant automations, Node-RED flows and scripts against the [list of breaking changes](docs/BREAKING_CHANGES.md) before you upgrade.
 
 ---
 
