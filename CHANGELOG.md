@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The gateway has almost 3 KB more free memory: SAT keeps the room temperature errors of a day in half the space, with the same precision. (TASK-3754)
 - The gateway has about 1.7 KB more free memory from smaller buffers for the log, telnet, wired temperature sensors and SAT. A replay of a recording takes 0.5 KB of it back while it runs. (TASK-3767)
 - The gateway keeps more internal memory free: about 3 KB on the Original OTGW and about 0.8 KB on the OTGW32. The Original OTGW keeps its graph history in the extra memory (PSRAM) of the ESP32-S3 module, but room for the small history of boards without PSRAM was still set aside there. And 0.8 KB for remote telemetry is now taken only when telemetry starts. If there is no memory for the graph history at the start, the gateway goes on without it (TASK-3769)
+- OTGW32 without a thermostat: `CL=` now also switches cooling on, and `C2=` the second heating circuit, as they already did with a thermostat. Before, the boiler got only the value. `CE=0` and `H2=0` switch them off (TASK-3877)
+- **BREAKING (OTGW32): the ventilation settings now reach the ventilation unit in the gateway's own message.** Before, they were stored but never sent. Check them before you update: a setting that is already on becomes a real command. The two bypass settings were hidden and now have a row under Settings, OT-Direct. Not tested on a real ventilation unit yet (TASK-3877)
+- OTGW32: the gateway no longer asks for the solar storage status by itself, because that request also told the solar system to switch off. When a thermostat asks, the answer is still shown and published. Without a thermostat that asks, this status is no longer updated (TASK-3877)
 
 ### Fixed
 
@@ -23,7 +26,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Web page, gateway registration: the card behind "Register gateway" keeps the switch off when you close it and open it again, or when the gateway could not save your choice. Before, it went back to on, and OK would then have registered the gateway (TASK-3835)
 - Web page, gateway registration: when you switch it off just as the page is about to send its report, that report is no longer sent (TASK-3835)
 - **OTGW32: a boiler that does not know the hot water setpoint no longer clears it (TASK-3886).** When the boiler answered MsgID 56 with Unknown-DataID, the gateway dropped the `SW=` value, also the stored one. It now keeps the value, as the PIC does, and a thermostat that reads MsgID 56 gets that value instead of the upper bound. Data-Invalid still clears the value, now also after a restart. `CS=` (MsgID 1) is unchanged.
-- Remote telemetry: a slow or hanging upload no longer costs records. A finished record now goes into the large buffer straight away, also while an upload is still waiting for an answer. A record that cannot be stored at that moment is kept and tried again. (TASK-3890)
+- Remote telemetry: a slow or hanging upload should no longer cost records (tested on a computer, not with a hanging upload on a gateway). A finished record now goes into the large buffer straight away, also while an upload is still waiting for an answer. A record that cannot be stored at that moment is kept and tried again. (TASK-3890)
 - Remote telemetry: a record now leaves the gateway's buffer only when the collection point confirms that it is stored. If a record is refused, the gateway tries the same record again after about 5 minutes and once more after about 10. Only a third refusal drops it, and the loss is counted. A short failure of the collection point therefore costs nothing. (TASK-3893)
 - Remote telemetry: after a failed upload the gateway now waits at most 10 minutes before it tries again, whatever the reason. Until now that could grow to 4 hours when the collection point did not answer. A gateway that was stopped or paused on the server also notices within 10 minutes that it may go on; that was 15. (TASK-3895)
 - **OT-Direct: "Set stored response" now sets a stored response.** On the OTGW32 the web page and `POST /api/v2/otdirect/overrides?action=sr` set a response modifier (`RM=`) instead (TASK-3868).
@@ -42,14 +45,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
 - SAT: a step that could send a fixed setpoint of 45 °C after 2 hours without a new room temperature is gone. It did not run in practice: only a room sensor that reported exactly -10.0 or 50.0 °C for 2 hours, while SAT had taken over after a loss of MQTT, could reach it. SAT now treats such a reading as any other. (TASK-3871)
-- OTGW32 without a thermostat: `CL=` now also switches cooling on, and `C2=` the second heating circuit, as they already did with a thermostat. Before, the boiler got only the value. `CE=0` and `H2=0` switch them off
-- OTGW32: the ventilation settings now reach the ventilation unit in the gateway's own message. Before, they were stored but never sent. Check them before you update: a setting that is already on becomes a real command. The two bypass settings were hidden and now have a row under Settings, OT-Direct. Not tested on a real ventilation unit yet
-- OTGW32: the gateway no longer asks for the solar storage status by itself, because that request also told the solar system to switch off. When a thermostat asks, the answer is still shown and published. Without a thermostat that asks, this status is no longer updated
 
 ### Added
 
 - Web page, Advanced > Debug: a line says whether the gateway has a Wi-Fi network stored, also while it is on a cable. It does not name the network. (TASK-3791)
-- Web page, graph: a page in a background tab keeps collecting values, those of the connected sensors too. Before, the SAT lines stopped after 2.5 minutes. After sleep, the page fills the gap from the history of the gateway where it can; the gateway keeps no history of Dallas sensors and of the hot water temperature. (TASK-3854)
+- Web page, graph: a page in a background tab keeps collecting values, about every 45 seconds, those of the connected sensors too. Before, the SAT lines stopped after 2.5 minutes. After sleep, the page fills the gap from the history of the gateway where it can; the gateway keeps no history of Dallas sensors and of the hot water temperature. (TASK-3854)
 
 ## [2.0.0-beta.934] - 2026-12-26
 

@@ -38,6 +38,54 @@ Both MQTT topics come from the boiler's configuration, MsgID 3. There a 1 means 
 
 **Migration:** swap `ON` and `OFF`, and replace `supports_remote_reset` with `supports_remote_water_filling`. The history of the old entity does not move to the new one. With `mqttuselegacyottopics = true` the values do not change: `master_low_off_pump_control_function` and `remote_water_filling_function` still give the bit itself, as in 1.x.
 
+### Changed: an OTGW32 refuses a wrong number in eight commands (TASK-3876, TASK-3878)
+
+`UI=`, `KI=`, `CR=`, `CM=`, `AA=`, `DA=` and `TP=` refuse a text or a number out of range and change nothing. Before, a text counted as 0. `RR=` now also refuses a text and a number above 255; before, `RR=257` sent request 1. `POST /api/v2/otdirect/overrides?action=sr` always reads the value as hexadecimal and refuses a message ID that is not a number from 0 to 127. Before, a value without a letter was read as decimal.
+
+**Who is affected:** scripts and automations that send these commands to an OTGW32.
+
+**Migration:** send only the number. Write the value of a stored response in hexadecimal: `0100` is now 0x0100.
+
+### Behaviour change: an OTGW32 now sends cooling, the second heating circuit and the ventilation settings (TASK-3877)
+
+Without a thermostat `CL=` now also switches cooling on, and `C2=` the second heating circuit; before, the boiler got only the value. The ventilation settings now reach the ventilation unit; before, they were stored but never sent. The gateway no longer asks for the solar storage status by itself, because that request also told the solar system to switch off.
+
+**Who is affected:** users of an OTGW32 who use `CL=` or `C2=` without a thermostat, who have a ventilation unit, or who read the solar storage status.
+
+**Migration:** check the ventilation settings before the update: a setting that is already on sends a real command after the update. The two bypass settings are not on the page of an older version: read all four with `GET /api/v2/otdirect/settings` (`vent_enable`, `open_bypass`, `auto_bypass` and `free_vent_enable`), or check them under Settings, OT-Direct, right after the update. They are off by default, and with all four off nothing changes. Send `CE=0` or `H2=0` to switch cooling or the second circuit off. The solar storage status is updated only when a thermostat asks for it.
+
+### Behaviour change: a room temperature sent over MQTT or REST is valid for 5 minutes (TASK-3771)
+
+It was valid for 6 hours. After the last value SAT now goes on for 5 minutes and then takes the next room source; the frost guard no longer starts on an old value. The update changes a stored "Sensor max age" of 6 hours (21600), the old default, to 5 minutes (300) once; every other value stays. The solar surplus keeps its 6 hours and has its own setting, `pv_surplus_max_age`. On the OTGW32 a value sent to `otgw32/room_temp` goes to the boiler for 5 minutes at most, and a retained message on that topic is ignored.
+
+**Who is affected:** users who send a room temperature only when it changes.
+
+**Migration:** repeat the value, for example every minute, also when it did not change. The manual has a Home Assistant example. Or choose a longer "Sensor max age".
+
+### Changed: an OTGW32 no longer confirms a command that does not fit in the queue to the boiler (TASK-3860, TASK-3862)
+
+`TT=`, `TC=`, `BS=` and `TP=` get no answer when the queue to the boiler is full, and nothing is sent. Before, they were confirmed and could be lost.
+
+**Who is affected:** scripts and automations that send these commands to an OTGW32. `TT=`, `TC=` and `BS=` only without a thermostat.
+
+**Migration:** when no answer comes, send the command again after a few seconds.
+
+### Changed: a sensor value that is missing or too old is left out (TASK-3856, TASK-3858, TASK-3863, TASK-3864)
+
+`temp`, `hum` and `battery` are left out of `GET /api/v2/sat/ble/discovery` when the sensor has not sent them, and `temp` and `hum` also when they are older than 5 minutes. Before, they were 0 or old. `outside_temperature.valid` becomes false when the value of the weather service is an hour old.
+
+**Who is affected:** scripts that read these fields.
+
+**Migration:** treat a missing field as "no value".
+
+### Changed: three new keys in the settings for the registration of a gateway (TASK-3835)
+
+`GET /api/v2/settings` also gives `statistics`, `statisticsasked` and `statisticsreported`. A POST of `statistics` or `statisticsreported` needs `source`; without it the answer is status 400.
+
+**Who is affected:** scripts that read all settings and send them back.
+
+**Migration:** leave these three keys out.
+
 ### Changed: Bluetooth searches only when a sensor is chosen or after a Rescan (TASK-3691)
 
 On a board with extra memory (PSRAM) Bluetooth started at every restart. It now starts at a restart only when a sensor is chosen: as the room sensor, for an area, or with a name or a key. Without a chosen sensor `sat/ble_sensor_count` is 0 and `GET /api/v2/sat/ble/discovery` gives no fresh values, until a search is started. The new fields `scanning` and `scan_state` in that answer say whether the search runs, and if not, why.
