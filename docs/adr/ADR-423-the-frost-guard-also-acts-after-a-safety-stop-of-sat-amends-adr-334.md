@@ -1,7 +1,7 @@
 ---
 id: "ADR-423"
 title: "The frost guard also acts after a safety stop of SAT (amends ADR-334)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-26"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-26.
+Accepted, 2026-12-26.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-26
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it, on 2026-12-26 at 21:36 (2026-12-26T20:36:52Z): '1 ja 2 ja' (1 yes, 2 yes), to the coordinator, who put point 3 (the guard also acts when the boiler reports a fault) to Robert separately. Robert chose the repair at 21:27. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -111,7 +116,7 @@ Guideline-level (ADR-080): no gate of its own; host tests are the check. `tests/
 
 ## Open Questions
 
-- [ ] Robert: accept this text. The behaviour is Robert's choice, interactive on 2026-12-26 at 21:27: "Nu repareren (Recommended)". Point 3, the boiler fault, was not part of that question.
+- [x] Robert: accept this text? DECIDED: yes, on 2026-12-26 at 21:36 (2026-12-26T20:36:52Z): '1 ja 2 ja' (1 yes, 2 yes). The behaviour is Robert's choice, interactive at 21:27: "Nu repareren (Recommended)". Point 3, the boiler fault, was put to Robert separately and is in the yes.
 
 ## Related Decisions
 

@@ -19267,7 +19267,7 @@
       "title": "The frost guard also acts after a safety stop of SAT (amends ADR-334)",
       "path": "ADR-423-the-frost-guard-also-acts-after-a-safety-stop-of-sat-amends-adr-334.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-26",
       "decision_summary": "A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off.",
       "topics": [
