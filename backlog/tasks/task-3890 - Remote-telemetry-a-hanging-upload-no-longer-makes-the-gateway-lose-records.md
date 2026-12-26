@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:33Z'
-updated_date: '2026-12-26T12:58:30Z'
+updated_date: '2026-12-26T13:16:04Z'
 field_updated_at:
   status: '2026-12-26T12:58:29.102Z'
-  content: '2026-12-26T12:58:30.660Z'
+  content: '2026-12-26T13:16:04.024Z'
 labels:
   - firmware
   - bug
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-26T12:58:29Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T13:16:04Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -45,10 +47,10 @@ Points to watch:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real code, first red on the old code: while an upload attempt hangs until its time limit, at 19 records a minute, no record is lost as long as the buffer has room
-- [ ] #2 A staging slot is freed only when its record is in the ring, or when the loss is counted. Host test, first red on the old code: with the ring busy at the moment of storing, the record is still there afterwards
-- [ ] #3 The capture points still wait no longer than 10 ms (ADR-302 decision 7)
-- [ ] #4 Static RAM does not grow. When a new task is made, its stack is shown to be in PSRAM, or the notes say what the gateway does when that fails
+- [x] #1 Host test on the real code, first red on the old code: while an upload attempt hangs until its time limit, at 19 records a minute, no record is lost as long as the buffer has room
+- [x] #2 A staging slot is freed only when its record is in the ring, or when the loss is counted. Host test, first red on the old code: with the ring busy at the moment of storing, the record is still there afterwards
+- [x] #3 The capture points still wait no longer than 10 ms (ADR-302 decision 7)
+- [x] #4 Static RAM does not grow. When a new task is made, its stack is shown to be in PSRAM, or the notes say what the gateway does when that fails
 - [ ] #5 Bench: a failure of about 3 minutes loses no record: dropped stays 0 and no record number is missing at the collection point
 - [ ] #6 Free memory and largest block during a hanging upload, and the image size, are measured against the build before it; python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
@@ -63,4 +65,16 @@ Points to watch:
 
 <!-- SECTION:NOTES:BEGIN -->
 Decision: ADR-417, accepted by Robert on 2026-12-26.
+
+Commit 8851f2fcc, beta.983. Criteria 1 and 2: tests/test_telemetry_staging_no_loss_3890.py runs the real functions, 8 of 8 green; on beta.944 it is red: 10 records made during the hanging upload, 6 lost. With a busy ring both records are still there afterwards.
+
+Criterion 3, read in the code: the seven capture points still ask for the lock with the same limit of 10 ms, and their number did not change. The new task holds that lock only to choose and to free a slot.
+
+Criterion 4: static RAM did not grow. The stack of the new task (4096 B) is only asked for in PSRAM. When that fails there is no new task and the upload task empties staging as before, so a hanging upload can then still cost records; the test covers that path, telnet says so and store_stack_free is 0.
+
+Not shown on a unit: the trial with a stand-in collection point was called off on 2026-12-26 13:09, because the only bench unit with PSRAM takes part in remote telemetry with a setting that is Robert's. Criterion 5 and the memory part of criterion 6 stay open.
+
+Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
+
+Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 <!-- SECTION:NOTES:END -->

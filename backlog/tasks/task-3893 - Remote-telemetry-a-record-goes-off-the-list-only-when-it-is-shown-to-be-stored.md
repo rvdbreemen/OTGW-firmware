@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:55:34Z'
-updated_date: '2026-12-26T12:58:33Z'
+updated_date: '2026-12-26T13:16:11Z'
 field_updated_at:
   status: '2026-12-26T12:58:32.196Z'
-  content: '2026-12-26T12:58:33.745Z'
+  content: '2026-12-26T13:16:11.737Z'
 labels:
   - firmware
   - bug
@@ -25,6 +25,8 @@ workflow_history:
   - at: '2026-12-26T12:58:32Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T13:16:11Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 9]}
 ---
 
 ## Description
@@ -50,15 +52,15 @@ This part was in TASK-3882 for a short time; the rest of that task stays in 2.0.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR that amends ADR-315 decision 4 is accepted by Robert. It names the waiting time after each refusal and says that the third refusal skips the record and counts it as lost
-- [ ] #2 A record that is refused three times, at least 5 and 10 minutes apart, is skipped and counted once as lost; the next record follows. Host test on the real code, first red on the old code
-- [ ] #3 No waiting time after a refusal is longer than 10 minutes. Host test
-- [ ] #4 Refusals close together do not mark a record as refused; only refusals with at least the time of the ADR between them count. Host test with a server that answers HTTP 400 for a short time: afterwards every record is stored
-- [ ] #5 Newer records wait in the ring during the waiting time and are sent in order afterwards. Host test
-- [ ] #6 Host test, first red on the old code: an HTTP 200 without the id of the stored record does not release the record
-- [ ] #7 A resend of a record that the server already has is still released and does not count as a loss. Host test
+- [x] #1 An ADR that amends ADR-315 decision 4 is accepted by Robert. It names the waiting time after each refusal and says that the third refusal skips the record and counts it as lost
+- [x] #2 A record that is refused three times, at least 5 and 10 minutes apart, is skipped and counted once as lost; the next record follows. Host test on the real code, first red on the old code
+- [x] #3 No waiting time after a refusal is longer than 10 minutes. Host test
+- [x] #4 Refusals close together do not mark a record as refused; only refusals with at least the time of the ADR between them count. Host test with a server that answers HTTP 400 for a short time: afterwards every record is stored
+- [x] #5 Newer records wait in the ring during the waiting time and are sent in order afterwards. Host test
+- [x] #6 Host test, first red on the old code: an HTTP 200 without the id of the stored record does not release the record
+- [x] #7 A resend of a record that the server already has is still released and does not count as a loss. Host test
 - [ ] #8 Bench: a server that refuses one record and takes the others; the numbers of the records at the collection point and in the gateway agree
-- [ ] #9 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
+- [x] #9 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -71,4 +73,12 @@ This part was in TASK-3882 for a short time; the rest of that task stays in 2.0.
 
 <!-- SECTION:NOTES:BEGIN -->
 Decision: ADR-418, accepted by Robert on 2026-12-26. His words of 12:11 and 12:14 are in the ADR.
+
+Commit 2a465ef4a, beta.984. Criterion 1: ADR-418, Accepted. Criteria 2 to 7: tests/test_telemetry_refused_record_waits_3893.py runs the real functions, 11 of 11 green, every mutant red, and it is red on beta.944.
+
+Not shown on a unit: the trial with a stand-in collection point was called off on 2026-12-26 13:09, because the only bench unit with PSRAM takes part in remote telemetry with a setting that is Robert's. Criterion 8 stays open.
+
+Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
+
+Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 <!-- SECTION:NOTES:END -->

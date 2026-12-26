@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:44Z'
-updated_date: '2026-12-26T12:58:27Z'
+updated_date: '2026-12-26T13:16:27Z'
 field_updated_at:
   status: '2026-12-26T12:58:19.444Z'
-  content: '2026-12-26T12:58:27.593Z'
+  content: '2026-12-26T13:16:27.899Z'
 labels:
   - firmware
   - telemetry
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-26T12:58:19Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T13:16:27Z'
+    checked: {ac: [2, 6]}
 ---
 
 ## Description
@@ -35,11 +37,11 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:46: "En ja, mi
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 First a measurement on the present build: which debug lines give how many bytes, over a named period and load. The table is in the notes, without a unit id or an address
-- [ ] #2 The lines that are left out are listed with their share of the bytes and the reason
+- [x] #2 The lines that are left out are listed with their share of the bytes and the reason
 - [ ] #3 The lines that the analysis uses stay: SATTUNEH, errors, and the messages about uploads and lost records. The decoder and the analysis scripts still work on a new recording
 - [ ] #4 Telnet still shows the same debug text as before
 - [ ] #5 The same measurement before and after, under the same load: bytes and records a minute, with the spread
-- [ ] #6 Static RAM and image size against the build before it; python evaluate.py --quick shows no new FAIL
+- [x] #6 Static RAM and image size against the build before it; python evaluate.py --quick shows no new FAIL
 - [ ] #7 MQTT traffic can still be debugged through remote telemetry alone. The notes show how, on a recording of the new build: which messages went out and came in, and which failed
 <!-- AC:END -->
 
@@ -63,4 +65,10 @@ Criterion 2, share of the debug bytes on beta.823: value gate decision 53.8 % (9
 Why they were in every record: a prerelease build switches the MQTT gate debug on by itself, and the lines were written with the plain debug macro, so the mask of the recorder did not stop them.
 
 Criterion 7, on a recording of beta.823, so before the change: 4004 records in 555 minutes hold 49194 published messages (88.7 a minute, 372 topics), 126 incoming messages and 2 connection changes. These are events and do not depend on debug text. A publish that fails gives an error line, and that line stays. Not in the record, now and before: discovery messages. No longer in the record: the reason why a value was not published; that comes back per gateway with mode full in its device record. The recording of the new build is still to be made.
+
+Commit a93709c66, beta.982. The host test is red on beta.944 and green on the new code: tests/test_telemetry_mqttgate_not_recorded_3892.py, 7 of 7.
+
+Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
+
+Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 <!-- SECTION:NOTES:END -->

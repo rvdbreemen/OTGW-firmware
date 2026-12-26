@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
-updated_date: '2026-12-26T13:15:01Z'
+updated_date: '2026-12-26T13:16:21Z'
 field_updated_at:
   status: '2026-12-26T13:14:58.529Z'
   assignee: '2026-12-26T11:41:16.758Z'
-  content: '2026-12-26T13:15:01.527Z'
+  content: '2026-12-26T13:16:21.913Z'
 labels:
   - firmware
   - telemetry
@@ -24,6 +24,8 @@ workflow_history:
   - at: '2026-12-26T13:14:58Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T13:16:21Z'
+    checked: {ac: [1, 2, 3, 4, 6]}
 ---
 
 ## Description
@@ -47,12 +49,12 @@ What it costs, as the coordinator told Robert: in a long failure every gateway t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR that amends ADR-353 rules 1, 2 and 9 is accepted by Robert. It lists every waiting time of the upload with its new maximum, the cases that wait 15 minutes today included, and says what happens with a longer Retry-After of the server
-- [ ] #2 Host test on the real functions, first red on the old code: after any number of failed attempts, and for every outcome, the wait is never longer than 10 minutes
-- [ ] #3 The spread between gateways stays: the wait still differs per gateway. The simulation of ADR-353 with 100 gateways that recover at the same moment is run again with the new maximum, and the figures are in the notes
-- [ ] #4 No unsent record is given up because of the shorter wait. Host test
+- [x] #1 An ADR that amends ADR-353 rules 1, 2 and 9 is accepted by Robert. It lists every waiting time of the upload with its new maximum, the cases that wait 15 minutes today included, and says what happens with a longer Retry-After of the server
+- [x] #2 Host test on the real functions, first red on the old code: after any number of failed attempts, and for every outcome, the wait is never longer than 10 minutes
+- [x] #3 The spread between gateways stays: the wait still differs per gateway. The simulation of ADR-353 with 100 gateways that recover at the same moment is run again with the new maximum, and the figures are in the notes
+- [x] #4 No unsent record is given up because of the shorter wait. Host test
 - [ ] #5 Bench: a failure of the collection point that is longer than the old first waits; the time between the return of the server and the first stored record is at most 10 minutes and is in the notes
-- [ ] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
+- [x] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -69,4 +71,16 @@ What it costs, as the coordinator told Robert: in a long failure every gateway t
 Decision: ADR-419, accepted by Robert, typed on 2026-12-26 at 12:47: "Accept ADR 419. En taak 3895 klopt met 10min." The regular check goes from 15 to 10 minutes too.
 
 Limit of criterion 4: the host test makes records in the first twelve minutes of a silence of four hours. It shows that waiting shorter costs no record. Records that a full buffer pushes out are not part of it.
+
+Commit 862f2dc02, beta.985. Criterion 2: tests/test_remote_telemetry_backoff_cap.py on the real functions, nine reasons with 40 failures each, green; on the code before it (beta.984) it is red with a wait of 3339 s.
+
+Criterion 3: tests/test_remote_telemetry_prng.py and the backoff tests show that the wait still differs per gateway. Simulation of 100 gateways, 20 seed sets, uploads in the busiest 60 s, ceiling 2900. After 30 minutes without the server: before 2411 to 2416, now 2417 to 2427. After 4 hours: before 2411 to 2415, now 2417 to 2424. Cold start: before 1957 to 1966, now 1956 to 1965. Logins of one gateway in one minute after a failure: before 1, now 2. The time to send all waiting records after 30 minutes: before 222 to 233 minutes, now 136 to 144. After 4 hours the simulation ends before that point, so there is no value.
+
+Criterion 4: the same test keeps the server silent for four hours; every record made in the first twelve minutes is stored afterwards, in order. The first record arrives 2.9 to 5.2 minutes after the return of the server.
+
+Not shown on a unit: the trial with a stand-in collection point was called off on 2026-12-26 13:09, because the only bench unit with PSRAM takes part in remote telemetry with a setting that is Robert's. Criterion 5 stays open.
+
+Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
+
+Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3892",
+  "bytes": 350,
+  "reason": "the MQTT gate lines go through a macro of their own that asks whether telnet or a recording wants them: seven functions, +24 to +74 B each. Read from the symbols of the .elf files of beta.981+764fb2c and beta.985+862f2dc. The whole image grew 784 B (2366928 B against 2366144 B) with TASK-3892, TASK-3890, TASK-3893 and TASK-3895 in one build, so the split per task is an estimate.",
+  "agreed": "otgw-heap; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

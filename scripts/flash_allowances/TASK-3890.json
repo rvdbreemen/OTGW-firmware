@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3890",
+  "bytes": 260,
+  "reason": "ADR-417: a task of its own stores the records, with two health fields. Most of it moved out of the upload task. Read from the symbols of the .elf files of beta.981+764fb2c and beta.985+862f2dc. The whole image grew 784 B (2366928 B against 2366144 B) with TASK-3892, TASK-3890, TASK-3893 and TASK-3895 in one build, so the split per task is an estimate.",
+  "agreed": "otgw-heap; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
