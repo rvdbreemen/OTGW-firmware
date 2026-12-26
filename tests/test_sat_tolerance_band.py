@@ -248,6 +248,31 @@ class BandLoop(unittest.TestCase):
         self.assertEqual(rows[690]["mode"], "1", rows[690])   # no 30 s fail-safe any more (TASK-3151.1)
         self.assertEqual(rows[720]["mode"], "2", rows[720])   # the margin rule: 60 s after the first tick with heating allowed
 
+    # ADR-409 (amends ADR-250), TASK-3875: the 300 s count from PWM to continuous does not run in a band pause and starts again after it.
+    # PWM with an off time of 0 (request 45 far above flow 40): without a pause the count runs from tick 30. The pause is on the ticks
+    # 60 to 630, then heating is allowed again at 660 (the 600 s minimum). mode 1 = continuous, 2 = PWM.
+    SATURATED_PWM = [(0, "flow", 40.0), (0, "err", 0.5), (5, "pwm", 1)]
+
+    def first_continuous(self, rows):   # after tick 30: tick 0 is still continuous, the event at 5 s starts PWM
+        self.assertEqual(rows[30]["mode"], "2", rows[30])
+        return next((sec for sec in sorted(rows) if sec > 30 and rows[sec]["mode"] == "1"), None)
+
+    def test_saturated_pwm_without_a_pause_goes_to_continuous_after_300s(self):   # the control: the rule itself does fire here
+        self.assertEqual(self.first_continuous(self.run_sc(self.SATURATED_PWM, dur=600)), 330)
+
+    def test_no_switch_to_continuous_during_a_band_pause(self):
+        rows = self.run_sc(self.SATURATED_PWM + [(35, "err", -0.2)], dur=1500)
+        for sec in range(60, 1501, 30):
+            self.assertEqual((rows[sec]["ch"], rows[sec]["mode"]), ("0", "2"), (sec, rows[sec]))
+
+    def test_the_300s_to_continuous_start_again_after_a_band_pause(self):
+        rows = self.run_sc(self.SATURATED_PWM + [(35, "err", -0.2), (95, "err", 0.05)], dur=1500)
+        self.assertEqual((rows[630]["ch"], rows[660]["ch"]), ("0", "1"), (rows[630], rows[660]))   # 630 is the last tick of the pause
+        first = self.first_continuous(rows)
+        self.assertIsNotNone(first)
+        self.assertGreaterEqual(first, 630 + 300)        # not earlier than 300 s after the last tick of the pause
+        self.assertLessEqual(first, 630 + 300 + 30)      # and at most one control tick later
+
     def test_a_stop_while_ch_is_already_off_starts_no_minimum(self):   # entry 403: nothing to turn off (boot, cold cutoff)
         rows = self.run_sc([(0, "err", -0.2), (65, "err", 0.2)])
         self.assertEqual(rows[60]["ch"], "0", rows[60])
