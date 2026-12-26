@@ -18,6 +18,7 @@ related:
   - "ADR-367"
   - "ADR-385"
   - "ADR-401"
+  - "ADR-417"
 topics:
   - "remote telemetry"
   - "privacy"

@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-317"
   - "ADR-353"
+  - "ADR-417"
 topics:
   - "remote-telemetry"
   - "recorder"
@@ -51,6 +52,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-11. Guideline-level (ADR-080) until its host test exists: the gate is `tests/test_rec_ring_upload_cursor.py` (see Verification), written by the implementation task TASK-3217.
+
+Amended by ADR-417 (Accepted 2026-12-26): decision 2: a small task of its own moves the records from staging into the ring, also while an upload runs, and a slot is freed only when its record is stored or discarded on purpose.
 
 Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. Replaced on 2026-12-11: Robert wrote "Accepteer ADR 315" (DM 1581006620354420807, a reply to his answer 1581006500242006087, read back from the REST API and relayed by the coordinator). Acceptance therefore no longer waits for that bench; the bench still sets the staging constant within decision 2 (see Open Questions).
 

@@ -386,3 +386,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-408 | Accepted | - | This record decides nothing new. |
 | ADR-409 | Accepted | - | While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run. |
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
+| ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |

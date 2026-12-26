@@ -18671,6 +18671,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-417",
+      "title": "A task of its own moves telemetry records from staging into the ring, and a slot is freed only when its record is stored (amends ADR-315)",
+      "path": "ADR-417-a-task-of-its-own-moves-telemetry-records-from-staging-into-the-ring-and-a-slot-is-freed-only-when-its-record-is-stored-amends-adr-315.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a...",
+      "topics": [
+        "freertos",
+        "psram",
+        "recorder",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "records lost during a slow upload",
+        "staging area of the telemetry recorder",
+        "store task for telemetry records"
+      ],
+      "components": [
+        "Close hand-off staging area",
+        "Remote telemetry outage buffer (the PSRAM RecRing)"
+      ],
+      "symbols": [
+        "platformTaskCreatePinnedPsramStack",
+        "remoteTelemetryDrainStage",
+        "remoteTelemetryDropCaptured",
+        "remoteTelemetryRingStore",
+        "remoteTelemetryStage"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep at most four slots, and keep the ring the one outage buffer (ADR-315).",
+          "Keep the ring lock off the capture path, so that a capture point waits at most 10 ms (ADR-302 decision 7).",
+          "Never hold the recorder lock while waiting for the ring lock.",
+          "Use the coding buffer remoteTelemetryLz in one task only.",
+          "Show in /api/v2/health whether the store task runs, so that a fallback is seen.",
+          "Measure on a unit with PSRAM before release: the lowest free stack of the store task, the time to code and store one record, internal free memory before and after."
+        ],
+        "must_not": [
+          "Give the store task a stack in internal memory.",
+          "Let static internal memory grow: there is no room left, so new state goes into PSRAM.",
+          "Let the store task write to flash, open a connection or call code that does.",
+          "Store a record with a lower seq after one with a higher seq.",
+          "Store or send a record from before a consent, or from before the user's Off."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "An upload that hangs for 30 seconds with a new record every 3.1 seconds: no record lost.",
+          "The ring lock is busy, or a download holds the oldest entry of a full ring: the slot stays taken, the next slot is not touched, and after that all records are in the ring in order.",
+          "Off, and Off followed by Start, while a slot is being stored: the slot is freed once, no new record is damaged, and nothing from before is sent.",
+          "No stack in PSRAM: no store task, staging is emptied between uploads, and health says so.",
+          "A failed attempt that succeeds later adds nothing to dropped. On a unit: dropped stays 0 while the collection point does not answer for 30 seconds. In the field: dropped and the gaps in the numbering on a named public beta."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26775,6 +26845,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-263",
+      "target": "ADR-417",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-264",
       "target": "ADR-186",
       "type": "related",
@@ -27585,6 +27661,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-417",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -28127,6 +28209,18 @@
     {
       "source": "ADR-315",
       "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-417",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-417",
       "type": "related",
       "resolved": true
     },
@@ -29339,6 +29433,12 @@
     {
       "source": "ADR-353",
       "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-417",
       "type": "related",
       "resolved": true
     },
@@ -31199,6 +31299,30 @@
     {
       "source": "ADR-416",
       "target": "ADR-106",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-417",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-417",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-417",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-417",
+      "target": "ADR-353",
       "type": "related",
       "resolved": true
     }

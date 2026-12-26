@@ -14,6 +14,7 @@ related:
   - "ADR-302"
   - "ADR-315"
   - "ADR-317"
+  - "ADR-417"
 topics:
   - "remote-telemetry"
   - "upload-retry"
