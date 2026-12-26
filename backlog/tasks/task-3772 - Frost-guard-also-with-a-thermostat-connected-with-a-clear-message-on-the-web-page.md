@@ -5,13 +5,13 @@ title: >-
   page
 status: In Progress
 assignee:
-  - '@lane-1x'
+  - '@otgw-dev-2'
 created_date: '2026-12-23T17:44:14Z'
-updated_date: '2026-12-25T13:29:20Z'
+updated_date: '2026-12-26T09:17:58Z'
 field_updated_at:
   status: '2026-12-24T18:36:48.202Z'
-  assignee: '2026-12-24T18:36:48.202Z'
-  content: '2026-12-25T13:29:20.174Z'
+  assignee: '2026-12-26T09:17:58.479Z'
+  content: '2026-12-26T09:16:57.406Z'
 labels:
   - sat
   - firmware
@@ -65,4 +65,6 @@ AC8 and a source that the user switches off: the 6 hours do not hold there, the 
 AC8 has a new last sentence, the exception. Robert, interactive in the coordinator session, 20:06 on 2026-12-24: "Ja, uitzondering erbij (Recommended)".
 
 2026-12-25 otgw-docs, evidence opened and read back. #7: ADR-379 is Accepted (Robert, interactive 19:18 on 2026-12-23: "Ja, accepteren (Recommended)"), register entry 699 exists in the version that dev points to, and the notice for Sergeant D was posted on 2026-12-24 at 13:54, before any build of this task; it says that it is not built yet. The other criteria are not touched: the code is not on dev.
+
+2026-12-26, otgw-dev-2: taken over from lane-1x on the word of the coordinator. Their code is on a new local branch lane/task-3772-967 on top of the present dev; the earlier branches are not changed. Committed locally as 5b657a384, not built, not pushed. The tests have not run on the new base yet.
 <!-- SECTION:NOTES:END -->
