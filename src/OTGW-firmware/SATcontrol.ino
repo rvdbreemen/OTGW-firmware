@@ -1016,10 +1016,24 @@ void satNotifyThermostat(bool connected) {
     _sat_tcAgain = pushed ? 1 : 0;
   }
 }
-// The thermostat is back and its first setpoint is still to come. No wait when Follow is off, or when this thermostat never wrote MsgID 16.
+// TASK-3900 (entries 612 and 614): SAT is being switched on, and with follow thermostat on its target becomes the thermostat's setpoint. The
+// control tick is due at once or one interval later, so without this SAT sent its old target first and then took that back from the thermostat.
+// updateSetting() calls it before SAT is on, because the control loop runs on another task; it sets the pending flag for good afterwards.
+void satPushHoldAtSwitchOn() {
+  if (!state.sat.bTCAccountedValid) {
+    state.sat.fLastSentTC = settings.sat.fTargetTemp;          // the old target: only that one waits, a target set after this goes out
+    state.sat.iTCPushMs   = millis() ? millis() : 1;           // the wait in satPushWaits() counts from here
+  }
+  state.sat.bFollowAdoptPending = true;
+  SATDebugTf(PSTR("SATTC hold=%.1f\r\n"), settings.sat.fTargetTemp);
+}
+// The thermostat's first setpoint is still to come: it is back (TASK-3777; no wait when Follow is off, or when it never wrote MsgID 16), or
+// SAT was switched on (TASK-3900). At most 5 minutes, then the target goes out. That push ends the second wait: without a setpoint of the
+// thermostat the pending flag stays set, and every later push would wait again.
 static bool satPushWaits() {
   const bool back = _sat_tcAgain == 2 && settings.sat.bFollowThermostat && state.sat.bThermostatTrSetValid;
-  return back && (uint32_t)(millis() - state.sat.iTCPushMs) < SAT_TC_RETURN_WAIT_MS;
+  const bool switchedOn = state.sat.bFollowAdoptPending && !_sat_tcPushed && fabsf(settings.sat.fTargetTemp - state.sat.fLastSentTC) < 0.05f;
+  return (back || switchedOn) && (uint32_t)(millis() - state.sat.iTCPushMs) < SAT_TC_RETURN_WAIT_MS;
 }
 // satLoop(), past its gates: at once and not at the next control tick (10 to 300 s). A TC= the queue drops goes out at the control tick.
 // Nothing is sent when Push setpoint is off, when SAT was switched off in between (its TC=0 cleared _sat_tcPushed), or when a TC= or an
@@ -4899,7 +4913,7 @@ void satDisable(bool persistPid, bool keepPwm)
 {
   SATDebugTf(PSTR("SAT: satDisable called (safety=%d fallback=%d)\r\n"),
              (int)state.sat.bSafetyTripped, (int)state.sat.bFallbackActive);
-  state.sat.iTCPushMs    = 0;
+  if (!satPushWaits()) state.sat.iTCPushMs = 0;   // TASK-3900: a hand-back during the wait for the thermostat does not end it
   state.sat.bPushRefused = false;
   state.sat.iShVerdict   = 0;          // TASK-1412.13: a switched-off SAT has no SH= verdict
   state.sat.bPm25NoSlot  = false;      // TASK-1653: a switched-off SAT asks for nothing
@@ -5156,7 +5170,8 @@ static bool satRestartStep()
     // TASK-1520 (maintainer decision 2026-10-31): push SAT's target to the thermostat at the boot decision, not at
     // the first control tick, which waits for a boiler reply and an outside temperature (gruijter: 5 min). Follow
     // thermostat adopts a dial change only after a TC= since boot (entry 2), so a change in that wait was lost.
-    if (settings.sat.bPushSetpoint) satEnqueueIfChangedTC(settings.sat.fTargetTemp);
+    // TASK-3900: not when SAT is switched on for the first time since the boot and the thermostat's setpoint is still to come.
+    if (settings.sat.bPushSetpoint && !satPushWaits()) satEnqueueIfChangedTC(settings.sat.fTargetTemp);
     // TASK-1521: boot milestone, ms since boot (parsed by scripts/sat_log_to_csv.py)
     SATDebugTf(PSTR("SATBOOT phase=decide ms=%lu valid=%d pidload=%u ntp=%d tc=%d\r\n"), (unsigned long)nowMs,
                (int)valid, (unsigned)_sat_bootPidLoad, (int)isNTPtimeSet(), (int)settings.sat.bPushSetpoint);
@@ -9966,7 +9981,7 @@ static void satControlLoopRun()
     // Immergas: its TP=11:12 goes with every MM= inside satSendMM() (entry 233, TASK-1537).
     // Push SAT target to thermostat display via TC= command (Task #31)
     if (settings.sat.bPushSetpoint) {
-      // TASK-3777: not before the returned thermostat's first setpoint
+      // TASK-3777, TASK-3900: not before the thermostat's first setpoint
       if (!satPushWaits()) satEnqueueIfChangedTC(settings.sat.fTargetTemp);
     } else {
       satTCPushOff();

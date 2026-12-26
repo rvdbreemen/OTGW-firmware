@@ -123,7 +123,7 @@ static bool satIsEnabled() { return true; }
 """
 
 SAT_STATE = ("struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;"
-             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false;"
+             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false, bFollowAdoptPending=false;"
              " uint8_t iShVerdict=0; };\n")
 
 MAIN = r"""

@@ -45,7 +45,8 @@ WRONG = {
     "again_and_again": (" _sat_tcAgain = 4;\n", " state.sat.bTCAccountedValid = false;\n"),
     "no_limit_on_extra_pushes": (" _sat_tcAgain = 4;\n", " _sat_tcAgain = 0;\n"),
     "limit_never_lifted": ("  if (_sat_tcAgain == 4 && fabsf(", "  if (false && fabsf("),
-    "mark_survives_sat_off": (" || !_sat_tcPushed || state.", " || state."),
+    # two guards since TASK-3900: the wait after a switch-on of SAT holds the old target back as well, so this variant takes both away
+    "mark_survives_sat_off": (" || !_sat_tcPushed || state.", " || state.", "  return (back || switchedOn) && ", "  return back && "),
     "mark_kept_at_a_later_loss": ("    _sat_tcAgain = pushed ? 1 : 0;\n", "    if (pushed) _sat_tcAgain = 1;\n"),
     "second_loss_drops_the_push": ("_sat_tcAgain == 3) {\n    _sat_tcAgain                = 1;", "_sat_tcAgain == 3) {\n    _sat_tcAgain = 0;"),
     "loss_after_the_verdict_drops_the_push": ("(_sat_tcAgain == 2 || _sat_tcAgain == 3) {", "(_sat_tcAgain == 2) {"),
@@ -172,7 +173,8 @@ def source(wrong=None):
     end = part.rindex("}\n#undef F\n#undef PSTR\n")
     part = part[:end] + new.replace(NOTIFY, "static " + NOTIFY) + more + part[end:]
     if wrong:
-        part = swap(part, *WRONG[wrong])
+        for i in range(0, len(WRONG[wrong]), 2):
+            part = swap(part, *WRONG[wrong][i:i + 2])
 
     enums, statics, types = alt.lib_and_types()
     keep = ", bool keepState = false" if "bool keepState" in src else ""

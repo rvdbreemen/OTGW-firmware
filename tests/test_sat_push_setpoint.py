@@ -46,7 +46,7 @@ static bool _sat_bootOutsideLogged = false;
 #define SATDebugTln(x) ((void)0)
 #define snprintf_P snprintf
 struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; /* TASK-3780 */ bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;
-                  bool bTCAccountedValid=false; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false;
+                  bool bTCAccountedValid=false; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false, bFollowAdoptPending=false;
                   bool bActive=true; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iLastSentTCMs=0; };  // iLastSentTCMs: only HEAD still has it
 struct State { SatState sat; };
 static State state;

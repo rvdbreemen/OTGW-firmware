@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The room temperature errors that SAT collects during the day for the heating curve recommendation are no longer lost in a filesystem update. (TASK-3898)
 - MQTT: a value that could not be sent, for example because memory was short, is now sent again soon. Before, it counted as sent and Home Assistant could show the old value for up to 11 minutes. This counts for the SAT values, wired temperature sensors, PIC settings, the list of IDs the boiler does not support, and the cleanup of old entities. (TASK-3705)
 - WiFi that comes back while the gateway has its own access point open: a connection that is there again is now used at once, and an attempt that has joined your network but still waits for its address gets 30 seconds more. Before, such an attempt was broken off, and a connection could go unnoticed until the next attempt, up to 5 minutes later. A phone on the gateway's own access point loses that connection as soon as the gateway is back on your network. Checked with host tests, not yet on a gateway (TASK-3881)
+- SAT with "Push setpoint" and "Follow thermostat" both on: switching SAT on takes over the setpoint of the thermostat. Before, SAT could send its old target to the thermostat first and then read that back, so the old target stayed. SAT now waits for the first setpoint of the thermostat, at most 5 minutes; when none comes it sends its own target. A target you set after the switch-on goes out as before (TASK-3900)
 
 ### Changed
 

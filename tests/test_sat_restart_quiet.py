@@ -119,6 +119,7 @@ static void satDhwSetpointSync() {}   // TASK-1376: SW= is covered by test_sat_d
 static void satClearOutsideRoomSetpointStep() {}   // TASK-3781: tested in test_sat_on_clears_room_setpoint_3781.py
 static void satMiStep() {}   // TASK-1371: MI=500 is tested in test_sat_no_return_ignition.py
 static void satPushAgainStep() {}   // TASK-3777: tested in test_sat_push_after_return_3777.py
+static bool satPushWaits() { return false; }   // TASK-3900: tested in test_sat_switch_on_push_follow_3900.py
 static void satPm25PollStep() {}   // TASK-1653: own PM=25 is tested in test_sat_pm25_poll.py
 static void satCsDeliveryWatch() {}   // TASK-3601: tested in test_sat_cs_delivery.py
 static void satPm28PollStep() {}   // TASK-1759 part C: own PM=28 is tested in test_sat_pm28_poll.py
