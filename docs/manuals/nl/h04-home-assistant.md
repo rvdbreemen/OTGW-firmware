@@ -439,7 +439,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Stel bedrijfsmodus in; `off` zet SAT uit (hetzelfde als `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | SAT in- of uitschakelen |
 | `sat/indoor_temp` | Getal, bijv. `20.5` | Stuur binnentemperatuur van externe sensor; 5 minuten geldig, dus herhaal de waarde |
-| `sat/outdoor_temp` | Getal, bijv. `5.2` | Stuur buitentemperatuur van externe bron |
+| `sat/outdoor_temp` | Getal, bijv. `5.2` | Stuur buitentemperatuur van externe bron; 1 uur geldig, dus herhaal haar |
 | `sat/sun_elevation` | Getal, bijv. `32.5` | Stuur de zonhoogte in graden (HA-entiteit `sun`). SAT gebruikt die zolang de waarde jonger is dan 1 uur; anders rekent SAT de zonhoogte uit met breedte- en lengtegraad |
 
 ---
@@ -532,12 +532,19 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.buitentemperatuur
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.buitentemperatuur.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
           topic: "OTGW/set/otgw-AABBCCDDEEFF/sat/outdoor_temp"
           payload_template: "{{ states('sensor.buitentemperatuur') }}"
 ```
+
+De buitentemperatuur is 1 uur geldig. De tweede trigger herhaalt haar daarom elke minuut, ook als ze niet verandert. De voorwaarde stopt de herhaling als de sensor zelf een uur niets heeft gemeld.
 
 #### Melding bij ketelstoring
 
