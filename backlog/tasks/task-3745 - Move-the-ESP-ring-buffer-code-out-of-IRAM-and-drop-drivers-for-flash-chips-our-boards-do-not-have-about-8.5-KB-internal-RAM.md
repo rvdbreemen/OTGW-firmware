@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T08:54:53Z'
+updated_date: '2026-12-26T16:08:27Z'
 field_updated_at:
-  content: '2026-12-26T08:54:53.020Z'
+  content: '2026-12-26T16:08:27.143Z'
 labels:
   - heap
   - build
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 ordinal: 3704000
 workflow_history:
@@ -49,4 +49,8 @@ safeboot is a separate project (safeboot/platformio.ini) and does not get these 
 Old text of AC1: An ADR (new, or an extension of ADR-225) is accepted by Robert before the push
 
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+
+Robert, typed in the coordinator session, 2026-12-26 17:06: "In 2.0.0 RC3 zou eigenlijk 3745 mee moeten.  Maar mag ook in stable mee." So the milestone is 2.0.0 again. Choice of the coordinator: not in RC3, but in the first beta after RC3, before the stable release.
+
+Robert, 2026-12-26 17:07, passed on by the coordinator (17:10): "Neem 3745 mee in RC3 als je kan publiceren voor 21:00." This replaces the choice of the coordinator above: the task goes into RC3 when RC3 can then still be published before 21:00.
 <!-- SECTION:NOTES:END -->
