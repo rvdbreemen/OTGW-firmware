@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A boiler that answers "I do not know this" to the status of a ventilation unit or a solar storage no longer gets a set of OFF values in MQTT for it. What the thermostat asks is still published, what the device does only after a real answer. (TASK-3879)
+- The radio sensor status (message 98) and the stored ventilation setpoint (message 71) no longer change to 0 when the boiler only confirms the message. (TASK-3879)
+- Summary mode (`PS=1`): the maximum boiler capacity and the lowest modulation now go to the same MQTT topics as in normal mode, `MaxCapacityMinModLevel_hb_u8` and `MaxCapacityMinModLevel_lb_u8`, so the Home Assistant entities follow them. They went to `..._value_hb` and `..._value_lb`. (TASK-3879)
+- Home Assistant shows the type of the solar storage system as soon as the storage sends it (message 103). Before, it waited for message 113, which has nothing to do with it. (TASK-3879)
+
 ## [2.0.0-beta.999] - 2026-12-26
 
 Third release candidate (RC3) of 2.0.0.

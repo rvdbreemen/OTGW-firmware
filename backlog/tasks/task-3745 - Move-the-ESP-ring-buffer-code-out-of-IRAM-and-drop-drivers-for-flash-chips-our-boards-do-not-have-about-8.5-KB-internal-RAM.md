@@ -3,15 +3,15 @@ id: TASK-3745
 title: >-
   Move the ESP ring buffer code out of IRAM and drop drivers for flash chips our
   boards do not have, about 8.5 KB internal RAM
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T17:09:48Z'
+updated_date: '2026-12-26T18:16:00Z'
 field_updated_at:
-  status: '2026-12-26T16:37:55.266Z'
+  status: '2026-12-26T18:16:00.560Z'
   assignee: '2026-12-26T16:37:55.266Z'
-  content: '2026-12-26T17:09:48.951Z'
+  content: '2026-12-26T18:16:00.561Z'
 labels:
   - heap
   - build
@@ -27,6 +27,9 @@ workflow_history:
     checked: {ac: [3]}
   - at: '2026-12-26T17:09:48Z'
     unchecked: {ac: [3]}
+  - at: '2026-12-26T18:16:00Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -76,4 +79,25 @@ AC3, bench 2026-12-26 on the image of e3f3b88 (app sha256 4855f2996424). .63, Or
 Criterion 3 is open again (coordinator, 2026-12-26 18:08): it asks every supported board type. Proven are .63 (Original OTGW with a LOLIN S3 Mini) and .76 (OTGW32). Not tested: a LOLIN S3 Mini Pro, whose chip should be the same ESP32-S3FH4R2 (ADR-357) but was not read, a start after 10 s without power, and an N8R8 module (planned hardware, TASK-3528). It stays open until a Mini Pro was tested or Robert accepts it. The change is in v2.0.0-beta.999 (RC3), commit e3f3b889c.
 
 Correction on criterion 5: the 22 test files of 17:34 did not hold tests/test_buildledger_image_inputs.py, which was red on 019ce37bf, because scripts/iram_trim.py was not in the list of image inputs of scripts/buildledger.py. Fixed in the commit after RC3; the test is green again.
+
+Memory at rest on .76 (OTGW32, no PSRAM), step 5, ledger line 2026-12-26 18:19: free 116984 to 117580 B against 107856 to 108448 B on 0cbe961, per reading 9092 to 9132 B more; largest block 69620 B against 63476 B. One round per build, 10 to 12 minutes after a restart.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The ring buffer code of the ESP framework runs from flash and the drivers for flash chips that our boards do not have are left out of the image (ADR-392). Commits 24616b3d5, 5652efad9 and e3f3b889c; released in v2.0.0-beta.999 (RC3), built from e3f3b889c. Static RAM went from 213,316 B to 204,256 B, 9,060 B less.
+
+AC1: Robert accepted ADR-392 before the push (approval in advance for the ADRs of this memory work, 2026-12-24 02:37, relayed by the coordinator).
+AC2: scripts/check_iram_trim.py runs in every build. It is red on the image of 0cbe961 (rules 1, 3 and 5) and green on e3f3b88. tests/test_static_iram_trim_3745.py has 12 tests.
+AC3, tested part: .63 (Original OTGW with an ESP32-S3 with PSRAM) and .76 (OTGW32, no PSRAM), both PASS on e3f3b88: update from an earlier build, restarts, app and filesystem update, 44 and 82 LittleFS files of 90 kB written and read back, soak of 15 minutes. Free memory at rest on .76: 9,092 to 9,132 B more than on 0cbe961.
+AC4: scripts/check_static_ram.py gives 204,256 B, and the baseline was lowered to that number in 06f25c7bc, landed together with the code.
+AC5: evaluate.py --quick shows no new FAIL. One test was red after the push, tests/test_buildledger_image_inputs.py; fixed in 661b362b2. The other test files that read the changed build files are green.
+
+Waiver AC3 (Robert, interactive 19:15): "Ontheffing geven" for "Bench: boot, OTA and LittleFS writes on every supported board type"
+The words were given on 2026-12-26 and relayed by the coordinator. The question said: tested on the Original OTGW (S3 with PSRAM) and the OTGW32, not tested on a LOLIN S3 Mini Pro and not with a start after the power was off; option: "Taak op Done; risico blijft dat een Mini Pro of koude start iets anders doet."
+Risk that stays: a LOLIN S3 Mini Pro, or a start after the power was off, can behave differently.
+Follow-up: none
+
+Not verified: the full test sweep after this change.
+<!-- SECTION:FINAL_SUMMARY:END -->

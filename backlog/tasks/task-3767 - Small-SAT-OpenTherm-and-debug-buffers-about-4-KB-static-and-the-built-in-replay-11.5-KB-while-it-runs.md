@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T15:15:24Z'
-updated_date: '2026-12-26T16:29:09Z'
+updated_date: '2026-12-26T17:37:59Z'
 field_updated_at:
   status: '2026-12-26T14:37:10.175Z'
   assignee: '2026-12-26T14:37:10.175Z'
-  content: '2026-12-26T16:29:09.937Z'
+  content: '2026-12-26T17:37:59.637Z'
 labels:
   - heap
   - debug
@@ -63,4 +63,8 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 Evidence 2026-12-26. AC3: ADR-421 was Accepted (Robert's approval in advance) before the push of f4829404c. AC4: test_inflated_bytes_are_the_log_byte_for_byte in tests/test_sim_fixture_builtin.py, 21 tests rc 0 on f4829404c. AC6: 22 affected test files rc 0, evaluate.py --quick rc 0.
 
 Measured per part, ELF of beta.994 against beta.999: wsSafeBuf and its flag 513, replay line buffer 508, telnet 124 + 124, SAT message buffers 152 + 80, DallasrealDevice 128, daily buckets 96; together 1725 B (calculated 1728). Open: AC1, the telnet part has only a test that its line buffer is out of reach, no comparison before and after; AC2, the shorter command trace is not built and waits for Robert; AC5, the baseline is lowered by otgw-dev in a separate commit. A run on a unit is requested in _comms/bench-request-3754-3767-ram.md; it does not block RC3 (The Boss, 16:46).
+
+Bench on .76 (OTGW32, no PSRAM) with 2.0.0-beta.999+e3f3b88, steps 5 to 11, PASS (ledger line 2026-12-26 18:35): a file of 5 lines gives source file and 33 lines in the right order; ten starts each begin with line 1; free heap 114024 B before and 114620 B after the replay; built-in replay after the file was deleted, 26 lines; 572 lines on the log page in 7 minutes, each with time and frame; the telnet keys work the same after a line of 300 characters. No restart, settings equal.
+
+While a replay from a file ran, 5 to 7.5 kB less was free, not the 0.5 kB the bench request expected. The request counted only the line buffer of 512 B. The file stays open during the replay, with a read buffer of 4096 B from the Arduino file layer and about 0.5 kB of LittleFS cache (read in the code, not measured). It stayed open before this task too. The rest, up to about 2.5 kB, is not explained; telnet with debug output was open.
 <!-- SECTION:NOTES:END -->

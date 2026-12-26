@@ -1515,8 +1515,8 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {100, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_remote_override_program_change_priority, ha_name_remote_override_program_change_priority, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // --- OT ID 101 ---
     {101, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_solar_storage_slave_fault_indicator, ha_name_solar_storage_slave_fault_indicator, HaIcon::alert_circle, HaEntityCat::none, false, ha_bincls_problem, HaBinaryPayload::on_off},
-    // --- OT ID 113 ---
-    {113, 0x00, ha_lbl_solar_storage_system_type, ha_name_solar_storage_system_type, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
+    // --- OT ID 103 ---
+    {103, 0x00, ha_lbl_solar_storage_system_type, ha_name_solar_storage_system_type, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // --- Pseudo-ID 253: TASK-543 weather binary ---
     SAT_BIN(253, sat_weather_is_day, HaIcon::solar_panel, HaEntityCat::none, true, nullptr, HaBinaryPayload::one_zero),
     // --- Pseudo-ID 254: TASK-543 SAT binary primaries ---
@@ -1966,7 +1966,7 @@ const uint16_t PROGMEM mqttHaBinSensorIndex[256] = {
     49, // id 100, 2 entries
     51, // id 101, 1 entry
     0xFFFF, // id 102
-    0xFFFF, // id 103
+    52, // id 103, 1 entry
     0xFFFF, // id 104
     0xFFFF, // id 105
     0xFFFF, // id 106
@@ -1976,7 +1976,7 @@ const uint16_t PROGMEM mqttHaBinSensorIndex[256] = {
     0xFFFF, // id 110
     0xFFFF, // id 111
     0xFFFF, // id 112
-    52, // id 113, 1 entry
+    0xFFFF, // id 113
     0xFFFF, // id 114
     0xFFFF, // id 115
     0xFFFF, // id 116
