@@ -3,15 +3,15 @@ id: TASK-3865
 title: >-
   A settings.ini that the gateway cannot read is accepted without a message and
   puts all settings on default
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T18:07:08Z'
-updated_date: '2026-12-26T11:27:53Z'
+updated_date: '2026-12-26T11:29:33Z'
 field_updated_at:
-  status: '2026-12-26T02:36:46.962Z'
+  status: '2026-12-26T11:29:33.622Z'
   assignee: '2026-12-26T02:36:46.962Z'
-  content: '2026-12-26T11:27:53.637Z'
+  content: '2026-12-26T11:29:33.622Z'
 labels:
   - web
 milestone: 2.0.0
@@ -34,6 +34,11 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-26T11:27:53Z'
     checked: {ac: [6]}
+  - at: '2026-12-26T11:29:32Z'
+    checked: {ac: [2]}
+  - at: '2026-12-26T11:29:33Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -58,7 +63,7 @@ Limits: this is about a settings.ini that a user uploads. A file with a good for
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A settings.ini with all settings on one line does not put the settings on default without a word: the gateway refuses it, or reports it before anything changes; a test on the real code is red on the old code and green on the fix
-- [ ] #2 When the gateway refuses a file, the settings.ini that was there stays as it was, also after a restart, and settings can still be saved
+- [x] #2 When the gateway refuses a file, the settings.ini that was there stays as it was, also after a restart, and settings can still be saved
 - [x] #3 The user sees on the page where the file was uploaded that it was not accepted, and why
 - [x] #4 The same holds for a file without any known setting, for example an empty object or a text file with the name settings.ini
 - [x] #5 A settings.ini that the gateway wrote itself is still accepted, with LF and with CRLF line ends, and so is one of 1.x and one of an older 2.0.0 beta; shown by a test
@@ -85,4 +90,12 @@ Checked on beta.944. #1, #4 and #5: tests/test_migrate_settings_upload_guard.py 
 #2 is open on one point: after a refusal the stored file was read back and was the same, and a normal save worked, but the gateway was not restarted before another file was accepted. A short bench run is asked for.
 
 Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
+
+#2, on an OTGW32 with beta.944: the file on one line is refused with 400 and the gateway is restarted at once, with nothing saved or uploaded in between. After the restart settings.ini is byte for byte the same, all 178 settings are the same and there is no crash log. A normal save after it works. Source: OTGW-field-data/bench-76/2026-12-26/944b/refuse.out.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A settings.ini that the gateway cannot read is refused with a message, and the old file stays. #1, #4 and #5: test_migrate_settings_upload_guard.py, 6 of 24 red on the old code, 24 of 24 green, also with 17 files of real gateways. #2, #3 and #6: bench on an OTGW32 with beta.944, file page of the gateway: refused with 400 and the message, settings equal, also after a restart; the untouched download is restored. Code: a8fcfddb0. evaluate.py --quick: 0 FAIL at the landing of beta.944.
+<!-- SECTION:FINAL_SUMMARY:END -->
