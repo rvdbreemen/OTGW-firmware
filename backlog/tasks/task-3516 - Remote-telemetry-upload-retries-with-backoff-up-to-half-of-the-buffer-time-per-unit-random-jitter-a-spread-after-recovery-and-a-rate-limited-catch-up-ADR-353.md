@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-26T00:37:15Z'
+updated_date: '2026-12-26T21:19:52Z'
 field_updated_at:
-  content: '2026-12-26T00:37:15.779Z'
+  content: '2026-12-26T21:19:52.225Z'
 labels:
   - telemetry
   - enhancement
@@ -149,4 +149,6 @@ Limits: no long backlog and no outage of the server. #9 stays open on the word o
 #6: not done, the planned long outage did not take place yet. A failure of about 3 minutes (01:00:34 to 01:03:27, cause not known) gave waits of 54 s and 98 s, inside the allowed 30 to 60 s and 60 to 120 s, and success at the third attempt, oldest record first. That record got HTTP 400 (not examined), the next ones 200.
 
 New finding in that failure: 5 whole records were lost while the ring had room (evicted 0). The counter "dropped" went from 0 to 5, and besides the record with HTTP 400 exactly 5 record numbers are missing in the uploads. Cause, read in RemoteTelemetryDevice.h: remoteTelemetryTask() does the uploads and also moves the records from the 4 staging slots into the ring, so nothing is moved while an attempt hangs, and remoteTelemetryCloseLocked() drops a record when no slot is free. At 19 records a minute 4 slots are full after about 12 s. Computed, not measured: a unit with 4 to 5 records a minute loses nothing in such an attempt. No task for this finding yet.
+
+2026-12-26 otgw-docs. The planned outage on the Original OTGW of the bench (#6 and #10) does not hold back the stable 2.0.0. Robert, 2026-12-26 about 22:16, interactive with the coordinator, asked whether his router test, possible from about 28 December, blocks stable: "Nee". The option said: stable does not wait; an error at network loss may only show after stable. Risk that stays: how a unit recovers and catches up after a long outage of the server is not shown on a real unit before stable. Follow-up task: none, #6 and #10 stay open in this task and the test is still to be done. This is no waiver of the criteria: nothing is ticked and the task does not go to Done on it.
 <!-- SECTION:NOTES:END -->
