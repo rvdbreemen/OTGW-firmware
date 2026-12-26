@@ -5,10 +5,10 @@ status: To Do
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
-updated_date: '2026-12-26T11:41:16Z'
+updated_date: '2026-12-26T11:50:42Z'
 field_updated_at:
   assignee: '2026-12-26T11:41:16.758Z'
-  content: '2026-12-26T11:41:16.759Z'
+  content: '2026-12-26T11:50:42.078Z'
 labels:
   - firmware
   - telemetry
@@ -39,8 +39,6 @@ The question was about a server that does not answer. The coordinator reads the 
 The waits after a refused record (HTTP 400) are in TASK-3893, before RC3.
 
 What it costs, as the coordinator told Robert: in a long failure every gateway tries 6 to 12 times an hour.
-
-Build number: beta.986.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -52,3 +50,9 @@ Build number: beta.986.
 - [ ] #5 Bench: a failure of the collection point that is longer than the old first waits; the time between the return of the server and the first stored record is at most 10 minutes and is in the notes
 - [ ] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs, for #1: Robert typed in the coordinator session at 12:47: "Accept ADR 419. En taak 3895 klopt met 10min." ADR-419 is the ADR of this task. #1 is ticked when ADR-419 is on dev with status Accepted.
+<!-- SECTION:NOTES:END -->
