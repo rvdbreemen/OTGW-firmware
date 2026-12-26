@@ -55,6 +55,8 @@ Accepted, 2026-11-16 (Robert, Discord DM 1571883109157310475). Guideline-level p
 
 Amended by ADR-409 (Accepted 2026-12-25): while a band pause holds heating off, the 5 minute count from PWM to continuous does not run (entry 705).
 
+Note 2026-12-26 (TASK-3871): the thermal safe fallback, named here as a sender that keeps CH=1 and as the exception in the Decision Contract, is no longer in the code. That exception has no effect any more, also where ADR-253 and ADR-343 refer to it. The decision itself does not change.
+
 ## Status History
 
 ```yaml
@@ -79,6 +81,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Status unchanged. Note added that ADR-409 amends this record."
     changed_via: "edit by otgw-architect"
+  - date: 2026-12-26
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-heap)"
+    reason: "Status unchanged. Note added on the removal in TASK-3871."
+    changed_via: "edit by otgw-heap, text by otgw-architect"
 ```
 
 ## Context

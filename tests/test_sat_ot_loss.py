@@ -123,7 +123,7 @@ static void satCycleSkipAutoSwitch() {}   // TASK-1367: called by satDisable(); 
 static void satDiagEventsReset() {}   // TASK-1882: called by satDisable(); tested in tests/test_sat_diag_events.py
 static bool _sat_heaterOn = false, _sat_startPwmWanted = false, _sat_startGate = false; static uint32_t _sat_startFlameOnMs = 0;   // TASK-1942: reset by satDisable(); tested in tests/test_sat_pwm_first_start.py
 static float _sat_lastControlCS = 0, _sat_requestedSetpoint = 0;
-static bool _sat_thermalSafeActive = false, _sat_roomLostActive = false, _sat_fireplaceActive = false;   // TASK-1374: satDisable() resets it
+static bool _sat_roomLostActive = false, _sat_fireplaceActive = false;   // TASK-1374: satDisable() resets it
 // PID persistence (TASK-1365 AC#4): g_pidFile stands for the saved PID file, g_roomSeen for satPidRoomSeen().
 // satPidReset() clears the room flag like the real one; satSavePidState() overwrites the file with the reset (zero) state.
 static bool g_roomSeen = false; static int g_pidSaves = 0; static const char* g_pidFile = "saved";

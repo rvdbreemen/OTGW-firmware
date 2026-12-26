@@ -1165,7 +1165,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/summer_threshold` | `SATsummerthreshold` | Summer simmer outdoor threshold (°C) |
 | `sat/summer_min_hours` | `SATsummerminhours` | Hours above threshold to activate summer mode |
 | `sat/ble_enable` | `SATbleenable` | Enable BLE sensor (ESP32 only) |
-| `sat/ble_mac` | `SATblemac` | BLE sensor MAC address |
+| `sat/ble_mac` | `SATblemac` | BLE sensor MAC address, such as `AA:BB:CC:DD:EE:FF`; empty clears the choice, any other text is ignored (TASK-3850) |
 | `sat/ble_failover` | `SATblefailover` | When the chosen BLE sensor goes stale, use another fresh sensor from the roster |
 | `sat/ble_interval` | `SATbleinterval` | BLE poll interval (s) |
 | `sat/preset_sync_topic` | `SATpresetsynctopic` | Preset-sync MQTT topic to subscribe to |

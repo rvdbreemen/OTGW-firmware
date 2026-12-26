@@ -59,7 +59,7 @@ int main() {
   g_flame = false; g_flow = 50; g_ret = 30; g_due = true; g_hourLimit = false; g_hasOT = true; g_cold = 28.2f;
   satPwmReset();                                   // the real reset: ON/OFF phase, anchors, ignition wait
   _pwm_effectiveBoilerTemp = 50.0f;                // BT learned in an earlier cycle (= the flow), so the duty is exact
-  _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _sat_lastControlCS = 0;
   state.sat.eControlMode = SAT_MODE_PWM; state.sat.bDhwActive = false;
   std::string cmd; int cph = 3; double ratio = 0.22, dur = 0; std::string init = "burning"; std::vector<Ev> evs;
   int ovs = 1, entryArm = 0, noDhwSched = 0; unsigned long long baseMs = 100000000ULL;

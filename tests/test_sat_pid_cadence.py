@@ -293,10 +293,7 @@ def zone_source(sat: str) -> str:
 
 def real_gather_source(sat: str) -> str:
     """The REAL input path of a PID step: satPidGatherInputs and the helpers it calls, cut from SATcontrol.ino."""
-    limit = re.search(r"^static const uint32_t SAT_THERMAL_MAX_EST_MS[^\n]*", sat, re.M)
-    if not limit:
-        raise AssertionError("SAT_THERMAL_MAX_EST_MS not found")
-    return "\n".join([limit.group(0), _fn(sat, r"static bool satRoomTempValid\("),
+    return "\n".join([_fn(sat, r"static bool satRoomTempValid\("),
                       _fn(sat, r"static bool satRoomTempUsable\(") if "satRoomTempUsable(" in sat else "",   # TASK-1374
                       _fn(sat, r"static float satRoomFiltered\("),
                       _fn(sat, r"static float satEffectiveTarget\("),
@@ -704,8 +701,8 @@ class SourceTruth(unittest.TestCase):
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         a = sat.index("void satSavePidState()")
         self.assertNotIn("satPidRoomSeen", sat[a:a + 200])
-        self.assertIn("if (satPidRoomSeen()) satSavePidState();", sat)
-        self.assertIn(">= 300000UL && satPidRoomSeen()) {", sat)
+        self.assertIn("if (satPidRoomSeen() && satPidClockReady()) satSavePidState();", sat)   # TASK-3872
+        self.assertIn("< SAT_PID_SAVE_MS || !satPidRoomSeen() ||", sat)
         for fn, save in (("void satDisable(", "satPidReset();\n  if (persistPid) satSavePidState();"),
                          ("void satFlushShortLivedData(", "satPidReset();\n  satSavePidState();")):
             b = sat.index(fn)
@@ -783,7 +780,7 @@ class SourceOrder(unittest.TestCase):
                        "if (state.sat.bSafetyTripped) return;", "if (satOtLinkStep()) return;"):
             self.assertLess(self.at(before), svc, "%s must stop the PID" % before)
         for after in ("if (!DUE(timerSATControl)) return;", "if (state.sat.bDhwActive) {",
-                      "if (OTcurrentSystemState.SlaveStatus & 0x01) {", "_sat_thermalSafeActive = true;",
+                      "if (OTcurrentSystemState.SlaveStatus & 0x01) {",
                       "if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {", "if (!state.sat.bValvesOpen) {"):
             self.assertLess(svc, self.at(after), "the PID must step also where %s returns" % after)
 

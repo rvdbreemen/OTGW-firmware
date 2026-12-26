@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -441,6 +441,7 @@ bool writeSettings(bool show);
 void updateSetting(const char *field, const char *newValue);
 bool checkGPIOConflict(int pin, GPIOConflictCaller caller);
 const __FlashStringHelper* getStatusMessageText();
+const __FlashStringHelper* sensorAddressError(const char* field, const char* value);
 void escapeJsonStringTo(const char* src, char* dest, size_t destSize);
 void GetVersion(const char* hexfile, char* version, size_t destSize);
 void startWebSocket();
@@ -613,6 +614,7 @@ const char* satHeatingCurveRecommendation();
 // Cycle window persistence and flush (Task #237, defined in SATcycles.ino / SATcontrol.ino)
 void satFlushCycleWindow();
 void satFlushShortLivedData();
+void satPidSaveForRestart();               // TASK-3872: doRestart()
 void satResetControlState();               // TASK-1414: PID integral + raw derivative (primary and zones), SATcontrol.ino
 void satPersistAllToFs();                  // TASK-1286: write the SAT learned state from RAM (filesystem update write-back)
 bool satStateLoaded();   // TASK-1771: SAT files loaded into RAM (initSAT() done)
@@ -1245,7 +1247,7 @@ inline bool settingGpioInRange(int pin) { return pin >= 0 && pin <= SETTING_GPIO
 WiFiClient  wifiClient;
 char        cMsg[CMSG_SIZE];
 char        otTopic[OT_TOPIC_LEN];  // Shared MQTT topic scratch for OT print_* functions (sequential, not re-entrant)
-char        lastReset[129] = "";
+char        lastReset[24] = "";   // platformResetReason(): 18 characters at most, tests/test_reset_reason_names.py
 char        lastResetRaw[16] = "";   // TASK-1904: "0xNN/0xNN", the raw reset code of core 0 / core 1
 bool        g_extWdResetAtBoot = false;   // TASK-1904: the external 0x26 watchdog reset this boot (readExtWatchdogResetFlag())
 // TASK-1918 / ADR-239: the safeboot updater's bootloader load writes 0x20 B at 0x50000200 every time safeboot

@@ -201,7 +201,7 @@ class SourceGuards(unittest.TestCase):
     def test_blocks_skipped_during_the_loss(self):
         self.assertIn("if (roomPresent) {\n    roomTemp = satRoomFiltered(roomTemp);", self.src, "room EMA (a working sensor in Fireplace mode keeps its smoothing, TASK-1374)")
         self.assertIn("satPidOutput(curveValue)", self.src)
-        self.assertIn("if (roomValid && state.sat.bFallbackActive && state.sat.iLastKnownRoomMs > 0)", self.src, "MQTT takeover thermal block")
+        self.assertNotIn("roomValid && state.sat.bFallbackActive", self.src, "TASK-3871: the takeover has no setpoint block of its own any more")
         self.assertIn("if (roomValid) {\n    satUpdateCurveRecommendation();", self.src, "curve recommendation and statistics")
         self.assertIn("&& !roomLost) {", self.src, "PV boost start")
         self.assertIn("satPidCurveOnly(curveValue)", self.src)

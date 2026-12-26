@@ -227,7 +227,7 @@ void satPidReset()
 // the integral and raw derivative restored from flash are kept, and state.sat.fPidI still shows the restored integral,
 // but none of P, I and D is in the output: the output is the curve alone (entries 115, 388 option B; entry 357's
 // curve + P + I + D is for 2.1.0). satPidCurveOnlyActive() marks this (REST pid_curve_only, TASK-1866), so a client
-// can tell the shown I from the applied one. satSavePidState() does not write (satPidRoomSeen()) so the restored
+// can tell the shown I from the applied one. the periodic save does not write (satPidRoomSeen()) so the restored
 // state is not overwritten.
 // state.sat.fError reads 0 meanwhile: no NaN reaches the publishers, the persisted state or the statistics.
 float satPidCurveOnly(float heatingCurveValue)
@@ -471,7 +471,7 @@ float satPidOutput(float heatingCurveValue)
 //=== PID service: the 60 s timer (TASK-1368, entry 42, entry 111) ===
 // Called every loop pass of satControlLoopRun() while SAT is enabled and not tripped, flashing or
 // waiting on a lost OpenTherm link. It sits before the control tick's early returns (hot water, boiler
-// fault, thermal-safe fallback, summer simmer, valves closed): thermo-nova steps its PID on its own timer
+// fault, summer simmer, valves closed): thermo-nova steps its PID on its own timer
 // whatever the heating control does (climate.py:712-716), and Sergeant D chose the same (entry 111).
 // It stops only when SAT stops; an OpenTherm loss turns SAT off (satDisable() -> satPidReset()), so the
 // next pass after the link returns takes a start-up step again.

@@ -165,8 +165,6 @@ static const float    SAT_THERMAL_COEFF_MIN   = 0.005f;  // Minimum plausible co
 static const float    SAT_THERMAL_COEFF_MAX   = 0.3f;    // Maximum plausible coefficient
 static const float    SAT_THERMAL_EST_MIN     = 5.0f;    // Minimum estimated room temp
 static const float    SAT_THERMAL_EST_MAX     = 35.0f;   // Maximum estimated room temp
-static const float    SAT_THERMAL_SAFE_FLOW   = 45.0f;   // Fixed safe setpoint after 2h estimation
-static const uint32_t SAT_THERMAL_MAX_EST_MS  = 7200000UL; // 2h: max estimation before safe setpoint
 
 // --- Multi-area Constants (Task #25) ---
 static const uint8_t  SAT_MAX_AREAS           = 4;         // Maximum number of temperature areas
@@ -444,12 +442,6 @@ static float satEffectiveMaxSetpoint()
   const float globalMax = satGlobalMaxSetpoint();
   if (!chosen && maxSetpoint > globalMax) maxSetpoint = globalMax;
   return maxSetpoint;
-}
-
-// TASK-1536: the thermal-safe fallback CS (SAT_THERMAL_SAFE_FLOW), capped like every other CS.
-static float satThermalSafeSetpoint() {
-  const float maxSp = satEffectiveMaxSetpoint();
-  return (SAT_THERMAL_SAFE_FLOW > maxSp) ? maxSp : SAT_THERMAL_SAFE_FLOW;
 }
 
 // Returns heating curve base offset for the current heating system
@@ -1274,7 +1266,6 @@ static uint32_t _pwm_lastUpdateMs          = 0;    // thermo-nova _last_update: 
 static bool        _pwm_onUncounted = false;
 static float    _sat_requestedSetpoint      = 0.0f;  // Requested setpoint of the last control tick: PID output after the multi-zone block and the solar offset, clamped (thermo-nova requested_setpoint, climate.py:370-394). state.sat.fPidOutput stays the raw PID output.
 static float    _sat_lastControlCS          = 0.0f;  // Control setpoint of the last control tick or refresh (the "previous CS": PWM keeps it without an override, satApplyContinuous() clamps against it, entry 112, TASK-1381)
-static bool     _sat_thermalSafeActive      = false; // The thermal safe fallback owns CS: the 3 s PWM refresh stays out
 // Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const, const.py:17 at 5.1.0): the minimum flame-on hold and the start-up window.
 static const uint32_t PWM_HEATER_STARTUP_MS = 180000UL;   // 180 s
 // TASK-3151.4, point h (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 pwm.py:262, PWM_IGNITION_TIMEOUT_SECONDS const.py:18):
@@ -1868,7 +1859,6 @@ static void satPwmSuppressionRefresh()
 {
   if (!DUE(timerSATSuppress)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
-  if (_sat_thermalSafeActive) return;                             // the thermal safe fallback owns CS
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return;
   // Hot water is read live (the bit below; the simulation's draw through bDhwActive): bDhwActive is only refreshed by the control tick
   // and stays set after a draw until the next one, which kept the refresh out after a relight (TASK-1371).
@@ -2027,7 +2017,7 @@ bool satNoReturnFloodActive() { return _flood_active; }   // TASK-3774: OT-Direc
 // clears bDhwActive, so only the live boiler bits (fault, DHW active) count.
 static bool satNoReturnFloodAllowed()
 {
-  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped || _sat_thermalSafeActive) return false;
+  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return false;
   // TASK-1942 (entry 348, open point 1 read as yes): a CH start in continuous mode floods too
   if (!((state.sat.eControlMode == SAT_MODE_PWM && state.sat.bPwmFlameRequested) ||
         state.sat.eControlMode == SAT_MODE_CONTINUOUS)) return false;
@@ -2849,7 +2839,6 @@ static void satContinuousClampRefresh()
 {
   if (!DUE(timerSATContClamp)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
-  if (_sat_thermalSafeActive) return;                             // the thermal safe fallback owns CS
   if (state.sat.eControlMode != SAT_MODE_CONTINUOUS) return;
   if (_flood_active) return;                                      // TASK-1942: the no-return start-up flood owns CS for its 20 s
   if (settings.sat.bSimulation && state.sat.bDhwActive) return;
@@ -4302,6 +4291,7 @@ static void satMigrateFile(PGM_P oldPath, PGM_P newPath)
 //=== PID State Persistence (Tasks #6, #49, #222) ===
 static const char* SAT_PID_STATE_FILE PROGMEM = "/sat_pid_state.json";
 static uint32_t _pidLastSaveMs = 0;
+static bool _pidFileWaitsForClock = false;   // TASK-3872: a saved state is on flash, not read back yet because the clock was not set
 
 // The saved PID state has no age limit (entry 74, Q24: thermo-nova restores whatever is stored, pid.py:141-157, and
 // only "no stored data" skips the restore, pid.py:147-148). A long gap shows as a large derivative delta time on the
@@ -4332,12 +4322,12 @@ static int satPidStateBuild(char* buf, size_t size, time_t ts)
 void satSavePidState()
 {
   // TASK-1900: a SAT simulation run learns on the simulated room only, so the real PID state on flash stays as it was
-  // (the TASK-1869 rule). This covers every caller: the 5-minute save, satPersistAllToFs, satDisable and the flush.
+  // (the TASK-1869 rule). This covers every caller: the periodic save, satPidSaveForRestart, satDisable and the flush.
   if (settings.sat.bSimulation) return;
   char buf[256];
   time_t ts = time(nullptr);
   int n = satPidStateBuild(buf, sizeof(buf), ts);
-  // A clamp, not a guard: the file is always written (the forced write of satPersistAllToFs() relies on it).
+  // A clamp, not a guard: the file is always written (the forced write of satPidSaveForRestart() relies on it).
   n = (n > 0 && (size_t)n < sizeof(buf) - 2) ? n : 0;
   n = satPidStateAppendOutside(buf, n, sizeof(buf), ts);   // entry 126 (TASK-1482)
   buf[n] = '}';
@@ -4356,6 +4346,7 @@ static const uint8_t SAT_PIDLOAD_RESTORED = 1;
 static const uint8_t SAT_PIDLOAD_WAIT_NTP = 2;
 uint8_t satLoadPidState()
 {
+  _pidFileWaitsForClock = false;
   File f = LittleFS.open(FPSTR(SAT_PID_STATE_FILE), "r");
   if (!f) return SAT_PIDLOAD_NONE;
   char buf[256];
@@ -4386,6 +4377,7 @@ uint8_t satLoadPidState()
   if (nowTs < 1000000L) {
     // NTP not yet synced at boot — skip restore; PID starts from zero.
     SATDebugTln(F("SAT: PID state skipped (NTP not synced yet)"));
+    _pidFileWaitsForClock = true;
     return SAT_PIDLOAD_WAIT_NTP;
   }
   // Entry 126: the saved outside temperature counts while it was measured less than 1 hour ago. Restored apart
@@ -4573,10 +4565,53 @@ static void satLoadEstimatedEnergy()
 static bool _sat_stateLoaded = false;
 bool satStateLoaded() { return _sat_stateLoaded; }   // read by the update server when a filesystem write starts
 
+// --- satPidSave begin
+// TASK-3872 (Robert, 2026-12-25): no save before the clock is set, so a good file is not overwritten before it was read back.
+// Not for satDisable() and the flush: they store zeros on purpose, and a skipped save would bring the old state back later.
+static bool satPidClockReady() { return !_pidFileWaitsForClock && time(nullptr) >= 1000000L; }
+
+// A planned restart (doRestart()) and a filesystem update save at once.
+void satPidSaveForRestart()
+{
+  if (!LittleFSmounted || !_sat_stateLoaded) return;
+  if (satPidRoomSeen() && satPidClockReady()) satSavePidState();   // entry 115: a restored state with no room reading yet stays on flash
+}
+
+// The periodic save: at most once per 15 minutes, and only when a stored value changed (Robert, 2026-10-28, TASK-1415: wear of
+// the flash). A power cut costs at most the last 15 minutes. The save time itself is no change, and neither are the derivative and
+// outside times as text: they are computed from the save time and can differ by 1 s. Their uptime stamps count instead.
+static const uint32_t SAT_PID_SAVE_MS        = 900000UL;
+static const uint32_t SAT_PID_SAVE_OUTSIDE_MS = 1800000UL;   // an equal outside temperature, measured this much later, is saved again: the restore takes it for 1 hour (entry 126)
+static uint32_t _pidSavedSum = 0;         // FNV-1a over the stored values of the last periodic save
+static uint32_t _pidSavedOutsideMs = 0;   // when the outside temperature in it was measured
+
+static void satPidPeriodicSave()
+{
+  // Entry 115: not while no room temperature has been seen since boot or reset, so a restored state stays on flash.
+  if ((uint32_t)(millis() - _pidLastSaveMs) < SAT_PID_SAVE_MS || !satPidRoomSeen() || !satPidClockReady() || settings.sat.bSimulation) return;
+  char buf[160];
+  int n = satPidStateBuild(buf, sizeof(buf), 0);   // time 0: the integral, both derivatives and the error, without a time
+  if (n < 0 || (size_t)n >= sizeof(buf)) n = 0;
+  bool errHeld, tempHeld; float lastTemp; uint32_t derivMs;
+  satPidGetPersistLast(&errHeld, &tempHeld, &lastTemp, &derivMs);
+  float outside = 0.0f; uint32_t outsideMs = 0;
+  const bool hasOutside = satResolveOutsideTemp(&outside, &outsideMs);
+  snprintf_P(buf + n, sizeof(buf) - n, PSTR("%d%.3f,%lu,%d%.2f"), (int)tempHeld, lastTemp, (unsigned long)derivMs, (int)hasOutside, hasOutside ? outside : 0.0f);
+  uint32_t sum = 2166136261u;
+  for (const char* p = buf; *p; p++) sum = (sum ^ (uint8_t)*p) * 16777619u;
+  if (sum == _pidSavedSum && !(hasOutside && (int32_t)(outsideMs - _pidSavedOutsideMs) >= (int32_t)SAT_PID_SAVE_OUTSIDE_MS)) return;
+  const uint32_t before = _pidLastSaveMs;
+  satSavePidState();
+  if (_pidLastSaveMs == before) return;   // the queue refused it: the next tick tries again
+  _pidSavedSum = sum;
+  _pidSavedOutsideMs = outsideMs;
+}
+// --- satPidSave end
+
 void satPersistAllToFs()
 {
   if (!LittleFSmounted || !_sat_stateLoaded) return;
-  if (satPidRoomSeen()) satSavePidState();   // entry 115: a restored state with no room reading yet stays on flash
+  satPidSaveForRestart();
   satSaveEnergyState();
   satSaveEstimatedEnergy();
   satSavePresetState();      // TASK-1487
@@ -4676,7 +4711,6 @@ void satDisable(bool persistPid, bool keepPwm)
   if (!pausePwm) satPwmReset();        // also when the mode was not PWM: a safety trip must leave no stale PWM state
   _sat_lastControlCS = 0.0f;
   _sat_requestedSetpoint = 0.0f;
-  _sat_thermalSafeActive = false;
   state.sat.bActive = false;
   state.sat.fFinalSetpoint = 0.0f;
   state.sat.bHeatingOff = false;       // TASK-3311: no control setpoint, no marker
@@ -7115,7 +7149,9 @@ void initSAT()
   satLoadEstimatedEnergy();  // Restore estimated gas energy from LittleFS (Task #232)
   satLoadPresetState();      // Restore preset + window target after readSettings() (TASK-1487)
   satHCRLoadState();         // Restore daily-median recommendation ring from LittleFS (Task #228)
-  _sat_stateLoaded = true;   // TASK-1771: from here satPersistAllToFs() writes RAM, which now holds the files
+  // TASK-1771: from here satPersistAllToFs() writes RAM, which now holds the files. TASK-3872: not when a filesystem image is being
+  // written: the files could not be read, and a save at the restart would put the defaults over the files the update puts back.
+  if (!::state.flash.bFsImageWriting) _sat_stateLoaded = true;
   satCycleInit();
   satPwmReset();
   state.sat.bActive = false;
@@ -8162,7 +8198,7 @@ static void satTuneRestoreWindow()
   if (days == 0) satTuneFileRemove();
 }
 
-// Tick paths that return early from the control loop (boiler fault, thermal-safe, summer simmer, valves closed, OT link, restart
+// Tick paths that return early from the control loop (boiler fault, summer simmer, valves closed, OT link, restart
 // hold, MQTT fallback, safety): SAT is not controlling, the hour does not count (ADR-205 decision 2, "for the whole hour").
 static bool _sat_tuneGatesPassed = false;   // set by satControlLoopRun() once it is past its gates, read by satControlLoop()
 static void satCurveTuneNoteNotControlling()
@@ -9202,7 +9238,7 @@ static void satControlLoopRun()
 
   // The PID steps on its own 60 s timer plus a start-up step (TASK-1368, entries 42, 111; thermo-nova
   // climate.py:712-716), whatever the control tick does: it sits before every return of the tick (hot
-  // water, boiler fault, thermal-safe fallback, summer simmer, valves closed). It is reached only while SAT
+  // water, boiler fault, summer simmer, valves closed). It is reached only while SAT
   // is enabled (an MQTT takeover counts: satIsEnabled() is true then), not tripped, not flashing, with a live
   // OpenTherm link: the returns above end SAT's control (satDisable() resets the PID), so the PID has nothing to regulate.
   satPidService(millis());
@@ -9346,31 +9382,6 @@ static void satControlLoopRun()
   }
 
   outsideTemp = satOutsideTempOrDefault(outsideTemp);
-
-  // --- Task #21: Thermal estimation fallback ---
-  // AC#5: After 2+ hours of estimation without real data, switch to fixed safe setpoint
-  _sat_thermalSafeActive = false;
-  // Not while the room temperature is lost: entries 38/46 (curve only) outrank this takeover safeguard.
-  if (roomValid && state.sat.bFallbackActive && state.sat.iLastKnownRoomMs > 0) {
-    uint32_t estElapsed = millis() - state.sat.iLastKnownRoomMs;
-    if (estElapsed >= SAT_THERMAL_MAX_EST_MS) {
-      _sat_thermalSafeActive = true;     // the 3 s PWM refresh must not overwrite this safe CS
-      // Too long without real data -- use fixed safe flow setpoint
-      state.sat.fFinalSetpoint = satThermalSafeSetpoint();   // TASK-1536: boiler MaxTSet included
-      state.sat.bHeatingOff = false;                          // TASK-3311: a real control setpoint
-      _sat_lastControlCS = (float)(int)state.sat.fFinalSetpoint;   // the CS sent below is the previous CS (entry 112, TASK-1381)
-      satCurveTuneNoteNotControlling();   // TASK-1525
-      if (hasOTCommandInterface()) {
-        // TASK-1370: sent every tick. Thermal safe-fallback path.
-        satSendCS((float)(int)state.sat.fFinalSetpoint);
-        satSendMM(settings.sat.iMaxRelModulation);
-        satSendCH(1);
-      }
-      satCycleSkipAutoSwitch();   // thermal-safe fallback: no overshoot sample this tick (firmware-only path, TASK-1367)
-      satPublishMQTT();
-      return;
-    }
-  }
 
   // --- Window detection timer check ---
   _satCheckWindowTimer();
@@ -9719,12 +9730,7 @@ static void satControlLoopRun()
 
   state.sat.iLastControlMs = millis();
 
-  // Periodically save PID state to LittleFS (every 5 min)
-  // Entry 115: not while no room temperature has been seen since boot or reset, so a restored state stays on
-  // flash. The explicit resets (satDisable, flush) still persist their zeros.
-  if ((millis() - _pidLastSaveMs) >= 300000UL && satPidRoomSeen()) {
-    satSavePidState();
-  }
+  satPidPeriodicSave();   // TASK-3872: at most once per 15 minutes, and only a change
   {   // TASK-1525: heating curve self-tune sample, see the satCurveTune block (signal = clamp(praw) - curve)
     SatTuneTickIn ti = {};
     ti.satActive = true; ti.dhw = false;

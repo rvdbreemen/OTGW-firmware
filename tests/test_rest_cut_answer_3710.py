@@ -470,6 +470,7 @@ def firmware_slices():
            function(rest, "static void sendApiError(int httpCode, const __FlashStringHelper* message) {"),
            "static const uint32_t REST_BUSY_MIN_MAXBLOCK = 4096;\n",
            function(rest, "static void sendApiBusy(const __FlashStringHelper* message) {"),
+           rest[rest.find("static WebHeapNow* s_cutLater"):rest.index("\nvoid webNoteCut(")] + "\n" if "static WebHeapNow* s_cutLater" in rest else "",
            function(rest, "void webNoteCut(", optional=not has_counter()), function(rest, "bool webForcedCut(", optional=not has_counter()),
            function(rest, "void restAnswerCut(", optional=True),
            function(fs, "void doRedirect(String msg, int wait, const char* URL, const char* rebootReason)")]

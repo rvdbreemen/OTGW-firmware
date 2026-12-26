@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -84,7 +84,6 @@ extern uint32_t otgw_asyncws_parse_refused;
 // TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
 // line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
 static RestGateKnobs g_restKnobs;
-static volatile uint16_t g_wsTxPbufMax = 0;   // TASK-2999: longest /ws send queue in pbufs since the last "wsnagle" (webSocketStuff.ino)
 static RestGateRow   g_restRows[REST_ROWS];
 static uint32_t      g_restRefused[RGR_COUNT];   // why a request was refused, per reason (index = RestGateReason)
 static uint32_t      g_restGateSeq = 0;
@@ -249,8 +248,7 @@ static const char* httpMethodToStr(HTTPMethod m) {
 // H3: Send dynamic CORS Allow-Origin header echoing the request Origin,
 // instead of a wildcard. Only sends the header when Origin is present.
 static void sendCorsOriginHeader() {
-  // headerCompat() returns a pointer into a static buffer (no allocation);
-  // strlcpy into our own static keeps this allocation-free on the hot path.
+  // At most 127 characters of what the client sent. No allocation on the hot path.
   static char originBuf[128];
   strlcpy(originBuf, headerCompat(F("Origin")), sizeof(originBuf));
   if (originBuf[0] != '\0') {
@@ -300,15 +298,21 @@ static void sendApiBusy(const __FlashStringHelper* message) {
 // TASK-3710 (AC5): every web answer that did not fit in memory is counted here, with the heap at that moment, and logged with its route
 // (twice when the 503 or 500 that replaces it does not fit either).
 // Not gated by the REST debug flag: it is rare, and it is the only trace of a page that stayed empty. The route is the path without the query.
+// TASK-3817: a handler that answers while it holds the labels lock sets s_cutLater, and logs the line itself after the unlock.
+static WebHeapNow* s_cutLater = nullptr;
+static void webLogCut(size_t stored, const WebHeapNow& heap) {
+  DebugTf(PSTR("Web answer cut: %s %s stored=%u free=%lu block=%lu dram_block=%lu count=%u\r\n"),
+          httpMethodToStr(methodCompat()), uriCompat(), (unsigned)stored, (unsigned long)heap.freeHeap,
+          (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
+}
 void webNoteCut(size_t stored, const WebHeapNow& heap) {
   const auto cap16 = [](uint32_t v) { return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v); };
   if (restResponseStatus == 200) restResponseStatus = 503;   // for the REST log and telemetry: this answer did not arrive (restAnswerCut() may say 500)
   if (state.heapdiag.iWebCutCount < 0xFFFF) state.heapdiag.iWebCutCount++;
   state.heapdiag.iWebCutLastFree      = cap16(heap.freeHeap);
   state.heapdiag.iWebCutLastDramBlock = cap16(heap.dramBlock);
-  DebugTf(PSTR("Web answer cut: %s %s stored=%u free=%lu block=%lu dram_block=%lu count=%u\r\n"),
-          httpMethodToStr(methodCompat()), uriCompat(), (unsigned)stored, (unsigned long)heap.freeHeap,
-          (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
+  if (s_cutLater) *s_cutLater = heap;
+  else webLogCut(stored, heap);
 }
 
 // jsonChunked.h, RestPieces::fill(): an answer in pieces was broken off, because a value in the part already sent had changed. Expected
@@ -396,10 +400,9 @@ void cacheBootFlashInfo() {
 // Returns true if the request appears to come from the same origin.
 // Permissive for legacy/non-browser clients that don't send Origin/Referer.
 static bool isSameOriginRequest() {
-  // Use static buffers to avoid String heap allocations (H6).
-  // Sizes: Origin/Referer up to 128 chars, Host up to 64 chars.
-  static char originBuf[128];
-  static char hostBuf[64];
+  // Copies on the stack, no String (H6). Their sizes are part of the check: a host name over 63 characters never matches.
+  char originBuf[128];
+  char hostBuf[64];
 
   strlcpy(originBuf, headerCompat(F("Origin")), sizeof(originBuf));
   if (originBuf[0] == '\0') {
@@ -798,9 +801,10 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       char msgidBuf[4];
       strlcpy(msgidBuf, msgidRaw, sizeof(msgidBuf));
 
-      const char* actionRaw = argCompat("action");
+      char action[4];   // room for one character too many
+      strlcpy(action, argCompat("action"), sizeof(action));
       char cmdBuf[16];
-      if (strcmp_P(actionRaw, PSTR("sr")) == 0 || strcmp_P(actionRaw, PSTR("rm")) == 0) {
+      if (strcmp_P(action, PSTR("sr")) == 0 || strcmp_P(action, PSTR("rm")) == 0) {
         if (!hasArgCompat("value")) { sendApiError(400, F("Missing 'value' parameter")); return; }
         const char* valRaw = argCompat("value");
         // Validate value is hex, max 4 chars
@@ -809,15 +813,15 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
         for (size_t i = 0; i < vLen; i++) {
           if (!isxdigit((unsigned char)valRaw[i])) { sendApiError(400, F("Invalid value (hex chars only)")); return; }
         }
-        const char* prefix = (strcmp_P(actionRaw, PSTR("sr")) == 0) ? "SR=" : "RM=";
+        const char* prefix = (strcmp_P(action, PSTR("sr")) == 0) ? "SR=" : "RM=";
         snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s:%s"), prefix, msgidBuf, valRaw);
-      } else if (strcmp_P(actionRaw, PSTR("cr")) == 0 || strcmp_P(actionRaw, PSTR("cm")) == 0 ||
-                 strcmp_P(actionRaw, PSTR("ui")) == 0 || strcmp_P(actionRaw, PSTR("ki")) == 0) {
+      } else if (strcmp_P(action, PSTR("cr")) == 0 || strcmp_P(action, PSTR("cm")) == 0 ||
+                 strcmp_P(action, PSTR("ui")) == 0 || strcmp_P(action, PSTR("ki")) == 0) {
         const char* prefix;
-        if (strcmp_P(actionRaw, PSTR("cr")) == 0)      prefix = "CR=";
-        else if (strcmp_P(actionRaw, PSTR("cm")) == 0)  prefix = "CM=";
-        else if (strcmp_P(actionRaw, PSTR("ui")) == 0)  prefix = "UI=";
-        else                                            prefix = "KI=";
+        if (strcmp_P(action, PSTR("cr")) == 0)      prefix = "CR=";
+        else if (strcmp_P(action, PSTR("cm")) == 0)  prefix = "CM=";
+        else if (strcmp_P(action, PSTR("ui")) == 0)  prefix = "UI=";
+        else                                        prefix = "KI=";
         snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s"), prefix, msgidBuf);
       } else {
         sendApiError(400, F("Invalid action. Use: sr, cr, rm, cm, ui, ki")); return;
@@ -1296,15 +1300,6 @@ static bool satBleParseRosterIdx(const char* s, int& out) {
   long v = strtol(s, &endp, 10);
   if (*endp != '\0' || v < 0 || v >= SAT_BLE_MAX_ROSTER) return false;
   out = (int)v;
-  return true;
-}
-static bool satBleMacValid(const char* m) {           // empty (clear) or 17-char colon-hex
-  if (!m || m[0] == '\0') return true;
-  if (strlen(m) != 17) return false;
-  for (int p = 0; p < 17; p++) {
-    if (p == 2 || p == 5 || p == 8 || p == 11 || p == 14) { if (m[p] != ':') return false; }
-    else if (!isxdigit((unsigned char)m[p])) return false;
-  }
   return true;
 }
 static bool satBleBindkeyValid(const char* k) {       // empty (clear) or exactly 32 hex
@@ -2427,8 +2422,6 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("restcap"), (uint32_t)state.debug.iRestCap);
     je.field(F("txcap"), (uint32_t)g_restKnobs.txcap);
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);
-    je.field(F("wsnagle"), (uint32_t)g_restKnobs.wsnagle);
-    je.field(F("ws_txpbuf_max"), (uint32_t)g_wsTxPbufMax);
     je.field(F("gate_floor"), g_restRefused[RGR_FLOOR]);
     je.field(F("gate_block"), g_restRefused[RGR_BLOCK]);
     je.field(F("gate_free"), g_restRefused[RGR_FREE]);
@@ -2647,8 +2640,8 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     // TASK-3104 parts A and B: restrule, restlog, restrmax, txcap (restGateDiag.h), RAM only
     if (!restCapSet) {
       const int k = restKnobSet(g_restKnobs, name, value);
-      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, wsnagle 0|1, restcut 0..20000)")); return; }
-      if (k > 0) { restCapSet = true; if (restKnobEq(name, "wsnagle")) g_wsTxPbufMax = 0; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
+      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10, restcut 0..20000)")); return; }
+      if (k > 0) { restCapSet = true; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
     }
 #endif
     if (!restCapSet) {
@@ -2676,7 +2669,6 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.field(F("restlog"),  (uint32_t)g_restKnobs.log);        // TASK-3104: the one-line-per-second telnet sampler
     je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);       // TASK-3104: Rmax the requirement rule assumes
     je.field(F("txcap"),    (uint32_t)g_restKnobs.txcap);      // TASK-3104: the ADR-188 send cap
-    je.field(F("wsnagle"),  (uint32_t)g_restKnobs.wsnagle);    // TASK-2999: Nagle on /ws, for connections opened after the change
     je.field(F("restcut"),  (uint32_t)g_restKnobs.cut);        // TASK-3710: the forced cut that is still waiting for an answer, 0 = none
 #endif
     je.endObject();
@@ -5458,6 +5450,10 @@ static bool refuseSettingValue(const char* field, const char* value) {
     sendApiError(400, F("value must be a whole number, such as 30; 5.7 and 1.000 are refused"));
     return true;
   }
+  if (const __FlashStringHelper* error = sensorAddressError(field, value)) {   // TASK-3850
+    sendApiError(400, error);
+    return true;
+  }
   return false;
 }
 
@@ -5587,8 +5583,12 @@ void postSettings()
 void getDallasLabels() {
   // TASK-1912: the RAM copy (sensors_ext.ino), so a read right after a POST returns that POST ("{}" without labels)
   if (!dallasLabelsLock(100)) { sendApiError(503, F("Labels busy, retry")); return; }
+  WebHeapNow cut;
+  s_cutLater = &cut;                                         // no log line under the lock (TASK-3817)
   webSend(200, F("application/json"), dallasLabelsJson());   // webSend copies the body before the unlock
+  s_cutLater = nullptr;
   dallasLabelsUnlock();
+  if (cut.freeHeap) webLogCut(0, cut);
 }
 
 // Update all Dallas sensor labels in file (bulk operation)

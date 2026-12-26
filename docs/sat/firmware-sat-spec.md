@@ -4,7 +4,7 @@ This document describes SAT (Smart Autotune Thermostat) in the OTGW firmware as 
 
 This firmware is the leading SAT implementation; other implementations follow it.
 
-- **Code version.** Commit `3e6b7e4b6`, firmware version 2.0.0-beta.895, dated 2026-12-25 (`version.h:10-11`).
+- **Code version.** Commit `3e6b7e4b6`, firmware version 2.0.0-beta.895, dated 2026-12-25 (`version.h:10-11`). One later change is worked in: the fixed 45 °C setpoint after 2 hours without a room temperature is gone from the code (TASK-3871), so it is not described here. A second one: the periodic save of the PID state at most once per 15 minutes and only on a change, no such save before the clock is set, and a save at a planned restart (TASK-3872). Its lines are cited by function name.
 - **Citation convention.** A citation `file:line` or `file:line-line` points to that file at commit `3e6b7e4b6`. A bare file name such as `SATcontrol.ino:909` is relative to `src/OTGW-firmware/`. A path that starts with `src/`, `docs/` or `tests/` is relative to the repository root. A statement without a citation is not part of this specification. The appendix is an older record with its own line numbers.
 - **Rank.** The recorded decisions of Sergeant D and Robert (`docs/sat/decisions/sergeant-d-corrections.md`, referred to by entry number) win over this text and over the code; where the code and a recorded decision disagree, the code is a bug (`docs/adr/ADR-292-sat-ground-truth-our-implementation-and-the-recorded-decisions-are-leading-alex-wijn-s-sat-is-a-reference-supersedes-adr-196.md:141-146`). The firmware code, the SAT ADRs and this specification share the next rank (same lines). This text describes the commit above, so newer code wins over it.
 - **Reading guide.** Each section has the same structure: purpose, inputs, behaviour in time order, formulas, constants and defaults, state kept, outputs, edge cases, and a final list "Not found in the code / unclear".
@@ -273,16 +273,15 @@ The first output that contains PID terms leaves D out (`SATpid.ino:453-458`).
 2. Hot water: update power and energy; if a draw runs, send only `MM=` (and keep the PWM schedule moving), publish and stop (`SATcontrol.ino:9228-9270`).
 3. Read room, outside and target temperature; filter the room temperature with a 45 s time constant (`SATcontrol.ino:9281-9311`, `SATcontrol.ino:8820-8839`). A lost room temperature does not stop the tick (`SATcontrol.ino:9294-9303`).
 4. Boiler fault: `CS=10`, `MM=<configured maximum>`, `CH=0`, PWM paused, stop (`SATcontrol.ino:9327-9340`). See [safety](#s8).
-5. Thermal safe fallback (MQTT takeover, 2 h of estimated room temperature): `CS=45` (capped), `MM=<max>`, `CH=1`, stop (`SATcontrol.ino:9346-9366`). According to the code this is not reached in normal operation, because the learning step earlier on the same pass refreshes the last known room time (`SATcontrol.ino:8478-8487`, `SATcontrol.ino:9119`); not tested.
-6. Window timer, pressure, sun elevation, solar gain, summer simmer (`SATcontrol.ino:9370-9381`). Summer simmer active or all valves closed: PWM paused, `CS=10`, `MM=<max>`, `CH=0`, stop (`SATcontrol.ino:9382-9412`).
-7. Curve recommendation, modulation reliability, setpoint sync, flame and boiler status, PV boost (`SATcontrol.ino:9416-9440`).
-8. Effective target, heating curve, PID output read from the held state and the current curve (`SATcontrol.ino:9442-9453`).
-9. Zones, solar offset, clamp to 10 .. effective maximum; the result is the requested setpoint (`SATcontrol.ino:9460-9506`).
-10. Cold cutoff latch, its minimum-burn hold for heat pump and hybrid, and the tolerance band (`SATcontrol.ino:9508-9550`).
-11. Mode rules: maximum reached leaves PWM, overshoot switch, PWM schedule, PWM exits (`SATcontrol.ino:9554-9596`).
-12. Control setpoint for the mode, clamp, modulation value (`SATcontrol.ino:9600-9638`). A cold cutoff in force sets the setpoint to 10 and pauses PWM (`SATcontrol.ino:9643-9659`).
-13. Send `CS`, `MM`, `CH`, and `TC` when push setpoint is on (`SATcontrol.ino:9688-9701`). Without a command interface count a failure; after 5 the safety trips (`SATcontrol.ino:9703-9711`, `SATcontrol.ino:155`).
-14. Save the PID state when 300 s passed since the last save and a room temperature has been seen (`SATcontrol.ino:9719-9721`), log and publish (`SATcontrol.ino:9746-9759`).
+5. Window timer, pressure, sun elevation, solar gain, summer simmer (`SATcontrol.ino:9370-9381`). Summer simmer active or all valves closed: PWM paused, `CS=10`, `MM=<max>`, `CH=0`, stop (`SATcontrol.ino:9382-9412`).
+6. Curve recommendation, modulation reliability, setpoint sync, flame and boiler status, PV boost (`SATcontrol.ino:9416-9440`).
+7. Effective target, heating curve, PID output read from the held state and the current curve (`SATcontrol.ino:9442-9453`).
+8. Zones, solar offset, clamp to 10 .. effective maximum; the result is the requested setpoint (`SATcontrol.ino:9460-9506`).
+9. Cold cutoff latch, its minimum-burn hold for heat pump and hybrid, and the tolerance band (`SATcontrol.ino:9508-9550`).
+10. Mode rules: maximum reached leaves PWM, overshoot switch, PWM schedule, PWM exits (`SATcontrol.ino:9554-9596`).
+11. Control setpoint for the mode, clamp, modulation value (`SATcontrol.ino:9600-9638`). A cold cutoff in force sets the setpoint to 10 and pauses PWM (`SATcontrol.ino:9643-9659`).
+12. Send `CS`, `MM`, `CH`, and `TC` when push setpoint is on (`SATcontrol.ino:9688-9701`). Without a command interface count a failure; after 5 the safety trips (`SATcontrol.ino:9703-9711`, `SATcontrol.ino:155`).
+13. Save the PID state when 15 minutes passed since the last save, a stored value changed, the clock is set and a room temperature has been seen (`satPidPeriodicSave()`), log and publish (`SATcontrol.ino:9746-9759`).
 
 **E3. The first burn (setpoint hold and modulation suppression).**
 
@@ -295,7 +294,7 @@ This applies with overshoot protection on (default, `SATtypes.h:605`). The detai
 3. The flame edge is seen on a pass (`SATcontrol.ino:9155-9161`); the schedule syncs the phase to it on a tick (`SATcontrol.ino:1670-1676`).
 4. For `fModSupDelay` (20 s) from the flame edge a tick holds the same setpoint (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1849-1853`).
 5. After that the setpoint is flow minus `fModSupOffset` (1.0), clamped (`SATcontrol.ino:1346-1351`, `SATcontrol.ino:1855-1857`). A 3 s refresh recomputes it between ticks and sends it when it changed (`SATcontrol.ino:1003`, `SATcontrol.ino:1863-1888`).
-6. The refresh does not act during thermal safe mode, outside a PWM ON phase, during fault or hot water, with valves closed or summer simmer, with the flame off, inside the delay, without a flow temperature, or when heating is off (`SATcontrol.ino:1866-1879`).
+6. The refresh does not act outside a PWM ON phase, during fault or hot water, with valves closed or summer simmer, with the flame off, inside the delay, without a flow temperature, or when heating is off (`SATcontrol.ino:1866-1879`).
 7. The OFF phase sends `CS=10` and `CH=0` (`SATcontrol.ino:1831-1834`, `SATchEnable.h:96-102`).
 
 **Flame already burning when SAT starts in PWM:** the 20 s hold counts from the flame-on that the first gated pass records. Inside it, with no stored hold value, the tick keeps the previous `CS`, which is the requested setpoint when SAT has sent none; after it the flow minus offset applies (`SATcontrol.ino:1355-1357`, `SATcontrol.ino:1820`, `SATcontrol.ino:1849-1857`, `SATcycles.ino:1077-1090`).
@@ -339,7 +338,7 @@ ends       flame off                                                            
 | `MM`, `CH` | on change, or again after 59 s | repair | `SATcontrol.ino:788-789`, `SATcontrol.ino:809-810` |
 | PIC `CS` keepalive | after 31 s, for `CS` of 8 or more | repeat last `CS` | `SATcontrol.ino:755-771` |
 | Preset state save | checked every 1 s | write on change | `SATcontrol.ino:2348-2356` |
-| PID save | 300 s, on a full tick | state file | `SATcontrol.ino:9719-9721` |
+| PID save | at most once per 15 minutes and only on a change, on a full tick | state file | `satPidPeriodicSave()` |
 | Energy save | 3600 s; estimate at each 0.1 kWh when a rated power is set | energy files | `SATcontrol.ino:6609-6620`, `SATcontrol.ino:4494` |
 
 `MM` and the Immergas `TP=11:12` go together (`SATcontrol.ino:792-799`). See ADR-207 and ADR-235.
@@ -375,7 +374,7 @@ ends       flame off                                                            
 - **Safety trip** (5 ticks without a command interface) disables through `satDisable()` and stops later passes (`SATcontrol.ino:9703-9711`, `SATcontrol.ino:9123`). Enabling SAT again clears it (`settingStuff.ino:1401-1403`), and so does a restart (`SATcontrol.ino:7117`).
 - **Flush** (REST or MQTT) resets the PID, saves the zeroed state and clears the cycle window (`SATcontrol.ino:5010-5017`, `restAPI.ino:1537-1539`, `MQTTstuff.ino:724-726`).
 - **Filesystem update:** the update server writes the SAT state from memory back to the new filesystem, when that state was loaded before the update started; the PID state only when a room temperature has been seen (`OTGW-ModUpdateServer-esp32.h:921`, `SATcontrol.ino:4570-4578`).
-- **Planned restart:** settings and the file writer queue are flushed; SAT state is not saved first (`helperStuff.ino:1039-1045`). After the restart the files hold the last save.
+- **Planned restart:** the settings and the PID state are saved and the file writer queue is emptied (`doRestart()`); other SAT state is not saved first. After the restart the files hold the last save.
 - **Resume after a lost link, outside or flow temperature:** the command cache is reset and, when PWM was paused, it resumes (`SATcontrol.ino:4789-4791`, `SATcontrol.ino:4934-4942`, `SATcontrol.ino:4980-4986`, `SATcontrol.ino:9584-9586`).
 
 #### Timeline
@@ -495,7 +494,6 @@ else floor = flow - fFlowOffset
 | `bDhwEnabled`, `bPushSetpoint`, `bMqttFallback`, `bFireplaceMode` | false | `SATtypes.h:594-601` |
 | PWM wait for ignition | 600 s | `SATcontrol.ino:1279` |
 | Command interface failures before trip | 5 ticks | `SATcontrol.ino:155` |
-| Thermal safe setpoint / after | 45 °C / 7200 s | `SATcontrol.ino:168-169` |
 
 <a id="s1-state-kept-between-passes"></a>
 
@@ -518,7 +516,7 @@ else floor = flow - fFlowOffset
 | Cold cutoff and tolerance band latches | not cut, demand on | no | `SATcontrol.ino:9214-9222`, `SATcontrol.ino:9508` |
 | Safety trip | false | no | `SATcontrol.ino:7117` |
 
-The PID state file is written on a full tick every 300 s, by `satDisable()`, by a flush, and by `satPersistAllToFs()` around a filesystem update (there only when a room temperature has been seen) (`SATcontrol.ino:9719-9721`, `SATcontrol.ino:4679`, `SATcontrol.ino:5010-5017`, `SATcontrol.ino:4570-4578`). It is not written in simulation (`SATcontrol.ino:4330`). An ordinary restart flushes settings and the writer queue but does not save SAT state first (`helperStuff.ino:1039-1045`).
+The PID state file is written on a full tick at most once per 15 minutes and only when a stored value changed (`satPidPeriodicSave()`), by `satDisable()`, by a flush, and by `satPidSaveForRestart()` at a planned restart and around a filesystem update (`SATcontrol.ino:4679`, `SATcontrol.ino:5010-5017`). The periodic save and the save for a restart need a room temperature that has been seen, a set clock, and a saved state that was read back: before that they would overwrite a good file. What counts as a change: the integral, both derivatives, the last error and whether one is held, the last room temperature and the moment it appeared, and the outside temperature (2 decimals). The save time does not count. An outside temperature that stays equal is saved again when its measurement is 30 minutes newer than the saved one, because a restart takes it for 1 hour only. It is not written in simulation (`SATcontrol.ino:4330`). An ordinary restart saves the PID state, but no other SAT state, before it empties the writer queue (`doRestart()`).
 
 <a id="s1-outputs-to-the-boiler-to-mqtt"></a>
 
@@ -552,7 +550,7 @@ The PID state file is written on a full tick every 300 s, by `satDisable()`, by 
 3. **No PID file** (first boot): hand-back, then takeover when the boiler, outside and flow gates open (`SATcontrol.ino:4354`, `SATcontrol.ino:4879-4892`).
 4. **Old PID file.** Restored whatever its age (`SATcontrol.ino:4396-4412`).
 5. **Boiler silent after boot.** After the 30 s link window SAT runs `satDisable()`, which also resets the PID in memory and the curve recommendation data (`SATcontrol.ino:4779-4785`, `SATcontrol.ino:4678`, `SATcontrol.ino:4682`). With no room temperature seen yet the PID file is not rewritten (`SATcontrol.ino:4784`), but the restored values are not read again in this boot after the one deferred retry (`SATcontrol.ino:9069-9071`).
-6. **No room temperature.** SAT heats on the heating curve; a lost room temperature does not trip (only the MQTT takeover has the 2 h thermal safe step, `SATcontrol.ino:9346-9366`) (`SATcontrol.ino:9289-9303`, `SATcontrol.ino:9452-9453`).
+6. **No room temperature.** SAT heats on the heating curve; a lost room temperature does not trip (`SATcontrol.ino:9289-9303`, `SATcontrol.ino:9452-9453`).
 7. **No outside temperature.** SAT does not control; it hands back and waits (`SATcontrol.ino:4907-4933`).
 8. **No command interface.** A not-valid restart decision waits for one (`SATcontrol.ino:4880`). On the tick, five failures trip the safety (`SATcontrol.ino:9703-9711`).
 9. **Flame already burning when SAT starts.** The first gated pass records a flame-on there (`SATcontrol.ino:9155-9161`, `SATcycles.ino:1077-1090`); it is not treated as a CH ignition (`SATcontrol.ino:9162-9166`). The PWM hold time still counts from that pass (`SATcontrol.ino:1355-1357`).
@@ -637,7 +635,7 @@ The heating curve self-tune (on by default) can change the coefficient through t
    - Without one, the output is the heating curve only (SATpid.ino:502). A restored integral and raw derivative are kept (SATpid.ino:233-242). Each later loop pass looks again, and the first usable reading takes a step at once and restarts the timer (SATpid.ino:486, SATpid.ino:494-500, register entry 115).
 8. On the takeover pass after boot the control tick is made due at once (SATcontrol.ino:4994-4998). The first output that contains the PID terms has D = 0 (SATpid.ino:456-457, register entry 95).
 
-**Late NTP.** The retry in step 4 also runs when NTP arrives after PID steps have already been taken. It then overwrites the live integral and raw derivative with the file content and arms D = 0 once more; the last error, temperature and derivative time stay live if a room temperature has been seen (SATcontrol.ino:9069-9071, SATpid.ino:126-137, SATpid.ino:170). The file may by then hold this boot's own 300 s save (SATcontrol.ino:9719-9720).
+**Late NTP.** The retry in step 4 also runs when NTP arrives after PID steps have already been taken. It then overwrites the live integral and raw derivative with the file content and arms D = 0 once more; the last error, temperature and derivative time stay live if a room temperature has been seen (SATcontrol.ino:9069-9071, SATpid.ino:126-137, SATpid.ino:170). The file cannot hold a periodic save of this boot by then: that waits until the saved state was read back (`satPidClockReady()`).
 
 **C. Stepping and reading**
 
@@ -658,7 +656,6 @@ The service runs before the control tick timer test (SATcontrol.ino:9202, SATcon
 |---|---|
 | Hot water active | SATcontrol.ino:9238-9269 |
 | Boiler fault bit set: `CS=10`, `CH=0` | SATcontrol.ino:9327-9339 |
-| Thermal estimation fallback for 2 h or more: fixed safe setpoint (see "Not found / unclear") | SATcontrol.ino:9348-9366 |
 | Summer simmer | SATcontrol.ino:9382-9395 |
 | All valves closed | SATcontrol.ino:9399-9411 |
 
@@ -837,7 +834,7 @@ With coefficient 1.5 and the same inputs, `curveValue = 34.7` and `Kp = 23.13333
 | Outside temperature validity | 1 h | SATcontrol.ino:3256 |
 | Boot silence | 60 s | SATcontrol.ino:4831 |
 | PID state file | `/sat_pid_state.json` | SATcontrol.ino:4297 |
-| PID state periodic save | 300 s | SATcontrol.ino:9719 |
+| PID state periodic save | 900 s, only on a change | `SAT_PID_SAVE_MS` |
 | Zone count default / range | 0 / 0 to 4 | SATtypes.h:661, settingStuff.ino:1600 |
 | Zone timeout default / range | 300 s / 30 to 3600 s | SATtypes.h:662, settingStuff.ino:1602 |
 | Zone percentile / headroom | 0.75 / 5.0 | SATcontrol.ino:4140, SATcontrol.ino:4163 |
@@ -866,8 +863,9 @@ The file also holds `d` (Kd times raw derivative), a time stamp `ts`, and the ou
 
 **When the state is saved.** Never during simulation (SATcontrol.ino:4330). The write is queued to the file writer task (SATcontrol.ino:4341). Saving itself does not wait for a synchronised clock: `ts` is whatever `time()` returns, and below 1000000 the last temperature, the derivative time and the outside temperature are left out (SATcontrol.ino:4332, SATcontrol.ino:4318, SATcontrol.ino:3339). Once the clock is set, a restore rejects an existing file only when its time stamp is missing or zero, so such a save with a non-zero stamp replaces the older file and is restored later (SATcontrol.ino:4379-4399). Only the hand-backs for a lost OpenTherm link, a missing outside temperature and a missing flow temperature require a synchronised clock before they save (SATcontrol.ino:4784, SATcontrol.ino:4917, SATcontrol.ino:4962).
 
-- at the end of a full control tick when 300 s have passed since the last save and a room temperature has been seen (SATcontrol.ino:9719-9720);
-- in `satPersistAllToFs()`, used after a filesystem update, when a room temperature has been seen (SATcontrol.ino:4570-4573, OTGW-ModUpdateServer-esp32.h:921);
+- at the end of a full control tick when 15 minutes have passed since the last save, a stored value changed, the clock is set and a room temperature has been seen (`satPidPeriodicSave()`);
+- at a planned restart, when the clock is set and a room temperature has been seen (`satPidSaveForRestart()`); not while a firmware or filesystem image is being written, and not when the largest free memory block is under 4096 bytes: the file on flash then stays as it is (`doRestart()`);
+- in `satPersistAllToFs()`, used after a filesystem update, under the same conditions as a planned restart (SATcontrol.ino:4570-4573, OTGW-ModUpdateServer-esp32.h:921);
 - by `satDisable()`, after its reset, when its caller asks for it (SATcontrol.ino:4678-4679);
 - by the flush command, after its reset (SATcontrol.ino:5014-5015).
 
@@ -954,7 +952,6 @@ Window detection is off by default (SATcontrol.ino:2689, SATtypes.h:603).
 4. **Outside temperature NaN.** The range check does not catch NaN (SATcontrol.ino:8853). Whether a source can deliver NaN was not checked for this section.
 5. **Late NTP restore.** The code does not state whether overwriting a live integral and raw derivative is intended (SATcontrol.ino:9069-9071).
 6. **Flash branch of the disabled gate.** The branch also tests `isFlashing()` (SATcontrol.ino:9095-9097), but `loop()` skips `satControlLoop()` while flashing (OTGW-firmware.ino:1413, OTGW-firmware.ino:1450). It can only run if the flag is set during a pass.
-7. **Thermal safe setpoint.** It needs a usable room temperature and a last-known-room stamp of 2 h or older (SATcontrol.ino:9348-9350). The same pass stamps that time earlier for a room temperature strictly between -10 and 50 (SATcontrol.ino:8480-8486, SATcontrol.ino:9119). From reading the code this path is not reached in normal operation; not tested.
 
 ---
 
@@ -1060,7 +1057,7 @@ After the boot takeover and after a returning flow temperature the next tick is 
 
 `satCalcHeatingCurve()` writes no state (SATcontrol.ino:1026-1045). The published `state.sat.fHeatingCurveValue` is set only by the control tick, so it is the main room curve also with zones on (SATcontrol.ino:9446). There is no recalculation on an event: a new target or outside temperature reaches the control setpoint at the next tick.
 
-The published curve keeps its old value on ticks that return early: hot water (SATcontrol.ino:9238-9269), boiler fault (SATcontrol.ino:9327-9339), thermal safe fallback (SATcontrol.ino:9348-9365), summer simmer (SATcontrol.ino:9382-9395) and valves closed (SATcontrol.ino:9399-9411).
+The published curve keeps its old value on ticks that return early: hot water (SATcontrol.ino:9238-9269), boiler fault (SATcontrol.ino:9327-9339), summer simmer (SATcontrol.ino:9382-9395) and valves closed (SATcontrol.ino:9399-9411).
 
 #### Periodic timers
 
@@ -1097,24 +1094,23 @@ Each pass of the main loop first runs the gates described under "At start-up" an
 3. **Read** room, outside and target; filter the room temperature (SATcontrol.ino:9281-9311).
 4. **Boiler fault flag** (slave status bit 0, ADR-347): PWM paused, `CS=10`, `MM=` maximum, `CH=0`, tick ends (SATcontrol.ino:9327-9339).
 5. **Outside value out of range** becomes 10 °C (SATcontrol.ino:9342).
-6. **Thermal safe fallback** (usable room temperature, fallback mode active and the last known room temperature 2 h old): `CS=` 45 °C capped at the effective maximum and cut to a whole degree, `CH=1`, tick ends (SATcontrol.ino:9348-9365, SATcontrol.ino:449-451, SATcontrol.ino:168-169). In normal running these conditions do not come together: the same pass has just stamped the last known room temperature from a room value strictly between -10 and 50 °C (SATcontrol.ino:8482-8486, SATcontrol.ino:9119).
-7. **Window timer, pressure, sun elevation, solar gain, summer simmer** (SATcontrol.ino:9370-9381).
-8. **Summer simmer active** or **valves closed**: PWM paused (in continuous mode its state is reset), `CS=10`, `MM=` maximum, `CH=0`, tick ends (SATcontrol.ino:9382-9412).
-9. **Recommendation samples** when the room temperature is valid (SATcontrol.ino:9416-9418).
-10. **Boiler status updates and PV boost** (SATcontrol.ino:9422-9440).
-11. **Effective target, curve, PID output** (SATcontrol.ino:9442-9453).
-12. **Zone aggregation** and the tolerance band error (SATcontrol.ino:9460-9481).
-13. **Solar offset**: subtracted from the request while solar gain is active and enabled, not in eco (SATcontrol.ino:9489-9491).
-14. **Clamp** the request to 10 and the effective maximum (SATcontrol.ino:9495-9506).
-15. **Cold latch**, the minimum burn hold and the tolerance band (SATcontrol.ino:9508-9550).
-16. **PWM to continuous** when the request is at the effective maximum (SATcontrol.ino:9554-9555).
-17. **Overshoot switch** to PWM (SATcontrol.ino:9572-9576), then the **PWM schedule** (SATcontrol.ino:9584-9587), then the **PWM exits** (SATcontrol.ino:9592-9596).
-18. **Control setpoint** by the mode that now holds (SATcontrol.ino:9604-9610), clamped again (SATcontrol.ino:9613-9614).
-19. **Modulation value** (SATcontrol.ino:9631-9637).
-20. **Cold cutoff** (SATcontrol.ino:9643-9659).
-21. **Send** `CS=`, `MM=`, `CH=`, and `TC=` when push setpoint is on (SATcontrol.ino:9688-9701). Without a command interface a counter counts up and at 5 SAT trips safety (SATcontrol.ino:9704-9710, SATcontrol.ino:155).
-22. **Save** the PID state every 5 min once a room temperature was seen (SATcontrol.ino:9719-9720).
-23. **Self-tune sample**, telnet `SATTICK` line, MQTT publish (SATcontrol.ino:9722-9759).
+6. **Window timer, pressure, sun elevation, solar gain, summer simmer** (SATcontrol.ino:9370-9381).
+7. **Summer simmer active** or **valves closed**: PWM paused (in continuous mode its state is reset), `CS=10`, `MM=` maximum, `CH=0`, tick ends (SATcontrol.ino:9382-9412).
+8. **Recommendation samples** when the room temperature is valid (SATcontrol.ino:9416-9418).
+9. **Boiler status updates and PV boost** (SATcontrol.ino:9422-9440).
+10. **Effective target, curve, PID output** (SATcontrol.ino:9442-9453).
+11. **Zone aggregation** and the tolerance band error (SATcontrol.ino:9460-9481).
+12. **Solar offset**: subtracted from the request while solar gain is active and enabled, not in eco (SATcontrol.ino:9489-9491).
+13. **Clamp** the request to 10 and the effective maximum (SATcontrol.ino:9495-9506).
+14. **Cold latch**, the minimum burn hold and the tolerance band (SATcontrol.ino:9508-9550).
+15. **PWM to continuous** when the request is at the effective maximum (SATcontrol.ino:9554-9555).
+16. **Overshoot switch** to PWM (SATcontrol.ino:9572-9576), then the **PWM schedule** (SATcontrol.ino:9584-9587), then the **PWM exits** (SATcontrol.ino:9592-9596).
+17. **Control setpoint** by the mode that now holds (SATcontrol.ino:9604-9610), clamped again (SATcontrol.ino:9613-9614).
+18. **Modulation value** (SATcontrol.ino:9631-9637).
+19. **Cold cutoff** (SATcontrol.ino:9643-9659).
+20. **Send** `CS=`, `MM=`, `CH=`, and `TC=` when push setpoint is on (SATcontrol.ino:9688-9701). Without a command interface a counter counts up and at 5 SAT trips safety (SATcontrol.ino:9704-9710, SATcontrol.ino:155).
+21. **Save** the PID state at most once per 15 minutes and only on a change, once a room temperature was seen and the clock is set (`satPidPeriodicSave()`).
+22. **Self-tune sample**, telnet `SATTICK` line, MQTT publish (SATcontrol.ino:9722-9759).
 
 **Cold cutoff, hold and band** (ADR-199, ADR-311, ADR-322, ADR-250, ADR-350). The latch sets when the request is at or below the cold setpoint and clears only above the cold setpoint plus the hysteresis (0.5 °C radiators, 0.0 underfloor) (SATchEnable.h:71-73, SATcontrol.ino:143-144, SATcontrol.ino:9508). When it takes effect the control setpoint is 10 °C, PWM is paused and `MM` is the configured maximum (SATcontrol.ino:9654-9658, SATcontrol.ino:1985). For a heat pump or hybrid a cut that arrives while the burn is younger than the minimum burn (600 s heat pump, 180 s hybrid) is held until that time, the flame goes out, or hot water starts (SATcontrol.ino:325-328, SATcontrol.ino:1488-1491, SATcontrol.ino:1537-1561). The hold starts only on the tick where the latch sets and only while the last `CH` sent was 1; a request that is already cold at SAT start or on a resume acts at once (SATcontrol.ino:1542-1556, SATcontrol.ino:9214). While held in PWM the previous CS is sent, because the schedule is skipped (SATcontrol.ino:9584, SATcontrol.ino:1828-1829); in continuous mode the normal rule applies. The tolerance band only takes away `CH`: demand stops when every counted room is 0.1 °C or more above its target and starts again when one is less than 0.1 °C above it. A pause waits for the minimum burn and, once CH was off, lasts at least 600 s (SATchEnable.h:27-30, SATchEnable.h:49-52, SATcontrol.ino:9516-9533).
 
@@ -1133,9 +1129,9 @@ The flow clamp (SATcontrol.ino:2751-2792): flame off, no usable flow temperature
 
 **Start-up flood** (a boiler without a return temperature, overshoot protection on). On a CH flame-on in continuous mode or in a PWM ON phase, with heating wanted and a fresh flow temperature, SAT sends one command per second for `fModSupDelay`: in turn `CS=` flame-off hold (flow plus `fFlameOffOffset`) and `PM=25` (skipped while another `PM=` is pending). Then it hands over to the continuous rule or the suppression value (SATcontrol.ino:2023-2045, SATcontrol.ino:2048-2087, SATcontrol.ino:9160, SATcontrol.ino:9186).
 
-**Refresh between ticks.** In continuous mode with a burning flame the same rule is recomputed every 5 s from the last requested setpoint, clamped and sent. The refresh stays out during the start-up flood, the thermal safe fallback, a fault, hot water, closed valves, summer simmer and after a tick that commanded heating off (SATcontrol.ino:2843-2864).
+**Refresh between ticks.** In continuous mode with a burning flame the same rule is recomputed every 5 s from the last requested setpoint, clamped and sent. The refresh stays out during the start-up flood, a fault, hot water, closed valves, summer simmer and after a tick that commanded heating off (SATcontrol.ino:2843-2864).
 
-**Previous CS** is `_sat_lastControlCS`: 0 after a disable or hand-back (SATcontrol.ino:4671), 10 after any heating-off: fault, summer simmer, valves closed, cold cutoff (SATcontrol.ino:1984, SATcontrol.ino:9330, SATcontrol.ino:9384-9385, SATcontrol.ino:9402, SATcontrol.ino:9657), the sent value during the thermal safe fallback (SATcontrol.ino:9355), otherwise the value of the last tick, refresh or start-up flood step (SATcontrol.ino:2066-2067, SATcontrol.ino:2079-2080). A pre-flame floor is not carried: the value from before the floor is kept (SATcontrol.ino:9616-9621, SATcontrol.ino:2861).
+**Previous CS** is `_sat_lastControlCS`: 0 after a disable or hand-back (SATcontrol.ino:4671), 10 after any heating-off: fault, summer simmer, valves closed, cold cutoff (SATcontrol.ino:1984, SATcontrol.ino:9330, SATcontrol.ino:9384-9385, SATcontrol.ino:9402, SATcontrol.ino:9657), otherwise the value of the last tick, refresh or start-up flood step (SATcontrol.ino:2066-2067, SATcontrol.ino:2079-2080). A pre-flame floor is not carried: the value from before the floor is kept (SATcontrol.ino:9616-9621, SATcontrol.ino:2861).
 
 #### Cross-reference: PWM override (summary only)
 
@@ -1253,7 +1249,7 @@ Also computed: at target 20, coefficient 2.0 and P, I and D zero, the rounded cu
 | Zone overshoot margin / headroom / slope / output headroom | 0.3 / 10 / 4 / 5 | SATcontrol.ino:4137-4140 |
 | Solar offset default, solar gain default | 2.0 °C, off | SATtypes.h:637, SATtypes.h:639 |
 | Maximum relative modulation default, range | 100, 0 to 100 | SATtypes.h:585, settingStuff.ino:1467 |
-| PID state save interval | 300 s | SATcontrol.ino:9719 |
+| PID state save interval | 900 s, only on a change | `SAT_PID_SAVE_MS` |
 | Daily median ring / intra-day ring (ESP32) | 30 days / 1440 samples | src/libraries/Platform/src/boards.h:209-210 |
 
 <a id="s3-state-kept-between-passes"></a>
@@ -1349,7 +1345,7 @@ Neither writes the coefficient.
 - **Solar offset** is applied before the clamp and the cold latch, so it can switch heating off (SATcontrol.ino:9489-9508).
 - **Valves reported closed or summer simmer:** `CS=10`, `CH=0`, no curve and no control decision that tick (SATcontrol.ino:9382-9412).
 - **Zones** never lower the main request except through the overshoot cap (SATcontrol.ino:4170-4174).
-- **Rounding.** Curve 1 decimal, error 3, gains 6, P, I, D 3, PID output 1, `CS=` 1; the thermal safe setpoint is cut to a whole degree (SATcontrol.ino:1041, SATpid.ino:78, SATpid.ino:267-269, SATpid.ino:454-466, SATcontrol.ino:734, SATcontrol.ino:9359).
+- **Rounding.** Curve 1 decimal, error 3, gains 6, P, I, D 3, PID output 1, `CS=` 1 (SATcontrol.ino:1041, SATpid.ino:78, SATpid.ino:267-269, SATpid.ino:454-466, SATcontrol.ino:734).
 - **Heat pump.** Same base offset as radiators; default ceiling 40 °C until a maximum is chosen; cold cut held for the minimum burn (SATcontrol.ino:455-460, SATcontrol.ino:384, SATcontrol.ino:325-328).
 
 <a id="s3-not-found-in-the-code-unclear"></a>
@@ -1357,7 +1353,7 @@ Neither writes the coefficient.
 ### Not found in the code / unclear
 
 1. **Writer of `fMaxSetpoint`.** A search found no settings key or assignment besides the default (SATtypes.h:650), so the global maximum stays 65 °C.
-2. **Room estimate in fallback mode.** (Related: the 2 hour condition of the thermal safe fallback in tick step 6 is normally not met, because the same pass refreshes the time stamp, SATcontrol.ino:8482-8486.) The estimate is returned only when the thermostat value is outside -10 to 50 °C. A missing or old value is NaN, which fails both comparisons, so the estimate is not reached then (SATcontrol.ino:2999-3013). The code does not say whether that is intended.
+2. **Room estimate in fallback mode.** The estimate is returned only when the thermostat value is outside -10 to 50 °C. A missing or old value is NaN, which fails both comparisons, so the estimate is not reached then (SATcontrol.ino:2999-3013). The code does not say whether that is intended.
 3. **Stop paths and the modulation floor.** Fault, summer simmer, valves closed and the cold cutoff use the configured maximum without the heat pump, hybrid and Geminox floors of `satComputeMM()` (SATcontrol.ino:9333, SATcontrol.ino:9390, SATcontrol.ino:9406, SATcontrol.ino:1985). With `SATmaxmodulation` 0 or below 10 the value sent can be under those floors (settingStuff.ino:1467). ADR-347 records that how those floors apply to the stops is not decided.
 4. **Daily median sample rate.** A sample is taken every tick (SATcontrol.ino:9418) into a ring of 1440 (src/libraries/Platform/src/boards.h:210). Computed: at a 30 s interval the ring holds the last 12 h of a day.
 5. **Weather as outside source** depends on the weather module setting `bValid`; this section does not trace the fetch.
@@ -1452,17 +1448,16 @@ A tick then runs in this order:
 1. `bActive` true; OFF becomes CONTINUOUS (SATcontrol.ino:9214-9222).
 2. **Hot water active** (SATcontrol.ino:9238-9269): the CS repeat is disarmed; the DHW guard time is stamped; if the mode is PWM and the last requested setpoint is above the cold threshold, the PWM schedule runs, so a phase change that is due takes place during the draw; only MM is sent (computed as outside PWM, SATcontrol.ino:8928-8931); return. No CS and no CH.
 3. **Boiler fault**: PWM is paused, `CS=10`, `MM=` configured maximum, `CH=0`, return (SATcontrol.ino:9327-9339).
-4. **Thermal safe fallback**: CS = the thermal safe setpoint, MM = configured maximum, `CH=1`, return. PWM state is not touched by this path (SATcontrol.ino:9348-9365).
-5. **Summer simmer active**, then **all valves closed**: PWM is paused, `CS=10`, `MM=` configured maximum, `CH=0`, return (SATcontrol.ino:9381-9411).
-6. Heating curve, PID, zones and solar offset give the requested setpoint, which is clamped to [10, effective maximum] (SATcontrol.ino:9445-9506).
-7. Cold cutoff latch and cold cut hold are updated (SATcontrol.ino:9508-9511).
-8. Tolerance band: decides whether CH is held off because the rooms are warm enough (SATcontrol.ino:9514-9549).
-9. First the at-maximum exit (PWM with the requested setpoint at or above the effective maximum becomes CONTINUOUS), then the overshoot switch, continuous to PWM (SATcontrol.ino:9554-9557, SATcontrol.ino:9572-9575).
-10. If the mode is PWM and the cold cutoff is not latched: resume a paused PWM and run the schedule (SATcontrol.ino:9584-9586).
-11. PWM exits (underheat, saturation) (SATcontrol.ino:9592-9595).
-12. Control setpoint of the mode that is left after steps 9 to 11: `satApplyPWM()` or `satContinuousSetpoint()` (SATcontrol.ino:9601-9609), then clamped to [10, effective maximum] and stored as the previous CS (SATcontrol.ino:9613-9623). With a pre-flame floor the unfloored value is stored instead (SATcontrol.ino:9617-9621).
-13. MM is computed (SATcontrol.ino:9632-9637). Then the cold cutoff: CS = 10, PWM paused (in another mode PWM is reset), MM becomes the configured maximum (SATcontrol.ino:9643, SATcontrol.ino:9654-9658, SATcontrol.ino:1980-1985).
-14. Send `CS=`, `MM=`, `CH=`, then `TC=` if push setpoint is on (SATcontrol.ino:9688-9698).
+4. **Summer simmer active**, then **all valves closed**: PWM is paused, `CS=10`, `MM=` configured maximum, `CH=0`, return (SATcontrol.ino:9381-9411).
+5. Heating curve, PID, zones and solar offset give the requested setpoint, which is clamped to [10, effective maximum] (SATcontrol.ino:9445-9506).
+6. Cold cutoff latch and cold cut hold are updated (SATcontrol.ino:9508-9511).
+7. Tolerance band: decides whether CH is held off because the rooms are warm enough (SATcontrol.ino:9514-9549).
+8. First the at-maximum exit (PWM with the requested setpoint at or above the effective maximum becomes CONTINUOUS), then the overshoot switch, continuous to PWM (SATcontrol.ino:9554-9557, SATcontrol.ino:9572-9575).
+9. If the mode is PWM and the cold cutoff is not latched: resume a paused PWM and run the schedule (SATcontrol.ino:9584-9586).
+10. PWM exits (underheat, saturation) (SATcontrol.ino:9592-9595).
+11. Control setpoint of the mode that is left after steps 8 to 10: `satApplyPWM()` or `satContinuousSetpoint()` (SATcontrol.ino:9601-9609), then clamped to [10, effective maximum] and stored as the previous CS (SATcontrol.ino:9613-9623). With a pre-flame floor the unfloored value is stored instead (SATcontrol.ino:9617-9621).
+12. MM is computed (SATcontrol.ino:9632-9637). Then the cold cutoff: CS = 10, PWM paused (in another mode PWM is reset), MM becomes the configured maximum (SATcontrol.ino:9643, SATcontrol.ino:9654-9658, SATcontrol.ino:1980-1985).
+13. Send `CS=`, `MM=`, `CH=`, then `TC=` if push setpoint is on (SATcontrol.ino:9688-9698).
 
 #### 3. When PWM is used: automatic switching between continuous and PWM
 
@@ -1524,7 +1519,7 @@ It runs on ticks in PWM mode (step 10 above, and in the hot-water branch). Per c
 
 **Hourly limit.** The ring keeps start times of the last 3600 s (16 entries). The limit is 3 or 4 starts for gas boilers and hybrids; a heat pump has none (SATcontrol.ino:515-522, SATcycles.ino:56, SATcycles.ino:390-430). The ring is cleared only at init (SATcycles.ino:320-333).
 
-On and off times are recomputed on every call, and phase changes happen only in a call, so a phase can end up to one control interval late (SATcontrol.ino:1743-1761, SATcontrol.ino:9207). An ON phase can run longer than computed for other reasons too: the ignition wait, the minimum burn, and ticks that return before the schedule, such as the thermal safe fallback (SATcontrol.ino:1750, SATcontrol.ino:1756, SATcontrol.ino:9348-9365).
+On and off times are recomputed on every call, and phase changes happen only in a call, so a phase can end up to one control interval late (SATcontrol.ino:1743-1761, SATcontrol.ino:9207). An ON phase can run longer than computed for other reasons too: the ignition wait, the minimum burn, and ticks that return before the schedule (SATcontrol.ino:1750, SATcontrol.ino:1756).
 
 #### 4a. Pause and resume
 
@@ -1541,7 +1536,7 @@ In another mode it resets PWM instead (SATcontrol.ino:1980-1981). The stop itsel
 
 After a flow hand-back the first tick comes at once (SATcontrol.ino:4983). The OpenTherm and outside-temperature resumes only reset the command cache, so the next tick comes from the running timer (SATcontrol.ino:4789-4791, SATcontrol.ino:4934-4936). A flame the thermostat lit during a flow hand-back does not move a paused OFF phase: it is cut until the off time is over, unless a PWM entry was still pending (SATcontrol.ino:4861-4870).
 
-The pause ends on the first tick that reaches step 10 (SATcontrol.ino:9584-9586, SATcontrol.ino:1989-1994). The next ON phase follows the normal off time, or starts at once when a PWM entry was still pending. The off time counts from the pause when the pause cut an ON phase; a pause in an OFF phase keeps the older anchor (SATcontrol.ino:1963-1967). The saved flag becomes on again on the next loop pass that saves it (SATcontrol.ino:4483-4485). A restart during a pause restores CONTINUOUS. There is no setting that chooses the mode after a stop.
+The pause ends on the first tick that reaches step 9 (SATcontrol.ino:9584-9586, SATcontrol.ino:1989-1994). The next ON phase follows the normal off time, or starts at once when a PWM entry was still pending. The off time counts from the pause when the pause cut an ON phase; a pause in an OFF phase keeps the older anchor (SATcontrol.ino:1963-1967). The saved flag becomes on again on the next loop pass that saves it (SATcontrol.ino:4483-4485). A restart during a pause restores CONTINUOUS. There is no setting that chooses the mode after a stop.
 
 **Cold cutoff.** It latches when the requested setpoint is at or below the cold setpoint (28.2 °C radiators, 22.0 °C underfloor) and releases only above cold setpoint + hysteresis (0.5 °C radiators, 0 underfloor) (SATcontrol.ino:141-144, SATchEnable.h:71-73, SATcontrol.ino:9508). The "cold threshold" used by the other PWM gates includes the hysteresis while latched (SATcontrol.ino:509-512).
 
@@ -1577,7 +1572,7 @@ The pause ends on the first tick that reaches step 10 (SATcontrol.ino:9584-9586,
 
 After this, the tick applies the clamp and the cold cutoff (part 2, steps 12 and 13).
 
-**The 3 s refresh.** Between ticks `satPwmSuppressionRefresh()` recomputes the suppression CS when all of these hold (SATcontrol.ino:1863-1879): 3 s timer due; SAT enabled, active, not tripped; no thermal safe fallback; PWM ON phase; overshoot protection on; no simulated hot water; live fault and hot-water bits clear; valves open and no summer simmer; flame on and delay passed; flow temperature present; requested setpoint above the cold threshold; current final setpoint above 10. It caps the value at the effective maximum, stores it, and queues `CS=` only when it changed at 0.1 °C or the last send is 300 s old (SATcontrol.ino:1881-1887, SATcontrol.ino:701-715). It sends no MM or CH and does not change the phase.
+**The 3 s refresh.** Between ticks `satPwmSuppressionRefresh()` recomputes the suppression CS when all of these hold (SATcontrol.ino:1863-1879): 3 s timer due; SAT enabled, active, not tripped; PWM ON phase; overshoot protection on; no simulated hot water; live fault and hot-water bits clear; valves open and no summer simmer; flame on and delay passed; flow temperature present; requested setpoint above the cold threshold; current final setpoint above 10. It caps the value at the effective maximum, stores it, and queues `CS=` only when it changed at 0.1 °C or the last send is 300 s old (SATcontrol.ino:1881-1887, SATcontrol.ino:701-715). It sends no MM or CH and does not change the phase.
 
 **How suppression ends.** At the tick where the ON phase ends CS becomes 10. When the flame goes out the refresh stops and the next tick sends the flame-off hold; until then the last suppressed CS stays on the boiler (SATcontrol.ino:1874, SATcontrol.ino:9207). A pause, a mode change or a new loss of the flow temperature also ends it (SATcontrol.ino:1978, SATcontrol.ino:1911). During a hot-water draw nothing recomputes it.
 
@@ -1599,7 +1594,7 @@ After this, the tick applies the clamp and the cold cutoff (part 2, steps 12 and
 3. Heat pump or hybrid with a result of 0: 100.
 4. Geminox quirk: at least 10.
 
-Stops send the configured maximum without rules 3 and 4: fault, thermal safe, summer simmer, valves closed (SATcontrol.ino:9333, SATcontrol.ino:9360, SATcontrol.ino:9390, SATcontrol.ino:9406), and the cold cutoff (SATcontrol.ino:1985, SATcontrol.ino:9684). During a hot-water draw MM is the non-PWM value (SATcontrol.ino:8928-8931).
+Stops send the configured maximum without rules 3 and 4: fault, summer simmer, valves closed (SATcontrol.ino:9333, SATcontrol.ino:9390, SATcontrol.ino:9406), and the cold cutoff (SATcontrol.ino:1985, SATcontrol.ino:9684). During a hot-water draw MM is the non-PWM value (SATcontrol.ino:8928-8931).
 
 MM and CH are sent when they change and repeated about once a minute (SATcontrol.ino:625-628, SATcontrol.ino:785-815). On Immergas, `TP=11:12=min(MM, 80)` is queued before every `MM=` (SATcontrol.ino:792-796). In PWM mode SAT sends the computed number, not `MM=T` (SATcontrol.ino:567, SATcontrol.ino:9691). `MM=T` is part of the release (SATcontrol.ino:909-914).
 
@@ -1835,7 +1830,7 @@ Two further flame-based items are outside this section: the per-phase PWM record
 | PWM on-time | `satPwmLastOnTimeMs()` (SATcontrol.ino:2003), set by the PWM schedule (SATcontrol.ino:1706, SATcontrol.ino:1736) |
 | PWM off-time | `satPwmLastOffTimeMs()` (SATcontrol.ino:1999) |
 | PWM phase | `state.sat.bPwmFlameRequested` (SATcycles.ino:1202, SATcycles.ino:1442) |
-| heating-off marker | `state.sat.bHeatingOff`, set by the heating-off helper (SATcontrol.ino:1958), cleared when the tick writes a real control setpoint (SATcontrol.ino:9354, SATcontrol.ino:9624) and by `satDisable()` (SATcontrol.ino:4676) |
+| heating-off marker | `state.sat.bHeatingOff`, set by the heating-off helper (SATcontrol.ino:1958), cleared when the tick writes a real control setpoint (SATcontrol.ino:9624) and by `satDisable()` (SATcontrol.ino:4676) |
 | overshoot margin | `settings.sat.fPwmSwitchMargin`, default 3.0 °C (SATtypes.h:588), setting `SATpwmswitchmargin`, clamped to 0.5 to 5.0 (settingStuff.ino:1470); ADR-306 |
 
 The cycle code stores no outside temperature and no maximum modulation per sample (SATcycles.ino:993-1043, SATcycles.ino:1263-1352).
@@ -1869,9 +1864,9 @@ Cadences:
 | every 60 s | 4 h and 24 h window statistics | SATcontrol.ino:1001, SATcontrol.ino:9174-9177 |
 | control tick, `iControlInterval` (default 30 s, clamped 10 to 300) | modulation reliability, flame status, boiler status, sustained switches | SATtypes.h:577, settingStuff.ino:1457, SATcontrol.ino:9207, SATcontrol.ino:9421-9434, SATcontrol.ino:9572-9596 |
 
-The three status functions run only if the tick gets past these returns: hot water (SATcontrol.ino:9238-9269), boiler fault bit (SATcontrol.ino:9327-9340), thermal safe fallback (SATcontrol.ino:9348-9366), summer simmer (SATcontrol.ino:9382-9395) and closed valves (SATcontrol.ino:9399-9411). On those ticks boiler status, flame status and modulation reliability keep their previous values. The cycle tracker runs before the tick, so it is not affected by them.
+The three status functions run only if the tick gets past these returns: hot water (SATcontrol.ino:9238-9269), boiler fault bit (SATcontrol.ino:9327-9340), summer simmer (SATcontrol.ino:9382-9395) and closed valves (SATcontrol.ino:9399-9411). On those ticks boiler status, flame status and modulation reliability keep their previous values. The cycle tracker runs before the tick, so it is not affected by them.
 
-The cycle tracker and the boiler status evaluator detect flame edges independently: the tracker on every pass (SATcontrol.ino:9157), the evaluator only on control ticks through `_bs_prevFlame` (SATcontrol.ino:1073-1083, SATcontrol.ino:1204). On consecutive ticks that reach the evaluator its flame timestamps can lag the real edge by up to one control interval. The hot-water, boiler-fault, thermal-safe, summer-simmer and closed-valve ticks return before it (SATcontrol.ino:9269, SATcontrol.ino:9339, SATcontrol.ino:9365, SATcontrol.ino:9395, SATcontrol.ino:9411), so across such a span the lag can be as long as the span and short flames are not seen by it at all (derived from the order of the code).
+The cycle tracker and the boiler status evaluator detect flame edges independently: the tracker on every pass (SATcontrol.ino:9157), the evaluator only on control ticks through `_bs_prevFlame` (SATcontrol.ino:1073-1083, SATcontrol.ino:1204). On consecutive ticks that reach the evaluator its flame timestamps can lag the real edge by up to one control interval. The hot-water, boiler-fault, summer-simmer and closed-valve ticks return before it (SATcontrol.ino:9269, SATcontrol.ino:9339, SATcontrol.ino:9395, SATcontrol.ino:9411), so across such a span the lag can be as long as the span and short flames are not seen by it at all (derived from the order of the code).
 
 #### 2. Start-up (firmware boot)
 
@@ -2051,7 +2046,7 @@ The PWM idle flag of rule 4 is set by the PWM reset (SATcontrol.ino:1908), which
 - **PWM to continuous exits** (SATcycles.ino:1437-1489), called after the PWM schedule of the tick when the request is above the cold threshold (SATcontrol.ino:9584-9596). Both require PWM mode, no hot water (and 300 s after), heating demand and the PWM ON phase (SATcycles.ino:1441-1446).
   - Underheat: flow <= requested - 3.0 for 180 s, counted only once the flame has burned at least 180 s; a missing flow clears the start (SATcycles.ino:1454-1471). ADR-307.
   - Saturation: PWM off-time 0 for 300 s; no flame condition (SATcycles.ino:1477-1486).
-- **The sustained timers** fire on the first tick at least the set time after the first qualifying tick; a long gap between ticks counts in full (SATcycles.ino:211-219). They are cleared on every mode change (SATcontrol.ino:1927), on disable (SATcontrol.ino:4669), on reactivation (SATcontrol.ino:9218), on every tick with a tolerance-band pause or a request at or below the cold threshold (SATcontrol.ino:9575, SATcontrol.ino:9595), and on hot-water, fault, thermal-safe, summer-simmer and heating-off ticks (SATcycles.ino:271-275, SATcontrol.ino:9338, SATcontrol.ino:9363, SATcontrol.ino:9393, SATcontrol.ino:1983).
+- **The sustained timers** fire on the first tick at least the set time after the first qualifying tick; a long gap between ticks counts in full (SATcycles.ino:211-219). They are cleared on every mode change (SATcontrol.ino:1927), on disable (SATcontrol.ino:4669), on reactivation (SATcontrol.ino:9218), on every tick with a tolerance-band pause or a request at or below the cold threshold (SATcontrol.ino:9575, SATcontrol.ino:9595), and on hot-water, fault, summer-simmer and heating-off ticks (SATcycles.ino:271-275, SATcontrol.ino:9338, SATcontrol.ino:9393, SATcontrol.ino:1983).
 - **Hot water guard.** The end of a draw is stamped by the pass that sees the DHW bit drop (SATcycles.ino:282-289) and refreshed by each hot-water tick (SATcycles.ino:271-276); the guard holds during a draw and for 300 s after it (SATcycles.ino:223-227).
 - **Flame-on time** is used by: the PWM hold of `fModSupDelay` (default 20 s) after flame-on (SATcontrol.ino:1355-1358, SATtypes.h:589), the underheat flame condition (SATcycles.ino:1454-1455), the minimum burn before a tolerance-band stop in continuous mode (SATcontrol.ino:1517-1518; ADR-343) and before a heat-pump or hybrid cold cutoff takes effect (SATcontrol.ino:1551-1552; ADR-350). In PWM the band wait uses the PWM controller's own flame-on anchor instead (SATcontrol.ino:1504-1505, SATcontrol.ino:1516). The PWM ON and OFF phases are not timed from the tracker's flame edges; they use the PWM controller's own anchor (SATcontrol.ino:1468, SATcontrol.ino:1672, SATcontrol.ino:1743; see the PWM section).
 - **PWM start limit.** A new ON phase from ranges 1 to 4 is held while the rolling hour holds the maximum number of PWM starts (SATcontrol.ino:1776-1787). The maximum is 4 when the setting is 4 or more, else 3 (default 3); a heat pump has no limit (SATcontrol.ino:515-522, SATcycles.ino:424-431, SATtypes.h:655). The ON phase at PWM entry with the flame already burning is not held (SATcontrol.ino:1776). A start into range 5 (continuous ON) does not test the limit (SATcontrol.ino:1697-1702).
@@ -2276,7 +2271,7 @@ The cold threshold used by the sustained switches and the heat request is the co
 
 **WebSocket and narration:** a status message and a narration line at flame-on and at flame-off; a discarded short flame gets the flame-off status message but no flame-off narration line (SATcycles.ino:1101-1107, SATcycles.ino:1150-1169, SATcycles.ino:1220-1221), and a narration line for each mode switch (SATcycles.ino:1063, SATcycles.ino:1068, SATcycles.ino:1418, SATcycles.ino:1465, SATcycles.ino:1481).
 
-**MQTT** (`satPublishMQTT` returns when MQTT is off or not connected, or SAT is disabled, SATcontrol.ino:5917-5918; called from the hot-water, thermal-safe, summer, valves and normal ends of the tick, SATcontrol.ino:9268, SATcontrol.ino:9364, SATcontrol.ino:9394, SATcontrol.ino:9410, SATcontrol.ino:9759; also retried between ticks, SATcontrol.ino:9114, and run by the settings echo, SATcontrol.ino:6599):
+**MQTT** (`satPublishMQTT` returns when MQTT is off or not connected, or SAT is disabled, SATcontrol.ino:5917-5918; called from the hot-water, summer, valves and normal ends of the tick, SATcontrol.ino:9268, SATcontrol.ino:9394, SATcontrol.ino:9410, SATcontrol.ino:9759; also retried between ticks, SATcontrol.ino:9114, and run by the settings echo, SATcontrol.ino:6599):
 - The topics from `sat/boiler_status` to `sat/modulation_reliable` below, except `sat/pwm_switch_margin`, are run-time topics: they are left out of the echo pass that republishes settings (SATcontrol.ino:5911, SATcontrol.ino:6003, SATcontrol.ino:6104, SATcontrol.ino:6171, SATcontrol.ino:6598-6600).
 - The 24 h window values have no `sat/24h` topic; they are in the REST status only (SATcontrol.ino:5511-5515).
 - `sat/boiler_status` (SATcontrol.ino:6034-6035, names SATcontrol.ino:1210-1233).
@@ -2504,7 +2499,6 @@ Nothing below happens on a loop pass or tick that returns early. In order:
 | Control timer not due | Nothing from the tick | SATcontrol.ino:9207 |
 | Hot water active | `MM=` at the maximum only | SATcontrol.ino:9238-9270 |
 | Boiler fault | `CS=10`, maximum `MM=`, `CH=0` | SATcontrol.ino:9327-9340 |
-| During an MQTT-loss takeover with a usable room value: the last known room temperature is 2 hours old or more (practically unreachable, see "Not found in the code / unclear") | A fixed safe setpoint, `MM=`, `CH=1` | SATcontrol.ino:9348-9366, SATcontrol.ino:169 |
 
 The window timer check runs here (SATcontrol.ino:9369-9370). Two more conditions return after it:
 
@@ -2892,7 +2886,6 @@ Home Assistant discovery:
 7. At boot, loading a stored target that differs from the default raises the control state reset. It is applied on the first loop pass, after `initSAT()` may already have loaded the PID state. The retry that reads the file again once NTP is synced brings the stored integral back, both when the first load was deferred and when it had succeeded. If the clock was valid at `initSAT()` but NTP is never reported synced, the loaded integral stays cleared (follows from the code, not run) (settingStuff.ino:1442-1446, SATcontrol.ino:7107, SATcontrol.ino:4379-4384, SATcontrol.ino:9059-9072).
 8. Simulation mode writes synthetic values into these records: zone rooms when the zone count is above 1 (with a synthetic setpoint where none was pushed, and a fresh timestamp), and area temperatures when multi-area is on (SATcontrol.ino:7360-7397, SATcontrol.ino:7399-7430). The rest of the simulation model was not analysed for this section.
 9. PID internals, PWM and continuous control, solar gain, PV boost, summer mode, the frost guard, the cold cutoff and the hand-back gates belong to other sections and are not specified here.
-10. The fixed safe setpoint after 2 hours of estimation (behaviour step 4) needs a room value in the tick while the last known room temperature is 2 hours old. That time stamp is refreshed earlier on the same pass whenever the same room reading is strictly between -10 and 50 °C. So the branch cannot be taken except for a reading of exactly -10 or 50 °C (follows from the code, not run) (SATcontrol.ino:8482-8486, SATcontrol.ino:9119, SATcontrol.ino:9348-9350).
 
 ---
 
@@ -2984,7 +2977,7 @@ Timeline from boot.
 
 #### Per control tick (default every 30 s, `satControlLoopRun`)
 
-1. Returns that happen before everything in this section: hot water active (SATcontrol.ino:9238-9269), boiler fault (SATcontrol.ino:9327-9339), thermal-estimation safe setpoint (SATcontrol.ino:9348-9366).
+1. Returns that happen before everything in this section: hot water active (SATcontrol.ino:9238-9269) and boiler fault (SATcontrol.ino:9327-9339).
 2. **Window timer** (SATcontrol.ino:9370). See "Window" below.
 3. **Pressure** update, then the pressure status text (SATcontrol.ino:9373-9374).
 4. **Sun elevation** step, then **solar gain** (SATcontrol.ino:9377-9378):
@@ -3007,7 +3000,7 @@ Timeline from boot.
 9. **Solar offset:** when solar gain is active and enabled and the heating mode is not ECO, `fSolarSetpointOffset` is subtracted from the requested setpoint (SATcontrol.ino:9489-9491). This comes after zone aggregation and before the clamp to 10 °C and the effective maximum, the cold cutoff and the PWM or continuous step (SATcontrol.ino:9460-9474, SATcontrol.ino:9505-9510).
 10. **Diagnostic events** are evaluated, commands are sent, and `satPublishMQTT()` publishes (SATcontrol.ino:9671-9686, SATcontrol.ino:9759).
 
-The integral freeze sits in the PID, not in the tick. With solar gain active and `bSolarFreezeIntegral` on, the whole integral update is skipped (SATpid.ino:289). Otherwise: outside the deadband the integral is halved once when the error leaves the band and then held (ADR-259); inside the band it accumulates (SATpid.ino:291-304). The zone PID integral has no solar condition (SATcontrol.ino:4072). The PID service runs before the tick that updates the solar flag, so a step uses the flag of the last tick that evaluated solar gain (SATcontrol.ino:9202, SATcontrol.ino:9378). Hot-water, fault and thermal-safe ticks return before that evaluation, so the flag and the freeze stay as they were during them (SATcontrol.ino:9238-9269, SATcontrol.ino:9327-9366).
+The integral freeze sits in the PID, not in the tick. With solar gain active and `bSolarFreezeIntegral` on, the whole integral update is skipped (SATpid.ino:289). Otherwise: outside the deadband the integral is halved once when the error leaves the band and then held (ADR-259); inside the band it accumulates (SATpid.ino:291-304). The zone PID integral has no solar condition (SATcontrol.ino:4072). The PID service runs before the tick that updates the solar flag, so a step uses the flag of the last tick that evaluated solar gain (SATcontrol.ino:9202, SATcontrol.ino:9378). Hot-water and fault ticks return before that evaluation, so the flag and the freeze stay as they were during them (SATcontrol.ino:9238-9269, SATcontrol.ino:9327-9340).
 
 #### Per heating control loop (the 3 s suppression refresh)
 
@@ -3036,7 +3029,7 @@ The open flag has a second effect that does not wait for the minimum time: it st
 
 #### Health sensor evaluation
 
-The sync debouncers and most health topics are evaluated inside `satPublishMQTT()` (SATcontrol.ino:5909, SATcontrol.ino:6323-6337, SATcontrol.ino:6412-6453). It returns at once without MQTT or with SAT disabled (SATcontrol.ino:5917-5918). It is called from the control tick (SATcontrol.ino:9759), from the hot-water, thermal-safe, summer and valves-closed paths (SATcontrol.ino:9268, SATcontrol.ino:9364, SATcontrol.ino:9394, SATcontrol.ino:9410), from a 500 ms retry after a full outbox (SATcontrol.ino:9114) and from a settings-only pass that skips the health block (SATcontrol.ino:6598-6600, SATcontrol.ino:6307). With a normal 30 s tick the debouncers therefore advance about once per tick (derived).
+The sync debouncers and most health topics are evaluated inside `satPublishMQTT()` (SATcontrol.ino:5909, SATcontrol.ino:6323-6337, SATcontrol.ino:6412-6453). It returns at once without MQTT or with SAT disabled (SATcontrol.ino:5917-5918). It is called from the control tick (SATcontrol.ino:9759), from the hot-water, summer and valves-closed paths (SATcontrol.ino:9268, SATcontrol.ino:9394, SATcontrol.ino:9410), from a 500 ms retry after a full outbox (SATcontrol.ino:9114) and from a settings-only pass that skips the health block (SATcontrol.ino:6598-6600, SATcontrol.ino:6307). With a normal 30 s tick the debouncers therefore advance about once per tick (derived).
 
 **Sync sensors.** Each keeps a "mismatch since" time. An evaluation without mismatch clears it; the problem is reported once the mismatch has lasted 60 s (SATcontrol.ino:6418-6453).
 
@@ -3067,7 +3060,7 @@ The sync debouncers and most health topics are evaluated inside `satPublishMQTT(
 
 - `no_ignition`: CH asked for 180 s in total without a flame and with the flow below CS. A PWM OFF phase pauses the count; a flame or a flow at or above CS resets it (SATcontrol.ino:8966, SATcontrol.ino:8999-9020).
 - `heating_failure`: SAT at the maximum for a 15 min window with a valid room temperature and a room rise below 0.5 °C. A tolerance-band pause restarts the window; a raised flag is not cleared during such a pause (SATcontrol.ino:9022-9053). A gap of more than 1.5 tick intervals also restarts the window (SATcontrol.ino:8995-8997).
-- A tick that returns early does not evaluate the events, so both flags keep their value through hot water, fault, thermal-safe, summer mode and closed valves (SATcontrol.ino:9238-9412, SATcontrol.ino:9665-9678).
+- A tick that returns early does not evaluate the events, so both flags keep their value through hot water, fault, summer mode and closed valves (SATcontrol.ino:9238-9412, SATcontrol.ino:9665-9678).
 - A SAT switch-off or hand-back clears both flags (SATcontrol.ino:8979-8990, SATcontrol.ino:4661). While either flag is set the self-tune tick is marked with a diagnostic event (SATcontrol.ino:9728).
 
 <a id="s7-formulas"></a>
@@ -3301,13 +3294,13 @@ In simulation the simulated flame counts as CH mode and there is no DHW (SATcont
 - **Summer mode after a gap.** The next check adds or subtracts the whole elapsed time based on one outdoor reading. No code outside `satUpdateSummerSimmer()` clears the counter or the last check time, so this includes time with SAT switched off; disabling the summer setting while SAT is not ticking has no effect until a tick runs (derived from SATcontrol.ino:8721-8736).
 - **Summer mode release.** Every check at or above threshold minus 2 °C refills the count, so release needs `iSummerMinHours` of checks below it since the last such refill (derived from SATcontrol.ino:8755-8768).
 - **Summer mode after a restart.** It starts inactive, so SAT can heat for at least `iSummerMinHours` on a warm day (derived from SATtypes.h:434-435, SATcontrol.ino:8745).
-- **History while not heating.** Both mechanisms are skipped on ticks with hot water, a fault, the thermal-safe setpoint, summer mode, closed valves or no usable room temperature (SATcontrol.ino:9269-9419). They still sample during a cold cutoff, which is applied later in the tick (SATcontrol.ino:9416-9419, SATcontrol.ino:9654-9660).
+- **History while not heating.** Both mechanisms are skipped on ticks with hot water, a fault, summer mode, closed valves or no usable room temperature (SATcontrol.ino:9269-9419). They still sample during a cold cutoff, which is applied later in the tick (SATcontrol.ino:9416-9419, SATcontrol.ino:9654-9660).
 - **Flags on early-return ticks.** The setpoint mismatch check, modulation reliability, flame status and boiler status are not updated on those ticks either, so their last values stay (SATcontrol.ino:9238-9434).
 - **Daily recommendation after a restart.** The text stays "insufficient" until the next UTC day change recomputes it, also when 3 or more days were restored (derived from SATcycles.ino:385, SATcycles.ino:1681-1697).
 - **Daily recommendation after a SAT disable or hand-back.** `satDisable()` clears the daily ring in memory, and the hand-backs for OpenTherm loss, outside temperature and flow temperature use it. The reset is unconditional in `satDisable()`, and the next save writes the cleared data (derived from SATcontrol.ino:4682, SATcontrol.ino:4785, SATcontrol.ino:4918, SATcontrol.ino:4963, SATcycles.ino:1644-1652).
 - **Window detection switched off while a window is open.** Later "closed" messages are ignored and the tick timer does not check the setting, so the switch to Activity can still happen (derived from SATcontrol.ino:2689, SATcontrol.ino:2724-2730).
 - **Several window sensors.** There is one flag; any "closed" message ends the window state (SATcontrol.ino:2698-2704).
-- **Boiler fault.** The history, health and solar updates are all skipped while the fault bit is set, because the tick returns first (SATcontrol.ino:9327-9339). Unlike the hot-water, thermal-safe, summer and valves-closed returns, this return does not call `satPublishMQTT()`, so the sync timers are not evaluated by the tick (SATcontrol.ino:9327-9339, SATcontrol.ino:9268, SATcontrol.ino:9364, SATcontrol.ino:9394, SATcontrol.ino:9410).
+- **Boiler fault.** The history, health and solar updates are all skipped while the fault bit is set, because the tick returns first (SATcontrol.ino:9327-9339). Unlike the hot-water, summer and valves-closed returns, this return does not call `satPublishMQTT()`, so the sync timers are not evaluated by the tick (SATcontrol.ino:9327-9339, SATcontrol.ino:9268, SATcontrol.ino:9394, SATcontrol.ino:9410).
 - **Solar flag after a disable or hand-back.** Only `satUpdateSolarGain()` writes the flag (SATcontrol.ino:8622-8711), so `satDisable()` leaves it set; after a resume a PID step that runs before the first solar evaluation can still be frozen (derived from SATcontrol.ino:9202, SATcontrol.ino:9378, SATpid.ino:289).
 - **SAT switched off.** `satPublishMQTT()` returns early, so its health topics keep the last value sent (SATcontrol.ino:5917-5918).
 - **Drop rate sign.** A negative fit is neither stored nor alarmed, so an earlier positive value can stay published while the alarm condition is false (SATcontrol.ino:6820-6841). The field comment says "negative when suspended", while the code writes 0 (SATtypes.h:305, SATcontrol.ino:6821-6822).
@@ -3413,7 +3406,7 @@ The full timeline, including a later enable, is in [section 1](#s1).
 | Continuous mode clamp refresh of `CS=`, see section 4 | 5 s | SATcontrol.ino:1005, SATcontrol.ino:2845 |
 | No-return start-up flood of `CS=`, see section 4 | checked every pass | SATcontrol.ino:9186 |
 | PID service | every pass calls it; own timing, see section 2 | SATcontrol.ino:9202 |
-| PID state save | 300 s, only after a room temperature was seen | SATcontrol.ino:9719-9721 |
+| PID state save | at most once per 900 s, only on a change, after a room temperature was seen and with a set clock | `satPidPeriodicSave()` |
 | Summer check | 300 s | SATcontrol.ino:8717, SATcontrol.ino:8733 |
 | Frost guard evaluation | 5 s | SATcontrol.ino:3043, SATcontrol.ino:3167 |
 
@@ -3441,7 +3434,7 @@ On a due tick:
 2. DHW detection, power and energy (SATcontrol.ino:9228-9236). During DHW the tick takes the [DHW branch](#s8-f-dhw) and returns (SATcontrol.ino:9238-9269).
 3. Room temperature is read and filtered (SATcontrol.ino:9281-9311).
 4. [Boiler fault stop](#s8-g-limits-and-safety-fallbacks) (SATcontrol.ino:9327-9340).
-5. Outside temperature default, then the thermal safe fallback (SATcontrol.ino:9342-9367).
+5. Outside temperature default (SATcontrol.ino:9342).
 6. Window timer, pressure, sun elevation, solar gain (SATcontrol.ino:9370-9378).
 7. Summer simmer stop, then closed-valves stop (SATcontrol.ino:9381-9412).
 8. Curve recommendation, modulation reliability, setpoint sync check (SATcontrol.ino:9416-9428).
@@ -3529,8 +3522,6 @@ Simulation can only be switched on when no real boiler is present; a detected bo
 **Cold cutoff** (hold rule for heat pump and hybrid: ADR-350). When the requested setpoint is at or below the cold setpoint (28.2 radiators, 22.0 underfloor) the setpoint becomes 10 and PWM is paused (SATcontrol.ino:9643-9659, SATcontrol.ino:141-142). Radiators need 0.5 degrees above the cold setpoint to heat again; underfloor none (SATcontrol.ino:143-144, SATchEnable.h:71-74). On a heat pump or hybrid the cutoff can be held until the flame has burned its minimum time (SATcontrol.ino:9509-9511, SATcontrol.ino:9643); see [section 4](#s4). The cutoff, summer simmer, valves closed and fault stops all send the configured maximum modulation as it is, so the rules of the `MM=` formula below do not apply to them (SATcontrol.ino:9333, SATcontrol.ino:9390, SATcontrol.ino:9406, SATcontrol.ino:1985).
 
 **Tolerance band** (ADR-250). When every deciding room is at least 0.1 above its target, the tick sends `CH=0` only; `CS=`, PWM and the PID keep running. The stop waits for a minimum burn, and CH then stays off for at least 600 s (SATcontrol.ino:9512-9538, SATchEnable.h:27-30, SATchEnable.h:96-103). Details are in [section 4](#s4).
-
-**Thermal safe fallback.** The tick has a branch for the case that a room temperature is present, fireplace mode is off, the MQTT fallback is active and the last room sample stamp is at least 2 hours old; it sends `CS=min(45, effective maximum)` truncated to a whole degree, `MM=<configured maximum>` and `CH=1` (SATcontrol.ino:9346-9366, SATcontrol.ino:449-452, SATcontrol.ino:168-169). In normal running this branch is not reached: earlier in the same pass the stamp is set to the current time whenever the room reading is usable, an estimated reading included (SATcontrol.ino:9119, SATcontrol.ino:8476-8486, SATcontrol.ino:2999-3003). Follows from the code, not run.
 
 **MQTT fallback** (opt-in, off by default). When MQTT is enabled, was connected, has been lost for more than 5 minutes, `bEnabled` is off and the user did not switch SAT off since, SAT takes over. It is lifted when MQTT returns, the option or MQTT is switched off, or the user enables or disables SAT; lifting calls `satDisable()` when `bEnabled` is off (SATcontrol.ino:8775-8803, settingStuff.ino:1394-1397, SATtypes.h:601). The only fallback reason the code sets is "MQTT lost" (SATcontrol.ino:8787).
 
@@ -3635,7 +3626,6 @@ CH=1 otherwise
 | Global maximum fallback | 65 | SATcontrol.ino:152 |
 | Room sample stale (BLE, thermostat) | 300 s | SATcontrol.ino:153-154 |
 | Failed ticks before the safety trip | 5 | SATcontrol.ino:155 |
-| Thermal safe setpoint / age | 45 / 2 h | SATcontrol.ino:168-169 |
 | Link lost | 30 s | SATcontrol.ino:4744 |
 | Longest wait for NTP at the restart decision (counted like the boot silence) | 60 s | SATcontrol.ino:4818 |
 | Boot silence | 60 s | SATcontrol.ino:4831 |
@@ -3745,7 +3735,7 @@ Many of these settings are also writable through MQTT `set/<node>/sat/...` names
 | `PM=28`, `MI=500` | PIC board only | SATcontrol.ino:2193-2199, SATcontrol.ino:2097-2105 |
 | `TP=11:12=` | Immergas selected, before each `MM=` of the control path, not before the hand-back `MM=T` | SATcontrol.ino:792-796, SATcontrol.ino:912 |
 
-Monitoring: core state topics are published on every pass on change, including `sat/fallback_active`, `sat/ot_link_lost`, `sat/outside_temp_missing` and `sat/flow_temp_missing` (SATcontrol.ino:8913, SATcontrol.ino:5792-5802). The full set follows on ticks and on the early returns for DHW, thermal safe, summer and closed valves (SATcontrol.ino:9268, SATcontrol.ino:9364, SATcontrol.ino:9394, SATcontrol.ino:9410, SATcontrol.ino:9759). The status JSON carries `frost_guard_active` (SATcontrol.ino:5553).
+Monitoring: core state topics are published on every pass on change, including `sat/fallback_active`, `sat/ot_link_lost`, `sat/outside_temp_missing` and `sat/flow_temp_missing` (SATcontrol.ino:8913, SATcontrol.ino:5792-5802). The full set follows on ticks and on the early returns for DHW, summer and closed valves (SATcontrol.ino:9268, SATcontrol.ino:9394, SATcontrol.ino:9410, SATcontrol.ino:9759). The status JSON carries `frost_guard_active` (SATcontrol.ino:5553).
 
 **MQTT `control_mode`** accepts only `off`, which switches SAT off. Any other value is ignored and narrated (SATcontrol.ino:5041-5055).
 
@@ -3754,13 +3744,12 @@ Monitoring: core state topics are published on every pass on change, including `
 ### Edge cases
 
 1. A boiler fault during a DHW draw is not acted on by the fault stop until the draw ends, because the DHW branch returns first (SATcontrol.ino:9238-9269, SATcontrol.ino:9327). Follows from the code, not run.
-2. The thermal safe branch needs a room temperature now and a room sample stamp that is 2 hours old, while the same pass refreshes that stamp from the same reading (SATcontrol.ino:9348-9350, SATcontrol.ino:8476-8486). Follows from the code, not run.
-3. The MQTT fallback needs a connection since boot (SATcontrol.ino:8778-8781).
-4. A chosen maximum flow setpoint is not limited by the global maximum or the heat pump cap (SATcontrol.ino:373, SATcontrol.ino:384, SATcontrol.ino:444).
-5. An Immergas boiler detected automatically gets no `TP=` write (SATcontrol.ino:274-277).
-6. A frost guard that is active when SAT takes over sends no `CS=0` (SATcontrol.ino:3082, SATcontrol.ino:3204-3206).
-7. With SAT enabled and the OpenTherm link lost, the frost guard does not act (SATcontrol.ino:3178). Follows from the code, not run.
-8. Detection takes the first table entry with the MemberID, so ID 4 gives Atag and ID 27 gives Immergas. A Geminox detected automatically therefore gets neither the 10 percent minimum modulation nor the no-relative-modulation flag; the user has to select it (SATcontrol.ino:282-297, SATcontrol.ino:218-238).
+2. The MQTT fallback needs a connection since boot (SATcontrol.ino:8778-8781).
+3. A chosen maximum flow setpoint is not limited by the global maximum or the heat pump cap (SATcontrol.ino:373, SATcontrol.ino:384, SATcontrol.ino:444).
+4. An Immergas boiler detected automatically gets no `TP=` write (SATcontrol.ino:274-277).
+5. A frost guard that is active when SAT takes over sends no `CS=0` (SATcontrol.ino:3082, SATcontrol.ino:3204-3206).
+6. With SAT enabled and the OpenTherm link lost, the frost guard does not act (SATcontrol.ino:3178). Follows from the code, not run.
+7. Detection takes the first table entry with the MemberID, so ID 4 gives Atag and ID 27 gives Immergas. A Geminox detected automatically therefore gets neither the 10 percent minimum modulation nor the no-relative-modulation flag; the user has to select it (SATcontrol.ino:282-297, SATcontrol.ino:218-238).
 
 <a id="s8-not-found-in-the-code-unclear"></a>
 
@@ -3842,7 +3831,6 @@ The setting is off by default (SATtypes.h:613-615).
 4. The model is valid after 24 h of accumulated samples (SATcontrol.ino:8558-8561, SATcontrol.ino:160). The coefficient is saved at most hourly, not in simulation (SATcontrol.ino:8564-8570, SATcontrol.ino:159). Simulation learns on a separate copy (SATcontrol.ino:8503-8511).
 5. In MQTT fallback, when no other room source delivers, a thermostat room temperature that exists but is outside -10 to 50 °C is replaced by an estimate from a known earlier value, clamped to 5 to 35 °C (SATcontrol.ino:2999-3003, SATcontrol.ino:8596-8610, SATcontrol.ino:166-167).
 6. The learning pass reads that same room value, finds it valid and stores it as the last known value with the current time (SATcontrol.ino:8478-8487). The estimate therefore continues step by step from its own previous value.
-7. There is a branch that sends a fixed safe setpoint of 45 °C (capped at the effective maximum) when the last known time is 2 h old (SATcontrol.ino:9348-9365, SATcontrol.ino:447-451). Because step 6 refreshes that time earlier on the same pass (SATcontrol.ino:9119), this branch is not reached in normal operation according to the code; not tested. One exception follows from the comparisons: the learning step stores only values strictly between -10 and 50 (SATcontrol.ino:8480), while the control tick also accepts exactly -10 and 50 (SATcontrol.ino:2872-2875), so a reading that stays on either bound does not refresh the time.
 
 #### D. Boiler power, energy and limits from MsgID 15
 
@@ -4017,7 +4005,7 @@ Persisted files of SAT: preset, PID state, PWM flag, energy, estimated energy, s
 
 ### Outputs (to the boiler, to monitoring)
 
-The features in this section that themselves build a boiler command are the thermal safe branch of C.7 (SATcontrol.ino:9357-9361), `TT=` from `climate_target` while SAT is off (MQTTstuff.ino:691-697) and `HW=0` or `HW=1` when the DHW enable setting changes and MsgID 3 reports the feature (settingStuff.ino:1486-1488). Other inputs listed here (target, preset, window, enable and so on) reach the boiler through the control behaviour in the sections above. Monitoring outputs are in sections G to K.
+The features in this section that themselves build a boiler command are `TT=` from `climate_target` while SAT is off (MQTTstuff.ino:691-697) and `HW=0` or `HW=1` when the DHW enable setting changes and MsgID 3 reports the feature (settingStuff.ino:1486-1488). Other inputs listed here (target, preset, window, enable and so on) reach the boiler through the control behaviour in the sections above. Monitoring outputs are in sections G to K.
 
 <a id="s9-edge-cases"></a>
 

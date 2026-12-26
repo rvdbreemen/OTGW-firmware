@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1080,6 +1080,28 @@ static bool isWholeNumberText(const char* value) {
   return *p == '\0';
 }
 
+static bool satBleMacValid(const char* m) {           // empty (clear) or 17-char colon-hex
+  if (!m || m[0] == '\0') return true;
+  if (strlen(m) != 17) return false;
+  for (int p = 0; p < 17; p++) {
+    if (p == 2 || p == 5 || p == 8 || p == 11 || p == 14) { if (m[p] != ':') return false; }
+    else if (!isxdigit((unsigned char)m[p])) return false;
+  }
+  return true;
+}
+
+// TASK-3850: the settings that hold the address of a room sensor. Returns the message for a wrong text, nullptr when it is right or the
+// setting is another one. A SAT area takes a Bluetooth address or the 16 digits of a DS18B20 (ADR-178).
+const __FlashStringHelper* sensorAddressError(const char* field, const char* value) {
+  if (satBleMacValid(value)) return nullptr;
+  if (strcasecmp_P(field, PSTR("SATblemac")) == 0) return F("value must be empty or a Bluetooth address, such as AA:BB:CC:DD:EE:FF");
+  if (strncasecmp_P(field, PSTR("SATsensorarea"), 13) != 0) return nullptr;
+  size_t n = 0;
+  while (isxdigit((unsigned char)value[n])) n++;
+  if (n == 16 && value[n] == '\0') return nullptr;
+  return F("value must be empty, a Bluetooth address such as AA:BB:CC:DD:EE:FF, or the 16 digits (0-9, A-F) of a DS18B20");
+}
+
 //=======================================================================
 void updateSetting(const char *field, const char *newValue)
 { //do not just trust the caller to do the right thing, server side validation is here!
@@ -1104,6 +1126,13 @@ void updateSetting(const char *field, const char *newValue)
   if (isIntSetting(field) && !isWholeNumberText(newValue)) {
     DebugTf(PSTR("[Settings] %s: not a whole number, keeping the current value\r\n"), field);
     if (strcasecmp_P(field, PSTR("SATzonecount")) == 0) g_sawSatZoneCountKey = true;   // the key is there: not an install from before it (TASK-3102)
+    return;
+  }
+
+  // TASK-3850: a wrong address of a room sensor is refused for REST and MQTT. A line of settings.ini is taken as it is, so an
+  // upgrade changes nothing for an address that was stored before this check.
+  if (!g_loadingSettingsFile && sensorAddressError(field, newValue) != nullptr) {
+    DebugTf(PSTR("[Settings] %s: not a sensor address, keeping the current value\r\n"), field);
     return;
   }
 
@@ -1654,19 +1683,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strncasecmp_P(field, PSTR("SATblemac"), 9) == 0 && isdigit((unsigned char)field[9])) {
     int idx = atoi(field + 9);
     if (idx >= 0 && idx < SAT_BLE_MAX_ROSTER) {
-      // Validate: empty (slot cleared) OR 17-char colon-separated hex MAC
-      bool valid = (newValue[0] == '\0');
-      if (!valid && strlen(newValue) == 17) {
-        valid = true;
-        for (int p = 0; valid && p < 17; p++) {
-          if (p == 2 || p == 5 || p == 8 || p == 11 || p == 14) {
-            valid = (newValue[p] == ':');
-          } else {
-            valid = isxdigit((unsigned char)newValue[p]);
-          }
-        }
-      }
-      if (valid) {
+      if (satBleMacValid(newValue)) {   // empty clears the slot
         strlcpy(settings.sat.sBleMac[idx], newValue, sizeof(settings.sat.sBleMac[idx]));
         // Canonicalise to uppercase so onResult comparisons via strcasecmp
         // match the BLE-stack-emitted form.

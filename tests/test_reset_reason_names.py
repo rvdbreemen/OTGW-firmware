@@ -20,6 +20,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PLAT = Path(os.environ.get("OTGW_PLATFORM_H", REPO / "src" / "libraries" / "Platform" / "src" / "platform_esp32.h"))
+MAIN_H = REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"
 KNOWN = ["ESP_RST_POWERON", "ESP_RST_EXT", "ESP_RST_SW", "ESP_RST_PANIC", "ESP_RST_INT_WDT", "ESP_RST_TASK_WDT",
          "ESP_RST_WDT", "ESP_RST_DEEPSLEEP", "ESP_RST_BROWNOUT", "ESP_RST_SDIO", "ESP_RST_USB", "ESP_RST_JTAG",
          "ESP_RST_EFUSE", "ESP_RST_PWR_GLITCH", "ESP_RST_CPU_LOCKUP"]
@@ -47,6 +48,13 @@ class ResetReasonNames(unittest.TestCase):
 
     def test_usb_0xb_is_named(self):
         self.assertRegex(self.body, r"case ESP_RST_USB:\s*str = \"USB reset")
+
+    def test_every_text_fits_in_lastReset(self):
+        # TASK-3869: strlcpy() would cut a longer text without a word
+        size = int(re.search(r"^char\s+lastReset\[(\d+)\]", MAIN_H.read_text(encoding="utf-8"), re.M).group(1))
+        texts = re.findall(r'str = "([^"]*)"', self.body)
+        self.assertGreaterEqual(len(texts), len(KNOWN) + 1)   # and "Unknown"
+        self.assertEqual([t for t in texts if len(t) >= size], [], "lastReset[%d]" % size)
 
     def test_every_known_reason_has_a_case(self):
         for r in KNOWN:

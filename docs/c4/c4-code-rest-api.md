@@ -154,7 +154,7 @@ Over budget gives `429` with `application/problem+json` (RFC 9457; `retry_after`
 - Pull-based `AsyncChunkedResponse`: the emit closure is re-run per TCP window into a windowing sink, so no whole-response buffer exists. The closure must be deterministic, so volatile values (heap, uptime, live telemetry) are frozen in a per-response snapshot (`DeviceInfoSnap`, `DebugDumpSnap`). Used by `device/info`, `debug`, `GET /settings` (the largest response, about 8.6 KB, reading only request-stable state so it needs no snapshot) and the SAT status in `SATcontrol.ino`.
 
 #### `jsonStuff.ino`
-- Escaping and parsing: `escapeJsonStringTo()`, `extractJsonField(json, key, result, size)` (flat-object field extraction), `readJsonStringPair()` / `writeJsonStringPair()` (streaming `dallas_labels.ini` I/O).
+- Escaping and parsing: `escapeJsonStringTo()`, `extractJsonField(json, key, result, size)` (flat-object field extraction).
 - Legacy chunked emitters that remain: `sendStartJsonMap()` / `sendEndJsonMap()`, `sendJsonMapEntry()` overloads, `sendJsonOTmonMapEntry()`, `sendJsonOTmonMapEntryDallasTemp()` and `sendJsonSettingObj()` overloads. `sendOTmonitorV2()` and the settings writer now use `JsonEmit`.
 
 ### Security & Validation Helpers

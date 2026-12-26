@@ -5,6 +5,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- SAT saves its learned PID state at most once every 15 minutes, and only when something changed; it was every 5 minutes. That spares the flash. A power cut can now cost up to 15 minutes of learning. (TASK-3872)
+- SAT also saves its PID state when you restart the gateway from the web page, and no longer before the clock is set, so a good saved state cannot be overwritten just after a start. (TASK-3872)
+
+### Fixed
+
+- **OT-Direct: "Set stored response" now sets a stored response.** On the OTGW32 the web page and `POST /api/v2/otdirect/overrides?action=sr` set a response modifier (`RM=`) instead (TASK-3868).
+- Restoring a `settings.ini` that the gateway cannot read no longer resets every setting without a word. A file with everything on one line, an empty file or a file that is not a `settings.ini` is now refused, the page says why, and your settings stay as they were (TASK-3865).
+- Settings: a wrong address for the Bluetooth room sensor is now refused with a message. Before, the gateway stored it, and SAT then got no temperature from that sensor. An empty field still clears the choice. The sensors of the averaged room temperature get the same check (TASK-3850)
+- Temperature sensors: switching the sensor simulation on with telnet key `d` while the gateway starts can no longer hang the gateway and lose the names of the sensors. A name longer than 23 characters is no longer cut when a new sensor gets its default name (TASK-3817)
+- File explorer: an uploaded file with sensor names or SAT markers is no longer replaced by the older names or markers that the gateway was writing at that moment. Also repaired: after such an upload the names or markers could be gone until the next restart, because the gateway read the file before the upload was complete (TASK-3817)
+
+### Removed
+
+- Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
+- SAT: a step that could send a fixed setpoint of 45 °C after 2 hours without a new room temperature is gone. It did not run in practice: only a room sensor that reported exactly -10.0 or 50.0 °C for 2 hours, while SAT had taken over after a loss of MQTT, could reach it. SAT now treats such a reading as any other. (TASK-3871)
+
 ## [2.0.0-beta.934] - 2026-12-26
 
 ### Added

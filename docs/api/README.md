@@ -372,6 +372,7 @@ Update a single device setting.
 - `400` - Invalid JSON, missing name, unknown setting name, or missing value
 - `400` - A decimal setting (type `f` in the GET) got a value that is not one number, such as `""`, `"abc"` or `"1.234,5"`; body `{"error":{"status":400,"message":"value must be a number"}}`, nothing is stored. A decimal comma is accepted: `"0,69"` is stored as 0.69. Before this, text after a number was cut off (`"55abc"` was stored as 55). `POST /api/v2/sat/settings/<name>` follows the same rule (TASK-3733)
 - `400` - A whole-number setting (type `i` in the GET) got a value that is not one whole number, such as `""`, `"abc"`, `"5abc"`, `"5.7"` or `true`; body `{"error":{"status":400,"message":"value must be a whole number, such as 30; 5.7 and 1.000 are refused"}}`, nothing is stored. `"5.0"` is accepted as 5, with at most two zeros; `"1.000"` is refused, because it can mean one or a thousand. Before this, such a value was stored as 0, as the lowest allowed value, or as the digits in front (`"5.7"` as 5). `SATroomsource` also takes names and does not follow this rule. `POST /api/v2/sat/settings/<name>` follows the same rule; `heating_mode` there takes `eco`, `comfort`, 0 or 1; another whole number is limited to 0 or 1. Over MQTT a refused value is ignored without an answer (TASK-3782)
+- `400` - `satblemac` got a text that is not empty and not a Bluetooth address; body `{"error":{"status":400,"message":"value must be empty or a Bluetooth address, such as AA:BB:CC:DD:EE:FF"}}`, nothing is stored. `satsensorarea0` to `satsensorarea3` follow the same rule and also take the 16 hex digits of a DS18B20. `POST /api/v2/sat/settings/ble_mac` follows the same rule; over MQTT a wrong address is ignored without an answer (TASK-3850)
 - `401` - Authentication required
 - `403` - CSRF protection: invalid origin
 - `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)
@@ -1592,7 +1593,7 @@ These routes are served directly by the web server (not under `/api`):
 |-------|-------------|
 | `/` or `/index` or `/index.html` or `/v2.html` | Web UI (`v2.html.gz`, gzipped, one file); FSexplorer when it is missing |
 | `/pic` | PIC firmware upload page |
-| `/upload` (POST) | File upload handler |
+| `/upload` (POST) | File upload handler. Success is a 303 redirect. A `settings.ini` must have one setting per line and the `hostname` line; any other file with that name is refused with 400 and a text, and the stored settings stay (TASK-3865). 507: the file could not be stored |
 | `/ReBoot` | Restart the gateway. A DIYLESS board (`restart_needs_power_cut` is `true` in `/api/v2/device/info`) answers 409 and does not restart: remove the power for 10 seconds |
 | `/ResetWireless` | Clear the WiFi settings and restart. A DIYLESS board clears them only with `?powercut=1` and does not restart; without it the answer is 409 and nothing changes |
 | `/update` | Firmware and filesystem update over WiFi. A DIYLESS board shows a page about the USB update, and answers 409 to an upload and to `POST /safeboot` |

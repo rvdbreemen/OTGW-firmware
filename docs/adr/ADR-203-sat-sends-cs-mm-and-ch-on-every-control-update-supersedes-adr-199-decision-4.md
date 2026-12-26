@@ -56,6 +56,8 @@ The cadence is Sergeant D's decision in entry 44 (Q13, "Follow thermo-nova": CS,
 
 This ADR supersedes **decision 4 ("CH cadence (kept)") of ADR-199 only**. ADR-199 decisions 1, 2 and 3, its Decision Contract and its scope stay in force. adr-kit has no partial-supersession form: `adr supersede ADR-199 --by ADR-203` would mark all of ADR-199 Superseded, `Accepted -> Amended` is not a legal lifecycle transition in the kit, and `adr relate` writes only a generic `related` cross-reference. The front-matter `supersedes` list therefore stays empty and ADR-199 is not touched by this proposal. **When this ADR is accepted, ADR-199 needs a pointer to it**: run `adr relate ADR-203 --to ADR-199` (reference bookkeeping, allowed on an Accepted record) and do not run `adr supersede`.
 
+Note 2026-12-26 (TASK-3871): the thermal safe fallback is no longer in the code. It started only when the last known room temperature was 2 hours old, and the control loop renews that time in the same pass for every room temperature between -10 and 50 C, the two limits themselves not included. At exactly -10.0 or 50.0 C for 2 hours it could still start; that case is gone as well. Of the four tick send paths named in decision 1, three are left: summer simmer, all valves closed and the main control block. The decision itself does not change.
+
 ## Status History
 
 ```yaml
@@ -90,6 +92,11 @@ status_history:
     changed_by: "Agent (d3)"
     reason: Related to ADR-235 (metadata only; the decision is unchanged)
     changed_via: adr-kit lifecycle
+  - date: 2026-12-26
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-heap)"
+    reason: "Status unchanged. Note added on the removal in TASK-3871."
+    changed_via: "edit by otgw-heap, text by otgw-architect"
 ```
 
 ## Context

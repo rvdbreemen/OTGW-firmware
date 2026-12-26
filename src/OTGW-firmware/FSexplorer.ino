@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -49,6 +49,7 @@ static void sendFSexplorerRedirect();
 // code attributed to the wrong request — while the file CONTENTS stay correct per
 // request, which is the part that used to corrupt.
 static bool s_uploadOk = false;
+static bool s_uploadUnreadable = false;   // TASK-3865: a settings.ini that the loader cannot read; answered with 400
 
 #define MAX_FILES_IN_LIST   40
 
@@ -272,6 +273,8 @@ void setupFSexplorer(){
       // to /upload cannot inherit this request's result.
       const bool uploadOk = s_uploadOk;
       s_uploadOk = false;
+      const bool unreadable = s_uploadUnreadable;
+      s_uploadUnreadable = false;
       // checkHttpAuth() sends a 401 challenge when auth is required and failed,
       // or a 403 when the origin check failed.
       if (!checkHttpAuth()) return;
@@ -280,6 +283,10 @@ void setupFSexplorer(){
       // written. A 303 here used to be sent unconditionally, so an upload onto a
       // full filesystem (or onto a directory name) reported success with no bytes
       // stored. The client already alerts on any non-200 (FSexplorer.html).
+      if (unreadable) {
+        webSendP(400, PSTR("text/plain"), PSTR("Not restored: this is not a settings.ini of the gateway, with one setting per line. Your settings did not change."));
+        return;
+      }
       if (!uploadOk) { webSendStatus(507); return; }
       // Redirect back to FSexplorer.html (303 + Location) — the same outcome the
       // sync server produced with the raw `Header` literal.
@@ -713,9 +720,46 @@ static bool fsIsSettingsPath(const char *path)
   char canon[96];
   return fsCanonicalPath(path, canon, sizeof(canon)) && strcmp_P(canon, PSTR(SETTINGS_FILE)) == 0;
 }
+// TASK-3865: readSettings() reads one setting per line and skips a line of 255 characters or more, so valid JSON on one
+// line would put every setting on its default at the next boot. Every release writes "hostname", so a file is taken as a
+// settings.ini when the loader can read that line and at least one other. One long line between them (an escaped webhook
+// payload) is no problem.
+static bool settingsUploadReadable()
+{
+  static const char hostKey[] PROGMEM = "\"hostname\"";
+  constexpr uint8_t hostLen = sizeof(hostKey) - 1;
+  File f = LittleFS.open(SETTINGS_UPLOAD_FILE, "r");
+  if (!f) return false;
+  uint8_t buf[64];
+  size_t lineLen = 0;
+  uint8_t match = 0, lines = 0;              // match: characters of hostKey seen in a row
+  bool quote = false, key = false, hostLine = false, host = false;
+  for (bool more = true; more && !(host && lines >= 2);) {
+    const size_t n = f.read(buf, sizeof(buf));
+    more = n > 0;
+    for (size_t i = 0; i < (more ? n : 1); i++) {
+      const char c = more ? (char)buf[i] : '\n';   // the last line may have no line end
+      if (c == '\n') {
+        if (key && lineLen < 255) { if (lines < 2) lines++; host |= hostLine; }
+        lineLen = match = 0;
+        quote = key = hostLine = false;
+        continue;
+      }
+      lineLen++;
+      if (c == ':' && quote) { if (!key) hostLine = (match == hostLen); key = true; }
+      if (c == ' ') continue;
+      quote = (c == '"');
+      if (match < hostLen && c == (char)pgm_read_byte(&hostKey[match])) match++;
+      else match = quote ? 1 : 0;
+    }
+  }
+  f.close();
+  return host && lines >= 2;
+}
 // Called at the end of the upload. true: settings.ini is the uploaded file and writeSettings() is blocked until the next boot.
 static bool settingsUploadCommit(bool uploadOk, size_t total)
 {
+  if (uploadOk && !settingsUploadReadable()) { s_uploadUnreadable = true; uploadOk = false; }
   if (!uploadOk) {
     if (LittleFS.exists(SETTINGS_UPLOAD_FILE)) LittleFS.remove(SETTINGS_UPLOAD_FILE);
     return false;                          // the old settings.ini is untouched, writes go on
@@ -755,6 +799,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
   if (index == 0)
   {
     s_uploadOk = false;   // static: reset per upload or a stale result carries over
+    s_uploadUnreadable = false;
 
     // Authorize BEFORE the open. The same-origin check used to run only in the POST
     // completion handler, i.e. after LittleFS.open(...,"w") had already truncated the
@@ -806,7 +851,11 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
 #endif
+      char done[32];                                        // longer paths are neither of the two files below
+      strlcpy(done, request->_tempFile.path(), sizeof(done));
       request->_tempFile.close();
+      dallasLabelsFileChanged(done);                        // TASK-3817: again, the loop task may have read the file before
+      satMarkersFileChanged(done);                          // the close, and then it is still empty
       if (settingsUpload) s_uploadOk = settingsUploadCommit(s_uploadOk, index + len);
       if (settingsUpload && s_uploadOk) noteUploadedBoardMode();   // TASK-3709
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));

@@ -19,7 +19,7 @@ flame-off verdict OVERSHOOT and SAT switches to PWM ("Control mode: PWM (the las
 mode stays continuous.
 
 Mutants (text edits of an in-memory copy of the real source): the marker not set at one site goes red for that site; the marker not cleared
-by a normal tick or by the thermal-safe tick leaves it set while the real setpoint is back.
+by a normal tick leaves it set while the real setpoint is back.
 
 Run: python tests/test_sat_verdict_heating_off_3311.py
 """
@@ -58,7 +58,6 @@ def patched_driver():
          "  } else if (((!bo.ch || bo.cs <= 10.5f) && (uint32_t)(now - g_chOffMs) >= g_runOnMs) || (bo.ch && bo.cs > 10.5f && bo.flow >= bo.cs + bo.hystK)) {")
     once("    else return 2;",
          '    else if (!strcmp(cmd, "runon")) g_runOnMs = (uint32_t)atoi(a);\n'
-         '    else if (!strcmp(cmd, "thermal")) { state.sat.bFallbackActive = atoi(a) != 0; state.sat.iLastKnownRoomMs = g_ms - 8000000UL; }\n'
          '    else if (!strcmp(cmd, "valves")) state.sat.bValvesOpen = atoi(a) != 0;\n'
          '    else if (!strcmp(cmd, "summer")) { settings.sat.bSummerSimmer = true; state.sat.bSummerActive = atoi(a) != 0; }\n'
          '    else if (!strcmp(cmd, "snaph")) ev("STATEH", "%s ho=%d mode=%d final=%.1f flame=%d", a, ' + ho_expr + ',\n'
@@ -144,18 +143,6 @@ class HeatingOffVerdict(unittest.TestCase):
         self.assertEqual(off["ho"], "1")
         self.assertEqual(back["ho"], "0", "the marker is still set while a real control setpoint is sent: real seconds would be left out")
         self.assertGreater(float(back["final"]), 10.0)
-
-    # The thermal safe fallback tick (SATcontrol.ino, `_sat_thermalSafeActive = true`) writes a real control setpoint and returns. Driving it
-    # through the real loop needs SAT enabled by the MQTT fallback plus two hours of estimated room temperature (the shared driver has
-    # neither), so this is a SOURCE-CONTRACT test: the block that writes it also clears the marker. The loop tests cover the other clear sites.
-    THERMAL_BLOCK = re.compile(r"_sat_thermalSafeActive = true;.*?return;", re.S)
-
-    def test_thermal_safe_tick_clears_the_marker_source_contract(self):
-        src = B.rd(B.FW / "SATcontrol.ino")
-        m = self.THERMAL_BLOCK.search(src)
-        self.assertTrue(m, "thermal safe block not found")
-        self.assertIn("state.sat.fFinalSetpoint = satThermalSafeSetpoint();", m.group(0))
-        self.assertIn("state.sat.bHeatingOff = false;", m.group(0), "the thermal safe tick writes a real setpoint without clearing the marker")
 
     # ---- mutants: one text edit of the real source each; the scenario assertions must fail on them ----
     def mutant_run(self, key, old, new, name):

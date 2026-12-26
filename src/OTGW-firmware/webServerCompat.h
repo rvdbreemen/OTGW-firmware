@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -189,25 +189,20 @@ inline void webApplyHeaders(AsyncWebServerResponse* resp) {
 
 //=====[ READ side — stateless queries on currentRequest ]=====================
 //
-// CAUTION: argCompat()/headerCompat()/hostHeaderCompat()/uriCompat() each return
-// a pointer into a SINGLE shared static buffer per function. Do NOT use two calls
-// to the same accessor in one expression, e.g. f(argCompat("a"), argCompat("b")) —
-// the second call clobbers the first's buffer before the call. Copy out (strlcpy)
-// before the next call. All current call sites obey this; new editors must too.
+// argCompat()/headerCompat()/hostHeaderCompat()/uriCompat() return the text that the request itself holds, "" when absent
+// (TASK-3869). Two results can be used side by side. CAUTION: the text can be as long as the client made it, so every copy
+// needs its own limit (strlcpy), and the pointer is dead once the request is: a later piece of an answer or another task
+// needs a copy.
 
 // argCompat preserves the SYNC WebServer arg() MERGED semantics: the sync server
 // returned a value whether it came from the query string OR the POST body. The
 // async server SEPARATES them (getParam(name, isPost)), so we check POST first
-// then GET. Returns "" when absent. The returned pointer is valid only until the
-// next argCompat() call (single static buffer; safe under serialization).
+// then GET.
 inline const char* argCompat(const char* name) {
-  static char buf[160];
-  buf[0] = '\0';
-  if (!currentRequest) return buf;
+  if (!currentRequest) return "";
   const AsyncWebParameter* p = currentRequest->getParam(name, true);   // POST body
   if (!p) p = currentRequest->getParam(name, false);                   // query string
-  if (p) strlcpy(buf, p->value().c_str(), sizeof(buf));
-  return buf;
+  return p ? p->value().c_str() : "";
 }
 inline bool hasArgCompat(const char* name) {
   if (!currentRequest) return false;
@@ -239,14 +234,11 @@ inline bool hasArgCompat(const __FlashStringHelper* name) {
   return hasArgCompat(nbuf);
 }
 
-// Header value (request side). Returns "" when absent. Pointer valid until next call.
+// Header value (request side).
 inline const char* headerCompat(const char* name) {
-  static char buf[160];
-  buf[0] = '\0';
-  if (!currentRequest) return buf;
+  if (!currentRequest) return "";
   const AsyncWebHeader* h = currentRequest->getHeader(name);
-  if (h) strlcpy(buf, h->value().c_str(), sizeof(buf));
-  return buf;
+  return h ? h->value().c_str() : "";
 }
 inline const char* headerCompat(const __FlashStringHelper* name) {
   char nbuf[40];
@@ -262,10 +254,7 @@ inline bool hasHeaderCompat(const __FlashStringHelper* name) {
 
 // Host header (used by the CSRF same-origin check).
 inline const char* hostHeaderCompat() {
-  static char buf[80];
-  buf[0] = '\0';
-  if (currentRequest) strlcpy(buf, currentRequest->host().c_str(), sizeof(buf));
-  return buf;
+  return currentRequest ? currentRequest->host().c_str() : "";
 }
 
 // Map the ESPAsyncWebServer request method to the firmware's HTTPMethod. These
@@ -290,10 +279,7 @@ inline HTTPMethod methodCompat() {
   }
 }
 inline const char* uriCompat() {
-  static char buf[80];
-  buf[0] = '\0';
-  if (currentRequest) strlcpy(buf, currentRequest->url().c_str(), sizeof(buf));
-  return buf;
+  return currentRequest ? currentRequest->url().c_str() : "";
 }
 
 // HTTP Basic Auth check against the current request.

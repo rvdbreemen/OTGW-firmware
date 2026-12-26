@@ -6,7 +6,7 @@ Ceiling = satEffectiveMaxSetpoint(): the boiler's own MaxTSet (MsgID 57 readback
 the heat pump cap, the hard ceiling (underfloor 50, radiators 80) and the global cap while no value is chosen.
 
 The real functions are cut out of src/OTGW-firmware/SATcontrol.ino and compiled with a host C++ compiler (nothing re-implemented):
-the MaxTSet block with satEffectiveMaxSetpoint() and satThermalSafeSetpoint(), satPwmFlameOffHold() (ignition hold and start-up
+the MaxTSet block with satEffectiveMaxSetpoint(), satPwmFlameOffHold() (ignition hold and start-up
 flood), satPwmSuppressionSetpoint() (PWM ON phase, 3 s refresh, flood hand-over) and satCapRepeatCS() (5 s resend, PIC keepalive).
 A sweep over user value, system, source, MsgID 49 bounds, boiler MaxTSet, global cap, flow and return temperature checks every
 value each of those paths can produce against the ceiling. The control tick itself is too large to compile on the host: its
@@ -68,7 +68,6 @@ int main() {
     const float eff = satEffectiveMaxSetpoint();
     chk("ignition hold / flood step (satPwmFlameOffHold)", satPwmFlameOffHold(eff), eff);
     chk("PWM ON suppression / 3 s refresh / flood hand-over (satPwmSuppressionSetpoint)", satPwmSuppressionSetpoint(eff), eff);
-    chk("thermal safe fallback (satThermalSafeSetpoint)", satThermalSafeSetpoint(), eff);
     state.sat.fLastSentCS = 200.0f; chk("5 s resend / PIC keepalive (satCapRepeatCS)", satCapRepeatCS(200.0f), eff);
     state.sat.fLastSentCS = 30.0f;  chk("repeat of a CS below the ceiling", satCapRepeatCS(30.0f), eff < 30.0f ? eff : 30.0f);
     bool chosen = false;
@@ -93,8 +92,7 @@ def fn(src, name):
 def build(workdir, sat_text):
     src = sat_text
     consts = "\n".join(re.search(r"^static const float\s+" + n + r"\b.*$", src, re.M).group(0)
-                       for n in ("SAT_HARD_MAX_FLOOR", "SAT_HARD_MAX_RAD", "SAT_GLOBAL_MAX_SETPOINT", "SAT_MAX_SETPOINT_DEFAULT",
-                                 "SAT_THERMAL_SAFE_FLOW"))
+                       for n in ("SAT_HARD_MAX_FLOOR", "SAT_HARD_MAX_RAD", "SAT_GLOBAL_MAX_SETPOINT", "SAT_MAX_SETPOINT_DEFAULT"))
     block = mt.cut(src, "// --- User Max flow setpoint", "// Returns heating curve base offset")
     quant = fn(src, "satQuantizeTenths") if "satQuantizeTenths(" in src else ""   # TASK-1738 helper used by satCapRepeatCS
     funcs = fn(src, "satPwmFlameOffHold") + fn(src, "satPwmSuppressionSetpoint") + quant + fn(src, "satCapRepeatCS")
@@ -171,7 +169,6 @@ class CeilingPaths(unittest.TestCase):
             ("satSendCS", "cs, true"),                                    # flood step: satPwmFlameOffHold(satEffectiveMaxSetpoint()) (forced, TASK-1924)
             ("satSendCS", "satCapRepeatCS(state.sat.fLastSentCS)"),       # 30 s repeat (TASK-1924)
             ("satSendCS", "cs"),                                          # retry of a dropped CS: capped by satEffectiveMaxSetpoint() just above (TASK-1924)
-            ("satSendCS", "(float)(int)state.sat.fFinalSetpoint"),        # thermal safe fallback: satThermalSafeSetpoint()
             ("satSendCS", "10.0f"),                                       # summer simmer: SAT_MIN_SETPOINT, below any ceiling
             ("satSendCS", "10.0f"),                                       # valves closed
             ("satSendCS", "10.0f"),                                       # boiler fault stop (TASK-3328, entry 629): SAT_MIN_SETPOINT, below any ceiling

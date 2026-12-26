@@ -43,7 +43,7 @@ static void reset() {
   settings = Settings(); state = State(); OTcurrentSystemState = OTSys();
   g_flame = false; g_flow = 50; g_ret = 30; g_due = true; g_hourLimit = false; g_csSent = 0; g_csLast = 0; g_hasOT = true; g_cold = 28.2f;
   _pwm_waitingForFlame = false; _pwm_flameOffHoldSetpoint = 0; _pwm_flameOnMs = 0; _pwm_lastOffTimeMs = 1; _pwm_lastOnTimeMs = 1;
-  _pwm_effectiveBoilerTemp = 0; _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _pwm_effectiveBoilerTemp = 0; _sat_lastControlCS = 0;
 }
 int main(int argc, char** argv) {
   if (argc < 2) return 2;
@@ -137,7 +137,6 @@ def build(workdir: Path):
         ("satPwmReset", "static void satPwmReset(){ }"),
         ("satSetControlMode", "static void satSetControlMode(int m){ state.sat.eControlMode = m; }"),
         ("_sat_lastControlCS", "static float _sat_lastControlCS = 0;"),
-        ("_sat_thermalSafeActive", "static bool _sat_thermalSafeActive = false;"),
         ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(bool handBack = false){ }"),
     ):
         if name not in body:

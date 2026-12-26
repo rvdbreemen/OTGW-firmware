@@ -310,7 +310,7 @@ class SustainedSwitches(unittest.TestCase):
         back = 90000                            # o@30 p@60 o@90 ...
         self.assertEqual(self.switch_at(ticks(30000, "opoooo")), back + SWITCH_MS)
 
-    # Case 6: ticks that bypass the switch (DHW, fault, thermal-safe, summer, cold setpoint) clear the start.
+    # Case 6: ticks that bypass the switch (DHW, fault, summer, cold setpoint) clear the start.
     def test_6_bypassed_ticks_clear_the_start(self):
         resume = 150000                         # o@30 b@60 b@90 b@120 o@150 ...
         self.assertEqual(self.switch_at(ticks(30000, "obbboooo")), resume + SWITCH_MS)
@@ -879,9 +879,6 @@ class BypassSource(unittest.TestCase):
 
     def test_fault_return(self):
         self._skip_before_return('boiler fault flag detected')
-
-    def test_thermal_safe_return(self):
-        self._skip_before_return("_sat_thermalSafeActive = true;")
 
     def test_summer_simmer_return(self):
         self._skip_before_return("if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {")

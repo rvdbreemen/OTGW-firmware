@@ -36,7 +36,7 @@ int main() {
   g_flame = false; g_flow = 50; g_ret = 30; g_due = true; g_hourLimit = false; g_hasOT = true; g_cold = 28.2f;
   satPwmReset();
   _pwm_effectiveBoilerTemp = 50.0f;
-  _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _sat_lastControlCS = 0;
   state.sat.eControlMode = SAT_MODE_PWM; state.sat.bDhwActive = false;
   std::string cmd; int cph = 3; double ratio = 0.22, dur = 0; std::string init = "burning"; std::vector<Ev> evs;
   int nochon = 0; unsigned long long baseMs = 100000000ULL;

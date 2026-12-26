@@ -1,7 +1,7 @@
 <!--
 ***************************************************************************  
 **  Program  : FSexplorer.html
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.944
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -461,7 +461,7 @@
                     if (xhr.status == 200) {
                         loadFileList(file.name);
                     } else {
-                        alert('Upload failed!');
+                        alert('Upload failed! ' + (xhr.status == 400 ? xhr.responseText : ''));
                     }
                     progressBar.style.display = 'none';
                     uploadBtn.style.display = 'inline-block';

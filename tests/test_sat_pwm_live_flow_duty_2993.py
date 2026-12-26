@@ -40,7 +40,7 @@ int main() {
   settings = Settings(); state = State(); OTcurrentSystemState = OTSys();
   g_flame = false; g_flow = 50; g_ret = 30; g_due = true; g_hourLimit = false; g_hasOT = true; g_cold = 28.2f;
   satPwmReset();
-  _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _sat_lastControlCS = 0;
   settings.sat.iCyclesPerHour = 4;                    // indigo: dutyMax 0.90 at 4 cycles/h
   state.sat.eControlMode = SAT_MODE_PWM; state.sat.bDhwActive = false; state.sat.bPwmFlameRequested = false;
   const uint32_t base = 100000000UL;

@@ -118,6 +118,9 @@ static bool platformMutexLock(PlatformMutex, uint32_t waitMs = 0) { if ((g_busy 
 static void platformMutexUnlock(PlatformMutex) { g_held--; }
 
 // ---- web stubs
+struct WebHeapNow { uint32_t freeHeap = 0; };             // the note of a cut answer: test_labels_markers_locks_3817.py runs the real one
+static WebHeapNow* s_cutLater = nullptr;
+static void webLogCut(size_t, const WebHeapNow&) { DebugTln(0); }
 static int g_code = 0; static std::string g_body; static std::string g_req;
 static const char* bodyCompat() { return g_req.c_str(); }
 static void webSend(int c, const __FlashStringHelper*, const char* b) { g_code = c; g_body = b; }
@@ -361,18 +364,20 @@ class Wiring(unittest.TestCase):
         cls.helper = blank_comments_and_strings(read(SRC / "helperStuff.ino"))
         cls.main = blank_comments_and_strings(read(SRC / "OTGW-firmware.ino"))
 
-    def test_defaults_writer_flushes_then_reloads_under_the_lock(self):
+    def test_defaults_go_into_the_copy_only(self):
+        # TASK-3817: no file access and no log line under the lock (tests/test_labels_markers_locks_3817.py runs it)
         body = function_body(self.sens, "ensureSensorDefaultLabels")
-        self.assertRegex(body, r"platformMutexLock\(s_dlMutex\);\s*if \(flushDallasLabelsLocked\(\)\) \{\s*"
-                               r"ensureSensorDefaultLabelsFile\(\);\s*loadDallasLabelsLocked\(\);\s*s_dlGen\+\+;\s*\}\s*"
-                               r"platformMutexUnlock\(s_dlMutex\);")
+        self.assertNotRegex(body, r"LittleFS|File\b|flushDallasLabels|loadDallasLabels")
+        self.assertRegex(body, r"s_dlGen\+\+;\s*s_dlDirty = true;")
+        self.assertLess(body.index("platformMutexUnlock(s_dlMutex);"), body.index("Debug"))
 
     def test_fsexplorer_upload_and_both_deletes_report_the_change(self):
         fx = blank_comments_and_strings(read(FSX_INO))
         self.assertRegex(fx, r"LittleFS\.remove\(deletePath\)\) \{\s*dallasLabelsFileChanged\(deletePath\);")
         self.assertRegex(fx, r'LittleFS\.remove\(argCompat\("\s*"\)\);\s*dallasLabelsFileChanged\(argCompat\("\s*"\)\);')
         self.assertRegex(fx, r"dallasLabelsFileChanged\(request->_tempFile\.path\(\)\);\s*(?:\w+FileChanged\(request->_tempFile\.path\(\)\);\s*)*"
-                         r"(?:#if HAS_REMOTE_TELEMETRY\s*remoteTelemetryEvFw\([^;]*;[^\n]*\s*#endif\s*)?request->_tempFile\.close\(\);")
+                         r"(?:#if HAS_REMOTE_TELEMETRY\s*remoteTelemetryEvFw\([^;]*;[^\n]*\s*#endif\s*)?char done\[32\];[^\n]*\n\s*strlcpy\(done, [^;]*;\s*"
+                         r"request->_tempFile\.close\(\);\s*dallasLabelsFileChanged\(done\);")
 
     def test_loop_flushes_restart_flushes_boot_loads_before_the_web_server(self):
         self.assertIn("loopDallasLabels();", function_body(self.helper, "loopLittleFSStatus"))
