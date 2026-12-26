@@ -103,6 +103,7 @@ static uint8_t otDHWOverride = 0xFF;   // the commands otdStatusCmdNow() reads, 
 static bool otCoolingEnable = true, otCH2Enable = true, otSummerMode = false, otDHWBlocking = false;
 static bool otdWriteOverrideActive(uint8_t) { return false; }
 static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
+static bool otdReadChanged(uint8_t) { return false; }   // idem
 static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS = 10000;
 static bool otIsVentSlave() { return false; }
 static uint16_t otBoilerCache[128]; static bool otBoilerCacheValid[128];

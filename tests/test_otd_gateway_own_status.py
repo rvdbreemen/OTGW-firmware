@@ -121,6 +121,7 @@ static uint8_t otDHWOverride = 0xFF;   // the commands otdStatusCmdNow() reads, 
 static bool otCoolingEnable = true, otCH2Enable = true, otSummerMode = false, otDHWBlocking = false;
 static bool otdWriteOverrideActive(uint8_t) { return false; }
 static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
+static bool otdReadChanged(uint8_t) { return false; }   // idem
 
 // Bus stand-in: every frame the gateway sends reaches the boiler model.
 static int g_bootCH = -1;           // boiler CH demand: bit 0 of the last MsgID 0 it received

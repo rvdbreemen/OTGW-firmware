@@ -124,6 +124,7 @@ static unsigned long otSlaveFrame = 0;
 static bool otdMasterRelaysWrite(unsigned long) { return false; }
 static unsigned long buildStatusRequest() { return 0; }
 static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
+static bool otdReadChanged(uint8_t) { return false; }   // idem
 static bool otdIsAltSlot(uint8_t) { return true; }
 static unsigned long otdSrReply(unsigned long, unsigned long r) { return r; }   // TASK-1804 A6: SR= not under test here (test_otd_sr_alt_slot)
 static uint8_t otdAltScheduleIndex(uint32_t) { return OT_SCHEDULE_SIZE; }
