@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-25T20:48:05Z'
+updated_date: '2026-12-26T02:25:07Z'
 field_updated_at:
-  content: '2026-12-25T20:48:05.442Z'
+  content: '2026-12-26T02:25:07.732Z'
 labels:
   - ot-direct
   - sat
@@ -109,4 +109,6 @@ AC4 is met: ADR-360, Accepted by Robert on 2026-12-19 after two second readers (
 AC2 stays open: after the switch the answer on MsgID 9 is tested, but no test shows that Follow adopts a dialled setpoint after the switch. AC5 waits for that. AC6 stays open: the review in the notes was before the changes of 2026-12-22 and does not name them.
 
 2026-12-25, for #6: the review of 3d29236ce was done today by reading the code (OTGW-field-data/_comms/task-3571-20261225/review-3d29236ce.md). It has seven findings; the split between a served thermostat and no thermostat holds. Robert, interactive in the coordinator session, 2026-12-25, asked at 14:55 and answered by 15:17, exact minute not recorded: "Alles repareren". Six findings are repaired in TASK-3860 before RC3; #6 stays open until then. Finding 1 (Push setpoint off while SAT runs) is a question for Sergeant D.
+
+2026-12-26, otgw-dev, criterion 2, test only: tests/test_otd_follow_after_switch_3571.py, 12 tests. It runs the real code of the detection, the switch of ADR-376, the relay, the frame decoder and the Follow functions of SAT. After the switch, without a new command: the gateway sends no frames of its own, Push setpoint shows the setpoint of SAT on the thermostat, and Follow thermostat setpoint adopts a dialled setpoint without a TC= going back. All 12 are green on beta.934 (888ed6024). On the code of beta.813, before the switch, only the first part is red (it stays in master mode and sends 160 or 161 frames of its own); Push and Follow are green there too, in master mode. So the criterion as written, red on the code before it, holds for the switch itself and not for Push and Follow. The text of the criterion is a question to Robert; no tick in this note. Four wrong variants are each seen by the test; on beta.813 those four are skipped. Not covered: real bus timing, a real thermostat or boiler, the PIC path.
 <!-- SECTION:NOTES:END -->
