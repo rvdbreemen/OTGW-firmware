@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-26T01:52:59Z'
+updated_date: '2026-12-26T07:20:33Z'
 field_updated_at:
-  content: '2026-12-26T01:52:59.278Z'
+  content: '2026-12-26T07:20:33.435Z'
 labels:
   - network
   - otdirect
@@ -24,6 +24,8 @@ ordinal: 1300000
 workflow_history:
   - at: '2026-12-26T01:52:59Z'
     checked: {ac: [2, 3, 4]}
+  - at: '2026-12-26T07:20:33Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -34,7 +36,7 @@ Re-scoped on 2026-12-16 by the coordinator's order after Robert's answers (this 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real boot-decision code: the wire is taken at boot when link plus address are there, with stored WiFi and without; no link, or no address after the wait, gives today's order (stored WiFi: startWiFi; none: the portal); a forced portal and a Classic never take the path; red on origin/dev 1c848113e (no early path) and green on the fix, both runs quoted.
+- [x] #1 Host test on the real boot-decision code: the wire is taken at boot when link plus address are there, with stored WiFi and without; no link, or no address after the wait, gives today's order (stored WiFi: startWiFi; none: the portal); a forced portal and a Classic never take the path; red on 76784f121, the last commit without the early path and green on the fix, both runs quoted.
 - [x] #2 Host test of the link rule and the boot wiring (ADR-369): no link waits at most 5 s and then continues (stored WiFi: startWiFi; none: the portal); link plus address takes the wire and skips the WiFi association and the portal; link without address continues 10 s after the link was first seen; the decision uses the physical link state, not only DHCP success; two named constants, the same with and without stored WiFi; the OpenTherm engine runs on every pass of the wait; the portal opens before our web server starts
 - [x] #3 Host test of the boot-loop guard (ADR-335 Decision 5, Robert's answer B, DM 1580900184504672380): crash-only counting, one case per raw reset code, two crashed early boots then portal-first until a power-on, 120 s of uptime clears, wrong magic resets; scripts/check_rtc_layout.py passes on the built ELF; while the guard is closed the W5500 is not started by any route, and one log line says so (ADR-369).
 - [x] #4 tests/test_w5500_otdirect_only_on_otgw32.py and tests/test_board_detect_persist_gate.py (ADR-201) are updated to the moved block, each with a red mutant, green on the fix; exactly one initEthernet() call site and one detection-block call site; only a positive PIC verdict is persisted.
@@ -206,4 +208,8 @@ Host tests only; there is no unit with a network cable on the test bench. This p
 2026-12-26 otgw-dev: criteria 2, 3 and 4, run on the commit of beta.934 (888ed6024), all green: test_boot_wire_first_3339.py 17 tests, test_boot_guard_3339.py 12, test_boot_early_ethernet.py 38, test_w5500_otdirect_only_on_otgw32.py 6, test_board_detect_persist_gate.py 7. Criterion 2: no link waits 5 s and a link without an address goes on 10 s after the link was first seen, the same with and without a stored network; the engine runs on every pass of the wait; the portal opens before our web server starts. Criterion 3: crash-only counting with one case for each raw reset code, two crashed starts close the guard until a power-on, 120 s of uptime clear the count, a wrong magic resets it; with a closed guard the chip is not started by any route and one log line says so; each of eight wrong variants is seen; scripts/check_rtc_layout.py passes on the ELF of beta.934 (7 records). The guard test is red on beta.836, the code before the guard: 12 of 18 by assertion. Criterion 4: without its condition around initEthernet() 5 of the 6 tests of test_w5500_otdirect_only_on_otgw32.py are red; test_board_detect_persist_gate.py makes its own wrong variant (OT-Direct stored without a PIC) at each run and sees it; one call of initEthernet() and one of resolveHardwareMode() in setup(). Not shown by these tests: the wait on real hardware. None of our bench units has the network chip.
 
 2026-12-26 otgw-docs, evidence opened and read. The result files agree with the note above (OTGW-field-data/_comms/task-3339-20261224/results-20261226/, 847-guard-red-on-836.txt and 847-guard-green.txt one folder up). #1 stays open: its text names a commit on which the test cannot be built, and only Robert changes that text.
+
+#1 has a new text: the commit is 76784f121 and no longer 1c848113e, on which the test cannot be built. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: the new text "as proposed".
+
+2026-12-26 otgw-docs, #1, evidence opened and read. tests/test_boot_wire_first_3339.py on the code of 76784f121: 8 of 13 tests red, by assertion, 0 errors; on beta.934 17 green. Evidence: OTGW-field-data/_comms/task-3339-20261224/results-20261226/, wt-tests-rc3_old3339.txt and wt-rc3-try_test_boot_wire_first_3339.txt. Host tests only, no unit with a network cable.
 <!-- SECTION:NOTES:END -->

@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T19:53:48Z'
-updated_date: '2026-12-25T19:53:55Z'
+updated_date: '2026-12-26T07:20:39Z'
 field_updated_at:
-  content: '2026-12-25T19:53:55.472Z'
+  content: '2026-12-26T07:20:39.711Z'
 labels:
   - heap
   - web
@@ -54,4 +54,8 @@ May touch TASK-3766 (web buffers) and TASK-3761. TASK-3868 repairs the bug that 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 otgw-docs: the coordinator gives this task to otgw-heap, after TASK-3866.
+
+Waiver AC6 (Robert, interactive 08:13): "3869 #6 laten vervallen" for "A6: sizeof(BLERuntime) is 52 bytes, read from the ELF, and the tests of the Bluetooth sensors pass"
+
+Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator. The number and the text of #6 stay, so that the other criteria keep their numbers.
 <!-- SECTION:NOTES:END -->

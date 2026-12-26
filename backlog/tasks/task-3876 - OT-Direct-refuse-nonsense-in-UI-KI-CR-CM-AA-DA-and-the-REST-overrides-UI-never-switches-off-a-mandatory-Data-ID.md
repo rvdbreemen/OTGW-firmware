@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:25Z'
+updated_date: '2026-12-26T07:20:49Z'
+field_updated_at:
+  content: '2026-12-26T07:20:49.071Z'
 labels:
   - opentherm
   - otdirect
@@ -47,4 +50,11 @@ Definition of done, next to the project default:
 - [ ] #3 A stored list that already holds a mandatory ID, for example "0,1,27", restores only 27 at start.
 - [ ] #4 KI=, CR=, CM=, AA= and DA= refuse text, a number above 127 and text after the number, and then change nothing. Valid values, including 0 for KI=, CR= and CM=, give the same answer as before.
 - [ ] #5 REST overrides: `msgid` other than 1 to 3 digits up to 127 gives 400 and queues nothing. `action=sr&msgid=18&value=0100` gives the thermostat 0x0100, and 0014 gives 0x0014, followed in the test up to the answer frame. `action=rm` keeps its hexadecimal value.
+- [ ] #6 TP= refuses text, a missing number and text after a number with SE, and then sends nothing to the boiler. Host test on the real command code, first red on the old code. Well-formed TP= commands, such as those of SAT, work as before.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+#6 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "TP= weigeren (Aanbevolen)". Text by otgw-dev. Without this check `TP=11:5=abc` writes 0 to a boiler parameter (read in the code, not run).
+<!-- SECTION:NOTES:END -->

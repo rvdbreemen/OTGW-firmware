@@ -5,11 +5,12 @@ title: >-
   first, then a Sergeant D question
 status: In Progress
 assignee:
-  - '@claude'
+  - '@otgw-heap'
 created_date: '2026-12-18T13:23:00Z'
-updated_date: '2026-12-25T13:29:13Z'
+updated_date: '2026-12-26T07:31:45Z'
 field_updated_at:
-  content: '2026-12-25T13:29:13.430Z'
+  assignee: '2026-12-26T07:31:43.126Z'
+  content: '2026-12-26T07:31:45.157Z'
 labels:
   - sat
   - self-tune
@@ -59,4 +60,8 @@ AC2, cost of option B on the same data (recomputed, with the 4 h limit): 27, 49,
 Side finding, separate defect: the day-parts of the self-tune follow UTC, not the local clock that ADR-320 P3 asks for (localtime_r at SATcontrol.ino:8026-8037, configTime(0, 0) at networkStuff.ino:1413, no time zone set in src). In the logs 64 window lines rebuild only with UTC, none only with Central European Time.
 
 2026-12-25 otgw-docs, evidence opened and read back. #3: the drafts are docs/sat/research/2026-12-18-settle-gate-question-draft.md (table with entries 306, 302 to 304, 423, 585, 586, 589 and 591 against ADR-228, ADR-230 and ADR-320, and whether each agrees) and 2026-12-22-settle-gate-field-check-and-question-v6.md (options A, B and C with consequence, file:line and simulation numbers). open-questions.md has it as Q-SETTLE1, queued. It has not been posted, so there is no answer yet (#4).
+
+The answer is B, for 2.0.0, from Sergeant D and Robert, 2026-12-26, 07:24 to 08:10 local (register entry 707; it supersedes entry 706). After a target change of 0.5 C or more, hours do not count until 2 hours have passed and the room is within 0.3 C of the target, for at most 4 hours. Entry 340 is narrowed by this: the morning heat-up after a night setback no longer counts.
+
+Robert, interactive in the coordinator session, 2026-12-26, 08:17, passed on by the coordinator: this goes into RC3. Built by otgw-heap, design by otgw-architect, version beta.957. #4 stays open until the gate is built and tested. Not in the answer and for the design: how an hour counts that is only partly inside the gate, and what a second target change within the 4 hours does. The limit of 4 hours is not simulated.
 <!-- SECTION:NOTES:END -->

@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:30Z'
+updated_date: '2026-12-26T07:20:54Z'
+field_updated_at:
+  content: '2026-12-26T07:20:54.072Z'
 labels:
   - opentherm
   - otdirect
@@ -50,4 +53,13 @@ Definition of done, next to the project default:
 - [ ] #4 A thermostat's own MsgID 70 passes unchanged.
 - [ ] #5 The gateway no longer sends a read of MsgID 101 of its own accord. The answer to a thermostat's MsgID 101 is still published.
 - [ ] #6 The help texts of the four settings say what happens, including that they do not change a MsgID 70 frame of the thermostat itself. The bit numbers in OTDirecttypes.h are right.
+- [ ] #7 The settings "Open ventilation bypass now" and "Ventilation bypass: automatic" are shown again on the settings page of a gateway with OT-Direct, in every language of the page. Page test, first red on the old page.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+#7 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "Zichtbaar maken (Aanbevolen)". The question named what follows: a ventilation setting that was already on sends a real command after the update, and the gateway no longer asks for MsgID 101 by itself. Say both in the release notes.
+
+For #7: the page hides the rows otdopenbypass and otdautobypass with SET_HIDE_ROW (v2.js:5494 on cdf01c505). TASK-3121 did that because nothing in the firmware read them. The third row there, otdhasbypassrelay, is another setting and is not part of this answer.
+<!-- SECTION:NOTES:END -->

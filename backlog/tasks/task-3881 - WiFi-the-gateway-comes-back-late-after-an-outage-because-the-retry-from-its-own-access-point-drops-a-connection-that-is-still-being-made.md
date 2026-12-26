@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
+updated_date: '2026-12-26T07:20:52Z'
+field_updated_at:
+  content: '2026-12-26T07:20:52.004Z'
 labels:
   - wifi
   - network
@@ -46,4 +49,11 @@ Points for the implementer:
 - [ ] #3 Bench .76, the same trial as on 2026-12-25 (a block of about 12 minutes, web page open): the time between removing the block and the first answer is in the build ledger next to the 5 min 12 s of beta.895, and the gateway did not break a connection that was being made
 - [ ] #4 In the same trial there is no restart and no crash log, MQTT is connected again and the settings are equal
 - [ ] #5 python evaluate.py --quick shows no new FAIL, and the other WiFi tests are green
+- [ ] #6 When no device is on the gateway's own access point, the gateway keeps trying the home network and does not disconnect at the end of a try. With a device on it, the 30 seconds and the 5 minutes stay as they are. Host test, red on the old code.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+#6 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:06, passed on by the coordinator: "Ook blijven proberen (Aanbevolen)". Text by otgw-dev.
+<!-- SECTION:NOTES:END -->

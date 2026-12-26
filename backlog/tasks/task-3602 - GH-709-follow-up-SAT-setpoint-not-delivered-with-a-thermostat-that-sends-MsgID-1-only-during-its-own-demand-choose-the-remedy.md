@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:31:36Z'
-updated_date: '2026-12-25T08:54:00Z'
+updated_date: '2026-12-26T07:32:26Z'
 field_updated_at:
-  content: '2026-12-25T08:54:00.798Z'
+  content: '2026-12-26T07:32:26.453Z'
 labels:
   - sat pic gh-709
 milestone: 2.0.1
@@ -33,6 +33,7 @@ Follow-up of GH 709 (https://github.com/rvdbreemen/OTGW-firmware/issues/709). Fi
 - [ ] #2 One remedy from options 3 to 7 is chosen by Robert, and for options 4 and 5 by Sergeant D, with the decision and its source in the notes
 - [ ] #3 A follow-up implementation task exists for the chosen remedy, or the notes say why none is needed
 - [ ] #4 The 709 issue gets a reply with the outcome, without remote telemetry numbers
+- [ ] #5 Before option A is built: recordings show that a boiler with CH=0 stays off when the setpoint is above 10; the notes name the recordings, how many boilers and how long. When a boiler does not stay off, the question goes back to Sergeant D
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +48,8 @@ Proposed new sentences for the description: 'The reporter's thermostat stops sen
 AC1 (otgw-docs, 2026-12-24): thermostat Intergas Comfort Touch, boiler Intergas Kombi Kompakt HReco 36. The reporter found no setting for OpenTherm, modulating or on/off control in the menu or the manual of the thermostat. The boiler has a parameter "E." (how it reacts to OpenTherm and the room thermostat) that is on 3, load control. Source: comments of the reporter of 2026-12-20 and 2026-12-22 19:33 UTC, https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7964811048 . We have not tested what the other values of "E." do together with SAT.
 
 Robert, interactive in the coordinator session, 2026-12-25 about 08:00: "Terugvalstand in SAT" (a fall-back in SAT). About 08:02, on the time: "Ontwerp nu, bouwen 2.0.1 (Recommended)". Sergeant D decides the behaviour, so criterion 2 stays open until that decision is in these notes.
+
+Sergeant D chose A for release 2.0.1, 2026-12-26, 08:22 local (register entry 708, local, not pushed yet). A: SAT keeps control and heats with CH on and off; on a gateway where the setpoint did not reach the boiler before, the PWM pause sends CH=0 with the calculated setpoint, not CS=10; the stop at a boiler fault stays CS=10 and CH=0. #2 stays open: it also needs the choice of Robert.
+
+#5 is the check that the question to Sergeant D promised. It is not done yet.
 <!-- SECTION:NOTES:END -->

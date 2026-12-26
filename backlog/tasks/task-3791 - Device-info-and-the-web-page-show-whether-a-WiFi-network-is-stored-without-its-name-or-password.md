@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-26T02:29:01Z'
+updated_date: '2026-12-26T07:20:57Z'
 field_updated_at:
-  content: '2026-12-26T02:29:01.370Z'
   status: '2026-12-26T02:29:01.370Z'
+  content: '2026-12-26T07:20:57.195Z'
 labels:
   - network
   - web-ui
@@ -63,4 +63,6 @@ The firmware knows this already: networkStuff.ino reads getWiFiIsSaved() at star
 #6 and #7: evaluate.py --quick on dev: 0 failed. Sizes of 2.0.0-beta.934+888ed60 against 2.0.0-beta.923+6454054, for TASK-2038, TASK-3790, TASK-3791, TASK-3838, TASK-3846, TASK-3851, TASK-3858, TASK-3860 and TASK-3862 together: image 2365728 B against 2362960 B, limit 2376335 B; static RAM 221788 B against 221768 B, baseline 224248 B. scripts/check_static_ram.py passes. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, lines of 01:46.
 
 #4 and #5 stay open: both are also about the line on the web page, which otgw-webui still has to make.
+
+The line on the web page (#4, #5) is part of RC3. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "WiFi opgeslagen-regel (Aanbevolen)". For otgw-webui, version beta.956.
 <!-- SECTION:NOTES:END -->

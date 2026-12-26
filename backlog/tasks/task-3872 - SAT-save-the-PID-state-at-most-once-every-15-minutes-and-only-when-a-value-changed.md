@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T21:21:30Z'
-updated_date: '2026-12-25T23:02:33Z'
+updated_date: '2026-12-26T07:20:44Z'
 field_updated_at:
-  content: '2026-12-25T23:02:33.220Z'
+  content: '2026-12-26T07:20:44.773Z'
 labels:
   - sat
   - heap
@@ -49,7 +49,7 @@ Points for the implementer (from reading, not run):
 <!-- AC:BEGIN -->
 - [ ] #1 Red then green on the real code: with a value that changes all the time, the periodic save writes at most once every 15 minutes; the old code writes every 5 minutes
 - [ ] #2 Red then green on the real code: when no stored value changed, the periodic save writes nothing; the notes name the fields that count as a change
-- [ ] #3 A planned restart, switching SAT off and the flush command still save at once
+- [ ] #3 A planned restart saves once the clock is synced; switching SAT off and the flush command save at once
 - [ ] #4 After a restart with a file of up to 15 minutes old SAT behaves as before with a file of up to 5 minutes old; the saved outside temperature with its 1 hour limit is covered by a test, also when nothing changed for more than an hour
 - [ ] #5 The other tests of the PID state are green; each test that changes is named in the notes with the reason
 - [ ] #6 The comment in the code, docs/sat/firmware-sat-spec.md and the CHANGELOG name the new times
@@ -70,4 +70,8 @@ Two points that criteria 3 and 9 do not settle yet; the coordinator is asked:
 2. The code of today does not save the PID state at a planned restart at all. doRestart() (helperStuff.ino:1024) saves the settings, the sensor labels, the SAT markers and the water meter, not the PID state. satPersistAllToFs() has one caller in src/: the update of the filesystem (OTGW-ModUpdateServer-esp32.h:921). With the periodic save at 15 minutes a planned restart would then lose up to 15 minutes. So "still" in criterion 3 and in the decision of 2026-10-28 does not match the code. Read on origin/dev 3da46a86e, not run.
 
 For the implementer: at a filesystem update the old file is put back first and then written again from memory (same file, :1004-1006). When the second step waits for the clock, the old file must still be there; cover this with a test.
+
+#3 has a new text, so that it agrees with #9. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "3872 #3", as proposed. Old text: "A planned restart, switching SAT off and the flush command still save at once".
+
+Point 1 of the note above is settled by this. Point 2 stays for the implementer: the code of today does not save the PID state at a planned restart, so this is new behaviour.
 <!-- SECTION:NOTES:END -->
