@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-23T15:27:46Z'
-updated_date: '2026-12-26T19:07:15Z'
+updated_date: '2026-12-26T19:10:16Z'
 field_updated_at:
   status: '2026-12-26T15:28:01.591Z'
-  content: '2026-12-26T19:07:15.094Z'
+  content: '2026-12-26T19:10:16.787Z'
 labels:
   - heap
   - telemetry
@@ -23,6 +23,8 @@ workflow_history:
   - at: '2026-12-26T15:28:01Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T19:10:16Z'
+    checked: {ac: [1, 3, 4, 5]}
 ---
 
 ## Description
@@ -33,11 +35,11 @@ Telemetry work buffers are static on the OTGW32, which never uses them, and can 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every use of a buffer that can be absent handles that; a test covers telemetry reset and the answer No without telemetry ever started
+- [x] #1 Every use of a buffer that can be absent handles that; a test covers telemetry reset and the answer No without telemetry ever started
 - [ ] #2 A settings file with roster entries survives a load and save on a board without PSRAM, or Robert has decided otherwise
-- [ ] #3 ADR text that a part needs is accepted by Robert before that part is pushed
-- [ ] #4 Bench on both boards: largest free block before and after, and the graph history still works
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #3 ADR text that a part needs is accepted by Robert before that part is pushed
+- [x] #4 Bench on both boards: largest free block before and after, and the graph history still works
+- [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -62,4 +64,6 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 2026-12-26 otgw-docs: correction, the task for the list of Bluetooth sensors is TASK-3899, not TASK-3898.
 
 2026-12-26 otgw-docs, bench results on both boards, read in the build ledgers of 2.0.0-beta.999+0cbe961 and +e3f3b88. Before is beta.994, after is beta.999+0cbe961, which also holds TASK-3754 and TASK-3767, so the figures are of the three together. Original OTGW with an ESP32-S3 module (PSRAM): 57116 B free without an upload, was 49408 and 49304 B; largest free block 31732 B, unchanged; graph history status 200. OTGW32 (no PSRAM), one round after against the mean of three rounds before: 5213 to 5439 B more free; largest free block 63476 B, was 57332 to 61428 B; graph history status 200. On the RC3 build e3f3b88 the OTGW32 gave 120 slots of 30 s after 66 minutes, and the page drew the SAT line at opening and after a reload without page errors. Limits: the temperatures were empty, because that unit has no boiler or thermostat; 40 of the 120 slots have no SAT target, all in the time of the replay trials; the answer No for telemetry was not tried on a gateway, only in the host test.
+
+2026-12-26 otgw-docs, ticks on the request of otgw-dev, with the evidence read or run by me. #1: tests/test_telemetry_never_started_3769.py 9 of 9 and tests/test_graph_ring_absent_3769.py 6 of 6 green on dev, each with a variant without the check that is caught; host tests only. #3: ADR-420 is Accepted in 00c47ba1a, before the code in 0cbe9610c, on the approval in advance of Robert, typed 12:52: "Je hebt mijn akkoord voor besluiten en ADRs." Robert has not read the text. #4: the bench figures of both boards in the note above. #5: evaluate.py --quick on dev gives no FAIL; the build ledger of 0cbe961 has 34 test files, 766 tests, green, 2 skipped with a reason. #2 stays open: the list of Bluetooth sensors is TASK-3899, now for 2.0.1, so this task stays In Progress until Robert has decided about #2.
 <!-- SECTION:NOTES:END -->
