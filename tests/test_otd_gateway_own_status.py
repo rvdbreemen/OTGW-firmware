@@ -64,6 +64,11 @@ def slices(src):
     own = markers(src, "otdOwnStatusAllowed")   # absent before TASK-1701
     if own:
         parts.append(own)
+    if "static OtdStatusCmd otdStatusCmdNow()" in src:   # one rule for the own and the relayed status
+        types = (REPO / "src" / "OTGW-firmware" / "OTDirecttypes.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        parts.append(markers(types, "OtdStatusCmd"))
+        parts.append(function(src, r"^static uint8_t otdRelayedStatusHB\("))
+        parts.append(function(src, r"^static OtdStatusCmd otdStatusCmdNow\(\)\s*\{"))
     parts.append(function(src, r"^static unsigned long buildStatusRequest\(\)\s*\{"))
     if "static void otdNoteCmdSent(" in src:   # TASK-1855: the command-sent hook of the two consumers
         parts.append(function(src, r"^static void otdNoteCmdSent\(uint32_t frame, uint32_t now\)\s*\{"))
@@ -112,6 +117,10 @@ static bool otdMasterRelaysWrite(unsigned long) { return false; }
 static bool otdCsOverrideActive() { return false; }
 static bool satOwnsControlSetpoint() { return false; }
 static bool otPushSpoof = false;   // TASK-1845: buildStatusRequest() enables DHW while a push is spoofed
+static uint8_t otDHWOverride = 0xFF;   // the commands otdStatusCmdNow() reads, with their boot values
+static bool otCoolingEnable = true, otCH2Enable = true, otSummerMode = false, otDHWBlocking = false;
+static bool otdWriteOverrideActive(uint8_t) { return false; }
+static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
 
 // Bus stand-in: every frame the gateway sends reaches the boiler model.
 static int g_bootCH = -1;           // boiler CH demand: bit 0 of the last MsgID 0 it received

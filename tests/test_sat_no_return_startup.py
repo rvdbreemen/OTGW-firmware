@@ -432,6 +432,7 @@ struct State { OTBus otBus; OTD otd; }; static State state;
 // Gateway mode without a thermostat: the scheduler sends on its own timer (TASK-1701, TASK-1707).
 enum OTDirectMode { OTD_MODE_GATEWAY = 1 }; static OTDirectMode otCurrentMode = OTD_MODE_GATEWAY;
 static unsigned long buildStatusRequest() { return 0xFFFF0000UL; }
+static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
 static bool otIsVentSlave() { return false; }
 static constexpr uint32_t OTD_MWT_MS = 100;   // TASK-1954: MWT floor of the scheduler; never stamped in this harness
 static uint32_t otdLastConvEndMs = 0;

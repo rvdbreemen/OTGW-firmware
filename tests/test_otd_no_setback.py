@@ -13,6 +13,7 @@ the MsgID 0 master status byte. OTGW_OTD_INO points at another copy for old-vs-f
 Run: python tests/test_otd_no_setback.py
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -85,6 +86,9 @@ static char* dtostrf(double v, int, int, char* b) { sprintf(b, "%.1f", v); retur
 static bool g_cs = false, g_sat = false;
 static bool otdCsOverrideActive() { return g_cs; }
 static bool satOwnsControlSetpoint() { return g_sat; }
+static uint8_t otDHWOverride = 0xFF;   // the commands otdStatusCmdNow() reads, with their boot values
+static bool otCoolingEnable = true, otCH2Enable = true, otSummerMode = false, otDHWBlocking = false;
+static bool otdWriteOverrideActive(uint8_t) { return false; }
 """
 
 MAIN = r"""
@@ -104,6 +108,9 @@ int main(int argc, char** argv) {
 }
 """
 
+STATUS_CMD = re.search(r"// --- OtdStatusCmd begin\n(.*?)// --- OtdStatusCmd end",
+                       (REPO / "src" / "OTGW-firmware" / "OTDirecttypes.h").read_text(encoding="utf-8").replace("\r\n", "\n"), re.S).group(1)
+
 
 class NoSetback(unittest.TestCase):
     tmp = None
@@ -113,6 +120,8 @@ class NoSetback(unittest.TestCase):
     def setUpClass(cls):
         body = "\n".join([cut_braced("static void checkThermostatTimeout()"),
                           cut_braced("static uint8_t otdEffectiveMasterFlags(uint8_t boardFlags, bool chModeOff, bool csOverrideActive)"),
+                          STATUS_CMD, cut_braced("static uint8_t otdRelayedStatusHB(uint8_t hb, const OtdStatusCmd& c)"),
+                          cut_braced("static OtdStatusCmd otdStatusCmdNow()"),
                           cut_braced("static unsigned long buildStatusRequest()")])
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "t.cpp"

@@ -37,6 +37,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
 - SAT: a step that could send a fixed setpoint of 45 °C after 2 hours without a new room temperature is gone. It did not run in practice: only a room sensor that reported exactly -10.0 or 50.0 °C for 2 hours, while SAT had taken over after a loss of MQTT, could reach it. SAT now treats such a reading as any other. (TASK-3871)
+- OTGW32 without a thermostat: `CL=` now also switches cooling on, and `C2=` the second heating circuit, as they already did with a thermostat. Before, the boiler got only the value. `CE=0` and `H2=0` switch them off
+- OTGW32: the ventilation settings now reach the ventilation unit in the gateway's own message. Before, they were stored but never sent. Check them before you update: a setting that is already on becomes a real command. The two bypass settings were hidden and now have a row under Settings, OT-Direct. Not tested on a real ventilation unit yet
+- OTGW32: the gateway no longer asks for the solar storage status by itself, because that request also told the solar system to switch off. When a thermostat asks, the answer is still shown and published. Without a thermostat that asks, this status is no longer updated
 
 ### Added
 

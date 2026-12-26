@@ -58,7 +58,7 @@ async function look(h, pic) {
   return { nav: (nav || '').trim(), picRow, bootRows, otd };
 }
 
-test('OT-Direct board: no PIC temperature sensor row, nav subtitle without pic, not-available line, bypass rows hidden', { skip }, async () => {
+test('OT-Direct board: no PIC temperature sensor row, nav subtitle without pic, not-available line, no bypass relay row', { skip }, async () => {
   const h = await startPage({ api: fakeDevice(false) });
   try {
     const r = await look(h, false);
@@ -67,9 +67,11 @@ test('OT-Direct board: no PIC temperature sensor row, nav subtitle without pic, 
     assert.equal(r.bootRows, false, 'the boot-commands rows do nothing without a PIC and are hidden on OT-Direct');
     assert.equal(r.nav, 'debug · files · system', 'Advanced subtitle has no pic');
     assert.match(r.otd.page, /Not available on this board: PIC firmware updates and Bluetooth sensors\./, 'the not-available line');
-    // nothing reads the three bypass settings in this release (TASK-3121, coordinator decision): no row promises a function
-    assert.deepEqual(r.otd.labels, { otdopenbypass: null, otdautobypass: null, otdhasbypassrelay: null }, 'the three bypass rows are hidden');
-    assert.doesNotMatch(r.otd.page, /bypass/i, 'no bypass text in the OT-Direct group');
+    // the gateway sends the two ventilation settings (TASK-3877), so a user can see them and switch them off; nothing reads the relay setting (TASK-3121)
+    assert.match(r.otd.labels.otdopenbypass || '', /Open ventilation bypass now/, 'the row to open the ventilation bypass is shown');
+    assert.match(r.otd.labels.otdautobypass || '', /Ventilation bypass: automatic/, 'the row for the automatic ventilation bypass is shown');
+    assert.equal(r.otd.labels.otdhasbypassrelay, null, 'the bypass relay row is hidden');
+    assert.doesNotMatch(r.otd.page, /bypass relay fitted/i, 'no relay setting in the OT-Direct group');
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
 });

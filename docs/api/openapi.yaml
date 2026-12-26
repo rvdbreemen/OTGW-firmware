@@ -2807,13 +2807,13 @@ paths:
                         description: Ventilation control enabled (OT MsgID 70 HB bit 0)
                       open_bypass:
                         type: boolean
-                        description: Open the ventilation bypass valve (OT MsgID 70 HB bit 2)
+                        description: Open the ventilation bypass valve (OT MsgID 70 HB bit 1)
                       auto_bypass:
                         type: boolean
-                        description: Automatic ventilation bypass valve mode (OT MsgID 70 HB bit 3)
+                        description: Automatic ventilation bypass valve mode (OT MsgID 70 HB bit 2)
                       free_vent_enable:
                         type: boolean
-                        description: Free ventilation mode (OT MsgID 70 HB bit 4)
+                        description: Free ventilation mode (OT MsgID 70 HB bit 3)
                       vent_setpoint:
                         type: integer
                         description: Ventilation setpoint 0-100 % (OT MsgID 71 HB)

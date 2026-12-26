@@ -5560,9 +5560,9 @@
   // and in the settings file.
   // TASK-2023: updatecheckasked is the one-time question's flag, set by the UI itself.
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
-  // TASK-3121: the three bypass settings are stored and shown only, nothing reads them in this release (settingStuff.ino:500-501, restAPI.ino:629-630,
-  // the relay readers sit inside '#if HAS_BYPASS_RELAY'; docs ch11.2: bypass is not supported), so no row promises a function. Labels and help stay in the dictionaries.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
+  // TASK-3121: no row for otdhasbypassrelay: it does nothing in this release, its readers sit inside '#if HAS_BYPASS_RELAY' (docs ch11.2: bypass is not
+  // supported). Its label and help stay in the dictionaries. The two ventilation bypass settings have a row since the gateway sends them (TASK-3877).
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1, statistics: 1, statisticsasked: 1, statisticsreported: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;

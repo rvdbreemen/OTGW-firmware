@@ -11,6 +11,11 @@ Ground truth (PIC 6.8, OTGW-other-projects/otgw-6.8/gateway.asm):
 OT-Direct before the fix: CE= and H2= defaulted to off, so C2=40 alone switched the CH2 enable bit off and CL=50 the
 cooling enable bit; CL=0 cleared the cooling level and echoed "0.00".
 
+The gateway's own MsgID 0 (buildStatusRequest(): master mode, and gateway mode without a thermostat) follows the same
+rule: a held CL= or C2= sets its bit there too, until CE=0 / H2=0. The PIC has one rule for both frames (readstatus).
+Before that change the own frame had the bits only after CE=1 / H2=1. The class OwnFrame compares it with a model of
+the old rule over every combination of commands: only the bits of a held CL= / C2= may differ.
+
 The code under test is REAL: the C2, CL, CE and H2 branches of handleOTDirectCommand(), enqueueWriteCommand(),
 set/clearOverride(), updateWriteCache(), clearWriteOverride(), setOTParityBit(), the otOverrides table, the declarations
 of otCoolingEnable and otCH2Enable, otdCsOverrideActive(), the otdEffectiveMasterFlags and otdRelayedStatus blocks and
@@ -22,6 +27,7 @@ Old-vs-fix: OTGW_OTD_INO points at another copy of OTDirect.ino, e.g.
   OTGW_OTD_INO=$TMP/OTDirect.ino python tests/test_otd_cool_ch2_defaults.py
 Run: python tests/test_otd_cool_ch2_defaults.py
 """
+import itertools
 import os
 import re
 import shutil
@@ -50,7 +56,7 @@ STUBS = r"""
 #define OTDDebugTf(...) do {} while (0)
 #define DebugTf(...) do {} while (0)
 enum class OpenThermMessageType { READ_DATA = 0, WRITE_DATA = 1 };
-typedef uint8_t OpenThermMessageID;
+struct OpenThermMessageID { uint8_t v; static const uint8_t Status = 0; OpenThermMessageID(uint8_t x) : v(x) {} operator uint8_t() const { return v; } };
 static inline void setOTParityBit(unsigned long &frame);
 struct OpenTherm {
   static unsigned long buildRequest(OpenThermMessageType t, OpenThermMessageID id, uint16_t data) {
@@ -77,6 +83,16 @@ static bool otChModeOff = false;
 static bool otSummerMode = false;
 static bool otDHWBlocking = false;
 static bool otPushSpoof = false;   // TASK-1845: the relayed status forces DHW enable only while the push is spoofed
+enum { OTD_MODE_GATEWAY = 1, OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
+static int otCurrentMode = OTD_MODE_MASTER;
+#define IS_MASTER_MODE() (otCurrentMode == OTD_MODE_MASTER)
+static bool g_sat = false;
+static bool satOwnsControlSetpoint() { return g_sat; }
+static void otdPushEnd() {}
+static void otdPushStart() { otPushSpoof = true; }   // the push itself: tests/test_otd_dhw_push_pic.py
+static void otdPersistHW(char) {}
+static void otdPersistBool(bool& s, bool v) { s = v; }
+static struct { struct { bool bSummerMode = false; } otd; } settings;
 static char g_reply[32];
 static void synthesizeResponse(const char* c, const char* v) { snprintf(g_reply, sizeof g_reply, "%.2s: %s", c, v); }
 static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeof g_reply, "%s", s); }
@@ -85,11 +101,24 @@ static void otDirectBridgeProcessStatus(const char* s) { snprintf(g_reply, sizeo
 MAIN = r"""
 int main(int argc, char** argv) {
   // argv: commands "XX=value", then the thermostat's master status byte as "hb:<hex>"; prints replies and the relayed byte
+  // "mode:<n>" and "sat:<0|1>" set the state, "own" prints the gateway's own MsgID 0 frame
   for (int i = 1; i < argc; i++) {
     if (strncmp(argv[i], "hb:", 3) == 0) {
       unsigned long req = strtoul(argv[i] + 3, nullptr, 16) << 8;   // READ_DATA MsgID 0
       setOTParityBit(req);
       printf("HB %02lX\n", (otdRelayedStatusFrame(req) >> 8) & 0xFF);
+    } else if (strncmp(argv[i], "mode:", 5) == 0) {
+      otCurrentMode = atoi(argv[i] + 5);
+    } else if (strncmp(argv[i], "sat:", 4) == 0) {
+      g_sat = atoi(argv[i] + 4) != 0;
+    } else if (strcmp(argv[i], "--") == 0) {   // the next case: everything as after a boot
+      otMasterStatusFlags = 0x01; otDHWOverride = 0xFF; otChModeOff = otSummerMode = otDHWBlocking = otPushSpoof = g_sat = false;
+      otCoolingEnable = otCH2Enable = true; otCurrentMode = OTD_MODE_MASTER;
+      for (uint8_t k = 0; k < OT_OVERRIDE_COUNT; k++) otOverrides[k].active = false;
+    } else if (strcmp(argv[i], "cs") == 0) {
+      setOverride(1, 0x2800);
+    } else if (strcmp(argv[i], "own") == 0) {
+      printf("OWN %08lX\n", buildStatusRequest());
     } else {
       g_reply[0] = 0; g_nframes = 0;
       cmd(argv[i], argv[i] + 3);
@@ -158,7 +187,8 @@ def build_source() -> str:
         parts.append(block(src, "otdPicFloat"))
     parts.append(block(src, "otdEffectiveMasterFlags"))
     parts.append(block(src, "otdRelayedStatus"))
-    body = "".join(branch(src, a, b) + "\n  " for a, b in (("C", "2"), ("C", "L"), ("C", "E"), ("H", "2")))
+    parts.append(func(src, "static unsigned long buildStatusRequest()"))
+    body = "".join(branch(src, a, b) + "\n  " for a, b in (("C", "2"), ("C", "L"), ("C", "E"), ("H", "2"), ("H", "W"), ("C", "H"), ("S", "M"), ("B", "W")))
     parts.append("static bool cmd(const char* buf, const char* value) {\n  const char cmd0 = buf[0], cmd1 = buf[1];\n"
                  "  char rspBuf[16];\n  if (false) {}\n  " + body + "\n  return true;\n}")
     return STUBS + "\n".join(parts) + MAIN
@@ -216,6 +246,63 @@ class CoolCh2Defaults(unittest.TestCase):
         out = run("CL=50", "CL=x", "hb:00")
         self.assertIn("REPLY CL: -", out)
         self.assertEqual(hb(out), "HB 00")
+
+
+
+class OwnFrame(unittest.TestCase):
+    """The gateway's own MsgID 0, through the real commands."""
+
+    @staticmethod
+    def own(*script):
+        return [line.split()[1] for line in run(*script) if line.startswith("OWN ")]
+
+    def bits(self, *script):
+        return int(self.own(*script, "own")[-1], 16) >> 8 & 0xFF
+
+    def test_cl_sets_cooling_enable_until_ce_0(self):
+        for mode in ("mode:3", "mode:1"):
+            self.assertEqual(self.bits(mode, "CL=50"), 0x04, mode)
+            self.assertEqual(self.bits(mode, "CL=50", "CE=0"), 0x00, mode)
+            self.assertEqual(self.bits(mode, "CL=50", "CL=x"), 0x00, mode)
+
+    def test_c2_sets_ch2_enable_until_h2_0(self):
+        for mode in ("mode:3", "mode:1"):
+            self.assertEqual(self.bits(mode, "C2=40"), 0x10, mode)
+            self.assertEqual(self.bits(mode, "C2=40", "H2=0"), 0x00, mode)
+            self.assertEqual(self.bits(mode, "C2=40", "C2=0"), 0x00, mode)
+
+    def test_ce_1_or_h2_1_alone_keeps_its_bit(self):
+        self.assertEqual(self.bits("CE=1"), 0x04)
+        self.assertEqual(self.bits("H2=1"), 0x10)
+
+    def test_every_other_combination_is_the_old_frame(self):
+        """The old rule as a model, checked against the old source with OTGW_OTD_INO (then only the held cases fail)."""
+        script, expect, held = [], [], []
+        for mode, sat, cs, hw, ch, sm, bw, ce, h2, cl, c2 in itertools.product(
+                (1, 3, 4), (0, 1), (0, 1), ("", "0", "1", "A", "P"), ("", "0"), ("", "1"), ("", "1"),
+                ("", "0", "1"), ("", "0", "1"), (0, 1), (0, 1)):
+            script += ["--", "mode:%d" % mode, "sat:%d" % sat] + (["cs"] if cs else [])
+            script += ["%s=%s" % (k, v) for k, v in (("HW", hw), ("CH", ch), ("SM", sm), ("BW", bw), ("CE", ce), ("H2", h2)) if v]
+            script += (["CL=50"] if cl else []) + (["C2=40"] if c2 else []) + ["own"]
+            flags = (0x02 if hw in ("1", "P") else 0) | (0x20 if sm else 0) | (0x40 if bw else 0)
+            flags |= (0x04 if ce == "1" else 0) | (0x10 if h2 == "1" else 0)
+            ch_on = (not ch) if cs else (sat or mode == 4)      # CH= counts only while a CS= is in force
+            flags |= 0x01 if ch_on else 0
+            if cl and ce != "0":
+                flags |= 0x04
+            if c2 and h2 != "0":
+                flags |= 0x10
+            held.append(bool(cl or c2))
+            expect.append(flags)
+        got = []
+        # the command line has a limit: hand the script over in pieces that start at a "--"
+        cuts = [i for i, t in enumerate(script) if t == "--"][::200] + [len(script)]
+        for a, b in zip(cuts, cuts[1:]):
+            got += [int(f, 16) >> 8 & 0xFF for f in self.own(*script[a:b])]
+        self.assertEqual(len(got), len(expect))
+        wrong = [(i, h) for i, (g, e, h) in enumerate(zip(got, expect, held)) if g != e]
+        self.assertEqual([i for i, h in wrong if not h], [], "a frame without a held CL= / C2= changed")
+        self.assertEqual(len(wrong), 0, "%d of %d frames, all with a held CL= or C2=" % (len(wrong), len(got)))
 
 
 if __name__ == "__main__":

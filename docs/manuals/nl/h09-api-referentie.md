@@ -280,6 +280,7 @@ Op OT-Direct leest de firmware de getallen in deze commando's zoals PIC-firmware
 
 - Twee decimalen tellen mee en de derde rondt af (`CS=49.72` stuurt 49,72, `OT=9.999` stuurt 10,00); één decimaal is tienden (`RT=25.4` is 25,40). Het antwoord toont de opgeslagen waarde met twee decimalen.
 - `CS=`, `C2=`, `BS=`, `CL=`, `CC=` en `RT=` nemen 0 tot 100: boven 100 is `OR`, een minteken, een lege waarde of tekst is `SE`. `CL=` met tekst wist het koelniveau juist (`CL: -`).
+- Op de OTGW32 zet `CL=` ook de koeling aan en `C2=` het tweede verwarmingscircuit, met en zonder thermostaat, tot `CE=0` of `H2=0`.
 - `TT=`, `TC=` en `SB=` weigeren een minteken (`SE`); `SB=0` is `SE`. `SB=` blijft tussen 1 en 30.
 - `SW=` en `SH=` antwoorden `BV` buiten de grenzen die de ketel in MsgID 48 en 49 meldt, of 20-80 en 10-90 zolang hij die nog niet gemeld heeft; 0 zet ze terug.
 - `OT=` wist de buitentemperatuur (`OT: -`) bij tekst, bij `OT=-` en bij een waarde van 64 of hoger.
@@ -680,6 +681,10 @@ Retourneert de opgeslagen OT-direct-configuratie: modus, de setback-temperatuur 
 ##### POST /api/v2/otdirect/settings
 
 OT-direct-instellingen bijwerken. Alleen meegegeven parameters worden gewijzigd. Parameters: `setbacktemp`, `ventenable`, `openbypass`, `autobypass`, `freeventenable`, `ventsetpoint`. Onbekende parameters worden genegeerd.
+
+De gateway stuurt `ventenable`, `openbypass`, `autobypass` en `freeventenable` naar de ventilatie-unit in zijn eigen MsgID 70-bericht; een gewijzigde instelling gaat met het eerstvolgende bericht mee. Een MsgID 70-bericht van de thermostaat verandert hij niet, en een thermostaat die zelf MsgID 70 stuurt, beslist alleen.
+
+Op de OTGW32 vraagt de gateway de status van de zonneboiler (MsgID 101) niet uit zichzelf op, omdat dat verzoek ook de stand van de zonneboiler instelt. `PM=101` vraagt hem nog wel op, met stand 0: helemaal uit.
 
 ##### GET /api/v2/otdirect/overrides
 

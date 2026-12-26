@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirecttypes.h
-**  Version  : v2.0.0-beta.994
+**  Version  : v2.0.0-beta.995
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -116,11 +116,11 @@ struct OTDirectSettingsSection {
   bool     bFailSafe          = true;  // FS= stored and answered like the PIC; no effect on OT-Direct (TASK-1950)
   uint16_t iMsgInterval       = 1000;  // MI= minimum inter-message gap (ms, 100-1275); above 1000 it works as 1000 (TASK-3774)
   bool     bHasBypassRelay    = false; // Persisted: bypass relay fitted on this board (user-declared, TASK-933 P2)
-  // --- TASK-584: ventilation override persistence ---
+  // --- TASK-584: ventilation override persistence --- (sent by otdReadRequestData(); a thermostat's own MsgID 70 is not changed)
   bool     bVentEnable        = false; // Ventilation control enabled (OT MsgID 70 HB bit0)
-  bool     bOpenBypass        = false; // Open bypass valve (OT MsgID 70 HB bit2)
-  bool     bAutoBypass        = false; // Automatic bypass valve mode (OT MsgID 70 HB bit3)
-  bool     bFreeVentEnable    = false; // Free ventilation mode (OT MsgID 70 HB bit4)
+  bool     bOpenBypass        = false; // Open bypass valve (OT MsgID 70 HB bit1)
+  bool     bAutoBypass        = false; // Automatic bypass valve mode (OT MsgID 70 HB bit2)
+  bool     bFreeVentEnable    = false; // Free ventilation mode (OT MsgID 70 HB bit3)
   uint8_t  iVentSetpoint      = 0;     // Ventilation setpoint 0-100% (OT MsgID 71 LB)
   // --- TASK-1836: command state the PIC keeps in EEPROM (gateway.asm SaveConfig), restored at boot.
   // Written by the commands only; not offered in GET/POST /api/v2/settings.

@@ -212,8 +212,8 @@ SAT_FLOW_VALID_MS = int(re.search(r"^static const uint32_t SAT_FLOW_VALID_MS\s*=
 SAT_LIMIT = "SAT hands back after SAT_FLOW_VALID_MS without MsgID 25, also when one answer is lost"
 # The table of ADR-378, longest time in seconds: the first 20 minutes (or the time after a pause or a reset), and after that. It guards against getting worse.
 COLUMNS = ("gap0", "gap25", "gap28", "gap17", "gap1", "gap18", "gap60s", "gapslow")
-TABLE = {("first", "normal"): (3, 15, 22, 23, 21, 44, 85, 604), ("first", "all"): (3, 21, 29, 29, 29, 58, 113, 845),
-         ("after", "normal"): (3, 12, 17, 17, 18, 33, 63, 604), ("after", "all"): (3, 17, 24, 24, 24, 48, 95, 851)}
+TABLE = {("first", "normal"): (3, 15, 22, 23, 21, 44, 85, 604), ("first", "all"): (3, 21, 29, 29, 29, 58, 113, 851),
+         ("after", "normal"): (3, 12, 17, 17, 18, 33, 63, 605), ("after", "all"): (3, 17, 24, 24, 24, 48, 95, 860)}
 
 
 class SlowSending(unittest.TestCase):
@@ -316,7 +316,7 @@ class SlowSending(unittest.TestCase):
                     # the slow group is not checked here: it was due for all of the pause, so it comes later than in the table
                     self.in_time(r, "first", boiler, COLUMNS[:-1])
                     self.assertGreaterEqual(r["least"], 1, "every entry in use gets its turn")
-                    self.assertEqual(r["active"], (105 if boiler == "all" else 18) - (case[0] == "i"), "the IDs that this boiler does not know are out of the table")
+                    self.assertEqual(r["active"], (104 if boiler == "all" else 18) - (case[0] == "i"), "the IDs that this boiler does not know are out of the table")
 
     def test_a_changed_status_bit_goes_out_within_two_frames_with_a_full_queue(self):
         self.assertLessEqual(self.go("change")["wait"], 2200)
@@ -327,7 +327,7 @@ class SlowSending(unittest.TestCase):
                 r = self.go("queue", boiler)
                 self.assertLessEqual(r["gap0"], 4000, "3 s, and one turn for a command")
                 self.assertLess(r["gap25"], SAT_FLOW_VALID_MS, SAT_LIMIT)   # with a lost answer: the known exception below
-                if boiler == "normal":   # with 105 values and half of the turns a slow one can wait longer than this half hour
+                if boiler == "normal":   # with 104 values and half of the turns a slow one can wait longer than this half hour
                     self.assertGreaterEqual(r["least"], 1)
 
     def test_the_start_up_flood_of_sat_goes_out_and_the_status_with_it(self):

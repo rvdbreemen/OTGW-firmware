@@ -88,10 +88,10 @@ def pre():
              '  if (strcmp(name, "timerOTSchedule") != 0) return false;\n')
     p = swap(p, "struct { bool bThermostatConnected; } otd;",
              "struct { bool bThermostatConnected; OTRemoteOverrideMode eOverrideMode; uint16_t iOverrideF88; } otd;")
-    p = swap(p, "struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000; } otd;",
+    p = swap(p, "struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000;\n",
              "struct { bool bEnableSlave = true; int iMode = 1; uint16_t iMsgInterval = 1000; bool bAutoDetect = true, bSummerMode = false; int iVentSetpoint = 0;\n"
              "    uint8_t iDhwOverride = 0xFF; float fDhwSetpoint = 0, fMaxChSetpoint = 0; bool bIgnoreTransitions = true, bOverrideHB = true;\n"
-             "    char sUnknownIds[64] = \"\"; } otd;")
+             "    char sUnknownIds[64] = \"\";\n")   # the ventilation settings of the shared text follow
     p = swap(p, "  bool isReady() { return !waiting || answered; }\n", "  bool isReady() { return open && (!waiting || answered); }   // as the library: a closed port is not ready\n")
     return p + r"""
 #define HAS_BYPASS_RELAY 0

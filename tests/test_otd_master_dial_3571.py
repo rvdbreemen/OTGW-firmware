@@ -99,6 +99,10 @@ static bool otMasterRequestActive = false, otThermostatSeen = false, otdWriteRef
 static uint32_t otLastThermostatMs = 0, otCSLastCommandMs = 0, otMinIntervalMs = 1000, otLastAnySendMs = 0, otdLastConvEndMs = 0;
 static constexpr uint32_t OTD_MWT_MS = 100;
 static bool satNoReturnFloodActive() { return false; }
+static uint8_t otDHWOverride = 0xFF;   // the commands otdStatusCmdNow() reads, with their boot values
+static bool otCoolingEnable = true, otCH2Enable = true, otSummerMode = false, otDHWBlocking = false;
+static bool otdWriteOverrideActive(uint8_t) { return false; }
+static uint16_t otdReadRequestData(uint8_t) { return 0; }   // tested in tests/test_otd_own_vent_read.py
 static constexpr uint32_t OT_VENT_FAST_INTERVAL_MS = 10000;
 static bool otIsVentSlave() { return false; }
 static uint16_t otBoilerCache[128]; static bool otBoilerCacheValid[128];
@@ -281,6 +285,8 @@ def build_source(mutant=""):
         fn(otd, "static bool enqueueWriteCommand(uint8_t msgId, uint16_t dataValue, const char* label) {"),
         fn(otd, "static bool otdCsOverrideActive() {"),
         marked(otd, "otdEffectiveMasterFlags"), marked(otd, "otdOwnStatusAllowed"), marked(otd, "otdMasterRelaysWrite"),
+        marked(types, "OtdStatusCmd"), fn(otd, "static uint8_t otdRelayedStatusHB(uint8_t hb, const OtdStatusCmd& c) {"),
+        fn(otd, "static OtdStatusCmd otdStatusCmdNow() {"),
         fn(otd, "static unsigned long buildStatusRequest() {"),
         fn(otd, "static void scheduleMasterRequest() {"),
         fn(otd, "static void bridgeFrameToParser(char prefix, unsigned long frame) {"),

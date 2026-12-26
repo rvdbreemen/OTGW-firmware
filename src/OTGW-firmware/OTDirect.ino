@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.994
+**  Version  : v2.0.0-beta.995
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -675,7 +675,7 @@ static_assert(sizeof(OTScheduleEntry) == 8, "otSchedule has over 100 entries in 
 
 static OTScheduleEntry otSchedule[] = {
   // === Fast poll — essential for control loop and dashboard ===
-  R_ENTRY( 0, OT_STATUS_INTERVAL_MS),   // Status (mandatory); its cachedValue holds the last status sent
+  R_ENTRY( 0, OT_STATUS_INTERVAL_MS),   // Status (mandatory); the cachedValue of a read holds the last data sent
 
   // === Periodic writes: keep boiler setpoints alive ===
   // Write entries are inactive until a value is set by a command.
@@ -770,7 +770,7 @@ static OTScheduleEntry otSchedule[] = {
   R_ENTRY(99, OT_SLOW_INTERVAL_MS),     // Remote parameter 5 bounds (s8+s8)
   R_ENTRY(100, OT_SLOW_INTERVAL_MS),    // Remote override function
   // Solar storage
-  R_ENTRY(101, OT_SLOW_INTERVAL_MS),    // Solar storage status
+  // Not 101 (solar storage status): its request carries the solar mode the master asks for, and 0 is "completely off" (spec v4.2 6.7).
   R_ENTRY(102, OT_SLOW_INTERVAL_MS),    // Solar storage ASF flags
   R_ENTRY(103, OT_SLOW_INTERVAL_MS),    // Solar storage config / member ID
   R_ENTRY(104, OT_SLOW_INTERVAL_MS),    // Solar storage product version
@@ -1759,8 +1759,8 @@ static bool otdWriteOverrideActive(uint8_t msgId) {
   return false;
 }
 
-static unsigned long otdRelayedStatusFrame(unsigned long frame) {
-  const uint8_t hb = (uint8_t)((frame >> 8) & 0xFF);
+// The commands in force, for the thermostat's status and for the gateway's own (buildStatusRequest).
+static OtdStatusCmd otdStatusCmdNow() {
   const bool push = otPushSpoof;   // TASK-1845: DHW enable is forced only while the gateway spoofs the push
   OtdStatusCmd c;
   c.csOverride  = otdCsOverrideActive();
@@ -1773,7 +1773,12 @@ static unsigned long otdRelayedStatusFrame(unsigned long frame) {
   c.ch2Enable   = otCH2Enable;                 // TASK-1833: on until H2=0
   c.summer      = otSummerMode;
   c.dhwBlocking = otDHWBlocking;
-  const uint8_t eff = otdRelayedStatusHB(hb, c);
+  return c;
+}
+
+static unsigned long otdRelayedStatusFrame(unsigned long frame) {
+  const uint8_t hb = (uint8_t)((frame >> 8) & 0xFF);
+  const uint8_t eff = otdRelayedStatusHB(hb, otdStatusCmdNow());
   if (eff == hb) return frame;
   frame = (frame & 0xFFFF00FFUL) | ((unsigned long)eff << 8);
   setOTParityBit(frame);
@@ -1803,8 +1808,9 @@ static bool otdOwnFramesAllowed(bool gatewayMode, bool thermostatConnected) {
 static unsigned long buildStatusRequest() {
   // Build a complete READ_DATA request so message type, data-id and parity are correct.
   // MsgID 0: Master status flags in data-value HB (bits 15-8), LB = 0 (slave fills it)
-  uint8_t flags = otdEffectiveMasterFlags(otMasterStatusFlags, otChModeOff, otdCsOverrideActive());
-  if (otPushSpoof) flags |= 0x02;   // TASK-1845: a spoofed DHW push enables DHW in the gateway's own status
+  // One rule with the thermostat's status, as on the PIC (readstatus, ADR-229): a held CL= or C2= sets cooling or CH2 enable until
+  // CE=0 / H2=0. The base is otMasterStatusFlags, so CE=1 or H2=1 alone keeps its bit here.
+  uint8_t flags = otdRelayedStatusHB(otMasterStatusFlags, otdStatusCmdNow());
   // Master mode: CH enable (bit 0) stays on while SAT is enabled, also during its hand-back or before
   // its first CS. Without SAT and without a CS override (an external CS= or a thermostat write on the
   // slave interface) nothing sets a flow setpoint, so bit 0 is off. DHW and the other bits are unchanged.
@@ -2845,6 +2851,24 @@ static bool otdMasterRelaysWrite(unsigned long frame) {
 }
 // --- otdMasterRelaysWrite end
 
+// The data of a read of the gateway's own. Only MsgID 70 carries any: the master status in the high byte (spec v4.2 6.4).
+// --- otdReadRequest begin
+static uint16_t otdReadRequestData(uint8_t msgId) {
+  if (msgId != 70) return 0;
+  uint8_t hb = 0;
+  if (settings.otd.bVentEnable)     hb |= 0x01;
+  if (settings.otd.bOpenBypass)     hb |= 0x02;
+  if (settings.otd.bAutoBypass)     hb |= 0x04;
+  if (settings.otd.bFreeVentEnable) hb |= 0x08;
+  return (uint16_t)(hb << 8);
+}
+// A setting changed since the last own read of MsgID 70. It then takes the next turn, because the interval can be 10 minutes.
+static bool otdReadChanged(uint8_t idx) {
+  const OTScheduleEntry &e = otSchedule[idx];
+  return e.msgId == 70 && !e.isWrite && e.cachedValue != otdReadRequestData(70);
+}
+// --- otdReadRequest end
+
 // ---------------------------------------------------------------------------
 // scheduleMasterRequest — pick next scheduled message and send async
 // ---------------------------------------------------------------------------
@@ -2947,6 +2971,7 @@ static void scheduleMasterRequest() {
     if (e.msgId == 0 && e.lastSentMs != 0 && e.cachedValue != (uint16_t)(status & 0xFFFF)) { entry = &e; break; }
     // The longest wait of the status is 3 s: from then on it takes the next turn of the table. That is at most one turn in three.
     if (e.msgId == 0 && e.lastSentMs != 0 && age >= OT_STATUS_FIRST_MS) { entry = &e; break; }
+    if (otdReadChanged(i)) { entry = &e; break; }
     if (age < interval) {
       if (!unknown || age < OT_UNKNOWN_RETRY_MS) continue;
       age = interval;
@@ -2988,12 +3013,12 @@ static void scheduleMasterRequest() {
     request = OpenTherm::buildRequest(
       entry->isWrite ? OpenThermMessageType::WRITE_DATA : OpenThermMessageType::READ_DATA,
       static_cast<OpenThermMessageID>(entry->msgId),
-      entry->isWrite ? entry->cachedValue : 0
+      entry->isWrite ? entry->cachedValue : otdReadRequestData(entry->msgId)
     );
   }
   if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {   // a refused send keeps its turn
     entry->lastSentMs = now;
-    if (entry->msgId == 0) entry->cachedValue = (uint16_t)(status & 0xFFFF);
+    if (!entry->isWrite) entry->cachedValue = (uint16_t)(request & 0xFFFF);
     tableTurn = false;
     lastTurnMs = now ? now : 1;
   }
@@ -3047,7 +3072,8 @@ static uint8_t otdAltScheduleIndex(uint32_t now) {
   uint64_t bestAge = 0, bestInterval = 1;
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     const OTScheduleEntry &e = otSchedule[i];
-    if (e.msgId == 0 || e.disabled || (e.isWrite && (!e.valueSet || e.thermostatWrites))) continue;
+    if (e.msgId == 0 || e.disabled || e.thermostatWrites || (e.isWrite && !e.valueSet)) continue;
+    if (otdReadChanged(i)) return i;
     uint32_t interval = e.intervalMs();
     if ((e.msgId == 70 || e.msgId == 71) && otIsVentSlave()) interval = OT_VENT_FAST_INTERVAL_MS;
     // TASK-3774: an entry that was never asked counts as due, or the 600 s group would wait half an hour for its first slot
@@ -3086,7 +3112,7 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
     request = OpenTherm::buildRequest(
       e.isWrite ? OpenThermMessageType::WRITE_DATA : OpenThermMessageType::READ_DATA,
       static_cast<OpenThermMessageID>(e.msgId),
-      e.isWrite ? e.cachedValue : 0);
+      e.isWrite ? e.cachedValue : otdReadRequestData(e.msgId));
   }
   // Unknown-DataID with the thermostat's own Data-ID and data bytes, as CreateMessage builds it
   unsigned long unknownResp = buildOTResponse(7, (uint8_t)((thermostatFrame >> 16) & 0xFF),
@@ -3103,8 +3129,10 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
   bridgeFrameToParser('A', unknownResp);
   otdSendReply(unknownResp);
   if (sendMasterRequestAsync(request, OT_DIRECT_ORIGIN_GATEWAY)) {
-    if (idx < OT_SCHEDULE_SIZE) otSchedule[idx].lastSentMs = now;
-    else {
+    if (idx < OT_SCHEDULE_SIZE) {
+      otSchedule[idx].lastSentMs = now;
+      if (!otSchedule[idx].isWrite) otSchedule[idx].cachedValue = (uint16_t)(request & 0xFFFF);
+    } else {
       otdNoteCmdSent((uint32_t)request, now);   // TASK-1855: the schedule refresh waits its interval
       otCmdTail = (otCmdTail + 1) % OT_CMD_QUEUE_SIZE;
       otCmdApplyPendingFlush();  // a reset during the send flushes now; a stale snapshot is rejected
@@ -3115,7 +3143,8 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
 
 // A thermostat READ-DATA refreshes that value as a gateway read does, so the
 // alternative slots go to values the thermostat does not read. A thermostat WRITE-DATA
-// marks the write entry of that Data-ID as the thermostat's (thermostatWrites).
+// marks the write entry of that Data-ID as the thermostat's (thermostatWrites). So does its read of MsgID 70, which carries
+// commands for the ventilation unit: the gateway then sends none of its own.
 static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   const uint8_t type  = (frame >> 28) & 0x07;
   const uint8_t msgId = (frame >> 16) & 0xFF;
@@ -3123,7 +3152,7 @@ static void otdNoteThermostatFrame(unsigned long frame, uint32_t now) {
   for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
     if (otSchedule[i].msgId != msgId) continue;
     if (type == 0 && !otSchedule[i].isWrite) otSchedule[i].lastSentMs = now;
-    if (type == 1 && otSchedule[i].isWrite) otSchedule[i].thermostatWrites = true;
+    if (otSchedule[i].isWrite ? type == 1 : (type == 0 && msgId == 70)) otSchedule[i].thermostatWrites = true;
   }
 }
 // The thermostat is gone and the gateway sends by itself again: its writes are ours, and the values nobody read meanwhile start level with the

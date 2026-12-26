@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
 
 def build_source():
     full = ofr.build_source()
-    # the shared prelude has a 4-entry table; this test needs the real table's shape (105 entries)
+    # the shared prelude has a 4-entry table; this test needs the real table's shape (104 entries)
     small = "static constexpr uint8_t OT_SCHEDULE_SIZE = 4;"
     assert small in full, "prelude changed: OT_SCHEDULE_SIZE stub"
     full = full.replace(small, "static constexpr uint8_t OT_SCHEDULE_SIZE = 128;")

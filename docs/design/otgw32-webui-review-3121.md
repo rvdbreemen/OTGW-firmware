@@ -4,7 +4,7 @@ Author: otgw-ux-designer, 2026-12-03 21:xx. Read at origin/dev 220b5796e. Earlie
 
 | # | Item | State at origin/dev | Recommendation |
 |---|---|---|---|
-| a | Bypass rows (open now, auto, relay fitted) | Hidden: `SET_HIDE_ROW` has `otdopenbypass`, `otdautobypass`, `otdhasbypassrelay` (v2.js:4790). Help texts reworded ("not the thermostat bypass relay"). | Keep as is. Close. |
+| a | Bypass rows (open now, auto, relay fitted) | Hidden: `SET_HIDE_ROW` has `otdopenbypass`, `otdautobypass`, `otdhasbypassrelay` (v2.js:4790). Help texts reworded ("not the thermostat bypass relay"). | Keep as is. Close. Changed by TASK-3877 (Robert, 2026-12-26): the first two are shown, because the gateway now sends them; relay fitted stays hidden. |
 | b | "PIC temperature sensor" | Hidden on a non-PIC board (`boardHidesKey`, v2.js:2241). | Keep hidden. |
 | b2 | "Boot commands" rows (`otgwcommandenable`, `otgwcommands`) | Hidden on a non-PIC board (v2.js:2243). The task note from 2026-11-29 still lists this as open; the code and `otd-board-hints-3121.test.mjs:48` already cover it. | Keep hidden. Tick the AC. The task note is stale. |
 | c | Command bar placeholder "Command, e.g. PS=1, TT=20.5, GW=1" (v2.html:527, `cmd_ph` v2.js:539) | Unchanged. My 2026-11-27 finding assumed PS=1 is PIC only. It is not: OT-Direct emulates the PS=1 summary (`OTDirect.ino:160-162, 1149-1159, 2601`, TASK-1800). | Keep the placeholder. Retract my earlier "reword" proposal. |

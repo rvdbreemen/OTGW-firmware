@@ -4196,6 +4196,7 @@ On OT-Direct the numbers in these commands are read as PIC firmware 6.8 reads th
 
 - Two decimals count and the third rounds (`CS=49.72` sends 49.72, `OT=9.999` sends 10.00); one decimal is tenths (`RT=25.4` is 25.40). The reply prints the stored value with two decimals.
 - `CS=`, `C2=`, `BS=`, `CL=`, `CC=` and `RT=` take 0 to 100: above 100 is `OR`, a minus sign, an empty value or text is `SE`. `CL=` with text clears the cooling level instead (`CL: -`).
+- On the OTGW32, `CL=` also switches cooling on and `C2=` the second heating circuit, with and without a thermostat, until `CE=0` or `H2=0`.
 - `TT=`, `TC=` and `SB=` refuse a minus sign (`SE`); `SB=0` is `SE`. `SB=` is kept between 1 and 30.
 - `SW=` and `SH=` answer `BV` outside the bounds the boiler reports in MsgID 48 and 49, or 20-80 and 10-90 before it has; 0 resets them.
 - `OT=` clears the outside temperature (`OT: -`) for text, `OT=-` and a value of 64 or more.
@@ -4568,6 +4569,10 @@ Returns the persisted OT-direct configuration settings: mode, the setback temper
 ##### POST /api/v2/otdirect/settings
 
 Update OT-direct settings. Only provided parameters are updated. Accepts form parameters: `setbacktemp`, `ventenable`, `openbypass`, `autobypass`, `freeventenable`, `ventsetpoint`. Unknown parameters are ignored.
+
+The gateway sends `ventenable`, `openbypass`, `autobypass` and `freeventenable` to the ventilation unit in its own MsgID 70 message; a changed setting goes out with the next one. It does not change a MsgID 70 message of the thermostat, and a thermostat that sends MsgID 70 itself decides alone.
+
+On the OTGW32 the gateway does not ask for the solar storage status (MsgID 101) by itself, because that request also sets the solar mode. `PM=101` still asks for it, with solar mode 0: completely off.
 
 ##### GET /api/v2/otdirect/overrides
 

@@ -107,7 +107,10 @@ class Compiled(unittest.TestCase):
 class SourcePatterns(unittest.TestCase):
     def test_status_request_uses_effective_flags(self):
         body = func_body(SRC, "static unsigned long buildStatusRequest()")
-        self.assertIn("otdEffectiveMasterFlags(", body, "buildStatusRequest must use the effective flags")
+        # through the rule it shares with the thermostat's status, which ends in the effective flags
+        self.assertIn("otdRelayedStatusHB(otMasterStatusFlags, otdStatusCmdNow())", body)
+        rule = func_body(SRC, "static uint8_t otdRelayedStatusHB(uint8_t hb, const OtdStatusCmd& c)")
+        self.assertRegex(rule, r"return otdEffectiveMasterFlags\(hb, c\.chModeOff, c\.csOverride\);")
         self.assertNotRegex(body, r"\(unsigned int\)otMasterStatusFlags\s*<<")
 
     def test_master_mode_without_cs_override_clears_ch_enable(self):

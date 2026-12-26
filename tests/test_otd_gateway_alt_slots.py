@@ -208,7 +208,8 @@ static FakeOT otMaster, otSlave;
 // so the TASK-1707 cases above behave exactly as before; tests/test_otd_return_temp_slot.py turns it on.
 static struct { struct { bool bOnline; SatBoilerFeed feedTret; } otBus; struct { bool bThermostatConnected; } otd;
                 struct { bool bActive; } sat; } state;
-static struct { struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000; } otd; struct { bool bSimulation; } sat; } settings;
+static struct { struct { bool bEnableSlave; int iMode; uint16_t iMsgInterval = 1000;
+                  bool bVentEnable = false, bOpenBypass = false, bAutoBypass = false, bFreeVentEnable = false; } otd; struct { bool bSimulation; } sat; } settings;
 static bool satNoReturnFloodActive() { return false; }   // TASK-3774: tested in tests/test_otd_slow_sending_3774.py
 static bool g_satEnabled = false, g_ret28Unsupported = false;
 // TASK-1759 R9: from g_invalidFrom on (0 = never), the boiler answers DATA_INVALID 0xDEAD for MsgID 17 and 25.
