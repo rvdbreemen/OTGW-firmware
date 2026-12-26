@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Web page, gateway registration: when the report does not reach the server, the page tries again after 1, 3, 5 and 10 minutes and then every 15 minutes while it is open, also in a hidden tab. Before, it waited until you opened the page again. When the server has the report but the gateway could not store that, your browser remembers it and only the storing is repeated (TASK-3870)
 - A boiler that answers "I do not know this" to the status of a ventilation unit or a solar storage no longer gets a set of OFF values in MQTT for it. What the thermostat asks is still published, what the device does only after a real answer. (TASK-3879)
 - The radio sensor status (message 98) and the stored ventilation setpoint (message 71) no longer change to 0 when the boiler only confirms the message. (TASK-3879)
 - Summary mode (`PS=1`): the maximum boiler capacity and the lowest modulation now go to the same MQTT topics as in normal mode, `MaxCapacityMinModLevel_hb_u8` and `MaxCapacityMinModLevel_lb_u8`, so the Home Assistant entities follow them. They went to `..._value_hb` and `..._value_lb`. (TASK-3879)

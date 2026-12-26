@@ -2133,7 +2133,8 @@
     "card_title": "Registrazione del gateway",
     "card_hint": "Il Suo browser invia un breve elenco di dati dopo ogni aggiornamento del firmware. Nessun dato di riscaldamento.",
     "st_done": "Registrato con {{version}}",
-    "st_wait": "Non ancora inviato. Il Suo browser riproverà alla prossima visita.",
+    "st_wait": "Non ancora inviato. Il Suo browser continua a riprovare finché questa pagina è aperta.",
+    "st_held": "Non ancora inviato.",
     "st_off": "Disattivata. Non viene inviato nulla.",
     "remove": "Disattivandola non vengono inviate nuove segnalazioni. Per far eliminare quelle precedenti, prima la disattivi, poi invii l'ID gateway al responsabile del progetto con un messaggio privato su Discord.",
     "keep": "Una registrazione viene eliminata 24 mesi dopo l'ultima segnalazione."

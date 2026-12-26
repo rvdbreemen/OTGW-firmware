@@ -21,7 +21,7 @@ function gateway(over = {}) {
     status: 200, stores: true, delay: 300, lost: false, posts: [], storedAt: 0 }, over);
   g.api = (m, p, search, body) => {
     if (p.endsWith('/v2/health')) return { health: { otcommandinterface: 'OT-Direct', wifirssi: -60, remote_telemetry: { id: g.id, psram: g.psram, optin: 2, consent_ver: 0, ask: false } } };
-    if (p.endsWith('/v2/device/info')) return { device: { hostname: 'otgw', fwversion: FW + '+abc1234', hardware_type: 'otgw32', hardwaremode: 'OT-Direct', networkmode: 'WiFi',
+    if (p.endsWith('/v2/device/info')) return { device: { hostname: 'otgw', fwversion: (g.fw || FW) + '+abc1234', hardware_type: 'otgw32', hardwaremode: 'OT-Direct', networkmode: 'WiFi',
       ethernetpresent: true, flash_size: 16777216, psram_size: g.psram ? 8388608 : 0, efuse_psram_cap: g.psram ? 1 : 0, chip_model: 'ESP32-S3R8' } };
     if (!p.endsWith('/v2/settings')) return undefined;
     if (m === 'POST') {
@@ -285,6 +285,8 @@ test('registration in Settings > System', { skip: !CHROME && 'no Chrome' }, asyn
     await withPage({ share: 'off', lost: true }, async (h) => {
       await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000)); await h.evalJs(`document.getElementById('regSwitch').click()`);
       assert.ok(await waitFor(() => reports(h).length === 1), 'a report'); const c = await h.evalJs(CARD); assert.equal(c.on, true); assert.equal(c.err, undefined);
+      // TASK-3870: the answer to storing the release is lost too; the card reads it back and does not wait 5 minutes to say so
+      assert.ok(await status(h, '/^Registered with 2\\.0\\.0-beta\\.900$/', 20000));
     });
   });
   await t.test('S6 off is not stored: the card says that registration is still on, or that it does not know', async () => {
@@ -321,6 +323,49 @@ test('registration in Settings > System', { skip: !CHROME && 'no Chrome' }, asyn
       g.hold = true; await h.evalJs(`window.__report(); 1`); assert.ok(await waitFor(() => !!g.release), 'the read before the report');
       await click(h, 'onboarding'); await toStep(h); await click(h, 'reg-toggle'); await click(h, 'finish-reg');
       assert.ok(await waitFor(() => answers(g).length === 1), 'off is given'); g.release(); await sleep(4000); assert.deepEqual(h.collected, []);
+    });
+  });
+  // TASK-3870: a report that failed is tried again with growing waits (8 s here, each). Off stops that; on starts one attempt and one new wait.
+  await t.test('S9 off and on during the wait after a failure: one attempt at once, then one per wait, never two series', async () => {
+    const RETRY = FAST + `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, f && f.name === 'maybeRegister' && ms >= 60000 ? 8000 : ms, ...a); })();`;
+    await withPage({ share: 'on', reported: '2.0.0-beta.800', server: 404, script: RETRY }, async (h, g) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000));
+      assert.ok(await waitFor(() => reports(h).length >= 2), 'tried again');
+      assert.ok(await status(h, '/^Not sent yet\\. Your browser keeps trying while this page is open\\.$/'));
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await status(h, '/^Off\\./'));
+      const off = reports(h).length; await sleep(10000); assert.equal(reports(h).length, off, 'off: no more attempts');
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await waitFor(() => reports(h).length === off + 1), 'on: one attempt at once');
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await status(h, '/^Off\\./')); const m = reports(h).length;
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await waitFor(() => reports(h).length === m + 1, 4000), 'on again: at once, not after the wait');
+      await sleep(28000);
+      const at = reports(h).slice(off).map((r) => r.at), gaps = at.slice(2).map((x, i) => x - at[i + 1]);
+      assert.ok(gaps.length >= 2, 'the attempts go on: ' + at.length); assert.ok(gaps.every((x) => x >= 7900), 'one series: ' + gaps);
+      g.server = 201; assert.ok(await status(h, '/^Registered with/')); const n = reports(h).length; await sleep(10000); assert.equal(reports(h).length, n, 'done: no more');
+    });
+  });
+  await t.test('S10 off is refused while a report is due: nothing more is sent, and the card does not promise another attempt', async () => {
+    const RETRY = FAST + `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, f && f.name === 'maybeRegister' && ms >= 60000 ? 6000 : ms, ...a); })();`;
+    await withPage({ share: 'on', reported: '2.0.0-beta.800', server: 404, script: RETRY }, async (h, g) => {
+      await openSystem(h); assert.ok(await status(h, '/^Not sent yet\\. Your browser/')); assert.ok(await waitFor(() => reports(h).length >= 1));
+      g.status = 409; await h.evalJs(`document.getElementById('regSwitch').click()`);
+      assert.ok(await status(h, '/^Not sent yet\\.$/'), 'only that it is not sent'); const n = reports(h).length; await sleep(9000); assert.equal(reports(h).length, n);
+    });
+  });
+  await t.test('S12 off and on while a report is on its way: the next one starts only after the first has ended', async () => {
+    // The server never answers, so the page gives a report up after 6 s.
+    await withPage({ share: 'on', reported: '2.0.0-beta.800', server: 'silent' }, async (h, g) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch')`, 20000)); assert.ok(await waitFor(() => reports(h).length === 1));
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await waitFor(() => g.share === 'off')); assert.ok(await status(h, '/^Off\\./'));
+      await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await waitFor(() => g.share === 'on'));
+      assert.ok(Date.now() - reports(h)[0].at < 5000, 'control: on again while the first report is still on its way');
+      await sleep(9000); const at = reports(h).map((r) => r.at); assert.ok(at.slice(1).every((x, i) => x - at[i] >= 5900), 'never two at once: ' + at.map((x) => x - at[0]));
+    });
+  });
+  await t.test('S11 new firmware on the gateway while the page is open: the card follows the version that was reported', async () => {
+    const RETRY = FAST + `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, f && f.name === 'maybeRegister' && ms >= 60000 ? 9000 : ms, ...a); })();`;
+    await withPage({ share: 'on', reported: '2.0.0-beta.800', server: 404, script: RETRY }, async (h, g) => {
+      await openSystem(h); assert.ok(await waitFor(() => reports(h).length >= 1)); assert.ok(await status(h, '/^Not sent yet\\./'));
+      g.fw = '2.0.0-beta.901'; g.server = 201; assert.ok(await status(h, '/^Registered with 2\\.0\\.0-beta\\.901$/', 40000));
     });
   });
   // Which line on the screen stands for which field. A new field in the report, or a line that goes away, fails here.
