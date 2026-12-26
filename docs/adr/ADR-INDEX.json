@@ -18612,6 +18612,61 @@
       }
     },
     {
+      "id": "ADR-410",
+      "title": "The own status frame of OT-Direct follows the same rule for its bits as the relayed one (amends ADR-229)",
+      "path": "ADR-410-the-own-status-frame-of-ot-direct-follows-the-same-rule-for-its-bits-as-the-relayed-one-amends-adr-229.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The status message that OT-Direct makes by itself gets its bits from the same function and the same command state as...",
+      "topics": [
+        "master-status",
+        "opentherm",
+        "otdirect",
+        "pic-parity"
+      ],
+      "aliases": [
+        "CL= and C2= without a thermostat",
+        "own MsgID 0 frame",
+        "TASK-3877"
+      ],
+      "components": [
+        "The status frame that OT-Direct sends by itself"
+      ],
+      "symbols": [
+        "buildStatusRequest",
+        "otdRelayedStatusHB",
+        "otdStatusCmdNow"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "buildStatusRequest() takes its bits from otdRelayedStatusHB(), with otMasterStatusFlags as the start and otdStatusCmdNow() as the command state.",
+          "Without a command in force, the own message is the same as before this decision."
+        ],
+        "must_not": [
+          "Compute bits 1, 2, 4, 5 or 6 of the own message in a second place."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testotdcoolch2defaults.py, class OwnFrame: runs the real frame builder, in master mode and in gateway mode without a thermostat. It fails on the code before this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-416",
       "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
       "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
@@ -26035,6 +26090,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-229",
+      "target": "ADR-410",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-230",
       "target": "ADR-228",
       "type": "related",
@@ -30559,6 +30620,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-378",
+      "target": "ADR-410",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-379",
       "target": "ADR-293",
       "type": "related",
@@ -31467,6 +31534,18 @@
     {
       "source": "ADR-409",
       "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-410",
+      "target": "ADR-229",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-410",
+      "target": "ADR-378",
       "type": "related",
       "resolved": true
     },

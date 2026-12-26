@@ -15,6 +15,7 @@ related:
   - "ADR-241"
   - "ADR-333"
   - "ADR-354"
+  - "ADR-410"
 topics:
   - "ot-direct"
   - "scheduler"
@@ -182,9 +183,11 @@ The table above was made before the deadline of point 1, for a normal boiler aft
 | WRITE of MsgID 1 | 21 | 29 | 18 | 24 |
 | MsgID 18 | 44 | 58 | 33 | 48 |
 | 60 s group | 85 | 113 | 63 | 95 |
-| Slow group | 604 | 845 | 604 | 851 |
+| Slow group | 604 | 851 | 605 | 860 |
 
-Measured by otgw-dev-2 on 2026-12-25 with the real scheduler in a host test on a test clock (MI=1000, no delay in the loop), not on a gateway. "Normal" is a boiler with 18 entries in use; the other one answers all 105. Without the deadline MsgID 0 came up to 5 to 6 s apart in the first 20 minutes. With late starts (a loop pass of up to 140 ms) MsgID 0 stays at 3 turns, at most 3.31 s.
+Measured by otgw-dev-2 on 2026-12-25 with the real scheduler in a host test on a test clock (MI=1000, no delay in the loop), not on a gateway. "Normal" is a boiler with 18 entries in use; the other one answers all 105, and all 104 in the row of the slow group. Without the deadline MsgID 0 came up to 5 to 6 s apart in the first 20 minutes. With late starts (a loop pass of up to 140 ms) MsgID 0 stays at 3 turns, at most 3.31 s.
+
+**The row of the slow group was measured again on 2026-12-26**, by otgw-dev-2 with the same host test. The gateway no longer reads MsgID 101 (solar storage status) by itself (TASK-3877), so the table of OT-Direct has 104 entries instead of 105. The turns then fall a little differently. The longest time in this row goes from 845 to 851 s, from 604 to 605 s and from 851 to 860 s. The pace is not lower: over 10 simulated hours the mean of the slow group goes from 636.0 to 633.0 s with a boiler that knows every ID, and stays 600.0 s with a normal boiler. The other rows are equal or a little lower with 104 entries, so they still show the numbers of 105.
 
 One lost answer of MsgID 25 makes the time between two valid values 41 s at the longest, and 33 s after the first 20 minutes. SAT's limit is 60 s.
 

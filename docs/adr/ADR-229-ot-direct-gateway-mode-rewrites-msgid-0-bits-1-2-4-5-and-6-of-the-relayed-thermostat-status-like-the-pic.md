@@ -10,6 +10,8 @@ verified_in: []
 supersedes:
   - "ADR-208"
 superseded_by: null
+related:
+  - "ADR-410"
 topics:
   - "otdirect"
   - "opentherm"
