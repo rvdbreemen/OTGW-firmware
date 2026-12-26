@@ -60,6 +60,7 @@ static bool satIsFlameOn() { return g_flame; }
 static float satGetFlowTemp() { return g_flow; }
 static float satGetBaseOffset() { return g_base; }
 static float satGetColdSetpoint() { return 28.2f; }
+static float satFrostLiftCS(float own) { return own; }   // TASK-3780: no frost guard here
 @TYPES@
 @CURVE@
 @STATUS@
