@@ -18720,6 +18720,65 @@
       }
     },
     {
+      "id": "ADR-413",
+      "title": "While SAT is on it also refuses the MQTT room setpoint of the OTGW32 and clears an old one when it is switched on (amends ADR-380)",
+      "path": "ADR-413-while-sat-is-on-it-also-refuses-the-mqtt-room-setpoint-of-the-otgw32-and-clears-an-old-one-when-it-is-switched-on-amends-adr-380.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room...",
+      "topics": [
+        "external commands",
+        "room setpoint",
+        "sat"
+      ],
+      "aliases": [
+        "BS=0 when SAT is switched on",
+        "TASK-3781"
+      ],
+      "components": [
+        "MQTT commands of the OTGW32",
+        "SAT"
+      ],
+      "symbols": [
+        "otdMqttSetRoomSetpoint",
+        "satClearOutsideRoomSetpointStep",
+        "satOwnsControlSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the same test for the topic as for the commands of ADR-380.",
+          "Count and name a refused message.",
+          "Send BS=0 through the command queue, not straight to the PIC or the OpenTherm code."
+        ],
+        "must_not": [
+          "Refuse or clear otgw32/roomtemp. That is a room temperature, not a setpoint.",
+          "Clear summer mode, cooling or the operating mode. Robert was not asked about those.",
+          "Send BS=0 while SAT is off."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatonclearsroomsetpoint3781.py: once at each switch-on, once after a restart, not while SAT is off, and again after a full queue. Red on the code before.",
+          "tests/testotgw32roomtext3808.py: the topic is refused with SAT on and accepted with SAT off.",
+          "tests/testotdttpicparity.py: what BS=0 clears on OT-Direct."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-416",
       "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
       "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
@@ -24498,6 +24557,12 @@
     {
       "source": "ADR-179",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-179",
+      "target": "ADR-413",
       "type": "related",
       "resolved": true
     },
@@ -30904,6 +30969,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-380",
+      "target": "ADR-413",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-380",
+      "target": "ADR-413",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-381",
       "target": "ADR-250",
       "type": "related",
@@ -31788,6 +31865,18 @@
     {
       "source": "ADR-411",
       "target": "ADR-406",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-413",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-413",
+      "target": "ADR-380",
       "type": "related",
       "resolved": true
     },

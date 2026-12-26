@@ -13,6 +13,7 @@ related:
   - "ADR-179"
   - "ADR-217"
   - "ADR-248"
+  - "ADR-413"
 topics:
   - "sat"
   - "external commands"
@@ -38,6 +39,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-23.
+
+Amended by ADR-413 (Accepted 2026-12-26): with SAT on the MQTT topic `otgw32/room_setpoint` is refused too, and SAT clears an old `BS=` or topic value when it is switched on, so for `BS=` "Values from before stay" no longer holds.
 
 ## Status History
 

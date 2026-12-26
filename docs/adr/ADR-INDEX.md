@@ -387,6 +387,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-409 | Accepted | - | While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run. |
 | ADR-410 | Accepted | - | The status message that OT-Direct makes by itself gets its bits from the same function and the same command state as... |
 | ADR-411 | Accepted | - | The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks... |
+| ADR-413 | Accepted | - | While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room... |
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |
 | ADR-418 | Accepted | - | The upload ticks a record off only when the collection point proves that it has it; after a refusal the upload waits... |
