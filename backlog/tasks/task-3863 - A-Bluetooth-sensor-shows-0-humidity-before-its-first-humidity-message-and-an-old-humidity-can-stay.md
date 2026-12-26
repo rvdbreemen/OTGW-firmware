@@ -3,15 +3,15 @@ id: TASK-3863
 title: >-
   A Bluetooth sensor shows 0 % humidity before its first humidity message, and
   an old humidity can stay
-status: In Progress
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T17:08:42Z'
-updated_date: '2026-12-26T00:23:02Z'
+updated_date: '2026-12-26T07:35:52Z'
 field_updated_at:
-  content: '2026-12-26T00:23:02.624Z'
-  status: '2026-12-26T00:23:02.624Z'
+  status: '2026-12-26T07:35:52.919Z'
   assignee: '2026-12-26T00:23:02.624Z'
+  content: '2026-12-26T07:35:52.919Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,6 +25,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T07:35:52Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -68,3 +71,19 @@ Limits: humidity only. The battery value also starts at zero; that is not part o
 
 2026-12-26 otgw-docs, evidence opened and read. On dev in 9269159ce (beta.922). #1 to #5: tests/test_ble_no_humidity_3863.py on the real code, old code 4 of 5 red, new code 5 of 5 green. It checks REST, MQTT and remote telemetry, the limit of 5 minutes, the first message after a silence, a real 0 %, and that temperature and battery go on. Web page (#1, #4): tests/webui/ble-no-temperature-yet.test.mjs shows no humidity when there is none, and 0% for a real 0. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3863/. The limit of 5 minutes was not tested on a unit.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A Bluetooth sensor without a humidity of the last 5 minutes gives none, instead of 0 % or an old value. On dev in 9269159ce (beta.922).
+
+#1 to #5: tests/test_ble_no_humidity_3863.py on the real code, 4 of 5 red on the old code, 5 of 5 green on the fix: REST, MQTT and remote telemetry, the limit of 5 minutes, the first message after a silence, a real 0 %, and temperature and battery that go on.
+#1 and #4, web page: tests/webui/ble-no-temperature-yet.test.mjs.
+Evidence: OTGW-field-data/_evidence/task-3863/.
+
+Bench, Original OTGW with an S3 module, beta.923: a sensor that was not heard yet has no humidity over REST and no MQTT message; beta.895 gave 0 over REST (build ledger of beta.923, 23:31 and 23:41).
+Docs: CHANGELOG, docs/api and the manual.
+Definition of done, checked 2026-12-26: evaluate.py --quick 0 failed; test_evaluate.py 86, test_build.py 16 and test_rtc_layout_check.py 17 tests OK, 1 skipped (OTGW-field-data/_evidence/docs-landing-2a1e22fd4/). Built in 2.0.0-beta.934+888ed60; the host test round of that build is green.
+
+Not tested on a unit: the limit of 5 minutes, a real 0 %, and remote telemetry.
+<!-- SECTION:FINAL_SUMMARY:END -->

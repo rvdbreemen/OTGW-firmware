@@ -1,15 +1,15 @@
 ---
 id: TASK-3828
 title: check_rtc_layout.py compares the RTC records with the last public release
-status: In Progress
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-24T18:36:27Z'
-updated_date: '2026-12-26T00:22:26Z'
+updated_date: '2026-12-26T07:35:50Z'
 field_updated_at:
-  status: '2026-12-26T00:22:26.885Z'
+  status: '2026-12-26T07:35:50.902Z'
   assignee: '2026-12-26T00:22:26.885Z'
-  content: '2026-12-26T00:22:26.885Z'
+  content: '2026-12-26T07:35:50.902Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -23,6 +23,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T07:35:50Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -51,3 +54,19 @@ Source: OTGW-field-data/_comms/rtc-records-fixed-places_2026-12-24.md, part 2 (o
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs, evidence opened and read. On dev in 83f091212 and 3a25bc72e. #1: scripts/rtc_layout_release.json names 2.0.0-beta.883+240132f and the name, address and size of its seven records; check_rtc_layout.py --write makes it from an ELF. #2 and #3: tests/test_rtc_layout_check.py is red for a moved, a grown and an inserted record and for a removed record whose place was filled; green for an unchanged layout and for a new record at the end. #4: test_real_elf_files_write_compare_accept on the real ELF files of beta.835 and beta.855, green. #5: a move on purpose needs a reason in that file (tested), and the skills beta-release-2x and release-2x say that the notes name what is lost. 17 tests, 1 skipped: the one with the old ELF of beta.243, which is not on this laptop. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3828/test.log.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The build compares the place of the records in the restart memory with the last public release and stops when one moved without a reason. Tools only. On dev in 83f091212 and 3a25bc72e.
+
+#1: scripts/rtc_layout_release.json names 2.0.0-beta.883+240132f and its seven records; check_rtc_layout.py --write makes it from an ELF.
+#2 and #3: tests/test_rtc_layout_check.py is red for a moved, a grown, an inserted and a removed record, green for an unchanged layout and for a new record at the end.
+#4: test_real_elf_files_write_compare_accept on the real ELF files of beta.835 and beta.855.
+#5: a move on purpose needs a reason in that file, and the skills beta-release-2x and release-2x say that the notes name what is lost.
+
+In use: the build of beta.934 ends with this check, OK for 7 records.
+Definition of done, checked 2026-12-26: evaluate.py --quick 0 failed; test_evaluate.py 86, test_build.py 16 and test_rtc_layout_check.py 17 tests OK, 1 skipped (OTGW-field-data/_evidence/docs-landing-2a1e22fd4/). Built in 2.0.0-beta.934+888ed60; the host test round of that build is green.
+
+Not tested: the one skipped test needs the old ELF of beta.243, which is not on this laptop. The reference file names beta.883, not the later public beta.895.
+<!-- SECTION:FINAL_SUMMARY:END -->

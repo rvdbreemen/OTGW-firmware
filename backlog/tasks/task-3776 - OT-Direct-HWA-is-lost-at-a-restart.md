@@ -1,15 +1,15 @@
 ---
 id: TASK-3776
 title: 'OT-Direct: HW=A is lost at a restart'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:18:59Z'
-updated_date: '2026-12-26T00:39:35Z'
+updated_date: '2026-12-26T07:35:48Z'
 field_updated_at:
-  status: '2026-12-24T01:28:41.002Z'
+  status: '2026-12-26T07:35:48.695Z'
   assignee: '2026-12-24T01:28:41.002Z'
-  content: '2026-12-26T00:39:35.562Z'
+  content: '2026-12-26T07:35:48.696Z'
 labels:
   - firmware
   - ot-direct
@@ -26,6 +26,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T00:39:35Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-26T07:35:48Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -49,3 +52,18 @@ Robert, interactive, 2026-12-23 19:12: "Ja, vier in 2.0.0 (Recommended)". Found 
 
 Bench on an OTGW32, beta.923, in loopback: after HW=A without a thermostat the hot-water bit is off. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:46.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+HW=A on an OTGW32 without a thermostat switches hot water off at once, like the PIC. On dev in c351f3bbc (beta.899).
+
+#1: the PIC source (gateway.asm 6.8, lines 4400 to 4408, 1211 to 1213 and 1802) clears hot water at HW=A and keeps it off after a restart. The OTGW32 now does the same.
+#2: test_3776_hw_a_without_a_thermostat_is_off_now_and_after_a_restart in tests/test_otd_stored_commands_3775.py, red on the old code, green on the fix (OTGW-field-data/_evidence/task-3775-3776/result.txt).
+
+Bench, OTGW32, beta.923, simulated answers: the hot-water bit is off after HW=A (build ledger of beta.923, 00:46).
+Docs: CHANGELOG, BREAKING_CHANGES and the manual.
+Definition of done, checked 2026-12-26: evaluate.py --quick 0 failed; test_evaluate.py 86, test_build.py 16 and test_rtc_layout_check.py 17 tests OK, 1 skipped (OTGW-field-data/_evidence/docs-landing-2a1e22fd4/). Built in 2.0.0-beta.934+888ed60; the host test round of that build is green.
+
+Not tested: a real boiler with hot water.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,15 +1,15 @@
 ---
 id: TASK-3864
 title: A Bluetooth sensor shows 0 % battery before its first battery message
-status: In Progress
+status: Done
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T17:23:44Z'
-updated_date: '2026-12-26T00:23:06Z'
+updated_date: '2026-12-26T07:35:54Z'
 field_updated_at:
-  content: '2026-12-26T00:23:06.883Z'
-  status: '2026-12-26T00:23:06.883Z'
+  status: '2026-12-26T07:35:54.679Z'
   assignee: '2026-12-26T00:23:06.883Z'
+  content: '2026-12-26T07:35:54.679Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -23,6 +23,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-26T07:35:54Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -61,3 +64,18 @@ The web page does not show the battery of a Bluetooth sensor (no use of the fiel
 
 2026-12-26 otgw-docs, evidence opened and read. On dev in 6454054b5 (beta.923). #1 to #4: tests/test_ble_no_battery_3864.py on the real code, old code 3 of 5 red, new code 5 of 5 green: no level in REST, MQTT and remote telemetry before the first one, for a new sensor and for a known one after a restart; the level stays for hours and through a silence; a real 0 % counts. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3864/. In remote telemetry 255 means: no battery level.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A Bluetooth sensor gives no battery level before its first battery message, instead of 0 %. On dev in 6454054b5 (beta.923).
+
+#1 to #4: tests/test_ble_no_battery_3864.py on the real code, 3 of 5 red on the old code, 5 of 5 green on the fix: no level in REST, MQTT and remote telemetry before the first one, for a new sensor and for a known one after a restart; the level stays for hours; a real 0 % counts.
+Evidence: OTGW-field-data/_evidence/task-3864/.
+
+Bench, Original OTGW with an S3 module, beta.923: a sensor that was not heard yet has no level over REST and no MQTT message; beta.895 gave 0 over REST (build ledger of beta.923, 23:31 and 23:41).
+Docs: CHANGELOG and docs/api. The web page does not show the battery.
+Definition of done, checked 2026-12-26: evaluate.py --quick 0 failed; test_evaluate.py 86, test_build.py 16 and test_rtc_layout_check.py 17 tests OK, 1 skipped (OTGW-field-data/_evidence/docs-landing-2a1e22fd4/). Built in 2.0.0-beta.934+888ed60; the host test round of that build is green.
+
+Not tested on a unit: a new sensor, a level that stays for more than 5 minutes, a real 0 %, Home Assistant itself, and remote telemetry.
+<!-- SECTION:FINAL_SUMMARY:END -->
