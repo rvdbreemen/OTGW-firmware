@@ -322,12 +322,14 @@ def component(topic, ctx):
 
 def retired_sat_topic_tails(rev=None):
     """Topic tails that clearRetiredSatEntities() empties, read from kRetiredSatEntities[] in the
-    revision's MQTTHaDiscovery.cpp (the RETIRED-SAT-ENTITY rows), never kept by hand: TASK-1282
-    added a row there and a hand-kept copy here missed it (TASK-1443)."""
+    revision's MQTTHaDiscovery.cpp, never kept by hand: TASK-1282 added a row there and a hand-kept
+    copy here missed it (TASK-1443). Every row of the table counts, also the renamed entity of
+    TASK-3885 that is not from SAT and so has no RETIRED-SAT-ENTITY mark."""
     # A row is { component, objectId, stateSub }; component and objectId are nullptr for a retired
     # retained state topic that never had a discovery config (TASK-1460: sat/ovp_value).
-    rows = re.findall(r'\{\s*(?:"\w+"|nullptr),\s*(?:"(\w+)"|nullptr),\s*(?:"([^"]+)"|nullptr)\s*\},'
-                      r'\s*//\s*RETIRED-SAT-ENTITY', read(DISC, rev))
+    table = re.search(r"\bkRetiredSatEntities\[\] PROGMEM = \{(.*?)^\};", read(DISC, rev), re.S | re.M)
+    rows = re.findall(r'^\s*\{\s*(?:"\w+"|nullptr),\s*(?:"(\w+)"|nullptr),\s*(?:"([^"]+)"|nullptr)\s*\},',
+                      table[1], re.M)
     return tuple(t for obj, sub in rows for t in ((f"/{obj}/config" if obj else ""), sub) if t)
 
 
