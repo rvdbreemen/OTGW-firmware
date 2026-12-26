@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-26T02:25:07Z'
+updated_date: '2026-12-26T07:45:23Z'
 field_updated_at:
-  content: '2026-12-26T02:25:07.732Z'
+  content: '2026-12-26T07:45:23.754Z'
 labels:
   - ot-direct
   - sat
@@ -21,6 +21,8 @@ ordinal: 1465000
 workflow_history:
   - at: '2026-12-24T12:56:54Z'
     checked: {ac: [1, 3, 4]}
+  - at: '2026-12-26T07:45:23Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -32,7 +34,7 @@ In OT-Direct master mode the thermostat works as a setpoint dial: Push setpoint 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Without a thermostat, in OT-Direct master mode, TT= and TC= write MsgID 16 and 100 to the boiler and TT=0 or TC=0 ends that (TASK-500, ADR-360 point 2).
-- [ ] #2 After the switch of ADR-376 (a thermostat appears while master mode runs) Push setpoint shows the SAT setpoint on the thermostat and Follow thermostat setpoint adopts a dialled setpoint, both without a new command from SAT or the user. Host test on the real code of TASK-1728, red on the code before it.
+- [x] #2 After the switch of ADR-376, without a new command from SAT or the user, the gateway sends no frames of its own, Push setpoint shows the SAT setpoint on the thermostat, and Follow thermostat setpoint adopts a dialled setpoint. Host test on the real code of TASK-1728. The first part is red on the code before it (beta.813); Push and Follow were already right there, in master mode, and stay right.
 - [x] #3 After that switch the control setpoint and CH state that SAT set stay in force, and an override that was written to the boiler is released, so that the thermostat's own MsgID 16 reaches the boiler unchanged. Shown by the host tests of TASK-1728, named in the notes.
 - [x] #4 A new ADR (Proposed via adr-kit, amends ADR-223 and ADR-241, touches ADR-066) records what served means (signal and timeout), what happens to a pending write of MsgID 16 and 100 when a thermostat appears or disappears, and whether a user TC= set while no thermostat was served becomes answer state; Robert accepts it after a second reader before the code of AC2 lands
 - [ ] #5 Host tests are red on the current code and green on the fix, and the same tests show PIC and OT-Direct gateway mode unchanged; python evaluate.py --quick shows no new FAIL
@@ -111,4 +113,8 @@ AC2 stays open: after the switch the answer on MsgID 9 is tested, but no test sh
 2026-12-25, for #6: the review of 3d29236ce was done today by reading the code (OTGW-field-data/_comms/task-3571-20261225/review-3d29236ce.md). It has seven findings; the split between a served thermostat and no thermostat holds. Robert, interactive in the coordinator session, 2026-12-25, asked at 14:55 and answered by 15:17, exact minute not recorded: "Alles repareren". Six findings are repaired in TASK-3860 before RC3; #6 stays open until then. Finding 1 (Push setpoint off while SAT runs) is a question for Sergeant D.
 
 2026-12-26, otgw-dev, criterion 2, test only: tests/test_otd_follow_after_switch_3571.py, 12 tests. It runs the real code of the detection, the switch of ADR-376, the relay, the frame decoder and the Follow functions of SAT. After the switch, without a new command: the gateway sends no frames of its own, Push setpoint shows the setpoint of SAT on the thermostat, and Follow thermostat setpoint adopts a dialled setpoint without a TC= going back. All 12 are green on beta.934 (888ed6024). On the code of beta.813, before the switch, only the first part is red (it stays in master mode and sends 160 or 161 frames of its own); Push and Follow are green there too, in master mode. So the criterion as written, red on the code before it, holds for the switch itself and not for Push and Follow. The text of the criterion is a question to Robert; no tick in this note. Four wrong variants are each seen by the test; on beta.813 those four are skipped. Not covered: real bus timing, a real thermostat or boiler, the PIC path.
+
+#2 has a new text, by otgw-dev. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "3571 #2", as proposed. Old text: "After the switch of ADR-376 (a thermostat appears while master mode runs) Push setpoint shows the SAT setpoint on the thermostat and Follow thermostat setpoint adopts a dialled setpoint, both without a new command from SAT or the user. Host test on the real code of TASK-1728, red on the code before it."
+
+2026-12-26 otgw-docs, #2, evidence opened and read: tests/test_otd_follow_after_switch_3571.py, 12 tests green on beta.934; on the code of beta.813 3 red, all in the first part, and 4 skipped (the wrong variants). Evidence: OTGW-field-data/_comms/rc3-net-20261225/results/on-dev-934/, the two files with 3571 and old3571 in the name. Not covered: a real thermostat or boiler, real bus timing and the PIC path.
 <!-- SECTION:NOTES:END -->
