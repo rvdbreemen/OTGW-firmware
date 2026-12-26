@@ -7,10 +7,10 @@ status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-26T10:52:21Z'
+updated_date: '2026-12-26T13:09:07Z'
 field_updated_at:
   status: '2026-12-26T10:33:22.640Z'
-  content: '2026-12-26T10:52:21.794Z'
+  content: '2026-12-26T13:09:07.072Z'
 labels:
   - firmware
   - bug
@@ -29,6 +29,8 @@ workflow_history:
   - at: '2026-12-26T10:33:22Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T13:09:07Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -55,7 +57,7 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ADR-416, which amends ADR-106, is accepted by Robert: it turns both values around, renames the second one, names the difference with Home Assistant core and says what 0 in bit 6 means
+- [x] #1 ADR-416, which amends ADR-106, is accepted by Robert: it turns both values around, renames the second one, names the difference with Home Assistant core and says what 0 in bit 6 means
 - [ ] #2 Host test on the real decoder, first red on the old code: supports_pump_control is ON when bit 4 is 0 and OFF when it is 1
 - [ ] #3 supports_remote_reset is now called supports_remote_water_filling, on MQTT and in Home Assistant. It is ON when bit 6 is 0 (available or unknown) and OFF when it is 1. Host test, first red on the old code
 - [ ] #4 The old entity and the old topic supports_remote_reset are cleared on the broker. The new entity stays, and so does remote_water_filling_function. Host test
@@ -66,3 +68,9 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 - [ ] #9 docs/BREAKING_CHANGES.md, the release notes and the CHANGELOG list it as a breaking change, with the old name, the new name and what to do with an existing automation
 - [ ] #10 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs, #1: ADR-416 is on dev as Accepted (764fb2c11). It amends ADR-106, turns both values around, renames supports_remote_reset to supports_remote_water_filling, names the difference with Home Assistant core, and says that 0 in bit 6 means available or unknown. Accepted on Robert's decisions of 2026-12-26 (11:18 and 11:46) and his advance approval for ADRs, quoted in the ADR. Read by otgw-docs in the ADR on dev at f07331d85.
+<!-- SECTION:NOTES:END -->

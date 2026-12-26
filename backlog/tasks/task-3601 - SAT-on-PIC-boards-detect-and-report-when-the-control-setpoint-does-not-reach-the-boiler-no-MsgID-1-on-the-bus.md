@@ -7,9 +7,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T21:16:48Z'
-updated_date: '2026-12-25T15:36:24Z'
+updated_date: '2026-12-26T13:08:51Z'
 field_updated_at:
-  content: '2026-12-25T15:36:24.009Z'
+  content: '2026-12-26T13:08:51.009Z'
 labels:
   - sat pic diagnostics
 dependencies: []
@@ -18,6 +18,8 @@ ordinal: 3598000
 workflow_history:
   - at: '2026-12-25T15:36:24Z'
     checked: {ac: [3, 5]}
+  - at: '2026-12-26T13:08:51Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -29,7 +31,7 @@ On a PIC board SAT cannot tell whether its CS= reaches the boiler: the PIC ackno
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A host test cut from the real source shows the warning set after 120 s without an R or B MsgID 1 frame while SAT holds CH=1 and CS>=8, and cleared by the next such frame
-- [ ] #2 The same test shows no warning on OT-Direct, with SAT off, with CH=0, or with CS below 8
+- [x] #2 The same test shows no warning on OT-Direct, with SAT off, with CH=0, or with CS below 8
 - [x] #3 The warning is visible in the SAT status (REST /api/v2/sat and MQTT), in the web UI SAT panel, and as one telnet line per change
 - [x] #4 Replay of a capture in which the thermostat stops sending MsgID 1 sets the warning; a capture with regular MsgID 1 does not
 - [x] #5 The duration without delivery reaches remote telemetry as a SATCSND debug line (on each change and every 60 s while it holds), recorded like SATTUNEH; the SATTICK format stays unchanged because the recorder matches it verbatim (RemoteTelemetryDevice.h:596)
@@ -48,4 +50,6 @@ Landed on origin/dev as abcaca7cf (beta.674), pushed 2026-12-20 00:07 on Robert'
 #3: 120 s after SAT began to hold CH=1 and a flow setpoint of 33.9, the warning was true in GET /api/v2/sat and on MQTT (sat/cs_not_delivered), and visible on the SAT page. One telnet line at that change. After SAT simulation went on again it was off in all three places, with one telnet line.
 #5: the local recording, made by the recorder that also feeds remote telemetry, holds the SATCSND lines at 120, 180 and 240 s and the line for "off". SATTICK lines are still recorded (10 in this run). Limit: the lines were not read back on the server.
 Three earlier tries that day were invalid because of the test setup; the reasons are in criteria.md. Not shown: that a real MsgID 1 message ends the warning. #2 stays open: its cases were not run.
+
+2026-12-26 otgw-docs, #2: Host test only. Not repeated on a unit. tests/test_sat_cs_delivery.py runs the real satCsDeliveryWatch() for 130 s without a MsgID 1 frame. It warns when everything is as it should be and at CS exactly 8.0, and gives no warning on OT-Direct, with SAT off, with CH=0 or with CS=7.9 (test_one_thing_different_never_warns). Run by otgw-docs, 2026-12-26 14:05 to 14:08, on the files of e6d0184ff (firmware 2.0.0-beta.944): 17 tests, OK, 1 skipped (the replay of a capture, that is #4). Then the wrong copies of the condition: eleven turn the test red. The one without hasOTCommandInterface() stays green as expected, because the check of isPICEnabled() already covers that case.
 <!-- SECTION:NOTES:END -->
