@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.980
+**  Version  : v2.0.0-beta.981
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -3423,24 +3423,22 @@ void print_slavememberid(uint16_t& value)
     // 4:  Master low-off&pump control function [allowed, 
     //     not allowed] 
     // 5:  CH2 present  [CH2 not present, CH2 present]
-    // 6:  Remote water filling function
-    //     NOTE: pyotgw / HA core's opentherm_gw integration names this bit
-    //     DATA_SLAVE_REMOTE_RESET. The OpenTherm 2.2 spec and this firmware's
-    //     label call it "remote_water_filling_function". Both refer to the
-    //     same wire bit (MsgID 3, HB bit 6); HA-side discovery parity is
-    //     audited in docs/audits/2026-05-21-ha-capability-flags-feature-2.0.0.md (TASK-650).
+    // 6:  Remote water filling function [available or unknown, not available]
+    //     NOTE: not the "remote reset" of HA core's opentherm_gw: that is MsgID 5, HB bit 1 (ADR-416).
     // 7:  Heat/cool mode control
 
     // ADR-106: pick legacy vs new label per bit. Heat_cool_mode_control (HB7) has no alias and always publishes its legacy name.
+    // ADR-416: a 1 in bit 4 or 6 means "not allowed" / "not available", so the supports_ names give the inverse; the legacy names give the bit.
     {
       const bool useLegacy = settings.mqtt.bUseLegacyOtTopics;
+      const uint8_t yesNo = useLegacy ? OTdata.valueHB : (uint8_t)~OTdata.valueHB;   // for bits 4 and 6
       sendMQTTData(useLegacy ? F("dhw_present")                          : F("supports_hot_water"),     (((OTdata.valueHB) & 0x01) ? "ON" : "OFF"));
       sendMQTTData(useLegacy ? F("control_type_modulation")              : F("control_type"),           (((OTdata.valueHB) & 0x02) ? "ON" : "OFF"));
       sendMQTTData(useLegacy ? F("cooling_config")                       : F("supports_cooling"),       (((OTdata.valueHB) & 0x04) ? "ON" : "OFF"));
       sendMQTTData(useLegacy ? F("dhw_config")                           : F("hot_water_config"),       (((OTdata.valueHB) & 0x08) ? "ON" : "OFF"));
-      sendMQTTData(useLegacy ? F("master_low_off_pump_control_function") : F("supports_pump_control"),  (((OTdata.valueHB) & 0x10) ? "ON" : "OFF"));
+      sendMQTTData(useLegacy ? F("master_low_off_pump_control_function") : F("supports_pump_control"),  ((yesNo & 0x10) ? "ON" : "OFF"));
       sendMQTTData(useLegacy ? F("ch2_present")                          : F("supports_ch_2"),          (((OTdata.valueHB) & 0x20) ? "ON" : "OFF"));
-      sendMQTTData(useLegacy ? F("remote_water_filling_function")        : F("supports_remote_reset"),  (((OTdata.valueHB) & 0x40) ? "ON" : "OFF"));
+      sendMQTTData(useLegacy ? F("remote_water_filling_function")        : F("supports_remote_water_filling"), ((yesNo & 0x40) ? "ON" : "OFF"));
       sendMQTTData(F("heat_cool_mode_control"),                                                          (((OTdata.valueHB) & 0x80) ? "ON" : "OFF"));
     }
     // SAT heating-source detect (TASK-943): MsgID 3 HB bit2 = "cooling supported".

@@ -468,7 +468,7 @@ const char ha_lbl_alias_supports_hot_water[]                                PROG
 const char ha_lbl_alias_supports_cooling[]                                  PROGMEM = "supports_cooling";
 const char ha_lbl_alias_supports_pump_control[]                             PROGMEM = "supports_pump_control";
 const char ha_lbl_alias_supports_ch_2[]                                     PROGMEM = "supports_ch_2";
-const char ha_lbl_alias_supports_remote_reset[]                             PROGMEM = "supports_remote_reset";
+const char ha_lbl_alias_supports_remote_water_filling[]                     PROGMEM = "supports_remote_water_filling";
 const char ha_lbl_alias_supports_lockout_reset[]                            PROGMEM = "supports_lockout_reset";
 const char ha_lbl_alias_supports_hot_water_setpoint_transfer[]              PROGMEM = "supports_hot_water_setpoint_transfer";
 const char ha_lbl_alias_supports_central_heating_setpoint_transfer[]        PROGMEM = "supports_central_heating_setpoint_transfer";
@@ -833,7 +833,7 @@ const char ha_name_alias_supports_hot_water[]                                PRO
 const char ha_name_alias_supports_cooling[]                                  PROGMEM = "Supports_cooling";
 const char ha_name_alias_supports_pump_control[]                             PROGMEM = "Supports_pump_control";
 const char ha_name_alias_supports_ch_2[]                                     PROGMEM = "Supports_CH_2";
-const char ha_name_alias_supports_remote_reset[]                             PROGMEM = "Supports_remote_reset";
+const char ha_name_alias_supports_remote_water_filling[]                     PROGMEM = "Supports_remote_water_filling";
 const char ha_name_alias_supports_lockout_reset[]                            PROGMEM = "Supports_lockout_reset";
 const char ha_name_alias_supports_hot_water_setpoint_transfer[]              PROGMEM = "Supports_hot_water_setpoint_transfer";
 const char ha_name_alias_supports_central_heating_setpoint_transfer[]        PROGMEM = "Supports_central_heating_setpoint_transfer";
@@ -1565,7 +1565,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_cooling,                           ha_name_alias_supports_cooling,                           HaIcon::snowflake,              HaEntityCat::diagnostic, true},
     {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_pump_control,                      ha_name_alias_supports_pump_control,                      HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_ch_2,                              ha_name_alias_supports_ch_2,                              HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, false},
-    {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_remote_reset,                      ha_name_alias_supports_remote_reset,                      HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
+    {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_remote_water_filling,              ha_name_alias_supports_remote_water_filling,              HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_lockout_reset,                     ha_name_alias_supports_lockout_reset,                     HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     {  6, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_hot_water_setpoint_transfer,       ha_name_alias_supports_hot_water_setpoint_transfer,       HaIcon::water_boiler,           HaEntityCat::diagnostic, true},
     {  6, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_central_heating_setpoint_transfer, ha_name_alias_supports_central_heating_setpoint_transfer, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
@@ -3948,6 +3948,7 @@ static bool publishEmptyRetained(const char *topic) {
 // entity that the firmware stops announcing, so each removed SAT entity is listed
 // here and its retained topics are emptied on every SAT discovery pass. Lines
 // marked RETIRED-SAT-ENTITY are the only places the removed names may remain.
+// Since TASK-3885 the list also holds a renamed entity that is not from SAT.
 struct RetiredSatEntity {
   const char *component;     // HA component type: the discovery topic is <prefix>/<component>/<node>/<objectId>/config,
                              // or nullptr (with objectId nullptr) for a retained state topic that had no discovery config
@@ -3973,6 +3974,11 @@ static const RetiredSatEntity kRetiredSatEntities[] PROGMEM = {
   { nullptr, nullptr, "/sat/humidity_timeout_s" },   // RETIRED-SAT-ENTITY TASK-3180: humidity input removed (entry 598), retained setting topic, no entity
   { nullptr, nullptr, "/sat/summer_simmer_index" },   // RETIRED-SAT-ENTITY TASK-3180: Summer Simmer index removed (entry 597), state topic, no entity
   { nullptr, nullptr, "/sat/summer_simmer_perception" },   // RETIRED-SAT-ENTITY TASK-3180: Summer Simmer perception removed (entry 597), state topic, no entity
+  // TASK-3885 (ADR-416), not a SAT entity: supports_remote_reset is now supports_remote_water_filling. Three config topics, one per naming
+  // of the discovery topic: with the device name, the bare label of the legacy topology, and the second copy from before TASK-1201.
+  { "binary_sensor", "boiler_supports_remote_reset", "/supports_remote_reset" },
+  { "binary_sensor", "supports_remote_reset", nullptr },
+  { "binary_sensor", "thermostat_supports_remote_reset", nullptr },
 };
 
 size_t retiredSatEntityCount() {

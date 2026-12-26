@@ -23,6 +23,21 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Changed: `supports_pump_control` is the other way round, and `supports_remote_reset` is now `supports_remote_water_filling` (TASK-3885, ADR-416)
+
+Both MQTT topics come from the boiler's configuration, MsgID 3. There a 1 means that the boiler does **not** allow the pump control function, or does **not** have the remote water filling function. The topics gave the bit itself, so they said the opposite of their name.
+
+| Old topic | Old meaning of `ON` | New topic | New meaning of `ON` |
+| --------- | ------------------- | --------- | ------------------- |
+| `supports_pump_control` | Not allowed | `supports_pump_control` | Allowed |
+| `supports_remote_reset` | Not available | `supports_remote_water_filling` | Available or unknown |
+
+"Unknown", because a boiler with OpenTherm 2.2 or older cannot tell. The gateway removes the old topic and the old Home Assistant entity `supports_remote_reset` from the broker by itself.
+
+**Who is affected:** automations and dashboards that use these two topics or their Home Assistant entities.
+
+**Migration:** swap `ON` and `OFF`, and replace `supports_remote_reset` with `supports_remote_water_filling`. The history of the old entity does not move to the new one. With `mqttuselegacyottopics = true` the values do not change: `master_low_off_pump_control_function` and `remote_water_filling_function` still give the bit itself, as in 1.x.
+
 ### Changed: Bluetooth searches only when a sensor is chosen or after a Rescan (TASK-3691)
 
 On a board with extra memory (PSRAM) Bluetooth started at every restart. It now starts at a restart only when a sensor is chosen: as the room sensor, for an area, or with a name or a key. Without a chosen sensor `sat/ble_sensor_count` is 0 and `GET /api/v2/sat/ble/discovery` gives no fresh values, until a search is started. The new fields `scanning` and `scan_state` in that answer say whether the search runs, and if not, why.

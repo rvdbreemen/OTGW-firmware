@@ -202,12 +202,14 @@ Published when status flag values change. Individual bits are published as `"ON"
 | `slave_configuration` | `"00000001"` | Slave configuration flags (binary) |
 | `slave_memberid_code` | `"0"` | Slave member ID code |
 | `dhw_present` | `"ON"` / `"OFF"` | DHW present |
-| `control_type_modulation` | `"ON"` / `"OFF"` | Modulating control type |
+| `control_type` (legacy: `control_type_modulation`) | `"ON"` / `"OFF"` | Control type: `ON` = on/off control, `OFF` = modulating |
 | `cooling_config` | `"ON"` / `"OFF"` | Cooling configuration |
 | `dhw_config` | `"ON"` / `"OFF"` | DHW configuration |
-| `master_low_off_pump_control_function` | `"ON"` / `"OFF"` | Pump control |
+| `supports_pump_control` | `"ON"` / `"OFF"` | `ON` = the boiler allows the master low-off and pump control function (bit 4 is 0) |
+| `master_low_off_pump_control_function` (legacy) | `"ON"` / `"OFF"` | Bit 4 itself: `ON` = not allowed |
 | `ch2_present` | `"ON"` / `"OFF"` | CH2 present |
-| `remote_water_filling_function` | `"ON"` / `"OFF"` | Remote water filling |
+| `supports_remote_water_filling` | `"ON"` / `"OFF"` | Remote water filling function: `ON` = available or unknown (bit 6 is 0), `OFF` = not available. A boiler with OpenTherm 2.2 or older cannot tell, so `ON` proves nothing there. Before 2.0.0-beta.981 this topic was `supports_remote_reset`, with `ON` = not available |
+| `remote_water_filling_function` (legacy) | `"ON"` / `"OFF"` | Bit 6 itself: `ON` = not available |
 | `heat_cool_mode_control` | `"ON"` / `"OFF"` | Heat/cool mode control |
 
 #### Master Configuration (Thermostat, ID 70)
