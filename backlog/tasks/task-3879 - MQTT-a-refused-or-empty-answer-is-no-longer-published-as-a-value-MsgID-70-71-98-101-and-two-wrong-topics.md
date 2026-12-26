@@ -7,10 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T23:01:40Z'
-updated_date: '2026-12-26T17:38:27Z'
+updated_date: '2026-12-26T19:15:22Z'
 field_updated_at:
   status: '2026-12-26T17:38:27.242Z'
   assignee: '2026-12-26T17:38:27.242Z'
+  content: '2026-12-26T19:15:22.281Z'
 labels:
   - opentherm
   - mqtt
@@ -28,6 +29,8 @@ workflow_history:
   - at: '2026-12-26T17:38:27Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T18:10:29Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -51,10 +54,20 @@ Definition of done, next to the project default:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real decoder, first red on the old code: after the request 00460100 the answer 70460000 publishes no status of the ventilation unit, changes no stored value and does not move the time that the request set. The same for MsgID 101 and for MsgID 0.
-- [ ] #2 A normal Read-Ack of 0, 70 and 101 publishes the same topics and values as before. The master half is taken only from a Read-Data, the slave half only from a Read-Ack.
-- [ ] #3 Host test, first red on the old code: write 10620107 followed by D0620000 keeps the published sensor status; a Write-Ack with 0 on MsgID 71 keeps the stored setpoint in REST. Read-Ack of 77, 78 and 87 works as before.
-- [ ] #4 Host test with a PS=1 line, first red on the old code: MsgID 15 is published on `MaxCapacityMinModLevel_hb_u8` and `_lb_u8`, the same topics as live. MsgID 48 and 49 keep `_value_hb` and `_value_lb`.
-- [ ] #5 In the PS=1 path the source of the value is recorded for every value type, not only for f8.8.
-- [ ] #6 The discovery row of `solar_storage_system_type` belongs to MsgID 103. A test compares the discovery rows of MsgID 70, 101 and 103 with the topics these IDs publish; it is red with the row at 113.
+- [x] #1 Host test on the real decoder, first red on the old code: after the request 00460100 the answer 70460000 publishes no status of the ventilation unit, changes no stored value and does not move the time that the request set. The same for MsgID 101 and for MsgID 0.
+- [x] #2 A normal Read-Ack of 0, 70 and 101 publishes the same topics and values as before. The master half is taken only from a Read-Data, the slave half only from a Read-Ack.
+- [x] #3 Host test, first red on the old code: write 10620107 followed by D0620000 keeps the published sensor status; a Write-Ack with 0 on MsgID 71 keeps the stored setpoint in REST. Read-Ack of 77, 78 and 87 works as before.
+- [x] #4 Host test with a PS=1 line, first red on the old code: MsgID 15 is published on `MaxCapacityMinModLevel_hb_u8` and `_lb_u8`, the same topics as live. MsgID 48 and 49 keep `_value_hb` and `_value_lb`.
+- [x] #5 In the PS=1 path the source of the value is recorded for every value type, not only for f8.8.
+- [x] #6 The discovery row of `solar_storage_system_type` belongs to MsgID 103. A test compares the discovery rows of MsgID 70, 101 and 103 with the topics these IDs publish; it is red with the row at 113.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Host evidence on commit 03650eab7 (beta.1000), 2026-12-26: tests/test_ot_refused_answers_3879.py compiles the real decoder of OTGW-Core.ino. On dev 41bb67910 it gives 16 failures in 13 tests, on this commit all 13 pass. Criterion 1: test_refused_ventilation_status, test_refused_solar_status, test_refused_boiler_status and test_refusal_without_an_earlier_answer. Criterion 2: test_normal_status_exchange, which passes on the old code too. Criterion 3: test_write_ack_keeps_the_radio_sensor_status, test_write_ack_keeps_the_ventilation_setpoint and test_read_ack_of_the_ventilation_values. Criterion 4: test_summary_topics and test_summary_and_live_use_the_same_topics_for_15. Criterion 5: test_summary_records_the_source_of_every_type. Criterion 6: test_rows_match_the_publishing_decoder and test_index_finds_the_first_row.
+
+101 further checks (test files that read the changed code, and evaluate.py --quick) are green, 18:20 to 19:09. Not covered: the PIC, a real broker, Home Assistant and a run on a gateway; the full test sweep did not run.
+
+2026-12-26 otgw-heap, correction on the test evidence: the 101 green files were from tests/ only. Three files in test/host cut is_value_valid() out of OTGW-Core.ino and did not compile, because they missed the new helper isStatusMsgId(): test_boiler_unsupported_origin.py (found and repaired by otgw-dev-2, taken over from 978c7f1b1), test_dhw_water_meter.py and test_override_modlevel.py. After the repair all 18 files in test/host that read OTGW-Core, MQTTHaDiscovery or SATcycles are green, and so is tests/webui/graph-control-setpoint-source.test.mjs. The firmware sources are still those of 03650eab7. The comparison with an older revision (--old-rev) was not run again.
+<!-- SECTION:NOTES:END -->

@@ -56,6 +56,7 @@ def export(rev, out_dir):
         construct(core, r"^float OpenthermData_t::f88\(\)"),
         construct(core, r"^void OpenthermData_t::f88\(float value\)"),
         *[slice_by_anchor(core, a) for a in RESERVED_ANCHORS],
+        *[l for l in core if l.startswith("static bool isStatusMsgId(byte id)")],   # TASK-3879, one line; an older revision has none
         construct(core, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
         construct(core, r"^bool is_value_valid_for_master_topic\(OpenthermData_t OT, OTlookup_t OTlookup\)\s*\{"),
         construct(core, r"^void recordOTOverride\(uint8_t id, uint8_t kind, float value\)\s*\{"),

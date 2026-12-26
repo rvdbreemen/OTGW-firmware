@@ -85,6 +85,7 @@ CORE_SLICES = [
     (CORE, r"^static bool enqueueOTFrameAt\(const char \*buf, size_t len, uint8_t source, uint32_t idealMs\)\s*$", None, True),
     (CORE, r"^void drainOTFrameQueue\(\)", None),
 ] + [(CORE, a, None) for a in RESERVED_ID_ANCHORS] + [
+    (CORE, r"^static bool isStatusMsgId\(byte id\)", r"^static bool isStatusMsgId\(byte id\)", True),   # TASK-3879
     (CORE, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)", None),
     # TASK-2901 added the idealMs argument; the anchor takes both signatures (an OLD revision has two arguments).
     (CORE, r"^static void dispatchOTGWInputLine\(const char\* buf, size_t len(, uint32_t idealMs)?\)", None),
