@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-25T23:55:00Z'
+updated_date: '2026-12-26T02:08:16Z'
 field_updated_at:
   status: '2026-12-24T18:37:58.294Z'
   assignee: '2026-12-24T18:37:58.294Z'
-  content: '2026-12-25T23:55:00.212Z'
+  content: '2026-12-26T02:08:16.901Z'
 labels:
   - wifi
   - watchdog
@@ -87,4 +87,10 @@ Test runs, 2026-12-24, laptop, 19 files that name the changed files or functions
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 76784f121, made as 2.0.0-beta.862.
 
 2026-12-25, otgw-dev, beta.927. ADR-403: a gateway almost without memory that no longer answers its web page connects to WiFi again or restarts only when it cannot send values over MQTT either. A web request that is refused for lack of memory now counts as a request. Host tests: test_page_and_mqtt_dead_2038.py 14 green, test_app_starved_2038.py 32 green. test_ha_discovery_json.py  green: this test builds the changed function too and did not compile any more; it now takes the limit of the MQTT library from platformio.ini. On beta.883 the first file has 23 failures, all by assertion, no error. This follows from the bench run on beta.883: 0 of 90 requests were answered, and the gateway saw no request at all. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: 8 B of static RAM (webRefusedMs, webRefusedSeen) and about 190 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. Not shown on the bench with this code. No tick in this note.
+
+Robert, 2026-12-25, interactive in the coordinator session, on when the gateway restarts for a dead web page: "Pagina én MQTT kapot (Recommended)". A refused web request counts only when MQTT is off, not connected or has no room to send; an incoming MQTT message in the last 2 minutes still prevents the restart. The same holds on the cable. On how far this rule reaches: "Voor elk onbeantwoord verzoek (Recommended)", so for every web request that gets no answer. On dev in 21446d7c6 (beta.927).
+
+Bench of 2026-12-25 on an Original OTGW with an S3 module, 2.0.0-beta.883+240132f, before the change of beta.927. With the memory held and nobody asking for a page: no restart in 30 minutes, PASS. With requests: not shown, no pass and no fail; 0 of 90 requests were answered and there was no restart in 30 minutes, because the requests were refused before processAPI() (hd_parse_refused 70). Evidence: OTGW-field-data/bench-63/883/r2038_A.out, r2038_B.out, window_trial1.out, window_trial2.out and window3.out.
+
+Does the heating go on with the memory held (3.9 to 6.6 kB free, largest block 1460 to 3060 B, 30 minutes per run, same unit and build)? Run F, frost guard of SAT with the real PIC and the room temperature over MQTT every minute: the PIC answered every CS=, at most 30.0 s apart while the guard was on; 8 of 10 room changes reached the PIC within 3.4 s, 1 after 63.4 s, 1 did not (MQTT was down). Run S, the SAT regulator in simulation: 60 control ticks, 30.0 s apart. In both runs 0 of 60 web requests were answered, there was no restart and the settings were equal afterwards. MQTT came back each time right after the access point dropped the unit and it joined again, not by the dead-link check. Not shown: the chain from the SAT regulator to a boiler. Evidence: OTGW-field-data/bench-63/883/satpress_criteria.md, satpress_F.out and satpress_S.out.
 <!-- SECTION:NOTES:END -->

@@ -3,13 +3,14 @@ id: TASK-3838
 title: >-
   On the network cable a gateway without memory that answers no web request
   restarts after 8 checks
-status: To Do
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-24T23:15:47Z'
-updated_date: '2026-12-25T23:54:40Z'
+updated_date: '2026-12-26T02:08:10Z'
 field_updated_at:
-  content: '2026-12-25T23:54:40.103Z'
+  content: '2026-12-26T02:08:10.628Z'
+  status: '2026-12-26T02:08:10.628Z'
 labels:
   - network
   - otgw32
@@ -23,6 +24,10 @@ ordinal: 3794000
 workflow_history:
   - at: '2026-12-24T23:15:49Z'
     status: To Do
+  - at: '2026-12-26T02:08:10Z'
+    from: To Do
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -37,14 +42,14 @@ TASK-2038 gives a gateway on WiFi a way out when its memory is so full that it a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red then green: 8 stuck checks in a row on the cable give one restart with the text "Ethernet: app starved, no progress", without a reset of the network chip and without a switch to WiFi, with and without a stored WiFi network. 7 checks give nothing
-- [ ] #2 An answered web request, memory that is back, or no web request in the last 120 s sets the count to 0. An answer at check 7 means that 8 new stuck checks are needed
-- [ ] #3 After 7 stuck checks the requests stop and pings are not answered: nothing at the next check, and the ping rules start again from 0
-- [ ] #4 Two connections that time out together do not count as an answer
-- [ ] #5 An answered extra probe, or a chip reset that ends, between two checks leaves the count as it is. A change of the active network sets it to 0
-- [ ] #6 At most 3 restarts. After the third, and on a board that may not restart by itself, there is one record with step 0, no chip reset and no switch to WiFi. The hour that clears the count of restarts does not run during stuck checks
-- [ ] #7 The record is written before the restart, with step 4. The router address is not kept for the next start. docs/api/openapi.yaml explains step 4 and the wider meaning of step 0
-- [ ] #8 Without web requests, or with enough memory, nothing changes: the tests of ADR-364, ADR-372 and TASK-2038 stay green
+- [x] #1 Red then green: 8 stuck checks in a row on the cable give one restart with the text "Ethernet: app starved, no progress", without a reset of the network chip and without a switch to WiFi, with and without a stored WiFi network. 7 checks give nothing
+- [x] #2 An answered web request, memory that is back, or no web request in the last 120 s sets the count to 0. An answer at check 7 means that 8 new stuck checks are needed
+- [x] #3 After 7 stuck checks the requests stop and pings are not answered: at the first check without a request in the last 120 s nothing happens, and the ping rules start again from 0
+- [x] #4 Two connections that time out together do not count as an answer
+- [x] #5 An answered extra probe, or a chip reset that ends, between two checks leaves the count as it is. A change of the active network sets it to 0
+- [x] #6 At most 3 restarts. After the third, and on a board that may not restart by itself, there is one record with step 0, no chip reset and no switch to WiFi. The hour that clears the count of restarts does not run during stuck checks
+- [x] #7 The record is written before the restart, with step 4. The router address is not kept for the next start. docs/api/openapi.yaml explains step 4 and the wider meaning of step 0
+- [x] #8 Without web requests, or with enough memory, nothing changes: the tests of ADR-364, ADR-372 and TASK-2038 stay green
 - [ ] #9 Bench: a unit with a network cable with its memory held, once with a client that asks for a page and once without. The first restarts, the second does not. Our bench has no unit with a cable
 <!-- AC:END -->
 
@@ -68,4 +73,14 @@ Left as it is, for the architect to judge: (a) when the address of the router ch
 Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM, the two new fields are in a block from the heap, and about 700 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement.
 
 Not proven: the behaviour of a real W5500. No unit on the bench has a cable (criterion 9). No tick in this note.
+
+#3 has a new text. Robert, 2026-12-25, interactive in the coordinator session: "Tekst aanpassen (Recommended)". Old text: "After 7 stuck checks the requests stop and pings are not answered: nothing at the next check, and the ping rules start again from 0". Reason: the decision (ADR-399, point 1) looks back 120 s, so a check right after the last request still counts that request.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 7220bf00a (beta.926), changed by 21446d7c6 (beta.927, TASK-2038): the check now also asks that MQTT cannot send. tests/test_eth_app_starved_3838.py has 25 tests, green on the code with beta.927 too (OTGW-field-data/_comms/rc3-net-20261225/results/r1/). Red on the code of beta.883: OTGW-field-data/_comms/adr399-20261225/result-old-code-2026-12-25.txt.
+
+#1: test_eight_checks_and_one_restart (4 cases: with and without room for a ping, with and without a stored WiFi network; old code red in all 4) and test_seven_checks_do_nothing. #2: test_an_answer_starts_the_count_again, test_memory_that_is_back_starts_the_count_again and test_no_request_starts_the_count_again, old code red. #3: test_the_page_is_closed_and_the_router_is_silent, old code red. #4: part 2 of tests/test_app_starved_2038.py, on the real web code, 32 green; the cable and WiFi use the same function. #5: test_extra_probes_that_are_answered, test_a_chip_reset_that_ends and test_another_network_in_between. #6: test_the_third_restart_is_the_last, test_one_record_and_nothing_else, test_the_record_is_written_once and test_stuck_checks_start_the_hour_again. #7: test_eight_checks_and_one_restart, test_the_router_of_an_earlier_dead_wire_is_not_kept and test_the_api_document_names_the_step. #8: test_no_request_or_enough_memory, and test_eth_dead_recovery_3628.py 44, test_link_dead_rule_3628.py 18, test_eth_chip_reset_3740.py 104 and test_app_starved_2038.py 32, all green.
+
+Correction of the second note of beta.926: the red run on the code of beta.883 in full is 15 tests, 11 of them red with 14 failures by assertion (one test has 4 cases), 4 green, 0 errors.
+
+#9 stays open: no unit on the test bench has a network cable.
 <!-- SECTION:NOTES:END -->
