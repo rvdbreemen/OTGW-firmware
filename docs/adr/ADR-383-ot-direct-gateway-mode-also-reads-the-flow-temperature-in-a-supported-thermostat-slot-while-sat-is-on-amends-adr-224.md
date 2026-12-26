@@ -37,7 +37,7 @@ format: "canonical"
 
 Accepted, 2026-12-23.
 
-Amended by ADR-422 (Proposed 2026-12-26): no own read of MsgID 25 while the thermostat asked it in the last 45 s, a new try after 10 s while SAT still has a fresh value, and both reads stop after three Unknown-DataID answers in a row instead of at the stored mark.
+Amended by ADR-422 (Accepted 2026-12-26): no own read of MsgID 25 while the thermostat asked it in the last 45 s, a new try after 10 s while SAT still has a fresh value, and both reads stop after three Unknown-DataID answers in a row instead of at the stored mark.
 
 ## Status History
 

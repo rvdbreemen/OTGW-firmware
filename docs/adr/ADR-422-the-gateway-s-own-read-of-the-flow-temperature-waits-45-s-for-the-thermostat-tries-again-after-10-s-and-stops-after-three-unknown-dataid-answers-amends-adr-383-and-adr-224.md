@@ -1,7 +1,7 @@
 ---
 id: "ADR-422"
 title: "The gateway's own read of the flow temperature waits 45 s for the thermostat, tries again after 10 s and stops after three Unknown-DataID answers (amends ADR-383 and ADR-224)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-26"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-26.
+Accepted, 2026-12-26.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-26
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it, on 2026-12-26 at 21:36 (2026-12-26T20:36:52Z): '1 ja 2 ja' (1 yes, 2 yes), to the coordinator, who put point 5 (stop after three Unknown-DataID answers) to Robert separately. Robert chose the text of criterion 3 of TASK-3779 at 21:28. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -131,7 +136,7 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 ## Open Questions
 
-- [ ] Robert: accept this text. He chose the text of criterion 3 of TASK-3779, interactive on 2026-12-26 at 21:28: "Nieuwe tekst (Recommended)". That covers points 1, 4 and 7. He was not asked about point 5.
+- [x] Robert: accept this text? DECIDED: yes, on 2026-12-26 at 21:36 (2026-12-26T20:36:52Z): '1 ja 2 ja' (1 yes, 2 yes). Before that Robert chose the text of criterion 3 of TASK-3779, interactive at 21:28: "Nieuwe tekst (Recommended)". Point 5 was put to Robert separately and is in the yes. The three MsgIDs 93, 94 and 95 and the measured pauses were corrected in the text around the same time and were not put to Robert.
 
 ## Related Decisions
 
