@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.939
+**  Version  : v2.0.0-beta.940
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1246,7 +1246,7 @@ inline bool settingGpioInRange(int pin) { return pin >= 0 && pin <= SETTING_GPIO
 WiFiClient  wifiClient;
 char        cMsg[CMSG_SIZE];
 char        otTopic[OT_TOPIC_LEN];  // Shared MQTT topic scratch for OT print_* functions (sequential, not re-entrant)
-char        lastReset[129] = "";
+char        lastReset[24] = "";   // platformResetReason(): 18 characters at most, tests/test_reset_reason_names.py
 char        lastResetRaw[16] = "";   // TASK-1904: "0xNN/0xNN", the raw reset code of core 0 / core 1
 bool        g_extWdResetAtBoot = false;   // TASK-1904: the external 0x26 watchdog reset this boot (readExtWatchdogResetFlag())
 // TASK-1918 / ADR-239: the safeboot updater's bootloader load writes 0x20 B at 0x50000200 every time safeboot

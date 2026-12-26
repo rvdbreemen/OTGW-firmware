@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.939
+**  Version  : v2.0.0-beta.940
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -248,8 +248,7 @@ static const char* httpMethodToStr(HTTPMethod m) {
 // H3: Send dynamic CORS Allow-Origin header echoing the request Origin,
 // instead of a wildcard. Only sends the header when Origin is present.
 static void sendCorsOriginHeader() {
-  // headerCompat() returns a pointer into a static buffer (no allocation);
-  // strlcpy into our own static keeps this allocation-free on the hot path.
+  // At most 127 characters of what the client sent. No allocation on the hot path.
   static char originBuf[128];
   strlcpy(originBuf, headerCompat(F("Origin")), sizeof(originBuf));
   if (originBuf[0] != '\0') {
@@ -401,10 +400,9 @@ void cacheBootFlashInfo() {
 // Returns true if the request appears to come from the same origin.
 // Permissive for legacy/non-browser clients that don't send Origin/Referer.
 static bool isSameOriginRequest() {
-  // Use static buffers to avoid String heap allocations (H6).
-  // Sizes: Origin/Referer up to 128 chars, Host up to 64 chars.
-  static char originBuf[128];
-  static char hostBuf[64];
+  // Copies on the stack, no String (H6). Their sizes are part of the check: a host name over 63 characters never matches.
+  char originBuf[128];
+  char hostBuf[64];
 
   strlcpy(originBuf, headerCompat(F("Origin")), sizeof(originBuf));
   if (originBuf[0] == '\0') {
@@ -803,7 +801,7 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       char msgidBuf[4];
       strlcpy(msgidBuf, msgidRaw, sizeof(msgidBuf));
 
-      char action[4];   // a copy: argCompat("value") below reuses the buffer behind the pointer (TASK-3868); room for one character too many
+      char action[4];   // room for one character too many
       strlcpy(action, argCompat("action"), sizeof(action));
       char cmdBuf[16];
       if (strcmp_P(action, PSTR("sr")) == 0 || strcmp_P(action, PSTR("rm")) == 0) {
