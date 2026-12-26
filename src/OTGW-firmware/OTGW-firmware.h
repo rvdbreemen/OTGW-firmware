@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1012
+**  Version  : v2.0.0-beta.1013
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -372,6 +372,7 @@ uint16_t webSocketClientCount();         // connected /ws clients (port 80); use
 void doRestart(const char* reason);      // canonical reboot path: flushSettings + prepareForReboot + ESP.restart
 void captureRebootReason();                        // TASK-1447: take the stored restart reason; first call in setup()
 void storeRebootReasonUnlessPending(const char *reason); // TASK-1447: keep a taken but unlogged reason instead
+const char *bootRestartReason();                   // TASK-3901: why the firmware restarted itself; empty after any other reset
 void captureWifiDeadRestarts();          // TASK-1450: take the dead-link restart count, once, near the top of setup()
 bool restRequestWithin(uint32_t ms);     // TASK-1450: a REST request arrived within ms (dead-link witness)
 void appProgressNote();                  // TASK-2038: a web request was answered or an MQTT message came in

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.1012
+**  Version  : v2.0.0-beta.1013
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -374,7 +374,12 @@ void captureRebootReason()
   g_bootRestartReason[0] = '\0';
   const bool taken = takeRebootReason(g_bootRestartReason, sizeof(g_bootRestartReason));
   g_bootRestartReasonValid = taken && platformResetWasSoftware();
+  if (!g_bootRestartReasonValid) g_bootRestartReason[0] = '\0';   // so the text itself says whether there is a reason (bootRestartReason())
 }
+
+// The reason of the restart that started this boot; empty after a power-on, a crash or a watchdog reset. Stays the same until the next boot.
+// Remote telemetry sends it (TASK-3901), so only fixed texts may go into doRestart() and requestDeferredReboot(): no name, address or setting.
+const char *bootRestartReason() { return g_bootRestartReason; }
 
 // For a restart that can happen before updateRebootLog() has run (the config-portal timeout in startWiFi()).
 // If this boot took over a reason it has not logged yet, pass that one on: the restart that started the chain
