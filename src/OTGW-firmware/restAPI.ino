@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.938
+**  Version  : v2.0.0-beta.939
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -803,9 +803,10 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       char msgidBuf[4];
       strlcpy(msgidBuf, msgidRaw, sizeof(msgidBuf));
 
-      const char* actionRaw = argCompat("action");
+      char action[4];   // a copy: argCompat("value") below reuses the buffer behind the pointer (TASK-3868); room for one character too many
+      strlcpy(action, argCompat("action"), sizeof(action));
       char cmdBuf[16];
-      if (strcmp_P(actionRaw, PSTR("sr")) == 0 || strcmp_P(actionRaw, PSTR("rm")) == 0) {
+      if (strcmp_P(action, PSTR("sr")) == 0 || strcmp_P(action, PSTR("rm")) == 0) {
         if (!hasArgCompat("value")) { sendApiError(400, F("Missing 'value' parameter")); return; }
         const char* valRaw = argCompat("value");
         // Validate value is hex, max 4 chars
@@ -814,15 +815,15 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
         for (size_t i = 0; i < vLen; i++) {
           if (!isxdigit((unsigned char)valRaw[i])) { sendApiError(400, F("Invalid value (hex chars only)")); return; }
         }
-        const char* prefix = (strcmp_P(actionRaw, PSTR("sr")) == 0) ? "SR=" : "RM=";
+        const char* prefix = (strcmp_P(action, PSTR("sr")) == 0) ? "SR=" : "RM=";
         snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s:%s"), prefix, msgidBuf, valRaw);
-      } else if (strcmp_P(actionRaw, PSTR("cr")) == 0 || strcmp_P(actionRaw, PSTR("cm")) == 0 ||
-                 strcmp_P(actionRaw, PSTR("ui")) == 0 || strcmp_P(actionRaw, PSTR("ki")) == 0) {
+      } else if (strcmp_P(action, PSTR("cr")) == 0 || strcmp_P(action, PSTR("cm")) == 0 ||
+                 strcmp_P(action, PSTR("ui")) == 0 || strcmp_P(action, PSTR("ki")) == 0) {
         const char* prefix;
-        if (strcmp_P(actionRaw, PSTR("cr")) == 0)      prefix = "CR=";
-        else if (strcmp_P(actionRaw, PSTR("cm")) == 0)  prefix = "CM=";
-        else if (strcmp_P(actionRaw, PSTR("ui")) == 0)  prefix = "UI=";
-        else                                            prefix = "KI=";
+        if (strcmp_P(action, PSTR("cr")) == 0)      prefix = "CR=";
+        else if (strcmp_P(action, PSTR("cm")) == 0)  prefix = "CM=";
+        else if (strcmp_P(action, PSTR("ui")) == 0)  prefix = "UI=";
+        else                                        prefix = "KI=";
         snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s"), prefix, msgidBuf);
       } else {
         sendApiError(400, F("Invalid action. Use: sr, cr, rm, cm, ui, ki")); return;

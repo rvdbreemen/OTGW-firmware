@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **OT-Direct: "Set stored response" now sets a stored response.** On the OTGW32 the web page and `POST /api/v2/otdirect/overrides?action=sr` set a response modifier (`RM=`) instead (TASK-3868).
 - Restoring a `settings.ini` that the gateway cannot read no longer resets every setting without a word. A file with everything on one line, an empty file or a file that is not a `settings.ini` is now refused, the page says why, and your settings stay as they were (TASK-3865).
 - Settings: a wrong address for the Bluetooth room sensor is now refused with a message. Before, the gateway stored it, and SAT then got no temperature from that sensor. An empty field still clears the choice. The sensors of the averaged room temperature get the same check (TASK-3850)
 - Temperature sensors: switching the sensor simulation on with telnet key `d` while the gateway starts can no longer hang the gateway and lose the names of the sensors. A name longer than 23 characters is no longer cut when a new sensor gets its default name (TASK-3817)
