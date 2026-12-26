@@ -3,15 +3,15 @@ id: TASK-3868
 title: >-
   OT-Direct: "Set stored response" on the web page sends a response modifier
   (RM=) instead of a stored response (SR=)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T19:53:43Z'
-updated_date: '2026-12-26T02:40:55Z'
+updated_date: '2026-12-26T09:55:16Z'
 field_updated_at:
-  content: '2026-12-26T02:40:55.030Z'
-  status: '2026-12-26T02:40:55.030Z'
+  status: '2026-12-26T09:55:16.331Z'
   assignee: '2026-12-26T02:40:55.030Z'
+  content: '2026-12-26T09:55:16.331Z'
 labels:
   - otdirect
   - rest
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-26T02:40:55Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T09:55:16Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -45,10 +49,10 @@ Point A1 of TASK-3869 takes the shared buffer away and would also cure this. Thi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test on the real handler sends action=sr with a msgid and a value: red on the old code (RM= is queued), green on the fix (SR=<msgid>:<value> is queued)
-- [ ] #2 The same test shows that action=rm still queues RM=<msgid>:<value>, and that cr, cm, ui and ki queue the same commands as before
-- [ ] #3 Every other place where two results of argCompat(), headerCompat(), hostHeaderCompat() or uriCompat() are used at the same time is looked for; the list, or the fact that there is none, is in the notes
-- [ ] #4 The build passes and evaluate.py --quick shows no new FAIL
+- [x] #1 A host test on the real handler sends action=sr with a msgid and a value: red on the old code (RM= is queued), green on the fix (SR=<msgid>:<value> is queued)
+- [x] #2 The same test shows that action=rm still queues RM=<msgid>:<value>, and that cr, cm, ui and ki queue the same commands as before
+- [x] #3 Every other place where two results of argCompat(), headerCompat(), hostHeaderCompat() or uriCompat() are used at the same time is looked for; the list, or the fact that there is none, is in the notes
+- [x] #4 The build passes and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -63,4 +67,12 @@ Make the overrides route keep the action before it reads the value; the cause go
 2026-12-25 otgw-docs: the coordinator gives this task to otgw-heap, after TASK-3866.
 
 Landed as beta.939. Cause: argCompat() returned one static buffer, so the action text was the value text by the time it was compared, and every request became RM=. Criterion 3, by reading every use: only the overrides route used two results at once. BLE roster: idx is a number before mac is read; Origin and Referer are copied; the settings route and the file explorer read one after the other; upgradepic copies. Host test: 1 of 5 red on the old code, 5 of 5 green. Not changed: a msgid that is not a number is read as 0. Evidence OTGW-field-data/_evidence/task-3868/.
+
+Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Set stored response stores a response again. #1 and #2: test_otd_override_action_3868.py, 1 of 5 red on the old code, 5 of 5 green. #3: list in the notes. #4: full build rc 0, evaluate.py --quick 0 FAIL. Bench: OTGW-field-data/_builds/2.0.0-beta.944+10f66d4.md. On an OTGW32 action=sr for MsgID 57 with 0A0B is listed under response and not under modify. Commit 92125c645.
+<!-- SECTION:FINAL_SUMMARY:END -->

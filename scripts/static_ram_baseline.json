@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.934+888ed60.elf",
-  "note": "beta.934: 2460 B lower than beta.883, mostly the changes of beta.896 to beta.923",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.944+10f66d4.elf",
+  "note": "beta.944: 768 B lower than beta.934; TASK-3869 takes 672 B of static request texts and 105 B of the reset reason away",
   "sections": {
     ".iram0.text": 101216,
     ".dram0.data": 31300,
-    ".dram0.bss": 89272
+    ".dram0.bss": 88504
   },
-  "total": 221788
+  "total": 221020
 }

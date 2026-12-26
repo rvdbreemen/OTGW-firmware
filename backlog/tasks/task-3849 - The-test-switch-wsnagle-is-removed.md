@@ -1,14 +1,14 @@
 ---
 id: TASK-3849
 title: The test switch wsnagle is removed
-status: In Progress
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T06:45:20Z'
-updated_date: '2026-12-26T02:32:34Z'
+updated_date: '2026-12-26T09:55:05Z'
 field_updated_at:
-  status: '2026-12-26T02:32:34.782Z'
-  content: '2026-12-26T02:32:34.782Z'
+  status: '2026-12-26T09:55:05.417Z'
+  content: '2026-12-26T09:55:05.418Z'
 labels:
   - memory
   - cleanup
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-26T02:32:34Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T09:55:05Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -39,9 +43,9 @@ Nothing changes for a user: the live connection stays without Nagle, as it is no
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The switch wsnagle, its state and its place in the diagnostics of the REST API are gone from the firmware; git grep finds the name only in history: ADR-267, TASK-2999, this task and published release notes
-- [ ] #2 A test shows that the firmware never turns Nagle on for the live connection of the web page; the test of the old switch is removed or rewritten
-- [ ] #3 Image size and static RAM are measured against the build before it
+- [x] #1 The switch wsnagle, its state and its place in the diagnostics of the REST API are gone from the firmware; git grep finds the name only in history: ADR-267, TASK-2999, this task and published release notes
+- [x] #2 A test shows that the firmware never turns Nagle on for the live connection of the web page; the test of the old switch is removed or rewritten
+- [x] #3 Image size and static RAM are measured against the build before it
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -54,4 +58,14 @@ Remove the telnet switch wsnagle, its state and the counter in the diagnostics; 
 
 <!-- SECTION:NOTES:BEGIN -->
 Landed as beta.936. The no-delay setting comes from ESPAsyncWebServer (WebServer.cpp:112, _server.setNoDelay(true)); our own firmware calls setNoDelay(false) only for the debug telnet (TASK-1333). Host test: 2 of 3 red on the old code, 3 of 3 green. Evidence OTGW-field-data/_evidence/task-3849/.
+
+Criterion 1, git grep on dev: no hit in src/. The name is left in ADR-267 and its line in ADR-INDEX.json, TASK-2954, TASK-2999, this task, the CHANGELOG, the notes of beta.736 and in two tests that check that the switch is gone.
+
+Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The switch wsnagle and its counter are gone. #1: git grep, places in the notes. #2: test_ws_no_nagle_3849.py, 2 of 3 red on the old code, 3 of 3 green. #3: sizes in the notes. Commit 3388d9555.
+<!-- SECTION:FINAL_SUMMARY:END -->
