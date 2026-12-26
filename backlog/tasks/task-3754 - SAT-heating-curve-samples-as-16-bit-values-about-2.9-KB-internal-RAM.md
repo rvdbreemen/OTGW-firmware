@@ -4,7 +4,9 @@ title: SAT heating-curve samples as 16 bit values, about 2.9 KB internal RAM
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:00:51Z'
-updated_date: '2026-12-23T13:40:19Z'
+updated_date: '2026-12-26T14:32:52Z'
+field_updated_at:
+  content: '2026-12-26T14:32:52.253Z'
 labels:
   - heap
   - sat
@@ -34,4 +36,8 @@ The first criterion (ask Sergeant D) and the label are removed. Robert, typed 20
 Storage only: int16, clamped, 1440 slots as today. Separate finding, not part of this task: one sample per control tick (SATcontrol.ino:9153, default 30 s, SATtypes.h:565) fills the ring in 12 hours, while boards.h:136 says one day, SATcycles.ino:1633 says every 15 minutes and firmware-sat-spec.md:1411 asks for the samples of a day. The SAT session handles that after this task has landed.
 
 Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
+
+2026-12-26: the ring holds thousandths of a degree in 16 bits. One function, _hcrToMilli(), converts for both writers (satHCRAddSample() and the load of the file): it rounds to the nearest value and limits to +/- 32.767. A sample that is not a number becomes 0; before, it went into the sort as a float. The control loop adds a sample only with a valid room temperature.
+
+The change is exact, not only close: satPidError() rounds the error to thousandths. The host test finds no difference for all 65,535 values that fit and for every target of 5.0..30.0 against every room temperature of -10.00..50.00, and the median equals that of the float ring bit for bit. The file keeps two decimals, 1440 slots and one sample per tick stay as they were.
 <!-- SECTION:NOTES:END -->

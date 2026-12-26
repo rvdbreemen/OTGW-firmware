@@ -85,7 +85,7 @@ static int satPidStateAppendOutside(char*, int n, size_t, time_t) { return n; }
 #define HCR_INTRADAY_SIZE 16
 static float _hcr_dailyMedian[HCR_DAYS];
 static uint8_t _hcr_head = 0, _hcr_count = 0;
-static float _hcr_samples[HCR_INTRADAY_SIZE];
+static int16_t _hcr_samples[HCR_INTRADAY_SIZE];
 static uint16_t _hcr_sHead = 0, _hcr_sCount = 0;
 """
 

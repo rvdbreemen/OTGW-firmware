@@ -51,7 +51,7 @@ ANCHOR = '    else if (!strcmp(tok, "NC")) satCurveTuneNoteNotControlling();\n'
 HCR = r"""
 #include <string>
 static float _hcr_dailyMedian[HCR_DAYS]; static uint8_t _hcr_count = 1, _hcr_head = 1;
-static float _hcr_samples[HCR_INTRADAY_SIZE]; static uint16_t _hcr_sHead = 0, _hcr_sCount = 0;
+static int16_t _hcr_samples[HCR_INTRADAY_SIZE]; static uint16_t _hcr_sHead = 0, _hcr_sCount = 0;
 static const char* SAT_HCR_FILE = "f"; static const char* SAT_HCR_FILE_OLD = "o";
 #define FPSTR(x) x
 static std::string g_file;
@@ -62,7 +62,7 @@ static void satMigrateFile(const char*, const char*) {}
 """
 HCR_MAIN = r"""
 static void show(const char* what) { printf("%s count=%u head=%u n=%u m0=%.2f m2=%.2f s0=%.2f s95=%.2f\n", what, (unsigned)_hcr_count, (unsigned)_hcr_head,
-  (unsigned)_hcr_sCount, _hcr_dailyMedian[0], _hcr_dailyMedian[2], _hcr_samples[0], _hcr_samples[95]); }
+  (unsigned)_hcr_sCount, _hcr_dailyMedian[0], _hcr_dailyMedian[2], _hcr_samples[0] / 1000.0f, _hcr_samples[95] / 1000.0f); }
 int main() {
   g_file = "{\"ts\":1,\"n\":3,\"h\":3,\"d\":["; char t[16];
   for (int i = 0; i < HCR_DAYS; i++) { snprintf(t, sizeof(t), "%s%.2f", i ? "," : "", i < 3 ? -9.25f + i : 0.0f); g_file += t; }
@@ -214,7 +214,7 @@ class Compiled(unittest.TestCase):
         defs = "".join("#define %s %s\n" % (k, *v) for k, v in sizes.items())
         hdr = text("SATcurveTune.h").replace("#pragma once", "")
         cpp = self.dir / "hcr.cpp"
-        cpp.write_text(C.STUBS + defs + hdr + HCR + body(text("SATcycles.ino"), "void satHCRLoadState()")
+        cpp.write_text(C.STUBS + defs + hdr + HCR + body(text("SATcycles.ino"), "static int16_t _hcrToMilli(float degrees)\n") + "\n" + body(text("SATcycles.ino"), "void satHCRLoadState()")
                        + HCR_MAIN, encoding="utf-8")
         exe = C.compile_cpp(cpp, self.dir / "hcr.exe")
         if not exe:

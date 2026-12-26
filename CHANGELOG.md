@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - SAT saves its learned PID state at most once every 15 minutes, and only when something changed; it was every 5 minutes. That spares the flash. A power cut can now cost up to 15 minutes of learning. (TASK-3872)
 - SAT also saves its PID state when you restart the gateway from the web page, and no longer before the clock is set, so a good saved state cannot be overwritten just after a start. (TASK-3872)
 - Remote telemetry: a record no longer holds the debug lines that say for every value whether it goes to MQTT. Those lines were most of the debug text, so a gateway now needs fewer uploads. Telnet still shows them. (TASK-3892)
+- The gateway has almost 3 KB more free memory: SAT keeps the room temperature errors of a day in half the space, with the same precision. (TASK-3754)
 
 ### Fixed
 

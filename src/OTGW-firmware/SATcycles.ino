@@ -306,13 +306,15 @@ static uint8_t  _hcr_count  = 0;            // valid entries (0..HCR_DAYS)
 
 // Intra-day sample accumulator: collect (room - target) readings until midnight.
 // ESP8266: 96 samples at 15-min intervals = one day. ESP32: 1440 samples at 1-min intervals.
-static float    _hcr_samples[HCR_INTRADAY_SIZE];
+// Stored in thousandths of a degree (TASK-3754): half the RAM of a float, and exact for an error that satPidError() rounds.
+static int16_t  _hcr_samples[HCR_INTRADAY_SIZE];
 static SAT_RING_IDX_T _hcr_sHead    = 0;    // next write position
 static SAT_RING_IDX_T _hcr_sCount   = 0;    // valid samples
 static uint32_t _hcr_lastDayNum = 0;        // last calendar day that was committed (time/86400)
 
 //--- Forward declarations for HCR functions ---
 static float _hcrIntraMedian();
+static int16_t _hcrToMilli(float degrees);
 void satHCRSaveState();
 void satHCRLoadState();
 
@@ -1523,23 +1525,32 @@ uint32_t satCycleGetPhaseDurationSec()
 //   - Daily error ring buffer persists to LittleFS (/sat_hcr.json) so the recommendation
 //     survives reboots.
 
+//--- A room error in thousandths of a degree, limited to what 16 bits hold (+/- 32.767 C) ---
+static int16_t _hcrToMilli(float degrees)
+{
+  if (isnan(degrees)) return 0;   // a damaged file; the control loop adds no sample without a room temperature
+  if (degrees >=  32.767f) return  32767;
+  if (degrees <= -32.767f) return -32767;
+  return (int16_t)lroundf(degrees * 1000.0f);
+}
+
 //--- Compute median of the intra-day sample buffer (insertion sort IN PLACE) ---
 // Destroys the sample order: the caller must empty the ring (head and count to 0) right after it.
 // A ring that is not full holds its samples in slots 0..n-1 (satHCRAddSample() keeps head equal to
 // count until then) and a full ring is the whole array: sorting slots 0..n-1 covers every sample.
-// No copy, because a copy costs 5760 bytes of internal RAM for a function that runs once a day.
+// No copy, because a copy costs 2880 bytes of internal RAM for a function that runs once a day.
 static float _hcrIntraMedian()
 {
   const uint16_t n = _hcr_sCount;   // read once: satHCRReset() can run on the web server task
   if (n == 0) return 0.0f;
   for (uint16_t i = 1; i < n; i++) {
-    float key = _hcr_samples[i];
+    int16_t key = _hcr_samples[i];
     int16_t j  = (int16_t)i - 1;
     while (j >= 0 && _hcr_samples[j] > key) { _hcr_samples[j + 1] = _hcr_samples[j]; j--; }
     _hcr_samples[j + 1] = key;
   }
   // Median: upper-middle for even n
-  return _hcr_samples[n / 2];
+  return _hcr_samples[n / 2] / 1000.0f;
 }
 
 //--- Save HCR state to LittleFS (called on day-commit) ---
@@ -1572,7 +1583,7 @@ void satHCRSaveState()
   for (uint16_t i = 0; i < saveSamples; i++) {
     uint16_t src = (uint16_t)((_hcr_sHead + HCR_INTRADAY_SIZE - saveSamples + i) % HCR_INTRADAY_SIZE);
     char fBuf[8];
-    dtostrf(_hcr_samples[src], 1, 2, fBuf);
+    dtostrf(_hcr_samples[src] / 1000.0f, 1, 2, fBuf);
     f.print(fBuf);
     if (i < saveSamples - 1) f.print(F(","));
   }
@@ -1629,7 +1640,7 @@ void satHCRLoadState()
     _hcr_sCount = 0;
     for (uint16_t i = 0; i < limit; i++) {
       float v = strtof(p, &p);
-      _hcr_samples[_hcr_sHead] = v;
+      _hcr_samples[_hcr_sHead] = _hcrToMilli(v);
       _hcr_sHead = (_hcr_sHead + 1) % HCR_INTRADAY_SIZE;
       if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sCount++;
       if (*p == ',') p++;
@@ -1661,7 +1672,7 @@ void satHCRAddSample()
 
   // satHCRReset() can run on the web server task in the middle of this function and leave head and count out of step
   if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sHead = _hcr_sCount;
-  _hcr_samples[_hcr_sHead] = roomError;
+  _hcr_samples[_hcr_sHead] = _hcrToMilli(roomError);
   _hcr_sHead = (_hcr_sHead + 1) % HCR_INTRADAY_SIZE;
   if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sCount++;
   SATTraceTf(PSTR("SAT HCR: sample err=%.2f n=%u\r\n"),
