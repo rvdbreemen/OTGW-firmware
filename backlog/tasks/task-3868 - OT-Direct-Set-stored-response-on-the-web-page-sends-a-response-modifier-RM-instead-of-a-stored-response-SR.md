@@ -3,12 +3,15 @@ id: TASK-3868
 title: >-
   OT-Direct: "Set stored response" on the web page sends a response modifier
   (RM=) instead of a stored response (SR=)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T19:53:43Z'
-updated_date: '2026-12-25T19:53:53Z'
+updated_date: '2026-12-26T02:40:55Z'
 field_updated_at:
-  content: '2026-12-25T19:53:53.566Z'
+  content: '2026-12-26T02:40:55.030Z'
+  status: '2026-12-26T02:40:55.030Z'
+  assignee: '2026-12-26T02:40:55.030Z'
 labels:
   - otdirect
   - rest
@@ -19,6 +22,9 @@ ordinal: 3824000
 workflow_history:
   - at: '2026-12-25T19:53:47Z'
     status: To Do
+  - at: '2026-12-26T02:40:55Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -45,8 +51,16 @@ Point A1 of TASK-3869 takes the shared buffer away and would also cure this. Thi
 - [ ] #4 The build passes and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Make the overrides route keep the action before it reads the value; the cause goes in TASK-3869.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 otgw-docs: the coordinator gives this task to otgw-heap, after TASK-3866.
+
+Landed as beta.939. Cause: argCompat() returned one static buffer, so the action text was the value text by the time it was compared, and every request became RM=. Criterion 3, by reading every use: only the overrides route used two results at once. BLE roster: idx is a number before mac is read; Origin and Referer are copied; the settings route and the file explorer read one after the other; upgradepic copies. Host test: 1 of 5 red on the old code, 5 of 5 green. Not changed: a msgid that is not a number is read as 0. Evidence OTGW-field-data/_evidence/task-3868/.
 <!-- SECTION:NOTES:END -->

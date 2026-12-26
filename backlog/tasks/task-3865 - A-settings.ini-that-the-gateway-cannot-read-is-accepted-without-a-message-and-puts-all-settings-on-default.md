@@ -3,12 +3,15 @@ id: TASK-3865
 title: >-
   A settings.ini that the gateway cannot read is accepted without a message and
   puts all settings on default
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T18:07:08Z'
-updated_date: '2026-12-25T18:07:14Z'
+updated_date: '2026-12-26T02:36:46Z'
 field_updated_at:
-  content: '2026-12-25T18:07:14.421Z'
+  content: '2026-12-26T02:36:46.962Z'
+  status: '2026-12-26T02:36:46.962Z'
+  assignee: '2026-12-26T02:36:46.962Z'
 labels:
   - web
 milestone: 2.0.0
@@ -18,6 +21,9 @@ ordinal: 3821000
 workflow_history:
   - at: '2026-12-25T18:07:12Z'
     status: To Do
+  - at: '2026-12-26T02:36:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -49,8 +55,16 @@ Limits: this is about a settings.ini that a user uploads. A file with a good for
 - [ ] #6 Bench on a real gateway: the file on one line is refused or reported and all settings are equal before and after; a normal settings.ini is restored as before
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Read the uploaded settings.ini with the reader of readSettings() before it replaces the old file; refuse a file from which no hostname can be read.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 19:05, coordinator: implementer otgw-heap, build 924, before RC3.
+
+Landed as beta.938. Cause: readSettings() reads line by line in a buffer of 256 bytes, skips a line of 255 bytes or more without a word and takes only the first key of a line. The gateway now answers 400 with the reason. A hand-made partial file without hostname is refused too. Host test: 6 of 24 red on the old code, 24 of 24 green. Criterion 6 is the bench. Evidence OTGW-field-data/_evidence/task-3865/.
 <!-- SECTION:NOTES:END -->
