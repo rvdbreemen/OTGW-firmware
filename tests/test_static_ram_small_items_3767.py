@@ -6,7 +6,7 @@ Each part cuts the real code out of the sources and compiles it on the host, or 
   Dallas     the record of a wired sensor is 16 bytes on a 64-bit time_t too
   Replay     the line buffer exists while a replay runs, is freed after it, and a failed allocation turns the replay off
   Telnet     the short line buffer is never reached: no line mode, one character per callback
-Run: python tests/test_ram_small_items_3767.py
+Run: python tests/test_static_ram_small_items_3767.py
 """
 import re
 import subprocess
