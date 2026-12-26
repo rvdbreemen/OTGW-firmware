@@ -1283,7 +1283,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Set control mode; `off` switches SAT off (same as `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | Enable or disable SAT |
 | `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor; valid for 5 minutes, so repeat it |
-| `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source |
+| `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source; valid for 1 hour, so repeat it |
 | `sat/sun_elevation` | Float, e.g. `32.5` | Push the sun elevation in degrees (HA `sun` entity). SAT uses it while the value is younger than 1 hour; otherwise it computes it from latitude and longitude |
 
 ---
@@ -1700,7 +1700,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 
-**Layer 3: Stale sensor fallback.** External temperatures expire (5 min indoor, 10 min outdoor, 5 min BLE). SAT falls back to OT bus values without alarming. If the OT bus value is also unavailable, Layer 5 activates.
+**Layer 3: Stale sensor fallback.** A room temperature from outside expires after 5 minutes (`satsensormaxage`), a BLE room temperature after 5 minutes, and an outside temperature after 1 hour. For the room SAT falls back to the OT bus value without alarming; if that is also unavailable, Layer 5 activates. For the outside temperature SAT takes the next valid source, see "Outside temperature missing" below.
 
 **Layer 4: Hard temperature ceiling.** After every calculation, the setpoint is clamped: underfloor max 50 C, radiators max 80 C, global safety ceiling configurable (default 65 C). Minimum is 10 C.
 
@@ -1718,7 +1718,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 **No ignition and heating failure (TASK-1882).** Two messages help you spot a boiler problem; neither changes what SAT sends. *No ignition*: SAT asked for heat (a PWM ON phase, or a setpoint above the cold cutoff) for 3 minutes, the boiler flow stayed below the setpoint and no flame came. *Heating failure*: SAT stood at its maximum (setpoint or PWM duty) for 15 minutes and the room rose less than 0.5 °C. A slow, heavy house can show the second one on a cold morning without anything being wrong; the telnet line `SATEVENT heating_failure=...` gives the room at the start and end of each 15-minute window. Both show on the SAT page (warning), in REST `sat/status` (`no_ignition`, `heating_failure`, with counters and the last window's room start and end), over MQTT and as Home Assistant problem sensors.
 
-**Outside temperature missing (TASK-1390).** SAT needs an outside temperature that is younger than 1 hour. It takes the first valid one of: the external sensor (MQTT/REST) for its first 10 minutes, the boiler's own sensor (MsgID 27, from a live boiler reply; from beta.381 also the PIC's own answer to the thermostat with the value set by `OT=`), the weather service, the external sensor up to 1 hour, and the value saved at the last restart. When none is valid SAT sends the same one-time hand-back as for a lost OpenTherm link (`CS=0`, `CH=1`, `MM=T`) and then sends nothing; it resumes by itself as soon as a valid value arrives. If SAT was in PWM, the PWM is paused at the hand-back (the ON phase becomes an OFF phase) and continues after its off time when the value is back; if SAT was in continuous mode it resumes in continuous mode (ADR-338). The state is visible as `sat/outside_temp_missing` over MQTT, as `outside_temp_missing` in `GET /api/v2/sat/status` and as a hint on the SAT page (from beta.382: "SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler"). While the boiler's value is fresh the weather service is not fetched; from beta.380 the fetches start again 10 minutes before that value turns 1 hour old, so the two sources do not expire at the same moment (TASK-2039).
+**Outside temperature missing (TASK-1390).** SAT needs an outside temperature that is younger than 1 hour. It takes the first valid one of: the external sensor (MQTT/REST), as long as its last value is younger than 1 hour, the boiler's own sensor (MsgID 27, from a live boiler reply; from beta.381 also the PIC's own answer to the thermostat with the value set by `OT=`), the weather service, and the value saved at the last restart. When none is valid SAT sends the same one-time hand-back as for a lost OpenTherm link (`CS=0`, `CH=1`, `MM=T`) and then sends nothing; it resumes by itself as soon as a valid value arrives. If SAT was in PWM, the PWM is paused at the hand-back (the ON phase becomes an OFF phase) and continues after its off time when the value is back; if SAT was in continuous mode it resumes in continuous mode (ADR-338). The state is visible as `sat/outside_temp_missing` over MQTT, as `outside_temp_missing` in `GET /api/v2/sat/status` and as a hint on the SAT page (from beta.382: "SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler"). While the boiler's value is fresh the weather service is not fetched; from beta.380 the fetches start again 10 minutes before that value turns 1 hour old, so the two sources do not expire at the same moment (TASK-2039).
 
 **Flow temperature missing (ADR-333).** SAT also needs the boiler's flow temperature (MsgID 25). When the boiler answers it with Data-Invalid or Unknown-DataID, or no valid value has arrived for 60 s, SAT sends the same one-time hand-back (`CS=0`, `CH=1`, `MM=T`) and then sends nothing; it resumes by itself as soon as a fresh flow temperature arrives. A boot where the flow temperature never arrived counts as missing only after 360 s from the boot, so SAT's own `PM=25` request gets its chance on a PIC board; during the hand-back SAT keeps asking. A boiler fault goes first: while the fault bit is set there is no flow hand-back. If SAT was in PWM, the PWM is paused at the hand-back and continues after its off time; if SAT was in continuous mode it resumes in continuous mode (ADR-338). The state is visible as `sat/flow_temp_missing` over MQTT and as `flow_temp_missing` in `GET /api/v2/sat/status`.
 
@@ -2200,6 +2200,11 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.outdoor_temperature
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.outdoor_temperature.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
@@ -2207,7 +2212,9 @@ automation:
           payload: "{{ states('sensor.outdoor_temperature') }}"
 ```
 
-External temperature values expire automatically (5 minutes for indoor, 10 minutes for outdoor). If the push stops, SAT falls back to OpenTherm bus values without alarming.
+The outside temperature is valid for 1 hour, counted from the last value that was sent. As long as it is valid it goes before every other source. The second trigger repeats it every minute, also when it did not change; without it SAT loses the value when the outside temperature stays the same for an hour. The condition stops the repeat when the sensor itself has reported nothing for an hour, in the same way as in the example for the room temperature.
+
+After that hour SAT takes the next valid source: the outside temperature from OpenTherm (MsgID 27), then the weather service. When there is none, SAT hands the boiler back to the thermostat until a value arrives (section "Outside temperature missing").
 
 ---
 
@@ -4384,7 +4391,7 @@ Push an indoor temperature reading to the SAT PID controller. Used when the room
 
 ##### POST /api/v2/sat/externaloutdoor
 
-Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Open-Meteo weather source. Expires after 10 minutes if not refreshed.
+Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Open-Meteo weather source. Expires after 1 hour if not refreshed, so send it again also when it did not change.
 
 **Request body:** Plain numeric string, e.g., `"7.5"`.
 

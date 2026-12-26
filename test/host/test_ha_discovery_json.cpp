@@ -523,8 +523,15 @@ static void partF() {
     g_shimFree = 150000; g_shimBlock = 100000;
     g_refuseTopic = g_failTopic = nullptr;
     g_refuseCount = 0;
+    // A retired entity with a config and a state topic is one slot: when one of its two empty clears is refused, the retry sends both again.
+    // Such a repeat of an empty retained clear does no harm. Every other publish must go out exactly once.
+    auto once = [](const std::multiset<std::string> &all) {
+      std::multiset<std::string> o;
+      for (const std::string &s : all) if (s.back() != '\x01' || !o.count(s)) o.insert(s);
+      return o;
+    };
     std::printf("DRIPMEM case=%s id=%d at=%d complete=%d result=%d success=%d drops=%u hit=%d ticks=%d want=%zu got=%zu\n", kind, id, at,
-                want == got ? 1 : 0, static_cast<int>(r), ok ? 1 : 0, (unsigned)state.heapdiag.iMqttDropsTotal, hit, n, want.size(), got.size());
+                once(want) == once(got) ? 1 : 0, static_cast<int>(r), ok ? 1 : 0, (unsigned)state.heapdiag.iMqttDropsTotal, hit, n, want.size(), got.size());
   };
   for (const char *kind : {"heap", "block", "flicker"})
     for (int id : {0, 255})

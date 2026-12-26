@@ -12,7 +12,7 @@ from the working tree and from OTGW_DISC_BASE (default 890b08680, the parent of 
   2. payload_on matches the class: these rows use HA's default ON/OFF payloads (no pl_on/pl_off keys), and the
      firmware publishes ON when the fault / connection / activity is present (CCONOFF, MQTTstuff.ino);
   3. contract unchanged (architect's condition): every binary_sensor discovery topic, uniq_id and stat_t is the
-     same as on the base; only the device_class key may differ.
+     same as on the base; only the device_class key may differ, and supports_remote_reset is renamed (TASK-3885).
 
 Run:  python tests/test_ha_binary_device_class.py
 """
@@ -46,6 +46,12 @@ def binaries(run):
     return out
 
 
+def renamed(pay):
+    """The base with the one renamed entity under its new name (TASK-3885, ADR-416)."""
+    return json.loads(json.dumps(pay).replace("supports_remote_reset", "supports_remote_water_filling")
+                      .replace("Supports Remote Reset", "Supports Remote Water Filling"))
+
+
 def by_label(pay):
     """label -> payload, from the state topic tail (OTGW/value/<node>/<label>)."""
     out = {}
@@ -62,7 +68,7 @@ class HaBinaryDeviceClass(unittest.TestCase):
         H.export(None, root / "devcls_fix")
         cls.fix = binaries(H.build_and_run("TASK-2971 H3 (working tree)", root / "devcls_fix", None))
         H.export(BASE, root / "devcls_base")
-        cls.base = binaries(H.build_and_run(f"TASK-2971 H3 ({BASE})", root / "devcls_base", BASE))
+        cls.base = renamed(binaries(H.build_and_run(f"TASK-2971 H3 ({BASE})", root / "devcls_base", BASE)))
 
     def test_rows_carry_the_device_class(self):
         lab = by_label(self.fix)

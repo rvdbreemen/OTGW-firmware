@@ -555,7 +555,7 @@ Binnentemperatuur aanleveren vanuit een externe sensor. Authenticatie vereist. V
 
 #### POST /api/v2/sat/externaloutdoor
 
-Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 27-waarde en de Open-Meteo-weerbron. Verloopt na 10 minuten.
+Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 27-waarde en de Open-Meteo-weerbron. Verloopt na 1 uur zonder nieuwe waarde; stuur haar dus ook opnieuw als ze niet verandert.
 
 ---
 

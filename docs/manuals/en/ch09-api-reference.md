@@ -614,7 +614,7 @@ Push an indoor temperature reading to the SAT PID controller. Used when the room
 
 ##### POST /api/v2/sat/externaloutdoor
 
-Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Open-Meteo weather source. Expires after 10 minutes if not refreshed.
+Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Open-Meteo weather source. Expires after 1 hour if not refreshed, so send it again also when it did not change.
 
 **Request body:** Plain numeric string, e.g., `"7.5"`.
 

@@ -359,10 +359,23 @@ def names(text, githash, ino_sha):
 #   scripts/autoinc-semver.py
 #   scripts/patch_pio_libs.py         platformio.ini:29 pre: script, patch 4 changes the compiled AsyncTCP (patch_pio_libs.py:12-13, ADR-232)
 #   scripts/asynctcp_patch.py         the stored fix that patch_pio_libs.py applies (patch_pio_libs.py:13)
+# TASK-3896 added the inputs below; they were missing, so a build that differed only there counted as the same binary:
+#   scripts/espasyncws_parse_patch.py, scripts/espasyncws_accept_patch.py   change the compiled ESPAsyncWebServer (patch_pio_libs.py)
+#   scripts/patches/                  the patch texts that those scripts and asynctcp_patch.py apply
+#   scripts/platformio_linker_script.py, scripts/ble_iram_ld.py             platformio.ini post: script, the linker script of the app (ADR-373)
+#   include/                          platformio.ini -Iinclude: sdkconfig.h, compiled into every file (ADR-185)
+#   tests/fixtures/otgw_simulation.builtin.log   webui_pages.py deflates it into a header that is compiled in (ADR-247)
+#   config.py                         the folders build.py reads from
+#   requirements-build.txt            the minifiers of the web files in the LittleFS image
+#   build.bat, build.sh               choose the Python that compresses those files, and install the minifiers
+# tests/test_buildledger_image_inputs.py derives the inputs from the build and is red when one is missing here.
 # The literal `src/ data/ platformio.ini` alone lets the language-pack pair b0f20d6 to fc7732f (i18n/de.json) through: i18n/ lives in the repo root.
 SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini", "partitions_otgw_esp32.csv", "build.py", "safeboot/",
                      "scripts/webui_pages.py", "scripts/platformio_webui.py", "scripts/platformio_version.py", "scripts/autoinc-semver.py",
-                     "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py")
+                     "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py",
+                     "scripts/espasyncws_parse_patch.py", "scripts/espasyncws_accept_patch.py", "scripts/patches/",
+                     "scripts/platformio_linker_script.py", "scripts/ble_iram_ld.py", "include/",
+                     "tests/fixtures/otgw_simulation.builtin.log", "config.py", "requirements-build.txt", "build.bat", "build.sh")
 EXIT_ZERO = re.compile(r"\bexit(?:s|ed)?(?:\s+code)?\s*[:=]?\s*0\b", re.I)
 
 

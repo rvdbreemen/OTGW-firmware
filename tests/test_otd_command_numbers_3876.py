@@ -76,6 +76,7 @@ enum class OpenThermMessageType { READ_DATA = 0, WRITE_DATA = 1 };
 enum class OpenThermMessageID : uint8_t { Status = 0 };
 struct OpenTherm { static unsigned long buildRequest(OpenThermMessageType t, OpenThermMessageID id, unsigned d) { return ((unsigned long)t << 28) | ((unsigned long)(uint8_t)id << 16) | d; } };
 static bool otdWriteRefused = false;
+static uint16_t otdDhwSetF88 = 0;   // set by otdRestorePersistedCommands() since TASK-3886
 static bool otCmdEnqueue(unsigned long f) { char b[16]; snprintf(b, sizeof b, "%s%08lX", g_tx.empty() ? "" : " ", f); g_tx += b; return true; }
 static uint8_t otMasterStatusFlags = 1, otDHWOverride = 0xFF, otIgnoreTransitions = 1, otOverrideHB = 1;
 static uint16_t floatToF88(float c) { return (uint16_t)(c * 256.0f); }
