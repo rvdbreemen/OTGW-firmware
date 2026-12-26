@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-25T13:29:52Z'
+updated_date: '2026-12-26T09:20:59Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-25T13:29:52.076Z'
+  content: '2026-12-26T09:20:59.934Z'
 labels:
   - firmware
   - sat
@@ -41,7 +41,7 @@ Robert, interactive, 2026-12-23 19:12: "Ja, in 2.0.0". SAT hands control back wh
 <!-- AC:BEGIN -->
 - [x] #1 The present behaviour on both boards is written down with file:line, and what TASK-1653 already covers
 - [ ] #2 On an OTGW32 in gateway mode, with SAT on and a thermostat that never asks MsgID 25 but repeats another supported read, MsgID 25 reaches the boiler often enough for SAT to keep control (never 60 s without it); red on the old code, green on the fix. On a PIC board the web page says why SAT cannot regulate there.
-- [ ] #3 The reads of the thermostat are not delayed or replaced where it asks supported IDs, shown by a test
+- [ ] #3 A thermostat that asks MsgID 25 itself gets no read replaced for it. With one that never asks it, at most two reads per 30 seconds are answered with the boiler's last value for that same question, never older than 30 seconds. MsgID 0, 9 and 100, writes, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
 - [ ] #4 Bench on an OTGW32 and on a Classic with an S3 module, on the test broker
 <!-- AC:END -->
 
@@ -67,4 +67,6 @@ OTGW32 in gateway mode: MsgID 25 is in the schedule (OTDirect.ino:683), but the 
 What TASK-1653 already covers: PM=25 on a PIC board when the thermostat does ask something that the boiler does not support, tested with tests/test_sat_pm25_poll.py. It does not cover a thermostat without such a question, and not the OTGW32.
 
 The line numbers in the note of 2026-12-24 11:22 are of an older commit.
+
+2026-12-26 otgw-docs: criterion 3 has a new text because of ADR-383, which uses the place of a supported read of the thermostat. Robert, DM 1586312643113918465 (10:20): "A", on the question in DM 1586311301460664323. Old text: The reads of the thermostat are not delayed or replaced where it asks supported IDs, shown by a test
 <!-- SECTION:NOTES:END -->

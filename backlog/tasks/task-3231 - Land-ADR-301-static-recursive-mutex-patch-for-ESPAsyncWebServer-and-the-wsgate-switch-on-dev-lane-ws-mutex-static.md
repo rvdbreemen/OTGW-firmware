@@ -3,9 +3,15 @@ id: TASK-3231
 title: >-
   Land ADR-301 static recursive mutex patch for ESPAsyncWebServer and the wsgate
   switch on dev (lane/ws-mutex-static)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
+updated_date: '2026-12-26T09:39:33Z'
+field_updated_at:
+  content: '2026-12-26T09:38:31.252Z'
+  status: '2026-12-26T09:39:33.906Z'
+  assignee: '2026-12-26T09:39:33.906Z'
 labels:
   - firmware
   - websocket
@@ -13,6 +19,10 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1232000
+workflow_history:
+  - at: '2026-12-26T09:39:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -25,5 +35,18 @@ Robert: keep lane. ADR-301 (Accepted 2026-11-27) is not implemented on origin/de
 <!-- AC:BEGIN -->
 - [ ] #1 b56fd1291 and a9ee051af land on origin/dev as a clean series; scripts/espasyncws_patch.py and the .patch are applied by patch_pio_libs.py
 - [ ] #2 tests/test_espasyncws_mutex_patch.py red on origin/dev and green after; python evaluate.py --quick no new FAIL; one prerelease bump via bin/bump-prerelease.sh
-- [ ] #3 esp32-combo build from the pushed HEAD and a bench run by the bench-tester: the /ws client mutex cannot fail to be created under a floor heap (wsgate arm vs patched), githash reported
+- [ ] #3 Host test on the real class from the patched library header: the mutex is created and can be locked while every heap request fails. The build log shows that the patch was applied.
+- [ ] #4 Bench with one named image on an Original OTGW with an ESP32-S3 module (with PSRAM) and on an OTGW32 (without PSRAM): 20 times on each board the free heap is held under 3 KB for 60 seconds while two /ws connections keep reconnecting, with the gate at its default. No restart and no crash log. A restart with an unknown cause counts as a failure. Githash reported.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: criterion 3 has a new text and criterion 4 is new. Robert, DM 1586316853909917758 (10:36): "A", on the question in DM 1586315280081223701 with the exact text of criterion 4 in DM 1586315972086599711. Option A as posted: "ja, aanpassen. De 20 keer zonder herstart blijft een harde eis; lukt dat niet, dan blijft de taak open." Old text of criterion 3: esp32-combo build from the pushed HEAD and a bench run by the bench-tester: the /ws client mutex cannot fail to be created under a floor heap (wsgate arm vs patched), githash reported
+
+Why: the old text asks for a crash on the old code. The bench of 2026-12-07 did not get one: 0 restarts in 40 valid tries with the old code. The new code gave 0 restarts in 24 tries with the gate off, each with a WiFi outage in it, and 2 restarts without crash data in 15 tries with the gate on, cause unknown.
+
+What this leaves open: (1) the check in ADR-301 that the old build must crash at least once in the same run is dropped with this answer; the rules of the ADR itself stay. (2) The crash of 2026-11-27 was seen once and never again, so it is not proven that this patch ends it.
+
+2026-12-26 otgw-docs: criterion 4 says "on each board". The posted text left open whether the 20 times are per board or together; the coordinator took the strictest reading (10:39) and tells Robert.
+<!-- SECTION:NOTES:END -->

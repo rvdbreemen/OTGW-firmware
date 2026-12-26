@@ -3,13 +3,15 @@ id: TASK-3881
 title: >-
   WiFi: the gateway comes back late after an outage, because the retry from its
   own access point drops a connection that is still being made
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-26T08:57:04Z'
+updated_date: '2026-12-26T09:40:02Z'
 field_updated_at:
+  assignee: '2026-12-26T09:39:59.888Z'
   content: '2026-12-26T08:57:04.263Z'
+  status: '2026-12-26T09:40:02.253Z'
 labels:
   - wifi
   - network
@@ -23,6 +25,9 @@ ordinal: 3837000
 workflow_history:
   - at: '2026-12-25T23:01:53Z'
     status: To Do
+  - at: '2026-12-26T09:40:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
