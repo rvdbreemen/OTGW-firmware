@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.934] - 2026-12-26
+
 ### Added
 
 - OTGW32 on a network cable: `/api/v2/device/info` shows with `eth_traffic_log` how many seconds ago MQTT was connected, an API request came in, a client on port 25238 sent something and the router last answered. It also keeps the longest time in which the router answered while the other three were silent. The gateway only shows this and does nothing with it. After a reset of the network chip because the cable had a link but no address, `eth_chip_bad` now shows which registers were wrong just before it; until now such a reset did not change it. And `eth_link_log` has a new value, `reset_low_heap`: at how many checks, 5 s apart, such a reset had to wait because less than 8192 bytes of memory were free, and when that was last so (TASK-3790)
@@ -1963,7 +1965,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.934...HEAD
+[2.0.0-beta.934]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.895...v2.0.0-beta.934
 [2.0.0-beta.895]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.883...v2.0.0-beta.895
 [2.0.0-beta.883]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.861...v2.0.0-beta.883
 [2.0.0-beta.861]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.855...v2.0.0-beta.861
