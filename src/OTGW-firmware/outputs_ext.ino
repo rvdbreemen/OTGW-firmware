@@ -1,6 +1,6 @@
 /*********
 **  Program  : output_ext.ino
-**  Version  : v2.0.0-beta.993
+**  Version  : v2.0.0-beta.994
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Contributed by Sjorsjuhmaniac
@@ -70,6 +70,22 @@ void setOutputState(bool set_HIGH = true){
   }
   digitalWrite(settings.outputs.iPin,set_HIGH?HIGH:LOW);
   DebugTf(PSTR("Output GPIO%d set to %d"), settings.outputs.iPin, digitalRead(settings.outputs.iPin));
+}
+
+// TASK-3884: the telnet keys u and o. They wrote the pin of the setting without a check, and the default pin is the reset line of
+// the network chip on the OTGW32. The reason comes at every key press; validateGPIOOutputsConfig() gives it only once.
+void outputKeyPressed(uint8_t level) {
+  const int pin = settings.outputs.iPin;
+  const char* why = nullptr;
+  if (!boardHasOutputPin()) why = PSTR("this board has no output pin");
+  else if (!settings.outputs.bEnabled) why = PSTR("the output is off in the settings");
+  else if (!settingGpioInRange(pin) || isBoardReservedPin(pin)) why = PSTR("this is not a free pin of the board");
+  if (why) {
+    DebugTf(PSTR("gpio output GPIO%d: nothing written, %s\r\n"), pin, why);
+    return;
+  }
+  DebugTf(PSTR("gpio output %s\r\n"), level == ON ? PSTR("on") : PSTR("off"));
+  digitalWrite(pin, level);
 }
 
 void evalOutputs(){

@@ -437,8 +437,8 @@ Druk op elk moment op `h` om het helpmenu te tonen met de huidige apparaatstatus
 | s / S | Toggle OTGW seriele simulatie-replay (voor ontwikkelen zonder PIC) |
 | b | Knipper LED 1 vijf keer |
 | i | Initialiseer relay-uitgangen |
-| u | Zet de geconfigureerde GPIO-uitgang AAN |
-| o | Zet de geconfigureerde GPIO-uitgang UIT |
+| u | Zet de geconfigureerde GPIO-uitgang AAN. Er wordt niets geschreven, en de console zegt waarom, als de uitgang in de instellingen uit staat, als de print de pin zelf gebruikt, of als de print geen uitgangspin heeft (OTGW32) |
+| o | Zet de geconfigureerde GPIO-uitgang UIT, met dezelfde controles als `u` |
 | j | Lees de huidige GPIO-uitgangstatus |
 | l | Toggle de generieke MyDEBUG-vlag |
 | f | Toon de MyDEBUG-vlagstand |

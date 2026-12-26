@@ -594,15 +594,13 @@ void handleDebugChar(char c){
                 initOutputs();
                 break;
             case 'u':
-                DebugTln(F("gpio output on "));
-                digitalWrite(settings.outputs.iPin, ON);
+                outputKeyPressed(ON);
                 break;
             case 'j':
                 DebugTf(PSTR("read gpio output state (0== led ON): %d \r\n"), digitalRead(settings.outputs.iPin));
                 break;
             case 'o':
-                DebugTln(F("gpio output off"));
-                digitalWrite(settings.outputs.iPin, OFF);
+                outputKeyPressed(OFF);
                 break;
             case 'l':
                 settings.bMyDEBUG = !settings.bMyDEBUG;

@@ -73,6 +73,7 @@ static void startMQTT() { g_ran += "M"; }
 static void blinkLED(int, int, int) { g_ran += "b"; }
 static void initOutputs() { g_ran += "i"; }
 static void digitalWrite(int, int) { g_ran += "o"; }
+static void outputKeyPressed(int) { g_ran += "o"; }   // keys u and o since TASK-3884
 static int digitalRead(int) { g_ran += "j"; return 0; }
 static void weatherFetchOpenMeteoNow() { g_ran += "w"; }
 static void resetHeapWatermark() { g_ran += "z"; }

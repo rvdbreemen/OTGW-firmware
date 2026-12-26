@@ -2785,8 +2785,8 @@ Press `h` at any time to print the help menu with the current device status and 
 | s / S | Toggle OTGW serial simulation replay (for development without a PIC) |
 | b | Blink LED 1 five times |
 | i | Initialize relay outputs |
-| u | Drive the configured GPIO output ON |
-| o | Drive the configured GPIO output OFF |
+| u | Drive the configured GPIO output ON. Nothing is written, and the console says why, when the output is off in the settings, when the pin is used by the board, or when the board has no output pin (OTGW32) |
+| o | Drive the configured GPIO output OFF, with the same checks as `u` |
 | j | Read the current GPIO output state |
 | l | Toggle generic MyDEBUG flag |
 | f | Show the MyDEBUG flag state |

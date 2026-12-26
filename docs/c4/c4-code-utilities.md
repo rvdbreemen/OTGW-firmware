@@ -216,7 +216,7 @@
 | w | Trigger an Open-Meteo weather fetch (`weatherFetchOpenMeteoNow()`) |
 | z | Reset heap soak diagnostics |
 | b | Blink LED 1 (5x) |
-| i / u / o / j | GPIO output: init / ON / OFF / read |
+| i / u / o / j | GPIO output: init / ON / OFF / read. `u` and `o` go through `outputKeyPressed()`, which writes only a free pin of a board that has an output, with the output on (TASK-3884) |
 | l / f | Toggle / show `settings.bMyDEBUG` |
 
 **Design**: Cooperative; one character per dispatch; no blocking waits.
