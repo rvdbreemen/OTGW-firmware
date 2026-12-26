@@ -2073,7 +2073,7 @@
       "lockoutreset": "Επαναφορά κλειδώματος",
       "lowwaterpressure": "Χαμηλή πίεση νερού",
       "gasflamefault": "Σφάλμα αερίου/φλόγας",
-      "airtemp": "Θερμοκρασία αέρα",
+      "airtemp": "Σφάλμα πίεσης αέρα",
       "waterovertemperature": "Υπερθέρμανση νερού",
       "numberofsensors": "Αριθμός αισθητήρων θερμοκρασίας",
       "s0powerkw": "Τρέχουσα ισχύς S0",

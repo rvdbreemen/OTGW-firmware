@@ -2225,7 +2225,7 @@
         "lockoutreset": "Lockout Reset",
         "lowwaterpressure": "Low Water Pressure",
         "gasflamefault": "Gas/Flame Fault",
-        "airtemp": "Air Temperature",
+        "airtemp": "Air Pressure Fault",
         "waterovertemperature": "Water Over-Temperature",
         "numberofsensors": "Number of Temperature Sensors",
         "s0powerkw": "S0 Actual Power",
@@ -3090,7 +3090,6 @@
     var type = (b0 >> 4) & 0x7;
     var u16 = (hb << 8) | lb;
     var isAck = (type === 4 || type === 5);       // boiler answer carries data
-    var isWrite = (type === 1 || type === 5);     // thermostat/boiler write
     var changed = false;
     // TASK-1522: a provisional thermostat TSet (see case 1) counts once 500 ms passed without an R for MsgID 1.
     if (model.tsetPending && Date.now() - model.tsetPending.t >= 500) {
@@ -3129,10 +3128,10 @@
       case 16: if (type === 1) { model.roomSet = f88(u16); changed = true; } break;  // TrSet (thermostat setpoint); Write-Ack data is undefined too
       case 17: if (isAck) { model.mod = f88(u16); changed = true; } break;        // RelModLevel
       case 18: if (isAck) { model.pressure = f88(u16); changed = true; } break;   // CH water pressure
-      case 24: if (isAck || isWrite) { model.room = f88(u16); model.roomAt = Date.now(); changed = true; } break; // Troom (TASK-1546: roomAt = when it was last reported)
+      case 24: if (type === 1) { model.room = f88(u16); model.roomAt = Date.now(); changed = true; } break; // Troom (TASK-1546: roomAt = when it was last reported); Write-Ack data is undefined
       case 25: if (isAck) { model.flow = f88(u16); changed = true; } break;       // Tboiler (flow)
       case 26: if (isAck) { model.dhw = f88(u16); changed = true; } break;        // Tdhw
-      case 27: if (isAck && !model.wxValid) { model.outside = f88(u16); changed = true; } break;    // Toutside (yields to weather API when valid, TASK-954)
+      case 27: if ((type === 4 || type === 1) && !model.wxValid) { model.outside = f88(u16); changed = true; } break;    // Toutside (yields to weather API when valid, TASK-954); Write-Ack data is undefined
       case 28: if (isAck) { model.ret = f88(u16); changed = true; } break;        // Tret (return)
     }
     if (changed) { model.fresh = true; pushSample(); scheduleRender(); }
@@ -7152,7 +7151,7 @@
     dhwsetpoint: 'Domestic Hot Water Setpoint', oemfaultcode: 'OEM Fault Code',
     oemdiagnosticcode: 'OEM Diagnostic Code', coolingmodus: 'Cooling Enabled', coolingactive: 'Cooling Status',
     otcactive: 'Outside Temp Compensation', servicerequest: 'Service Request', lockoutreset: 'Lockout Reset',
-    lowwaterpressure: 'Low Water Pressure', gasflamefault: 'Gas/Flame Fault', airtemp: 'Air Temperature',
+    lowwaterpressure: 'Low Water Pressure', gasflamefault: 'Gas/Flame Fault', airtemp: 'Air Pressure Fault',
     waterovertemperature: 'Water Over-Temperature', numberofsensors: 'Number of Temperature Sensors',
     s0powerkw: 'S0 Actual Power', s0intervalcount: 'S0 Interval Pulses', s0totalcount: 'S0 Total Pulses'
   };

@@ -2073,7 +2073,7 @@
       "lockoutreset": "Reset na vergrendeling",
       "lowwaterpressure": "Lage waterdruk",
       "gasflamefault": "Gas-/vlamstoring",
-      "airtemp": "Luchttemperatuur",
+      "airtemp": "Luchtdrukstoring",
       "waterovertemperature": "Watertemperatuur te hoog",
       "numberofsensors": "Aantal temperatuursensoren",
       "s0powerkw": "S0 actueel vermogen",

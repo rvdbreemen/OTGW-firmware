@@ -2073,7 +2073,7 @@
       "lockoutreset": "Entstörung (Lockout-Reset)",
       "lowwaterpressure": "Wasserdruck zu niedrig",
       "gasflamefault": "Gas-/Flammenstörung",
-      "airtemp": "Lufttemperatur",
+      "airtemp": "Luftdruckstörung",
       "waterovertemperature": "Wasser-Übertemperatur",
       "numberofsensors": "Anzahl Temperatursensoren",
       "s0powerkw": "Aktuelle S0-Leistung",

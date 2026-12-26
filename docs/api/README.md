@@ -474,6 +474,8 @@ Returns all available OpenTherm data including temperatures, status flags, press
 }
 ```
 
+`airtemp` is the air pressure fault of the boiler (MsgID 5, bit 4 of the high byte), `ON` or `OFF`. It is not a temperature; the name stays for existing users of the API.
+
 S0 counter fields (`s0powerkw`, `s0intervalcount`, `s0totalcount`) are only included when S0 counter is enabled in settings. Dallas temperature sensor entries are included when sensors are enabled or sensor simulation is active.
 
 #### `GET /api/v2/otgw/messages/{msgid}`

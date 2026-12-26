@@ -14,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Web page: the room temperature and the outside temperature no longer jump to 0.0 when a boiler confirms the message with an empty value. (TASK-3880)
+- Web page: the boiler fault that was called "Air Temperature" is now called "Air Pressure Fault", in all languages. The name in the REST API stays `airtemp`. (TASK-3880)
 - Web page, gateway registration: the card behind "Register gateway" keeps the switch off when you close it and open it again, or when the gateway could not save your choice. Before, it went back to on, and OK would then have registered the gateway (TASK-3835)
 - Web page, gateway registration: when you switch it off just as the page is about to send its report, that report is no longer sent (TASK-3835)
 - **OTGW32: a boiler that does not know the hot water setpoint no longer clears it (TASK-3886).** When the boiler answered MsgID 56 with Unknown-DataID, the gateway dropped the `SW=` value, also the stored one. It now keeps the value, as the PIC does, and a thermostat that reads MsgID 56 gets that value instead of the upper bound. Data-Invalid still clears the value, now also after a restart. `CS=` (MsgID 1) is unchanged.
