@@ -104,6 +104,7 @@ def setUpModule():
         helpers += "\n" + pf.braced(SRC, r"^static bool otdPicInBounds\(")
     parts = [pf.braced(SRC, r"^static inline void setOTParityBit\(unsigned long &frame\) \{"),
              pf.braced(SRC, r"^static inline uint16_t floatToF88\(float celsius\) \{"), helpers,
+             "" if "otdDhwSetF88 = 0" in (rw or "") else "static uint16_t otdDhwSetF88 = 0;\n",   # beside otdPicAnswer() since TASK-3886
              ("#define HAVE_RELAYRW 1\n" + rw) if rw else "",
              table.group(0), pf.braced(SRC, r"^static unsigned long applyOverrides\(unsigned long frame, bool &modified\) \{"),
              pf.braced(SRC, r"^static unsigned long buildOverriddenReply\("),

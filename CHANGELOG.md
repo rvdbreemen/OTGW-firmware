@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **OTGW32: a boiler that does not know the hot water setpoint no longer clears it (TASK-3886).** When the boiler answered MsgID 56 with Unknown-DataID, the gateway dropped the `SW=` value, also the stored one. It now keeps the value, as the PIC does, and a thermostat that reads MsgID 56 gets that value instead of the upper bound. Data-Invalid still clears the value, now also after a restart. `CS=` (MsgID 1) is unchanged.
 - **OT-Direct: "Set stored response" now sets a stored response.** On the OTGW32 the web page and `POST /api/v2/otdirect/overrides?action=sr` set a response modifier (`RM=`) instead (TASK-3868).
 - **OTGW32: a typing error in `UI=`, `KI=`, `CR=`, `CM=`, `AA=`, `DA=` or `TP=` is now refused and changes nothing.** Before, a text counted as 0: `TP=11:5=abc` wrote 0 into boiler parameter 5, and after `UI=abc` a gateway without a thermostat no longer asked the boiler for its status. `UI=` also no longer marks the message IDs that every boiler must know (0, 1, 3, 14, 17 and 25), and the gateway skips such a mark that an older version stored (TASK-3876)
 - OTGW32: "Set stored response" on the web page and `POST /api/v2/otdirect/overrides?action=sr` now give the thermostat the hex value that you typed. Before, a value without a letter was read as decimal, so `0100` became `0064`. A message ID that is not a number from 0 to 127 is refused (TASK-3876)

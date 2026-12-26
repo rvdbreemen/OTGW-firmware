@@ -7,7 +7,9 @@ PIC 6.8 ground truth (OTGW-other-projects/otgw-6.8/gateway.asm, repo 770aa45; Ms
     tests/otversion-1.stc (no answer) and otversion-2.stc (boiler 0x507D0234) -> AC07D0300, otversion-4.stc
     (boiler 0x507D0500) -> A407D0433;
   - hotwaterreturn / maxchsetptret (:3149-3161, :3185-3197): an Unknown-DataID for 56/57 becomes an acknowledgement with
-    the upper bound (MsgID 48/49 HB, default MAX_DHWSETPOINT 80 / MAX_CHSETPOINT 90, :262-265); Data-Invalid passes.
+    the stored SW=/SH= value, or without one with the upper bound (MsgID 48/49 HB, default MAX_DHWSETPOINT 80 /
+    MAX_CHSETPOINT 90, :262-265); Data-Invalid passes. The caller passes the value: the SW= value for 56 is tested in
+    tests/test_otd_dhw_setpoint_kept.py; for 57 the gateway gives the upper bound.
 These answers also come for a blacklisted ID (TreatMessage builds a fake Unknown-DataID first, :2467-2477), so the
 alternative-slot and UI= paths apply the same helper (source checks).
 

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.949
+**  Version  : v2.0.0-beta.980
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1133,12 +1133,13 @@ static unsigned long otdClockReply(unsigned long thermostatReq, unsigned long re
 // - MsgID 125 (OpenTherm version of the slave): READ_ACK 3.0 when the boiler gave none or one below 3.0, 4.51 when it
 //   gave 5.0 or higher, else the boiler's version (MessageID125 :3327-3344; tests/otversion-1/2/4.stc AC07D0300,
 //   A407D0433).
-// - MsgID 56/57 (DHW / max CH setpoint) answered Unknown-DataID: acknowledged with the upper bound (hotwaterreturn
-//   :3149-3161, maxchsetptret :3185-3197). A held SW=/SH= is answered by buildOverriddenReply() instead.
+// - MsgID 56 (DHW setpoint) answered Unknown-DataID: acknowledged with the SW= value, without one with the upper bound
+//   (hotwaterreturn :3149-3161). dhwF88 is that value. MsgID 57 (max CH setpoint): with the upper bound (maxchsetptret
+//   :3185-3197). A rewritten frame is answered by buildOverriddenReply() instead.
 // MsgID 2 (master configuration, Smart Power) is not rewritten here: see TASK-1844 notes.
 // --- otdPicAnswer begin
 static unsigned long otdPicAnswer(unsigned long thermostatReq, unsigned long reply,
-                                  uint16_t dhwUpperF88, uint16_t chUpperF88) {
+                                  uint16_t dhwF88, uint16_t chUpperF88) {
   const uint8_t id = (uint8_t)((thermostatReq >> 16) & 0xFF);
   const uint8_t reqType = (uint8_t)((thermostatReq >> 28) & 0x07);
   if (reqType != 0 && reqType != 1) return reply;          // READ_DATA, WRITE_DATA
@@ -1156,7 +1157,7 @@ static unsigned long otdPicAnswer(unsigned long thermostatReq, unsigned long rep
     return buildOTResponse(4, 125, v);
   }
   if ((id == 56 || id == 57) && replyType == 7) {
-    return buildOTResponse((uint8_t)(reqType | 0x04), id, id == 56 ? dhwUpperF88 : chUpperF88);
+    return buildOTResponse((uint8_t)(reqType | 0x04), id, id == 56 ? dhwF88 : chUpperF88);
   }
   // TASK-1804 A1: MsgID 16 (room setpoint) is always acknowledged, "we don't want an überclever thermostat to stop
   // sending these messages" (MessageID16 :2984-2987 -> missingdata :2696-2701): a WRITE gets WRITE_ACK with the
@@ -1167,6 +1168,7 @@ static unsigned long otdPicAnswer(unsigned long thermostatReq, unsigned long rep
   return reply;
 }
 // --- otdPicAnswer end
+static uint16_t otdDhwSetF88 = 0;   // the SW= value, dhwsetpoint1/2 of the PIC; 0 = none
 // The upper bounds otdPicAnswer() uses: the boiler's MsgID 48/49 upper bound (HB) when it gave one, else the PIC
 // defaults 80 and 90 (MAX_DHWSETPOINT, MAX_CHSETPOINT, gateway.asm:262-265).
 static uint16_t otdUpperBoundF88(uint8_t boundId, uint8_t fallback) {
@@ -2481,7 +2483,7 @@ static void replyToThermostat(OTDirectRequestOrigin origin, unsigned long sentRe
     // TASK-1840: MsgID 20 is answered from the SC= time (sentReq is the thermostat's own frame here)
     reply = otdClockReply(sentReq, reply, otSCLastCommandMs != 0, otSCClockData);
     // TASK-1844: MsgID 6, 125 and an unsupported 56/57 get the PIC's own answer
-    reply = otdPicAnswer(sentReq, reply, otdUpperBoundF88(48, 80), otdUpperBoundF88(49, 90));
+    reply = otdPicAnswer(sentReq, reply, otdDhwSetF88 ? otdDhwSetF88 : otdUpperBoundF88(48, 80), otdUpperBoundF88(49, 90));
     reply = otdReply99(reply);   // TASK-1906: the push bit while the gateway spoofs a push (ID99ReadAck)
     // ADR-223: the release rule counts thermostat MsgID 16 frames only after this answer.
     if (otRemoteOverride.mode != OT_OVERRIDE_NONE && ((reply >> 16) & 0xFF) == 9
@@ -2756,7 +2758,7 @@ static void handleMasterResponse() {
     OpenThermMessageType respType = OpenTherm::getMessageType(response);
     uint8_t respMsgId = (response >> 16) & 0xFF;
     otdNoteBoilerAnswer(respMsgId, respType == OpenThermMessageType::UNKNOWN_DATA_ID);
-    if (respType == OpenThermMessageType::UNKNOWN_DATA_ID) otdZapInvalid(respMsgId);   // TASK-1804 A2
+    if (respType == OpenThermMessageType::UNKNOWN_DATA_ID && respMsgId != 56) otdZapInvalid(respMsgId);   // TASK-1804 A2; 56: only Data-Invalid
 
     // TASK-1845: the DHW push follows the boiler's answers, as the PIC (MessageID99, statusreturn).
     if (respMsgId == 99) otdPushOnBoiler99((uint8_t)respType, (uint16_t)(response & 0xFFFF));
@@ -3096,7 +3098,7 @@ static bool otdAltSlotTaken(unsigned long thermostatFrame) {
   // TASK-1840: a blacklisted MsgID 20 still gets the PIC's clock answer (TreatMessage runs MessageID20
   // on the fake Unknown-DataID, gateway.asm:2467-2477, :3048-3056)
   unknownResp = otdClockReply(thermostatFrame, unknownResp, otSCLastCommandMs != 0, otSCClockData);
-  unknownResp = otdPicAnswer(thermostatFrame, unknownResp, otdUpperBoundF88(48, 80), otdUpperBoundF88(49, 90));   // TASK-1844
+  unknownResp = otdPicAnswer(thermostatFrame, unknownResp, otdDhwSetF88 ? otdDhwSetF88 : otdUpperBoundF88(48, 80), otdUpperBoundF88(49, 90));   // TASK-1844
   bridgeFrameToParser('T', thermostatFrame);
   bridgeFrameToParser('A', unknownResp);
   otdSendReply(unknownResp);
@@ -3909,7 +3911,7 @@ static unsigned long otdReply99(unsigned long boilerResp) {
 static bool     otdOutsideSet = false;                 // OutsideTemp
 static uint16_t otdOutsideF88 = 0;                     // outside1/outside2
 static bool     otdInitSW = false, otdInitSH = false;  // INITSW / INITSH
-static uint16_t otdDhwSetF88 = 0, otdMaxChSetF88 = 0;  // dhwsetpoint1/2, maxchsetpoint1/2
+static uint16_t otdMaxChSetF88 = 0;                    // maxchsetpoint1/2 (dhwsetpoint1/2: otdDhwSetF88, higher up)
 
 static bool otdBoilerAllowsWrite(uint8_t ld6Bit) {     // MsgID 6 LB: bit 0 DHW setpoint, bit 1 max CH setpoint
   return otBoilerCacheValid[6] && (otBoilerCache[6] & ld6Bit) != 0;
@@ -4787,10 +4789,11 @@ static void otdPersistUnknownIds() {
 
 // --- otdZapInvalid begin
 // TASK-1804 A2 (Q-1804a = A, decided 2026-11-15 under Robert's directive, docs/sat/open-questions.md): a boiler that answers
-// Data-Invalid or Unknown-DataID to the gateway's control setpoint or DHW setpoint drops that value, as the PIC: for MsgID 1
-// ctrlsetptreturn sets SysCtrlSetpoint, so the thermostat's own setpoint goes to the boiler again (gateway.asm 6.6
-// :2822-2825); for MsgID 56 InvalidHotWater clears dhwsetpoint1/2 and the stored value (:3141-3147). SAT sends CS= and
-// SW= again on its next send (ADR-235). SH= (MsgID 57) stays as it is (entry 252).
+// Data-Invalid or Unknown-DataID to the gateway's control setpoint drops that value, as the PIC: ctrlsetptreturn sets
+// SysCtrlSetpoint, so the thermostat's own setpoint goes to the boiler again (gateway.asm 6.6 :2822-2825). The DHW setpoint
+// (MsgID 56) is dropped on Data-Invalid only: InvalidHotWater clears dhwsetpoint1/2 and the stored value (:3141-3147), and on
+// Unknown-DataID hotwaterreturn keeps it (:3129-3140); the caller leaves 56 out there. SAT sends CS= and SW= again on its
+// next send (ADR-235). SH= (MsgID 57) stays as it is (entry 252).
 static void otdZapInvalid(uint8_t msgId) {
   if (msgId == 1 && otdCsOverrideActive()) {
     clearWriteOverride(1);
@@ -4814,7 +4817,10 @@ static void otdZapInvalid(uint8_t msgId) {
 static void otdRestorePersistedCommands() {
   if (settings.otd.iDhwOverride == 1) { otMasterStatusFlags |= 0x02;  otDHWOverride = 1; }
   else if (settings.otd.iDhwOverride == 0) { otMasterStatusFlags &= ~0x02; otDHWOverride = 0; }
-  if (settings.otd.fDhwSetpoint > 0.0f)   enqueueWriteCommand(56, floatToF88(settings.otd.fDhwSetpoint), "SW-boot");
+  if (settings.otd.fDhwSetpoint > 0.0f) {
+    otdDhwSetF88 = floatToF88(settings.otd.fDhwSetpoint);   // as the PIC (gateway.asm:1218-1223): a refused value is cleared after a restart too
+    enqueueWriteCommand(56, otdDhwSetF88, "SW-boot");
+  }
   if (settings.otd.fMaxChSetpoint > 0.0f) enqueueWriteCommand(57, floatToF88(settings.otd.fMaxChSetpoint), "SH-boot");
   otIgnoreTransitions = settings.otd.bIgnoreTransitions ? 1 : 0;
   otOverrideHB        = settings.otd.bOverrideHB ? 1 : 0;

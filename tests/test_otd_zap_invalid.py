@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""TASK-1804 A2: a boiler Data-Invalid / Unknown-DataID answer to MsgID 1 or 56 drops the gateway's CS= / SW=, like the PIC.
+"""TASK-1804 A2: a boiler Data-Invalid answer to MsgID 1 or 56, or Unknown-DataID to MsgID 1, drops the gateway's CS= / SW=, like the PIC.
 
 Decision: Q-1804a = A (2026-11-15, under Robert's directive, docs/sat/decisions/open-questions.md). PIC ground truth
 (other-projects/otgw-6.6/gateway.asm): ctrlsetptreturn :2822-2825 sets SysCtrlSetpoint on a Data-Invalid response to
 MsgID 1 (byte1 bit 5 is set for Data-Invalid and Unknown-DataID), so the thermostat's setpoint goes to the boiler again;
 InvalidHotWater :3141-3147 clears dhwsetpoint1/2 and the stored value, and does nothing when none was set. SH= (MsgID 57)
-is not touched (entry 252).
+is not touched (entry 252). Unknown-DataID to MsgID 56 keeps SW=: tests/test_otd_dhw_setpoint_kept.py.
 
 REAL code: the otdZapInvalid block (markers in src/OTGW-firmware/OTDirect.ino) is compiled with stubs for the override
 list, the write cache and the settings store; the two call sites in handleMasterResponse() are checked in the source.
@@ -119,7 +119,7 @@ class CallSites(unittest.TestCase):
     hm = hm[:hm.index("\n}\n")]
 
     def test_called_for_unknown_dataid_and_for_data_invalid(self):
-        self.assertIn("if (respType == OpenThermMessageType::UNKNOWN_DATA_ID) otdZapInvalid(respMsgId);", self.hm)
+        self.assertIn("if (respType == OpenThermMessageType::UNKNOWN_DATA_ID && respMsgId != 56) otdZapInvalid(respMsgId);", self.hm)
         di = self.hm[self.hm.index("} else if (boilerDataInvalid) {"):]
         self.assertIn("otdZapInvalid((uint8_t)((response >> 16) & 0xFF));", di[:900])
 
