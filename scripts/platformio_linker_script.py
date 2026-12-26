@@ -23,9 +23,9 @@ except ble_iram_ld.LinkerScriptError as _err:
 
 try:
     _ring = iram_trim.ring_object(_libs, env.BoardConfig().get("build.arduino.memory_type"), env.subst("$BUILD_DIR"))
-    env.Append(LINKFLAGS=[_ring.as_posix()])
+    env.Append(LINKFLAGS=[_ring.as_posix()] + iram_trim.driver_flags(_libs, env.BoardConfig().get("build.arduino.memory_type")))
     env.Depends(os.path.join("$BUILD_DIR", "${PROGNAME}.elf"), str(_ring))
-    print(f"platformio_linker_script: ring buffer code to flash, {_ring.name} (ADR-392)")
+    print(f"platformio_linker_script: ring buffer code to flash, unused flash drivers left out (ADR-392)")
 except iram_trim.TrimError as _err:
     print(f"platformio_linker_script: FAILED (ADR-392): {_err}")
     env.Exit(1)

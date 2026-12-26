@@ -4,6 +4,10 @@ Part 1, the ring buffer code. sections.ld places everything of libesp_ringbuf.a 
 one object file out of the archive and link it by itself: the rule no longer matches and the same code goes to flash.
 This is only right while no ring function runs during a flash write; scripts/check_iram_trim.py proves that on every build.
 
+Part 2, drivers for flash chips that no supported board has: octal flash, and a second flash chip on another bus. A linker option
+gives each name in DRIVER_NAMES another target, so the linker does not fetch the driver. Quad flash only (memory_type qio_qspi).
+Octal PSRAM (an N8R8 module) is something else and does not use these files.
+
 The framework package itself is never changed. The files the change was reviewed against are pinned here; a file that moved stops
 the build. Then read ADR-392 (Decision Contract) and both checks again, and only after that put the new value here. The version of
 ESP-IDF and sections.ld are pinned in scripts/ble_iram_ld.py, which runs first in the same build script.
@@ -18,6 +22,18 @@ RING_LIB, RING_MEMBER, RING_OUT = "libesp_ringbuf.a", "ringbuf.c.obj", "otgw_rin
 RING_SHA256 = "0d8f32b8dc56c34438c819a51c381509040bd61ed161e5dccb9e3e183453d30a"
 # With one of these the framework keeps an interrupt on during a flash write, and that interrupt uses the ring.
 FORBIDDEN_CONFIG = ("CONFIG_UART_ISR_IN_IRAM",)
+
+FLASH_SHA256 = "954dd6290c1061816daa7aa2a0b4dfdb39e19ec6a5dfdf9026ecca5fee21f45c"   # libspi_flash.a
+HAL_SHA256 = "3a312cbf525135f7eaec2935a54bab31f81b277cbefcfb8a2901ae8006a72bd6"   # libhal.a
+MEMORY_TYPE = "qio_qspi"
+# The object files that must be gone from the image, and the names that fetched them. The octal chip becomes the next entry of the
+# framework's table of chips (spi_flash_chip_drivers.c), so its place there only asks the same question twice. A call to one of the
+# others stops the firmware at once; that needs octal flash or a second flash chip.
+DRIVER_OBJECTS = ("spi_flash_chip_mxic_opi.c.obj", "spi_flash_oct_flash_init.c.obj", "spi_flash_hal_gpspi.c.obj")
+DRIVER_NAMES = {"esp_flash_chip_mxic_opi": "esp_flash_chip_generic", "esp_opiflash_init": "abort"}
+DRIVER_NAMES.update({"spi_flash_hal_gpspi_" + n: "abort" for n in (
+    "check_status", "common_command", "configure_host_io_mode", "device_config", "poll_cmd_done", "read",
+    "supports_direct_read", "supports_direct_write")})
 
 
 class TrimError(RuntimeError):
@@ -77,3 +93,13 @@ def ring_object(libs_dir, memory_type, out_dir):
     if not out.is_file() or out.read_bytes() != members[0][1]:
         out.write_bytes(members[0][1])
     return out
+
+
+def driver_flags(libs_dir, memory_type):
+    """The linker options (for g++) that leave the unused flash drivers out."""
+    if memory_type != MEMORY_TYPE:
+        raise TrimError(f"memory type is {memory_type}, not {MEMORY_TYPE}: a board with octal flash needs these drivers (ADR-392)")
+    libs = Path(libs_dir)
+    _pinned(libs / memory_type / "libspi_flash.a", FLASH_SHA256)
+    _pinned(libs / "lib" / "libhal.a", HAL_SHA256)
+    return [f"-Wl,--defsym={name}={target}" for name, target in DRIVER_NAMES.items()]

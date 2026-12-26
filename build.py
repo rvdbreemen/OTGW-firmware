@@ -2879,7 +2879,8 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
                 if rc != 0:
                     print_error("BLE memory check failed (scripts/check_ble_iram.py): see the lines above")
                     sys.exit(1)
-                # ADR-392 / TASK-3745: the ring buffer code runs from flash, so nothing may call it during a flash write.
+                # ADR-392 / TASK-3745: the ring buffer code runs from flash, so nothing may call it during a flash write,
+                # and the drivers for flash chips that we do not support are left out.
                 rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_iram_trim.py"),
                                    str(elf_src), str(elf_src.with_suffix(".map"))])
                 if rc != 0:

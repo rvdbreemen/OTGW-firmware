@@ -62,8 +62,14 @@ class Extract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t, self.assertRaisesRegex(trim.TrimError, "not found"):
             trim.ring_object(t, "qio", t)
 
+    def test_other_memory_type_or_library_stops(self):
+        for word, kind in (("octal flash", "opi_opi"), ("not found", "qio_qspi")):
+            with tempfile.TemporaryDirectory() as t, self.assertRaisesRegex(trim.TrimError, word):
+                trim.driver_flags(t, kind)
+
     def test_build_uses_it_and_safeboot_does_not(self):
         self.assertIn("iram_trim.ring_object(", (REPO / "scripts/platformio_linker_script.py").read_text(encoding="utf-8"))
+        self.assertIn("iram_trim.driver_flags(", (REPO / "scripts/platformio_linker_script.py").read_text(encoding="utf-8"))
         self.assertIn('"check_iram_trim.py"', (REPO / "build.py").read_text(encoding="utf-8"))
         self.assertNotRegex((REPO / "safeboot/platformio.ini").read_text(encoding="utf-8"), r"linker_script|iram_trim|defsym")
 
@@ -133,6 +139,31 @@ class RealLinker(unittest.TestCase):
             self.assertTrue(any(b.startswith("rule 1: xRingbufferSend is at 0x403") for b in before), before)
             elf, text = self.link(t, [str(trim.ring_object(LIBS, "qio_qspi", t))])
             self.assertEqual(chk.check_ring(elf, text), [])
+
+    def test_unused_flash_drivers_are_gone(self):
+        with tempfile.TemporaryDirectory() as t:
+            roots = ["-u", "esp_flash_init_main", "-u", "memspi_host_init_pointers", "-u", "esp_flash_registered_chips",
+                     "-u", "spi_flash_init_chip_state", "--defsym=abort=0x40379000"]
+            elf, text = self.link(t, roots)
+            before = chk.check_drivers(elf, text)
+            for obj in trim.DRIVER_OBJECTS:
+                self.assertIn(f"rule 5: {obj} is in the image", before)
+            size = {n: s for n, _t, _f, _a, s, _d in elf.sections}
+            elf, text = self.link(t, roots + [f.removeprefix("-Wl,") for f in trim.driver_flags(LIBS, "qio_qspi")])
+            self.assertEqual(chk.check_drivers(elf, text), [])
+            after = {n: s for n, _t, _f, _a, s, _d in elf.sections}
+            self.assertGreater(size[".iram0.text"] - after[".iram0.text"], 3500)
+            self.assertGreater(size[".dram0.data"] - after[".dram0.data"], 600)
+
+    def test_generic_is_the_next_entry_of_the_table_of_chips(self):
+        """ADR-392: the octal chip gets the target of the entry behind it, so no other chip is asked in another order."""
+        body = dict(trim.ar_members((LIBS / "qio_qspi/libspi_flash.a").read_bytes()))["spi_flash_chip_drivers.c.obj"]
+        dump = next((PIO / "packages/toolchain-xtensa-esp-elf/bin").glob("xtensa-esp32s3-elf-objdump*"))
+        with tempfile.TemporaryDirectory() as t:
+            Path(t, "d.o").write_bytes(body)
+            out = subprocess.run([str(dump), "-r", f"{t}/d.o"], capture_output=True, text=True, check=True).stdout
+        chips = re.findall(r"R_XTENSA_32\s+(esp_flash_chip_\w+)", out)
+        self.assertEqual(chips[-2:], ["esp_flash_chip_mxic_opi", "esp_flash_chip_generic"])
 
 
 if __name__ == "__main__":

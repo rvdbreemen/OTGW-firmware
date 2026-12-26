@@ -5,7 +5,9 @@ The ring buffer code runs from flash. During a flash write the flash cache is of
   1. a ring function is not in flash, or the ring code still comes out of libesp_ringbuf.a;
   2. code in internal memory, or a table there, holds the address of a ring function: such code can run during a flash write;
   3. an object file uses the ring that is not in KNOWN_USERS (cross reference table of the map);
-  4. a source file under src/ asks for an interrupt that stays on during a flash write (ESP_INTR_FLAG_IRAM).
+  4. a source file under src/ asks for an interrupt that stays on during a flash write (ESP_INTR_FLAG_IRAM);
+  5. a driver for a flash chip that we do not support is in the image, its name does not have the target of iram_trim.py, or
+     the framework's table of chips does not end with the generic chip.
 
 Usage: python scripts/check_iram_trim.py <firmware.elf> <firmware.map> [<source folder>]
 Exit 0 = OK, 1 = a rule is broken, 2 = usage or input error.
@@ -17,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_ble_iram import Elf, parse_map  # noqa: E402
-from iram_trim import RING_LIB, RING_OUT  # noqa: E402
+from iram_trim import DRIVER_NAMES, DRIVER_OBJECTS, RING_LIB, RING_OUT  # noqa: E402
 
 FLASH_CODE = (0x42000000, 0x44000000)
 RING_NAME = re.compile(r"^(?:xRingbuffer|vRingbuffer)[A-Za-z]+$")
@@ -73,8 +75,29 @@ def check_sources(root):
     return bad
 
 
+def check_drivers(elf, map_text):
+    bad = [f"rule 5: {obj} is in the image" for obj in DRIVER_OBJECTS if obj in map_text]
+    for name, target in DRIVER_NAMES.items():
+        if not elf.address(name) or elf.address(name) != elf.address(target):
+            bad.append(f"rule 5: {name} is not the same address as {target}")
+    chips, generic = chip_table(elf), elf.address("esp_flash_chip_generic")
+    if len(chips) < 2 or chips[-2:] != [generic, generic] or 0 in chips:
+        bad.append("rule 5: the table of flash chips does not end with esp_flash_chip_generic twice: " + " ".join(map(hex, chips)))
+    return bad
+
+
+def chip_table(elf):
+    """The addresses in the framework's table of flash chips, up to the empty entry at its end."""
+    at = next((v for v, _s, n, _t in elf.symbols if n == "default_registered_chips"), None)
+    for _n, _t, _f, addr, size, data in elf.sections:
+        if at and data and addr <= at < addr + size:
+            words = struct.unpack_from(f"<{(size - (at - addr)) // 4}I", data, at - addr)
+            return list(words[:words.index(0)]) if 0 in words else []
+    return []
+
+
 def check(elf, map_text):
-    return check_ring(elf, map_text)
+    return check_ring(elf, map_text) + check_drivers(elf, map_text)
 
 
 def main(argv):
