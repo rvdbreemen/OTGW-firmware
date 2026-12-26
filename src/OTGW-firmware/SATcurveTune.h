@@ -85,6 +85,11 @@
 #ifndef SAT_CT_LEGACY_REASON
 #define SAT_CT_LEGACY_REASON    PSTR("no_clock_legacy")   // reason of a step on the clockless path (P12)
 #endif
+// TASK-3575 (ADR-412, entry 707): after a change of the target the ticks do not count until the room has settled.
+#define SAT_CT_SETTLE_STEP_C     0.495f  // a change of 0.5 C or more (steps of 0.1 C are not exact in float)
+#define SAT_CT_SETTLE_ERR_C      0.3f    // settled: the room is this close to the target ...
+#define SAT_CT_SETTLE_MIN_HOURS  2UL     // ... and this many tuner hours have passed
+#define SAT_CT_SETTLE_MAX_HOURS  4UL     // after this many tuner hours the ticks count again in any case
 // An hour with a lost room temperature (signal 0, curve only) is not counted: reason no_room (Sergeant D entry 225,
 // Q-1525a A, TASK-1559).
 
@@ -92,6 +97,7 @@ enum SatTuneReason : uint8_t {
   SATT_NONE = 0, SATT_NOT_SAT, SATT_DHW, SATT_NO_SUN, SATT_SUN, SATT_PWM, SATT_FLAME_OFF, SATT_MIN_MOD,
   SATT_COEFF_CHANGED, SATT_NO_TICKS, SATT_NOT_CONTROLLING, SATT_FEW_TICKS, SATT_NO_ROOM,
   SATT_DIAG_EVENT,   // TASK-1882 (entry 358): a no-ignition or heating-failure event was active
+  SATT_TARGET_CHANGE,   // TASK-3575 (ADR-412): the room had not settled yet after a change of the target
   SATT_COUNT   // number of reasons, SATT_NONE included (size of the per-reason counters)
 };
 // TASK-1881: per-reason counters of excluded hours (telemetry only, the decision does not read them). The host test sets its
@@ -115,6 +121,9 @@ struct SatTuneTickIn {
   float signal;        // curve integral sample, C (ignored for dhw / not-active ticks)
   float error;         // PID error target - room, C (state.sat.fError, held by the 60 s PID step); NaN = no room temperature
   float shape;         // TASK-3163 (ADR-310): the unscaled curve value of this tick (satCurveShape); 0 = unknown. Feeds the tuner step size (ADR-319, ADR-320)
+  float target;        // TASK-3575: the target the PID regulates to, C (0 on a hot-water tick)
+  uint32_t nowMs;      // TASK-3575: millis() of this tick
+  bool  settling;      // TASK-3575: the room settles after a target change; set in satCurveTuneNoteTick()
 };
 
 // The two phases of ADR-228. Index into the per-phase arrays.
@@ -133,6 +142,7 @@ struct SatTune {
   // TASK-1932 (ADR-234): per-tick exclusions only lower the clean share; a whole-hour marker (not_sat from the service,
   // not_controlling, coeff_changed, few_ticks, no_ticks) still drops the hour. The clean sums carry only clean ticks.
   bool     hourMarked;   // a whole-hour marker was set this hour
+  bool     settling;     // TASK-3575: see settleRef; it stands here because it fits in the padding
   uint32_t exclTicks;    // ticks a per-tick exclusion applied to
   uint32_t cSigTicks;    // clean ticks that carried a signal
   float    cSigSum;
@@ -158,6 +168,9 @@ struct SatTune {
   uint8_t  winSince;        // saturating; SAT_CT_PENDING_HOURS or more = the next decision may run
   uint8_t  curPart;         // day-part of the hour being closed (set by the glue before satTuneCloseDay)
   float    curShape;        // mean curve shape of the hour being closed (set by satTuneCloseHour)
+  // TASK-3575 (ADR-412): settle time after a target change. RAM only: after a restart the hours count at once.
+  float    settleRef;       // the target the next change is measured against; NaN = no tick yet
+  uint32_t settleSinceMs;   // SatTuneTickIn.nowMs of the last change
   // counters for the log
   uint32_t hourNo;
   uint32_t dayNo;
@@ -165,8 +178,8 @@ struct SatTune {
   // saturating), and the last daily record. Not in /sat_tune.json: after a reboot the counters start at 0.
   uint16_t exclHours[SATT_COUNT];
   bool        haveLast;
-  uint32_t    lastDay;
   int8_t      lastDecision;   // +1 raise, -1 lower, 0 hold
+  uint32_t    lastDay;
   const char* lastReason;     // PSTR of the last SatTuneDayOut.reason
 };
 

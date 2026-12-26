@@ -6419,7 +6419,7 @@ void satPublishMQTT()
     static SATShadowB s_ct_running;
     static SATShadowI s_ct_window_hours;
     static SATShadowS s_ct_last_decision, s_ct_last_reason;
-    static SATShadowI s_ct_excl[SATT_COUNT];
+    static SATShadowI s_ct_excl[SATT_COUNT - 1];   // TASK-3575: SATT_NONE has no topic, so no slot
     const SatTuneProgress& tp = state.sat.tuneProgress;
     publishIfChangedB(F("sat/curve_tune/running"),           tp.running,                s_ct_running,      false);
     // TASK-1889 (ADR-260): counted hours in the window; replaces sat/curve_tune/days and .../clean_hours_today
@@ -6448,7 +6448,7 @@ void satPublishMQTT()
     char topic[56];
     for (uint8_t r = SATT_NONE + 1; r < SATT_COUNT; r++) {
       snprintf_P(topic, sizeof(topic), PSTR("sat/curve_tune/excluded_hours/%s"), satTuneReasonName(r));
-      publishIfChangedI(topic, (int32_t)tp.exclHours[r], s_ct_excl[r], false);
+      publishIfChangedI(topic, (int32_t)tp.exclHours[r], s_ct_excl[r - 1], false);
     }
   }
 
@@ -7676,6 +7676,7 @@ static const char* satTuneReasonName(uint8_t r)
     case SATT_FEW_TICKS:     return PSTR("few_ticks");
     case SATT_NO_ROOM:       return PSTR("no_room");
     case SATT_DIAG_EVENT:    return PSTR("diag_event");
+    case SATT_TARGET_CHANGE: return PSTR("target_change");
     default:                 return PSTR("no_ticks");
   }
 }
@@ -7699,6 +7700,7 @@ static uint8_t satTuneTickReason(const SatTuneTickIn& in)
   // A NaN error (no room temperature) is not "under the target": the exclusion stays.
   if (!pwmGas && !(in.relMod > minMod) && !(isfinite(in.error) && in.error > SAT_CT_PHASE_BAND_C)) return SATT_MIN_MOD;   // also true when relMod is NaN
   if (in.roomLost)                              return SATT_NO_ROOM;   // Sergeant D entry 225 (Q-1525a A), TASK-1559
+  if (in.settling)                              return SATT_TARGET_CHANGE;   // last: its counter shows only what this rule costs (TASK-3575)
   return SATT_NONE;
 }
 
@@ -7708,6 +7710,23 @@ static uint8_t satTuneTickPhase(float error)
 {
   if (!isfinite(error)) return SATP_COUNT;
   return (fabsf(error) <= SAT_CT_PHASE_BAND_C) ? SATP_FLOATING : SATP_WARMUP;
+}
+
+// TASK-3575 (ADR-412): true while the room settles after a change of the target. Called once per normal control tick, before
+// satTuneAddTick(). A new change starts the time again. Changes below 0.5 C are measured per tuner hour, not added up for days.
+static bool satTuneSettling(SatTune& t, float target, float error, uint32_t nowMs, uint32_t hourMs)
+{
+  if (!isfinite(t.settleRef)) t.settleRef = target;   // the first tick after a start is no change
+  if (fabsf(target - t.settleRef) >= SAT_CT_SETTLE_STEP_C) {
+    t.settleRef = target; t.settleSinceMs = nowMs; t.settling = true;
+  } else if (t.settling) {
+    const uint32_t age = nowMs - t.settleSinceMs;
+    const bool roomNear = isfinite(error) && fabsf(error) <= SAT_CT_SETTLE_ERR_C;
+    if ((roomNear && age >= SAT_CT_SETTLE_MIN_HOURS * hourMs) || age >= SAT_CT_SETTLE_MAX_HOURS * hourMs) t.settling = false;
+  } else if (t.ticks == 0) {
+    t.settleRef = target;
+  }
+  return t.settling;
 }
 
 static void satTuneClearDay(SatTune& t)
@@ -7741,6 +7760,7 @@ static void satTuneReset(SatTune& t)
   satTuneClearDay(t);
   satTuneEmptyWindow(t);
   t.hourNo = 0; t.dayNo = 0;
+  t.settleRef = NAN; t.settleSinceMs = 0; t.settling = false;   // TASK-3575
   t.curPart = SAT_CT_PART_NONE; t.curShape = 0.0f;
   t.haveLast = false; t.lastDay = 0; t.lastDecision = 0; t.lastReason = PSTR("none");   // TASK-1881
 }
@@ -8552,6 +8572,8 @@ static void satCurveTuneNoteTick(const SatTuneTickIn& in)
   if (!_sat_tuneRunning) return;
   SatTuneTickIn t = in;
   t.pwmGas = (satGetEffectiveHeatingSource() == SAT_SRC_GAS_BOILER);   // ADR-231 d1: the configured source, AUTO = gas (entry 323)
+  // TASK-3575: a hot-water tick has no target (0) and must not look like a change of it
+  if (t.satActive && !t.dhw) t.settling = satTuneSettling(_sat_tune, t.target, t.error, t.nowMs, satTuneHourMs());
   satTuneAddTick(_sat_tune, t);
 }
 
@@ -9918,6 +9940,8 @@ static void satControlLoopRun()
     if (sigPid > maxSetpoint) sigPid = maxSetpoint;   // entry 317: the effective ceiling, not the SAT max alone
     ti.signal = sigPid - curveValue;
     ti.shape = satCurveShape(effectiveTarget, outsideTemp);   // ADR-319/320: feeds the tuner step size
+    ti.target = effectiveTarget;   // TASK-3575: what the room is regulated to, presets, schedules and offsets included
+    ti.nowMs = millis();
     satCurveTuneNoteTick(ti);
   }
   // TASK-1521: one key=value line per control tick (low volume), parsed by scripts/sat_log_to_csv.py.

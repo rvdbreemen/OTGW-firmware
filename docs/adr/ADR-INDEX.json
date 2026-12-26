@@ -18762,6 +18762,64 @@
       }
     },
     {
+      "id": "ADR-412",
+      "title": "The self-tune does not count the hours in which the room settles after a target change (amends ADR-234)",
+      "path": "ADR-412-the-self-tune-does-not-count-the-hours-in-which-the-room-settles-after-a-target-change-amends-adr-234.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "After a target change of 0.5 C or more, no tick counts for the self-tune until 2 hours have passed and the room is wi...",
+      "topics": [
+        "clean hour exclusions",
+        "heating curve self-tune",
+        "sat",
+        "target change"
+      ],
+      "aliases": [
+        "night setback and the self-tune",
+        "settle gate",
+        "TASK-3575"
+      ],
+      "components": [
+        "The rule that decides which hours the self-tune counts"
+      ],
+      "symbols": [
+        "SATT_TARGET_CHANGE",
+        "satTuneSettling",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Judge the settle time once per control tick, from the regulated target, the room error and the clock.",
+          "Count the times in hours of the self-tune, so that they shrink with the short hours of the SAT simulation.",
+          "Skip the judgement on a hot-water tick, because that tick carries no target."
+        ],
+        "must_not": [
+          "Change a command to the boiler, the coefficient or the control error.",
+          "Mark the whole hour as not counted."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatcurveselftune.py: the rule itself, on the real code.",
+          "tests/testsattunersettlegate3575.py: the closed loop with a night setback. The same run without the rule must fail."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-413",
       "title": "While SAT is on it also refuses the MQTT room setpoint of the OTGW32 and clears an old one when it is switched on (amends ADR-380)",
       "path": "ADR-413-while-sat-is-on-it-also-refuses-the-mqtt-room-setpoint-of-the-otgw32-and-clears-an-old-one-when-it-is-switched-on-amends-adr-380.md",
@@ -25667,6 +25725,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-205",
+      "target": "ADR-412",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-206",
       "target": "ADR-051",
       "type": "related",
@@ -26593,6 +26657,18 @@
     {
       "source": "ADR-234",
       "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-234",
+      "target": "ADR-412",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-234",
+      "target": "ADR-412",
       "type": "related",
       "resolved": true
     },
@@ -29035,6 +29111,12 @@
     {
       "source": "ADR-320",
       "target": "ADR-352",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-320",
+      "target": "ADR-412",
       "type": "related",
       "resolved": true
     },
@@ -32005,6 +32087,24 @@
     {
       "source": "ADR-411",
       "target": "ADR-406",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-412",
+      "target": "ADR-320",
       "type": "related",
       "resolved": true
     },

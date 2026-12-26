@@ -153,6 +153,9 @@ static void tick(const char* spec) {
 #ifdef SAT_CT_PHASE_SPLIT
   t.error = (g_alt++ & 1) ? 0.0f : 0.5f;   // default: alternate warm-up / floating (ADR-228), see the module docstring
 #endif
+#ifdef SAT_CT_SETTLE_STEP_C   // TASK-3575: a constant target unless the tick names one
+  t.target = 20.0f; t.nowMs = g_now;
+#endif
   char buf[256]; strncpy(buf, spec, sizeof(buf) - 1); buf[sizeof(buf) - 1] = 0;
   for (char* p = strtok(buf, ","); p; p = strtok(nullptr, ",")) {
     char* eq = strchr(p, '='); if (!eq) continue; *eq = 0; float v = (float)atof(eq + 1);
@@ -164,6 +167,9 @@ static void tick(const char* spec) {
     else if (!strcmp(p, "room")) t.roomLost = v != 0;
     else if (!strcmp(p, "shape")) t.shape = v;   // TASK-3237: the unscaled curve value of the tick
     else if (!strcmp(p, "diag")) t.diagEvent = v != 0;   // TASK-1882
+#ifdef SAT_CT_SETTLE_STEP_C
+    else if (!strcmp(p, "tgt")) t.target = v;   // TASK-3575
+#endif
 #ifdef SAT_CT_PHASE_SPLIT
     else if (!strcmp(p, "err")) t.error = (float)atof(eq + 1);   // "nan" gives NaN
 #endif
@@ -347,7 +353,7 @@ class Out:
         # TASK-1881: progress records ("P" token and one at the end); excl = per-reason counters of the last record
         self.progress = [kv(l) for l in self.log if l.startswith("PROGRESS ")]
         excl_lines = [l for l in self.log if l.startswith("EXCL ")]
-        n = len(REASONS)   # one EXCL line per reason (SATT_NONE excluded); was a literal 12 before TASK-1882
+        n = len(set(l.split("=")[0] for l in excl_lines)) or 1   # one EXCL line per reason the build under test knows (TASK-3575: an old build has fewer)
         self.excl_all = [{k: v for l in excl_lines[i:i + n] for k, v in kv(l).items()} for i in range(0, len(excl_lines), n)]
         self.excl = {k: int(v) for k, v in self.excl_all[-1].items()} if self.excl_all else {}
 
@@ -1112,7 +1118,7 @@ class CleanShare(unittest.TestCase):
 
 
 REASONS = ["not_sat", "dhw", "no_sun", "sun", "pwm", "flame_off", "min_mod", "coeff_changed", "no_ticks", "not_controlling",
-           "few_ticks", "no_room", "diag_event"]
+           "few_ticks", "no_room", "diag_event", "target_change"]
 
 
 class ExclusionCounters(unittest.TestCase):
@@ -1193,6 +1199,158 @@ class ExclusionCounters(unittest.TestCase):
             self.assertNotIn(word, m.group(0))
 
 
+class SettleAfterTargetChange(unittest.TestCase):
+    """TASK-3575 (ADR-412, entry 707): after a change of the target of 0.5 C or more the ticks do not count until 2 hours have passed and
+    the room is within 0.3 C of the target, for at most 4 hours. Ten ticks an hour (360 s). Red on the tuner before it: every hour counts.
+    MUTANTS: the rule with one part left out must fail the scenario that covers that part."""
+    MUTANTS = {
+        "upward only": ("fabsf(target - t.settleRef) >= SAT_CT_SETTLE_STEP_C", "target - t.settleRef >= SAT_CT_SETTLE_STEP_C"),
+        "no upper limit": (" || age >= SAT_CT_SETTLE_MAX_HOURS * hourMs", ""),
+        "room not looked at": ("(roomNear && age", "(age"),
+        "no float margin": (">= SAT_CT_SETTLE_STEP_C", ">= 0.5f"),
+        "hot water has a target": ("if (t.satActive && !t.dhw) t.settling", "if (t.satActive) t.settling"),
+        "reference never moves": ("} else if (t.ticks == 0) {\n    t.settleRef = target;", "} else if (t.ticks == 0) {\n    ;"),
+        "second change ignored": ("if (fabsf(target - t.settleRef) >= SAT_CT_SETTLE_STEP_C) {\n    t.settleRef = target; t.settleSinceMs = nowMs; t.settling = true;",
+                                  "if (fabsf(target - t.settleRef) >= SAT_CT_SETTLE_STEP_C) {\n    t.settleRef = target; if (!t.settling) t.settleSinceMs = nowMs; t.settling = true;"),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.exe = build(Path(cls.tmp.name))
+        cls.mutant_exe = {}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    setUp = SatCurveSelfTune.setUp
+    run_tokens = SatCurveSelfTune.run_tokens
+
+    @staticmethod
+    def ticks(*spec):
+        """(number of ticks, tick fields) pairs; after every tick the clock goes 6 minutes on."""
+        out = []
+        for n, kw in spec:
+            out += [tk(**{"err": 0.0, **kw}), "A:360000"] * n
+        return out
+
+    def counted(self, *spec, exe=None, pre=()):
+        o = self.run_tokens(["int:360", *pre] + self.ticks(*spec), exe=exe)
+        return "".join(h["counted"] for h in o.hours), o
+
+    def up(self, exe=None):
+        return self.counted((10, dict(tgt=20)), (40, dict(tgt=21)), exe=exe)
+
+    def down(self, exe=None):
+        return self.counted((10, dict(tgt=20)), (40, dict(tgt=17)), exe=exe)
+
+    def far(self, exe=None):
+        return self.counted((10, dict(tgt=20)), (60, dict(tgt=21, err=0.5)), exe=exe)
+
+    def half_degree(self, exe=None):
+        return self.counted((10, dict(tgt=15.8)), (30, dict(tgt=16.3)), exe=exe)   # 16.3f - 15.8f is just under 0.5
+
+    def draw(self, exe=None):
+        return self.counted((14, dict(tgt=20)), (1, dict(dhw=1, tgt=0)), (25, dict(tgt=20)), exe=exe)
+
+    def drift(self, exe=None):
+        return self.counted(*[(240, dict(tgt=round(18 + 0.3 * d, 1))) for d in range(7)], exe=exe)
+
+    def twice(self, exe=None):
+        return self.counted((10, dict(tgt=20)), (15, dict(tgt=21)), (55, dict(tgt=20)), exe=exe)
+
+    def test_two_hours_after_a_raise(self):
+        got, o = self.up()
+        self.assertEqual(got, "10011")
+        self.assertEqual([h["reason"] for h in o.hours], ["none", "target_change", "target_change", "none", "none"])
+        self.assertEqual(o.excl["target_change"], 2)
+
+    def test_two_hours_after_a_setback(self):
+        self.assertEqual(self.down()[0], "10011")
+
+    def test_far_from_the_target_it_ends_after_four_hours(self):
+        self.assertEqual(self.far()[0], "1000011")
+
+    def test_the_room_limit_is_three_tenths(self):
+        for err, want in ((0.3, "100111"), (-0.3, "100111"), (0.31, "100001"), (-0.31, "100001")):
+            with self.subTest(err=err):
+                self.assertEqual(self.counted((10, dict(tgt=20)), (50, dict(tgt=21, err=err)))[0], want)
+
+    def test_it_ends_when_the_room_arrives(self):
+        # 2 h 30 min after the change the room is there: that hour has 5 clean ticks of 10, the next one counts
+        self.assertEqual(self.counted((10, dict(tgt=20)), (25, dict(tgt=21, err=0.8)), (25, dict(tgt=21, err=0.2)))[0], "100011")
+
+    def test_no_room_temperature_ends_after_four_hours_too(self):
+        self.assertEqual(self.counted((10, dict(tgt=20)), (60, dict(tgt=21, err="nan")))[0], "1000011")
+
+    def test_small_changes_do_not_count_as_a_change(self):
+        self.assertEqual(self.counted((10, dict(tgt=20)), (30, dict(tgt=20.4)))[0], "1111")
+        got, o = self.drift()
+        self.assertEqual((got, o.excl["target_change"]), ("1" * 168, 0))
+
+    def test_exactly_half_a_degree_is_a_change(self):
+        self.assertEqual(self.half_degree()[0], "1001")
+        self.assertEqual(self.counted((10, dict(tgt=20.1)), (30, dict(tgt=20.6)))[0], "1001")
+
+    def test_small_steps_within_the_hour_add_up(self):
+        # 20.6 comes with the last tick of the second hour: the 9 ticks before it are clean, so that hour still counts
+        got, o = self.counted((10, dict(tgt=20)), (2, dict(tgt=20)), (2, dict(tgt=20.2)), (5, dict(tgt=20.4)), (31, dict(tgt=20.6)))
+        self.assertEqual(got, "11001")
+        self.assertEqual(o.hours[1]["fticks"], "9")
+
+    def test_a_second_change_starts_the_time_again(self):
+        # changes at 1 h 00 and 2 h 30: without the restart the hour from 3 h to 4 h would count, with it the time ends at 4 h 30
+        self.assertEqual(self.twice()[0], "10000111")
+
+    def test_a_hot_water_draw_is_no_change(self):
+        got, o = self.draw()
+        self.assertEqual((got, o.excl["target_change"]), ("1111", 0))
+
+    def test_a_change_during_a_draw_is_seen_after_it(self):
+        got, o = self.counted((10, dict(tgt=20)), (10, dict(dhw=1, tgt=0)), (40, dict(tgt=21)))
+        self.assertEqual(got, "100011")
+        self.assertEqual([h["reason"] for h in o.hours][1:4], ["dhw", "target_change", "target_change"])
+
+    def test_another_exclusion_keeps_its_own_reason(self):
+        _, o = self.counted((10, dict(tgt=20)), (10, dict(tgt=21, sun=20.0)), (10, dict(tgt=21)))
+        self.assertEqual([h["reason"] for h in o.hours], ["none", "sun", "target_change"])
+        self.assertEqual((o.excl["sun"], o.excl["target_change"]), (1, 1))
+
+    def test_a_start_is_no_change(self):
+        self.assertEqual(self.counted((20, dict(tgt=17)))[0], "11")
+        o = self.run_tokens(["int:360"] + self.ticks((10, dict(tgt=17))) + ["tune:0", "S", "tune:1", "S"] + self.ticks((10, dict(tgt=21))))
+        self.assertEqual([h["counted"] for h in o.hours], ["1", "1"])
+
+    def test_the_clock_wraps_in_the_settle_time(self):
+        # millis() starts again at 0 about 16 minutes after these two jumps; the change is at 6 minutes, so 2 hours end at 2 h 06
+        jump = ["A:2147000000", "A:2147000000"]
+        got, _ = self.counted((1, dict(tgt=20)), (39, dict(tgt=21)), pre=jump)
+        self.assertEqual(got[-4:], "0011")
+
+    def test_the_short_hour_of_the_simulation(self):
+        toks = ["sim:1", "int:6", "hourS:60", "S"]   # S: the new hour length starts the tuner again
+        for n, t in ((10, 20), (30, 21)):
+            toks += [tk(tgt=t, err=0.0), "A:6000"] * n
+        self.assertEqual("".join(h["counted"] for h in self.run_tokens(toks).hours), "1001")
+
+    def test_every_part_of_the_rule_is_needed(self):
+        body = extract(SAT_INO.read_text(encoding="utf-8"))
+        cases = {"upward only": self.down, "no upper limit": self.far, "room not looked at": self.far, "no float margin": self.half_degree,
+                 "hot water has a target": self.draw, "reference never moves": self.drift, "second change ignored": self.twice}
+        self.assertEqual(sorted(cases), sorted(self.MUTANTS))
+        for i, (name, scenario) in enumerate(cases.items()):
+            a, b = self.MUTANTS[name]
+            with self.subTest(mutant=name):
+                self.assertEqual(body.count(a), 1)
+                exe = build(Path(self.tmp.name), body=body.replace(a, b), name=f"m{i}")
+                self.assertNotEqual(scenario(exe=exe)[0], scenario()[0], "the scenario does not see this part")
+
+    def test_the_control_loop_passes_the_real_target(self):
+        src = SAT_INO.read_text(encoding="utf-8")
+        self.assertRegex(src, r"ti\.target = effectiveTarget;[^\n]*\n\s*ti\.nowMs = millis\(\);\n\s*satCurveTuneNoteTick\(ti\);")
+
+
 class DecisionUnchanged(unittest.TestCase):
     """TASK-1881 AC1: the same multi-day scenario gives byte-identical tuner records (SATTUNEH/SATTUNED/SATTUNE/NARR) and the
     same coefficient, writes and file traffic on the tuner of OTGW_TUNE_BASE_REV (e.g. d34723882, before TASK-1881) and on
@@ -1258,14 +1416,14 @@ class ProgressWiring(unittest.TestCase):
         for t in ("running", "window_hours", "last_decision", "last_reason"):   # TASK-1889 (ADR-260)
             self.assertIn(f'F("sat/curve_tune/{t}")', self.src)
         self.assertIn('PSTR("sat/curve_tune/excluded_hours/%s"), satTuneReasonName(r)', self.src)
-        self.assertIn("static SATShadowI s_ct_excl[SATT_COUNT];", self.src)
+        self.assertIn("static SATShadowI s_ct_excl[SATT_COUNT - 1];", self.src)
 
     def test_reason_names_cover_every_reason(self):
         names = re.findall(r'case SATT_\w+:\s+return PSTR\("(\w+)"\);', self.src)
         names += re.findall(r'default:\s+return PSTR\("(\w+)"\);\s*\}\s*\}\s*// First exclusion', self.src)
         self.assertEqual(sorted(names), sorted(["none"] + REASONS), "SATT_NO_TICKS is the default branch")
         hdr = SAT_HDR.read_text(encoding="utf-8")
-        self.assertRegex(hdr, r"SATT_FEW_TICKS, SATT_NO_ROOM,\s*\n\s*SATT_DIAG_EVENT,[^\n]*\n\s*SATT_COUNT")
+        self.assertRegex(hdr, r"SATT_FEW_TICKS, SATT_NO_ROOM,\s*\n\s*SATT_DIAG_EVENT,[^\n]*\n\s*SATT_TARGET_CHANGE,[^\n]*\n\s*SATT_COUNT")
 
 
 class SourceChecks(unittest.TestCase):

@@ -1898,6 +1898,7 @@
     "sat_tune_r_no_clock_legacy": "nessun orologio, regola semplice",
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "sole troppo alto",
+    "sat_tune_r_target_change": "temperatura obiettivo modificata di recente",
     "sat_tune_title": "Autotaratura",
     "send_failed": "Invio non riuscito",
     "yes": "Sì",

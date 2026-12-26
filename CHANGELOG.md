@@ -21,6 +21,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The page says when frost protection is on, on Home and on the SAT page. The SAT page also says when the gateway has no room temperature for it. New REST fields: `frost_guard_state`, `frost_guard_room_temp` and `frost_guard_room_temp_source` (TASK-3772)
 - Frost protection repeats its request for heating every 30 seconds, so a `CH=0` from somewhere else no longer leaves the boiler off while it is on (TASK-3772)
 - **Frost protection also works with SAT on.** When the room is 6 °C or colder and SAT asks for no heat (a low target temperature, summer mode, or all valves closed), SAT now sends 30 °C to the boiler until the room is 7 °C. Before, SAT let the room go below 6 °C. While the boiler reports a fault it stays off, also when it freezes. After a safety stop of SAT the gateway itself takes over the frost protection. SAT does not learn from this heat. `frost_guard_state` in the REST API is no longer always `off` while SAT is on (TASK-3780, ADR-381)
+- The self-tune of the SAT heating curve no longer learns right after you change the room temperature by 0.5 C or more, for example at a night setback. It waits until 2 hours have passed and the room is within 0.3 C of the new temperature, for at most 4 hours. Heating itself does not change. The hours that are left out are shown as "target changed recently". (TASK-3575)
 
 ## [2.0.0-beta.999] - 2026-12-26
 

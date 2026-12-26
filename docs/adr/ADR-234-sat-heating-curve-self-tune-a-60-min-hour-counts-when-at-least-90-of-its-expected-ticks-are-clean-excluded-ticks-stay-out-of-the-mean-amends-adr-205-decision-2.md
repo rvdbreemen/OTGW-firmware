@@ -13,6 +13,7 @@ related:
   - "ADR-205"
   - "ADR-228"
   - "ADR-231"
+  - "ADR-412"
 topics:
   - "heating curve self-tune"
   - "clean hour"
@@ -44,6 +45,8 @@ Accepted, 2026-11-17.
 
 Amends ADR-205 decision 2 (the clean hour) and entry 174's clean-hour rule. Every other decision of ADR-205, ADR-228 and
 ADR-231 stays in force. Implemented by TASK-1932.
+
+Amended by ADR-412 (Accepted 2026-12-26): a tick in the settle time after a target change is not clean either (entry 707, TASK-3575).
 
 **Decision Maker:** Robert (maintainer) and Sergeant D (SAT design owner) for the rule: entry 340 of
 `docs/sat/decisions/sergeant-d-corrections.md` (Q-TUNE2 B, 2026-11-14), and entry 343 (Q-340a changed to B, 2026-11-14,

@@ -17,6 +17,7 @@ related:
   - "ADR-234"
   - "ADR-260"
   - "ADR-319"
+  - "ADR-412"
 topics:
   - "heating curve self-tune"
   - "curve coefficient auto-tune"

@@ -1898,6 +1898,7 @@
     "sat_tune_r_no_clock_legacy": "keine Uhr, einfache Regel",
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "Sonne zu hoch",
+    "sat_tune_r_target_change": "Zieltemperatur kürzlich geändert",
     "sat_tune_title": "Selbstoptimierung",
     "send_failed": "Senden fehlgeschlagen",
     "yes": "Ja",

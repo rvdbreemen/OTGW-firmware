@@ -1898,6 +1898,7 @@
     "sat_tune_r_no_clock_legacy": "geen klok, eenvoudige regel",
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "zon te hoog",
+    "sat_tune_r_target_change": "doeltemperatuur onlangs gewijzigd",
     "sat_tune_title": "Zelf inregelen",
     "send_failed": "Versturen mislukt",
     "yes": "Ja",

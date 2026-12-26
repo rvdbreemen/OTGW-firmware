@@ -2132,6 +2132,7 @@
       "sat_tune_r_no_clock_legacy": "no clock, simple rule",
       "sat_tune_r_pwm": "PWM",
       "sat_tune_r_sun": "sun too high",
+      "sat_tune_r_target_change": "target changed recently",
       "sat_tune_title": "Self-tune",
       "send_failed": "Send failed",
       "yes": "Yes"

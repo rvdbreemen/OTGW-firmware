@@ -1898,6 +1898,7 @@
     "sat_tune_r_no_clock_legacy": "χωρίς ρολόι, απλός κανόνας",
     "sat_tune_r_pwm": "PWM",
     "sat_tune_r_sun": "ήλιος πολύ ψηλά",
+    "sat_tune_r_target_change": "ο στόχος άλλαξε πρόσφατα",
     "sat_tune_title": "Αυτόματη ρύθμιση",
     "send_failed": "Η αποστολή απέτυχε",
     "yes": "Ναι",
