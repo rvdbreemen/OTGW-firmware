@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-26T22:58:00Z'
+updated_date: '2026-12-26T23:07:28Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-26T22:58:00.384Z'
+  content: '2026-12-26T23:07:28.098Z'
 labels:
   - ot-direct
   - firmware
@@ -33,6 +33,8 @@ workflow_history:
     checked: {ac: [1]}
   - at: '2026-12-26T22:57:58Z'
     checked: {ac: [4]}
+  - at: '2026-12-26T23:07:25Z'
+    checked: {ac: [3, 5]}
 ---
 
 ## Description
@@ -45,9 +47,9 @@ Robert, public message 1585345408840761396, 2026-12-23: "No it’s not needed. S
 <!-- AC:BEGIN -->
 - [x] #1 Sergeant D has been told about the slower flame status (every 2 s), flow and return temperature; the message id is in the notes. No answer is needed before it goes to dev.
 - [ ] #2 Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames; a change of the CH, DHW or cooling bit is sent at once
-- [ ] #3 Robert has decided whether the update replaces a stored MI=100 on existing units, and the code follows that
+- [x] #3 Robert has decided whether the update replaces a stored MI=100 on existing units, and the code follows that
 - [x] #4 Bench comparison before and after on an OTGW32: messages per second and age per MsgID
-- [ ] #5 Settings help, manual and release notes describe the new pace
+- [x] #5 Settings help, manual and release notes describe the new pace
 - [x] #6 Robert has accepted ADR-378
 <!-- AC:END -->
 
@@ -90,4 +92,11 @@ Longest time between two messages: master mode 1151 ms before (1 of 534 above 11
 Longest wait per MsgID in loopback, before and after: MsgID 0 0.9 and 3.0 s; 25 10.2 and 15.1 s; 17 and 28 10.2 and 23.1 s; 18 10.2 and 44.2 s; the 60 s group 10.2 and 84.5 to 87.5 s. These agree with the calculated longest times in ADR-378 for the first 20 minutes (3, 15, 22 to 23, 44 and 85 s). The 30 s of MsgID 18 in that ADR is the interval, not the longest wait.
 Limits: 10 minutes before, 4 and 8 minutes after, one run each; the slow group (600 s) was seen only once, so its age is not shown; the times are those of the log lines, not of the wire; no real boiler, and no load of web pages or file writes.
 Evidence: OTGW-field-data/bench-unit2/3773 (telnet_895.local.log, eval.out) and bench-unit2/rc3 (telnet_rc3.local.log, windows.json).
+
+Criteria 3 and 5, ticked on the word of the coordinator (2026-12-27, 00:00), checked by otgw-docs on dev 91294c052.
+Criterion 3: Robert, 2026-12-23, interactive, 18:56: "1. Ja, je moet default naar 1000. Een gebruiker die zelf MI=100 had gedaan, moet dat opnieuw instellen." The code follows it (settingStuff.ino, block otd-msginterval-migrate): a stored 100 becomes 1000 once, every other value stays, and a 100 that is set afterwards stays. tests/test_otd_msginterval_migration_3774.py: 4 tests OK; on the code from before the change 3 of the 4 fail (_evidence/task-3773-3774/redgreen_0010/result.txt). On an OTGW32 the stored 100 became 1000 at the update to RC3 (ledger of beta.999, line of 23:25).
+Criterion 5: the pace and the new default are in the settings help (settingsHelp.h, and the four translations in i18n), the manual (chapter 11, en and nl), docs/BREAKING_CHANGES.md and docs/api/MQTT.md. The release notes of beta.934 and beta.999 describe the pace.
+
+Criterion 2 stays open. What is shown on dev 91294c052: tests/test_otd_slow_sending_3774.py, 14 tests OK, with the scheduler of the firmware and the intervals of ADR-378; on the code from before the change it fails. Without a delay in the loop the longest time between two messages is 1000 ms (1010 ms when every check comes 3 ms late). A changed status bit goes out within 2.0 s with ten commands waiting; the test itself changes the hot water bit, and otgw-docs ran it also with the heating and the cooling bit, with the same result.
+What does not fit the words "never more than 1150 ms": with a made-up loop delay of 140 ms the same test prints 1155 ms, and there it has no limit on it. And with a full queue a changed bit waits for one command first, so "at once" is the next turn of the table. On an OTGW32 the longest time was 1055 ms (criterion 4). Whether that is enough, or the text changes, is a decision of Robert.
 <!-- SECTION:NOTES:END -->
