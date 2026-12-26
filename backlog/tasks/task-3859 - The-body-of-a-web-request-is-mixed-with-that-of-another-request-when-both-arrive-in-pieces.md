@@ -3,12 +3,15 @@ id: TASK-3859
 title: >-
   The body of a web request is mixed with that of another request when both
   arrive in pieces
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev-2'
 created_date: '2026-12-25T14:18:50Z'
-updated_date: '2026-12-25T14:33:07Z'
+updated_date: '2026-12-26T00:23:11Z'
 field_updated_at:
-  content: '2026-12-25T14:33:07.617Z'
+  content: '2026-12-26T00:23:11.653Z'
+  status: '2026-12-26T00:23:11.653Z'
+  assignee: '2026-12-26T00:23:11.653Z'
 labels:
   - bug
   - webserver
@@ -20,6 +23,10 @@ ordinal: 3815000
 workflow_history:
   - at: '2026-12-25T14:18:53Z'
     status: To Do
+  - at: '2026-12-26T00:23:11Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 3, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -36,14 +43,14 @@ Found by reading the code on 342db73a6. Not seen in the field and not reproduced
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A handler never sees a piece of the body of another request, whatever the order in which the pieces arrive.
+- [x] #1 A handler never sees a piece of the body of another request, whatever the order in which the pieces arrive.
 - [ ] #2 A request whose body could not be kept gets an error answer, or its connection is broken off when there is no memory for an answer, and nothing of it is stored.
-- [ ] #3 One body in pieces, and two bodies one after the other, work as before.
-- [ ] #4 A request that is broken off halfway leaves nothing behind that blocks or enters a later request.
-- [ ] #5 A test on the real code, with the pieces of two bodies in turns, is red on the old code and green on the fix.
-- [ ] #6 The comment above the buffer says what really happens.
-- [ ] #7 evaluate.py --quick shows no new FAIL, and the static RAM stays within the limit.
-- [ ] #8 Bench on a test unit: two POSTs in pieces at the same time give each its own stored value or an error, and a normal save of the settings still works.
+- [x] #3 One body in pieces, and two bodies one after the other, work as before.
+- [x] #4 A request that is broken off halfway leaves nothing behind that blocks or enters a later request.
+- [x] #5 A test on the real code, with the pieces of two bodies in turns, is red on the old code and green on the fix.
+- [x] #6 The comment above the buffer says what really happens.
+- [x] #7 evaluate.py --quick shows no new FAIL, and the static RAM stays within the limit.
+- [x] #8 Bench on a test unit: two POSTs in pieces at the same time give each its own stored value or an error, and a normal save of the settings still works.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -56,4 +63,14 @@ Text of #2 changed. Robert, interactive in the coordinator session, 2026-12-25, 
 For the design: otgw-architect writes ADR-406 for a body per request; it is not on dev yet.
 
 For #8: OTGW-field-data/_bench_tools/two_bodies.py sends two saves of the settings in two pieces each, in turns, and reads back what was stored. It must be red on the firmware of now and green on build 918. Bench request: _comms/bench-request-918-body.md. No result of a run is known here yet.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 4ce819a90 (beta.918). #1, #3, #4 and #5: test/host/test_rest_body_stale.py on the real code: the two cases with mixed bodies (P1, P2) fail on the old code, all cases pass on the new code. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-918-body/. #6: the comment above webCaptureBody() in webServerCompat.h. #7: evaluate.py --quick on ecde73f20 by otgw-dev-2: 114 pass, 0 warn, 0 fail; static RAM 221768 B, baseline 224248 B.
+
+#8, bench on an OTGW32: beta.895 showed the fault in 5 of 5 rounds; beta.923 stored both values in 10 of 10 rounds. A save on the web page works, and so does a normal save after 5 broken-off ones. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:01.
+
+#2 stays open until the coordinator has decided.
+
+Checked by otgw-dev-2 with git grep on src: no other code of ours uses _tempObject, uploads included; only webServerCompat.h does.
+
+Price on that OTGW32: about 5 kB less free heap while two large saves are open. One limit of the bench request is NOT met: free heap 1244 B lower at the end, 1000 B allowed. Read as noise, not as a leak: the idle build moved 1860 B in 36 s, and three readings at rest later, without a restart in between, gave 101972 to 102508 B against 100480 B at the start. otgw-dev-2 set the limit too tight and did not change it.
 <!-- SECTION:NOTES:END -->

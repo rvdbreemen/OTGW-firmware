@@ -3,12 +3,15 @@ id: TASK-3856
 title: >-
   The outside temperature of the weather service stays "valid" after the fetches
   stop, and the web page keeps showing it as current
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev-2'
 created_date: '2026-12-25T11:28:31Z'
-updated_date: '2026-12-25T11:43:01Z'
+updated_date: '2026-12-26T00:22:53Z'
 field_updated_at:
-  content: '2026-12-25T11:43:01.619Z'
+  content: '2026-12-26T00:22:53.615Z'
+  status: '2026-12-26T00:22:53.615Z'
+  assignee: '2026-12-26T00:22:53.615Z'
 labels:
   - webui
   - sat
@@ -22,6 +25,10 @@ ordinal: 3812000
 workflow_history:
   - at: '2026-12-25T11:28:33Z'
     status: To Do
+  - at: '2026-12-26T00:22:53Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 4, 5, 6, 7]}
 ---
 
 ## Description
@@ -47,13 +54,13 @@ Related: TASK-3300, the weather option switched off (register entry 651). That i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test with fetches that stop for more than 1 hour is red on the old code and green on the new code: GET /api/v2/sat/weather no longer says that the value is valid
+- [x] #1 A test with fetches that stop for more than 1 hour is red on the old code and green on the new code: GET /api/v2/sat/weather no longer says that the value is valid
 - [ ] #2 The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one. The firmware test is red on the old code. The page test shows that MsgID 27 fills the value after valid turns false (green on old and new page).
 - [ ] #3 After the next good fetch the value is valid again and the page shows it, without a restart of the gateway or a reload of the page
-- [ ] #4 How often the gateway asks the weather service does not change, neither for the first tries nor for the normal interval; shown by a test
-- [ ] #5 What SAT uses as outside temperature does not change; the existing tests of that choice are green
-- [ ] #6 Every other place that reads bValid is checked (debug text, "needs setup", device info, SAT simulation, the MQTT values); the notes say for each one whether it changes and why
-- [ ] #7 docs/api says what valid and age_seconds mean
+- [x] #4 How often the gateway asks the weather service does not change, neither for the first tries nor for the normal interval; shown by a test
+- [x] #5 What SAT uses as outside temperature does not change; the existing tests of that choice are green
+- [x] #6 Every other place that reads bValid is checked (debug text, "needs setup", device info, SAT simulation, the MQTT values); the notes say for each one whether it changes and why
+- [x] #7 docs/api says what valid and age_seconds mean
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -62,4 +69,16 @@ Related: TASK-3300, the weather option switched off (register entry 651). That i
 2026-12-25 12:28, coordinator: implementer otgw-dev-2, the part in the web page by agreement with otgw-webui. Build number 905.
 
 Criterion 2 changed. Robert, interactive in the coordinator session, 2026-12-25 (passed on at 12:43): "Ja, aanpassen (Recommended)". Old text: "The web page then no longer shows or records the old weather value as current, and uses the outside temperature of the boiler (MsgID 27) when there is one; a page test is red on the old page and green on the new one". Reason: the page already takes MsgID 27 as soon as valid turns false, so a page test cannot be red on the old page; the fault is in the firmware.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 3a21af1cd (beta.905). #1: tests/test_weather_worker_handoff.py, old code red on "not valid after an hour" (1 of 19), new code 19 of 19 green. #4: the same test counts 20 fetches in an outage of 5 hours, on old and new code, and test_c4_backoff covers the first tries (again after 60 s, then 120 s). #7: docs/api/README.md and openapi.yaml in the commit. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3856-3855/.
+
+#5: the landing round of otgw-dev-2 ran 289 test files, 287 green. The 2 red ones (test_gate.py and test_rest_chunked_determinism.py) were faults of tests that dev already had, by its report; I did not run the whole round again.
+
+Valid now has one meaning: the weather value is younger than 1 hour, the limit SAT already had, with the weather option on or off. Three things change after an hour without a good fetch: the weather values are not sent again on MQTT (the retained ones stay on the broker); the simulated boiler of SAT uses its own outside temperature; age_seconds stays filled, it was -1 whenever valid was false.
+
+#6, every place that reads the mark (the list was checked with a search of the source on dev). SAT outside temperature and the graph history: no change, both had the 1-hour limit. outside_temp in the SAT status: 0.0 without a source is now shown as no value, also after an outage. Needs setup: now means never fetched since the start, so an outage does not bring it back. Telnet text and device info: not valid after 1 hour. MQTT and the SAT simulation: see the paragraph above.
+
+Known and accepted by otgw-architect: with the longest interval (3600 s) the mark is off for the seconds between the end of the hour and the new value. SAT did the same already.
+
+#2 and #3 stay open: both need the web page. The firmware side of #3 is green (valid again after the next good fetch). With the first values empty, valid is false and age_seconds is -1: seen on an OTGW32. A real fetch was NOT tested on a unit, weather is off there. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:46.
 <!-- SECTION:NOTES:END -->

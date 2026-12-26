@@ -3,12 +3,15 @@ id: TASK-3858
 title: >-
   A Bluetooth sensor reports a valid 0.0 C before its first temperature advert,
   and SAT can use it as room temperature
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev-2'
 created_date: '2026-12-25T13:14:15Z'
-updated_date: '2026-12-25T22:42:09Z'
+updated_date: '2026-12-26T00:22:58Z'
 field_updated_at:
-  content: '2026-12-25T22:42:09.193Z'
+  content: '2026-12-26T00:22:58.448Z'
+  status: '2026-12-26T00:22:58.448Z'
+  assignee: '2026-12-26T00:22:58.448Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -18,6 +21,10 @@ ordinal: 3814000
 workflow_history:
   - at: '2026-12-25T13:14:21Z'
     status: To Do
+  - at: '2026-12-26T00:22:58Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 5, 6]}
 ---
 
 ## Description
@@ -43,12 +50,12 @@ Limits: only the time before the first temperature. SAT keeps its order of sourc
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Until a temperature was decoded, a Bluetooth sensor has no temperature and is not valid: SAT does not use it as room temperature and no area gets a value from it; a test on the real code is red on the old code and green on the fix
-- [ ] #2 The same holds after a restart of the gateway, for a sensor that was already in the list, and for a new sensor
+- [x] #1 Until a temperature was decoded, a Bluetooth sensor has no temperature and is not valid: SAT does not use it as room temperature and no area gets a value from it; a test on the real code is red on the old code and green on the fix
+- [x] #2 The same holds after a restart of the gateway, for a sensor that was already in the list, and for a new sensor
 - [ ] #3 REST, MQTT and remote telemetry then give no temperature for that sensor instead of 0.0, and the web page shows that there is no temperature yet
 - [ ] #4 Humidity and battery are still shown as soon as they were decoded, also without a temperature
-- [ ] #5 A real temperature of 0.0 C that the sensor sends is still used and shown; shown by a test
-- [ ] #6 A temperature has its own age: messages with only humidity or battery do not keep an old temperature valid, and a sensor that was silent for more than 5 minutes does not get its old temperature back with its first message without a temperature; a test on the real code is red on the old code and green on the fix
+- [x] #5 A real temperature of 0.0 C that the sensor sends is still used and shown; shown by a test
+- [x] #6 A temperature has its own age: messages with only humidity or battery do not keep an old temperature valid, and a sensor that was silent for more than 5 minutes does not get its old temperature back with its first message without a temperature; a test on the real code is red on the old code and green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -67,4 +74,8 @@ Read in SATble.ino on 0bfa6821c, not run: every message renews the time of the l
 2026-12-25 otgw-docs, bench output of otgw-bench-63 opened, no criterion ticked. 2.0.0-beta.895 gives temperature 0 over REST for a sensor that was in the list and not heard yet, 83 times. 2.0.0-beta.923+6454054 leaves the temperature out for such a sensor, and the 3 sensors that were heard give it. On 895 the sensor was marked not valid each time, so this run does not show the valid 0.0 C of the title. Also not shown: SAT or an area that uses a false value, a sensor with only some of its values, the 5 minute limit, a real 0.0 C, MQTT, remote telemetry and the web page. Original OTGW with an S3 module and PSRAM, 1 run per build: a restart, then the Bluetooth list over REST every 3 s for 150 s, 50 samples and 0 errors per build. Evidence: OTGW-field-data/bench-63/923/part1.out (895), ble_923.out and criteria.md, ledger line of 23:31. When this note was written, the commit of 923 was not on dev.
 
 2026-12-25 otgw-docs, second bench run of otgw-bench-63, output opened, #3 not ticked. 2.0.0-beta.923+6454054, Original OTGW with an S3 module and PSRAM, 23:36 to 23:41, 1 run, the chosen sensor not heard since the restart. MQTT, until 255 s after the restart: no temperature, humidity or battery topic for that sensor, so no 0. This is no proof of old against new: the code of 895 would not have sent them here either. Web page, Settings, Sensors: no 0 any more; with the answer of 895 made in the browser the same row shows 0 degrees and 0 %. Open for #3: with no value at all the row stays empty, and the criterion asks that the page shows that there is no temperature yet; with only a humidity the row shows a dash. Whether an empty row is enough is not decided. Remote telemetry and MQTT for a sensor that sends only part of its values were not checked. Evidence: OTGW-field-data/bench-63/3858ac3/run.out and criteria.md, ledger line of 23:41.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in cd5ece478 (beta.917). #1, #2, #5 and #6: tests/test_ble_no_temperature_3858.py on the real code, old code 6 of 7 red, new code 7 of 7 green: no temperature for SAT or an area before the first one, for a new sensor and for a known one after a restart; a real 0.0 C counts; the temperature ends after 5 minutes and does not come back after a silence. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3858/.
+
+#3 stays open until beta.934: on the web page a sensor without any value still has an empty row. #4 stays open: the test shows the humidity without a temperature, it does not check the battery level in that case.
 <!-- SECTION:NOTES:END -->

@@ -1,12 +1,15 @@
 ---
 id: TASK-3864
 title: A Bluetooth sensor shows 0 % battery before its first battery message
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev-2'
 created_date: '2026-12-25T17:23:44Z'
-updated_date: '2026-12-25T22:32:23Z'
+updated_date: '2026-12-26T00:23:06Z'
 field_updated_at:
-  content: '2026-12-25T22:32:23.253Z'
+  content: '2026-12-26T00:23:06.883Z'
+  status: '2026-12-26T00:23:06.883Z'
+  assignee: '2026-12-26T00:23:06.883Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -16,6 +19,10 @@ ordinal: 3820000
 workflow_history:
   - at: '2026-12-25T17:23:47Z'
     status: To Do
+  - at: '2026-12-26T00:23:06Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -37,10 +44,10 @@ Limits: only the time before the first battery message. After that the last leve
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Until a battery level was decoded, a Bluetooth sensor has no battery level: REST, MQTT (so also Home Assistant) and remote telemetry give none instead of 0; a test on the real code is red on the old code and green on the fix
-- [ ] #2 The same holds after a restart of the gateway for a sensor that was already in the list, and for a new sensor
-- [ ] #3 After the first battery message the last level stays, also when no new battery message comes for more than 5 minutes while the sensor still sends other values; shown by a test
-- [ ] #4 A real battery level of 0 % that the sensor sends is still given; shown by a test
+- [x] #1 Until a battery level was decoded, a Bluetooth sensor has no battery level: REST, MQTT (so also Home Assistant) and remote telemetry give none instead of 0; a test on the real code is red on the old code and green on the fix
+- [x] #2 The same holds after a restart of the gateway for a sensor that was already in the list, and for a new sensor
+- [x] #3 After the first battery message the last level stays, also when no new battery message comes for more than 5 minutes while the sensor still sends other values; shown by a test
+- [x] #4 A real battery level of 0 % that the sensor sends is still given; shown by a test
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +58,6 @@ Limits: only the time before the first battery message. After that the last leve
 The web page does not show the battery of a Bluetooth sensor (no use of the field in v2.js of fd29512e9), so no criterion asks for the page.
 
 2026-12-25 otgw-docs, bench output of otgw-bench-63 opened, no criterion ticked. 2.0.0-beta.895 gives battery 0 over REST for a sensor that was not heard yet, 83 times. 2.0.0-beta.923+6454054 leaves the battery level out for such a sensor, and the 3 sensors that were heard give it. This was after a restart, for a sensor already in the list. Not shown: a new sensor, a level that stays for more than 5 minutes, a real 0 %, MQTT and remote telemetry. Original OTGW with an S3 module and PSRAM, 1 run per build: a restart, then the Bluetooth list over REST every 3 s for 150 s, 50 samples and 0 errors per build. Evidence: OTGW-field-data/bench-63/923/part1.out (895), ble_923.out and criteria.md, ledger line of 23:31. When this note was written, the commit of 923 was not on dev.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 6454054b5 (beta.923). #1 to #4: tests/test_ble_no_battery_3864.py on the real code, old code 3 of 5 red, new code 5 of 5 green: no level in REST, MQTT and remote telemetry before the first one, for a new sensor and for a known one after a restart; the level stays for hours and through a silence; a real 0 % counts. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3864/. In remote telemetry 255 means: no battery level.
 <!-- SECTION:NOTES:END -->

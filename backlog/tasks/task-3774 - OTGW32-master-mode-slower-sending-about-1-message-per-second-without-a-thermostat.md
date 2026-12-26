@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-25T10:32:45Z'
+updated_date: '2026-12-26T00:22:22Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-25T10:32:45.931Z'
+  content: '2026-12-26T00:22:22.345Z'
 labels:
   - ot-direct
   - firmware
@@ -73,4 +73,10 @@ Known exception, accepted by Robert (2026-12-25, interactive, relayed by The Bos
 Robert, interactive in the coordinator session, 2026-12-25 00:54, on the boiler status (message 0) and ADR-378: "A: voorrang na 3 seconden (Recommended)". The status is sent at most every 3 s, or 4 s when commands are waiting.
 
 2026-12-25 11:30, otgw-dev-2: Rebased on dev b9da4d2f2 (beta.883), local on lane/otd-land-3773-3776, not on dev, not built and not run on a gateway: TASK-3773 023018c82 (beta.896), TASK-3774 34e799b94 (beta.897), TASK-3775 ab0f59674 (beta.898), TASK-3776 05d0aac49 (beta.899). Approved by otgw-architect by reading, 2026-12-25 10:05. Host tests on 05d0aac49: 210 files, 209 green, 1 red: tests/test_sat_min_start_setpoint_3269.py, 2 of its 41 tests. The same two are red on dev; that test is behind the firmware (notes of TASK-3269, 11:29). Evidence: OTGW-field-data/_evidence/task-3775-3776/wide/result_05d0aac49.txt.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in d7d928d20, no tick. Pace on an OTGW32, beta.923: master mode without a boiler, 600 s, 577 messages, longest time between two 1063 ms, none above 1150 ms; loopback with SIMULATED answers 1.00 message per second. The old pace was measured on another unit: 3.88 per second. In the host simulation of 10 minutes the number of sends goes from 60000 to 600. The task stays open until a field signal of a public beta. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:46.
+
+Consequence of the slower pace: a queue of twelve commands takes up to 24 s to go out, it was about 3 s. Until beta.932 and beta.933 land, a refused TT=, TC=, BS= or TP= is still answered as done.
+
+The push hook warned that tests still use the removed name otMinIntervalMs. Those are stand-in variables, so that the same test can run on old code; the four files named passed in the landing round of otgw-dev-2.
 <!-- SECTION:NOTES:END -->

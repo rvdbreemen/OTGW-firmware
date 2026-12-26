@@ -1,13 +1,14 @@
 ---
 id: TASK-3848
 title: The seven records in the restart memory stand in one struct with fixed places
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-25T06:42:44Z'
-updated_date: '2026-12-25T10:34:49Z'
+updated_date: '2026-12-26T00:22:43Z'
 field_updated_at:
-  content: '2026-12-25T10:34:49.630Z'
+  content: '2026-12-26T00:22:43.728Z'
+  status: '2026-12-26T00:22:43.728Z'
 labels:
   - memory
 milestone: 2.0.0
@@ -19,6 +20,10 @@ ordinal: 3804000
 workflow_history:
   - at: '2026-12-25T06:42:46Z'
     status: To Do
+  - at: '2026-12-26T00:22:43Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -37,10 +42,10 @@ Robert, interactive, 2026-12-25, about 07:34: "Ja, in 2.0.0 vóór RC3 (Recommen
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The seven records stand in one struct. A static_assert on the place of each record and on the size of g_fsOtaRtc stops the compile when one moves or grows. Shown red once for a moved and once for a grown record
-- [ ] #2 The order is that of beta.855 when this lands before beta.883 is public, otherwise that of beta.883 (rtc-records-order-855-or-883_2026-12-25.md)
-- [ ] #3 The ELF of the build shows every record at the address of the chosen version
-- [ ] #4 The checks on the RTC memory and all host tests that use one of the seven records are green
+- [x] #1 The seven records stand in one struct. A static_assert on the place of each record and on the size of g_fsOtaRtc stops the compile when one moves or grows. Shown red once for a moved and once for a grown record
+- [x] #2 The order is that of beta.855 when this lands before beta.883 is public, otherwise that of beta.883 (rtc-records-order-855-or-883_2026-12-25.md)
+- [x] #3 The ELF of the build shows every record at the address of the chosen version
+- [x] #4 The checks on the RTC memory and all host tests that use one of the seven records are green
 - [ ] #5 Image size and static RAM are measured against the build before it, and both stay under their limits
 - [ ] #6 Test bench: after an update from the version of criterion 2 a restart reason and the restart counts are still there, and a filesystem update puts the settings back
 <!-- AC:END -->
@@ -53,4 +58,10 @@ Criterion 3: the ELF then holds one symbol, g_rtcRecords, not seven. The address
 2026-12-25 11:30, otgw-dev-2: the change is commit 309cb6d59 on lane/rtc-records-3848, made as beta.900; not on dev, not built. The order of the records is that of beta.883. tests/test_rtc_records_3848.py: 13 tests green; the header does not compile with two records swapped or with a record that grows. 173 test files, all green in the last run of each. Evidence: OTGW-field-data/_evidence/task-3848/.
 
 2026-12-25 11:35, otgw-dev-2: the commit is now 4a61964f6 (still beta.900), not 309cb6d59. It differs from it in scripts/check_rtc_layout.py, one line of RtcRecords.h and tests/test_rtc_records_3848.py. The test runs of the note above are from before this change.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 19a827ccb. #1: RtcRecords.h holds the seven records in one struct with a static_assert on each place, on each size and on the whole; tests/test_rtc_records_3848.py (13 tests) shows that the header does not compile with two records swapped or with a grown record. #2: beta.883 is on dev, so the order is that of beta.883. #4: 173 test files, all green in the last run of each (OTGW-field-data/_evidence/task-3848/round2/ and the logs beside it). Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/).
+
+#3: the build of beta.923 ends with "RTC layout check OK: ... 7 records against the last public release". The reference file in the commit of that build names 2.0.0-beta.883+240132f. Evidence: OTGW-field-data/_builds/artifacts-923-6454054b5/build.log.
+
+#5 stays open: the size was measured for the whole stack only (OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 23:06), not against the build just before. #6 stays open: update of an OTGW32 from beta.895 (same places as beta.883) to beta.923, the reboot log names the cause after the app update and after the filesystem update, 178 settings equal except otdmsginterval, which changes on purpose. The criterion names beta.883 and the restart counts; the counts were not reported separately. Evidence: OTGW-field-data/_builds/2.0.0-beta.923+6454054.md, line of 00:01.
 <!-- SECTION:NOTES:END -->

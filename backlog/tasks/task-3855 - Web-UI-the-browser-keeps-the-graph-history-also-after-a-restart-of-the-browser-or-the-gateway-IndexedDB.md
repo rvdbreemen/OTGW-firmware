@@ -3,12 +3,15 @@ id: TASK-3855
 title: >-
   Web UI: the browser keeps the graph history, also after a restart of the
   browser or the gateway (IndexedDB)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-25T10:32:23Z'
-updated_date: '2026-12-25T11:30:14Z'
+updated_date: '2026-12-26T00:22:48Z'
 field_updated_at:
-  content: '2026-12-25T11:30:14.599Z'
+  content: '2026-12-26T00:22:48.592Z'
+  status: '2026-12-26T00:22:48.592Z'
+  assignee: '2026-12-26T00:22:48.592Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -23,6 +26,10 @@ workflow_history:
     status: To Do
   - at: '2026-12-25T11:30:14Z'
     checked: {ac: [13]}
+  - at: '2026-12-26T00:22:48Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [15]}
 ---
 
 ## Description
@@ -60,7 +67,7 @@ Order: after TASK-3854, before RC3. Related: TASK-3108 asks to keep the graph ov
 - [ ] #12 No settings, passwords or keys are stored; the notes list every field that is
 - [x] #13 An ADR for the store in the browser is accepted before the code goes to dev
 - [ ] #14 Tested on desktop Chrome, on Firefox and on Safari on iOS; the notes name the versions and what was not tested
-- [ ] #15 While a simulation runs (the replay of a recording or the simulated boiler of SAT), the gateway stores an empty step in its own graph history; a test is red on the old code and green on the new code
+- [x] #15 While a simulation runs (the replay of a recording or the simulated boiler of SAT), the gateway stores an empty step in its own graph history; a test is red on the old code and green on the new code
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -75,4 +82,8 @@ Robert, interactive in the coordinator session, 2026-12-25 (asked 11:46, answere
 Correction, 2026-12-25 12:30: ADR-405 is Accepted and on dev since eef21d0cf (12:27).
 
 Criterion 13: ADR-405 is Accepted on dev in eef21d0cf; the source on dev has no IndexedDB code yet.
+
+2026-12-26 otgw-docs, evidence opened and read. #15, on dev in a6cba0cd9 (beta.906): tests/test_graph_outside_source.py runs an interval with a replay and one with the simulated boiler of SAT. Old code 2 of 8 tests red, new code green. Run again on dev ecde73f20: green (OTGW-field-data/_evidence/docs-landing-ecde73f20/). Evidence: OTGW-field-data/_evidence/task-3856-3855/.
+
+Firmware part: a step of the graph history in which a simulation ran, even for one second, is stored empty. After a replay the values of the recording stay in memory until the real bus replaces them; those are not stored either. The flame, hot water and heating flags count again when the boiler itself has answered MsgID 0. Known limit, found by reading: without a real boiler after a replay those three flags stay empty until a restart. #9 also needs the page part (otgw-webui, beta.903).
 <!-- SECTION:NOTES:END -->

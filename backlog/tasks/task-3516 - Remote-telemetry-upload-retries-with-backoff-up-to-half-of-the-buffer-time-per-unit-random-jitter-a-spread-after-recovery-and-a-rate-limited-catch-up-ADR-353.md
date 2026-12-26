@@ -8,9 +8,9 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-25T15:36:25Z'
+updated_date: '2026-12-26T00:37:15Z'
 field_updated_at:
-  content: '2026-12-25T15:36:25.587Z'
+  content: '2026-12-26T00:37:15.779Z'
 labels:
   - telemetry
   - enhancement
@@ -141,4 +141,12 @@ Reading settled (coordinator 2026-12-21 06:22, its own call, Robert informed aft
 - Two bursts, of 4 and 5 records: all 7 REST requests in them were answered, the slowest in 0.086 s.
 - Outside the bursts all 1186 REST requests were answered; one took 9.675 s, cause not examined.
 Limits: no long backlog and no outage of the server. #9 stays open on the word of the coordinator (2026-12-25 16:35); #6 and #10 stay open too.
+
+2026-12-26 otgw-docs, raw records of otgw-bench-63 opened and the numbers computed again, no tick. Original OTGW with an S3 module and PSRAM, 2.0.0-beta.923+6454054, made-up replay lines, telemetry setting not touched, no restart. Evidence: OTGW-field-data/bench-63/3516out (criteria.md, drain.out, records.jsonl, health.jsonl), ledger lines of 01:35.
+
+#10, the rate: NOT met. 18.57 records a minute were stored over 29.9 minutes (01:05:02 to 01:34:58), all HTTP 200, while 56 to 65 records waited the whole time. The criterion expects 24 and calls it falsified under 20. The unit captured 18.77 a minute, so the backlog did not shrink, and a drain time for 1000 records cannot be computed at this load. What limits it: every record opened its own TLS connection (558 new, 0 reused); an upload took 2.3 s median and 2.7 s mean, plus 0.53 s between records. On the reused connections right after the failure an upload took 0.08 to 0.19 s. Limit of the run: about 60 records behind, not 1000.
+
+#6: not done, the planned long outage did not take place yet. A failure of about 3 minutes (01:00:34 to 01:03:27, cause not known) gave waits of 54 s and 98 s, inside the allowed 30 to 60 s and 60 to 120 s, and success at the third attempt, oldest record first. That record got HTTP 400 (not examined), the next ones 200.
+
+New finding in that failure: 5 whole records were lost while the ring had room (evicted 0). The counter "dropped" went from 0 to 5, and besides the record with HTTP 400 exactly 5 record numbers are missing in the uploads. Cause, read in RemoteTelemetryDevice.h: remoteTelemetryTask() does the uploads and also moves the records from the 4 staging slots into the ring, so nothing is moved while an attempt hangs, and remoteTelemetryCloseLocked() drops a record when no slot is free. At 19 records a minute 4 slots are full after about 12 s. Computed, not measured: a unit with 4 to 5 records a minute loses nothing in such an attempt. No task for this finding yet.
 <!-- SECTION:NOTES:END -->
