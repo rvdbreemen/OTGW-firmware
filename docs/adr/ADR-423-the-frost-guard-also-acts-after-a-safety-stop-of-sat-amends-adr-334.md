@@ -93,7 +93,7 @@ A safety stop of SAT counts as a hand-back for the frost guard, so after it the 
 
 ### Verification
 
-Guideline-level (ADR-080): no gate of its own; host tests are the check. `tests/test_sat_frost_sat_on_3780.py`, class `AfterASafetyStop`: with a warm room the guard stops, with a cold room it sends 30 C and repeats it, and at 7 C it sends CS=0. otgw-dev-2 reports both tests red on the code before and green with the fix. A boiler fault after a safety stop has no test. Nothing has run on a gateway.
+Guideline-level (ADR-080): no gate of its own; host tests are the check. `tests/test_sat_frost_sat_on_3780.py`, class `AfterASafetyStop`: with a warm room the guard stops, with a cold room it sends 30 C and repeats it, and at 7 C it sends CS=0. otgw-dev-2 reports these tests red on the code before and green with the fix. A third test covers point 3: a boiler fault that starts while the guard is on after the stop does not end it, and only CS=30 and CH=1 go out (e41e9b55d, reported green). A guard that starts while the fault is already there has no test of its own. Nothing has run on a gateway.
 
 ## Alternatives Considered
 
