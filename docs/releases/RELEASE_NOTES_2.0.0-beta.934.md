@@ -1,6 +1,6 @@
 # OTGW-firmware v2.0.0-beta.934
 
-> **This is a beta of 2.0.0, not the stable release. The latest release candidate is still RC2 (beta.835): do you want the version that we tested the longest, then stay on RC2.** New since beta.895: an OTGW32 without a thermostat sends its messages to the boiler more slowly and in fair turns, a full queue to the boiler no longer gives a false "done", two saves at the same moment no longer mix, and a Bluetooth sensor no longer shows a false 0. It still has known problems, listed below. This build ran for 15 minutes on one OTGW32 without extra memory: every check was answered and it did not restart. That is short. **On an Original OTGW we only tested the update to this exact build when we wrote these notes; its run of 15 minutes was not finished yet.** The earlier test build beta.923 did run there for 15 minutes. We did not test it with a network cable, a real thermostat or a real boiler. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the build you run now. If your 1.x gateway does what you need, stay on 1.x.
+> **This is a beta of 2.0.0, not the stable release. The latest release candidate is still RC2 (beta.835): do you want the version that we tested the longest, then stay on RC2.** New since beta.895: an OTGW32 without a thermostat sends its messages to the boiler more slowly and in fair turns, a full queue to the boiler no longer gives a false "done", two saves at the same moment no longer mix, and a Bluetooth sensor no longer shows a false 0. It still has known problems, listed below. This build ran for 15 minutes on one OTGW32 without extra memory and for 15 minutes on one Original OTGW with an ESP32-S3 module: every check was answered and neither restarted. That is short. We did not test it with a network cable, a real thermostat or a real boiler. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the build you run now. If your 1.x gateway does what you need, stay on 1.x.
 
 **Do you use an OTGW32 without a thermostat? Values come in less often since this version, and `HW=A` now switches hot water off.** See "Breaking changes".
 
@@ -330,11 +330,13 @@ The breaking changes since 1.x are in [BREAKING_CHANGES.md](https://github.com/r
 
 **With this build, on one Original OTGW with an ESP32-S3 module**
 
-- **The update over WiFi from test build beta.923:** all settings were kept, without a crash. More was not finished when we wrote these notes.
+- **It ran for 15 minutes with the web page open:** 31 of 31 checks answered, no restart, no crash, and MQTT connected at every check. At the lowest point about 34 kB of memory was free. No boiler and no thermostat were connected.
+- **The update over WiFi from test build beta.923:** all settings were kept, without a crash.
+- **A Bluetooth sensor that has not sent any value yet** shows a dash on the Sensors page. With beta.923 that place was empty. Three other sensors showed their values.
 
 **With test build beta.923, and not repeated with this build**
 
-- **One Original OTGW with an ESP32-S3 module ran for 15 minutes with the web page open:** 31 of 31 checks answered, no restart, no crash, MQTT connected at every check, and the settings did not change. At the lowest point about 32 kB of memory was free. No boiler and no thermostat were connected. This build has 10 later changes, most of them for the OTGW32.
+- **One Original OTGW with an ESP32-S3 module ran for 15 minutes with the web page open:** 31 of 31 checks answered, no restart, no crash, MQTT connected at every check, and the settings did not change. At the lowest point about 32 kB of memory was free. No boiler and no thermostat were connected.
 - **The update over WiFi from beta.895,** on one Original OTGW and one OTGW32: all settings were kept, except the message interval, which goes from 100 to 1000 on purpose.
 - **Bluetooth sensors, on that Original OTGW:** after a restart the list of sensors showed no 0 for a sensor that was not heard yet; with beta.895 it did. MQTT also sent no temperature, humidity or battery for it.
 - **The pace of the messages, on one OTGW32 without a boiler, 10 minutes:** the longest time between two messages was 1.06 seconds. With simulated answers, for 20 minutes, the five values that we checked came in within their limits: the boiler status, the flow temperature, the return temperature, the modulation and the water pressure. The repair for a message interval of 800 or higher was shown on a computer only.
@@ -402,8 +404,6 @@ The breaking changes since 1.x are in [BREAKING_CHANGES.md](https://github.com/r
 **Not tested on a real unit**
 
 - **Registration:** a second visit to the page, a report after a firmware update, the question in the first setup, and a phone.
-- **A run of this exact build on an Original OTGW,** when we wrote these notes.
-- **The dash on the Sensors page** for a Bluetooth sensor that has not sent any value yet.
 - Bluetooth sensors: the limit of 5 minutes, a sensor that really measures 0 %, and what SAT does without a value.
 - The outside temperature of the weather service that gets too old, and the recovery of a gateway that is almost out of memory.
 - A long run of this build, real OpenTherm traffic with this build, and the silence after a shortage of memory.
