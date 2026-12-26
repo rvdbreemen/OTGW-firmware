@@ -7,15 +7,15 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T15:15:24Z'
-updated_date: '2026-12-26T14:51:40Z'
+updated_date: '2026-12-26T15:28:00Z'
 field_updated_at:
   status: '2026-12-26T14:37:10.175Z'
   assignee: '2026-12-26T14:37:10.175Z'
-  content: '2026-12-26T14:51:40.668Z'
+  content: '2026-12-26T15:28:00.063Z'
 labels:
   - heap
   - debug
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 3726000
@@ -55,4 +55,6 @@ Who uses what: the log line buffer has one writer, the loop task; every caller h
 Stack: the three message buffers are 72 to 80 bytes. The path that ends a cycle already calls _flowPercentile() with 1024 bytes on the stack of the same task. The free stack of the loop task is not measured.
 
 Left out of RC3: the shorter simulation command trace (criterion 2, coordinator 15:24, changes an API answer); pressure ring in 16 bits (242 B): the pressure alarm tests feed values finer than two decimals and then go red; settings parse buffers (521 B): updateSetting() can reach writeSettings(), which writes the shared buffer; buffers of the other board type (1088 B); per-message tables (134 B); forecast (192 B); built-in replay without inflating; telnet receive ring (252 B).
+
+Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3 (milestone 2.0.1 becomes 2.0.0). Coordinator, 15:22: the shorter simulation command trace is left out of RC3. Criterion 2 stays open: Robert has not decided about that part.
 <!-- SECTION:NOTES:END -->

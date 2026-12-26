@@ -1,18 +1,23 @@
 ---
 id: TASK-3754
 title: SAT heating-curve samples as 16 bit values, about 2.9 KB internal RAM
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T13:00:51Z'
-updated_date: '2026-12-26T14:32:52Z'
+updated_date: '2026-12-26T15:27:58Z'
 field_updated_at:
-  content: '2026-12-26T14:32:52.253Z'
+  content: '2026-12-26T15:27:58.531Z'
+  status: '2026-12-26T15:27:58.531Z'
 labels:
   - heap
   - sat
 milestone: 2.0.0
 dependencies: []
 ordinal: 3713000
+workflow_history:
+  - at: '2026-12-26T15:27:58Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -40,4 +45,6 @@ Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugen
 2026-12-26: the ring holds thousandths of a degree in 16 bits. One function, _hcrToMilli(), converts for both writers (satHCRAddSample() and the load of the file): it rounds to the nearest value and limits to +/- 32.767. A sample that is not a number becomes 0; before, it went into the sort as a float. The control loop adds a sample only with a valid room temperature.
 
 The change is exact, not only close: satPidError() rounds the error to thousandths. The host test finds no difference for all 65,535 values that fit and for every target of 5.0..30.0 against every room temperature of -10.00..50.00, and the median equals that of the float ring bit for bit. The file keeps two decimals, 1440 slots and one sample per tick stay as they were.
+
+Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3.
 <!-- SECTION:NOTES:END -->

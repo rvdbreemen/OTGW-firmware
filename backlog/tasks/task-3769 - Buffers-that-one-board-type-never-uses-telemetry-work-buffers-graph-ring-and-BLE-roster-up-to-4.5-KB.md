@@ -3,22 +3,26 @@ id: TASK-3769
 title: >-
   Buffers that one board type never uses: telemetry work buffers, graph ring and
   BLE roster, up to 4.5 KB
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T15:27:46Z'
-updated_date: '2026-12-26T15:25:23Z'
+updated_date: '2026-12-26T15:28:01Z'
 field_updated_at:
-  content: '2026-12-26T15:25:23.060Z'
+  content: '2026-12-26T15:28:01.591Z'
+  status: '2026-12-26T15:28:01.591Z'
 labels:
   - heap
   - telemetry
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 3728000
 workflow_history:
   - at: '2026-12-23T15:30:00Z'
     status: To Do
+  - at: '2026-12-26T15:28:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -50,4 +54,6 @@ Left where they are: remoteTelemetryRing (200 B), which the health answer, the s
 Evidence. tests/test_graph_ring_absent_3769.py: PSRAM ring there, its allocation refused, a board without PSRAM, no ring at all; two hours of ticks and the requests. tests/test_telemetry_never_started_3769.py: the answer No, an Off after a boot without memory for the block, a reset of the ID, the answers of the page before any start, a board without PSRAM, no room for the block, and telemetry on as control. In both files a variant without the check stops in the first case that needs it. Red on the old code: on the source of beta.994 five of the six graph tests are red. Three because the old code never asks for the internal block (it always has the static array, so "no ring" could not happen there), one because the static array is in the source, one because the old source has no check to take out. The proof for the checks is the variant without them on the new code: a boot without a ring then stops at the first tick, and an Off without the block stops in remoteTelemetryStop(). Green on the new code: the two new files, 6 and 9 tests, and 75 existing test files that read one of the changed sources, 728 tests, none skipped; all of this on beta.994 plus this change. Files that only read platform_esp32.h were left out, except test_platform_module_kind, because the change there is one new function. The 29 test files whose generated source differs on the whole row of beta.995 to beta.999 run on this commit after it is made; that result is in the ledger of the build. evaluate.py --quick: 115 passed, 1 warning (an old one, about w5500.h), 0 failed, on this row.
 
 Not proven. No gateway has run this yet: free memory and the largest free block before and after on both boards, and the graph history there (criterion 4), follow on the bench with beta.999.
+
+Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3 (milestone 2.0.1 becomes 2.0.0). Coordinator, 16:28: the Bluetooth roster part is not in RC3; that replaces the coordinator's order of 15:22 to do criterion 2 as written.
 <!-- SECTION:NOTES:END -->
