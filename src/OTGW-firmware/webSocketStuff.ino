@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.1013
+**  Version  : v2.0.0-beta.1014
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -327,6 +327,9 @@ static bool wsAbortArmed() {
 #endif
 }
 static bool wsHandshakeHandler(AsyncWebServerRequest* request) {
+#if defined(_VERSION_PRERELEASE)
+  if (!state.debug.bWsGate) return true;   // ADR-301 bench arm: the gate off (RAM only, prerelease only); a stable build always gates
+#endif
   const uint32_t freeHeap = platformFreeHeap();
   const uint16_t connected = (uint16_t)otLogWs.count();
   const uint32_t now = millis();

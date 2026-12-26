@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-26T09:39:33Z'
+updated_date: '2026-12-26T22:11:42Z'
 field_updated_at:
-  content: '2026-12-26T09:38:31.252Z'
   status: '2026-12-26T09:39:33.906Z'
   assignee: '2026-12-26T09:39:33.906Z'
+  content: '2026-12-26T22:11:42.536Z'
 labels:
   - firmware
   - websocket
@@ -49,4 +49,16 @@ Why: the old text asks for a crash on the old code. The bench of 2026-12-07 did 
 What this leaves open: (1) the check in ADR-301 that the old build must crash at least once in the same run is dropped with this answer; the rules of the ADR itself stay. (2) The crash of 2026-11-27 was seen once and never again, so it is not proven that this patch ends it.
 
 2026-12-26 otgw-docs: criterion 4 says "on each board". The posted text left open whether the 20 times are per board or together; the coordinator took the strictest reading (10:39) and tells Robert.
+
+beta.1014 (note of otgw-dev, 2026-12-26). What it is. A port of 244e1d1a2 and 2ca944649 of lane/task-3231 to the present dev, in one commit. scripts/patch_pio_libs.py applies scripts/patches/espasyncwebserver-3.11.2-static-mutex.patch as patch 7, through scripts/espasyncws_patch.py. It checks the sha256 of the header: plain 3.11.2 is patched, a patched one is left alone, anything else stops the build.
+
+Cause. std::recursive_mutex of this toolchain takes its semaphore from the heap at the first use, and a failure is ignored. The next lock() follows a word that was never written. The replacement holds the semaphore inside the object, so nothing can fail when it is made (ADR-301).
+
+Bench switch. telnet key e, or flags.wsgate in /api/v2/debug/flags, lets every /ws handshake through in a beta build. Default on (the heap is checked), back on after a restart. A release build has no switch.
+
+Size. Static RAM +96 B and the image 272 B smaller, measured on two images of beta.578 that differ only by the patch. Robert 2026-12-26 19:15: "Ja, 120 B erbij (Recommended)" (this task and TASK-3575).
+
+Evidence. tests/test_espasyncws_mutex_patch.py. 8 tests green. On the tree without the patch the test is red because the patch is not there; that the old lock fails without memory is shown with a model of it, not with the old class itself. 14 more test files for the live log connection, the debug flags and the web limits are green as well, on the code of beta.1012. evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
+
+Not proven. That the crash of 2026-11-27 is gone: the bench of 2026-12-07 could not repeat it with the old code. Open: the line in the build log that shows the patch (criterion 3) and the run of 20 holds on two boards (criterion 4).
 <!-- SECTION:NOTES:END -->

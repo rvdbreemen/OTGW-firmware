@@ -48,7 +48,7 @@ static void noteWebSocketBurstEvent(uint8_t t) { std::printf("burst=%u\n", (unsi
 struct AsyncClient { int8_t abort() { ++g_aborts; return 0; } };
 struct AsyncWebServerRequest { AsyncClient c; AsyncClient* client() { return &c; } };
 struct FakeWs { uint32_t count() const { return g_connected; } } otLogWs;
-struct { struct { bool bWsCooldown = true; bool bWsAbort = true; } debug; } state;
+struct { struct { bool bWsCooldown = true; bool bWsAbort = true; bool bWsGate = true; } debug; } state;   // bWsGate: ADR-301 (TASK-3231), default on = the gate runs
 """
 
 MAIN = r"""

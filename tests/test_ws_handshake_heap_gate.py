@@ -101,6 +101,19 @@ class HandshakeGate(unittest.TestCase):
         self.assertIn("platformFreeHeap()", handler)
         self.assertIn("otLogWs.count()", handler)
 
+    def test_wsgate_switch_is_prerelease_only_and_default_on(self):
+        # ADR-301 bench arm: state.debug.bWsGate false lets the handshake through; a stable build has no switch and always gates.
+        handler = cut(self.src, "static bool wsHandshakeHandler(")
+        m = re.search(r"#if defined\(_VERSION_PRERELEASE\)\n(.*?)#endif\n", handler, re.S)
+        self.assertIsNotNone(m, "the switch must sit inside a _VERSION_PRERELEASE region")
+        self.assertIn("if (!state.debug.bWsGate) return true;", m.group(1))
+        self.assertEqual(handler.count("bWsGate"), 1, "bWsGate outside the prerelease region")
+        flags = (REPO / "src" / "OTGW-firmware" / "debugFlags.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        region = re.search(r"#if defined\(_VERSION_PRERELEASE\)\n(.*?)#endif\n", flags, re.S).group(1)
+        self.assertIn('"wsgate"', region)
+        dbg = (REPO / "src" / "OTGW-firmware" / "debugStuff.h").read_text(encoding="utf-8")
+        self.assertRegex(dbg, r"bool\s+bWsGate\s*=\s*true;")
+
     def test_event_branches_stay_as_the_second_line(self):
         ev = cut(self.src, "void webSocketEvent(")
         self.assertIn("Low heap", ev)

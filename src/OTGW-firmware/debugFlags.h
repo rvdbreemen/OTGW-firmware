@@ -50,6 +50,8 @@ static const DebugFlagDef kDebugFlags[] = {
   // TASK-3119 / TASK-3123 lane A: the two /ws low-memory measures as bench arms of one binary (base / cooldown / abort / both), RAM only (a reboot sets both back to true)
   { "wscool",    'm', &DebugSection::bWsCooldown,     "WS recovery cooldown",     nullptr },
   { "wsabort",   't', &DebugSection::bWsAbort,        "WS handshake abort",       nullptr },
+  // ADR-301 (TASK-3231): bench arm for the /ws handshake gate itself (webSocketStuff.ino), RAM only, default on
+  { "wsgate",    'e', &DebugSection::bWsGate,         "WS handshake gate",        nullptr },
 #endif
   { "mqttgate",  'g', &DebugSection::bMQTTGate,       "MQTT Gating",              nullptr },
   { "ntp",       'n', &DebugSection::bNTP,            "NTP",                      nullptr },

@@ -1,0 +1,45 @@
+--- a/src/ESPAsyncWebServer.h
++++ b/src/ESPAsyncWebServer.h
+@@ -255,11 +255,41 @@
+ // WebRequestMethod string conversion functions
+ #if ASYNCWEBSERVER_USE_MUTEX
+ #include <mutex>
++#include <freertos/FreeRTOS.h>   // OTGW-firmware patch (ADR-301): static_recursive_mutex below
++#include <freertos/semphr.h>
+ #endif
+ 
+ namespace asyncsrv {
+ #if ASYNCWEBSERVER_USE_MUTEX
+-typedef std::recursive_mutex mutex_type;
++// OTGW-firmware patch (ADR-301): the library's std::recursive_mutex is created by pthread_mutex_init() (a malloc plus an RTOS semaphore)
++// whose failure libstdc++ ignores; at a critical heap the first lock() of such a mutex follows an unwritten word and panics async_tcp.
++// This recursive mutex keeps its RTOS semaphore in the object itself (configSUPPORT_STATIC_ALLOCATION is 1 in this framework), so creating
++// it needs no heap and cannot fail. lock/try_lock/unlock are all that lock_guard_type and unique_lock_type use.
++class static_recursive_mutex {
++public:
++  static_recursive_mutex() {
++    _h = xSemaphoreCreateRecursiveMutexStatic(&_buf);
++  }
++  ~static_recursive_mutex() {
++    vSemaphoreDelete(_h);
++  }
++  static_recursive_mutex(const static_recursive_mutex &) = delete;
++  static_recursive_mutex &operator=(const static_recursive_mutex &) = delete;
++  void lock() {
++    xSemaphoreTakeRecursive(_h, portMAX_DELAY);
++  }
++  bool try_lock() {
++    return xSemaphoreTakeRecursive(_h, 0) == pdTRUE;
++  }
++  void unlock() {
++    xSemaphoreGiveRecursive(_h);
++  }
++
++private:
++  StaticSemaphore_t _buf;
++  SemaphoreHandle_t _h;
++};
++typedef static_recursive_mutex mutex_type;
+ typedef std::lock_guard<mutex_type> lock_guard_type;
+ typedef std::unique_lock<mutex_type> unique_lock_type;
+ #else

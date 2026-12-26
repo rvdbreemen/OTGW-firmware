@@ -63,6 +63,7 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
   bool     bPaceTail              = true;   // ADR-265 cut 4 (TASK-2949.9): false = the stale override sweep and the hourly stats without the pacer; prerelease only, RAM only
   bool     bWsCooldown            = true;   // TASK-3123 lane A: false = no 30 s /ws handshake cooldown after a recovery (arm without it); prerelease only, RAM only
   bool     bWsAbort               = true;   // TASK-3119 lane A: false = a refused /ws handshake gets the library 401 (arm without the abort); prerelease only, RAM only
+  bool     bWsGate                = true;   // ADR-301 / TASK-3231: false = the /ws handshake gate admits everything (bench arm without the gate); prerelease only, RAM only, a stable build always gates
   uint8_t  iRestCap               = 4;      // TASK-3091: the REST in-flight cap override (2..8); read only in prerelease builds (restAPI.ino), RAM only; 4 = REST_MAX_INFLIGHT as shipped (ADR-300); next to the one-byte flags: alone at the end it costs 4 B
   uint32_t iOTGWSimulationIntervalMs = 750;
   uint32_t iOTGWSimulationNextDueMs  = 0;
