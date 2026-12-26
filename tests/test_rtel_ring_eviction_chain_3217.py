@@ -89,7 +89,8 @@ static bool remoteTelemetryAsk() { return false; }
 static uint8_t remoteTelemetryConsentVersion() { return 1; }
 static uint32_t remoteTelemetryConsentEpoch() { return 0; }
 static int g_backoffs = 0;
-static void remoteTelemetryBackoff(const char *, bool, rtel::Outcome) { g_backoffs++; }
+static void remoteTelemetryBackoff(const char *, bool, rtel::Outcome, uint32_t = 0) { g_backoffs++; }
+static uint32_t remoteTelemetryRandom() { return 0; }
 static void remoteTelemetryBlocked() { die("blocked"); }
 
 static rtel::RecRing remoteTelemetryRing;

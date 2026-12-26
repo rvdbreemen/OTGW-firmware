@@ -122,10 +122,14 @@ COUNT_SRC = r'''
 #include "@HDR@"
 static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTelemetryDuplicates = 0;
 static char remoteTelemetryResp[1536];
+static uint32_t remoteTelemetryLastStatus = 0, remoteTelemetryLastMs = 0;
+static uint32_t millis() { return 0; }
+template <class C> static bool remoteTelemetryLocSyncSend(C &, bool *) { return false; }   // ADR-337: the location request, not the subject
 // The counting lines of remoteTelemetryUpload(), cut out of the real RemoteTelemetryDevice.h by the Python side.
 static void tally(int st, bool blocked) {
   // TASK-3615: the cut also holds the burst connection hand-off (reusable, c.stop); stubbed here, the counters are the subject.
   bool reuse = false, reusable = false;
+  const bool loginFailed = false; const uint32_t t = 0;   // ADR-418: a failed login is test_telemetry_refused_record_waits_3893.py
   struct { void stop(bool) {} } c;
   (void)reuse; (void)reusable; (void)c;
 @LINES@
@@ -152,7 +156,7 @@ int main() {
 def count_lines():
     """The slice between two markers of remoteTelemetryUpload(). A moved or renamed marker, or a slice that lacks one of the three counters, is a hard error: the test fails, it never passes on an empty cut."""
     src = read("RemoteTelemetryDevice.h")
-    a, b = "rtel::Outcome o = st == 409", "// TASK-2901: telnet only"
+    a, b = "rtel::Outcome o = loginFailed ?", "// TASK-2901: telnet only"
     if src.count(a) != 1 or src.count(b) != 1:
         raise AssertionError("counting-line markers not found exactly once in RemoteTelemetryDevice.h: " + repr((src.count(a), src.count(b))))
     i = src.index(a)

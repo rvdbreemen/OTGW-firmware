@@ -193,7 +193,7 @@ paths:
                           dropped: {type: integer, description: Records lost at the hand-off, no free staging slot}
                           store_stack_free: {type: integer, description: "Lowest free stack in bytes of the task that moves finished records into the ring (ADR-417), 0 when there is no such task"}
                           store_max_us: {type: integer, description: Longest time one record took to code and store in microseconds}
-                          refused_lost: {type: integer, description: Ring records given up after the collection point refused them 3 times in a row (a plain 400)}
+                          refused_lost: {type: integer, description: Ring records given up after the collection point refused them 3 times (a plain 400) with 5 to 6 and 9 to 10 minutes in between}
                           tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
                           ring_bytes: {type: integer, description: Capacity of the PSRAM ring in bytes, the one outage buffer (ADR-315); 0 without a ring}
                           ring_entries: {type: integer, description: Records held in the ring now}

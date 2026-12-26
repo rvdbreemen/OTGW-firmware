@@ -442,7 +442,7 @@ class Wiring(unittest.TestCase):
         i_send = up.index("remoteTelemetryLocSyncSend(c")   # TASK-3615: (c, &reuse)
         i_stop = up.index("c.stop(st > 0)")
         self.assertTrue(i_loop < i_send < i_stop, "after the batch (and its 401 retry), before the connection closes")
-        self.assertRegex(up[max(0, i_send - 80):i_send], r"st == 200", "only after a stored batch")
+        self.assertRegex(up[max(0, i_send - 80):i_send], r"o == rtel::OUT_OK", "only after a stored batch")
 
     def test_the_location_is_never_merged_into_the_label_firmware_board_patch(self):
         dev = read(DEV)

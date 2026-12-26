@@ -116,7 +116,7 @@ inline void tokenSpend(TokenBucket &b, uint32_t now) {
 }
 
 enum Outcome : uint8_t {
-  OUT_OK,        // 200: stored
+  OUT_OK,        // 200 (for a record: with the id of the stored record, batchOutcome)
   OUT_REFUSED,   // 400: refused by a rule or the unique index (a resend of a stored seq)
   OUT_AUTH,      // 401/403: the token is no longer valid; log in again
   OUT_DOWN,      // no answer, a timeout, 404 from the tunnel, 429, 5xx: the service counts as unreachable
@@ -146,6 +146,22 @@ inline Outcome classifyReply(int status, const char *body) {
   // PocketBase serialises an ApiError as {"data":{},"message":"...","status":503}; a proxy or tunnel page has no such field.
   if (status == 503 && body && __builtin_strstr(body, "\"message\":\"otgw-")) return OUT_PAUSED;
   return classify(status);
+}
+
+// TASK-3893, ADR-418: what the answer to a record says. Only a 200 that names the id of the stored record proves that it is stored
+// (a duplicate proves it too); a 200 without an id, for instance from a page in between, counts as no answer.
+inline Outcome batchOutcome(int status, const char *body) {
+  if (status == 200) {
+    const char *id = body ? __builtin_strstr(body, "\"id\":\"") : nullptr;
+    return id && id[6] && id[6] != '"' ? OUT_OK : OUT_DOWN;
+  }
+  return classifyReply(status, body);
+}
+
+// ADR-418 decision 2: the wait after a refused record, run = refusals of it so far: 5 to 6 minutes, then 9 to 10. The place
+// between those limits is random, so units do not come back at the same moment; never longer than 10 minutes.
+inline uint32_t refusedWaitMs(uint8_t run, uint32_t rnd) {
+  return (run <= 1 ? 5u : 9u) * 60000u + rnd % 60001u;
 }
 
 // TASK-3615, ADR-353 rule 7: the next record of a burst goes on the same TLS connection only when this one was stored (a

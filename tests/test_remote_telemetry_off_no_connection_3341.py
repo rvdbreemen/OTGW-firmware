@@ -79,7 +79,7 @@ static void remoteTelemetryApplyStop() {}
 static void remoteTelemetryApplyRemote() {}
 static void remoteTelemetryBlocked() {}
 static void remoteTelemetryResume() { if (remoteTelemetryWanted) remoteTelemetrySvc = SVC_UP; }
-static void remoteTelemetryBackoff(const __FlashStringHelper *, bool, rtel::Outcome = rtel::OUT_DOWN) {}
+static void remoteTelemetryBackoff(const __FlashStringHelper *, bool, rtel::Outcome = rtel::OUT_DOWN, uint32_t = 0) {}
 """
 
 MAIN = r"""

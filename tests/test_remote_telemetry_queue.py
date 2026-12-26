@@ -58,7 +58,7 @@ class Queue(unittest.TestCase):
     def test_skip_is_retried_soon_without_a_backoff_step(self):
         b = body("static void remoteTelemetryBackoff(")
         self.assertIn("REMOTE_TELEMETRY_SKIP_RETRY_MS", b)
-        self.assertRegex(b, r"if \(!skipped && remoteTelemetryBackoffStep < 255\)")
+        self.assertRegex(b, r"if \(!skipped && !refusedWait && remoteTelemetryBackoffStep < 255\)")
         self.assertLessEqual(const("REMOTE_TELEMETRY_SKIP_RETRY_MS") or 10 ** 9, 60000)
 
     def test_task_stack_and_slot_table_in_psram(self):

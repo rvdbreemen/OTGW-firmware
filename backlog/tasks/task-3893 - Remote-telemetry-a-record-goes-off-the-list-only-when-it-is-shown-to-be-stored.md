@@ -3,13 +3,14 @@ id: TASK-3893
 title: >-
   Remote telemetry: a record goes off the list only when it is shown to be
   stored
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:55:34Z'
-updated_date: '2026-12-26T11:16:00Z'
+updated_date: '2026-12-26T12:58:33Z'
 field_updated_at:
-  content: '2026-12-26T11:16:00.711Z'
+  status: '2026-12-26T12:58:32.196Z'
+  content: '2026-12-26T12:58:33.745Z'
 labels:
   - firmware
   - bug
@@ -21,6 +22,9 @@ ordinal: 3849000
 workflow_history:
   - at: '2026-12-26T10:55:37Z'
     status: To Do
+  - at: '2026-12-26T12:58:32Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -56,3 +60,15 @@ This part was in TASK-3882 for a short time; the rest of that task stays in 2.0.
 - [ ] #8 Bench: a server that refuses one record and takes the others; the numbers of the records at the collection point and in the gateway agree
 - [ ] #9 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. ADR-418. 2. Release a record only on HTTP 200 with an id or on the answer that it was stored before. 3. A refused record waits 5 to 6 and then 9 to 10 minutes; the third refusal drops it and counts the loss. 4. Host test, red on the old code. 5. Bench with a stand-in collection point that refuses one record.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision: ADR-418, accepted by Robert on 2026-12-26. His words of 12:11 and 12:14 are in the ADR.
+<!-- SECTION:NOTES:END -->

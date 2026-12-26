@@ -984,32 +984,66 @@ void remoteTelemetryOtFrame(char letter, uint32_t frame) {
 
 // ---------------------------------------------------------------- upload
 
-// reuse (TASK-3615): set when the whole reply was read by its Content-Length and it did not say Connection: close, so the next
-// request may follow on the same connection.
+// reuse (TASK-3615): set when the whole reply was read (by its Content-Length or its last chunk) and it did not say Connection:
+// close, so the next request may follow on the same connection.
+// ADR-418: also a chunked reply and one that ends when the connection closes are read; without the body the id of a stored
+// record would be missed and the upload would offer that record for ever.
 static int remoteTelemetryReadStatus(RemoteTelemetryTls &c, char *body, size_t bodyCap, bool *reuse = nullptr) {
+  static const size_t replyMax = 16384;                    // a reply without a known length stops here
   char line[160];
-  size_t n = c.readBytesUntil('\n', line, sizeof(line) - 1);
-  line[n] = 0;
+  // One line without its '\n', cut at the buffer size. The rest of a longer line is dropped here: read as a line of its own, a rest
+  // that is empty or only "\r" would look like the end of the headers, and header text would be taken for the body.
+  auto readLine = [&]() -> size_t {
+    const size_t len = c.readBytesUntil('\n', line, sizeof(line) - 1);
+    line[len] = 0;
+    if (len == sizeof(line) - 1) {
+      char rest[32];
+      while (c.readBytesUntil('\n', rest, sizeof(rest)) == sizeof(rest)) {}
+    }
+    return len;
+  };
+  size_t n = readLine();
   int status = 0;
   if (strncmp(line, "HTTP/1.", 7) == 0) status = atoi(line + 9);
   size_t contentLen = 0;
-  bool lenSeen = false, closeSeen = false;
+  bool lenSeen = false, closeSeen = false, chunked = false;
   for (;;) {
-    n = c.readBytesUntil('\n', line, sizeof(line) - 1);
-    line[n] = 0;
+    n = readLine();
     if (n == 0 || (n == 1 && line[0] == '\r')) break;
     if (!strncasecmp(line, "Content-Length:", 15)) { contentLen = (size_t)atol(line + 15); lenSeen = true; }
     else if (!strncasecmp(line, "Connection: close", 17)) closeSeen = true;
+    else if (!strncasecmp(line, "Transfer-Encoding: chunked", 26)) chunked = true;
   }
   size_t got = 0;
-  while (got < contentLen) {
-    char ch;
-    if (c.readBytes(&ch, 1) != 1) break;
-    if (body && got + 1 < bodyCap) body[got] = ch;
-    got++;
+  auto take = [&](size_t len) -> bool {                    // len bytes of the body; false when the connection ends first
+    for (; len; len--) {
+      char ch;
+      if (c.readBytes(&ch, 1) != 1) return false;
+      if (body && got + 1 < bodyCap) body[got] = ch;
+      got++;
+    }
+    return true;
+  };
+  bool whole = false;
+  if (chunked) {
+    while ((n = readLine()) > 0) {
+      char *end;
+      const unsigned long len = strtoul(line, &end, 16);
+      if (end == line || len > replyMax - got) break;
+      if (!len) {                                          // the last chunk: optional trailer lines, then an empty line
+        while ((n = readLine()) > 1) {}
+        whole = n == 1;
+        break;
+      }
+      if (!take(len) || readLine() != 1) break;
+    }
+  } else if (lenSeen) {
+    whole = take(contentLen);
+  } else if (status >= 200 && status != 204 && status != 304) {
+    while (got < replyMax && take(1)) {} // until the connection closes; never reusable
   }
   if (body && bodyCap) body[got < bodyCap ? got : bodyCap - 1] = 0;
-  if (reuse) *reuse = status > 0 && lenSeen && !closeSeen && got == contentLen;
+  if (reuse) *reuse = status > 0 && !closeSeen && whole;
   return status;
 }
 
@@ -1294,11 +1328,11 @@ static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool 
   }
   buildId[64] = '\0';
   int st = 200;
-  bool reuse = false;
+  bool reuse = false, loginFailed = false;
   for (int attempt = 0; attempt < 2; attempt++) {
     if (!remoteTelemetryToken[0]) {
       st = remoteTelemetryLogin(c, blocked);
-      if (st != 200 || blocked) break;
+      if (st != 200 || blocked) { loginFailed = true; break; }
     }
     char head[240];
     int hl = snprintf_P(head, sizeof(head),
@@ -1316,10 +1350,13 @@ static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool 
     if (rtel::classify(st) != rtel::OUT_AUTH) break;
     remoteTelemetryToken[0] = 0;                         // expired or revoked token: log in once more and resend
   }
-  if (st == 200 && !blocked && remoteTelemetryLocSyncSend(c, &reuse)) blocked = true;   // ADR-337: the location, in its own PATCH after the batch
+  // ADR-418: the verdict comes from the answer to the record itself, before the location request below. A failed login says nothing
+  // about the record: its 400 is no refusal, and a 409 (uid enrolled with another secret) is handled by the probe.
+  rtel::Outcome o = loginFailed ? rtel::classifyReply(st, remoteTelemetryResp) : rtel::batchOutcome(st, remoteTelemetryResp);
+  if (loginFailed && o == rtel::OUT_REFUSED) o = rtel::OUT_AUTH;
+  if (o == rtel::OUT_OK && !blocked && remoteTelemetryLocSyncSend(c, &reuse)) blocked = true;   // ADR-337: the location, in its own PATCH after the batch, only to a server that proved to be the collection point
   remoteTelemetryLastStatus = (uint32_t)st;
   remoteTelemetryLastMs = millis() - t;
-  rtel::Outcome o = st == 409 ? rtel::OUT_REFUSED : rtel::classifyReply(st, remoteTelemetryResp);
   reusable = reuse && !blocked;                    // the connection is usable; whether the burst goes on is rtel::burstMore's call
   if (!reusable) c.stop(st > 0);                    // an HTTP answer came back: keep this session's ticket
   if (o == rtel::OUT_OK) remoteTelemetrySent++;
@@ -1333,13 +1370,13 @@ static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool 
           (unsigned)remoteTelemetryBlockLow, (unsigned)platformMinFreeHeap(), (unsigned)remoteTelemetryConnHeap,
           (unsigned)remoteTelemetryConnBlock, (unsigned)remoteTelemetryConnPsram);
   remoteTelemetryMute(false);
-  if (o == rtel::OUT_REFUSED && !blocked && st != 409 && !remoteTelemetryRefusalLogged) {   // TASK-3199: once, with the reason
+  if (o == rtel::OUT_REFUSED && !blocked && !remoteTelemetryRefusalLogged) {   // TASK-3199: once, with the reason
     remoteTelemetryRefusalLogged = true;
     remoteTelemetryMute(true);
     DebugTf(PSTR("telemetry: seq %llu refused, HTTP %d: %.120s\r\n"), (unsigned long long)u.seq, st, remoteTelemetryResp);
     remoteTelemetryMute(false);
   }
-  return st == 409 ? rtel::OUT_DOWN : o;          // 409 only comes from a login; handled by the probe
+  return o;
 }
 
 // One login on a fresh connection: is the service there, and may this gateway log? Returns the HTTP status
@@ -1841,18 +1878,20 @@ static uint32_t remoteTelemetryRandom() {
 // o is what the collection point answered (ADR-353 rule 2): only a silent service (OUT_DOWN: no answer, timeout, 429, 5xx) may
 // back off up to half the buffer time; an answer (401, 403, 400, a maintainer pause or stop at the gate), a uid clash (maxWait)
 // and a unit that is stopped or blocked keep the 15 minute cap, so a resume or an unblock is seen within 15 minutes.
-static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN) {
+// refusedWait (ADR-418): the wait after a refused record, in ms. It has its own two steps, so it leaves the backoff step alone.
+static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN, uint32_t refusedWait = 0) {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryPause(true);
-  const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
+  const bool skipped = remoteTelemetryLastSkipped && !maxWait && !refusedWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
   // an unreachable backend: up to 15 min between attempts (Robert); a block too (remoteTelemetryBlocked, TASK-3213 P6)
   const bool silent = !maxWait && o == rtel::OUT_DOWN && !remoteTelemetryStopped && !remoteTelemetryBlockedNow;
   const uint32_t cap = silent ? remoteTelemetryCapMs() : rtel::BACKOFF_MAX_MS;
-  uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap)
+  uint32_t wait = refusedWait ? refusedWait
+                : maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
                           : rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap);
-  if (!skipped && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
+  if (!skipped && !refusedWait && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetryNextProbe = millis() + wait;
   remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue
   remoteTelemetryUpdateActive();
@@ -2167,8 +2206,8 @@ void remoteTelemetryLoop() {
 // true: the copy stays held, the cursor stays and the upload backs off; false: the cursor moves past it.
 // A record the collection point did not store is never freed silently (Robert: never thrown away). A plain 400
 // (rtel::OUT_REFUSED) can be a transient answer, for instance while the collection point restarts, so the record stays
-// held; the third refusal of the same seq gives it up and counts it lost (SEC_LOST of the next record, health
-// refused_lost), so a record the server can never take does not block the oldest-first upload.
+// held and is offered again after rtel::refusedWaitMs (ADR-418); the third refusal of the same seq gives it up and counts it
+// lost (SEC_LOST of the next record, health refused_lost), so a record the server can never take does not block the oldest-first upload.
 static const uint8_t REMOTE_TELEMETRY_REFUSE_MAX = 3;
 static uint64_t remoteTelemetryRefusedSeq = 0;             // the record the refusal run below belongs to
 static uint8_t remoteTelemetryRefusedRun = 0;              // refusals of that seq in a row
@@ -2190,7 +2229,9 @@ static bool remoteTelemetryOutcomeKeeps(uint64_t seq, rtel::Outcome o) {
 static void remoteTelemetryUploadDone(uint64_t seq, rtel::Outcome o, bool blocked) {
   if (blocked) { remoteTelemetryBlocked(); return; }
   if (remoteTelemetryOutcomeKeeps(seq, o)) {
-    remoteTelemetryBackoff(F("upload failed"), false, o);   // the copy stays held and the cursor stays (Robert: never thrown away)
+    // the copy stays held and the cursor stays (Robert: never thrown away); newer records wait in the ring
+    if (o == rtel::OUT_REFUSED) remoteTelemetryBackoff(F("record refused"), false, o, rtel::refusedWaitMs(remoteTelemetryRefusedRun, remoteTelemetryRandom()));
+    else remoteTelemetryBackoff(F("upload failed"), false, o);
     return;
   }
   if (o == rtel::OUT_OK || o == rtel::OUT_DUPLICATE) remoteTelemetryBackoffStep = 0;
