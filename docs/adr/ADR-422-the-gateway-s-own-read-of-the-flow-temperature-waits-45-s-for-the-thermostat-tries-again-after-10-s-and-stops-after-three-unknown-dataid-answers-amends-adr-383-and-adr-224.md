@@ -56,10 +56,10 @@ Terms: SAT (Smart Autotune Thermostat), the heating control in the firmware; OT-
 
 ADR-383 lets the OTGW32 read MsgID 25 itself in the place of a read of the thermostat, and answers that read with the boiler's last value. Building it (TASK-3779) and a review on 2026-12-26 showed four problems. All four were found by reading the code; nothing of the new rule has run.
 
-1. **The text contradicts itself.** The Decision lets the gateway read after 30 s without a value. The Verification says that a thermostat that asks MsgID 25 itself loses no read. The review found gaps of up to 40.8 s in the recordings of a thermostat that does ask it.
+1. **The text contradicts itself.** The Decision lets the gateway read after 30 s without a value. The Verification says that a thermostat that asks MsgID 25 itself loses no read. But a thermostat that does ask it can skip a turn. otgw-dev measured the local recordings of nine gateways (329 hours, 151,521 questions): one of them had 20 pauses between 30 and 33 s in 25 hours, and another had three pauses of 48.8 to 51.8 s in 48 hours.
 2. **One lost answer is enough for a hand-back.** The gateway reads at 30 s and at 60 s. At 60 s the value is too old and SAT gives the boiler back (ADR-333).
 3. **Point 5 names the wrong function.** It says "three times" Unknown-DataID, but `isBoilerMsgIdUnsupportedRead()` is true after the first one (`OTGW-Core.ino:6451-6454`). That mark is stored, and only a real answer clears it (`:6426`). When the thermostat never asks MsgID 25, the gateway's own read is the only one that can bring that answer. So one wrong answer would stop SAT there for good, also after a restart. MsgID 28 has the same today.
-4. **Six questions carry an index.** For MsgID 11, 13, 89, 91, 106 and 108 the question says which entry it wants (OpenTherm specification v4.2). The cache keeps one value per MsgID, so the thermostat can get the value of another entry. This is in the code for MsgID 28 today.
+4. **Nine questions carry an index.** For MsgID 11, 13, 89, 91, 93, 94, 95, 106 and 108 the question says which entry or which character it wants (OpenTherm specification v4.2). The cache keeps one value per MsgID, so the thermostat can get the value of another entry. This is in the code for MsgID 28 today.
 
 Line numbers are at 87a88d30f, in `src/OTGW-firmware/`.
 
@@ -73,7 +73,7 @@ The gateway reads MsgID 25 itself only when the thermostat has not asked it for 
 4. **How often.** At most two reads of the thermostat per 30 s get the boiler's last value. While the boiler does not answer our reads that can be four: three for MsgID 25 and one for MsgID 28.
 5. **Stopping.** Our own reads of MsgID 25 or 28 stop after three Unknown-DataID answers in a row to that MsgID. Any other answer, or a restart, starts the count again. MsgID 28 uses the counter that exists (`getUnknownCount()`). That counter leaves MsgID 25 out (`otdPicMandatoryId()`, `OTDirect.ino:2668`), so 25 gets a count of its own.
 6. **The stored mark does not change.** SAT, the reads on a PIC board and the web page keep using it. SAT still gives the boiler back at the first Unknown-DataID; point 5 only lets it come back.
-7. **Questions with an index** (MsgID 11, 13, 89, 91, 106 and 108) are never replaced, for both values.
+7. **Questions with an index** (MsgID 11, 13, 89, 91, 93, 94, 95, 106 and 108) are never replaced, for both values.
 
 ## Decision Contract
 
@@ -103,12 +103,12 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 - One that never asks it, with one or two lost answers and a question every 3 s: SAT keeps a fresh value. Red with a fixed 30 s.
 - A boiler that never answers: reads at 30, 40 and 50 s, then every 30 s. Never more than four replaced reads in 30 s.
 - One or two Unknown-DataID answers and then a value: the reads go on and SAT comes back. Three in a row: they stop. A restart with the stored mark set: they go on. Red with the function that ADR-383 names.
-- A thermostat that reads MsgID 11 with a changing index: it never gets a cached answer. Red on the present code.
+- A thermostat that reads MsgID 11 or 93 with a changing index: it never gets a cached answer. Red on the present code.
 
 ## Alternatives Considered
 
 - **Leave ADR-383 as it is.** One lost answer or one wrong Unknown-DataID then ends the control by SAT.
-- **Wait 30 s for the thermostat instead of 45 s.** Below the gaps of up to 40.8 s that were recorded.
+- **Wait 30 s for the thermostat instead of 45 s.** One of the nine gateways had 20 pauses between 30 and 33 s in 25 hours, so its thermostat would lose reads for nothing.
 - **Try again every 10 s without an end.** A boiler that never answers would then cost the thermostat a read every 10 s for good.
 - **Change the stored mark to three answers.** SAT, the PIC reads, MQTT (Message Queuing Telemetry Transport) and the web page use it too. That is a larger change than this problem needs.
 - **A cache per index.** More memory, for questions that a thermostat seldom asks (estimate).
@@ -125,7 +125,8 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 - With lost answers the thermostat gets up to four values from memory in 30 s instead of two.
 - After every restart a boiler that does not know MsgID 25 or 28 is asked up to three more times.
-- 45 s is only a little above the longest gap in our recordings. A thermostat with longer gaps loses a read now and then.
+- Pauses longer than 45 s do occur: three in the 329 hours that were measured, all at one gateway. Such a thermostat loses a read now and then. A longer wait would leave less than 15 s before SAT gives the boiler back.
+- None of the recordings has a thermostat that talks but never asks MsgID 25, so that case rests on host tests only.
 - One byte of memory for the count of MsgID 25 (estimate).
 
 ## Open Questions
@@ -142,4 +143,4 @@ Guideline-level (ADR-080): no gate of its own; host tests on the real code are t
 
 - TASK-3779; register entry 291 for the 30 s of MsgID 28 (private register).
 - `OTDirect.ino:3225-3290`, `OTGW-Core.ino:6405-6460`, `SATpm25Poll.h:47`.
-- `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:2124`, `:2190`, `:2432`, `:2441`, `:2485`, `:2494`.
+- `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1737-1766`, `:2124`, `:2190`, `:2432`, `:2441`, `:2485`, `:2494`.

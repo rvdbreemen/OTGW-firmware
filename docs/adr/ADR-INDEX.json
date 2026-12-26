@@ -19310,7 +19310,7 @@
           "One that never asks it, with one or two lost answers and a question every 3 s: SAT keeps a fresh value. Red with a fixed 30 s.",
           "A boiler that never answers: reads at 30, 40 and 50 s, then every 30 s. Never more than four replaced reads in 30 s.",
           "One or two Unknown-DataID answers and then a value: the reads go on and SAT comes back. Three in a row: they stop. A restart with the stored mark set: they go on. Red with the function that ADR-383 names.",
-          "A thermostat that reads MsgID 11 with a changing index: it never gets a cached answer. Red on the present code."
+          "A thermostat that reads MsgID 11 or 93 with a changing index: it never gets a cached answer. Red on the present code."
         ]
       },
       "scope": {
