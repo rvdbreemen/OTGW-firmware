@@ -367,8 +367,8 @@ class ColdCutoffLoop(unittest.TestCase):
 
     def test_a_floor_on_the_frost_guard_or_with_sat_off_is_noticed(self):
         sat = (FW / "SATcontrol.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
-        old = 'satFrostSend("CS=30.0")'
-        self.assertEqual(sat.count(old), 2)
+        old = 'satFrostSend("CS=30.0")'                          # one place since TASK-3772: satFrostSendHeat()
+        self.assertEqual(sat.count(old), 1)
         exe = self.build("frost", {"SATcontrol.ino": sat.replace(old, 'satFrostSend(settings.sat.fMinStartSetpoint > 30.0f ? "CS=35.0" : "CS=30.0")')})
         cs = {x for t, k, x in self.run_loop(["minstart 35"] + self.FROST, exe) if k == "TX" and x.startswith("CS=")}
         self.assertIn("CS=35.0", cs)

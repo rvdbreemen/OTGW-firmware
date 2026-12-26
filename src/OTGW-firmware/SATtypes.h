@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.1005
+**  Version  : v2.0.0-beta.1006
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -221,6 +221,10 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bPvBoostActive           = false;  // Boost currently applied
   bool     bPressureAlarm         = false;
   bool     bPressureHealthy       = true;  // binary sensor: true=healthy
+  uint8_t  i4hCycles             = 0;      // Number of complete cycles in last 4h
+  uint8_t  iPreWindowPreset       = 0;   // SATPreset before window opened
+  bool     bSunElevationValid     = false; // Whether we have valid sun elevation data
+  bool     bLastSentValid         = false;  // false until first emit, or after offline->online reset
   // Heating curve + PID
   float fHeatingCurveValue       = 0.0f;
   float fPidOutput               = 0.0f;  // = curve + P + I + D
@@ -245,7 +249,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   float    fOvershootFraction    = 0.0f;   // EMA overshoot cycle fraction
   float    fUnderheatFraction    = 0.0f;   // EMA underheat cycle fraction
   // Rolling 4-hour cycle window statistics (Task #227)
-  uint8_t  i4hCycles             = 0;      // Number of complete cycles in last 4h
   float    f4hAvgOnSec           = 0.0f;   // Average flame-on duration in last 4h (seconds)
   float    f4hAvgOffSec          = 0.0f;   // Average flame-off duration in last 4h (seconds)
   float    f4hAvgFlow            = 0.0f;   // Average p90 flow temp in last 4h (°C)
@@ -319,7 +322,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bWindowOpen            = false;
   uint32_t iWindowOpenSinceMs     = 0;
   float    fPreWindowTarget       = 0.0f;
-  uint8_t  iPreWindowPreset       = 0;   // SATPreset before window opened
   // Pre-temperature tracking (Task #67)
   float    fPreCustomTemp         = 0.0f;  // target temp before last preset change (0 = not set)
   float    fPreActivityTemp       = 0.0f;  // target temp before last window-open event (0 = not set, mirrors fPreWindowTarget)
@@ -447,7 +449,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   SatTuneProgress tuneProgress   = {};
   // Sun elevation (Task #68)
   float    fSunElevation          = 0.0f;  // Current sun elevation (degrees): external MQTT value, else computed (TASK-1410)
-  bool     bSunElevationValid     = false; // Whether we have valid sun elevation data
   uint32_t iSunElevLastMs         = 0;     // Timestamp of last sun elevation update
   uint32_t iSunElevExtMs          = 0;     // TASK-1410: time of the last external (MQTT) value; 0 = never
   bool     bSunElevationLocal     = false; // TASK-1410: fSunElevation was computed from lat/lon + NTP time
@@ -463,7 +464,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   // unchanged value is not re-enqueued every 30 s. Refreshed every
   // SAT_CMD_REFRESH_MS even when unchanged so a rebooted PIC / boiler
   // re-syncs to current SAT state. Transient runtime state per ADR-051.
-  bool     bLastSentValid         = false;  // false until first emit, or after offline->online reset
   float    fLastSentCS            = 0.0f;   // CS=<float> last emitted (rounded to .1)
   uint8_t  iLastSentMM            = 0;      // MM=<uint> last emitted
   uint8_t  iLastSentCH            = 0;      // CH=<0|1> last emitted

@@ -34,9 +34,10 @@ def driver():
     else if (!strcmp(cmd, "coeff")) settings.sat.fHeatingCurveCoeff = (float)v;
     else if (!strcmp(cmd, "saton")) settings.sat.bEnabled = true;
     else if (!strcmp(cmd, "satoff")) settings.sat.bEnabled = false;
+    else if (!strcmp(cmd, "iface")) g_noInterface = v == 0;      // 0: no command interface, as on a board without a PIC
     else if (!strcmp(cmd, "noroom")) { g_extRoom = NAN; g_muteTr = true; settings.sat.bUseExternalTemp = false; }
-    else if (!strcmp(cmd, "probe")) ev("PROBE", "%s guard=%d cold=%d band=%d summer=%d valves=%d final=%.1f bActive=%d cycles=%lu noign=%lu st=%d ch=%u",
-      a, (int)state.sat.bFrostGuardActive, (int)satColdCutActive(), (int)_sat_tolBandOff, (int)(state.sat.bSummerActive && settings.sat.bSummerSimmer),
+    else if (!strcmp(cmd, "probe")) ev("PROBE", "%s guard=%d trip=%d cold=%d band=%d summer=%d valves=%d final=%.1f bActive=%d cycles=%lu noign=%lu st=%d ch=%u",
+      a, (int)state.sat.bFrostGuardActive, (int)state.sat.bSafetyTripped, (int)satColdCutActive(), (int)_sat_tolBandOff, (int)(state.sat.bSummerActive && settings.sat.bSummerSimmer),
       (int)state.sat.bValvesOpen, state.sat.fFinalSetpoint, (int)state.sat.bActive, (unsigned long)state.sat.iCycleCount,
       (unsigned long)state.sat.iNoIgnitionEvents, (int)state.sat.eFrostGuardState, (unsigned)state.sat.iLastSentCH);
 """ + old)
@@ -47,6 +48,7 @@ def driver():
 
 
 UPTIME_OLD = "static uint32_t platformUptimeSeconds() {"
+INTERFACE_OLD = "static bool hasOTCommandInterface() { return true; }"
 
 
 def exe(name="base", edits=()):
@@ -55,6 +57,8 @@ def exe(name="base", edits=()):
 
         def assemble(driver=None, overrides=None):
             cpp = asm(driver=driver, overrides=overrides)
+            assert cpp.count(INTERFACE_OLD) == 1
+            cpp = cpp.replace(INTERFACE_OLD, "static bool g_noInterface = false;\nstatic bool hasOTCommandInterface() { return !g_noInterface; }")
             i = cpp.index(UPTIME_OLD)
             j = cpp.index("\n}\n", i) + 3
             body = cpp[i:j].replace(UPTIME_OLD, "static uint32_t upFromInit() {")
@@ -209,6 +213,25 @@ class SatOnAndOff(unittest.TestCase):
         # at 75 s the guard is on for less than the 30 s of its repeat, so that repeat cannot hide a missing command
         r = run("outside 8", "target 5", "extroom 5", "run 75000", "mark a", "satoff 1", "runfor 12000", "mark b")
         self.assertEqual(cs(r, r.mark("a"), r.mark("b"))[-1:], [30.0], r.tx(r.mark("a"), r.mark("b")))
+
+
+class AfterASafetyStop(unittest.TestCase):
+    """No command interface for five control ticks: SAT stops itself and gives the boiler back until it is switched on again."""
+    START = ("outside 8", "target 5", "extroom 5", "run 100000", "probe a", "iface 0", "runfor 400000", "probe stop", "iface 1")
+
+    def test_a_warm_room_ends_the_guard(self):
+        r = run(*self.START, "extroom 20", "runfor 60000", "probe warm")
+        p = probes(r)
+        self.assertEqual([p["a"]["guard"], p["a"]["trip"], p["stop"]["trip"], p["warm"]["trip"]], [1, 0, 1, 1], "setup")
+        self.assertEqual(p["warm"]["guard"], 0, "the page says that the guard asks for heat, at 20 C")
+
+    def test_a_cold_room_gets_30_from_the_guard_itself(self):
+        r = run(*self.START, "runfor 60000", "mark b", "runfor 120000", "probe cold", "mark c", "extroom 7", "runfor 12000", "probe off", "mark d")
+        p = probes(r)
+        self.assertEqual([p["cold"]["trip"], p["cold"]["guard"], p["off"]["guard"]], [1, 1, 0], p)
+        self.assertEqual(set(cs(r, r.mark("b"), r.mark("c"))), {30.0})
+        self.assertGreaterEqual(len(cs(r, r.mark("b"), r.mark("c"))), 3, "no repeat every 30 s")
+        self.assertEqual(cs(r, r.mark("c"), r.mark("d")), [0.0])
 
 
 class AfterARestart(unittest.TestCase):                                         # AC5

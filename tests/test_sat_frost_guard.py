@@ -414,11 +414,11 @@ class FrostGuardHandBack(unittest.TestCase):
         self.assertEqual(self.chain(0, 0, 0, 0, 5.9), "enter")
         self.assertEqual(self.chain(0, 1, 0, 0, 5.9), "enter")
 
-    def test_the_glue_feeds_the_owner_function_with_both_hand_back_flags(self):      # ADR-334: handed back = outside OR flow temperature missing
+    def test_the_glue_feeds_the_owner_function_with_the_hand_back_flags(self):      # ADR-334: handed back = outside OR flow temperature missing; TASK-3780: OR a safety stop
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         j = sat.index("static void satFrostGuardService()")
         body = sat[j:sat.index("\n}\n", j)]
-        self.assertIn("satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing)", body)
+        self.assertIn("satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped)", body)
         self.assertIn("satFrostUserCsInForce(", body)
         self.assertEqual(body.count("bOtLinkLost"), 1)   # ADR-334 OQ5: a lost link is not a hand-back; it only takes "on" off the page (TASK-3780)
 

@@ -3098,6 +3098,7 @@ static bool satFrostUserCsLow(bool seen, float value)
 
 // Whether SAT controls the setpoint (ADR-334, entries 608/609, TASK-3336): it is enabled and has not handed the boiler back (outside
 // temperature missing, or flow temperature missing since TASK-3036). During a hand-back SAT sends nothing, so the guard acts as with SAT off.
+// A safety stop counts as handed back too (TASK-3780): SAT sent CS=0 and sends nothing until it is switched on again.
 // The OpenTherm-loss hand-back is not part of this (ADR-334 OQ5): without a link a CS=30 cannot reach the boiler.
 static bool satFrostOwnerInput(bool satOwns, bool handedBack)
 {
@@ -3309,7 +3310,7 @@ static void satFrostGuardService()
   const bool satOn = satOwnsControlSetpoint();
   const bool bootGraceOver = satOn ? satBootSilenceOver() : platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
   in.mayAct      = bootGraceOver && !monitorMode && !isFlashing();
-  in.satControls = satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing);
+  in.satControls = satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing || state.sat.bSafetyTripped);
   in.fault       = satBoilerFaultNow();
   in.hold        = _sat_releasePending || (in.satControls && !state.sat.bActive);
   static bool prevSatControls = false;
