@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T17:00:41Z'
+updated_date: '2026-12-26T17:09:48Z'
 field_updated_at:
   status: '2026-12-26T16:37:55.266Z'
   assignee: '2026-12-26T16:37:55.266Z'
-  content: '2026-12-26T17:00:41.583Z'
+  content: '2026-12-26T17:09:48.951Z'
 labels:
   - heap
   - build
@@ -25,6 +25,8 @@ workflow_history:
     checked: {ac: [2, 4, 5]}
   - at: '2026-12-26T17:00:41Z'
     checked: {ac: [3]}
+  - at: '2026-12-26T17:09:48Z'
+    unchecked: {ac: [3]}
 ---
 
 ## Description
@@ -37,7 +39,7 @@ RAM 5. All boards. (a) ringbuf.c: 4202 B of IRAM to flash. (b) Octal flash and e
 <!-- AC:BEGIN -->
 - [x] #1 ADR-392 is accepted by Robert before the push
 - [x] #2 A gate goes red when the IDF version changes or when a ring buffer user runs with the flash cache off
-- [x] #3 Bench: boot, OTA and LittleFS writes on every supported board type
+- [ ] #3 Bench: boot, OTA and LittleFS writes on every supported board type
 - [x] #4 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
 - [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
@@ -70,4 +72,8 @@ AC4: check_static_ram.py 213316 B on 0cbe961, 204256 B on e3f3b88, 9060 B lower;
 No supported board has octal flash: .63, .76 and bench unit 2 were read with espefuse on 2026-12-24 (ADR-357). The planned OTGW32 with an N8R8 module (TASK-3528) has octal PSRAM and quad flash, so this change does not touch it. Modules with octal flash, for example the ESP32-S3-WROOM-2, are not supported; the changelog says so.
 
 AC3, bench 2026-12-26 on the image of e3f3b88 (app sha256 4855f2996424). .63, Original OTGW: update from RC2, three restarts, 3 minutes of file writes under a busy PIC link with 1643 answers complete, 0 cut, 0 late and 44 of 44 files whole; app and file system updated again under load; soak 15.8 min, 96 of 96 samples, no restart. .76, OTGW32: update from 0cbe961, three restarts, 82 files whole under OpenTherm traffic, app and file system updated under load; soak 15 min, no restart. Ledger 2.0.0-beta.999+e3f3b88. Not tested: a start after 10 s without power, a LOLIN S3 Mini Pro and an N8R8 module. While an update writes the file system the firmware stops the PIC link on purpose, on 0cbe961 too, so the file writes are the proof for the ring buffer.
+
+Criterion 3 is open again (coordinator, 2026-12-26 18:08): it asks every supported board type. Proven are .63 (Original OTGW with a LOLIN S3 Mini) and .76 (OTGW32). Not tested: a LOLIN S3 Mini Pro, whose chip should be the same ESP32-S3FH4R2 (ADR-357) but was not read, a start after 10 s without power, and an N8R8 module (planned hardware, TASK-3528). It stays open until a Mini Pro was tested or Robert accepts it. The change is in v2.0.0-beta.999 (RC3), commit e3f3b889c.
+
+Correction on criterion 5: the 22 test files of 17:34 did not hold tests/test_buildledger_image_inputs.py, which was red on 019ce37bf, because scripts/iram_trim.py was not in the list of image inputs of scripts/buildledger.py. Fixed in the commit after RC3; the test is green again.
 <!-- SECTION:NOTES:END -->
