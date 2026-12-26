@@ -70,7 +70,8 @@ static void publishAllPICsettings() { q(3, 15); }
 static void publishCommandDroppedState() { q(4, 1); }
 static void startStaleOverrideClear() {}                 // TASK-1991: covered by test_mqtt_override_reboot_clear.py
 static bool staleOverrideClearStep() { return false; }
-static void publishBoilerUnsupportedMsgids() { q(5, 1); }
+static bool publishBoilerUnsupportedMsgids() { q(5, 1); return true; }
+static void markBoilerUnsupportedDirty() {}              // TASK-3705: a refused list, covered by test_mqtt_refused_retry_3705.py
 static void clearBoilerUnsupportedDirty() { dirtyClearedAfterCsv = published[5] > 0 ? 1 : 0; }
 enum : uint8_t { OT_SUPPORT_LIST_BOILER = 1, OT_SUPPORT_LIST_THERMOSTAT = 2, OT_SUPPORT_LIST_OVERRIDE = 4 };   // TASK-3000, TASK-3033
 static int listsCleared = -1;

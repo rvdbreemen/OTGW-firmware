@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1008
+**  Version  : v2.0.0-beta.1009
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -336,6 +336,9 @@ bool isThermostatMsgIdSentRead(uint8_t id);
 bool isThermostatMsgIdSentWrite(uint8_t id);
 bool getBoilerUnsupportedDirty();
 void clearBoilerUnsupportedDirty();
+void markBoilerUnsupportedDirty();         // TASK-3705: a refused publish, the minute tick retries
+bool mqttConnectPortionsBusy();            // TASK-3705: true while the portions after an MQTT connect go out
+bool getPicSettingsMqttDirty();            // TASK-3705: a PIC setting was refused by MQTT, the minute tick sends them again
 // TASK-3000: which of the two support lists changed since its last MQTT publish.
 enum : uint8_t { OT_SUPPORT_LIST_BOILER = 1, OT_SUPPORT_LIST_THERMOSTAT = 2, OT_SUPPORT_LIST_OVERRIDE = 4 };   // 4: TASK-3033 thermostat/override_refused
 // TASK-3033: does the thermostat follow a TT=/TC= override? 0 unknown, 1 followed, 2 refused (see OTGW-Core.ino, otOverride block).
@@ -354,7 +357,7 @@ enum : uint8_t { OT_VALSRC_NONE = 0, OT_VALSRC_BOILER, OT_VALSRC_GATEWAY, OT_VAL
 void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which frame wrote the served value
 bool otValueReplayed(uint8_t id);                          // TASK-3855: still the value of a replayed recording
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
-void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
+bool publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
 uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done
 bool otSupportMapLoadedAtBoot();               // TASK-3582: a current-format bus-map file was read at boot
 void loadOtSupportFiles();                 // read /ot-thermo.json and /ot-boiler.json at boot

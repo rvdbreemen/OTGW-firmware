@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Home Assistant shows the type of the solar storage system as soon as the storage sends it (message 103). Before, it waited for message 113, which has nothing to do with it. (TASK-3879)
 - A gateway that is almost out of memory keeps 4 KB free for its answers. It then closes the connection when a save does not fit, and nothing of that save is stored. Save again a little later. (TASK-3859)
 - The room temperature errors that SAT collects during the day for the heating curve recommendation are no longer lost in a filesystem update. (TASK-3898)
+- MQTT: a value that could not be sent, for example because memory was short, is now sent again soon. Before, it counted as sent and Home Assistant could show the old value for up to 11 minutes. This counts for the SAT values, wired temperature sensors, PIC settings, the list of IDs the boiler does not support, and the cleanup of old entities. (TASK-3705)
 
 ### Changed
 

@@ -3990,18 +3990,16 @@ bool clearRetiredSatEntityAt(size_t index, const HaDiscoveryContext &ctx) {
   char topic[STREAM_TOPIC_MAX];
   RetiredSatEntity e;
   memcpy_P(&e, &kRetiredSatEntities[index], sizeof(e));
-  bool sent = false;
+  bool ok = true;
   if (e.component && e.objectId) {
     snprintf_P(topic, sizeof(topic), PSTR("%s/%s/%s/%s/config"), ctx.haPrefix, e.component, ctx.nodeId, e.objectId);
-    publishEmptyRetained(topic);
-    sent = true;
+    if (!publishEmptyRetained(topic)) ok = false;
   }
   if (e.stateSub) {
     snprintf_P(topic, sizeof(topic), PSTR("%s%s"), ctx.mqttPubTopic, e.stateSub);
-    publishEmptyRetained(topic);
-    sent = true;
+    if (!publishEmptyRetained(topic)) ok = false;
   }
-  return sent;
+  return ok;
 }
 
 void clearRetiredSatEntities(const HaDiscoveryContext &ctx) {
@@ -4064,8 +4062,8 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
 {
   uint8_t cleared = 0;
   char topic[STREAM_TOPIC_MAX];
-  // TASK-3582: a failed empty publish clears *ok, so the orphan cleanup retries the ID. The TASK-648
-  // migration passes no flag and keeps its move-on behaviour.
+  // TASK-3582: a failed empty publish clears *ok, so the orphan cleanup and the TASK-648 migration
+  // (TASK-3705) retry the ID.
   if (ok) *ok = true;
   auto emitEmpty = [&](const char *t) { if (publishEmptyRetained(t)) cleared++; else if (ok) *ok = false; };
 

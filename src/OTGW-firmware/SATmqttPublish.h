@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.h
-**  Version  : v2.0.0-beta.1008
+**  Version  : v2.0.0-beta.1009
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -32,6 +32,7 @@
 **  call. On ESP32 (ADR-128 dropped ESP8266) feedWatchDog() no longer yields and
 **  doAutoConfigure is async, so this path is not re-entered cooperatively today;
 **  the ordering is kept so any future yielding path cannot double-publish a field.
+**  A refused publish puts the old shadow back, so the value stays due (TASK-3705).
 **
 **  See: ADR-111, ADR-073, ADR-101, ADR-052 (not reused — own contract).
 **
