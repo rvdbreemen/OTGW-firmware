@@ -51,7 +51,7 @@ static unsigned long buildOTResponse(uint8_t type, uint8_t msgId, uint16_t data)
 
 MAIN = r"""
 #ifndef HAVE_RELAYRW
-static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }
+static bool otdRelayRewrite(unsigned long, unsigned long &) { return false; }
 #endif
 static unsigned long strip(unsigned long f) { return f & 0x7FFFFFFFUL; }
 static bool cmd(const char* buf, const char* value) {
@@ -75,6 +75,18 @@ int main(int argc, char** argv) {
     relay("again", 0x001B0000UL, 0x501BFE9AUL);   // every read, not once
     cmd("OT", "-");
     relay("cleared", 0x001B0000UL, 0x401B0000UL);
+  } else if (!strcmp(t, "otwrite")) {             // TASK-3878: a thermostat that sends an outside temperature itself
+    relay("before", 0x101B0F00UL, 0x501B0F00UL);  // 15.0
+    cmd("OT", "8.5");
+    relay("set", 0x101B0F00UL, 0x501B0880UL);
+    relay("again", 0x101B0F00UL, 0x501B0880UL);
+    relay("same", 0x101B0880UL, 0x501B0880UL);    // the thermostat sends 8.5 itself
+    relay("unknown", 0x101B0F00UL, 0x701B0000UL); // a boiler without MsgID 27
+    otCurrentMode = OTD_MODE_MASTER;
+    relay("master", 0x101B0F00UL, 0x501B0880UL);  // a write that master mode relays
+    otCurrentMode = OTD_MODE_GATEWAY;
+    cmd("OT", "-");
+    relay("cleared", 0x101B0F00UL, 0x501B0F00UL);
   } else if (!strcmp(t, "sw")) {                  // MsgID 6 allows both writes (LB bits 0 and 1)
     otBoilerCache[6] = 0x0303; otBoilerCacheValid[6] = true;
     cmd("SW", "55.7");
@@ -136,6 +148,16 @@ class RelayRewrite(unittest.TestCase):
         self.assertEqual(out[1], "set mod=1 out=101BFE9A reply=401BFE9A")   # WRITE 27 -1.40, READ_ACK -1.40 back
         self.assertEqual(out[2], "again mod=1 out=101BFE9A reply=401BFE9A")
         self.assertEqual(out[3], "cleared mod=0 out=001B0000 reply=401B0000")
+
+    def test_3878_ot_replaces_the_value_a_thermostat_writes(self):
+        out = run("otwrite")
+        self.assertEqual(out[0], "before mod=0 out=101B0F00 reply=501B0F00")
+        self.assertEqual(out[1], "set mod=1 out=101B0880 reply=501B0880")     # WRITE 27 8.50, WRITE_ACK 8.50 back
+        self.assertEqual(out[2], "again mod=1 out=101B0880 reply=501B0880")
+        self.assertEqual(out[3], "same mod=0 out=101B0880 reply=501B0880")    # nothing changed, so not marked as changed
+        self.assertTrue(out[4].startswith("unknown mod=1 out=101B0880"), out[4])
+        self.assertEqual(out[5], "master mod=1 out=101B0880 reply=501B0880")
+        self.assertEqual(out[6], "cleared mod=0 out=101B0F00 reply=501B0F00")
 
     def test_ac2_sw_sh_rewrite_the_next_read_once(self):
         out = run("sw")

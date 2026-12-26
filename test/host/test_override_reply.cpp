@@ -198,6 +198,7 @@ static void otCmdApplyPendingFlush() {}   // the ring flush itself: tests/test_o
 static void otdCmdTextDrain() {}          // TASK-1761: the off-loop command ring, tests/test_otd_loop_task_commands.py
 static void otdMasterStatus() {}   // TASK-1980: mirrors the in-flight flag to state.otd, not under test here
 static void otdNoteOwnFrame(uint32_t) {}   // TASK-3339, tests/test_own_first_frame_stable_3339.py
+static void otdRemoteRequestDone(uint32_t, bool, uint32_t) {}   // TASK-3878, tests/test_otd_remote_request_3878.py
 static void otdPadLoop() {}       // TASK-3522 measuring tool, prerelease only; not under test here
 static void otdRmtTxWatch() {}    // logs a run-time change of transmitter (ADR-355); not under test here
 static void otdRemoteWriteStep() {}   // TASK-3571: the served/not-served edge of a master TT=/TC=; tests/test_otd_master_override_write_3571.py
@@ -205,7 +206,7 @@ static void otdCloseThermostatPort() {}    // TASK-3860: master mode with OTDena
 static bool otCmdEnqueue(uint32_t) { return true; }   // TASK-1847: the PM= chain's next read (tests/test_otd_pm_chain_tsp.py)
 // TASK-1906: the thermostat's own MsgID 99 (tests/test_otd_msgid99_relay.py); nothing pending here
 static bool otdRelayRead99(unsigned long, unsigned long &) { return false; }
-static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }   // TASK-1803 (tests/test_otd_relay_rw.py)
+static bool otdRelayRewrite(unsigned long, unsigned long &) { return false; }   // TASK-1803 (tests/test_otd_relay_rw.py)
 static unsigned long otdReply99(unsigned long r) { return r; }
 static void otdOnThermostatWrite99(uint16_t) {}
 static uint16_t otdOperModeData(bool) { return 0; }   // not in otd_slice.inc

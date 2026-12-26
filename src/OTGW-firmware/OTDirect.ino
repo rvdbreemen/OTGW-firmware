@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.995
+**  Version  : v2.0.0-beta.996
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -540,7 +540,7 @@ static uint16_t otdOperModeData(bool);                               // TASK-190
 static bool otdRelayRead99(unsigned long, unsigned long &);           // TASK-1906, otdOper99 block
 static unsigned long otdReply99(unsigned long);                       // TASK-1906, otdOper99 block
 static void otdOnThermostatWrite99(uint16_t);                         // TASK-1906, otdOper99 block
-static bool otdRelayRewriteRead(unsigned long, unsigned long &);      // TASK-1803, otdRelayRw block
+static bool otdRelayRewrite(unsigned long, unsigned long &);          // TASK-1803, otdRelayRw block
 
 // ---------------------------------------------------------------------------
 // Master request scheduler — periodic polls and writes to the boiler
@@ -986,6 +986,41 @@ static bool otCmdEnqueue(uint32_t frame) {
   return true;
 }
 
+// RR= (MsgID 4, the high byte is the request code). The PIC repeats the request until the boiler answers (INITRR, cleared in MessageID4,
+// gateway.asm 6.8:2866). Here it goes out three times at most: a boiler that is away must not get a lock-out reset much later (TASK-3878).
+// --- otdRemoteRequest begin
+static constexpr uint8_t OTD_RR_TRIES = 3;
+static uint8_t otdRrCode = 0, otdRrLeft = 0;   // left = sends without an answer that may still follow, 0 = nothing waits for an answer
+static uint32_t otdRrFrame(uint8_t code) {
+  return OpenTherm::buildRequest(OpenThermMessageType::WRITE_DATA, static_cast<OpenThermMessageID>(4), (uint16_t)(code << 8));
+}
+static bool otdRemoteRequest(uint8_t code) {   // false: no room in the queue, a request from before goes on
+  const unsigned long frame = otdRrFrame(code);
+  if (!otCmdEnqueue(frame)) { OTDDebugTf(PSTR("OTD: queue full, dropped frame %08lX\r\n"), frame); return false; }
+  otdRrCode = code;
+  otdRrLeft = OTD_RR_TRIES;
+  return true;
+}
+// An own request has ended: answered = a valid answer came. Accepted (Write-Ack with this code), Data-Invalid and Unknown-DataID end it.
+static void otdRemoteRequestDone(uint32_t sent, bool answered, uint32_t response) {
+  if (otdRrLeft == 0 || ((sent >> 16) & 0xFF) != 4) return;
+  const uint32_t own = otdRrFrame(otdRrCode);
+  if (((sent ^ own) & 0x70FFFF00UL) == 0) {   // the request itself: type, MsgID and code. A PM=4 read or an older RR= is no try of this one
+    const uint8_t type = (response >> 28) & 0x07;
+    if (answered && (type == 6 || type == 7 || (type == 5 && ((response >> 8) & 0xFF) == otdRrCode))) { otdRrLeft = 0; return; }
+    if (--otdRrLeft == 0) {
+      DebugTf(PSTR("OTD: RR=%u: the boiler did not answer with this code, sent %u times\r\n"), (unsigned)otdRrCode, (unsigned)OTD_RR_TRIES);
+      return;
+    }
+  }
+  if (otCmdFindWaiting(4) != OT_CMD_QUEUE_SIZE) return;   // a newer RR= or a PM=4 read waits and goes first
+  if (!otCmdEnqueue(own)) {
+    otdRrLeft = 0;
+    DebugTf(PSTR("OTD: RR=%u: the queue is full, not sent again\r\n"), (unsigned)otdRrCode);
+  }
+}
+// --- otdRemoteRequest end
+
 static bool     otSlaveFramePending = false;
 static unsigned long otSlaveFrame = 0;
 
@@ -1411,12 +1446,11 @@ static unsigned long applyOverrides(unsigned long frame, bool &modified) {
     }
   }
   // TASK-1906: a thermostat READ 99 becomes the gateway's operating mode WRITE while one is pending (ID99ReadData).
-  if (otCurrentMode == OTD_MODE_GATEWAY) {
-    unsigned long w99;
-    if (otdRelayRead99(frame, w99)) { modified = true; return w99; }
-    // TASK-1803: a thermostat READ 27 carries the OT= value, a READ 56/57 the new SW=/SH= value once
-    if (otdRelayRewriteRead(frame, w99)) { modified = true; return w99; }
-  }
+  unsigned long rewritten;
+  if (otCurrentMode == OTD_MODE_GATEWAY && otdRelayRead99(frame, rewritten)) { modified = true; return rewritten; }
+  // TASK-1803: a thermostat READ 27 carries the OT= value, a READ 56/57 the new SW=/SH= value once. TASK-3878: a WRITE 27 carries
+  // the OT= value too, like the writes in the table below also when master mode relays it.
+  if ((otCurrentMode == OTD_MODE_GATEWAY || msgType == 1) && otdRelayRewrite(frame, rewritten)) { modified = true; return rewritten; }
   if (msgType != 1 /* WRITE_DATA */) return frame;
 
   for (uint8_t i = 0; i < OT_OVERRIDE_COUNT; i++) {
@@ -2809,6 +2843,10 @@ static void handleMasterResponse() {
     if (next && !otCmdEnqueue(next)) OTDDebugTf(PSTR("OTD: queue full, PM chain stops at %08lX\r\n"), (unsigned long)next);
   }
 
+  if (otLastRequestOrigin == OT_DIRECT_ORIGIN_GATEWAY) {
+    otdRemoteRequestDone(otLastSentRequest, status == OpenThermResponseStatus::SUCCESS || boilerDataInvalid, response);   // TASK-3878
+  }
+
   // A forwarded thermostat frame gets its one reply now. A timeout or a corrupt
   // reply gets none: the thermostat notes the incomplete conversation and
   // retries (OT spec v4.2 section 4.5), as it does behind a PIC gateway.
@@ -3931,7 +3969,7 @@ static unsigned long otdReply99(unsigned long boilerResp) {
 // TASK-1803: a thermostat with a supported Data-ID in every slot leaves no alternative slot, so OT=, SW= and SH= must
 // ride on the thermostat's own frames, as on the PIC (gateway.asm 6.8, repo 770aa45):
 //  - MessageID27 / UserOutsideTemp (:3071-3088): while an OT= value is set (OutsideTemp) any thermostat request for
-//    MsgID 27 goes to the boiler as a WRITE with that value; the thermostat gets the ack with the value;
+//    MsgID 27, a read or a write, goes to the boiler as a WRITE with that value; the thermostat gets the ack with the value;
 //  - MessageID56 / MessageID57 (:3135-3148, :3171-3184): a thermostat READ 56/57 becomes a WRITE of the SW=/SH= value
 //    once after the command (INITSW / INITSH), which SW=/SH= set only when the boiler allows the write (MsgID 6
 //    LB bit 0 dhwupdate / bit 1 maxchupdate, HotWaterTempOK :4181, HeatingTempOK :4208). A thermostat WRITE 56/57
@@ -3946,9 +3984,12 @@ static bool otdBoilerAllowsWrite(uint8_t ld6Bit) {     // MsgID 6 LB: bit 0 DHW 
   return otBoilerCacheValid[6] && (otBoilerCache[6] & ld6Bit) != 0;
 }
 
-static bool otdRelayRewriteRead(unsigned long frame, unsigned long &out) {
-  if (((frame >> 28) & 0x07) != 0) return false;       // READ_DATA only
+static bool otdRelayRewrite(unsigned long frame, unsigned long &out) {
+  const uint8_t type = (frame >> 28) & 0x07;
   const uint8_t id = (uint8_t)((frame >> 16) & 0xFF);
+  if (type == 1) {                                     // WRITE_DATA: only 27, and only when the thermostat's value is another one
+    if (id != 27 || !otdOutsideSet || (uint16_t)(frame & 0xFFFF) == otdOutsideF88) return false;
+  } else if (type != 0) return false;                  // READ_DATA
   uint16_t v;
   if (id == 27 && otdOutsideSet) v = otdOutsideF88;
   else if (id == 56 && otdInitSW && otdDhwSetF88) { v = otdDhwSetF88; otdInitSW = false; }
@@ -4150,6 +4191,7 @@ static void onThermostatMsgID16(uint8_t msgType, uint16_t f88) {
 // otCmdQueueHighWater stays: it is a diagnostic peak, not queue content.
 // ---------------------------------------------------------------------------
 static void otdFlushCmdQueue() {
+  otdRrLeft = 0;   // TASK-3878: RR= is not repeated under another mode
   __atomic_store_n(&otCmdFlushHead, otCmdHead, __ATOMIC_RELAXED);
   __atomic_store_n(&otCmdFlushPending, true, __ATOMIC_RELEASE);
 }
@@ -5414,13 +5456,11 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
     snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%d"), val);
     synthesizeResponse(buf, rspBuf);
   }
-  // RR=x — Remote request (MsgID 4, one-shot WRITE_DATA)
+  // RR=x: remote request (MsgID 4, WRITE_DATA, repeated at most twice without an answer)
   else if (cmd0 == 'R' && cmd1 == 'R') {
-    uint8_t code = atoi(value);
-    unsigned long frame4 = OpenTherm::buildRequest(
-      OpenThermMessageType::WRITE_DATA,
-      static_cast<OpenThermMessageID>(4), (uint16_t)code << 8);
-    if (!otCmdEnqueue(frame4)) { OTDDebugTf(PSTR("OTD: queue full, dropped frame %08lX\r\n"), frame4); otdWriteRefused = true; return false; }   // TASK-1804 B3e: no echo for a dropped frame, as CS=/SW=
+    uint8_t code = 0;
+    if (const char* err = otdPicDecimalArg(value, code)) { otDirectBridgeProcessStatus(err); return false; }   // TASK-3878: as RemoteRequest (gateway.asm 6.8:5287)
+    if (!otdRemoteRequest(code)) { otdWriteRefused = true; return false; }   // TASK-1804 B3e: no echo for a dropped frame, as CS=/SW=
     snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%d"), code);
     synthesizeResponse(buf, rspBuf);
   }

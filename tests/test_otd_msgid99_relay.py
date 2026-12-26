@@ -78,7 +78,7 @@ static void otDirectBridgeProcessStatus(const char*) {}
 static constexpr uint8_t OT_UNKNOWN_ID_MAX = 8;
 static uint8_t otUnknownIds[OT_UNKNOWN_ID_MAX]; static uint8_t otUnknownIdCount = 0;
 static unsigned long buildOTResponse(uint8_t type, uint8_t msgId, uint16_t data);
-static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }   // TASK-1803, tests/test_otd_relay_rw.py
+static bool otdRelayRewrite(unsigned long, unsigned long &) { return false; }   // TASK-1803, tests/test_otd_relay_rw.py
 static bool otdId99Unsupported();   // TASK-1804 ID-99: defined in the otdPush block, used by the otdOper99 block
 """
 

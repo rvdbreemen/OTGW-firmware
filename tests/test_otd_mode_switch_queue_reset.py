@@ -76,6 +76,7 @@ static uint8_t otOperModeDHW, otOperModeCH1, otOperModeCH2, otMasterStatusFlags,
 static bool otOperModeWrite = false;   // TASK-1906: the PIC's opermodewrite
 static uint8_t otUnknownCounters[32];
 static DHWPushState otDHWPushState; static uint32_t otDHWPushStartMs, otLastThermostatMs;
+static uint8_t otdRrLeft = 0;   // TASK-3878, tests/test_otd_remote_request_3878.py
 static void otdPushEnd() {}   // TASK-1845: resetTransientState() ends a manual DHW push
 static bool otSummaryMode, otHideReports, otSummaryPending, otThermostatSeen, otDHWBlocking, otCoolingEnable, otCH2Enable,
             otChModeOff, otSetbackEngaged;

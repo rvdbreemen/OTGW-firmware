@@ -223,7 +223,7 @@ static void otdMasterStatus() {}   // TASK-1980: mirrors the in-flight flag to s
 static void otdPadLoop() {}       // TASK-3522 measuring tool, prerelease only; not under test here
 static void otdRmtTxWatch() {}    // logs a run-time change of transmitter (ADR-355); not under test here
 static bool otdRelayRead99(unsigned long, unsigned long &) { return false; }   // TASK-1906: MsgID 99 relay, tests/test_otd_msgid99_relay.py
-static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }   // TASK-1803, tests/test_otd_relay_rw.py
+static bool otdRelayRewrite(unsigned long, unsigned long &) { return false; }   // TASK-1803, tests/test_otd_relay_rw.py
 static unsigned long otdReply99(unsigned long r) { return r; }
 static void otdOnThermostatWrite99(uint16_t) {}
 static uint16_t otdOperModeData(bool);   // the real one is cut in further down

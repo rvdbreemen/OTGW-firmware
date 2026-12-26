@@ -943,7 +943,7 @@ The firmware subscribes to `{TopTopic}/set/{UniqueId}/#` and processes commands 
 | `ch1opermode` | `"0"`–`"15"` | `MH=x` | CH1 operating mode (lower nibble of MsgID 99 byte 4). Values 0-15 per OT spec. |
 | `dhwopermode` | `"0"`–`"15"` | `MW=x` | DHW operating mode (lower nibble of MsgID 99 byte 3). Values 0-15 per OT spec. |
 | `ch2opermode` | `"0"`–`"15"` | `M2=x` | CH2 operating mode (upper nibble of MsgID 99 byte 4). Values 0-15 per OT spec. |
-| `remoterequest` | `"0"` | `RR=x` | Remote request (MsgID 4, one-shot WRITE_DATA). Value is the request code byte. |
+| `remoterequest` | `"0"` | `RR=x` | Remote request (MsgID 4, WRITE_DATA). Value is the request code byte, 0 to 255; text is `SE`, above 255 is `OR`. On OT-Direct it is sent again when the boiler does not answer, three times in all. |
 | `timesync` | `"HH:MM/DOW"` | `SC=HH:MM/DOW` | Time/day sync (MsgID 20). DOW is day-of-week 1-7. No response synthesized. |
 | `printsummary` | `"0"` / `"1"` | `PS=0` / `PS=1` | Print summary mode. 1=suppress frame-by-frame output; emit periodic CSV summary. 0=resume normal output. |
 | `msginterval` | `"500"` | `MI=500` | Time between two OpenTherm messages in ms (100-1275, default 1000; more than 1000 works as 1000). OTGW32 in standalone master mode only; persisted. Acknowledge value is in centiseconds (divide by 10). |

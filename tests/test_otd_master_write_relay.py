@@ -112,7 +112,7 @@ static int g_local = 0;
 // TASK-1906 / TASK-1803: applyOverrides() also rewrites some thermostat READs (MsgID 99, 27/56/57); this test relays
 // WRITEs only, so those rewrites never apply here
 static bool otdRelayRead99(unsigned long, unsigned long &) { return false; }
-static bool otdRelayRewriteRead(unsigned long, unsigned long &) { return false; }
+static bool otdRelayRewrite(unsigned long, unsigned long &) { return false; }
 """
 
 MAIN = r"""

@@ -86,6 +86,7 @@ struct OtdState { int eOverrideMode; uint16_t iOverrideF88; bool bSetbackActive;
 struct State { OtdState otd; }; static State state = {};
 struct OtdSettings { bool bEnableSlave; bool bSummerMode; };
 struct Settings { OtdSettings otd; }; static Settings settings = { { true, false } };
+static uint8_t otdRrLeft = 0;   // TASK-3878, tests/test_otd_remote_request_3878.py
 static void otdPushEnd() {}
 static bool otdThermostatServed() { return false; }   // TASK-1728: with a thermostat, tests/test_otd_late_thermostat_1728.py
 static bool otSlaveFramePending = false;   // TASK-1728

@@ -32,6 +32,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - File explorer: an uploaded file with sensor names or SAT markers is no longer replaced by the older names or markers that the gateway was writing at that moment. Also repaired: after such an upload the names or markers could be gone until the next restart, because the gateway read the file before the upload was complete (TASK-3817)
 - OTGW32: `UI=`, `KI=`, `CR=`, `CM=`, `AA=`, `DA=` and `TP=` with nothing behind them now get the answer `SE`, as on the Original OTGW. Before, they got no answer at all (TASK-3876)
 - The telnet keys `u` and `o` (GPIO output on and off) no longer write a pin that the board uses itself. On the OTGW32 that was the reset line of the network chip. The keys now do nothing when the board has no output pin, when the pin is not free or when the output is off in the settings, and the console says why (TASK-3884)
+- OTGW32: with an `OT=` value set, an outside temperature that the thermostat itself sends is replaced by that value too. Before, the boiler got the value of the thermostat again (TASK-3878)
+- OTGW32: `RR=` (remote request, for instance a boiler reset) answers `SE` for text and `OR` above 255. Before, `RR=abc` sent request 0 and `RR=257` sent request 1. A request without an answer from the boiler is sent again, three times in all, and then the log says so (TASK-3878)
 
 ### Removed
 
