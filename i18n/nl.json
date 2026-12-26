@@ -8,7 +8,7 @@
     "pic_col_size": "Grootte",
     "pic_refresh_title": "Nieuwste {{name}} opnieuw downloaden",
     "pic_flash_title": "{{name}} op de PIC flashen",
-    "pic_flash_confirm_title": "Tik nogmaals om het flashen van {{name}} te bevestigen. Een mislukte flash kan de PIC onbruikbaar maken",
+    "pic_flash_confirm": "{{name}} op de PIC flashen?\n\nNu op de PIC: {{current}}\nIn dit bestand: {{version}}\n\nEen mislukte flash kan de PIC onbruikbaar maken. Laat de voeding aan tot het klaar is.",
     "pic_delete_title": "{{name}} verwijderen",
     "pic_delete_confirm": "Firmwarebestand {{name}} verwijderen?",
     "pic_banner_checking": "Controleren op updates…",

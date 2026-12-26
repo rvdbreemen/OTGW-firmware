@@ -746,7 +746,6 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .picbtn{width:34px;height:34px;border:1px solid var(--border);background:var(--panel-2);border-radius:8px;
     cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--text)}
   .picbtn:hover{border-color:var(--accent);color:var(--accent)}
-  .picbtn.armed{border-color:var(--zone-alert);color:var(--zone-alert)}
   .picbtn.del:hover{border-color:var(--zone-alert);color:var(--zone-alert)}
   .pic-progress{margin:14px 0 0}
   .pic-progress .track{height:12px;background:var(--gauge-track);border-radius:6px;overflow:hidden}

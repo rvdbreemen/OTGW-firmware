@@ -331,7 +331,7 @@
       "pic_col_size": "Size",
       "pic_refresh_title": "Re-download latest {{name}}",
       "pic_flash_title": "Flash {{name}} onto the PIC",
-      "pic_flash_confirm_title": "Tap again to confirm flashing {{name}}. A bad flash can brick the PIC",
+      "pic_flash_confirm": "Flash {{name}} onto the PIC?\n\nOn the PIC now: {{current}}\nIn this file: {{version}}\n\nA bad flash can brick the PIC. Keep the power on until it is finished.",
       "pic_delete_title": "Delete {{name}}",
       "pic_delete_confirm": "Delete firmware file {{name}}?",
       "pic_banner_checking": "Checking for updates…",
@@ -7889,7 +7889,7 @@
 
   // ---------- Advanced > PIC firmware flash (TASK-972/982) ----------
   var PICBASE = location.protocol + '//' + location.host + BASE;   // /pic is a top-level route, not under /api/v2
-  var picPollTimer = null, picBusy = false, picDevVer = '';
+  var picPollTimer = null, picBusy = false, picDevVer = '', picDevType = '';
   var picGateRetries = 0;
   // done (optional) runs once the header and file list are refreshed, so a caller
   // can chain the next request instead of firing it alongside (TASK-1255).
@@ -7915,6 +7915,7 @@
       var ssim = document.getElementById('sysSim'); if (ssim) ssim.classList.toggle('hidden', !simActive);
       if (!isPic) { fin(); return; }
       picDevVer = ('' + (d.picfwversion || '')).trim();        // for the .newer highlight
+      picDevType = d.picfwtype;
       txt('picHeadDev', d.picdeviceid || '?');
       txt('picHeadType', d.picfwtype || '?');
       txt('picHeadVer', d.picfwversion || '?');
@@ -7932,6 +7933,13 @@
     var b = document.createElement('span'); b.className = 'picbtn' + (cls ? ' ' + cls : '');
     b.textContent = sym; b.title = title; b.setAttribute('role', 'button'); b.tabIndex = 0;
     return b;
+  }
+  // TASK-3840: one question before a PIC flash. A value the gateway does not know ("?", "unknown", "no pic found") is left out.
+  function picKnown(v) { v = ('' + (v || '')).trim(); return /^(\?|unknown|no pic found)$/i.test(v) ? '' : v; }
+  function picFlashQuestion(f) {
+    return t('adv.pic_flash_confirm', { name: f.name || '',
+      current: [picKnown(picDevType), picKnown(picDevVer)].filter(Boolean).join(' ') || t('core.fs_unknown'),
+      version: picKnown(f.version).replace(/^v/i, '') || t('core.fs_unknown') });
   }
   function newerThanDevice(fver) {
     var a = parseFloat(fver), b = parseFloat(picDevVer);
@@ -7957,10 +7965,7 @@
       refr.addEventListener('click', function () { if (!picBusy) picRefresh(f.name, f.version); });
       var flash = picIcon('⇩', t('adv.pic_flash_title', { name: f.name || '' }), '');
       flash.addEventListener('click', function () {
-        if (picBusy) return;
-        if (flash._armed) { flash._armed = false; flash.classList.remove('armed'); flash.textContent = '⇩'; flash.title = t('adv.pic_flash_title', { name: f.name || '' }); startPicFlash(f.name); return; }
-        flash._armed = true; flash.classList.add('armed'); flash.textContent = '⚠'; flash.title = t('adv.pic_flash_confirm_title', { name: f.name || '' });
-        setTimeout(function () { if (flash.isConnected && flash._armed) { flash._armed = false; flash.classList.remove('armed'); flash.textContent = '⇩'; flash.title = t('adv.pic_flash_title', { name: f.name || '' }); } }, 3000);
+        if (!picBusy && window.confirm(picFlashQuestion(f)) && !picBusy) startPicFlash(f.name);
       });
       var del = picIcon('🗑', t('adv.pic_delete_title', { name: f.name || '' }), 'del');
       del.addEventListener('click', function () { if (!picBusy && window.confirm(t('adv.pic_delete_confirm', { name: f.name || '' }))) picDelete(f.name); });

@@ -1,7 +1,7 @@
 <!--
 ***************************************************************************  
 **  Program  : FSexplorer.html
-**  Version  : v2.0.0-beta.990
+**  Version  : v2.0.0-beta.991
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -42,6 +42,9 @@
                  ReBoot: 'This board cannot restart from the web page. Remove the power for 10 seconds, then switch it on again. Do not use the reset button. Unplug a USB cable too.',
                  update: 'This board cannot be updated over Wi-Fi. Update it over USB with flash_otgw.\n\nSave a copy of the settings first. Choose Update, not Factory reset. Updating the web files clears the settings and the board choice.\n\nAfter the update, unplug the USB cable and remove the power for 10 seconds. Then choose the DIYLESS board again, save, wait 10 seconds and remove the power for 10 seconds again.',
                  wifi: 'Reset Wireless settings?\n\nThis CLEARS the stored Wi-Fi network. This board cannot restart from the web page. After you confirm, wait 10 seconds, remove the power for 10 seconds, then switch it on again. It then starts in AP-mode setup, and you have to reconnect it to your network.',
+                 // TASK-3840: the same English texts as adv.sys_reboot_confirm and adv.sys_wifi_confirm in v2.js (compared by a test).
+                 askReboot: 'Reboot the OTGW device now? The Web UI will be unavailable for a few seconds.',
+                 askWifi: 'Reset Wireless settings?\n\nThis CLEARS the stored Wi-Fi network and reboots the device into AP-mode setup. You will have to reconnect it to your network afterwards.',
                  unknown: 'The gateway has not answered yet. Try again in a moment.'
              };
              let reading = false;
@@ -73,11 +76,11 @@
              // Keyed by the form's action attribute; every other form passes through.
              const GUARDED = {
                  update: (v, form) => { if (v.on) alert(TEXT.update); else form.submit(); },
-                 ReBoot: (v, form) => { if (v.on) alert(TEXT.ReBoot); else form.submit(); },
+                 ReBoot: (v, form) => { if (v.on) alert(TEXT.ReBoot); else if (confirm(TEXT.askReboot)) form.submit(); },
                  ResetWireless: (v, form) => {
                      if (v.on && !v.sent) { alert(TEXT.ReBoot); return; }   // older firmware would restart after clearing Wi-Fi
+                     if (!confirm(v.on ? TEXT.wifi : TEXT.askWifi)) return;
                      if (v.on) {
-                         if (!confirm(TEXT.wifi)) return;
                          const flag = document.createElement('input');   // a GET form drops a query string in its action
                          flag.type = 'hidden'; flag.name = 'powercut'; flag.value = '1';
                          form.appendChild(flag);
@@ -297,6 +300,7 @@
                            const deleteLink = document.createElement('a');
                            deleteLink.href = '#';
                            deleteLink.setAttribute('data-href', fullPath);
+                           deleteLink.setAttribute('data-name', files[i].name);
                            deleteLink.className = 'delete-link';
                            deleteLink.textContent = ' Delete ';
                            deleteCell.appendChild(deleteLink);
@@ -332,6 +336,8 @@
                        node.addEventListener('click', (event) => {
                          event.preventDefault();
                          let href = node.getAttribute('data-href');
+                         // TASK-3840: the same English text as adv.fs_delete_confirm in v2.js
+                         if (!confirm('Delete ' + node.getAttribute('data-name') + ' from the file system? This cannot be undone.')) return;
 
                          fetch('api/listfiles?delete=' + encodeURIComponent(href))
                            .then(res => {

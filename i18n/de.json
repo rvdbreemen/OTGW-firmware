@@ -8,7 +8,7 @@
     "pic_col_size": "Größe",
     "pic_refresh_title": "Neueste Version von {{name}} erneut herunterladen",
     "pic_flash_title": "{{name}} auf den PIC flashen",
-    "pic_flash_confirm_title": "Zum Flashen von {{name}} erneut tippen. Ein fehlerhafter Flash-Vorgang kann den PIC unbrauchbar machen",
+    "pic_flash_confirm": "{{name}} auf den PIC flashen?\n\nJetzt auf dem PIC: {{current}}\nIn dieser Datei: {{version}}\n\nEin fehlerhafter Flash-Vorgang kann den PIC unbrauchbar machen. Lassen Sie die Stromversorgung an, bis der Vorgang fertig ist.",
     "pic_delete_title": "{{name}} löschen",
     "pic_delete_confirm": "Firmware-Datei {{name}} löschen?",
     "pic_banner_checking": "Suche nach Updates…",

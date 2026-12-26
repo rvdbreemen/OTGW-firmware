@@ -5,9 +5,9 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:18Z'
-updated_date: '2026-12-25T08:54:06Z'
+updated_date: '2026-12-26T13:40:03Z'
 field_updated_at:
-  content: '2026-12-25T08:54:06.972Z'
+  content: '2026-12-26T13:40:03.750Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -47,4 +47,8 @@ No PIC is flashed for this task: the test intercepts the request.
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the coordinator session, 2026-12-25 about 07:38, on the confirmation before a PIC flash with both versions and the power warning: "Voorstel (Recommended)".
+
+2026-12-26 otgw-webui (version in the commit of this note). File Explorer asks before Reset Wireless, ReBoot and Delete (with the file name); a PIC flash asks in a dialog with the file, the version on the PIC, the version in the file and the risk. Cancel sends no request, OK sends one. Page tests, headless Chrome, the request is intercepted, no PIC was flashed: confirm-before-loss-3840 3 of 3 (old page 0 of 3), pic-flash-confirm-3840 10 of 10 (old page 0 of 10), all five languages. diyless-power-cut-3709 22 of 22, pic-flash-status 14 of 14, pic-table-390 4 of 4. Evaluate 114 passed, 0 failed. File Explorer has no language packs, so its questions are English. Not tested: a real gateway. The German, Greek and Italian questions have not been read by a native speaker.
+
+2026-12-26 otgw-webui, on the RC3 stack: pic-flash-confirm-3840 10 of 10 (13:47), confirm-before-loss-3840 3 of 3 (13:51), diyless-power-cut-3709 22 of 22 (14:04), all green. An independent review found no blocker; the designer approved the ten questions. For later: shortly after a newer hex file was fetched, the question can still name the old file version, because the page reads the list only once, 2 s after the request; the right file is flashed. Not tested: a real gateway.
 <!-- SECTION:NOTES:END -->
