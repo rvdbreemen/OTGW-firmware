@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:46Z'
+updated_date: '2026-12-26T07:33:52Z'
+field_updated_at:
+  content: '2026-12-26T07:33:52.238Z'
 labels:
   - webui
   - opentherm
@@ -41,4 +44,11 @@ Definition of done, next to the project default:
 - [ ] #2 A gateway frame that replaces the value (R, Write-Data) is still shown.
 - [ ] #3 The label is "Air Pressure Fault" in both places in v2.js, and in every language pack that has a text for it. The REST key stays `airtemp`; docs/api says what it means.
 - [ ] #4 Screenshots before and after with replayed frames, synthetic data only.
+- [ ] #5 The page does not take the outside temperature (MsgID 27) from a Write-Ack. Web test on the real function, first red on the old code: after an outside temperature of 4.5, a Write-Ack for MsgID 27 with 0.0 leaves the value unchanged. A Read-Ack is still shown, Write-Data from the thermostat or the gateway is shown, and a valid value of the weather service still goes first.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+#5 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "Buitentemp MsgID 27 (Aanbevolen)", for RC3. Text by otgw-webui and otgw-docs. Showing Write-Data is an addition by otgw-webui that was not in the question to Robert: the old page showed a written value only because it read it from the Write-Ack, so without this the value would disappear. otgw-webui reports this to the coordinator at the landing.
+<!-- SECTION:NOTES:END -->
