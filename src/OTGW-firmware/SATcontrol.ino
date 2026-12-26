@@ -426,6 +426,16 @@ static void satMaxTSetSendStep()
   SATDebugTf(PSTR("SAT: user MaxTSet, sent %s\r\n"), cmd);
 }
 
+// TASK-3781 (Robert 2026-12-26): a room setpoint from outside (BS= or MQTT otgw32/room_setpoint) that was set while SAT was off must not go on to
+// the boiler: SAT refuses those commands while it is on, so nobody could change it. BS=0 clears both, on the PIC and on OT-Direct. Sent once each
+// time SAT is switched on, and once after a restart with SAT on (normally not needed then: detectPIC() resets the PIC at start).
+static bool _sat_outsideRoomCleared = false;
+static void satClearOutsideRoomSetpointStep()
+{
+  if (_sat_outsideRoomCleared || !hasOTCommandInterface()) return;
+  if (addCommandToQueue("BS=0", 4, false, 0, true) != CmdQueueResult::Dropped) _sat_outsideRoomCleared = true;   // full queue: again on the next pass
+}
+
 // Effective ceiling for the CS= the boiler is sent: the boiler's own MaxTSet, the system / source cap,
 // the hard safety ceiling and, while the user has not chosen a max flow setpoint, the global cap (entry 152).
 // Shared by the control tick and
@@ -9145,6 +9155,7 @@ static void satControlLoopRun()
     if (!satIsEnabled()) state.sat.bOtLinkLost = false;
     if (!satIsEnabled()) state.sat.bOutsideTempMissing = false;   // TASK-1390: a switch-off ends the outside-missing state
     if (!satIsEnabled()) state.sat.bFlowTempMissing = false;      // ADR-333: and the flow-missing state
+    if (!satIsEnabled()) _sat_outsideRoomCleared = false;         // TASK-3781: cleared again when SAT is switched on
     if (!satIsEnabled()) satDiagEventsReset();                   // TASK-1882: and both diagnostic events
     _sat_flameOffSeen = false;             // TASK-1942: a flame already burning when SAT comes back is no CH start
     return;
@@ -9175,6 +9186,7 @@ static void satControlLoopRun()
     satNarrate_P(PSTR("Follow thermostat switched on once: a thermostat is connected at this SAT start"));
   }
   if (satBootSilenceStep()) return;   // entry 388: no SAT command in the first 60 s after a boot (TASK-1866/1874)
+  satClearOutsideRoomSetpointStep();  // TASK-3781
   satGatedEchoStep();                 // TASK-3129: the settings echo does not wait for the gates below (publish only, once)
   if (satOtLinkStep()) return;
 

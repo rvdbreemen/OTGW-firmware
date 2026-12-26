@@ -541,7 +541,7 @@ If the body is not valid JSON with a `command` field, the raw body text is used 
 **Error responses**:
 - `400` - Missing command, or invalid format (must be `LL=value`)
 - `413` - Command too long
-- `409` - Refused: SAT is enabled and controls the boiler, so an external CV control command (`CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`) is not sent (ADR-179). It stays refused while SAT is enabled; other commands are not affected (TASK-1970)
+- `409` - Refused: SAT is enabled and controls the boiler, so an external heating command (`CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=`, `BS=`) is not sent (ADR-179, ADR-380). It stays refused while SAT is enabled; other commands are not affected (TASK-1970)
 - `503` - Not queued: the command queue or the OT-Direct command ring is full; retry later
 
 #### `POST /api/v2/otgw/command/{cmd}` | `PUT /api/v2/otgw/command/{cmd}`
@@ -1525,7 +1525,7 @@ Returns all active write overrides and response overrides in the OT-direct engin
 
 **Authentication**: Not required
 
-**Response** `200 OK`: JSON object with override lists (structure defined by `getOTDirectOverridesJSON()`). `overrides.sat_owns` (boolean, TASK-1681) is `true` while SAT owns the heating commands (`satOwnsControlSetpoint()`: SAT enabled, or its MQTT-loss fallback active). The firmware then refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=` and `TC=` from every other channel (TASK-1695), so the write overrides those commands set (MsgID 1, 8, 14, 16, 100) cannot be cleared by a command until SAT is off.
+**Response** `200 OK`: JSON object with override lists (structure defined by `getOTDirectOverridesJSON()`). `overrides.sat_owns` (boolean, TASK-1681) is `true` while SAT owns the heating commands (`satOwnsControlSetpoint()`: SAT enabled, or its MQTT-loss fallback active). The firmware then refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from every other channel (TASK-1695, TASK-3781), so the write overrides those commands set (MsgID 1, 7, 8, 14, 16, 57, 100) cannot be cleared by a command until SAT is off.
 
 `overrides.remote` (TASK-1749) is `null` when no `TT=`/`TC=` remote override is active, else an object: `mode` (`"temporary"` for `TT=`, `"constant"` for `TC=`), `value` (setpoint in degrees Celsius), `msgid9_answered` (boolean, the thermostat has read MsgID 9 since it was set), `accepted` (boolean, a thermostat MsgID 16 frame matched the value) and `mismatches` (integer, thermostat frames that did not match). In gateway mode `TT=`/`TC=` are answer state (ADR-223), not entries of `overrides.write`; `TT=0` clears the remote override.
 

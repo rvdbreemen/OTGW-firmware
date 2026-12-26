@@ -5051,20 +5051,20 @@
   }
   // TASK-1681: a write override is a value the gateway itself writes to the boiler, set by a
   // command. Each row names that command; Clear sends the firmware's own clear command for it.
-  // sat: the firmware refuses this command from other channels while SAT is enabled (TASK-1695),
+  // sat: the firmware refuses this command from other channels while SAT is enabled (TASK-1695, TASK-3781),
   // so a Clear would only be refused; the row says so instead (GET overrides: sat_owns).
   // The table holds the ids of otOverrides[] in OTDirect.ino; no other id can be a write override.
   var OTD_WRITE_CMD = {
     1: { cmd: 'CS', what: 'graph.otd_what_cs', clear: 'CS=0', sat: true },
     // TASK-1958: CL=0 holds a cooling level of 0 (PIC SetCoolLevel, gateway.asm 6.8:4454-4464; OT-Direct the same);
     // only a value that is not a number clears 7, answered "CL: -". CC= has no clear of its own.
-    7: { cmd: 'CC/CL', what: 'graph.otd_what_cooling', clear: 'CL=-' },
+    7: { cmd: 'CC/CL', what: 'graph.otd_what_cooling', clear: 'CL=-', sat: true },
     8: { cmd: 'C2', what: 'graph.otd_what_ch2', clear: 'C2=0', sat: true },
     14: { cmd: 'MM', what: 'graph.otd_what_mm', clear: 'MM=T', sat: true },   // a non-numeric MM= clears
     // 16 is set by BS= and the MQTT room_setpoint route (TT=/TC= only in master mode); BS=0 clears it whatever set it.
-    16: { cmd: 'BS or MQTT', cmdKey: 'graph.otd_cmd_bs_or_mqtt', what: 'graph.otd_what_room_setpoint', clear: 'BS=0' },
+    16: { cmd: 'BS or MQTT', cmdKey: 'graph.otd_cmd_bs_or_mqtt', what: 'graph.otd_what_room_setpoint', clear: 'BS=0', sat: true },
     56: { cmd: 'SW', what: 'graph.otd_what_dhw', clear: 'SW=0' },
-    57: { cmd: 'SH', what: 'graph.otd_what_max_ch', clear: 'SH=0' }
+    57: { cmd: 'SH', what: 'graph.otd_what_max_ch', clear: 'SH=0', sat: true }
   };
   function otdOvrReason(row, text) {
     var r = document.createElement('div'); r.style.color = 'var(--muted)'; r.textContent = text;

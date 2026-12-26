@@ -918,6 +918,8 @@ The firmware subscribes to `{TopTopic}/set/{UniqueId}/#` and processes commands 
 
 #### Direct Commands
 
+While SAT is enabled the gateway refuses the heating commands `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=`, also when they come through one of the topics below, and the topic `otgw32/room_setpoint`. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) and all other commands stay free. A refusal is counted in `ext_cmd_refused` of `GET /api/v2/sat/status`; there is no answer over MQTT (ADR-380).
+
 | Topic Suffix | Payload | OT Command | Description |
 | ------------ | ------- | ---------- | ----------- |
 | `command` | `"TT=20.5"` | (raw) | Raw OTGW command string |
@@ -1223,12 +1225,12 @@ OTGW32-specific commands are nested under the `otgw32/` sub-topic. All commands 
 | Topic Suffix | Payload | Description |
 | ------------ | ------- | ----------- |
 | `otgw32/room_temp` | `"20.8"` | Push room temperature to OT-direct engine |
-| `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine |
+| `otgw32/room_setpoint` | `"21.0"` | Push room setpoint to OT-direct engine. Refused while SAT is enabled, like `BS=`; a value from before is cleared when SAT is turned on (TASK-3781) |
 
 Both take one number from -40 to 127, such as `21` or `20.5`, with a point as the decimal separator and without a unit. Any other message, such as `unavailable`, an empty message, `20,5` or `21.5 °C`, is ignored (TASK-3808) and the value you sent before stays in force.
 
 - `room_temp` is valid for 5 minutes (TASK-3771). Repeat it, for example every minute, also when it did not change. Send it without the retain flag: a retained `room_temp`, the copy the broker hands out after every reconnect, is ignored, because the broker does not say how old it is. So after a restart the boiler gets no room temperature over this topic until your next message. After 5 minutes without a new value the gateway stops, as with `RT=0`: the value of a connected thermostat goes to the boiler again, and without a thermostat the gateway sends no room temperature. OpenTherm has no message to take a value back, so the boiler may go on with the last one; we did not verify what boilers do. A value set with the command `RT=` has no time limit. The last one you send counts, over MQTT or with `RT=`.
-- `room_setpoint` has no time limit: the gateway keeps passing it to the boiler until a new value arrives or the gateway restarts, also when your sender stays away.
+- `room_setpoint` has no time limit: the gateway keeps passing it to the boiler until a new value arrives, SAT is turned on or the gateway restarts, also when your sender stays away.
 
 **Example** -- Push room temperature to OTGW32:
 ```bash

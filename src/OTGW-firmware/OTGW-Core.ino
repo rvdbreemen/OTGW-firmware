@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1001
+**  Version  : v2.0.0-beta.1002
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -4148,7 +4148,7 @@ CmdQueueResult addCommandToQueue(const char* buf, const int len, const bool forc
     return CmdQueueResult::Dropped;
   }
   // TASK-1236 / ADR-179 / TASK-1695: same rule as the OT-Direct handler. While SAT is enabled an external CV control command
-  // (CS= CH= MM= C2= H2= TT= TC=) is refused; SAT's own commands come with satOwn = true (TASK-1575: an argument, not a
+  // (the list in satBlocksExternalCommand) is refused; SAT's own commands come with satOwn = true (TASK-1575: an argument, not a
   // global flag, so a command from another task cannot pass as SAT's). Bytes written straight to the PIC over the serial bridge (port 25238)
   // do not pass this queue and stay unfiltered (ADR-177).
   if (!satOwn && satOwnsControlSetpoint() && satBlocksExternalCommand(buf, len)) {

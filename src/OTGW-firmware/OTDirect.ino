@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.1001
+**  Version  : v2.0.0-beta.1002
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -2218,7 +2218,7 @@ void sendOTDirectOverridesJSON() {
     }
     je.endArray();
 
-    // TASK-1681: while SAT is enabled the firmware refuses CS=, CH=, MM=, C2=, H2=, TT= and TC= from
+    // TASK-1681: while SAT is enabled the firmware refuses the heating commands (satBlocksExternalCommand) from
     // every other channel (TASK-1695), so the web UI shows why such a write override has no Clear.
     je.field(F("sat_owns"), satOwnsControlSetpoint());
 
@@ -4959,7 +4959,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   const char* value = buf + 3;
   char rspBuf[16];  // scratch for formatting response values
 
-  // TASK-1150 / ADR-179 / TASK-1695: while SAT is enabled, an EXTERNAL CV control command (CS= CH= MM= C2= H2= TT= TC=) is refused
+  // TASK-1150 / ADR-179 / TASK-1695: while SAT is enabled, an EXTERNAL heating command (the list in satBlocksExternalCommand) is refused
   // rather than silently winning by being the last writer. Maintainer decision 2026-09-22: a visible refusal beats a race whose
   // outcome depends on timing. SAT's own commands arrive through the same queue with satOwn = true (TASK-1575); disable SAT to
   // control the boiler from outside.

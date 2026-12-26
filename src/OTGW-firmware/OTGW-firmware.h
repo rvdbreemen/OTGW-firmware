@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1001
+**  Version  : v2.0.0-beta.1002
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -304,7 +304,7 @@ const char *messageIDToString(OTLibMessageID message_id);
 // Sent = OT-Direct board handled it at once, Dropped = not queued (refused, invalid, queue full or busy).
 enum class CmdQueueResult : uint8_t { Queued, Replaced, Sent, Dropped };
 // satOwn (TASK-1575, TASK-1695): true only for SAT's own commands (every call in SAT*.ino). While SAT is enabled every other CV control
-// command (satBlocksExternalCommand: CS CH MM C2 H2 TT TC) is refused (ADR-179); the origin travels with the call, so a command from
+// command (the list in satBlocksExternalCommand) is refused (ADR-179); the origin travels with the call, so a command from
 // another task (REST, MQTT, boot commands) cannot pass as SAT's.
 CmdQueueResult addCommandToQueue(const char* ,  int , const bool = false, const int16_t = 1000, const bool satOwn = false);
 // Echo latency of the PIC command queue (TASK-1571): hist buckets <10,<20,<50,<100,<200,<500,<1000 ms, timeout.
@@ -547,15 +547,23 @@ inline void otgwCommandDropLineEnd(char* cmd) {
   size_t n = strlen(cmd);
   while (n > 0 && (cmd[n - 1] == '\n' || cmd[n - 1] == '\r')) cmd[--n] = '\0';
 }
-// TASK-1695: while SAT is enabled no other channel may send CV control commands. True for CS=, CH=, MM=, C2=, H2=, TT= and TC= (case-insensitive);
-// HW=, SW=, SH= and every other command are free. Callers combine it with satOwnsControlSetpoint() and the satOwn argument of addCommandToQueue().
+// TASK-1695, TASK-3781 (ADR-380): while SAT is enabled no other channel may send a heating command. True for CS=, CH=, MM=, C2=, H2=, TT=, TC=,
+// SH=, SM=, CE=, CL=, CC=, MH=, M2= and BS= (case-insensitive); hot water (HW=, SW=, BW=, MW=) and every other command are free. Callers combine it with satOwnsControlSetpoint() and the satOwn argument of addCommandToQueue().
+// One command per text: anything behind a line end is refused, so that every command is judged by itself.
 inline bool satBlocksExternalCommand(const char* buf, int len) {
   if (buf == nullptr || len < 3 || buf[2] != '=') return false;
+  bool ended = false;
+  for (int i = 0; i < len; i++) {
+    if (buf[i] == '\r') ended = true;
+    else if (ended && buf[i] != '\n') return true;
+  }
   const char a = (buf[0] >= 'a' && buf[0] <= 'z') ? (char)(buf[0] - 32) : buf[0];
   const char b = (buf[1] >= 'a' && buf[1] <= 'z') ? (char)(buf[1] - 32) : buf[1];
   switch (a) {
-    case 'C': return b == 'S' || b == 'H' || b == '2';
-    case 'M': return b == 'M';
+    case 'C': return b == 'S' || b == 'H' || b == '2' || b == 'E' || b == 'L' || b == 'C';
+    case 'M': return b == 'M' || b == 'H' || b == '2';
+    case 'S': return b == 'H' || b == 'M';
+    case 'B': return b == 'S';
     case 'H': return b == '2';
     case 'T': return b == 'T' || b == 'C';
     default:  return false;

@@ -13,6 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Home Assistant shows the type of the solar storage system as soon as the storage sends it (message 103). Before, it waited for message 113, which has nothing to do with it. (TASK-3879)
 - A gateway that is almost out of memory keeps 4 KB free for its answers. It then closes the connection when a save does not fit, and nothing of that save is stored. Save again a little later. (TASK-3859)
 
+### Changed
+
+- **While SAT is on, the gateway refuses eight more commands from outside: `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=`.** This holds for MQTT, the REST API (answer 409), the stored boot commands and port 25238. The MQTT topic `otgw32/room_setpoint`, which sets the same value as `BS=`, is refused too. An automation that sends one of these must turn SAT off first. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) stays free. A room setpoint from `BS=` or `otgw32/room_setpoint` that was set before SAT was turned on is cleared when SAT is turned on. The other values from before stay in force until SAT is off (TASK-3781)
+
 ## [2.0.0-beta.999] - 2026-12-26
 
 Third release candidate (RC3) of 2.0.0.

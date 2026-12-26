@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.1001
+**  Version  : v2.0.0-beta.1002
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1083,6 +1083,11 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
                 MQTTDebugTf(PSTR("OTGW32: %s ignored, not one number\r\n"), otgw32Cmd);
               } else if (isRoomTemp) {
                 otdMqttSetRoomTemp(val);
+              } else if (satOwnsControlSetpoint()) {   // the same as BS=, which SAT refuses too (TASK-3781, Robert 2026-12-26)
+                char cmd[12];
+                snprintf_P(cmd, sizeof(cmd), PSTR("BS=%.2f"), (double)val);
+                satNoteExternalRefused(cmd, (int)strlen(cmd));
+                MQTTDebugTln(F("OTGW32: room_setpoint refused, SAT is enabled"));
               } else {
                 otdMqttSetRoomSetpoint(val);
               }

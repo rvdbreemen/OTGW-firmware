@@ -121,16 +121,16 @@ test('every clearable write override sends its own clear command', async () => {
   } finally { await h.close(); }
 });
 
-test('while SAT owns the heating commands, BS, CL, SW and SH stay clearable and C2 and MM do not', async () => {
+test('while SAT owns the heating commands, only SW stays clearable', async () => {
   const { h, rows } = await openPanel(ALL, true);
   try {
-    for (const id of [8, 14]) {
+    for (const id of [7, 8, 14, 16, 57]) {
       const r = row(rows, id);
       assert.ok(r && r.clear === '' && /SAT controls this/.test(r.text), `MsgID ${id}: SAT reason, no Clear (${JSON.stringify(r)})`);
     }
-    for (const id of [7, 16, 56, 57]) {
+    for (const id of [56]) {
       const r = row(rows, id);
-      assert.ok(r && r.clear === 'Clear', `MsgID ${id}: TASK-1695 leaves CL=/BS=/SW=/SH= free, so Clear stays (${JSON.stringify(r)})`);
+      assert.ok(r && r.clear === 'Clear', `MsgID ${id}: hot water stays free (TASK-3781), so Clear stays (${JSON.stringify(r)})`);
     }
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }

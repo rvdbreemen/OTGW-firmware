@@ -2607,7 +2607,7 @@ There is no HVAC mode setter with heat and cool. The counterparts:
 
 **Override verdict (status only).** Every thermostat MsgID 16 frame, also with SAT off, is compared with the last accepted `TT=`/`TC=` from any sender: within 0.25 °C means followed, still different after 300 s means refused. It cancels nothing and is separate from `push_refused` (SATcontrol.ino:2593, OTGW-Core.ino:6025-6051, OTGW-Core.ino:6091-6111).
 
-**Outside commands.** While SAT is enabled, `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=` and `TC=` from other senders are refused; REST answers 409 (OTGW-firmware.h:540-551, OTGW-Core.ino:4137-4140, restAPI.ino:550-553; ADR-179, ADR-380).
+**Outside commands.** While SAT is enabled, `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from other senders are refused; REST answers 409. The MQTT topic `otgw32/room_setpoint` is refused too. When SAT is switched on, and once after a restart with SAT on, SAT sends `BS=0`, which clears a room setpoint from outside (`satClearOutsideRoomSetpointStep()`) (OTGW-firmware.h:540-551, OTGW-Core.ino:4137-4140, restAPI.ino:550-553; ADR-179, ADR-380).
 
 #### 10. Event: a window sensor changes (window open detection)
 
@@ -3485,7 +3485,7 @@ What each command does on OT-Direct:
 
 ##### Commands from outside while SAT is enabled
 
-While SAT is enabled, `CS`, `CH`, `MM`, `C2`, `H2`, `TT` and `TC` sent through the command queue or the OT-Direct handler by anything other than SAT are refused; the refusal is counted and logged (OTGW-firmware.h:540-551, OTGW-Core.ino:4137-4140, OTDirect.ino:4743, restAPI.ino:550). Other commands, `SH=` among them, are not on this list (OTGW-firmware.h:544-550). The refusal is described in ADR-179 and the bridge filter in ADR-217. On a PIC board the serial bridge is filtered per line while SAT is enabled and passes bytes through otherwise. A bridge connection that sent a non-text byte while SAT was disabled stays unfiltered until it disconnects (OTGW-Core.ino:7081-7165).
+While SAT is enabled, `CS`, `CH`, `MM`, `C2`, `H2`, `TT`, `TC`, `SH`, `SM`, `CE`, `CL`, `CC`, `MH`, `M2` and `BS` sent through the command queue or the OT-Direct handler by anything other than SAT are refused; the refusal is counted and logged (OTGW-firmware.h:540-551, OTGW-Core.ino:4137-4140, OTDirect.ino:4743, restAPI.ino:550). Other commands, hot water (`HW=`, `SW=`, `BW=`, `MW=`) among them, are not on this list (OTGW-firmware.h:544-552). The refusal is described in ADR-179 and ADR-380 and the bridge filter in ADR-217. On a PIC board the serial bridge is filtered per line while SAT is enabled and passes bytes through otherwise. A bridge connection that sent a non-text byte while SAT was disabled stays unfiltered until it disconnects (OTGW-Core.ino:7081-7165).
 
 ##### Delivery watch (PIC board)
 

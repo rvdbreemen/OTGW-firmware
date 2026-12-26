@@ -2070,9 +2070,9 @@ paths:
                 $ref: '#/components/schemas/ApiError'
         '409':
           description: |
-            Refused: SAT is enabled and controls the boiler, so an external CV control command
-            (CS=, CH=, MM=, C2=, H2=, TT=, TC=) is not sent (ADR-179, TASK-1970). It stays refused while
-            SAT is enabled; disable SAT to send it. Other commands (HW=, PR=, GW=, ...) are not affected.
+            Refused: SAT is enabled and controls the boiler, so an external heating command
+            (CS=, CH=, MM=, C2=, H2=, TT=, TC=, SH=, SM=, CE=, CL=, CC=, MH=, M2=, BS=) is not sent (ADR-179, ADR-380). It stays refused while
+            SAT is enabled; disable SAT to send it. Other commands (hot water: HW=, SW=, BW=, MW=; PR=, GW=, ...) are not affected.
           content:
             application/json:
               schema:
@@ -4951,7 +4951,7 @@ components:
           description: "Fallback control active (sensor/comms loss)"
         ext_cmd_refused:
           type: integer
-          description: "TASK-1695: external CV control commands (CS= CH= MM= C2= H2= TT= TC=) refused since boot while SAT was enabled"
+          description: "TASK-1695: external heating commands (CS= CH= MM= C2= H2= TT= TC= SH= SM= CE= CL= CC= MH= M2= BS=) refused since boot while SAT was enabled"
         ext_cmd_last_refused:
           type: string
           description: "TASK-1695: text of the last refused external command (first 12 characters, empty when none)"
