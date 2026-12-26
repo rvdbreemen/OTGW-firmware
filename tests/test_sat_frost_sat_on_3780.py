@@ -233,6 +233,13 @@ class AfterASafetyStop(unittest.TestCase):
         self.assertGreaterEqual(len(cs(r, r.mark("b"), r.mark("c"))), 3, "no repeat every 30 s")
         self.assertEqual(cs(r, r.mark("c"), r.mark("d")), [0.0])
 
+    def test_a_boiler_fault_after_the_stop_does_not_end_the_guard(self):        # as with SAT off: the fault stop is SAT's, and SAT sends nothing
+        r = run(*self.START, "runfor 60000", "fault 1", "runfor 30000", "mark b", "runfor 120000", "probe fault", "mark c")
+        p = probes(r)
+        self.assertEqual([p["fault"]["trip"], p["fault"]["guard"]], [1, 1], p)
+        self.assertEqual(set(cs(r, r.mark("b"), r.mark("c"))), {30.0})
+        self.assertEqual(set(ch(r, r.mark("b"), r.mark("c"))), {"CH=1"})
+
 
 class AfterARestart(unittest.TestCase):                                         # AC5
     def silence(self, r):
