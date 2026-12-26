@@ -66,7 +66,7 @@ Version 2.0.0 is a major platform release. It is the ESP32-S3-only async + FreeR
 
 Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub prereleases, the stable 2.0.0 release as a normal release. The established functionality is feature complete; SAT, OTDirect and the new MQTT topic shape (see below) still receive refinement. SAT is stable from 2.0.0; it stays opt-in and is off by default (see Chapter 5).
 
-**Breaking change in this release.** v2.0.0 changes the default MQTT topic names to a new self-describing scheme (ADR-106). Thirty-seven OT-spec-derived binary sensor topics are renamed to clearer, Home Assistant friendly labels (for example, the legacy `master_ch_enable` becomes `central_heating_enabled`). Users with existing automations pinned to the legacy labels can flip `settings.mqtt.bUseLegacyOtTopics` to `true` and keep the v1.x behaviour. The two modes are mutually exclusive: either the new names or the legacy names publish, never both. The REST API is unchanged from v1.x.
+**Breaking change in this release.** v2.0.0 changes the default MQTT topic names to a new self-describing scheme (ADR-106). Thirty-seven OT-spec-derived binary sensor topics are renamed to clearer, Home Assistant friendly labels (for example, the legacy `master_ch_enable` becomes `central_heating_enabled`). Users with existing automations pinned to the legacy labels can flip `settings.mqtt.bUseLegacyOtTopics` to `true` and keep the v1.x behaviour. The two modes are mutually exclusive: either the new names or the legacy names publish, never both. The REST API is still `/api/v2/`, with new routes, but it now refuses a wrong value (status 400) and an answer that does not fit in memory (status 503 or 500): see [docs/BREAKING_CHANGES.md](BREAKING_CHANGES.md#200).
 
 #### Highlights
 
@@ -496,13 +496,13 @@ If you have a firmware binary file and want to upload it directly:
 
 #### Moving from 1.x to 2.0.0, step by step
 
-1. **On the 1.x unit, save your settings.** Open the File Manager (FSexplorer) and download `settings.ini` and, if you have Dallas sensors, `dallas_labels.ini`. The MQTT **Unique id** is in `settings.ini`; keeping it keeps your Home Assistant entities (see the notes below).
-2. **Swap the module.** Power off the OTGW and replace the Wemos D1 mini with a LOLIN S3 Mini.
-3. **Flash the S3 over USB** with `flash_otgw` (see First-Time Flashing with flash_otgw).
+1. **On the 1.x unit, save your settings.** Open the File Manager (FSexplorer) and download `settings.ini` and, if you have Dallas sensors, `dallas_labels.ini`. The MQTT **Unique id** is in `settings.ini`; keeping it keeps your MQTT topics (see the notes below).
+2. **Flash the S3 over USB** with `flash_otgw`, before it goes into the OTGW board (see First-Time Flashing with flash_otgw).
+3. **Swap the module.** Power off the OTGW and replace the Wemos D1 mini with the flashed LOLIN S3 Mini. Then switch the power on again.
 4. **Connect it to your WiFi** through its access point (see First-Time Setup: Connecting to Wi-Fi). WiFi credentials are not stored in `settings.ini`, so this step is needed either way.
 5. **Put your settings back.** Upload the saved `settings.ini` (and `dallas_labels.ini`) in the File Manager and restart the gateway: settings are read at boot. The hostname and the unique id of the 1.x unit come with the file.
 6. **Set the GPIO pins again.** A GPIO number from 1.x points to a different hole on the S3 (see the Dallas pin table above). Check the Dallas pin and any S0 or output pin in Settings.
-7. **Check Home Assistant.** With the old unique id the old entities keep working. If you keep a SAT integration in Home Assistant, check its command topic and never let it control while the firmware SAT is on (see the notes below).
+7. **Clean up Home Assistant.** Home Assistant makes new entities, also with the old unique id; the old ones stay until you delete them (see the notes below). If you keep a SAT integration in Home Assistant, check its command topic and never let it control while the firmware SAT is on.
 8. **Read what changed.** MQTT, the REST API and the web UI differ from 1.x in places; see [docs/BREAKING_CHANGES.md](BREAKING_CHANGES.md#200) before you rely on automations, Node-RED flows or scripts.
 
 #### Notes When Upgrading from v1.x
@@ -513,12 +513,13 @@ If you have a firmware binary file and want to upload it directly:
 - If you are upgrading from before v1.2.0, be aware that REST API v0 and v1 endpoints were removed in v1.2.0. Only `/api/v2/` endpoints are available. See [docs/BREAKING_CHANGES.md](BREAKING_CHANGES.md).
 - **SAT is built into the firmware: the old SAT component in Home Assistant is no longer needed.** In 2.0, SAT (Smart Autotune Thermostat) is part of the firmware itself; it is off by default. Never let the firmware SAT and a SAT integration in Home Assistant (for example from HACS) control at the same time: while the firmware SAT is on, the gateway refuses `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=`, `TC=`, `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=` from MQTT and the REST API, so the integration cannot control. If you want to keep the integration, leave the firmware SAT off.
 - **Keeping the Home Assistant SAT integration? Check its command topic.** An integration set up on the Wemos keeps sending to `OTGW/set/otgw-<old MAC>/command` after the swap to the S3. The new gateway then receives nothing and the thermostat keeps controlling, while everything looks normal in Home Assistant. Fix: carry the Wemos unique id over (see below), or remove the integration, delete the old `otgw-<old MAC>` branches (for example in MQTT Explorer) and add the integration again with the new device.
-- **Keeping the same Home Assistant entities: carry the MQTT unique id over.** The default unique id is `otgw-` plus the MAC address of the module. The S3 has a different MAC address than the Wemos, so without action it gets a new unique id. Home Assistant then sees a new device and creates new entities; because the old names are still taken, the new ones get a suffix such as `_2`. There are two fixes:
-  1. **Keep the old entities.** Carry the Wemos unique id over before the swap: restore your 1.x settings file on the S3 (the unique id comes with it), or copy the **Unique id** value from the Wemos MQTT settings into the S3. Never run the two gateways at the same time afterwards: with the same unique id they write to the same entities.
-  2. **Start fresh.** Delete the old OTGW device in Home Assistant and, where needed, give the new entities their old names back, so your automations and dashboards keep working.
+- **Home Assistant gets new entities, also when you restore your 1.x settings.** 2.0.0 gives every entity another internal id than 1.x: `otgw-<MAC>-<name>` became `otgw-<MAC>-pic_<name>` (or `esp_`, `sensors_`, `sat_` or `otd_` in place of `pic_`). Home Assistant recognises an entity by that id. So expect new entities next to the old ones, and a name that ends in `_2` where the old name is still taken. The best moment to clean up is after you took the Wemos out and before the S3 is on your WiFi: the old and the new entities then never meet. To clean up:
+  1. In Home Assistant, go to **Settings > Devices & services > MQTT**, open the device of your OTGW and choose **Delete**. Home Assistant then also removes the old announcements from the broker. Did you restore the 1.x unique id? Then the old and the new entities are on the same device, and this deletes both. Did you start fresh, and do you see two devices? Then delete only the old one.
+  2. Restart the gateway. It announces its own entities again. That takes some minutes: an OpenTherm value comes back when the gateway sees it on the wires.
+  3. Compare the names with those in your dashboards and automations, and give an entity its old name back where needed. An automation that points to the device instead of to an entity has to be set again.
 
-  Deleting the retained topics with MQTT Explorer does not fix the `_2` names: the old entities are still in the Home Assistant entity registry. Delete them there.
-- After upgrade, delete any orphaned Home Assistant entities and allow MQTT auto-discovery to recreate them to pick up any new or renamed entities.
+  We read this in the code of both versions and in the documentation and code of Home Assistant. We did not try it with a real Home Assistant, and we do not know whether the history of an entity goes on under the same name. Make a backup of Home Assistant first.
+- **Keeping the same MQTT topics: carry the unique id over.** This matters for your own automations, Node-RED flows and scripts that read the topics. The default unique id, a part of every topic, is `otgw-` plus the MAC address of the module, and the S3 has another MAC address than the Wemos. Restore your 1.x `settings.ini` on the S3, or copy the **Unique id** from the MQTT settings of the Wemos. With a restored 1.x `settings.ini` the OpenTherm on/off values also keep their 1.x topic names; a fresh start gets the new names (see Chapter 4). Never run the two gateways at the same time afterwards: they then write to the same topics.
 
 #### Important Warnings
 
@@ -1689,10 +1690,10 @@ The PWM ON time starts over every time SAT enters PWM and whenever PWM ends (as 
 
 ### 5.7 Safety System
 
-SAT implements six independent safety layers. Any single layer tripping sends `CS=0`, releasing the setpoint override and returning control to the wall thermostat immediately.
+SAT implements six independent safety layers. Only Layer 6 is a safety trip, which switches SAT off. The other cases are described per layer.
 
 **Fundamental safety principles:**
-- Fail-safe: every error results in `CS=0`. The boiler falls back to the wall thermostat.
+- Fail-safe: when SAT cannot control, it sends `CS=0`. The boiler falls back to the wall thermostat.
 - No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
@@ -1700,13 +1701,13 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 
-**Layer 3: Stale sensor fallback.** A room temperature from outside expires after 5 minutes (`satsensormaxage`), a BLE room temperature after 5 minutes, and an outside temperature after 1 hour. For the room SAT falls back to the OT bus value without alarming; if that is also unavailable, Layer 5 activates. For the outside temperature SAT takes the next valid source, see "Outside temperature missing" below.
+**Layer 3: Stale sensor fallback.** A room temperature from outside expires after 5 minutes (`satsensormaxage`), a BLE room temperature after 5 minutes, and an outside temperature after 1 hour. For the room SAT falls back to the OT bus value without alarming; if that is also unavailable, see Layer 5. For the outside temperature SAT takes the next valid source, see "Outside temperature missing" below.
 
 **Layer 4: Hard temperature ceiling.** After every calculation, the setpoint is clamped: underfloor max 50 C, radiators max 80 C, global safety ceiling configurable (default 65 C). Minimum is 10 C.
 
-**Layer 5: Consecutive sensor failure counter.** 10 consecutive invalid room temperature readings trips the safety.
+**Layer 5: Room temperature missing.** This does not stop SAT and is not a safety trip. When no source gives a valid room temperature, SAT goes on with the heating curve only, from the outside temperature, until a room temperature comes in again (TASK-1364).
 
-**Layer 6: PIC communication check.** 5 consecutive failed `CS=` commands trips the safety.
+**Layer 6: No way to send commands.** When the gateway has neither a working PIC nor OT-Direct in 5 control passes in a row, SAT trips the safety and switches itself off. One pass with a connection resets the counter. This is the only cause of a safety trip.
 
 **Recovery after safety shutdown:**
 1. The `safety_tripped` field is visible in the web interface (red badge), MQTT (`sat/safety_tripped`), and REST API.
@@ -5963,7 +5964,7 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **Also not on the OTGW32:** a working bypass mode (bypass needs a relay on the board, and that relay is optional: board version 1.0 has no option for it, on 1.1 it is a modification afterwards, newer boards support it, still as an option. Also with the relay fitted, this release does not offer bypass: the firmware only drives GPIO47 for normal pass-through), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board. A small number of testers use it at home. Our own tests run on a bench, without a real thermostat or boiler (a simulated boiler, and master mode without a thermostat). What is not proven yet: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -6055,7 +6056,7 @@ Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway 
 
 Firmware 2.0 supports two hardware configurations: the **Original OTGW with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
+> **The OTGW32 is new and still has to prove itself in the field.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the optional bypass relay only for normal pass-through; bypass mode is not available. The Original OTGW has alpha and beta runs on several units behind it; the OTGW32 is used at home by a small number of testers, and our own tests run on a bench, without a real thermostat or boiler.
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an Original OTGW and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 

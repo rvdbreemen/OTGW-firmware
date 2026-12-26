@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-26T09:20:59Z'
+updated_date: '2026-12-26T19:06:50Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-26T09:20:59.934Z'
+  content: '2026-12-26T19:06:50.036Z'
 labels:
   - firmware
   - sat
@@ -69,4 +69,6 @@ What TASK-1653 already covers: PM=25 on a PIC board when the thermostat does ask
 The line numbers in the note of 2026-12-24 11:22 are of an older commit.
 
 2026-12-26 otgw-docs: criterion 3 has a new text because of ADR-383, which uses the place of a supported read of the thermostat. Robert, DM 1586312643113918465 (10:20): "A", on the question in DM 1586311301460664323. Old text: The reads of the thermostat are not delayed or replaced where it asks supported IDs, shown by a test
+
+Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
 <!-- SECTION:NOTES:END -->

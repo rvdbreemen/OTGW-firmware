@@ -231,7 +231,7 @@ From a version before RC2:
 - **From 1.x:**
   - ESP32-S3 only; first install over USB.
   - Pin numbers differ: set the Dallas, S0 and output pins again after you restore a 1.x `settings.ini`.
-  - The default MQTT unique id contains the MAC address, and the new module has another one. Restore your 1.x `settings.ini`, or copy the unique id, to keep your Home Assistant entities.
+  - The default MQTT unique id contains the MAC address, and the new module has another one. Restore your 1.x `settings.ini`, or copy the unique id. Home Assistant still creates new entities after a move from 1.x, because 2.x builds the entity ids differently; the old ones stay until you remove them. We read this in the code and did not try it with a real Home Assistant.
   - The default hostname is `OTGW2` for new installs and after a settings reset.
   - The classic web interface is gone; the file explorer is the recovery page.
   - Port 25238 is off by default, as in 1.x. Switch it on if you use OTmonitor or the Home Assistant `opentherm_gw` integration.

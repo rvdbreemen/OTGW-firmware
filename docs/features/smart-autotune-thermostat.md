@@ -468,9 +468,9 @@ Safety is the most important aspect of any heating controller. SAT implements si
   │ Minimum: 10°C (prevents freeze, allows flame-off).       │
   │ Enforced EVERY control cycle, after all calculations.    │
   ├──────────────────────────────────────────────────────────┤
-  │ Layer 5: Consecutive Failure Counter                     │
-  │ If room temp is invalid 10 times in a row → safety trip. │
-  │ Any valid reading resets the counter to zero.            │
+  │ Layer 5: Room Temperature Missing                        │
+  │ No valid room temp: SAT goes on with the heating curve.  │
+  │ Not a safety trip. Ends at the first valid reading.      │
   ├──────────────────────────────────────────────────────────┤
   │ Layer 6: PIC Communication Check                         │
   │ If PIC is unavailable 5 cycles in a row → safety trip.   │

@@ -7,12 +7,12 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-26T16:32:28Z'
+updated_date: '2026-12-26T18:53:45Z'
 field_updated_at:
   status: '2026-12-26T13:56:43.990Z'
   assignee: '2026-12-26T13:56:43.990Z'
   labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-26T16:32:28.411Z'
+  content: '2026-12-26T18:53:45.026Z'
 labels:
   - webui
   - sat
@@ -105,4 +105,6 @@ The test now allows only that one point to be empty and also demands that the SA
 2026-12-26 otgw-docs, logs opened and read, on dev in 01cf39785 (beta.987). hidden-tab-keeps-data-3854: 11 of 11 green; on the page of beta.895 9 of 11 red (OTGW-field-data/_builds/artifacts-b2b/tests-895/3854-old-s1b.log; cases 4 and 7 are green there). #1: cases 1 to 3. #3: cases 5 and 6. #6: cases 1 and 8. #5: poll-spread-hidden 6 of 6, outside-weather-dropped 3 of 3, sat-stale-3321 4 of 4; the reasons for the changed tests are in the notes above. The 'shown again' case was red now and then because of one empty SAT point; see the note above. Open: #2 (screenshot of a real gateway) and #4 (count of the 503 answers on a gateway), both for the bench-tester.
 
 2026-12-26 otgw-docs: the sizes of the builds with this work are in the note on #13 of TASK-3835.
+
+2026-12-26 otgw-docs, bench result of RC3 (beta.999, build e3f3b88) on an OTGW32 with the built-in replay (Build ledger 2.0.0-beta.999+e3f3b88, line of 18:35). #2: the graph tab was hidden for 5.0 minutes; after it was shown again, the SAT target and the other lines had the points of the hidden time, without a new hole, and in three more rounds of 45 s the graph was drawn 2 ms after the tab was shown. Still missing for #2: the SAT room line, because this unit has no room sensor. #4: with one hidden and one visible tab for 5.4 minutes there were 0 refused requests and no message on either page. Still missing for #4: the number before the change, which was not measured. Both stay open.
 <!-- SECTION:NOTES:END -->

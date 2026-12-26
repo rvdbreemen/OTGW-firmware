@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-26T16:32:19Z'
+updated_date: '2026-12-26T17:09:46Z'
 field_updated_at:
   status: '2026-12-26T16:32:19.298Z'
-  content: '2026-12-26T16:32:19.298Z'
+  content: '2026-12-26T17:09:46.552Z'
 labels:
   - firmware
   - bug
@@ -35,6 +35,8 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [2, 3, 4, 5, 6, 7, 8, 10]}
+  - at: '2026-12-26T17:09:46Z'
+    checked: {ac: [9]}
 ---
 
 ## Description
@@ -69,7 +71,7 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 - [x] #6 A Data-Invalid or Unknown-DataID answer to MsgID 3 publishes none of these topics. Host test
 - [x] #7 SAT still reads the raw bit 4: slave_low_off_denied in REST does not change. Host test
 - [x] #8 docs/api/MQTT.md gives the old and the new name and the meaning of both topics, and says that control_type (old name control_type_modulation) is ON for on/off control and OFF for modulating control
-- [ ] #9 docs/BREAKING_CHANGES.md, the release notes and the CHANGELOG list it as a breaking change, with the old name, the new name and what to do with an existing automation
+- [x] #9 docs/BREAKING_CHANGES.md, the release notes and the CHANGELOG list it as a breaking change, with the old name, the new name and what to do with an existing automation
 - [x] #10 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
@@ -83,4 +85,6 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #2 to #6: test_mqtt_slave_config_flags.py 7 green, 5 of 7 red on the old code (task-980/a_old.log). #7: test_sat_slave_lowload.py 12 green. test_ha_binary_device_class.py 4 green and test_discovery_drip_per_entity.py 13 green after f07331d85. #8: docs/api/MQTT.md read. #10: the same numbers as TASK-3886 #6. #9 stays open until the release notes of RC3 are on dev; BREAKING_CHANGES.md and the CHANGELOG have it.
 
 2026-12-26, otgw-bench-63, on an Original OTGW with beta.999+0cbe961 (the RC3 binary) and the test broker: PASS. Boiler configuration 01000001 from the built-in recording. From RC2 (beta.835) to beta.999: supports_pump_control OFF to ON, supports_remote_reset ON to gone, supports_remote_water_filling new and OFF, slave_configuration the same. With the old 1.x topic names on, both values stay the same (OFF and ON). The discovery config of supports_remote_reset that RC2 had left on the broker is gone. Not looked at in Home Assistant itself, not tested with a real boiler.
+
+2026-12-26 otgw-docs, #9: listed as a breaking change with the old name, the new name and what to do with an automation in docs/BREAKING_CHANGES.md, the CHANGELOG and docs/releases/RELEASE_NOTES_2.0.0-beta.999.md, on dev in c89008346. RC3 (2.0.0-beta.999+e3f3b88) is public since 2026-12-26 and carries the code. In Review: no field signal yet.
 <!-- SECTION:NOTES:END -->

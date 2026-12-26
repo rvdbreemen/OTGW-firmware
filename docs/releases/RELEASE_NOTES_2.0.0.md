@@ -73,7 +73,7 @@ A crash, a watchdog reset or the reset button can still leave the board hanging;
 - **ESP32-S3 only.**
 - **First install over USB.**
 - **Pin numbers differ.** Set the Dallas, S0 and output pins again after you restore a 1.x `settings.ini`.
-- **MQTT unique id.** The default contains the MAC address, and the new module has another one. Restore your 1.x `settings.ini`, or copy the unique id, to keep your Home Assistant entities.
+- **Home Assistant makes new entities, also when you restore your 1.x `settings.ini`.** The old ones stay until you delete the device in Home Assistant. A restored `settings.ini` does keep your MQTT topics. Not tried with a real Home Assistant.
 - **Default hostname is `OTGW2`** for new installs and after a settings reset. A saved hostname is kept.
 - **The classic web interface is gone.** The file explorer is the recovery page. Some of its functions have no replacement, among them resizable table columns, log persistence across page reloads and the WiFi network scan in the page.
 - **Port 25238 is off by default**, as in 1.x. Switch it on if you use OTmonitor or the Home Assistant `opentherm_gw` integration.
