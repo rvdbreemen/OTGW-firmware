@@ -172,6 +172,7 @@ int main() {
               restKnobSet(k, "TXCAP", "10"), restKnobSet(k, "txcap", "11"), restKnobSet(k, "restrmax", "4095"),
               restKnobSet(k, "restrmax", "20480"), restKnobSet(k, "restlog", "x"), restKnobSet(k, "unknown", "1"));
   std::printf("kv %u %u %u %u\n", k.rule, k.txcap, k.rmax, k.log);
+  std::printf("nagle %d\n", restKnobSet(k, "wsnagle", "1"));
   std::printf("cut %u ", k.cut);
   std::printf("%d ", restKnobSet(k, "restcut", "20001")); std::printf("%u ", k.cut);
   std::printf("%d ", restKnobSet(k, "restcut", "20000")); std::printf("%u\n", k.cut);
@@ -191,6 +192,7 @@ int main() {
         self.assertEqual(lines["p"], ["64", "32"])
         self.assertEqual(lines["k"], ["1", "-1", "1", "-1", "-1", "1", "-1", "0"])
         self.assertEqual(lines["kv"], ["1", "10", "20480", "0"])
+        self.assertEqual(lines["nagle"], ["0"], "the switch wsnagle is gone (TASK-3849, ADR-267 is Rejected)")
         self.assertEqual(lines["cut"], ["0", "-1", "0", "1", "20000"])       # TASK-3710: 0..20000, off by default
 
 

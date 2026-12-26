@@ -40,6 +40,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 without a thermostat: a room setpoint sent with `BS=` that does not fit in the queue to the boiler is now refused. Before, it was confirmed but not sent, and a later `TT=0` could still put it on the boiler (TASK-3862)
 - OTGW32: a boiler parameter command (`TP=`) that does not fit in the queue to the boiler is no longer confirmed as if it was sent. SAT, which uses it for Immergas boilers, now sends it again at its next step (TASK-3862)
 
+### Removed
+
+- Prerelease builds only: the debug switch `wsnagle` and its counter `ws_txpbuf_max` are gone. The live web connection works as before: small messages still go out at once (TASK-3849)
+
 ## [2.0.0-beta.895] - 2026-12-25
 
 ### Added

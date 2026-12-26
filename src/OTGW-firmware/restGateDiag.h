@@ -156,7 +156,6 @@ struct RestGateKnobs {
   uint8_t  log   = 0;                  // restlog: 1 = one telnet line per second
   uint16_t rmax  = REST_RMAX_DEFAULT;  // restrmax
   uint8_t  txcap = REST_TXCAP_DEFAULT; // txcap
-  uint8_t  wsnagle = 0;                // wsnagle: 1 = Nagle on for /ws connections opened from now on (TASK-2999 A/B arm)
   uint16_t cut     = 0;                // restcut: N = the next answer above N bytes outside /debug/ is treated as if memory ran out there, once (TASK-3710)
 };
 static_assert(sizeof(RestGateKnobs) == 8, "RestGateKnobs: static RAM, 0/1 and small values are uint8_t");
@@ -193,7 +192,6 @@ static inline int restKnobSet(RestGateKnobs& k, const char* name, const char* va
   if (restKnobEq(name, "restlog"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.log = (uint8_t)n; return 1; }
   if (restKnobEq(name, "restrmax")) { if (restKnobParse(value, REST_RMAX_MIN, REST_RMAX_MAX, &n) < 0) return -1; k.rmax = n; return 1; }
   if (restKnobEq(name, "txcap"))    { if (restKnobParse(value, REST_TXCAP_MIN, REST_TXCAP_MAX, &n) < 0) return -1; k.txcap = (uint8_t)n; return 1; }
-  if (restKnobEq(name, "wsnagle"))  { if (restKnobParse(value, 0, 1, &n) < 0) return -1; k.wsnagle = (uint8_t)n; return 1; }
   if (restKnobEq(name, "restcut"))  { if (restKnobParse(value, 0, 20000, &n) < 0) return -1; k.cut = n; return 1; }
   return 0;
 }
