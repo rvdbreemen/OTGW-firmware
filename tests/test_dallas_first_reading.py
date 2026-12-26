@@ -84,7 +84,7 @@ static bool getMQTTConfigDone(int) { return true; }
 static void setMQTTConfigPending(int) {}
 static void satSetAreaTemp(int, float) {}
 
-struct { int id; DeviceAddress addr; float tempC; time_t lasttime; } DallasrealDevice[16];
+struct { DeviceAddress addr; float tempC; uint32_t lasttime; } DallasrealDevice[16];
 static int DallasrealDeviceCount = 1;
 static char* getDallasAddress(DeviceAddress) { static char a[] = "28FF000000000001"; return a; }
 

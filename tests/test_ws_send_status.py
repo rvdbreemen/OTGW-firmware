@@ -62,8 +62,8 @@ int main(int argc, char** argv) {
   if (!strcmp(sc, "partial"))   otLogWs.next = AsyncWebSocket::PARTIALLY_ENQUEUED;
   if (!strcmp(sc, "badutf8"))   otLogWs.next = AsyncWebSocket::DISCARDED;
   const int n = atoi(argv[2]);
-  for (int i = 0; i < n; i++) sendLogToWebSocket(!strcmp(sc, "badutf8") ? "T80190000\xB0" : "T80190000");
-  if (!strcmp(sc, "noclients")) { g_clients = false; otLogWs.next = AsyncWebSocket::DISCARDED; sendLogToWebSocket("x"); }
+  for (int i = 0; i < n; i++) { char l[16]; strcpy(l, !strcmp(sc, "badutf8") ? "T80190000\xB0" : "T80190000"); sendLogToWebSocket(l); }
+  if (!strcmp(sc, "noclients")) { g_clients = false; otLogWs.next = AsyncWebSocket::DISCARDED; char l[] = "x"; sendLogToWebSocket(l); }
   printf("drops=%u calls=%d\n", (unsigned)state.heapdiag.iWsDropsTotal, otLogWs.calls);
   return 0;
 }
@@ -72,8 +72,8 @@ int main(int argc, char** argv) {
 
 def build_cpp(src):
     src = src.replace("\r\n", "\n")
-    a = src.index("char wsSafeBuf[OT_LOG_BUFFER_SIZE];")
-    b = src.index("void sendLogToWebSocket(const char* logMessage) {", a)
+    a = src.index("static void wsNoteSendStatus(AsyncWebSocket::SendStatus st) {")
+    b = src.index("void sendLogToWebSocket(char* logMessage) {", a)
     b = src.index("\n}\n", b) + 3
     return PRE.replace("@FW@", FW.as_posix()).replace("@CODE@", src[a:b])
 

@@ -87,7 +87,6 @@ struct SATDailyBucket {
   uint16_t nUnderheat;   // of which UNDERHEAT or UNDERHEAT_PWM
   uint16_t nLong;        // of which on-time >= SAT_LONG_CYCLE_SEC
   uint32_t sumOnMs;      // total flame-on ms
-  uint32_t sumOffMs;     // total flame-off ms (for duty)
 };
 static SATDailyBucket _daily[SAT_DAILY_BUCKETS];
 static uint8_t        _dailyHead  = 0;   // next write position
@@ -306,13 +305,15 @@ static uint8_t  _hcr_count  = 0;            // valid entries (0..HCR_DAYS)
 
 // Intra-day sample accumulator: collect (room - target) readings until midnight.
 // ESP8266: 96 samples at 15-min intervals = one day. ESP32: 1440 samples at 1-min intervals.
-static float    _hcr_samples[HCR_INTRADAY_SIZE];
+// Stored in thousandths of a degree (TASK-3754): half the RAM of a float, and exact for an error that satPidError() rounds.
+static int16_t  _hcr_samples[HCR_INTRADAY_SIZE];
 static SAT_RING_IDX_T _hcr_sHead    = 0;    // next write position
 static SAT_RING_IDX_T _hcr_sCount   = 0;    // valid samples
 static uint32_t _hcr_lastDayNum = 0;        // last calendar day that was committed (time/86400)
 
 //--- Forward declarations for HCR functions ---
 static float _hcrIntraMedian();
+static int16_t _hcrToMilli(float degrees);
 void satHCRSaveState();
 void satHCRLoadState();
 
@@ -577,7 +578,7 @@ void satGetWindow4hStats()
 //=== Rolling 24-hour DAILY window (TASK-891.4) ===
 // Record a completed cycle into the coarse hourly-bucket ring. Reuses the current
 // bucket while the cycle-end falls in the same wall-clock hour, else opens a new one.
-static void _dailyRecord(uint32_t nowMs, uint32_t onMs, uint32_t offMs,
+static void _dailyRecord(uint32_t nowMs, uint32_t onMs,
                          SATCycleClass cls, float durationSec)
 {
   uint32_t bidx = nowMs / SAT_DAILY_BUCKET_MS;
@@ -608,7 +609,6 @@ static void _dailyRecord(uint32_t nowMs, uint32_t onMs, uint32_t offMs,
   if (cls == SAT_CYCLE_UNDERHEAT || cls == SAT_CYCLE_UNDERHEAT_PWM) _daily[slot].nUnderheat++;
   if (durationSec >= SAT_LONG_CYCLE_SEC) _daily[slot].nLong++;
   _daily[slot].sumOnMs  += onMs;
-  _daily[slot].sumOffMs += offMs;
 }
 
 // Aggregate the last 24h of hourly buckets into state.sat.f24h*. Reduced-resolution:
@@ -1101,7 +1101,7 @@ void satCycleOnFlameChange(bool flameOn)
     satNarratef_P(PSTR("Flame lit: flow %.0f\xc2\xb0""C, setpoint %.0f\xc2\xb0""C"),
                   satGetFlowTemp(), state.sat.fFinalSetpoint);
     {
-      static char _wsMsg[80];
+      char _wsMsg[80];   // textAll() copies the text
       snprintf_P(_wsMsg, sizeof(_wsMsg), PSTR("{\"type\":\"status\",\"msg\":\"Heating active, setpoint %.1f deg C\"}"), _cycle_setpointAtStart);
       sendWebSocketJSON(_wsMsg);
     }
@@ -1148,7 +1148,7 @@ void satCycleOnFlameChange(bool flameOn)
     SATDebugTf(PSTR("SAT cycle: flame OFF dur=%.0fs maxFlow=%.1f\r\n"),
                durationSec, _cycle_maxFlowTemp);
     {
-      static char _wsMsg[72];
+      char _wsMsg[72];
       if (isnan(OTcurrentSystemState.Tr)) {
         strlcpy_P(_wsMsg, PSTR("{\"type\":\"status\",\"msg\":\"Heating off, room temp unknown\"}"), sizeof(_wsMsg));
       } else {
@@ -1244,7 +1244,7 @@ void satCycleOnFlameChange(bool flameOn)
       if (_win4hCount < SAT_WIN4H_SIZE) _win4hCount++;
 
       // Mirror into the reduced-resolution 24h daily window (TASK-891.4 AC#5)
-      _dailyRecord(now, onMs, offKnown ? offMs : 0, cls, durationSec);
+      _dailyRecord(now, onMs, cls, durationSec);
     }
 
     // Remember this flame-off edge for the next cycle's off-with-demand gating (AC#5)
@@ -1523,23 +1523,32 @@ uint32_t satCycleGetPhaseDurationSec()
 //   - Daily error ring buffer persists to LittleFS (/sat_hcr.json) so the recommendation
 //     survives reboots.
 
+//--- A room error in thousandths of a degree, limited to what 16 bits hold (+/- 32.767 C) ---
+static int16_t _hcrToMilli(float degrees)
+{
+  if (isnan(degrees)) return 0;   // a damaged file; the control loop adds no sample without a room temperature
+  if (degrees >=  32.767f) return  32767;
+  if (degrees <= -32.767f) return -32767;
+  return (int16_t)lroundf(degrees * 1000.0f);
+}
+
 //--- Compute median of the intra-day sample buffer (insertion sort IN PLACE) ---
 // Destroys the sample order: the caller must empty the ring (head and count to 0) right after it.
 // A ring that is not full holds its samples in slots 0..n-1 (satHCRAddSample() keeps head equal to
 // count until then) and a full ring is the whole array: sorting slots 0..n-1 covers every sample.
-// No copy, because a copy costs 5760 bytes of internal RAM for a function that runs once a day.
+// No copy, because a copy costs 2880 bytes of internal RAM for a function that runs once a day.
 static float _hcrIntraMedian()
 {
   const uint16_t n = _hcr_sCount;   // read once: satHCRReset() can run on the web server task
   if (n == 0) return 0.0f;
   for (uint16_t i = 1; i < n; i++) {
-    float key = _hcr_samples[i];
+    int16_t key = _hcr_samples[i];
     int16_t j  = (int16_t)i - 1;
     while (j >= 0 && _hcr_samples[j] > key) { _hcr_samples[j + 1] = _hcr_samples[j]; j--; }
     _hcr_samples[j + 1] = key;
   }
   // Median: upper-middle for even n
-  return _hcr_samples[n / 2];
+  return _hcr_samples[n / 2] / 1000.0f;
 }
 
 //--- Save HCR state to LittleFS (called on day-commit) ---
@@ -1572,7 +1581,7 @@ void satHCRSaveState()
   for (uint16_t i = 0; i < saveSamples; i++) {
     uint16_t src = (uint16_t)((_hcr_sHead + HCR_INTRADAY_SIZE - saveSamples + i) % HCR_INTRADAY_SIZE);
     char fBuf[8];
-    dtostrf(_hcr_samples[src], 1, 2, fBuf);
+    dtostrf(_hcr_samples[src] / 1000.0f, 1, 2, fBuf);
     f.print(fBuf);
     if (i < saveSamples - 1) f.print(F(","));
   }
@@ -1629,7 +1638,7 @@ void satHCRLoadState()
     _hcr_sCount = 0;
     for (uint16_t i = 0; i < limit; i++) {
       float v = strtof(p, &p);
-      _hcr_samples[_hcr_sHead] = v;
+      _hcr_samples[_hcr_sHead] = _hcrToMilli(v);
       _hcr_sHead = (_hcr_sHead + 1) % HCR_INTRADAY_SIZE;
       if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sCount++;
       if (*p == ',') p++;
@@ -1661,7 +1670,7 @@ void satHCRAddSample()
 
   // satHCRReset() can run on the web server task in the middle of this function and leave head and count out of step
   if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sHead = _hcr_sCount;
-  _hcr_samples[_hcr_sHead] = roomError;
+  _hcr_samples[_hcr_sHead] = _hcrToMilli(roomError);
   _hcr_sHead = (_hcr_sHead + 1) % HCR_INTRADAY_SIZE;
   if (_hcr_sCount < HCR_INTRADAY_SIZE) _hcr_sCount++;
   SATTraceTf(PSTR("SAT HCR: sample err=%.2f n=%u\r\n"),
@@ -1738,7 +1747,7 @@ const char* satHeatingCurveRecommendation()
   SATDebugTf(PSTR("SAT HCR: recommendation=%s (inc=%u dec=%u n=%u)\r\n"),
           rec, (unsigned)consecIncrease, (unsigned)consecDecrease, (unsigned)_hcr_count);
   if (consecIncrease == HCR_SUSTAIN_DAYS || consecDecrease == HCR_SUSTAIN_DAYS) {
-    static char _wsMsg[80];
+    char _wsMsg[80];
     snprintf_P(_wsMsg, sizeof(_wsMsg), PSTR("{\"type\":\"status\",\"msg\":\"Heating curve: %s gradient recommended\"}"), rec);
     sendWebSocketJSON(_wsMsg);
   }

@@ -136,7 +136,7 @@ static void _hourCountRecord(uint32_t) {}
 static uint8_t _hourCountGet(uint32_t) { return 1; }
 static int g_dailyCalls = 0;
 static uint32_t _win4hOnMsFromBuckets(uint32_t) { return 0; }   // the hourly buckets are not in this harness; the wire harness has them
-static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }
+static void _dailyRecord(uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }
 #define SATDebugTln(x) ((void)0)
 #define SATDebugTf(...) ((void)0)
 #define SATDebugf(...) ((void)0)

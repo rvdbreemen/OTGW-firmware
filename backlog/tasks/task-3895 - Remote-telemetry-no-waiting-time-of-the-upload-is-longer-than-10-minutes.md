@@ -1,15 +1,15 @@
 ---
 id: TASK-3895
 title: 'Remote telemetry: no waiting time of the upload is longer than 10 minutes'
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
-updated_date: '2026-12-26T13:16:21Z'
+updated_date: '2026-12-26T13:37:56Z'
 field_updated_at:
-  status: '2026-12-26T13:14:58.529Z'
+  status: '2026-12-26T13:37:56.956Z'
   assignee: '2026-12-26T11:41:16.758Z'
-  content: '2026-12-26T13:16:21.913Z'
+  content: '2026-12-26T13:37:54.503Z'
 labels:
   - firmware
   - telemetry
@@ -26,6 +26,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T13:16:21Z'
     checked: {ac: [1, 2, 3, 4, 6]}
+  - at: '2026-12-26T13:37:56Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -83,4 +86,6 @@ Not shown on a unit: the trial with a stand-in collection point was called off o
 Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
 
 Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
+
+Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the built-in replay, against beta.949 under the same load: 37 records stored, none missing, 38 uploads all HTTP 200, median 2.27 s (before 2.28 s), dropped, evicted, failed and refused_lost 0, no restart, 165 settings equal. No failure of the collection point happened. Field signal still needed: a named public beta that carries this code, and its remote telemetry read back.
 <!-- SECTION:NOTES:END -->

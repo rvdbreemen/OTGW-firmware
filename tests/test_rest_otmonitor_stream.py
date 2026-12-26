@@ -192,7 +192,7 @@ FLAG(isDomesticHotWaterEnabled) FLAG(isDiagnosticIndicator) FLAG(isFaultIndicato
 FLAG(isServiceRequest) FLAG(isLockoutReset) FLAG(isLowWaterPressure) FLAG(isGasFlameFault) FLAG(isAirTemperature) FLAG(isWaterOverTemperature)
 static float OTGWs0powerkw = 1.234f; static uint16_t OTGWs0pulseCount = 65535; static uint32_t OTGWs0pulseCountTot = 4294967295u; static time_t OTGWs0lasttime = 1766500000;
 static int DallasrealDeviceCount = 0;
-struct { int id; DeviceAddress addr; float tempC; time_t lasttime; } DallasrealDevice[MAXDALLASDEVICES];
+struct { DeviceAddress addr; float tempC; uint32_t lasttime; } DallasrealDevice[MAXDALLASDEVICES];
 static int g_locks = 0, g_held = 0, g_lockMs = -1;
 struct OTStateLock { explicit OTStateLock(uint32_t ms = 0) { g_locks++; g_held++; g_lockMs = (int)ms; } ~OTStateLock() { g_held--; } };
 #define time(p) ((time_t)1766500100)   // a clock that stands still: answers are compared byte for byte

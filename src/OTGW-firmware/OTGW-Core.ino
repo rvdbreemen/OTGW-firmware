@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.996
+**  Version  : v2.0.0-beta.998
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -5106,17 +5106,31 @@ static bool handlePICSerialSimulation(File& otgwSimulationFile,
                                  size_t& bytesRead,
                                  size_t& bytesWrite,
                                  bool& discardCurrentReadLine,
-                                 char* sReplay,
+                                 char*& sReplay,
                                  size_t replaySize)
 {
   if (!state.debug.bOTGWSimulation && otgwSimulationWasEnabled) {
     closeOTGWSimulationSource(otgwSimulationFile);
     otgwFixtureFree();   // TASK-1955: the replay ended, give the buffer back
+    free(sReplay);       // TASK-3767: and the line buffer; a line still held in it is dropped by the next fresh start
+    sReplay = nullptr;
     otgwSimulationWasEnabled = false;
     resetOTGWLineBuffers(bytesRead, bytesWrite, discardCurrentReadLine);
   }
 
   if (!state.debug.bOTGWSimulation) return false;
+
+  // TASK-3767: the line buffer lives only while a replay runs. Without it the replay goes off again, because the
+  // PIC task stays parked for as long as the flag is on.
+  if (sReplay == nullptr) {
+    sReplay = static_cast<char*>(malloc(replaySize));
+    if (sReplay == nullptr) {
+      state.debug.bOTGWSimulation = false;
+      requestOTGWSimulationEvent(false);
+      DebugTf(PSTR("OTGW simulation: replay not started, no memory for the line buffer (%u B heap free)\r\n"), (unsigned)ESP.getFreeHeap());
+      return false;
+    }
+  }
 
   if (!otgwSimulationWasEnabled) {
     closeOTGWSimulationSource(otgwSimulationFile);
@@ -7027,7 +7041,7 @@ void handleOTReplay()
   static bool   discardCurrentReadLine = false;
   static File   otgwSimulationFile;
   static bool   otgwSimulationWasEnabled = false;
-  static char   sReplay[MAX_BUFFER_READ];
+  static char*  sReplay = nullptr;   // allocated by handlePICSerialSimulation() while a replay runs
 
   // Take and clear in one atomic step: a post from the other core between a separate read and
   // clear would be lost.
@@ -7043,7 +7057,7 @@ void handleOTReplay()
                             bytes_write,
                             discardCurrentReadLine,
                             sReplay,
-                            sizeof(sReplay));
+                            MAX_BUFFER_READ);
 }
 
 // TASK-1450: bytes from a port 25238 client prove that the LAN carries traffic, so the WiFi

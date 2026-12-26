@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : webSocketStuff.ino
-**  Version  : v2.0.0-beta.996
+**  Version  : v2.0.0-beta.998
 **
 **  Copyright (c) 2021-2025 Robert van den Breemen
 **
@@ -504,15 +504,6 @@ void handleWebSocket() {
 // (Restores parity with dev, where this gate is wired; it had never been ported to 2.0.0.)
 //===========================================================================================
 #include "WsUtf8.h"
-// Sanitised copy of an OT-log line that is not valid UTF-8 (TASK-1300). A named
-// global per ADR-053; owned by sendLogToWebSocket() and only used during that call
-// (textAll copies the data).
-char wsSafeBuf[OT_LOG_BUFFER_SIZE];
-// ADR-090 in-use flag: the loop task and an async REST handler can both reach
-// sendLogToWebSocket(). On contention the frame is dropped rather than sent with
-// bytes of two lines mixed in one buffer.
-static volatile bool wsSafeBufBusy = false;
-
 // TASK-3017: textAll() reports per message whether every connected client queued it. A client whose queue is full
 // (WS_MAX_QUEUED_MESSAGES, ESPAsyncWebServer AsyncWebSocketClient::_queueMessage()) gets the message silently
 // discarded; such a client keeps its socket and receives nothing. Count every message that did not reach every client
@@ -553,21 +544,16 @@ static AsyncWebSocket::SendStatus wsTextAllNoThrow(const char* msg) {
   }
 }
 
-void sendLogToWebSocket(const char* logMessage) {
+// Loop task only. A line that is not valid UTF-8 is repaired in the caller's buffer (TASK-3767): every caller has written it to
+// telnet and the recorder before this call and clears or drops the buffer after it.
+void sendLogToWebSocket(char* logMessage) {
   if (hasWebSocketClients() && logMessage != nullptr && canSendWebSocket()) {
     // Chrome closes the socket on a text frame that is not valid UTF-8 (TASK-1300):
     // raw PIC bytes in an unparsed line, or a log line cut inside a multi-byte
-    // character. Sanitise a copy at this transport boundary, so the PIC bytes stay
+    // character. Sanitise at this transport boundary, so the PIC bytes stay
     // verbatim on serial, telnet, port 25238 and the raw diagnose path (ADR-177).
-    if (wsUtf8Valid(logMessage)) {
-      wsNoteSendStatus(wsTextAllNoThrow(logMessage));
-    } else {
-      if (wsSafeBufBusy) return;
-      wsSafeBufBusy = true;
-      wsUtf8Sanitize(logMessage, wsSafeBuf, sizeof(wsSafeBuf));
-      wsNoteSendStatus(wsTextAllNoThrow(wsSafeBuf));
-      wsSafeBufBusy = false;
-    }
+    if (!wsUtf8Valid(logMessage)) wsUtf8Sanitize(logMessage, logMessage, strlen(logMessage) + 1);
+    wsNoteSendStatus(wsTextAllNoThrow(logMessage));
   }
 }
 

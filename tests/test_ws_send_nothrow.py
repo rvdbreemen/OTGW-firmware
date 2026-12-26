@@ -52,8 +52,6 @@ static bool canSendWebSocket() { return true; }
 static bool isUplinkUp() { return true; }   // TASK-3617: link up, the gate itself is covered by test_net_link_loss_services_3617.py
 static bool wsUtf8Valid(const char* s) { return !strchr(s, '\xff'); }
 static void wsUtf8Sanitize(const char* s, char* d, size_t n) { strncpy(d, s, n - 1); d[n - 1] = 0; }
-static char wsSafeBuf[256];
-static volatile bool wsSafeBufBusy = false;
 static bool wsInitialized = true;
 static const uint16_t MAX_WEBSOCKET_CLIENTS = 3;
 static uint32_t platformFreeHeap() { return 1700; }
@@ -68,8 +66,8 @@ int main(int argc, char** argv) {
   g_throw = argc > 2 && argv[2][0] == '1';
   g_now = 100000;
   for (int i = 0; i < 3; i++) {
-    if (!strcmp(mode, "log")) sendLogToWebSocket("a log line");
-    else if (!strcmp(mode, "logbad")) sendLogToWebSocket("bad \xff byte");
+    if (!strcmp(mode, "log")) { char l[] = "a log line"; sendLogToWebSocket(l); }
+    else if (!strcmp(mode, "logbad")) { char l[] = "bad \xff byte"; sendLogToWebSocket(l); }
     else if (!strcmp(mode, "json")) sendWebSocketJSON("{\"type\":\"status\"}");
     else if (!strcmp(mode, "keepalive")) { lastKeepaliveMs = 0; handleWebSocket(); }
     g_now += 1000;   // inside one log interval
