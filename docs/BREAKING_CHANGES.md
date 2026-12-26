@@ -23,6 +23,14 @@ Checked against the last 1.x release, v1.7.9. MQTT on-change publishing, the `re
 
 The entries below this one were written during the 2.0.0 alphas and betas. Those about SAT and OT-Direct matter only to users of those builds or of that hardware.
 
+### Changed: MQTT topics of the maximum boiler capacity in summary mode (TASK-3879)
+
+With `PS=1` the gateway published message 15 on `MaxCapacityMinModLevel_value_hb` and `MaxCapacityMinModLevel_value_lb`. It now uses `MaxCapacityMinModLevel_hb_u8` and `MaxCapacityMinModLevel_lb_u8`, the same topics as in normal mode.
+
+**Who is affected:** only users who run the gateway in summary mode and read one of the two old topics in their own automation.
+
+**What to do:** read the new topics. The Home Assistant entities already use them.
+
 ### Removed: support for ESP32-S3 modules with octal flash (TASK-3745, ADR-392)
 
 The firmware no longer contains the driver for octal flash chips. That leaves more internal memory free.

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.999
+**  Version  : v2.0.0-beta.1000
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -2044,6 +2044,9 @@ const char *byte_to_binary(int x)
 }  //byte_to_binary
 
 
+// The three status messages: the request carries the master's flags, the answer the slave's.
+static bool isStatusMsgId(byte id) { return id==OT_Statusflags || id==OT_StatusVH || id==OT_SolarStorageMaster; }
+
 /*
   This determines if the value in the OpenTherm message is valid and can be used in the data object, MQTT or REST API.
   Rules are:
@@ -2051,7 +2054,8 @@ const char *byte_to_binary(int x)
   - if the OT message is a READ message, and the received OT msg is being read and acknowledged, then the value is valid.
   - if the OT message is a WRITE message, and the received OT msg is being written (OT_WRITE_DATA), then the value is valid.
   - if the OT message is a READ/WRITE message, and receive OT msg is being read and ackownledge, or, is being written, then the value is valid.
-  - if the OT message is a status message (from Heating, HAVC or Solar), then the message is always valid.
+  - if the OT message is a status message (MsgID 0, 70 or 101), then the request (READ-DATA) is valid too: it carries the master's
+    half of the status. The slave's half comes from a READ-ACK only; Data-Invalid and Unknown-DataID carry no status (TASK-3879).
 */
 bool is_value_valid(OpenthermData_t OT, OTlookup_t OTlookup) {
   if (OT.skipthis) return false;
@@ -2060,7 +2064,7 @@ bool is_value_valid(OpenthermData_t OT, OTlookup_t OTlookup) {
   _valid = _valid || (OTlookup.msgcmd==OT_READ && OT.type==OT_READ_ACK);
   _valid = _valid || (OTlookup.msgcmd==OT_WRITE && (OT.type==OT_WRITE_DATA || OT.type==OT_WRITE_ACK));
   _valid = _valid || (OTlookup.msgcmd==OT_RW && (OT.type==OT_READ_ACK || OT.type==OT_WRITE_DATA || OT.type==OT_WRITE_ACK));
-  _valid = _valid || (OT.id==OT_Statusflags) || (OT.id==OT_StatusVH) || (OT.id==OT_SolarStorageMaster);;
+  _valid = _valid || (isStatusMsgId(OT.id) && OT.type==OT_READ_DATA);
   return _valid;
 }
 
@@ -2098,7 +2102,7 @@ bool is_value_valid_for_master_topic(OpenthermData_t OT, OTlookup_t OTlookup) {
   _valid = _valid || (OTlookup.msgcmd==OT_READ && OT.type==OT_READ_ACK);
   _valid = _valid || (OTlookup.msgcmd==OT_WRITE && OT.type==OT_WRITE_DATA);
   _valid = _valid || (OTlookup.msgcmd==OT_RW && (OT.type==OT_READ_ACK || OT.type==OT_WRITE_DATA));
-  _valid = _valid || (OT.id==OT_Statusflags) || (OT.id==OT_StatusVH) || (OT.id==OT_SolarStorageMaster);
+  _valid = _valid || (isStatusMsgId(OT.id) && OT.type==OT_READ_DATA);
   return _valid;
 }
 
@@ -3714,12 +3718,13 @@ static void print_u8_single(uint16_t& value, bool useHB)
     char _msg[10] {0};
     const char* baseTopic = messageIDToString(static_cast<OTLibMessageID>(OTdata.id));
     utoa(activeByte, _msg, 10);
-    if (is_value_valid_for_master_topic(OTdata, OTlookupitem)) sendMQTTData(baseTopic, _msg);
+    const bool validForMaster = is_value_valid_for_master_topic(OTdata, OTlookupitem);
+    if (validForMaster) sendMQTTData(baseTopic, _msg);
     publishToSourceTopic(baseTopic, _msg, OTdata.rsptype);
 
     // Backward compatibility for earlier generic u8u8 decoding.
     publish_u8_alias_topics(baseTopic);
-    value = activeByte;
+    if (validForMaster) value = activeByte;   // ADR-097: a Write-Ack without a value must not replace the stored one (TASK-3879)
   }
 }
 
@@ -3850,6 +3855,7 @@ void print_rf_sensor_status_information(uint16_t& value)
 
   if (is_value_valid(OTdata, OTlookupitem)){
     publish_current_message_u8_alias_topics();
+    if (!is_value_valid_for_master_topic(OTdata, OTlookupitem)) return;   // ADR-097: the Write-Ack carries no value (TASK-3879)
 
     publish_mqtt_u8_value_topic(F("RFSensorStatusInformation_sensor_index"), sensorIndex);
     publish_mqtt_u8_code_and_text_topics(F("RFSensorStatusInformation_sensor_type_code"),
@@ -5548,6 +5554,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
       if (validForMaster) sendMQTTData(label, valueBuf);
       setMsgLastUpdated(msgid, trackedNow);
       if (validForMaster && msgid == 33) OTcurrentSystemState.Texhaust = static_cast<int16_t>(parsedValue);
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
@@ -5558,6 +5565,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
       if (validForMaster) sendMQTTData(label, valueBuf);
       setMsgLastUpdated(msgid, trackedNow);
       if (validForMaster) updatePSSummaryU16State(msgid, static_cast<uint16_t>(parsedValue));
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
@@ -5574,6 +5582,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
         if (msgid == 48) OTcurrentSystemState.TdhwSetUBTdhwSetLB = ((uint8_t)upperByte << 8) | (uint8_t)lowerByte;
         else if (msgid == 49) OTcurrentSystemState.MaxTSetUBMaxTSetLB = ((uint8_t)upperByte << 8) | (uint8_t)lowerByte;
       }
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
@@ -5584,9 +5593,10 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
       char lowerValueBuf[12] {0};
       utoa(upperByte, valueBuf, 10);
       utoa(lowerByte, lowerValueBuf, 10);
-      if (validForMaster) publishPSSummarySplitBytes(label, "_value_hb", "_value_lb", valueBuf, lowerValueBuf);
+      if (validForMaster) publishPSSummarySplitBytes(label, "_hb_u8", "_lb_u8", valueBuf, lowerValueBuf);   // as print_u8u8() (TASK-3879)
       setMsgLastUpdated(msgid, trackedNow);
       if (validForMaster && msgid == 15) OTcurrentSystemState.MaxCapacityMinModLevel = ((uint16_t)upperByte << 8) | lowerByte;
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
@@ -5600,6 +5610,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
         if (msgid == 71) OTcurrentSystemState.ControlSetpointVH = static_cast<uint8_t>(parsedValue);
         else if (msgid == 77) OTcurrentSystemState.RelativeVentilation = static_cast<uint8_t>(parsedValue);
       }
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
@@ -5628,6 +5639,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
           sendMQTTData(label, rawField);
           break;
       }
+      if (validForMaster) recordValueSource(msgid, OT_VALSRC_SUMMARY);
       return true;
     }
 
