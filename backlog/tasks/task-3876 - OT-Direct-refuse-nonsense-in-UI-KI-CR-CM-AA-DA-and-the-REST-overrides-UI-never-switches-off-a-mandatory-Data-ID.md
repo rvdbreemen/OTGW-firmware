@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:25Z'
-updated_date: '2026-12-26T11:34:57Z'
+updated_date: '2026-12-26T14:15:42Z'
 field_updated_at:
   status: '2026-12-26T09:39:46.412Z'
   assignee: '2026-12-26T09:39:46.412Z'
-  content: '2026-12-26T11:34:57.733Z'
+  content: '2026-12-26T14:15:42.962Z'
 labels:
   - opentherm
   - otdirect
@@ -75,4 +75,14 @@ Callers, from the code graph. otdPicDataIdArg() is called by handleOTDirectComma
 Evidence. Old code = beta.944 (10f66d44c). tests/test_otd_command_numbers_3876.py runs the real commands, the real restore and the real REST route. On the code of beta.944 it has 166 failing subtests and no errors, on this commit all 19 tests are green, and seven wrong variants are each refused. The tests that cut code from the changed files: 132 test files green, none red or skipped as a file. evaluate.py --quick: 115 passed, 0 failed, 1 warning (header guard of w5500.h, not from this task).
 
 Still open. Image size and static RAM follow with the build. Criterion 5 on a gateway: a unit on beta.895 stored 0100 as 0x0064 (measured 2026-12-26 by the bench-tester); the same check on this version is asked for. TP= is not tried on a real boiler.
+
+Second commit, after an independent review of 37dc3ab2e. Two repairs. (1) A line end behind a command from MQTT or from a REST body comes off before the command is queued (otgwCommandDropLineEnd()): since 37dc3ab2e "34" with a line feed was refused, where atoi() had read 34. The PIC ignores a line feed (gateway.asm 6.8 SerialReceive). (2) UI=, KI=, CR=, CM=, AA=, DA= and TP= without a number are answered with SE; the entry of the command stopped them without an answer, also before 37dc3ab2e. This belongs to criterion 6 ("a missing number"), so criterion 6 is complete only with this commit.
+
+Corrections to the first note. handleOTDirectCommand() does not run at the start: otdRestorePersistedCommands() sets the state itself. It skips a mandatory ID of the stored list; the text in settings.ini stays as it is until a UI= or KI= changes the list. Three more answers of TP= changed to the code of the PIC: TP=abc:5 gives SE (was BV), TP=11:5=-1 gives SE (was OR), TP=300 gives OR (was SE).
+
+Evidence. Old code = beta.981 (764fb2c11). tests/test_otd_command_line_end_3876.py and the new scene in tests/test_otd_command_numbers_3876.py are red there and green on this commit. On beta.981 with both repairs of this row: 39 test files green, the 3 for these repairs (35 tests) and 36 older ones that cut out a changed function, test_sat_lowload_contract among them. On beta.985 with this row, 6 of them again, the 3 new ones included: green. Between beta.985 and beta.991 no line changed in the sources they read, except version lines. evaluate.py --quick: 115 passed, 1 warning, 0 failed, on the two commits of this row together.
+
+Bench of the first commit on beta.949+37dc3ab, 2026-12-26: all 17 steps right on the OTGW32, 12 of them wrong on beta.944 just before. TP=11 and msgid=128 were already refused on beta.944, so they prove nothing about the repair. Image 2365968 B (beta.944: 2365728 B), static RAM 221012 B (beta.944: 221020 B). Measured on the same unit with beta.949 before this commit: 34 with a line feed does nothing over MQTT (unknownid, knownid, command) and over REST ({"command":"UI=34\n"} answers 202 and does nothing), and the seven commands without a number get no answer (six of them tried, not CM=). The two repairs of this commit were not on a gateway yet.
+
+Not in this task, older: the web page shows nothing when the overrides call answers 400 (v2.js), and SR=0: is accepted where the PIC answers BV.
 <!-- SECTION:NOTES:END -->

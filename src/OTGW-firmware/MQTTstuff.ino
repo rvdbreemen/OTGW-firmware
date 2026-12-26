@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.991
+**  Version  : v2.0.0-beta.993
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1145,6 +1145,7 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
             if (n < 0 || (size_t)n >= sizeof(otgwcmd)) {
               DebugTf(PSTR("MQTT raw command dropped: payload too long (%d >= %u)\r\n"), n, (unsigned)sizeof(otgwcmd));
             } else {
+              otgwCommandDropLineEnd(otgwcmd);
               MQTTDebugf(PSTR(" found command, sending payload [%s]\r\n"), otgwcmd);
               if (addCommandToQueue(otgwcmd, strlen(otgwcmd), true) == CmdQueueResult::Dropped) {   // TASK-1761: no reply topic, so log it
                 DebugTf(PSTR("MQTT command [%s] dropped (refused or queue full)\r\n"), otgwcmd);
@@ -1185,6 +1186,7 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
             if (n < 0 || (size_t)n >= sizeof(otgwcmd)) {
               DebugTf(PSTR("MQTT command [%s] dropped: composed command too long (%d >= %u)\r\n"), cmdBuf, n, (unsigned)sizeof(otgwcmd));
             } else {
+              otgwCommandDropLineEnd(otgwcmd);
               MQTTDebugf(PSTR(" found command, sending payload [%s]\r\n"), otgwcmd);
               if (addCommandToQueue(otgwcmd, strlen(otgwcmd), true) == CmdQueueResult::Dropped) {   // TASK-1761: no reply topic, so log it
                 DebugTf(PSTR("MQTT command [%s] dropped (refused or queue full)\r\n"), otgwcmd);

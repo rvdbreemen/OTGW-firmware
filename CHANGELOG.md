@@ -30,6 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Settings: a wrong address for the Bluetooth room sensor is now refused with a message. Before, the gateway stored it, and SAT then got no temperature from that sensor. An empty field still clears the choice. The sensors of the averaged room temperature get the same check (TASK-3850)
 - Temperature sensors: switching the sensor simulation on with telnet key `d` while the gateway starts can no longer hang the gateway and lose the names of the sensors. A name longer than 23 characters is no longer cut when a new sensor gets its default name (TASK-3817)
 - File explorer: an uploaded file with sensor names or SAT markers is no longer replaced by the older names or markers that the gateway was writing at that moment. Also repaired: after such an upload the names or markers could be gone until the next restart, because the gateway read the file before the upload was complete (TASK-3817)
+- OTGW32: `UI=`, `KI=`, `CR=`, `CM=`, `AA=`, `DA=` and `TP=` with nothing behind them now get the answer `SE`, as on the Original OTGW. Before, they got no answer at all (TASK-3876)
 
 ### Removed
 

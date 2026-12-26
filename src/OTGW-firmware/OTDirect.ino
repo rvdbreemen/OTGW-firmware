@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.991
+**  Version  : v2.0.0-beta.993
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4638,12 +4638,16 @@ static const char* otdPicFloatF88(const char* s, uint8_t kind, uint16_t &out, bo
 // TASK-1957: the commands that parse an empty value like the PIC: GetPercent/GetPosFloat/GetFloat refuse it with SE
 // (CS=, C2=, BS=, CC=, RT=, TT=, TC=, SB=, SW=, SH=; tests/command-4.stc 'CS=' -> SE), and OT=, MM=, CL= clear on
 // it (ClrOutsideT :4263, ClrMaxModLevel :4806, ClrCoolLevel :4463: "XX: -").
+// TASK-3876: also the commands that start with a decimal number (GetDecimalArg, gateway.asm 6.8:5044): AA=, DA=, UI=, KI=, CR=, TP=, and CM=.
 static inline bool otdPicBareValueCmd(char c0, char c1) {
   switch (c0) {
-    case 'C': return c1 == 'S' || c1 == '2' || c1 == 'C' || c1 == 'L';
+    case 'A': return c1 == 'A';
+    case 'C': return c1 == 'S' || c1 == '2' || c1 == 'C' || c1 == 'L' || c1 == 'R' || c1 == 'M';
+    case 'D': return c1 == 'A';
+    case 'K': case 'U': return c1 == 'I';
     case 'B': return c1 == 'S';
     case 'R': return c1 == 'T';
-    case 'T': return c1 == 'T' || c1 == 'C';
+    case 'T': return c1 == 'T' || c1 == 'C' || c1 == 'P';
     case 'S': return c1 == 'B' || c1 == 'W' || c1 == 'H';
     case 'O': return c1 == 'T';
     case 'M': return c1 == 'M';

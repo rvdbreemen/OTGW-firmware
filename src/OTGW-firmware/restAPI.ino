@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.991
+**  Version  : v2.0.0-beta.993
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -792,7 +792,7 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       if (!hasArgCompat("action") || !hasArgCompat("msgid")) {
         sendApiError(400, F("Missing 'action' and/or 'msgid' parameter")); return;
       }
-      // TASK-3876: 1 to 3 digits up to 127, checked as the command checks it. Read before the next argCompat(), which may reuse the buffer.
+      // TASK-3876: 1 to 3 digits up to 127, checked as the command checks it.
       const char* msgidRaw = argCompat("msgid");
       uint8_t msgid = 0;
       if (strlen(msgidRaw) > 3 || otdPicDataIdArg(msgidRaw, 0, msgid)) {
@@ -924,6 +924,7 @@ static void handleOtgw(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod 
     if (!extractJsonField(body, F("command"), cmdBuf, sizeof(cmdBuf))) {
       strlcpy(cmdBuf, body, sizeof(cmdBuf));
     }
+    otgwCommandDropLineEnd(cmdBuf);
     handleCommandSubmit(cmdBuf);
   } else if (strcmp_P(words[4], PSTR("command")) == 0) {
     // POST /api/v2/otgw/command/{cmd} — backward compat alias (prefer /commands)

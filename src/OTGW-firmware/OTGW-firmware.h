@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.991
+**  Version  : v2.0.0-beta.993
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -540,6 +540,12 @@ inline bool otgwCommandFormatOk(const char* s, size_t len) {
   const bool aLetter = (a >= 'A' && a <= 'Z') || (a >= 'a' && a <= 'z');
   const bool bAlnum  = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9');
   return aLetter && bAlnum;
+}
+// TASK-3876: the PIC ignores a line feed and takes a carriage return as the end of a command (gateway.asm 6.8 SerialReceive
+// :1457-1487). OT-Direct reads the text itself, so a line end behind an MQTT or REST command comes off: "UI=34\n" is UI=34.
+inline void otgwCommandDropLineEnd(char* cmd) {
+  size_t n = strlen(cmd);
+  while (n > 0 && (cmd[n - 1] == '\n' || cmd[n - 1] == '\r')) cmd[--n] = '\0';
 }
 // TASK-1695: while SAT is enabled no other channel may send CV control commands. True for CS=, CH=, MM=, C2=, H2=, TT= and TC= (case-insensitive);
 // HW=, SW=, SH= and every other command are free. Callers combine it with satOwnsControlSetpoint() and the satOwn argument of addCommandToQueue().
