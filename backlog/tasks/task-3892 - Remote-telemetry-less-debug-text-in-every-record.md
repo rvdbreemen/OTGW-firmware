@@ -5,10 +5,10 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:44Z'
-updated_date: '2026-12-26T13:16:27Z'
+updated_date: '2026-12-26T14:17:41Z'
 field_updated_at:
   status: '2026-12-26T12:58:19.444Z'
-  content: '2026-12-26T13:16:27.899Z'
+  content: '2026-12-26T14:17:41.929Z'
 labels:
   - firmware
   - telemetry
@@ -24,6 +24,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T13:16:27Z'
     checked: {ac: [2, 6]}
+  - at: '2026-12-26T14:17:41Z'
+    checked: {ac: [4, 5]}
 ---
 
 ## Description
@@ -39,8 +41,8 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:46: "En ja, mi
 - [ ] #1 First a measurement on the present build: which debug lines give how many bytes, over a named period and load. The table is in the notes, without a unit id or an address
 - [x] #2 The lines that are left out are listed with their share of the bytes and the reason
 - [ ] #3 The lines that the analysis uses stay: SATTUNEH, errors, and the messages about uploads and lost records. The decoder and the analysis scripts still work on a new recording
-- [ ] #4 Telnet still shows the same debug text as before
-- [ ] #5 The same measurement before and after, under the same load: bytes and records a minute, with the spread
+- [x] #4 Telnet still shows the same debug text as before
+- [x] #5 The same measurement before and after, under the same load: bytes and records a minute, with the spread
 - [x] #6 Static RAM and image size against the build before it; python evaluate.py --quick shows no new FAIL
 - [ ] #7 MQTT traffic can still be debugged through remote telemetry alone. The notes show how, on a recording of the new build: which messages went out and came in, and which failed
 <!-- AC:END -->
@@ -71,4 +73,10 @@ Commit a93709c66, beta.982. The host test is red on beta.944 and green on the ne
 Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
 
 Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
+
+Criterion 5, the unit with PSRAM and the built-in replay, page closed, one run each. beta.949: 15.5 min, 78 records, HTTP 200 78; bytes/min mean 5543 median 5537 quartiles 5448..5678 range 5080..6503; records/min mean 5.0 range 5..6; record B median 1092.5; upload ms median 2278.0 max 5035 | beta.985: 15.5 min, 38 records, HTTP 200 38; bytes/min mean 3139 median 2956 quartiles 2828..3231 range 2525..6127; records/min mean 2.4 range 2..5; record B median 1370.5; upload ms median 2273.5 max 2385. Evidence: OTGW-field-data/_evidence/task-3892/before-after-63.txt.
+
+Criterion 4: telnet has the same lines as before: "MQTT gate" 122.8 a minute (before 122.7) and "MQTT bit" 12.6 (before 12.6).
+
+Local recording of 5 minutes on beta.985: it decodes without an error, 0 lines "MQTT gate" and 0 "MQTT bit" (the same count finds 705 and 77 in a recording of beta.883), and it holds 436 MQTT publications as events, 403 OpenTherm lines and 10 SATTICK. Still open: a failed publication and a message that comes in were not in this recording (criterion 7), and a SATTUNEH line did not appear, in the run before either (criterion 3).
 <!-- SECTION:NOTES:END -->
