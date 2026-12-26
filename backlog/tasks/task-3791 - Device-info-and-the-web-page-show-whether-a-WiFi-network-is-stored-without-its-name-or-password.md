@@ -3,13 +3,14 @@ id: TASK-3791
 title: >-
   Device info and the web page show whether a WiFi network is stored, without
   its name or password
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-25T23:56:23Z'
+updated_date: '2026-12-26T02:29:01Z'
 field_updated_at:
-  content: '2026-12-25T23:56:23.503Z'
+  content: '2026-12-26T02:29:01.370Z'
+  status: '2026-12-26T02:29:01.370Z'
 labels:
   - network
   - web-ui
@@ -23,6 +24,10 @@ ordinal: 3747000
 workflow_history:
   - at: '2026-12-23T23:50:50Z'
     status: To Do
+  - at: '2026-12-26T02:29:01Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 3, 6, 7]}
 ---
 
 ## Description
@@ -39,17 +44,23 @@ The firmware knows this already: networkStuff.ino reads getWiFiIsSaved() at star
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 GET /api/v2/device/info has one field that says whether a WiFi network is stored, on a cable and on WiFi.
-- [ ] #2 The value is right without a restart after a network was stored through the setup portal and after the stored network was cleared, and after a restart. Host test on the real code for each case.
-- [ ] #3 The field uses the same source as the decision of the cable check, so both always say the same.
+- [x] #1 GET /api/v2/device/info has one field that says whether a WiFi network is stored, on a cable and on WiFi.
+- [x] #2 The value is right without a restart after a network was stored through the setup portal and after the stored network was cleared, and after a restart. Host test on the real code for each case.
+- [x] #3 The field uses the same source as the decision of the cable check, so both always say the same.
 - [ ] #4 The web page shows one line, stored or not stored, in every language the web page ships. With older firmware that lacks the field, the line is not shown. Page test, and screenshots of both cases with synthetic data.
 - [ ] #5 Neither the field nor the line contains the network name, the password or their length.
-- [ ] #6 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
-- [ ] #7 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
+- [x] #6 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
+- [x] #7 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25, otgw-dev, beta.931. Device info has the field wifi_stored, true or false, on a cable and on WiFi, from the same flag as the cable check. It is right without a restart after a network was stored through the setup page and after it was cleared. Host test: test_wifi_stored_3791.py 12 green; on the code before it 8 of the 12 are red, by assertion and without an error. Criterion 4, the line on the web page, is for otgw-webui. One change in behaviour, on purpose: a network that was typed but not joined now counts as stored at once, so with the cable back and a silent router the gateway tries WiFi. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: no static RAM and about 120 B of the image. The figure per task is an estimate from function sizes and texts, not a measurement. No tick in this note.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 46aafad54 (beta.931). tests/test_wifi_stored_3791.py: 12 green (OTGW-field-data/_comms/rc3-net-20261225/results/r1); on the code before it 8 of the 12 red (OTGW-field-data/_comms/rc3-net-20261225/x3, old3791). #1: test_on_the_cable, test_the_document_has_the_field_once_and_reads_it_once; on an OTGW32 on WiFi with beta.934 the field said true (OTGW-field-data/bench-76/2026-12-26/934/run.out). On a cable only in the host test. #2: test_joined_on_the_setup_page_without_a_restart, test_cleared_on_the_cable_and_on_wifi, test_after_a_start. #3: test_the_field_and_the_check_of_the_cable_read_the_same_flag.
+
+#6 and #7: evaluate.py --quick on dev: 0 failed. Sizes of 2.0.0-beta.934+888ed60 against 2.0.0-beta.923+6454054, for TASK-2038, TASK-3790, TASK-3791, TASK-3838, TASK-3846, TASK-3851, TASK-3858, TASK-3860 and TASK-3862 together: image 2365728 B against 2362960 B, limit 2376335 B; static RAM 221788 B against 221768 B, baseline 224248 B. scripts/check_static_ram.py passes. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, lines of 01:46.
+
+#4 and #5 stay open: both are also about the line on the web page, which otgw-webui still has to make.
 <!-- SECTION:NOTES:END -->

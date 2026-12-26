@@ -3,15 +3,15 @@ id: TASK-2038
 title: >-
   WiFi supervisor: count app-level progress (REST response / MQTT ack) under a
   starved heap; the ICMP probe alone is a link check
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-26T02:08:16Z'
+updated_date: '2026-12-26T02:28:58Z'
 field_updated_at:
-  status: '2026-12-24T18:37:58.294Z'
+  status: '2026-12-26T02:28:58.312Z'
   assignee: '2026-12-24T18:37:58.294Z'
-  content: '2026-12-26T02:08:16.901Z'
+  content: '2026-12-26T02:28:58.312Z'
 labels:
   - wifi
   - watchdog
@@ -24,6 +24,10 @@ workflow_history:
   - at: '2026-12-24T18:37:58Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T02:28:58Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -34,9 +38,9 @@ Follow-up of TASK-2026 (option B, coordinator 2026-11-19). The dead-link supervi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A reproduction on the host state machine where ICMP answers but no app progress happens under a starved heap: no action on the current code (red)
-- [ ] #2 A decision recorded (ADR amending ADR-258/ADR-261) on what counts as app-level progress and how a quiet healthy unit is protected against a false restart
-- [ ] #3 Fix with the same reproduction green, and a scenario with a quiet healthy unit (MQTT off, no REST) that never restarts
+- [x] #1 A reproduction on the host state machine where ICMP answers but no app progress happens under a starved heap: no action on the current code (red)
+- [x] #2 A decision recorded (ADR amending ADR-258/ADR-261) on what counts as app-level progress and how a quiet healthy unit is protected against a false restart
+- [x] #3 Fix with the same reproduction green, and a scenario with a quiet healthy unit (MQTT off, no REST) that never restarts
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -93,4 +97,12 @@ Robert, 2026-12-25, interactive in the coordinator session, on when the gateway 
 Bench of 2026-12-25 on an Original OTGW with an S3 module, 2.0.0-beta.883+240132f, before the change of beta.927. With the memory held and nobody asking for a page: no restart in 30 minutes, PASS. With requests: not shown, no pass and no fail; 0 of 90 requests were answered and there was no restart in 30 minutes, because the requests were refused before processAPI() (hd_parse_refused 70). Evidence: OTGW-field-data/bench-63/883/r2038_A.out, r2038_B.out, window_trial1.out, window_trial2.out and window3.out.
 
 Does the heating go on with the memory held (3.9 to 6.6 kB free, largest block 1460 to 3060 B, 30 minutes per run, same unit and build)? Run F, frost guard of SAT with the real PIC and the room temperature over MQTT every minute: the PIC answered every CS=, at most 30.0 s apart while the guard was on; 8 of 10 room changes reached the PIC within 3.4 s, 1 after 63.4 s, 1 did not (MQTT was down). Run S, the SAT regulator in simulation: 60 control ticks, 30.0 s apart. In both runs 0 of 60 web requests were answered, there was no restart and the settings were equal afterwards. MQTT came back each time right after the access point dropped the unit and it joined again, not by the dead-link check. Not shown: the chain from the SAT regulator to a boiler. Evidence: OTGW-field-data/bench-63/883/satpress_criteria.md, satpress_F.out and satpress_S.out.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 76784f121 and 21446d7c6. #1: tests/test_app_starved_2038.py on the code before the change, 7 of 15 red, five of them because no reconnect came (note of 2026-12-24). For the second part (ADR-403): tests/test_page_and_mqtt_dead_2038.py on the code of beta.883, 23 failures by assertion (OTGW-field-data/_comms/rc3-net-20261225/results/r1, old2038c).
+
+#2: ADR-330 and ADR-403, both Accepted.
+
+#3: the two files are green, 32 and 14 tests (OTGW-field-data/_comms/rc3-net-20261225/results/r1). The quiet gateway: test_a_quiet_gateway_with_mqtt_off_is_left_alone_while_the_router_answers and test_no_request_no_judgement.
+
+Not shown on a unit: the bench run on beta.883 did not reach the situation. So In Review.
 <!-- SECTION:NOTES:END -->

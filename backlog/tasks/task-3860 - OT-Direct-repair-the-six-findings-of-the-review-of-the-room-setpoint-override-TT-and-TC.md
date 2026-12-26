@@ -3,13 +3,13 @@ id: TASK-3860
 title: >-
   OT-Direct: repair the six findings of the review of the room setpoint override
   (TT= and TC=)
-status: In Progress
+status: In Review
 assignee: []
 created_date: '2026-12-25T14:18:54Z'
-updated_date: '2026-12-26T01:52:52Z'
+updated_date: '2026-12-26T02:29:28Z'
 field_updated_at:
-  content: '2026-12-26T01:52:52.446Z'
-  status: '2026-12-26T01:52:52.446Z'
+  status: '2026-12-26T02:29:06.383Z'
+  content: '2026-12-26T02:29:28.913Z'
 labels:
   - bug
   - ot-direct
@@ -25,6 +25,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 10]}
+  - at: '2026-12-26T02:29:06Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [2, 3, 4, 5, 6, 7, 8, 9]}
 ---
 
 ## Description
@@ -49,14 +53,14 @@ Build number 919, otgw-dev.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Finding 2: a TT= or TC= that does not fit in the queue is not answered as done, and SAT sends its value again without a change of the target.
-- [ ] #2 Finding 3: a second TT=0 or TC=0 in master mode without a thermostat sends the zero for MsgID 100 again.
-- [ ] #3 Finding 4: a TC= in the same pass as GW=2 stays in force or is reported as refused; it is never confirmed and then lost.
-- [ ] #4 Finding 5: after the switch to gateway mode no waiting write of MsgID 16 or 100 from an override goes to the boiler.
-- [ ] #5 Finding 6: the answer and the state of the override agree with what really went into the queue.
-- [ ] #6 Finding 7: a command that comes after a request to empty the queue is not lost, also when it takes the place of a waiting one.
-- [ ] #7 Each of 1 to 6 has a host test on the real code that is red on the old code and green on the fix.
-- [ ] #8 The tests of TASK-3571 and TASK-1728 are green, and the PIC and OT-Direct gateway mode behave as before.
-- [ ] #9 evaluate.py --quick shows no new FAIL.
+- [x] #2 Finding 3: a second TT=0 or TC=0 in master mode without a thermostat sends the zero for MsgID 100 again.
+- [x] #3 Finding 4: a TC= in the same pass as GW=2 stays in force or is reported as refused; it is never confirmed and then lost.
+- [x] #4 Finding 5: after the switch to gateway mode no waiting write of MsgID 16 or 100 from an override goes to the boiler.
+- [x] #5 Finding 6: the answer and the state of the override agree with what really went into the queue.
+- [x] #6 Finding 7: a command that comes after a request to empty the queue is not lost, also when it takes the place of a waiting one.
+- [x] #7 Each of 1 to 6 has a host test on the real code that is red on the old code and green on the fix.
+- [x] #8 The tests of TASK-3571 and TASK-1728 are green, and the PIC and OT-Direct gateway mode behave as before.
+- [x] #9 evaluate.py --quick shows no new FAIL.
 - [x] #10 Bench on an OTGW32 in master mode without a thermostat: TT= and TC= still write MsgID 16 and 100, and TT=0 ends that, also when it is sent twice.
 <!-- AC:END -->
 
@@ -78,4 +82,10 @@ Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (ne
 2026-12-26 otgw-docs, evidence opened and read. #1: tests/test_otd_override_queue_3860.py, red on the old code and green on the new code, also for the part that SAT sends its value again. Bench on an OTGW32 in master mode, no boiler, no thermostat, SAT off, 2.0.0-beta.934+888ed60: with a full queue TT=20 gets no answer; on beta.923 the same script got "done". Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, line of 02:35, and OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log.
 
 #10: bench on the same OTGW32 with 2.0.0-beta.934+888ed60, master mode, no boiler, no thermostat, SAT off. TT=20 writes MsgID 16 (1400) and MsgID 100 (0303); the first and the second TT=0 both write MsgID 100 0000. TC=20 writes MsgID 16 (1400) and MsgID 100 (0101); the first and the second TC=0 both write MsgID 100 0000 and nothing to MsgID 16. Old side: on beta.923 the second TT=0 wrote nothing; for TC=0 the old side was not run on a unit. Evidence: OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log and tc_twice_934.log, ledger lines of 02:35 and 02:51.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 814182a8b. On dev ca59902ce: tests/test_otd_override_queue_3860.py 19 green (run by otgw-docs) and tests/test_otd_mode_switch_queue_reset.py 11 green. On the code before it 12 and 3 red, by assertion (OTGW-field-data/_comms/rc3-net-20261225/results/q5, old932). One of the 12, test_3_a_new_override_replaces_an_owed_clear, was red without being on the list of expected red tests; it belongs to finding 3.
+
+#2: test_3_a_second_clear_sends_the_flags_again. #3: test_4_an_override_right_after_gw2_is_not_lost. #4: test_5_a_waiting_clear_does_not_follow_into_gateway_mode, test_5_an_owed_clear_does_not_follow_into_gateway_mode. #5: test_6_one_place_refuses_the_whole_override, test_6_a_clear_that_works_is_not_refused. #6: the three red tests of test_otd_mode_switch_queue_reset.py. #7: the red run above covers findings 1 to 6; the number in a test name is the number of the finding, and finding 7 is covered by test_otd_mode_switch_queue_reset.py.
+
+#8, on the source of dev, 2026-12-26 03:19: test_otd_late_thermostat_1728.py 38, test_otd_master_dial_3571.py 16, test_otd_tt_pic_parity.py 52, test_otd_pic_float.py 19 and test_otd_bare_commands.py 5, all green (OTGW-field-data/_comms/rc3-net-20261225/results/on-dev-934). #9: evaluate.py --quick on dev: 0 failed.
 <!-- SECTION:NOTES:END -->

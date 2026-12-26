@@ -3,15 +3,15 @@ id: TASK-3862
 title: >-
   OT-Direct: BS= in master mode and TP= are answered as done when the queue is
   full, but are not sent
-status: In Progress
+status: In Review
 assignee:
   - otgw-dev
 created_date: '2026-12-25T15:26:46Z'
-updated_date: '2026-12-26T01:52:54Z'
+updated_date: '2026-12-26T02:29:08Z'
 field_updated_at:
-  status: '2026-12-25T19:56:11.070Z'
+  status: '2026-12-26T02:29:08.071Z'
   assignee: '2026-12-25T19:56:11.070Z'
-  content: '2026-12-26T01:52:54.025Z'
+  content: '2026-12-26T02:29:08.071Z'
 labels:
   - bug
   - ot-direct
@@ -27,6 +27,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T01:52:54Z'
     checked: {ac: [6]}
+  - at: '2026-12-26T02:29:08Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 7, 8]}
 ---
 
 ## Description
@@ -47,14 +51,14 @@ Build number 920, otgw-dev, before RC3.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A BS= in master mode that does not fit in the queue is reported as refused, not answered as done, and nothing is lost without a word.
-- [ ] #2 After a refused BS= the value that the gateway keeps agrees with what is really sent to the boiler.
-- [ ] #3 A host test on the real code is red on the old code and green on the fix, for criteria 1 and 2.
-- [ ] #4 BS= in gateway mode, BS=0, and BS= while a TT= or TC= is active behave as before.
-- [ ] #5 evaluate.py --quick shows no new FAIL.
+- [x] #1 A BS= in master mode that does not fit in the queue is reported as refused, not answered as done, and nothing is lost without a word.
+- [x] #2 After a refused BS= the value that the gateway keeps agrees with what is really sent to the boiler.
+- [x] #3 A host test on the real code is red on the old code and green on the fix, for criteria 1 and 2.
+- [x] #4 BS= in gateway mode, BS=0, and BS= while a TT= or TC= is active behave as before.
+- [x] #5 evaluate.py --quick shows no new FAIL.
 - [x] #6 Bench on an OTGW32 in master mode: BS= with a full queue is reported as refused, or the notes say why this cannot be shown on a unit.
-- [ ] #7 A TP= that does not fit in the queue gets no normal answer and is reported as dropped. A host test on the real code is red on the old code and green on the fix.
-- [ ] #8 The static RAM of the image does not grow.
+- [x] #7 A TP= that does not fit in the queue gets no normal answer and is reported as dropped. A host test on the real code is red on the old code and green on the fix.
+- [x] #8 The static RAM of the image does not grow.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -78,4 +82,10 @@ Limits that stay: (a) two TP= for different parameters within the same wait stil
 Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (never flashed), against beta.923+6454054: image 2365728 B against 2362960 B (+2768 B), static RAM 221788 B against 221768 B (+20 B). None of those 20 B are for this task: it adds no variable. Not done: no run on a unit (criterion 6). No tick in this note.
 
 2026-12-26 otgw-docs, evidence opened and read. #6: bench on an OTGW32 in master mode, no boiler, no thermostat, SAT off, 2.0.0-beta.934+888ed60: with a full queue (highest 11, one of the 12 places stays free) BS=21 gets no answer and no write of room setpoint 21 reaches the line; TP=11:0=5 gets no answer either. On beta.923 the same script got "done" for both. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, line of 02:35, and OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log.
+
+2026-12-26 otgw-docs, evidence opened and read. On dev in 48cd734dd. tests/test_otd_bs_full_queue_3862.py 14 green and test_otd_ring_full_no_echo.py 3 green, on the source of dev, 2026-12-26 03:19 (OTGW-field-data/_comms/rc3-net-20261225/results/on-dev-934). On the code before it 6 tests red, exactly the expected ones (OTGW-field-data/_comms/task-3862-20261225/results, old933).
+
+#1: test_1_a_bs_that_does_not_fit_is_not_confirmed. #2: test_2_a_refused_value_does_not_reach_the_boiler_later, test_2_a_refused_value_does_not_rewrite_a_thermostat_later, test_2_the_value_of_before_a_refused_one_stays. #3: the red run above. #4: the control tests in the same file, and the five files named at criterion 8 of TASK-3860. #5: evaluate.py --quick on dev: 0 failed. #7: test_tp_that_does_not_fit_is_not_confirmed.
+
+#8, measured by otgw-docs: the variables of the ELF files of beta.923 and beta.934 compared by name. Two are new, webRefusedMs and webRefusedSeen, both of TASK-2038. None is of this task.
 <!-- SECTION:NOTES:END -->
