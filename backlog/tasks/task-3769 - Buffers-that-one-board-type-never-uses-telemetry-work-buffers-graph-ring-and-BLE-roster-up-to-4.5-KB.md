@@ -6,10 +6,10 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-23T15:27:46Z'
-updated_date: '2026-12-26T18:36:40Z'
+updated_date: '2026-12-26T19:07:15Z'
 field_updated_at:
   status: '2026-12-26T15:28:01.591Z'
-  content: '2026-12-26T18:36:40.564Z'
+  content: '2026-12-26T19:07:15.094Z'
 labels:
   - heap
   - telemetry
@@ -60,4 +60,6 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 2026-12-26 otgw-docs: the part about the list of Bluetooth sensors, which did not go into RC3, is now TASK-3898 (milestone 2.0.0, words of Robert there).
 
 2026-12-26 otgw-docs: correction, the task for the list of Bluetooth sensors is TASK-3899, not TASK-3898.
+
+2026-12-26 otgw-docs, bench results on both boards, read in the build ledgers of 2.0.0-beta.999+0cbe961 and +e3f3b88. Before is beta.994, after is beta.999+0cbe961, which also holds TASK-3754 and TASK-3767, so the figures are of the three together. Original OTGW with an ESP32-S3 module (PSRAM): 57116 B free without an upload, was 49408 and 49304 B; largest free block 31732 B, unchanged; graph history status 200. OTGW32 (no PSRAM), one round after against the mean of three rounds before: 5213 to 5439 B more free; largest free block 63476 B, was 57332 to 61428 B; graph history status 200. On the RC3 build e3f3b88 the OTGW32 gave 120 slots of 30 s after 66 minutes, and the page drew the SAT line at opening and after a reload without page errors. Limits: the temperatures were empty, because that unit has no boiler or thermostat; 40 of the 120 slots have no SAT target, all in the time of the replay trials; the answer No for telemetry was not tried on a gateway, only in the host test.
 <!-- SECTION:NOTES:END -->

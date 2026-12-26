@@ -4,10 +4,10 @@ title: SAT heating-curve samples as 16 bit values, about 2.9 KB internal RAM
 status: In Progress
 assignee: []
 created_date: '2026-12-23T13:00:51Z'
-updated_date: '2026-12-26T16:29:08Z'
+updated_date: '2026-12-26T18:53:43Z'
 field_updated_at:
   status: '2026-12-26T15:27:58.531Z'
-  content: '2026-12-26T16:29:08.060Z'
+  content: '2026-12-26T18:53:43.179Z'
 labels:
   - heap
   - sat
@@ -53,4 +53,6 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 Evidence 2026-12-26. AC1: tests/test_sat_hcr_median_in_place.py gives the same median for the 16-bit ring and a float ring on random samples, and is red on the old code (rc 1). AC3: 52 test files that read SATcycles.ino rc 0, evaluate.py --quick rc 0. On dev since 16:42 as f4829404c.
 
 Measured in the ELF of beta.994 (df0f5c2) against beta.999 (0cbe961): _hcr_samples -2880 B; static RAM of the whole row 221004 -> 213316 B. AC2 stays open: the two builds do not share one commit base, and otgw-dev lowers the baseline in a separate commit after the build of the row. File: OTGW-field-data/_evidence/ram-994-vs-999_2026-12-26.txt.
+
+2026-12-26 otgw-docs, bench result of RC3 (beta.999, build e3f3b88) on an OTGW32 (Build ledger 2.0.0-beta.999+e3f3b88, line of 19:15), with a file of 3 days and 40 samples: the 3 daily values were loaded and written back equal. The 40 samples of the day were not kept: 0 after the start. The code loads them and then clears the counter; the commit before this task has the same order, so this task did not cause it. That fault is TASK-3898. So the conversion of the samples to 16 bits is shown by the host test only, not on a gateway.
 <!-- SECTION:NOTES:END -->
