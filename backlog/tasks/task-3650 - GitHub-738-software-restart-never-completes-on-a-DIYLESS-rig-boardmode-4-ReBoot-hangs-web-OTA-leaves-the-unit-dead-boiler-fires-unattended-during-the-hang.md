@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-21T17:29:45Z'
-updated_date: '2026-12-26T07:57:51Z'
+updated_date: '2026-12-26T09:12:30Z'
 field_updated_at:
-  content: '2026-12-26T07:57:51.344Z'
+  content: '2026-12-26T09:12:30.491Z'
 labels:
   - bug
   - safety
@@ -77,4 +77,6 @@ AC6: the same answer includes his yes on the warning text ("jouw ja op de waarsc
 Check of AC2 to AC4 against TASK-3709 (otgw-docs, read in code of 03c9cb576, not run on a DIYLESS board): none of them is waived. AC2 open: nothing drives the OpenTherm output pin to the idle level; the build avoids the restart instead. AC3: the restart does not complete, it is refused; the second branch of the AC (gap named, field check asked from the reporter) has its evidence in the GitHub #738 comment of 2026-12-22 08:44Z. AC4: the new build refuses a web update on this board; the step to beta.743 from an older build is not covered and is named in TASK-3719. No Done before beta.743 is public and the field proof rule is met.
 
 2026-12-26 otgw-docs, on the order of the coordinator (08:47 and 08:58): moved from milestone 2.0.0 to 2.1.0. Robert, typed in the BlueFlame session on 2026-12-26, about 08:45, passed on by the coordinator: "DIYLESS is voor 2.1.0". The protection in the firmware and the warning in the release notes stay in 2.0.0. The new milestone is no waiver of criterion 3 of TASK-1740 (open bugs with a high priority); that stays open until Robert says something about it himself.
+
+2026-12-26 otgw-docs: Robert, interactive in the coordinator session, 2026-12-26, 09:57, passed on by the coordinator: "Ja, ontheffing" on criterion 3 of TASK-1740, for this task only. The question, the risk and his answer are in the notes of TASK-1740.
 <!-- SECTION:NOTES:END -->
