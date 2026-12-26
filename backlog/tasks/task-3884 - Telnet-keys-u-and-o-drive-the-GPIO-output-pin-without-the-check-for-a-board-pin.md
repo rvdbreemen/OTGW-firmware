@@ -3,14 +3,15 @@ id: TASK-3884
 title: >-
   Telnet keys u and o drive the GPIO output pin without the check for a board
   pin
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-26T10:29:39Z'
-updated_date: '2026-12-26T14:16:13Z'
+updated_date: '2026-12-26T14:18:21Z'
 field_updated_at:
   assignee: '2026-12-26T10:52:32.584Z'
   content: '2026-12-26T14:16:13.661Z'
+  status: '2026-12-26T14:18:21.265Z'
 labels:
   - firmware
   - bug
@@ -23,6 +24,9 @@ ordinal: 3840000
 workflow_history:
   - at: '2026-12-26T10:29:47Z'
     status: To Do
+  - at: '2026-12-26T14:18:21Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
