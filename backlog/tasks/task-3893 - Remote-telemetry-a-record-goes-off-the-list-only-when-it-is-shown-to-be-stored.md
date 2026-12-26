@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:55:34Z'
-updated_date: '2026-12-26T13:37:51Z'
+updated_date: '2026-12-26T22:23:56Z'
 field_updated_at:
   status: '2026-12-26T13:37:51.805Z'
-  content: '2026-12-26T13:37:47.756Z'
+  content: '2026-12-26T22:23:56.387Z'
 labels:
   - firmware
   - bug
@@ -30,6 +30,8 @@ workflow_history:
   - at: '2026-12-26T13:37:51Z'
     from: In Progress
     status: In Review
+  - at: '2026-12-26T22:23:54Z'
+    checked: {ac: [8]}
 ---
 
 ## Description
@@ -62,7 +64,7 @@ This part was in TASK-3882 for a short time; the rest of that task stays in 2.0.
 - [x] #5 Newer records wait in the ring during the waiting time and are sent in order afterwards. Host test
 - [x] #6 Host test, first red on the old code: an HTTP 200 without the id of the stored record does not release the record
 - [x] #7 A resend of a record that the server already has is still released and does not count as a loss. Host test
-- [ ] #8 Bench: a server that refuses one record and takes the others; the numbers of the records at the collection point and in the gateway agree
+- [x] #8 Bench: a server that refuses one record and takes the others; the numbers of the records at the collection point and in the gateway agree
 - [x] #9 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
@@ -86,4 +88,6 @@ Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry t
 Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 
 Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the built-in replay, against beta.949 under the same load: 37 records stored, none missing, 38 uploads all HTTP 200, median 2.27 s (before 2.28 s), dropped, evicted, failed and refused_lost 0, no restart, 165 settings equal. The answers of the real collection point are recognised: no wait for an answer without a length. No refusal happened. Field signal still needed: a named public beta that carries this code, and its remote telemetry read back.
+
+Bench by otgw-bench-63 on an Original OTGW with an ESP32-S3 module and PSRAM, 2026-12-26 22:03 to 23:18, on trial build 2.0.0-beta.9899+05e860d (app sha256 7315a35749ebe24989e8ddaecfb6d473d81a6cc6389767d340bda545ed49d4fe). Its firmware code is that of RC3 (2.0.0-beta.999+e3f3b88); the differences are the version number, the switch that lets /telemetry.cfg set host and port, and one extra test certificate. The collection point was a stand-in server on the laptop, not the real one. The coordinator accepted this trial build as proof for this criterion (23:22). Criterion 8: one record was refused every time and the others were taken. It was offered three times, 5.4 and 9.8 minutes apart; then refused_lost was 1 in the gateway and exactly one number was missing at the server, the others in order. A record that was refused once was stored 6.0 minutes later. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:21) and OTGW-field-data/bench-63/389x-part2 (steps.out, report.txt, health.jsonl). otgw-docs counted the log of the stand-in server again: 179 records stored, none twice, one number missing in the whole run, and that is the record that was refused on purpose.  Limits: not the RC3 binary itself, not the real server, and about 2.4 records a minute stored over the run, so a unit with heavy traffic is not covered (TASK-3516 #6 and #10). The counter lost_cut (text cut inside a record) went up by about one in 8 minutes, before the trial on RC3 as well; it is no lost record and was not examined.
 <!-- SECTION:NOTES:END -->

@@ -5,11 +5,11 @@ status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
-updated_date: '2026-12-26T13:37:56Z'
+updated_date: '2026-12-26T22:23:59Z'
 field_updated_at:
   status: '2026-12-26T13:37:56.956Z'
   assignee: '2026-12-26T11:41:16.758Z'
-  content: '2026-12-26T13:37:54.503Z'
+  content: '2026-12-26T22:23:59.117Z'
 labels:
   - firmware
   - telemetry
@@ -29,6 +29,8 @@ workflow_history:
   - at: '2026-12-26T13:37:56Z'
     from: In Progress
     status: In Review
+  - at: '2026-12-26T22:23:57Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -56,7 +58,7 @@ What it costs, as the coordinator told Robert: in a long failure every gateway t
 - [x] #2 Host test on the real functions, first red on the old code: after any number of failed attempts, and for every outcome, the wait is never longer than 10 minutes
 - [x] #3 The spread between gateways stays: the wait still differs per gateway. The simulation of ADR-353 with 100 gateways that recover at the same moment is run again with the new maximum, and the figures are in the notes
 - [x] #4 No unsent record is given up because of the shorter wait. Host test
-- [ ] #5 Bench: a failure of the collection point that is longer than the old first waits; the time between the return of the server and the first stored record is at most 10 minutes and is in the notes
+- [x] #5 Bench: a failure of the collection point that is longer than the old first waits; the time between the return of the server and the first stored record is at most 10 minutes and is in the notes
 - [x] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
@@ -88,4 +90,6 @@ Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry t
 Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
 
 Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the built-in replay, against beta.949 under the same load: 37 records stored, none missing, 38 uploads all HTTP 200, median 2.27 s (before 2.28 s), dropped, evicted, failed and refused_lost 0, no restart, 165 settings equal. No failure of the collection point happened. Field signal still needed: a named public beta that carries this code, and its remote telemetry read back.
+
+Bench by otgw-bench-63 on an Original OTGW with an ESP32-S3 module and PSRAM, 2026-12-26 22:03 to 23:18, on trial build 2.0.0-beta.9899+05e860d (app sha256 7315a35749ebe24989e8ddaecfb6d473d81a6cc6389767d340bda545ed49d4fe). Its firmware code is that of RC3 (2.0.0-beta.999+e3f3b88); the differences are the version number, the switch that lets /telemetry.cfg set host and port, and one extra test certificate. The collection point was a stand-in server on the laptop, not the real one. The coordinator accepted this trial build as proof for this criterion (23:22). Criterion 5: the server was dead for 35 minutes. Seven attempts, with waits of 0.6, 1.1, 3.7, 7.2, 8.5 and 9.7 minutes between them. The first record was stored 4.4 minutes after the return of the server; 85 waiting records were stored in 3.5 minutes and none is missing. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:21) and OTGW-field-data/bench-63/389x-part2 (steps.out, report.txt, health.jsonl). otgw-docs counted the log of the stand-in server again: 179 records stored, none twice, one number missing in the whole run, and that is the record that was refused on purpose.  Limits: not the RC3 binary itself, not the real server, and about 2.4 records a minute stored over the run, so a unit with heavy traffic is not covered (TASK-3516 #6 and #10). The counter lost_cut (text cut inside a record) went up by about one in 8 minutes, before the trial on RC3 as well; it is no lost record and was not examined.
 <!-- SECTION:NOTES:END -->
