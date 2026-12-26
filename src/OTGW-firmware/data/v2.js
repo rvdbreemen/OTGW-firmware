@@ -10620,7 +10620,7 @@
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
       // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
       var failed = false;
-      if (st.regOn) regOff = !st.reg;
+      if (st.regOn) { regOff = !st.reg; regAskOn = !!st.reg; }
       var regWas = regShared(setData), regHttp = 0; st.telFailed = false; st.regErr = '';
       function fail(p) { failed = true; if (p[0] === 'remotetelemetry') st.telFailed = true; }
       kv.reduce(function (c, p) {
@@ -11716,7 +11716,7 @@
     });
   }
   function regAnswer(on, source) {
-    regOff = !on;
+    regOff = !on; regAskOn = !!on;   // a choice that is not stored: the header card starts with it
     var timer, slow = new Promise(function (r, no) { timer = setTimeout(function () { no({ net: true }); }, 15000); });
     return Promise.race([regPost('statistics', on, source), slow]).then(function () { clearTimeout(timer); return regStored(on, source); }, function (e) {
       clearTimeout(timer); if (e && e.http) return regRefused(e.http);

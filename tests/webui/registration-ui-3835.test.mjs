@@ -152,6 +152,17 @@ test('registration in the first-run wizard', { skip: !CHROME && 'no Chrome' }, a
       });
     }
   });
+  await t.test('W9 off in the wizard is not stored: the header card starts with off, and OK sends off again', async () => {
+    await withPage(WIZ({ status: 409 }), async (h, g) => {
+      await toStep(h); await click(h, 'reg-toggle'); await click(h, 'finish-reg');
+      assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 8000)); await click(h, 'go');
+      assert.ok(await h.until(`!!document.getElementById('regAsk')`, 45000), 'the chip: the gateway has no answer yet');
+      await h.evalJs(`document.querySelector('#regAsk .tel-q').click()`);
+      assert.equal(await h.evalJs(`document.querySelector('#regAskPop [role="switch"]').getAttribute('aria-checked')`), 'false', 'off does not turn into on');
+      g.status = 200; await click(h, 'reg-ok'); assert.ok(await waitFor(() => g.share === 'off'), 'off is stored');
+      assert.deepEqual(answers(g).map((p) => p.value), [false, false]); await sleep(4000); assert.deepEqual(h.collected, [], 'nothing is sent');
+    });
+  });
   await t.test('W5 a run again shows the stored choice; an older firmware has no step', async () => {
     await withPage(WIZ({ share: 'off' }), async (h) => { assert.equal((await toStep(h)).on, 'false'); });
     await withPage(WIZ({ keys: false }), async (h, g) => {

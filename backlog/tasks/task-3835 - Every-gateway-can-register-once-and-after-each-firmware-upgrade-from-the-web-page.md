@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-26T13:38:04Z'
+updated_date: '2026-12-26T13:39:14Z'
 field_updated_at:
   status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-26T13:38:04.573Z'
+  content: '2026-12-26T13:39:14.185Z'
 labels:
   - telemetry
   - registration
@@ -165,4 +165,8 @@ Still open on a unit: a report after an update between two versions that both ha
 Red and green for build 916. On the page of beta.895 exactly four cases are red: C5 (#14, #16), C6 (#15), S7 (#2, from Settings) and S8 (#2, from the wizard run again). W7 (#10: 404, 403 and no answer while the wizard is open) and W8 (#6: the answer about remote telemetry of a moment ago is in the report) are green on beta.895 too, so they are proven with two broken copies: a page with a message after a refused report makes only W7 red, a page without the line for the latest answer makes only W8 red.
 
 Known and not repaired, read in the code and not tested: a settings answer that was made before the click on "off" but arrives later can show the switch as on until the next read. Nothing is sent, because the choice on the page counts. Not tested: a real gateway with build 916.
+
+2026-12-26 otgw-webui: an independent review of the landing stack found that "off" chosen in the wizard, when the gateway did not store it, came back as "on" in the header card. Nothing was sent without OK. Repaired in regAnswer() and in the commit of the wizard; new test case W9 in registration-ui-3835.
+
+Tests on this page, 2026-12-26: registration-3835 12 of 12 cases and registration-ui-3835 23 of 23 cases green (13:28 and 13:30). On the page before this repair only W9 is red ("off does not turn into on", true instead of false), the other cases are green. Before that, registration-phone-3835 was 10 of 10 green (12:04). Not tested: a real gateway.
 <!-- SECTION:NOTES:END -->
