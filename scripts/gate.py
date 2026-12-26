@@ -56,6 +56,7 @@ BUILD_NAME_RE = re.compile(r"(\d+\.\d+\.\d+-[A-Za-z]+\.\d+\+[0-9a-f]{7,})")
 # setup added 2026-12-23 (TASK-3739): tests/test_setup_network_name_3720.py, on dev since 4c9e68046.
 # Line 11 added 2026-12-24 for six files of TASK-1728, 3339, 3485, 3786 and 3808 (none is a sat or webui test).
 # restart and room added 2026-12-25: the tests of TASK-3832 (network) and TASK-3771 (SAT, settings and OT-Direct in one file).
+# labels and register added 2026-12-26: tests/test_labels_markers_locks_3817.py and tests/test_register_search.py.
 FULL_ONLY_FAMILIES = frozenset("""
 remote capture mqtt flash rest build fs ws settings beta pic wifi ot ha board ble weather update release
 reboot location diag debug telnet sim setting open no migrate manual graph field espmqttclient done discord
@@ -66,7 +67,7 @@ firmware favicon evaluate espasyncws esp elevation docs dl discovery device core
 buildledger bridge25238 bootcount bat asynctcp assert ap analyze agentic agent gate hygiene
 bump diyless efuse n8r8 openapi orphan page pr ps psramhold rbp status thermal
 boot eth link hourly restack hostcc ledger pad protected rule setup webhook wolf worktree
-otgw32 own timer timers weeks wire restart room statistics
+otgw32 own timer timers weeks wire restart room statistics labels register
 """.split())
 
 
