@@ -10,7 +10,8 @@ PIC ground truth (otgw-6.8/gateway.asm): GetDecimalArg :5044-5069 (no digit firs
 then the end of the text (SE); MandatoryID :3409-3416 (a mark on 0, 1, 3, 14, 17 or 25 never holds); SlaveParameter
 :4496-4559 (TP=).
 
-HOST evidence, on the REAL code, cut out of the sources and compiled: the command branches, the parser, the send schedule, the
+HOST evidence, on the REAL code, cut out of the sources and compiled: the entry of the command with its check on a missing value,
+the command branches, the parser, the send schedule, the
 tables, the restore at boot, otdSrReply() and the POST part of the overrides route with argCompat(). A queued command runs in
 the same branches, as the next loop pass does. STUBBED: the request, the queues and the answer line.
 NOT run here: the web server, the OT wire, and a real boiler or thermostat.
@@ -77,6 +78,7 @@ enum class OpenThermMessageID : uint8_t { Status = 0 };
 struct OpenTherm { static unsigned long buildRequest(OpenThermMessageType t, OpenThermMessageID id, unsigned d) { return ((unsigned long)t << 28) | ((unsigned long)(uint8_t)id << 16) | d; } };
 static bool otdWriteRefused = false;
 static uint16_t otdDhwSetF88 = 0;   // set by otdRestorePersistedCommands() since TASK-3886
+struct OtdCmdPrefixScope { void set(char, char) {} };
 static bool otCmdEnqueue(unsigned long f) { char b[16]; snprintf(b, sizeof b, "%s%08lX", g_tx.empty() ? "" : " ", f); g_tx += b; return true; }
 static uint8_t otMasterStatusFlags = 1, otDHWOverride = 0xFF, otIgnoreTransitions = 1, otOverrideHB = 1;
 static uint16_t floatToF88(float c) { return (uint16_t)(c * 256.0f); }
@@ -88,16 +90,13 @@ static void sendOTDirectOverridesJSON() { g_http = 200; }
 """
 
 MAIN = r"""
-static bool command(char* buf) {
-  const char cmd0 = buf[0], cmd1 = buf[1];
-  char* value = buf + 3;
-  char rspBuf[16];
+@@ENTRY@@
   if (false) {}
 @@BRANCHES@@
   else { g_ans += "NG"; return false; }
   return true;
 }
-static void run(const std::string& s) { char b[64]; strlcpy(b, s.c_str(), sizeof b); command(b); }
+static void run(const std::string& s) { handleOTDirectCommand(s.c_str(), (int)s.size(), false); }
 static void post() {
 @@ROUTE@@
 }
@@ -196,7 +195,9 @@ def program(otd, rest):
         marked(otd, "otdRestorePersistedCommands"),
         cut(otd, "static void setResponseModifier("),
         cut(otd, "static void clearResponseModifier("),
-        MAIN.replace("@@BRANCHES@@", "\n".join(braced(otd, r"^  else if \(cmd0 == '%s' && cmd1 == '%s'\) \{" % tuple(c)) for c in COMMANDS))
+        cut(otd, "static inline bool otdPicBareValueCmd("),
+        MAIN.replace("@@ENTRY@@", between(otd, "bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {", "  // TASK-1150 / ADR-179"))
+            .replace("@@BRANCHES@@", "\n".join(braced(otd, r"^  else if \(cmd0 == '%s' && cmd1 == '%s'\) \{" % tuple(c)) for c in COMMANDS))
             .replace("@@ROUTE@@", route),
     ]
     return "\n".join(parts)
@@ -356,6 +357,14 @@ class Numbers(unittest.TestCase):
         self.assertEqual((r["ans"], r["tx"]), ("TP: 11:5=20", "100B0514"))
 
 
+    # --- a command without a value ------------------------------------------------------------------------------------------
+    def test_a_missing_value_is_answered_with_se(self):
+        for cmd in ("UI", "KI", "CR", "CM", "AA", "DA", "TP"):
+            with self.subTest(cmd):
+                r = self.gw.go("x %s=" % cmd)[0]
+                self.assertEqual((r["ans"], r["tx"], r["dirty"], kept(r)), ("SE", "", "0", NONE))
+
+
 @unittest.skipIf(OLD, "the wrong variants are made from the present code")
 class WrongVariants(unittest.TestCase):
     """The checks above see each of these mistakes, for its own reason."""
@@ -395,6 +404,10 @@ class WrongVariants(unittest.TestCase):
     def test_rest_takes_a_long_msgid(self):
         gw = self.variant(rest=[("strlen(msgidRaw) > 3 || ", "")])
         self.assertEqual(gw.go("p action=ui&msgid=0005")[0]["http"], "200")
+
+    def test_the_entry_does_not_let_a_bare_tp_in(self):
+        gw = self.variant(otd=[("    case 'T': return c1 == 'T' || c1 == 'C' || c1 == 'P';", "    case 'T': return c1 == 'T' || c1 == 'C';")])
+        self.assertEqual(gw.go("x TP=")[0]["ans"], "")
 
     def test_tp_does_not_look_after_the_value(self):
         gw = self.variant(otd=[('      if (!err && *p) err = "SE";   // text after the value\n', "")])

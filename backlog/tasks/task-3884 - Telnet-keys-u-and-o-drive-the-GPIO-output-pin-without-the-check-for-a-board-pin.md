@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-26T10:29:39Z'
-updated_date: '2026-12-26T10:52:32Z'
+updated_date: '2026-12-26T14:16:13Z'
 field_updated_at:
   assignee: '2026-12-26T10:52:32.584Z'
-  content: '2026-12-26T10:52:32.585Z'
+  content: '2026-12-26T14:16:13.661Z'
 labels:
   - firmware
   - bug
@@ -51,4 +51,12 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:18: "JA, in 2.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: before RC3, owner otgw-dev. Robert, typed in the coordinator session, 2026-12-26 11:42, on the question whether this task goes before RC3: "4. Ja".
+
+What it does. Keys u and o call outputKeyPressed() (outputs_ext.ino). It writes the pin only when boardHasOutputPin() is true, the output is on in the settings, and settingGpioInRange() and isBoardReservedPin() accept the pin. In every other case it writes nothing and says why, at every key press: validateGPIOOutputsConfig() reports a refused pin only once. The levels are the same as before (ON is LOW). Key i already had the checks (initOutputs()), key j only reads.
+
+Callers, from the code graph: handleDebugChar() is the only one.
+
+Evidence. Old code = beta.981 (764fb2c11): on the OTGW32 key u wrote GPIO 16, the reset line of the network chip. tests/test_telnet_output_keys_3884.py is red there and green on this commit; four variants, each without one of the checks, are refused. The older tests are counted in the note of TASK-3876, the commit before this one. evaluate.py --quick: 115 passed, 1 warning, 0 failed, on the two commits of this row together.
+
+Not proven. No gateway has run this yet: a press of u on an OTGW32 must give the line "nothing written, this board has no output pin" and no restart of the network chip. That chip is not on our bench units, so the bench can show the line only.
 <!-- SECTION:NOTES:END -->
