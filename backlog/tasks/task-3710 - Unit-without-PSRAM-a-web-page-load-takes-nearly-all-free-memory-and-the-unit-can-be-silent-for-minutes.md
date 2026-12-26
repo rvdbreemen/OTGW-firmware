@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-25T20:52:14Z'
+updated_date: '2026-12-26T02:25:22Z'
 field_updated_at:
-  content: '2026-12-25T20:52:14.689Z'
+  content: '2026-12-26T02:25:22.865Z'
 labels:
   - bug
   - heap
@@ -151,4 +151,6 @@ AC4 stays open for one part: answers sent in pieces (settings, device/info, sat/
 2026-12-24 (otgw-dev-2): that the web page asks a cut or refused answer again is tested on the host and in one bench load per unit with a forced cut. How it behaves while memory is really short is only read in the code (data/v2.js, fetchWithRetry: one after the other, after 0.4 and 0.8 s, never more requests at the same time); no bench run covers it.
 
 2026-12-24 (otgw-dev-2), low heap of 4428 B on .76 in the third restart with 783, from the logs: two low points within one second while the page file (181,854 B) was being sent, no cut answer, all requests around it answered with 200. What held the last 8 to 10 KB is not known. Earlier restarts on the same unit with the same requests: 723 716 to 11,096 B (39 restarts), 731 1160 to 8476 B (33 restarts), 774 9232 to 14,004 B (3 restarts).
+
+2026-12-26, otgw-dev, criterion 4, the part about answers sent in pieces, test only: tests/test_rest_pieces_no_memory_3710.py, 9 tests. Memory is refused at every allocation of an answer of about 8 KB, once, for good or until a later round, with three sizes of the TCP window. The browser gets the complete answer or a connection that is broken off, never a closing piece after wrong content. After one refused allocation the library asks again in the next round and the answer arrives in full. Red on 914e28fa8, the code before the repair of beta.808, in exactly two tests: the settings answer with a WiFi name of 15 characters or more, and a value that needs memory for each piece. Criterion 4 stays open: when there is no memory for the answer object itself, at the start, nothing catches that; it is counted in the output of the test (start=) and belongs to TASK-3226. Not reached: lwIP, the real heap, a real browser. No tick in this note.
 <!-- SECTION:NOTES:END -->
