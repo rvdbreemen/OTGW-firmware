@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.h
-**  Version  : v2.0.0-beta.998
+**  Version  : v2.0.0-beta.999
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -15,11 +15,11 @@
 **  The glue (sampling from firmware state, mutex, REST handler, choice of
 **  backing storage) lives in graphHistoryStuff.ino.
 **
-**  Two sizes, one slot layout (14 B):
-**    - every board:  126 slots of 30 s in a static array (1764 B, ADR-053),
-**                    120 emitted = 1 h;
+**  Two sizes, one slot layout (18 B):
+**    - no PSRAM ring: 126 slots of 30 s in one never-freed block of internal
+**                    heap (2268 B, ADR-420), 120 emitted = 1 h;
 **    - PSRAM boards: 5046 slots of 120 s in one never-freed PSRAM block
-**                    (70644 B), up to 5040 emitted = 7 days (TASK-1963,
+**                    (90828 B), up to 5040 emitted = 7 days (TASK-1963,
 **                    ADR-245). A response holds at most 1008 slots: 24 h by
 **                    default (720 x 2 min); ?hours= up to 7 d is thinned to
 **                    longer slots (7 d = 1008 x 10 min).
@@ -156,6 +156,12 @@ inline int16_t graphHistEncRoom(float v, bool seen, bool satRoomLost, uint32_t a
 
 // ---- ring ------------------------------------------------------------------
 
+// False when graphHistoryInit() got no memory: capacity and interval are then 0 and there is no slot to write to (ADR-420). The code
+// below divides by both, so every function that uses the ring asks this first.
+inline bool graphHistReady(const GraphHistRing& r) {
+  return r.slot != nullptr && r.cap != 0 && r.intervalS != 0;
+}
+
 inline void graphHistPush(GraphHistRing& r, const GraphHistSlot& s) {
   r.slot[r.head] = s;
   r.head = (uint16_t)((r.head + 1) % r.cap);
@@ -167,6 +173,7 @@ inline void graphHistPush(GraphHistRing& r, const GraphHistSlot& s) {
 // The first call only starts the clock. A value above 1 means the tick ran
 // late (for example during a firmware flash, when timers pause).
 inline uint32_t graphHistIntervalsDue(const GraphHistRing& r, GraphHistClock& c, uint32_t nowMs) {
+  if (!graphHistReady(r)) return 0;   // no ring: never due, so the tick stops here
   if (!c.started) {
     c.started = true;
     c.slotStartMs = nowMs;
@@ -181,7 +188,7 @@ inline uint32_t graphHistIntervalsDue(const GraphHistRing& r, GraphHistClock& c,
 // (capped at the ring size), then the real slot with the accumulated flags.
 // The caller holds the ring mutex.
 inline void graphHistCommit(GraphHistRing& r, GraphHistClock& c, uint32_t k, GraphHistSlot values) {
-  if (k == 0) return;
+  if (k == 0 || !graphHistReady(r)) return;
   uint32_t gaps = k - 1;
   if (gaps > r.cap) gaps = r.cap;
   const GraphHistSlot empty = graphHistEmptySlot();
@@ -215,6 +222,7 @@ struct GraphHistSnapshot {
 // newest slot. step 1 gives the same body as before.
 inline GraphHistSnapshot graphHistMakeSnapshot(const GraphHistRing& r, const GraphHistClock& c, uint32_t nowMs,
                                                uint32_t windowS = GRAPH_HIST_DEFAULT_WINDOW_S) {
+  if (!graphHistReady(r)) return GraphHistSnapshot{0, 0, 0, 1, false, false};   // no ring: no slots
   GraphHistSnapshot s;
   const uint16_t emitMax = (uint16_t)(r.cap - GRAPH_HIST_MARGIN);
   uint32_t slots = (r.count < emitMax) ? r.count : emitMax;

@@ -249,16 +249,20 @@ static rtel::LocSync remoteTelemetryLoc = {1, 0, false, 0};   // ADR-337: the lo
 static volatile bool remoteTelemetryWanted = false;   // TASK-2937: the user's opt-in, as applied (remoteTelemetryApplyOptIn)
 
 static RemoteTelemetryConfig remoteTelemetryCfg;
-// TASK-2901 poc.19: the four large buffers (open record ~13.5 KB, send buffer ~4 KB, LZ work 3.2 KB, reply 1.5 KB) are
-// one block allocated by remoteTelemetryInitCore() when the upload or local recording starts: from PSRAM when the
+// TASK-2901 poc.19: the large buffers (open record ~13.5 KB, send buffer ~4 KB, LZ work 3.2 KB, reply 1.5 KB; TASK-3769: also the login
+// token and the GET counters, 784 B) are one block allocated by remoteTelemetryInitCore() when the upload or local recording starts: from PSRAM when the
 // board has it, else from the internal heap. As statics they held ~24 KB of internal DRAM on every boot, also with the
 // feature off; poc.18 left .63 (BLE on) at ~8 KB free and hung it. Every user runs only after remoteTelemetryInitCore()
-// (capture is gated on remoteTelemetryActive, the upload task is started there), so the names below stay valid.
+// (capture is gated on remoteTelemetryActive, the upload task is started there), so the names below stay valid. The exceptions are the
+// answer No and an Off on a gateway where telemetry never started: remoteTelemetryStop() and remoteTelemetryDropCaptured() look first.
 struct RemoteTelemetryBufs {
+  static const uint8_t ROUTES_MAX = 96;              // REST routes that are counted (remoteTelemetryEvRest)
   rtel::Recorder rec;
   uint8_t        sendBuf[rtel::REC_MAX_BYTES];
   rtel::LzWork   lz;
   char           resp[1536];                         // a login or refresh reply: the device record and the token
+  char           token[400];                         // the login token (a PocketBase JWT is about 250 characters); empty = log in first
+  uint32_t       gets[ROUTES_MAX];                   // GETs answered 200 per route, since the last minute event
   bool           storeTask;                          // ADR-417: the store task runs and is the only one that empties staging
   uint32_t       storeMaxUs;                         // ADR-417: the longest time one record took to code and store, waits included
 };
@@ -267,6 +271,8 @@ static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 #define remoteTelemetrySendBuf (remoteTelemetryBufs->sendBuf)
 #define remoteTelemetryLz      (remoteTelemetryBufs->lz)
 #define remoteTelemetryResp    (remoteTelemetryBufs->resp)
+#define remoteTelemetryToken   (remoteTelemetryBufs->token)
+#define remoteTelemetryGets    (remoteTelemetryBufs->gets)
 // TASK-3217 (ADR-315): the PSRAM ring (RecRing.h) is the one outage buffer. A closed record waits in a staging slot, in
 // memory of its own, until the store task has moved it into the ring (ADR-417): 4 slots (4 x REC_MAX_BYTES) on a PSRAM board,
 // 1 without PSRAM (there the send buffer doubles as staging: nothing is uploaded). A slow or failed upload does not hold
@@ -288,7 +294,6 @@ static uint32_t remoteTelemetryRecordLossPending = 0;      // records lost (evic
 static uint64_t remoteTelemetrySeqNext = 0;
 static PlatformMutex remoteTelemetryLock = nullptr;
 static volatile bool remoteTelemetryActive = false;
-static char remoteTelemetryToken[400] = "";        // a PocketBase JWT is about 250 characters
 static char remoteTelemetryDevId[24] = "";
 
 // Counters for the status line.
@@ -750,12 +755,10 @@ void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, si
 }
 
 // GETs answered 200 are counted per route and sent as one EV_REST_GETS item a minute (decision 2 A, TASK-2901).
-static const uint8_t REMOTE_TELEMETRY_ROUTES_MAX = 96;
-static uint32_t remoteTelemetryGets[REMOTE_TELEMETRY_ROUTES_MAX];
-
+// The counters are in RemoteTelemetryBufs: written only while remoteTelemetryActive, so the block is there.
 void remoteTelemetryEvRest(uint8_t route, uint8_t method, int status) {
   if (!remoteTelemetryActive) return;
-  if (method == HTTP_GET && status == 200 && route < REMOTE_TELEMETRY_ROUTES_MAX) {
+  if (method == HTTP_GET && status == 200 && route < RemoteTelemetryBufs::ROUTES_MAX) {
     __atomic_fetch_add(&remoteTelemetryGets[route], 1u, __ATOMIC_RELAXED);
     return;
   }
@@ -771,7 +774,7 @@ static void remoteTelemetryFlushGets() {
   uint8_t n = 0;
   size_t at = e.b.n;
   e.u8(0);                                        // count, patched below
-  for (uint8_t r = 0; r < REMOTE_TELEMETRY_ROUTES_MAX; r++) {
+  for (uint8_t r = 0; r < RemoteTelemetryBufs::ROUTES_MAX; r++) {
     uint32_t c = __atomic_exchange_n(&remoteTelemetryGets[r], 0u, __ATOMIC_RELAXED);
     if (!c) continue;
     e.u8(r);
@@ -2076,7 +2079,7 @@ static void remoteTelemetryStop() {
       remoteTelemetryRing.init(remoteTelemetryRing.m, remoteTelemetryRing.cap);   // no local recording ran: forget what was captured
     platformMutexUnlock(remoteTelemetryRingLock);
   }
-  remoteTelemetryToken[0] = 0;
+  if (remoteTelemetryBufs) remoteTelemetryToken[0] = 0;   // TASK-3769: no block after a No or an Off when telemetry never started
   remoteTelemetryUploadPaused = false;
   remoteTelemetryStopped = false;                          // TASK-3213: the user's Off forgets the collection point's stop and block;
   remoteTelemetryBlockedNow = false;                       // a later Yes reads the record again at its first login

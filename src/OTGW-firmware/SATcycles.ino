@@ -75,7 +75,7 @@ static volatile bool   _win4hFlushPending = false;   // satFlushCycleWindow() as
 // counts/sums only. Duty and the overshoot/underheat/long-cycle fractions are exact
 // from these sums; per-cycle percentiles and the true median-on-duration are DROPPED
 // (documented reduction — the 4h window still carries full-depth percentiles).
-// Cost: SAT_DAILY_BUCKETS * sizeof(SATDailyBucket) = 24 * 20 = 480 bytes static DRAM.
+// Cost: SAT_DAILY_BUCKETS * sizeof(SATDailyBucket) = 24 * 16 = 384 bytes static DRAM.
 static const uint32_t SAT_DAILY_BUCKET_MS = 3600UL * 1000UL; // 1-hour bucket granularity
 static const uint8_t  SAT_DAILY_BUCKETS   = 24;              // 24 buckets => 24h rolling window
 static const float    SAT_LONG_CYCLE_SEC  = 600.0f;         // >= this on-time counts as a "long" cycle (Python TARGET_MIN_ON_TIME_SECONDS)

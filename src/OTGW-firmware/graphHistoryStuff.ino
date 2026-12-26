@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.ino
-**  Version  : v2.0.0-beta.998
+**  Version  : v2.0.0-beta.999
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -16,23 +16,21 @@
 static GraphHistRing  graphHistRing;
 static GraphHistClock graphHistClock;
 static PlatformMutex  graphHistMutex = nullptr;
-// Small ring, static (ADR-053): 126 x 14 B = 1764 B in .bss on every board. It is the whole
-// history on a board without PSRAM and stays unused on a PSRAM board (one binary for all).
-static GraphHistSlot  graphHistSmallSlots[GRAPH_HIST_SMALL_SLOTS];
 
-// PSRAM boards keep 24 h (726 slots of 120 s, 10164 B) in one block that is allocated here,
-// once, and never freed. This is a deliberate exception to ADR-053: that rule protects internal
-// DRAM from fragmentation, and a single never-freed PSRAM block does not touch internal DRAM
-// (ADR-193). Without PSRAM, or if the allocation fails, the small static ring is used.
+// One block for the whole boot, allocated here and never freed: two exceptions to ADR-053, whose rule is about blocks that come and go.
+// PSRAM boards keep 7 days (5046 slots, 90828 B) in PSRAM (ADR-193, ADR-245). Only when that block is not there, on a board without
+// PSRAM or after a failed allocation, the small ring (126 slots, 2268 B) comes from the internal heap (ADR-420). When that fails too
+// there is no history in this boot: graphHistReady() is false, the tick stores nothing and the request gets the low-memory answer.
 void graphHistoryInit()
 {
-  void* big = platformPsramAllocOnce(GRAPH_HIST_LARGE_SLOTS * sizeof(GraphHistSlot));
-  if (big) {
+  if (void* big = platformPsramAllocOnce(GRAPH_HIST_LARGE_SLOTS * sizeof(GraphHistSlot))) {
     graphHistInit(graphHistRing, graphHistClock, (GraphHistSlot*)big, GRAPH_HIST_LARGE_SLOTS, GRAPH_HIST_LARGE_INTERVAL_S);
     DebugTf(PSTR("Graph history: %u slots of %u s in PSRAM\r\n"), (unsigned)graphHistRing.cap, (unsigned)graphHistRing.intervalS);
+  } else if (void* small = platformInternalAllocOnce(GRAPH_HIST_SMALL_SLOTS * sizeof(GraphHistSlot))) {
+    graphHistInit(graphHistRing, graphHistClock, (GraphHistSlot*)small, GRAPH_HIST_SMALL_SLOTS, GRAPH_HIST_SMALL_INTERVAL_S);
+    DebugTf(PSTR("Graph history: %u slots of %u s in internal RAM\r\n"), (unsigned)graphHistRing.cap, (unsigned)graphHistRing.intervalS);
   } else {
-    graphHistInit(graphHistRing, graphHistClock, graphHistSmallSlots, GRAPH_HIST_SMALL_SLOTS, GRAPH_HIST_SMALL_INTERVAL_S);
-    DebugTf(PSTR("Graph history: %u slots of %u s in static RAM\r\n"), (unsigned)graphHistRing.cap, (unsigned)graphHistRing.intervalS);
+    DebugTln(F("Graph history: no memory, off until the next restart"));
   }
   if (graphHistMutex == nullptr) graphHistMutex = platformMutexCreate();
 }
@@ -106,7 +104,7 @@ void graphHistoryTick()
 // so the client gets a failed request and never a complete body with wrong values.
 void sendGraphHistory()
 {
-  if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
+  if (!graphHistReady(graphHistRing) || platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
 
   // TASK-1963 (ADR-245): ?hours=N (1..168) asks for a longer window than the default 24 h; a window
   // of more than GRAPH_HIST_MAX_EMIT ring slots comes back thinned (graphHistMakeSnapshot).

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.998
+**  Version  : v2.0.0-beta.999
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -4893,7 +4893,7 @@ void requestOTGWReplayReselect() { g_otgwReplayReselect = true; }
 // TASK-1321: the OTGW simulation start/stop event is written to ot_log_buffer on the loop task
 // only. setOTGWSimulationEnabled() (REST) and the telnet 's' key run on the async_tcp task, so
 // they post the event here (0 none, 1 started, 2 stopped; the newest wins) and handleOTReplay()
-// on the loop task sends it. Other async writers of ot_log_buffer remain (TASK-1337).
+// on the loop task sends it.
 static volatile uint8_t g_otgwSimEventPending = 0;
 void requestOTGWSimulationEvent(bool enabled) { g_otgwSimEventPending = enabled ? 1 : 2; }
 

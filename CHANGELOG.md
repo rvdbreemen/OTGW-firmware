@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Remote telemetry: a record no longer holds the debug lines that say for every value whether it goes to MQTT. Those lines were most of the debug text, so a gateway now needs fewer uploads. Telnet still shows them. (TASK-3892)
 - The gateway has almost 3 KB more free memory: SAT keeps the room temperature errors of a day in half the space, with the same precision. (TASK-3754)
 - The gateway has about 1.7 KB more free memory from smaller buffers for the log, telnet, wired temperature sensors and SAT. A replay of a recording takes 0.5 KB of it back while it runs. (TASK-3767)
+- The gateway keeps more internal memory free: about 3 KB on the Original OTGW and about 0.8 KB on the OTGW32. The Original OTGW keeps its graph history in the extra memory (PSRAM) of the ESP32-S3 module, but room for the small history of boards without PSRAM was still set aside there. And 0.8 KB for remote telemetry is now taken only when telemetry starts. If there is no memory for the graph history at the start, the gateway goes on without it (TASK-3769)
 
 ### Fixed
 

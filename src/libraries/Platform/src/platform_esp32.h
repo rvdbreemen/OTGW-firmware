@@ -454,6 +454,12 @@ inline void* platformPsramAllocOnce(size_t bytes) {
   return heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 }
 
+// One block of internal RAM, taken once during setup() and never freed (ADR-420: the small graph ring of a boot without a PSRAM ring).
+// Returns nullptr when the allocation fails. Not for buffers that come and go: those fragment the heap (ADR-053).
+inline void* platformInternalAllocOnce(size_t bytes) {
+  return heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
 // ADR-373, TASK-3743: a board without PSRAM never runs BLE (ADR-257), so the code of the BLE controller in IRAM (about 17 KB)
 // becomes heap. The two symbols come from our generated linker script (scripts/ble_iram_ld.py); they are addresses on the
 // instruction bus, and the heap knows the same memory on the data bus only. Final until the next restart.

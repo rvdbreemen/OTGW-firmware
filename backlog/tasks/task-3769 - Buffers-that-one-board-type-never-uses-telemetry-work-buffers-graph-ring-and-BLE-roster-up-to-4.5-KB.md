@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T15:27:46Z'
-updated_date: '2026-12-26T08:55:55Z'
+updated_date: '2026-12-26T15:25:23Z'
 field_updated_at:
-  content: '2026-12-26T08:55:55.208Z'
+  content: '2026-12-26T15:25:23.060Z'
 labels:
   - heap
   - telemetry
@@ -40,4 +40,14 @@ Telemetry work buffers are static on the OTGW32, which never uses them, and can 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+
+What it does (part 1 of 2 of this task, for RC3). The small graph ring comes from the internal heap, once, only when there is no PSRAM ring (ADR-420). The login token and the GET counters of remote telemetry are in RemoteTelemetryBufs, the block that is allocated when telemetry or a local recording starts (ADR-263). The BLE roster part does not go into RC3; it stays in the settings and is not touched, so loading and saving a settings file do not change (criterion 2 is untouched by this commit).
+
+Every reader and writer of the moved buffers. Graph ring: graphHistoryInit() makes it, once, in setup(), before the loop and the web server run. graphHistoryTick() (loop task) writes it and sendGraphHistory() (web server) reads it. Both ask graphHistReady() first, the tick through graphHistIntervalsDue(). Token: remoteTelemetryWriteHead(), WriteJson(), TakeAuth(), LocSyncSend(), Upload(), Probe() and the task itself, all in the telemetry task, which starts after the allocation; remoteTelemetryStop() on the loop task, which now looks first. GET counters: remoteTelemetryEvRest() (every web request, only while capture is active, which is after the allocation) and remoteTelemetryFlushGets() (the minute event of the telemetry task, only while capture is active). The block is set once, before both tasks start, and is never freed.
+
+Left where they are: remoteTelemetryRing (200 B), which the health answer, the status and the download of a local recording read also when telemetry never started, and remoteTelemetryStage (128 B) and remoteTelemetryCfg (68 B), which the setup and the stop use before there is a block. The 1647 B of the audit was measured on beta.767; in the image of beta.994 these two buffers are what is left to move.
+
+Evidence. tests/test_graph_ring_absent_3769.py: PSRAM ring there, its allocation refused, a board without PSRAM, no ring at all; two hours of ticks and the requests. tests/test_telemetry_never_started_3769.py: the answer No, an Off after a boot without memory for the block, a reset of the ID, the answers of the page before any start, a board without PSRAM, no room for the block, and telemetry on as control. In both files a variant without the check stops in the first case that needs it. Red on the old code: on the source of beta.994 five of the six graph tests are red. Three because the old code never asks for the internal block (it always has the static array, so "no ring" could not happen there), one because the static array is in the source, one because the old source has no check to take out. The proof for the checks is the variant without them on the new code: a boot without a ring then stops at the first tick, and an Off without the block stops in remoteTelemetryStop(). Green on the new code: the two new files, 6 and 9 tests, and 75 existing test files that read one of the changed sources, 728 tests, none skipped; all of this on beta.994 plus this change. Files that only read platform_esp32.h were left out, except test_platform_module_kind, because the change there is one new function. The 29 test files whose generated source differs on the whole row of beta.995 to beta.999 run on this commit after it is made; that result is in the ledger of the build. evaluate.py --quick: 115 passed, 1 warning (an old one, about w5500.h), 0 failed, on this row.
+
+Not proven. No gateway has run this yet: free memory and the largest free block before and after on both boards, and the graph history there (criterion 4), follow on the bench with beta.999.
 <!-- SECTION:NOTES:END -->
