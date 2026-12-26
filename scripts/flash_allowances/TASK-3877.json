@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3877",
+  "bytes": 525,
+  "reason": "ADR-410: one function makes the status bits for the passing frame and for the gateway's own frame, and the gateway's own read of MsgID 70 carries the four ventilation settings. Read from the symbols of the .elf files of beta.994+df0f5c2 and beta.996+7d449f0. The image grew 992 B (2368368 B against 2367376 B) with TASK-3877 and TASK-3878 in one build, so the split per task is an estimate. Static RAM fell by 16 B.",
+  "agreed": "otgw-dev-2; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

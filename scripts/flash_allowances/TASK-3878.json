@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3878",
+  "bytes": 467,
+  "reason": "RR= is sent again without an answer, three times at most, with two log lines, and OT= also replaces a value that the thermostat writes. Read from the symbols of the .elf files of beta.994+df0f5c2 and beta.996+7d449f0. The image grew 992 B (2368368 B against 2367376 B) with TASK-3877 and TASK-3878 in one build, so the split per task is an estimate.",
+  "agreed": "otgw-dev-2; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

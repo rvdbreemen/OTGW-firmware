@@ -46,10 +46,11 @@ def branch(start):
 
 
 class RingFullNoEcho(unittest.TestCase):
-    # TASK-1804 ID-99: MH=/MW=/M2= write MsgID 99 through otdPushOperModes(), which returns false only on a refused enqueue
+    # TASK-1804 ID-99: MH=/MW=/M2= write MsgID 99 through otdPushOperModes(), which returns false only on a refused enqueue.
+    # TASK-3878: RR= goes through otdRemoteRequest(), the same (checked below)
     @staticmethod
     def send_check(body):
-        for probe in ("if (!otCmdEnqueue(", "if (!otdPushOperModes())"):
+        for probe in ("if (!otCmdEnqueue(", "if (!otdPushOperModes())", "if (!otdRemoteRequest(code))"):
             if probe in body:
                 return body.index(probe)
         raise AssertionError("no enqueue check")
@@ -64,6 +65,11 @@ class RingFullNoEcho(unittest.TestCase):
 
     def test_otd_push_oper_modes_returns_false_on_a_refused_enqueue(self):
         b = SRC[SRC.index("static bool otdPushOperModes() {"):SRC.index("// --- otdPushOperModes end")]
+        k = b.index("if (!otCmdEnqueue(")
+        self.assertIn("return false;", b[k:b.index("\n", k)])
+
+    def test_otd_remote_request_returns_false_on_a_refused_enqueue(self):
+        b = SRC[SRC.index("static bool otdRemoteRequest(uint8_t code) {"):SRC.index("static void otdRemoteRequestDone(")]
         k = b.index("if (!otCmdEnqueue(")
         self.assertIn("return false;", b[k:b.index("\n", k)])
 
