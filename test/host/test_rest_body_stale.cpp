@@ -17,7 +17,9 @@
 static int blocks = 0;            // bodies on the heap now
 static bool noMemory = false;
 static size_t largest = 0;       // the largest block a body asked for
-static void* hostCalloc(size_t n, size_t size) { if (noMemory) return nullptr; blocks++; if (n * size > largest) largest = n * size; return calloc(n, size); }
+static uint32_t room = 1000000;  // the largest free block of the pretended heap; a body takes its size from it
+uint32_t platformMaxFreeBlock() { return room; }
+static void* hostCalloc(size_t n, size_t size) { if (noMemory) return nullptr; blocks++; if (n * size > largest) largest = n * size; room -= (uint32_t)(n * size); return calloc(n, size); }
 
 typedef std::function<void()> ArDisconnectHandler;
 struct AsyncWebServerRequest {
@@ -193,6 +195,24 @@ int main() {
     webCaptureBody(&p, (const uint8_t*)"abcdefgh", 8, 8, 4);
     check("P8", largest <= 5 && strncmp((currentRequest = &p, bodyCompat()), "1234", 4) == 0, "more bytes than Content-Length says: the rest is dropped");
     currentRequest = nullptr;
+  }
+  // The room that stays free for the answers: 4096 bytes in one block after the body is kept.
+  {
+    room = 4096 + 1801; AsyncWebServerRequest p(A.size()); piece(&p, A, 0, 1000); piece(&p, A, 1000, A.size());
+    check("M1", !p.isSent() && reads(&p, A) && room == 4096, "just enough room: the body is kept whole");
+  }
+  {
+    room = 4096 + 1800; AsyncWebServerRequest p(A.size()); piece(&p, A, 0, 1000); piece(&p, A, 1000, A.size());
+    check("M2", p.isSent() && !p._tempObject && room == 4096 + 1800, "one byte short: the connection is broken off and nothing is kept");
+  }
+  {
+    room = 4096 + 2 * 1801 - 1; AsyncWebServerRequest p(A.size()), q(A.size()); piece(&p, A, 0, 1000); piece(&q, A, 0, 1000);
+    check("M3", !p.isSent() && q.isSent() && !q._tempObject && room == 4096 + 1800, "a second body counts what the first one took");
+  }
+  {
+    room = 10; AsyncWebServerRequest p(0); webCaptureBody(&p, (const uint8_t*)"", 0, 0, 0);
+    check("M4", !p.isSent(), "a request without a body is never broken off here");
+    room = 1000000;
   }
   check("P6", blocks == 0, "no body stays on the heap");
 

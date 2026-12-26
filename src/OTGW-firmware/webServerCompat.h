@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.1000
+**  Version  : v2.0.0-beta.1001
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -93,6 +93,10 @@ extern WebPendingHeaders g_pendingHeaders;
 #ifndef WEB_BODY_MAX_LEN
 #define WEB_BODY_MAX_LEN 2560
 #endif
+// This much stays free in one block after a body is kept, for the answers: the same 4096 bytes as REST_BUSY_MIN_MAXBLOCK (restAPI.ino).
+#ifndef WEB_BODY_ROOM_LEFT
+#define WEB_BODY_ROOM_LEFT 4096
+#endif
 void restSlotRelease();       // REST gate (restAPI.ino)
 void restAnswerEnded(AsyncWebServerRequest* req);   // TASK-2038 (restAPI.ino)
 // The library keeps ONE disconnect callback per request; this one releases the REST slot.
@@ -104,7 +108,7 @@ inline void webArmDisconnect(AsyncWebServerRequest* req, bool restHeld) {
 inline void webCaptureBody(AsyncWebServerRequest* req, const uint8_t* data, size_t len, size_t index, size_t total) {
   const size_t cap = total < WEB_BODY_MAX_LEN ? total : WEB_BODY_MAX_LEN - 1;
   if (index == 0 && cap > 0 && !req->_tempObject) {
-    req->_tempObject = calloc(1, cap + 1);
+    if (platformMaxFreeBlock() >= cap + 1 + WEB_BODY_ROOM_LEFT) req->_tempObject = calloc(1, cap + 1);
     if (!req->_tempObject) { req->abort(); return; }   // no memory: processAPI() must not act as if there was no body, see isSent() there
   }
   if (!req->_tempObject || index >= cap) return;

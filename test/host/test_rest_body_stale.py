@@ -22,6 +22,8 @@ SRC = "src/OTGW-firmware/webServerCompat.h"
 # --old-rev must be a version with one buffer for all requests in which S1-S7 pass already, for example 64ec2a4ff.
 DEFECT = ["P1", "P2"]
 CONTROL = ["S1", "S2", "S3", "S4", "S5", "S5b", "S6", "S7", "P2a", "P3", "P4", "P5", "P6", "P7", "P8"]
+# The room that must stay free (webCaptureBody(), TASK-3859). --old-rev does not judge them.
+ROOM = ["M1", "M2", "M3", "M4"]
 
 
 def export(rev, out_dir):
@@ -87,14 +89,14 @@ def main():
         return 1
     fix_rc, fix_cases = build_and_run("FIX (working tree)", fix_dir)
     if not args.old_rev:
-        ok = fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL)
+        ok = fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL + ROOM)
         print("RESULT:", "PASS" if ok else "FAIL")
         return 0 if ok else 1
     old_dir = GEN / "rest_body_stale" / "old"
     export(args.old_rev, old_dir)
     old_rc, old_cases = build_and_run(f"OLD (git {args.old_rev})", old_dir)
     checks = [
-        ("FIX passes every case", fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL)
+        ("FIX passes every case", fix_rc == 0 and sorted(fix_cases) == sorted(DEFECT + CONTROL + ROOM)
          and all(v == "pass" for v in fix_cases.values())),
         ("OLD fails the defect case " + ",".join(DEFECT), all(old_cases.get(c) == "FAIL" for c in DEFECT)),
         ("OLD passes the controls " + ",".join(CONTROL), all(old_cases.get(c) == "pass" for c in CONTROL)),

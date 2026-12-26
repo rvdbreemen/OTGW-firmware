@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The radio sensor status (message 98) and the stored ventilation setpoint (message 71) no longer change to 0 when the boiler only confirms the message. (TASK-3879)
 - Summary mode (`PS=1`): the maximum boiler capacity and the lowest modulation now go to the same MQTT topics as in normal mode, `MaxCapacityMinModLevel_hb_u8` and `MaxCapacityMinModLevel_lb_u8`, so the Home Assistant entities follow them. They went to `..._value_hb` and `..._value_lb`. (TASK-3879)
 - Home Assistant shows the type of the solar storage system as soon as the storage sends it (message 103). Before, it waited for message 113, which has nothing to do with it. (TASK-3879)
+- A gateway that is almost out of memory keeps 4 KB free for its answers. It then closes the connection when a save does not fit, and nothing of that save is stored. Save again a little later. (TASK-3859)
 
 ## [2.0.0-beta.999] - 2026-12-26
 
