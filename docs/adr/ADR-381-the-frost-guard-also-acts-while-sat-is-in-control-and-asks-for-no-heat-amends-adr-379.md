@@ -14,6 +14,7 @@ related:
   - "ADR-334"
   - "ADR-344"
   - "ADR-379"
+  - "ADR-423"
 topics:
   - "frost protection"
   - "sat"
