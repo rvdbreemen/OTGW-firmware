@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3705",
+  "bytes": 1300,
+  "reason": "Every place that sends through MQTT now remembers that MQTT refused a message and sends it again later: publishAllPICsettings +408 B, the publishIfChanged functions and publishJsonAttrIfChanged +621 B, loopMQTTDiscovery +106 B, satPublishZoneDiagnostics +88 B, satRefusedWait +86 B, handleMQTT -217 B; the rest is text and smaller functions. The 1300 B is an estimate within the measured 1840 B of TASK-3575, TASK-3705 and TASK-3898 together. Read from the symbols of the .elf files of beta.1007+7cb9180 and beta.1009+40ad2f0.",
+  "agreed": "The Boss (coordinator), 2026-12-26 23:30: about 1300 B, above 1 KB and under 4 KB (ADR-390)"
+}

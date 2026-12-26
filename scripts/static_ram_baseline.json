@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.999+e3f3b88.elf",
-  "note": "TASK-3745 (ADR-392): 9060 B lower than 0cbe961 of the same number; the ring buffer code runs from flash and unused flash drivers are left out",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.1014+f07e579.elf",
+  "note": "beta.1014 (f07e5796e), RC4: TASK-3231 +92 B, TASK-3705 +8 B, TASK-3575 +4 B, TASK-3777 +3 B; limit 204376 B (Robert, 2026-12-26 19:15)",
   "sections": {
     ".iram0.text": 92868,
-    ".dram0.data": 30580,
-    ".dram0.bss": 80808
+    ".dram0.data": 30548,
+    ".dram0.bss": 80944
   },
-  "total": 204256
+  "total": 204360
 }
