@@ -380,9 +380,7 @@ void satCycleInit()
   state.sat.fCycleTimeToFirstOvershoot    = -1.0f;
   state.sat.fCycleTimeToSustainedOvershoot = -1.0f;
   state.sat.fOffWithDemandSec             = 0.0f;
-  // Daily median recommendation (Task #228): reset intra-day buffer, keep daily ring intact
-  _hcr_sHead  = 0;
-  _hcr_sCount = 0;
+  // The room error samples and the daily medians stay: initSAT() has just loaded them from the file
   strlcpy(state.sat.sHeatCurveRec, "insufficient", sizeof(state.sat.sHeatCurveRec));
 }
 
