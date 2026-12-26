@@ -259,7 +259,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 **Laag 2: Uitschakel-veiligheid.** Wanneer SAT wordt uitgeschakeld (via instellingen, MQTT of REST API), wordt onmiddellijk `CS=0` gestuurd, de PID wordt gereset en alle toestandsvariabelen worden gewist.
 
-**Laag 3: Verlopen sensorwaarden.** Externe ruimtetemperatuur: vervalt na 5 minuten zonder update. Externe buitentemperatuur: vervalt na 10 minuten. BLE-sensorwaarden: vervallen na 5 minuten. Bij vervallen valt SAT automatisch terug op de waarden van de OpenTherm-bus (zonder alarm). Als ook die niet beschikbaar zijn, activeert Laag 5.
+**Laag 3: Verlopen sensorwaarden.** Een externe ruimtetemperatuur vervalt na 5 minuten zonder update (`satsensormaxage`), een ruimtetemperatuur van een BLE-sensor na 5 minuten en een externe buitentemperatuur na 1 uur. Voor de ruimte valt SAT terug op de waarde van de OpenTherm-bus, zonder alarm; is ook die er niet, dan activeert Laag 5. Voor de buitentemperatuur neemt SAT de volgende geldige bron, zie "Buitentemperatuur ontbreekt" hieronder.
 
 **Laag 4: Harde temperatuurgrens.** Na elke berekening wordt het setpoint hard begrensd: vloerverwarming max 50 C, radiatoren max 80 C, globaal veiligheidsplafond instelbaar (standaard 65 C). Minimum: 10 C.
 
@@ -278,7 +278,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 **Geen ontsteking en verwarmingsfout (TASK-1882).** Twee meldingen helpen een ketelprobleem te zien; geen van beide verandert wat SAT stuurt. *Geen ontsteking*: SAT vroeg 3 minuten om warmte (een PWM-aanfase, of een setpoint boven de koude grens), de aanvoer bleef onder het setpoint en er kwam geen vlam. *Verwarmingsfout*: SAT stond 15 minuten op zijn maximum (setpoint of PWM-duty) en de kamer steeg minder dan 0,5 °C. Een traag, zwaar huis kan de tweede op een koude ochtend geven zonder dat er iets mis is; de telnetregel `SATEVENT heating_failure=...` geeft de kamertemperatuur aan het begin en einde van elk venster van 15 minuten. Beide staan op de SAT-pagina (waarschuwing), in REST `sat/status` (`no_ignition`, `heating_failure`, met tellers en het begin en einde van het laatste venster), via MQTT en als probleemsensoren in Home Assistant.
 
-**Buitentemperatuur ontbreekt (TASK-1390).** SAT heeft een buitentemperatuur nodig die jonger is dan 1 uur. SAT neemt de eerste geldige van: de externe sensor (MQTT/REST) in de eerste 10 minuten, de eigen sensor van de ketel (MsgID 27, uit een echt ketelantwoord; vanaf beta.381 ook het eigen antwoord van de PIC aan de thermostaat met de waarde die `OT=` heeft gezet), de weerdienst, de externe sensor tot 1 uur, en de waarde die bij de laatste herstart is bewaard. Is er geen geldige, dan stuurt SAT één keer dezelfde overdracht als bij een verloren OpenTherm-verbinding (`CS=0`, `CH=1`, `MM=T`) en daarna niets meer; zodra er weer een geldige waarde is, gaat SAT vanzelf verder. Was SAT in PWM, dan wordt de PWM bij de overdracht gepauzeerd (de AAN-fase wordt een UIT-fase) en gaat die door na de uit-tijd zodra de waarde terug is; was SAT in continu, dan gaat het weer in continu verder (ADR-338). De toestand is zichtbaar als `sat/outside_temp_missing` via MQTT, als `outside_temp_missing` in `GET /api/v2/sat/status` en als melding op de SAT-pagina (vanaf beta.382: "SAT gepauzeerd: al 1 uur geen buitentemperatuur, je thermostaat regelt de ketel"). Zolang de waarde van de ketel vers is, wordt de weerdienst niet opgehaald; vanaf beta.380 begint het ophalen weer 10 minuten voordat die waarde 1 uur oud wordt, zodat de twee bronnen niet tegelijk verlopen (TASK-2039).
+**Buitentemperatuur ontbreekt (TASK-1390).** SAT heeft een buitentemperatuur nodig die jonger is dan 1 uur. SAT neemt de eerste geldige van: de externe sensor (MQTT/REST) zolang de laatste waarde jonger is dan 1 uur, de eigen sensor van de ketel (MsgID 27, uit een echt ketelantwoord; vanaf beta.381 ook het eigen antwoord van de PIC aan de thermostaat met de waarde die `OT=` heeft gezet), de weerdienst, en de waarde die bij de laatste herstart is bewaard. Is er geen geldige, dan stuurt SAT één keer dezelfde overdracht als bij een verloren OpenTherm-verbinding (`CS=0`, `CH=1`, `MM=T`) en daarna niets meer; zodra er weer een geldige waarde is, gaat SAT vanzelf verder. Was SAT in PWM, dan wordt de PWM bij de overdracht gepauzeerd (de AAN-fase wordt een UIT-fase) en gaat die door na de uit-tijd zodra de waarde terug is; was SAT in continu, dan gaat het weer in continu verder (ADR-338). De toestand is zichtbaar als `sat/outside_temp_missing` via MQTT, als `outside_temp_missing` in `GET /api/v2/sat/status` en als melding op de SAT-pagina (vanaf beta.382: "SAT gepauzeerd: al 1 uur geen buitentemperatuur, je thermostaat regelt de ketel"). Zolang de waarde van de ketel vers is, wordt de weerdienst niet opgehaald; vanaf beta.380 begint het ophalen weer 10 minuten voordat die waarde 1 uur oud wordt, zodat de twee bronnen niet tegelijk verlopen (TASK-2039).
 
 **Aanvoertemperatuur ontbreekt (ADR-333).** SAT heeft ook de aanvoertemperatuur van de ketel nodig (MsgID 25). Antwoordt de ketel daarop met Data-Invalid of Unknown-DataID, of is er 60 s geen geldige waarde binnengekomen, dan stuurt SAT één keer dezelfde overdracht (`CS=0`, `CH=1`, `MM=T`) en daarna niets meer; zodra er weer een verse aanvoertemperatuur is, gaat SAT vanzelf verder. Een opstart waarin de aanvoertemperatuur nog nooit binnenkwam telt pas na 360 s vanaf het opstarten als ontbrekend, zodat SAT's eigen `PM=25`-verzoek op een PIC-bord de kans krijgt; tijdens de overdracht blijft SAT erom vragen. Een ketelstoring gaat voor: zolang het storingsbit gezet is, is er geen overdracht om de aanvoertemperatuur. Was SAT in PWM, dan wordt de PWM bij de overdracht gepauzeerd en gaat die door na de uit-tijd; was SAT in continu, dan gaat het weer in continu verder (ADR-338). De toestand is zichtbaar als `sat/flow_temp_missing` via MQTT en als `flow_temp_missing` in `GET /api/v2/sat/status`.
 
@@ -787,6 +787,11 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.buitentemperatuur
+      - platform: time_pattern
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.buitentemperatuur.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
@@ -794,7 +799,9 @@ automation:
           payload_template: "{{ states('sensor.buitentemperatuur') }}"
 ```
 
-De externe temperatuurwaarden vervallen automatisch na respectievelijk 5 minuten (binnentemp) en 10 minuten (buitentemp), zodat SAT terugvalt op de OpenTherm-buswaarden als de automatisering stopt.
+De buitentemperatuur is 1 uur geldig, gerekend vanaf de laatste keer dat ze is verstuurd. Zolang ze geldig is, gaat ze voor alle andere bronnen. De tweede trigger herhaalt haar elke minuut, ook als ze niet verandert; zonder die herhaling raakt SAT de waarde kwijt als het buiten een uur lang even warm blijft. De voorwaarde stopt de herhaling als de sensor zelf een uur niets heeft gemeld, net als in het voorbeeld voor de kamertemperatuur.
+
+Na dat uur neemt SAT de volgende geldige bron: de buitentemperatuur van OpenTherm (MsgID 27) en daarna de weerdienst. Is er geen, dan draagt SAT de ketel over aan de thermostaat tot er weer een waarde is (zie "Buitentemperatuur ontbreekt").
 
 ---
 

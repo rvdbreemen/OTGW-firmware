@@ -459,8 +459,8 @@ Safety is the most important aspect of any heating controller. SAT implements si
   ├──────────────────────────────────────────────────────────┤
   │ Layer 3: Stale Sensor Fallback                           │
   │ External indoor temp: expires after 5 minutes.           │
-  │ External outdoor temp: expires after 10 minutes.         │
-  │ Falls back to OT bus values silently.                    │
+  │ External outdoor temp: expires after 1 hour.             │
+  │ Falls back to the next valid source silently.            │
   ├──────────────────────────────────────────────────────────┤
   │ Layer 4: Hard Temperature Ceiling                        │
   │ Underfloor: max 50°C (prevents pipe/screed damage).      │
@@ -610,7 +610,7 @@ Full documentation: [docs/api/MQTT.md](../api/MQTT.md)
 |-------|---------|-------------|
 | `target` | `"21.5"` | Set target temperature (persisted) |
 | `indoor_temp` | `"20.8"` | Push external indoor reading (5min expiry) |
-| `outdoor_temp` | `"8.0"` | Push external outdoor reading (10min expiry) |
+| `outdoor_temp` | `"8.0"` | Push external outdoor reading (1 hour expiry) |
 | `enabled` | `"true"` / `"false"` | Enable/disable SAT (persisted) |
 | `control_mode` | `"continuous"` / `"pwm"` / `"auto"` | Set control mode |
 
@@ -674,6 +674,11 @@ automation:
     trigger:
       - platform: state
         entity_id: sensor.outdoor_temperature
+      - platform: time_pattern   # valid for 1 hour: repeat it, also when it did not change
+        minutes: "/1"
+    condition:
+      - condition: template          # only while the sensor itself still reports
+        value_template: "{{ (now() - states.sensor.outdoor_temperature.last_reported).total_seconds() < 3600 }}"
     action:
       - service: mqtt.publish
         data:
@@ -683,7 +688,7 @@ automation:
 
 The condition stops the repeat when the sensor itself has reported nothing for an hour. Without it Home Assistant can repeat the last value of a dead sensor without end, and the gateway cannot see that. Choose a time that is longer than the longest pause of your sensor. For an MQTT sensor Home Assistant counts an unchanged value as a report only with `force_update: true`; put that line in the sensor when you define it yourself. Without it a room that stays exactly the same for an hour also stops the repeat, and SAT then takes the next room source, or heats on the heating curve alone when there is none. A longer time, for example 3 hours (10800), prevents most of that, but SAT can then go on that much longer with the last value of a dead sensor.
 
-Remember to enable `satexternaltemp` in settings for indoor readings, and to push values at least every 5 minutes (indoor) or 10 minutes (outdoor) to prevent staleness fallback.
+Remember to enable `satexternaltemp` in settings for indoor readings, and to push values again before they expire, also when they did not change: the room temperature within 5 minutes and the outdoor temperature within 1 hour. When the outdoor value expires SAT takes the outside temperature from OpenTherm (MsgID 27), then the weather service; without any it hands the boiler back to the thermostat.
 
 ---
 

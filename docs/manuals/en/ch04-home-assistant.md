@@ -425,7 +425,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | `sat/control_mode` | `continuous`, `pwm`, `auto`, `off` | Set control mode; `off` switches SAT off (same as `sat/enabled` 0) |
 | `sat/enabled` | `true` / `false` | Enable or disable SAT |
 | `sat/indoor_temp` | Float, e.g. `20.5` | Push indoor temperature from external sensor; valid for 5 minutes, so repeat it |
-| `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source |
+| `sat/outdoor_temp` | Float, e.g. `5.2` | Push outdoor temperature from external source; valid for 1 hour, so repeat it |
 | `sat/sun_elevation` | Float, e.g. `32.5` | Push the sun elevation in degrees (HA `sun` entity). SAT uses it while the value is younger than 1 hour; otherwise it computes it from latitude and longitude |
 
 ---
