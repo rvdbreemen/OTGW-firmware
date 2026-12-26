@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T17:09:48Z'
+updated_date: '2026-12-26T17:38:02Z'
 field_updated_at:
   status: '2026-12-26T16:37:55.266Z'
   assignee: '2026-12-26T16:37:55.266Z'
-  content: '2026-12-26T17:09:48.951Z'
+  content: '2026-12-26T17:38:02.224Z'
 labels:
   - heap
   - build
@@ -76,4 +76,6 @@ AC3, bench 2026-12-26 on the image of e3f3b88 (app sha256 4855f2996424). .63, Or
 Criterion 3 is open again (coordinator, 2026-12-26 18:08): it asks every supported board type. Proven are .63 (Original OTGW with a LOLIN S3 Mini) and .76 (OTGW32). Not tested: a LOLIN S3 Mini Pro, whose chip should be the same ESP32-S3FH4R2 (ADR-357) but was not read, a start after 10 s without power, and an N8R8 module (planned hardware, TASK-3528). It stays open until a Mini Pro was tested or Robert accepts it. The change is in v2.0.0-beta.999 (RC3), commit e3f3b889c.
 
 Correction on criterion 5: the 22 test files of 17:34 did not hold tests/test_buildledger_image_inputs.py, which was red on 019ce37bf, because scripts/iram_trim.py was not in the list of image inputs of scripts/buildledger.py. Fixed in the commit after RC3; the test is green again.
+
+Memory at rest on .76 (OTGW32, no PSRAM), step 5, ledger line 2026-12-26 18:19: free 116984 to 117580 B against 107856 to 108448 B on 0cbe961, per reading 9092 to 9132 B more; largest block 69620 B against 63476 B. One round per build, 10 to 12 minutes after a restart.
 <!-- SECTION:NOTES:END -->
