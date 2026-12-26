@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:50Z'
-updated_date: '2026-12-26T19:06:51Z'
+updated_date: '2026-12-26T19:19:57Z'
 field_updated_at:
   status: '2026-12-26T09:40:02.253Z'
   assignee: '2026-12-26T09:39:59.888Z'
-  content: '2026-12-26T19:06:51.750Z'
+  content: '2026-12-26T19:19:57.963Z'
 labels:
   - wifi
   - network
@@ -65,4 +65,6 @@ Points for the implementer:
 2026-12-26 otgw-docs: criterion 6 has a clearer text. The old one said that with a device on the access point "the 30 seconds and the 5 minutes stay as they are", which contradicted criteria 1 and 2. Robert, interactive in the BlueFlame session, 2026-12-26, about 09:51, passed on by the coordinator: "Ja, deze tekst".
 
 Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
+
+Robert, interactive in the coordinator session, 2026-12-26, before 20:17, passed on by the coordinator: "Ik ben niet thuis. Dus sla over of test zonder mij.", to the question about the trial of this task. Earlier that evening, about the bench: "Ja, allebei (Recommended)", which includes blocking the WiFi of the OTGW32 on the bench.
 <!-- SECTION:NOTES:END -->
