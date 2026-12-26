@@ -3,13 +3,16 @@ id: TASK-3854
 title: >-
   Web UI: a hidden tab keeps collecting the values, so the graph has no hole
   when the page is shown again
-status: To Do
-assignee: []
+status: In Review
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-26T13:38:28Z'
+updated_date: '2026-12-26T13:56:43Z'
 field_updated_at:
   labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-26T13:38:28.227Z'
+  content: '2026-12-26T13:56:43.990Z'
+  status: '2026-12-26T13:56:43.990Z'
+  assignee: '2026-12-26T13:56:43.990Z'
 labels:
   - webui
   - sat
@@ -23,6 +26,10 @@ ordinal: 3810000
 workflow_history:
   - at: '2026-12-25T09:48:02Z'
     status: To Do
+  - at: '2026-12-26T13:56:43Z'
+    from: To Do
+    status: In Review
+    checked: {ac: [1, 3, 5, 6]}
 ---
 
 ## Description
@@ -54,12 +61,12 @@ This replaces the "pause hidden" half of the choice of 2026-11-09 in TASK-1741 (
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A hidden tab keeps collecting the values that the graph and the pages show, on all views; a test with a hidden page is red on the old code and green on the new code
+- [x] #1 A hidden tab keeps collecting the values that the graph and the pages show, on all views; a test with a hidden page is red on the old code and green on the new code
 - [ ] #2 When the page becomes visible again, the graph is drawn again at once with the whole period, the SAT target and the SAT room included; shown by the test and by a screenshot of a real gateway
-- [ ] #3 After sleep or a frozen tab the history of the gateway fills the hole, also in points that the page already has with empty SAT values, and values that the page does have are not overwritten; a test is red on the old code and green on the new code
+- [x] #3 After sleep or a frozen tab the history of the gateway fills the hole, also in points that the page already has with empty SAT values, and values that the page does have are not overwritten; a test is red on the old code and green on the new code
 - [ ] #4 Two open tabs, one hidden and one visible, give no visible "could not load" message; the refused requests (503) per minute are measured on a gateway before and after the change, and both numbers are in the notes
-- [ ] #5 The tests of TASK-1741, TASK-3321 and TASK-3731 are green, or changed with the reason in the notes; the web UI tests and evaluate.py --quick show no new failure
-- [ ] #6 Every sensor that is present is read in a hidden tab too: Dallas, Bluetooth, S0 and others; a sensor that is not there gives no extra requests
+- [x] #5 The tests of TASK-1741, TASK-3321 and TASK-3731 are green, or changed with the reason in the notes; the web UI tests and evaluate.py --quick show no new failure
+- [x] #6 Every sensor that is present is read in a hidden tab too: Dallas, Bluetooth, S0 and others; a sensor that is not there gives no extra requests
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -94,4 +101,6 @@ Open: the screenshot of a real gateway (#2) and the refused requests per minute 
 The test now allows only that one point to be empty and also demands that the SAT lines have no hole of more than 150 s. With this test: 4 full runs of 11 of 11 green, the page of beta.895 red on 9 of 11, a page that does not draw again and a page that does not fill empty values each red on this case (92 of 132 points empty). The 13 other test files are green on the merged version.
 
 2026-12-26 otgw-webui: all 77 page tests that need no Chrome were run on this change; two tests that cut code out of the page (ws-silence-watchdog, ws-reconnect-backoff-3124) missed a name of this change and were repaired. The page itself did not change.
+
+2026-12-26 otgw-docs, logs opened and read, on dev in 01cf39785 (beta.987). hidden-tab-keeps-data-3854: 11 of 11 green; on the page of beta.895 9 of 11 red (OTGW-field-data/_builds/artifacts-b2b/tests-895/3854-old-s1b.log; cases 4 and 7 are green there). #1: cases 1 to 3. #3: cases 5 and 6. #6: cases 1 and 8. #5: poll-spread-hidden 6 of 6, outside-weather-dropped 3 of 3, sat-stale-3321 4 of 4; the reasons for the changed tests are in the notes above. The 'shown again' case was red now and then because of one empty SAT point; see the note above. Open: #2 (screenshot of a real gateway) and #4 (count of the 503 answers on a gateway), both for the bench-tester.
 <!-- SECTION:NOTES:END -->

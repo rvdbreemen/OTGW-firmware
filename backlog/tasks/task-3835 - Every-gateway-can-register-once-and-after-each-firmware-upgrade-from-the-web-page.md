@@ -3,16 +3,16 @@ id: TASK-3835
 title: >-
   Every gateway can register once and after each firmware upgrade, from the web
   page
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-heap'
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-26T13:39:14Z'
+updated_date: '2026-12-26T13:56:38Z'
 field_updated_at:
-  status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-26T13:39:14.185Z'
+  status: '2026-12-26T13:56:38.324Z'
+  content: '2026-12-26T13:56:38.324Z'
 labels:
   - telemetry
   - registration
@@ -34,6 +34,10 @@ workflow_history:
     checked: {ac: [6]}
   - at: '2026-12-25T17:25:47Z'
     checked: {ac: [9, 10]}
+  - at: '2026-12-26T13:56:38Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [2, 14, 15, 16, 17]}
 ---
 
 ## Description
@@ -61,7 +65,7 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The wizard shows the step after the telemetry question and before the SAT question, with the switch on.
-- [ ] #2 Skipping (switch off) stores off; nothing is sent then or after an upgrade.
+- [x] #2 Skipping (switch off) stores off; nothing is sent then or after an upgrade.
 - [x] #3 A gateway in use shows the card until OK is pressed once, and never after that.
 - [x] #4 No request goes to the server before Continue or OK.
 - [x] #5 The body holds the fields of part 2 and no others; place at 0.1 degree or empty.
@@ -73,10 +77,10 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
 - [x] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
 - [ ] #13 Every rule has a red and green test; the size gates pass.
-- [ ] #14 When the user switches off, closes the card with Escape or a click outside it, and opens it again, the switch is still off and the line below it says "Nothing is sent. You can turn this on later in Settings > System."
-- [ ] #15 When the user switches off and presses OK, and the gateway does not store it (refused, or accepted but never stored), the error message shows, the button comes back, and its card has the switch off; OK then posts statistics = false again and nothing goes to the server
-- [ ] #16 The first opening of the card after a page load has the switch on, as now; closing the card without OK stores nothing
-- [ ] #17 A page test for #14 and one for #15 fail on the page of beta.895 and pass on the change
+- [x] #14 When the user switches off, closes the card with Escape or a click outside it, and opens it again, the switch is still off and the line below it says "Nothing is sent. You can turn this on later in Settings > System."
+- [x] #15 When the user switches off and presses OK, and the gateway does not store it (refused, or accepted but never stored), the error message shows, the button comes back, and its card has the switch off; OK then posts statistics = false again and nothing goes to the server
+- [x] #16 The first opening of the card after a page load has the switch on, as now; closing the card without OK stores nothing
+- [x] #17 A page test for #14 and one for #15 fail on the page of beta.895 and pass on the change
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -169,4 +173,6 @@ Known and not repaired, read in the code and not tested: a settings answer that 
 2026-12-26 otgw-webui: an independent review of the landing stack found that "off" chosen in the wizard, when the gateway did not store it, came back as "on" in the header card. Nothing was sent without OK. Repaired in regAnswer() and in the commit of the wizard; new test case W9 in registration-ui-3835.
 
 Tests on this page, 2026-12-26: registration-3835 12 of 12 cases and registration-ui-3835 23 of 23 cases green (13:28 and 13:30). On the page before this repair only W9 is red ("off does not turn into on", true instead of false), the other cases are green. Before that, registration-phone-3835 was 10 of 10 green (12:04). Not tested: a real gateway.
+
+2026-12-26 otgw-docs, logs opened and read, on dev in 9a21cc848 (beta.986) and fecbd7c81 (beta.989). Green on the RC3 pages: registration-3835 12 of 12, registration-ui-3835 23 of 23, registration-phone-3835 10 of 10 on c5e4d3768 (14:52, a simulated phone in Chrome, five languages, light and dark). Red on the page of beta.895 (OTGW-field-data/_builds/artifacts-b2b/tests-895/916-ui-old.log): C5, C6, S7 and S8, the other cases green. Red on the page before beta.989: only W9. #2: W2, C2, S2, S7, S8, R7 and R9. #14 and #16: C1 and C5. #15: C6 tries both cases, refused with 409 and accepted but not stored. #17: C5 and C6. Open: #13, the size gates need the end build. Not tested: a real phone, and this version of the page on a gateway.
 <!-- SECTION:NOTES:END -->

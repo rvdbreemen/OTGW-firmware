@@ -3,12 +3,15 @@ id: TASK-3880
 title: >-
   Web page: room temperature jumps to 0.0 after a Write-Ack, and "Air
   Temperature" is an air pressure fault
-status: To Do
-assignee: []
+status: In Review
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-25T23:01:46Z'
-updated_date: '2026-12-26T13:38:54Z'
+updated_date: '2026-12-26T13:56:48Z'
 field_updated_at:
-  content: '2026-12-26T13:38:54.698Z'
+  content: '2026-12-26T13:56:48.926Z'
+  status: '2026-12-26T13:56:48.926Z'
+  assignee: '2026-12-26T13:56:48.926Z'
 labels:
   - webui
   - opentherm
@@ -23,6 +26,10 @@ ordinal: 3836000
 workflow_history:
   - at: '2026-12-25T23:01:49Z'
     status: To Do
+  - at: '2026-12-26T13:56:48Z'
+    from: To Do
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -40,11 +47,11 @@ Definition of done, next to the project default:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A web test on the real function, first red on the old code: after 10181480 (20.5) a frame 50180000 leaves the room temperature and its time unchanged.
-- [ ] #2 A gateway frame that replaces the value (R, Write-Data) is still shown.
-- [ ] #3 The label is "Air Pressure Fault" in both places in v2.js, and in every language pack that has a text for it. The REST key stays `airtemp`; docs/api says what it means.
-- [ ] #4 Screenshots before and after with replayed frames, synthetic data only.
-- [ ] #5 The page does not take the outside temperature (MsgID 27) from a Write-Ack. Web test on the real function, first red on the old code: after an outside temperature of 4.5, a Write-Ack for MsgID 27 with 0.0 leaves the value unchanged. A Read-Ack is still shown, Write-Data from the thermostat or the gateway is shown, and a valid value of the weather service still goes first.
+- [x] #1 A web test on the real function, first red on the old code: after 10181480 (20.5) a frame 50180000 leaves the room temperature and its time unchanged.
+- [x] #2 A gateway frame that replaces the value (R, Write-Data) is still shown.
+- [x] #3 The label is "Air Pressure Fault" in both places in v2.js, and in every language pack that has a text for it. The REST key stays `airtemp`; docs/api says what it means.
+- [x] #4 Screenshots before and after with replayed frames, synthetic data only.
+- [x] #5 The page does not take the outside temperature (MsgID 27) from a Write-Ack. Web test on the real function, first red on the old code: after an outside temperature of 4.5, a Write-Ack for MsgID 27 with 0.0 leaves the value unchanged. A Read-Ack is still shown, Write-Data from the thermostat or the gateway is shown, and a valid value of the weather service still goes first.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -61,4 +68,6 @@ Red and green, tests/webui/ot-write-ack-room.test.mjs, which runs the real apply
 #4: screenshots before and after with replayed frames and synthetic data are in OTGW-field-data/_builds/artifacts-b2b/tests-otw5/shots. The old page shows 0.0 after B50180000, the new page keeps 20.5.
 
 Not tested: a real boiler that answers with a Write-Ack of 0.0. Only the web page changed. What the firmware itself does with these frames (MQTT, REST, SAT) was not part of this task.
+
+2026-12-26 otgw-docs, on dev in 4a50e3c38 (beta.988). ot-write-ack-room run by otgw-docs at 14:55 on the real page function: 6 of 6 green on c5e4d3768, 5 of 6 red on the page before the change; the green one there is #2, as expected (OTGW-field-data/_evidence/task-3880-docs/run.txt). #3: 'Air Pressure Fault' is in both places in v2.js, and no 'Air Temperature' is left in the page, the language packs or docs/api as the name of the fault. #4: opened the pictures of the Home page after the Write-Ack, 0.0 on the old page and 20.5 on the new one. Not tested: a real boiler. The German, Greek and Italian texts were not read by a native speaker.
 <!-- SECTION:NOTES:END -->

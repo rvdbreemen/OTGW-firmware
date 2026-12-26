@@ -3,14 +3,14 @@ id: TASK-3791
 title: >-
   Device info and the web page show whether a WiFi network is stored, without
   its name or password
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-26T13:39:37Z'
+updated_date: '2026-12-26T13:56:50Z'
 field_updated_at:
-  status: '2026-12-26T02:29:01.370Z'
-  content: '2026-12-26T13:39:37.075Z'
+  status: '2026-12-26T13:56:50.875Z'
+  content: '2026-12-26T13:56:50.875Z'
 labels:
   - network
   - web-ui
@@ -28,6 +28,10 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 6, 7]}
+  - at: '2026-12-26T13:56:50Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [4, 5]}
 ---
 
 ## Description
@@ -47,8 +51,8 @@ The firmware knows this already: networkStuff.ino reads getWiFiIsSaved() at star
 - [x] #1 GET /api/v2/device/info has one field that says whether a WiFi network is stored, on a cable and on WiFi.
 - [x] #2 The value is right without a restart after a network was stored through the setup portal and after the stored network was cleared, and after a restart. Host test on the real code for each case.
 - [x] #3 The field uses the same source as the decision of the cable check, so both always say the same.
-- [ ] #4 The web page shows one line, stored or not stored, in every language the web page ships. With older firmware that lacks the field, the line is not shown. Page test, and screenshots of both cases with synthetic data.
-- [ ] #5 Neither the field nor the line contains the network name, the password or their length.
+- [x] #4 The web page shows one line, stored or not stored, in every language the web page ships. With older firmware that lacks the field, the line is not shown. Page test, and screenshots of both cases with synthetic data.
+- [x] #5 Neither the field nor the line contains the network name, the password or their length.
 - [x] #6 scripts/check_static_ram.py passes: static internal RAM is at most 241843 B and not above the baseline in force at that moment.
 - [x] #7 python evaluate.py --quick shows no new FAIL and the affected host tests pass.
 <!-- AC:END -->
@@ -69,4 +73,6 @@ The line on the web page (#4, #5) is part of RC3. Robert, interactive in the coo
 2026-12-26 otgw-webui, criterion 4 (version in the commit of this note): Advanced > Debug, group Network, has the line 'Wi-Fi network stored: Yes/No' in the five languages. No line with firmware that lacks the field, and no network name in it. Page test wifi-stored-3791: 6 of 6 green, 0 of 6 on the page before it. Pictures of both cases with synthetic data. Evaluate 114 passed, 0 failed. Not tested: a real gateway.
 
 Repeated on the RC3 stack, 2026-12-26 13:41: wifi-stored-3791 6 of 6 green. An independent review found no blocker; the designer approved the pictures.
+
+2026-12-26 otgw-docs, #4 and #5, log opened and read, on dev in 9fee2ffbf (beta.990; the number beta.956 in an older note lapsed). wifi-stored-3791: 6 of 6 green, five languages and one case with older firmware; 0 of 6 on the page before it (OTGW-field-data/_builds/artifacts-b2b/tests-3791/old.log). Pictures of both cases with synthetic data are in OTGW-field-data/_builds/artifacts-b2b/tests-3791/shots, approved by otgw-ux-designer. The field is only true or false, and the line is only yes or no. Not tested: the line on a real gateway.
 <!-- SECTION:NOTES:END -->
