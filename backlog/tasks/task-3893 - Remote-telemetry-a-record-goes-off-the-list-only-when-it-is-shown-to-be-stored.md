@@ -7,6 +7,9 @@ status: To Do
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:55:34Z'
+updated_date: '2026-12-26T11:16:00Z'
+field_updated_at:
+  content: '2026-12-26T11:16:00.711Z'
 labels:
   - firmware
   - bug
@@ -23,28 +26,33 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Today a gateway lets a record go that the collection point has not stored. After the third HTTP 400 for the same record remoteTelemetryOutcomeKeeps() (RemoteTelemetryDevice.h) gives it up and counts it as lost. That is decision 4 of ADR-315, which Robert confirmed on 2026-12-11. An HTTP 200 without the id of the stored record also counts as stored.
+Two things let a gateway take a record off the list too early.
 
-What it becomes: a record that the server refuses is kept and counted. It is set aside, so that newer records go on.
+1. After the third HTTP 400 for the same record remoteTelemetryOutcomeKeeps() (RemoteTelemetryDevice.h) gives it up and counts it as lost (ADR-315 decision 4, which Robert confirmed on 2026-12-11). Nothing makes sure that those three refusals are far enough apart, so a short failure of the server can cost a record.
+2. An HTTP 200 without the id of the stored record counts as stored.
 
-Decisions of Robert, typed in the coordinator session, 2026-12-26 
-- 11:42: "2. Ja. Volg advies." The advice, as passed on by the coordinator: a record that the server refuses is kept and counted, and is not given up after three times.
+What it becomes: after a refusal the gateway waits, and longer after each next refusal. Then it goes on with the same record. Only a record that is refused three times is skipped and counted as lost.
+
+Decisions of Robert, typed in the coordinator session, 2026-12-26:
 - 11:53, on the question whether this goes before RC3: "Ja, ik wil het tweede deel ook in RC3." and "Onder voorwaarde dat die weigeringen voldoende in de tijd uit elkaar liggen."
+- 12:11, on the question whether newer records may go first: "Bij weigering moet je simpelweg pauzeren/backoff doen en dat mag oplopen. En dan doorgaan waar je was. Alleen als het drie keer geweigerd wordt skip je het probleem record." This replaces the plan of 11:42 to keep a refused record.
 
-How the condition is read (coordinator, 11:53): a record counts as refused only after refusals that are well apart in time, so that a short failure of the server marks nothing. The coordinator proposed three refusals with at least 15 minutes between them and told Robert so. That number is a proposal, not his word.
+- 12:14, on the question whether a skipped record is kept for later: "Nee met skippen bedoel ik dat je het record laat vervallen en doorgaat met het volgende. Maximale wachttijd is 10min. Anders kan het teveel oplopen."
+
+The waiting times are 5 minutes after the first refusal and 10 minutes after the second. The 5 minutes are the choice of the coordinator, the limit of 10 minutes is Robert's. So newer records wait about 15 minutes for one record that is refused every time.
 
 This part was in TASK-3882 for a short time; the rest of that task stays in 2.0.1. Build number: beta.985.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR that amends ADR-315 decision 4 is accepted by Robert. It names the time between two refusals, and says how long a refused record is kept and what happens when the buffer is full
-- [ ] #2 Host test on the real code, first red on the old code: a record that is refused three times is still there and is counted as refused
-- [ ] #3 Refusals close together do not mark a record as refused; only refusals with at least the time of the ADR between them count. Host test with a server that answers HTTP 400 for a short time: afterwards every record is stored
-- [ ] #4 A refused record does not hold up newer records: they are still sent, oldest first. Host test, first red on the old code when the refused record is only kept
-- [ ] #5 Host test, first red on the old code: an HTTP 200 without the id of the stored record does not release the record
-- [ ] #6 A resend of a record that the server already has is still released and does not count as a loss. Host test
-- [ ] #7 The health data show how many refused records are kept
+- [ ] #1 An ADR that amends ADR-315 decision 4 is accepted by Robert. It names the waiting time after each refusal and says that the third refusal skips the record and counts it as lost
+- [ ] #2 A record that is refused three times, at least 5 and 10 minutes apart, is skipped and counted once as lost; the next record follows. Host test on the real code, first red on the old code
+- [ ] #3 No waiting time after a refusal is longer than 10 minutes. Host test
+- [ ] #4 Refusals close together do not mark a record as refused; only refusals with at least the time of the ADR between them count. Host test with a server that answers HTTP 400 for a short time: afterwards every record is stored
+- [ ] #5 Newer records wait in the ring during the waiting time and are sent in order afterwards. Host test
+- [ ] #6 Host test, first red on the old code: an HTTP 200 without the id of the stored record does not release the record
+- [ ] #7 A resend of a record that the server already has is still released and does not count as a loss. Host test
 - [ ] #8 Bench: a server that refuses one record and takes the others; the numbers of the records at the collection point and in the gateway agree
 - [ ] #9 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
