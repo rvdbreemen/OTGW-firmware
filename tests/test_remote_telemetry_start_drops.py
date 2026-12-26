@@ -19,7 +19,7 @@ class StartDrops(unittest.TestCase):
         for fn in ("remoteTelemetryStart", "remoteTelemetryStop"):
             self.assertIn("remoteTelemetryDropCaptured();", body(SRC, fn), fn)
         helper = body(SRC, "remoteTelemetryDropCaptured")
-        self.assertIn(".busy = false", helper)
+        self.assertIn("rtel::stageDiscardAll(remoteTelemetryStage, remoteTelemetryStageCount);", helper)   # ADR-417: a slot in use is only marked
         self.assertIn("remoteTelemetry.begin(", helper)
 
     def test_old_start_is_caught(self):

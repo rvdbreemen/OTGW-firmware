@@ -187,12 +187,13 @@ struct Slot {
   size_t len;
   int64_t t0;
   uint64_t seq;
-  volatile bool busy;
-  bool stored;           // TASK-2907: already written to the local ring
+  volatile bool busy;    // holds a closed record
+  bool taken;            // ADR-417: the task that empties staging reads this slot now, without the recorder lock
+  volatile bool discard; // ADR-417: given up by an Off or a Start while it was taken; that task frees it and does not store it
 };
 
-// The staging area (TASK-3217, ADR-315): a closed record waits in a slot until the telemetry task has moved it into the
-// ring. A free slot is taken by the closing record; when none is free the record is lost and counted.
+// The staging area (TASK-3217, ADR-315; ADR-417): a closed record waits in a slot until it is in the ring. A free slot is taken
+// by the closing record; when none is free the record is lost and counted. Every change of a slot happens under the recorder lock.
 inline Slot *stageFree(Slot *s, int n) {
   for (int i = 0; i < n; i++) if (s[i].buf && !s[i].busy) return &s[i];
   return nullptr;
@@ -205,14 +206,43 @@ inline Slot *stageOldest(Slot *s, int n) {
   return o;
 }
 
+// TASK-3890, ADR-417: what became of one attempt to move a staged record into the ring.
+enum StoreResult : uint8_t {
+  STORE_DONE,            // it is in the ring
+  STORE_RETRY,           // the ring was busy or refused it: the record stays in its slot, and no later record may pass it
+  STORE_DISCARD          // nobody uses the ring, or the user gave up what was captured: gone on purpose
+};
+
+// Takes the oldest record for the emptying task; nullptr when staging is empty.
+inline Slot *stageTake(Slot *s, int n) {
+  Slot *o = stageOldest(s, n);
+  if (o) o->taken = true;
+  return o;
+}
+// Gives the slot back after the attempt. It is freed unless the record has to be tried again; an Off or a Start in between wins.
+inline void stageGiveBack(Slot &q, StoreResult r) {
+  q.taken = false;
+  if (r == STORE_RETRY && !q.discard) return;
+  q.discard = false;
+  q.busy = false;
+}
+// Forgets every staged record. A slot that is being read is only marked: freed now, a new record could be written into it.
+inline void stageDiscardAll(Slot *s, int n) {
+  for (int i = 0; i < n; i++) {
+    if (s[i].taken) s[i].discard = true;
+    else s[i].busy = false;
+  }
+}
+
 // ---------------------------------------------------------------- TASK-2906: telemetry mode set centrally
 //
 // The maintainer sets mode (default | full | full+trace | custom), flags (for custom) and mode_until in the
 // gateway's device record; the gateway reads them from every login and token-refresh reply. The ten log flags of
 // debugFlags.h can be switched this way, never the simulation switches. TASK-2901 (Robert 2026-11-20: "default is
 // full mode", "ALLE SAT beslissingen"): full and full+trace mean every log flag, sattrace included; default, an empty mode
-// and a mode past mode_until mean every log flag but mqttgate (TASK-3892); custom = the chosen flags only. The stream holds nothing twice: the decoded OT
-// line of each frame and a SATTICK line stay out of the debug section (RemoteTelemetryDevice.h, remoteTelemetryMute).
+// and a mode past mode_until mean every log flag but mqttgate (TASK-3892); custom = the chosen flags only. The stream holds
+// nothing twice: the decoded OT line of each frame and a SATTICK line stay out of the debug section (RemoteTelemetryDevice.h,
+// remoteTelemetryMute).
 
 static const char *const REMOTE_FLAGS[] = {"otmsg", "restapi", "mqtt", "sensors", "sat", "otdirect", "satble",
                                            "sattrace", "mqttgate", "ntp"};

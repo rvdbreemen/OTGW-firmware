@@ -1537,18 +1537,27 @@ inline PlatformTask platformTaskCreatePinnedCore(void (*fn)(void *),
 // platformTaskCreatePinned(), with the stack in PSRAM when the board has it (CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM
 // is on in the prebuilt libs); otherwise, or when that fails, an internal stack as before. A task with a PSRAM stack
 // must not write flash (NVS, LittleFS) itself: the cache is off during a flash write and its stack is unreachable.
-inline PlatformTask platformTaskCreatePinnedPsramStack(void (*fn)(void *),
-                                                       const char *name,
-                                                       uint32_t stackBytes,
-                                                       void *arg,
-                                                       unsigned int priority) {
+// The Only form (ADR-417) never falls back: nullptr when the stack does not fit in PSRAM.
+inline PlatformTask platformTaskCreatePinnedPsramStackOnly(void (*fn)(void *),
+                                                           const char *name,
+                                                           uint32_t stackBytes,
+                                                           void *arg,
+                                                           unsigned int priority) {
   TaskHandle_t h = nullptr;
   if (psramFound() &&
       xTaskCreatePinnedToCoreWithCaps(fn, name, stackBytes, arg, (UBaseType_t)priority, &h, APP_CPU_NUM,
                                       MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) == pdPASS) {
     return h;
   }
-  h = nullptr;
+  return nullptr;
+}
+inline PlatformTask platformTaskCreatePinnedPsramStack(void (*fn)(void *),
+                                                       const char *name,
+                                                       uint32_t stackBytes,
+                                                       void *arg,
+                                                       unsigned int priority) {
+  TaskHandle_t h = platformTaskCreatePinnedPsramStackOnly(fn, name, stackBytes, arg, priority);
+  if (h) return h;
   BaseType_t ok = xTaskCreatePinnedToCore(fn, name, stackBytes, arg, (UBaseType_t)priority, &h, APP_CPU_NUM);
   return (ok == pdPASS) ? h : nullptr;
 }
@@ -1602,7 +1611,7 @@ inline esp_err_t platformGpioIsrServiceInstallEarly() {
   return gpio_install_isr_service((int)ARDUINO_ISR_FLAG);
 }
 
-// TASK-1763: free stack of an IPC task ("ipc0"/"ipc1") at its low point since boot, in bytes
+// TASK-1763: free stack of a task by its name ("ipc0", "ipc1"; ADR-417: "telstore") at its low point since boot, in bytes
 // (ESP-IDF's uxTaskGetStackHighWaterMark() returns bytes), or -1 when the task is not found.
 inline int32_t platformIpcStackHighWater(const char* taskName) {
   TaskHandle_t h = xTaskGetHandle(taskName);

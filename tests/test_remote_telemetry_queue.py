@@ -108,7 +108,7 @@ class Queue(unittest.TestCase):
         close = body("static void remoteTelemetryCloseLocked(int64_t reopenMs)")
         self.assertIn("remoteTelemetryRecordLossPending", close)             # ring evictions are named in the next record
         self.assertIn("remoteTelemetry.lostRecords++;", close)
-        store = body("static void remoteTelemetryRingStore(rtel::Slot &q) {")
+        store = body("static rtel::StoreResult remoteTelemetryRingStore(rtel::Slot &q) {")
         self.assertIn("remoteTelemetryRing.lostUnsent", store)               # unsent entries the ring gave up are counted
         # the record on the wire is a copy held in the send buffer: the ring cannot give it up
         # the upload state is signalled: paused (2) on a backoff, a block or a lost network, resumed (0) on a login

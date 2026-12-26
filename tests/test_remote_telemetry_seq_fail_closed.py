@@ -9,7 +9,7 @@ Every caller used that 0 as "the newest seq + 1":
       (decision 6); the local stop closed the window at 0 when the peek failed
   R3  the local stop cleared LocalOn before it took the ring lock: on a lock timeout the window stayed open and the heap
       ring stayed allocated
-  R4  RingStore dropped a record on a ring-lock timeout without counting the loss
+  R4  RingStore dropped a record on a ring-lock timeout without counting the loss (since ADR-417 it is kept and tried again)
 
 This test compiles the REAL functions of RemoteTelemetryDevice.h against stubs whose locks can be made to time out.
 TASK-3350 (dev, 2026-12-10): a board without PSRAM no longer starts the recorder, so the heap-ring variants of R2 (a refused
@@ -199,13 +199,13 @@ class SourceWiring(unittest.TestCase):
                         "the setting must not be written before the stop")
         self.assertIn("if (ok)", stop, "a stop that failed (lock busy) keeps the recording and the setting on")
 
-    def test_r4_a_ring_lock_timeout_in_ringstore_counts_the_loss(self):
-        store = extract(self.dev, "static void remoteTelemetryRingStore(rtel::Slot &q) {")
-        j = store.index("if (!platformMutexLock(remoteTelemetryRingLock, 200))")
-        branch = store[j:store.index("return;", j)]
-        self.assertIn("remoteTelemetryLocalLost++", branch)
-        self.assertIn("remoteTelemetryRecordLossPending", branch, "the server must be told by SEC_LOST")
-        self.assertIn("remoteTelemetryDroppedRecords", branch)
+    def test_r4_a_ring_lock_timeout_in_ringstore_keeps_the_record(self):
+        """ADR-417 decision 1: nothing is lost, so nothing is counted; the behaviour runs in test_telemetry_staging_no_loss_3890.py."""
+        store = extract(self.dev, "static rtel::StoreResult remoteTelemetryRingStore(rtel::Slot &q) {")
+        self.assertIn("if (!platformMutexLock(remoteTelemetryRingLock, 200)) return rtel::STORE_RETRY;", store)
+        close = extract(self.dev, "static void remoteTelemetryCloseLocked(int64_t reopenMs) {")
+        for need in ("remoteTelemetryLocalLost++", "remoteTelemetryRecordLossPending", "remoteTelemetryDroppedRecords++"):
+            self.assertIn(need, close, "a record without a free slot is the one loss at the hand-off, and it is counted")
 
 
 if __name__ == "__main__":

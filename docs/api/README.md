@@ -136,7 +136,8 @@ Returns the current health status of the device.
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
 | `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
-| `evicted`, `dropped` | integer | Unsent ring records given up for room (oldest first), records lost at the hand-off (no free staging slot, or the ring refused them) |
+| `evicted`, `dropped` | integer | Unsent ring records given up for room (oldest first), records lost at the hand-off (no free staging slot) |
+| `store_stack_free`, `store_max_us` | integer | The task that moves finished records into the ring (ADR-417): lowest free stack in bytes, 0 = there is no such task and the records move between uploads; longest time for one record in microseconds |
 | `refused_lost` | integer | Queued records given up after the collection point refused them 3 times in a row (a plain 400); the next record's lost section counts them too |
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
 | `ring_bytes`, `ring_entries`, `ring_unsent` | integer | The one outage buffer in PSRAM (ADR-315): capacity in bytes, records held, records not yet sent |

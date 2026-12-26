@@ -228,6 +228,7 @@ class RemoteTelemetryTls : public Stream {
 
 static const uint32_t REMOTE_TELEMETRY_INTERVAL_MS = 60000;
 static const uint32_t REMOTE_TELEMETRY_TASK_STACK  = 10240;
+static const uint32_t REMOTE_TELEMETRY_STORE_STACK = 4096;    // ADR-417: the store task codes a record and writes it into the ring, no more
 static const uint32_t REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;   // a capture point waits this long for the recorder (TASK-2904)
 
 struct RemoteTelemetryConfig {
@@ -258,6 +259,8 @@ struct RemoteTelemetryBufs {
   uint8_t        sendBuf[rtel::REC_MAX_BYTES];
   rtel::LzWork   lz;
   char           resp[1536];                         // a login or refresh reply: the device record and the token
+  bool           storeTask;                          // ADR-417: the store task runs and is the only one that empties staging
+  uint32_t       storeMaxUs;                         // ADR-417: the longest time one record took to code and store, waits included
 };
 static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 #define remoteTelemetry        (remoteTelemetryBufs->rec)
@@ -265,15 +268,15 @@ static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 #define remoteTelemetryLz      (remoteTelemetryBufs->lz)
 #define remoteTelemetryResp    (remoteTelemetryBufs->resp)
 // TASK-3217 (ADR-315): the PSRAM ring (RecRing.h) is the one outage buffer. A closed record waits in a staging slot, in
-// memory of its own, until the telemetry task has moved it into the ring: 4 slots (4 x REC_MAX_BYTES) on a PSRAM board,
-// 1 without PSRAM (there the send buffer doubles as staging: nothing is uploaded). Staging never holds a record across
-// a failed upload; when no slot is free the new record is lost and counted. The upload reads the ring through its own
+// memory of its own, until the store task has moved it into the ring (ADR-417): 4 slots (4 x REC_MAX_BYTES) on a PSRAM board,
+// 1 without PSRAM (there the send buffer doubles as staging: nothing is uploaded). A slow or failed upload does not hold
+// staging up; when no slot is free the new record is lost and counted. The upload reads the ring through its own
 // cursor and sends a copy, held in the send buffer until an outcome releases it.
 static const int REMOTE_TELEMETRY_STAGE = 4;
 static rtel::Slot remoteTelemetryStage[REMOTE_TELEMETRY_STAGE] = {};
 static int remoteTelemetryStageCount = 0;
 // The ring takes what PSRAM has: the largest free block minus the TLS spare and the other PSRAM users of this feature
-// (the recorder block ~22 KB, staging 16 KB, the task stack 10 KB), at most REMOTE_TELEMETRY_RING_PSRAM, at least
+// (the recorder block ~22 KB, staging 16 KB, the task stacks 10 KB and 4 KB), at most REMOTE_TELEMETRY_RING_PSRAM, at least
 // REMOTE_TELEMETRY_RING_MIN. The spare: bench f1f9bf5 with 64 KB spare left ~68 KB and one TLS connection took ~65 KB
 // of it (conn_psram 3396 B), the rest spilled into internal RAM (min free 2664 B, below ADR-030's 3072). 160 KB keeps
 // the connection and ~95 KB for everything else in PSRAM.
@@ -290,6 +293,7 @@ static char remoteTelemetryDevId[24] = "";
 
 // Counters for the status line.
 static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTelemetryDroppedItems = 0, remoteTelemetryDroppedRecords = 0;
+static uint32_t remoteTelemetryLocalLost = 0;       // records that did not get into the ring, since the local recording began
 static uint32_t remoteTelemetryDuplicates = 0;      // TASK-3199
 static bool remoteTelemetryRefusalLogged = false;   // TASK-3199: a refused 400 is logged once, with the collection point's reason
 static uint32_t remoteTelemetryLastStatus = 0, remoteTelemetryLastMs = 0;
@@ -361,13 +365,14 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
     remoteTelemetry.lostRecords += __atomic_exchange_n(&remoteTelemetryRecordLossPending, 0u, __ATOMIC_RELAXED);
     rtel::Slot *f = rtel::stageFree(remoteTelemetryStage, remoteTelemetryStageCount);
     if (!f) {
+      remoteTelemetryLocalLost++;
       remoteTelemetryDroppedRecords++;                     // every staging slot is waiting for the ring: this record is lost,
       remoteTelemetry.lostRecords++;                       // and the next record says so
     } else {
       f->t0 = remoteTelemetry.t0Ms;
       f->len = remoteTelemetry.close(f->buf, rtel::REC_MAX_BYTES);
       f->seq = seq;
-      f->stored = false;
+      f->taken = f->discard = false;
       f->busy = f->len > 0;
     }
   }
@@ -1195,7 +1200,7 @@ static void remoteTelemetryB64End(RemoteTelemetryB64 &s) {
 
 static void remoteTelemetryCountPut(void *, uint8_t) {}
 
-// remoteTelemetryLz (3.2 KB, used only by the upload task): in RemoteTelemetryBufs (TASK-2901 poc.19)
+// remoteTelemetryLz (3.2 KB, used only by the one task that empties staging, ADR-417): in RemoteTelemetryBufs (TASK-2901 poc.19)
 
 // TASK-2901 poc.21: no connection attempt while the internal heap is low, so the upload can never starve the gateway
 // (WiFi, web, MQTT). poc.22 limits: 12 KB free and a 4 KB largest block (WIFI_STARVED_MAXBLOCK, the firmware's own
@@ -1380,10 +1385,10 @@ static uint32_t remoteTelemetryRingPsramCap = 0;
 enum { RING_WHY_NONE = 0, RING_WHY_FLOOR = 1, RING_WHY_ALLOC = 2 };
 static uint8_t remoteTelemetryRingWhy = RING_WHY_NONE;
 static uint8_t *remoteTelemetryRingHeap = nullptr;
-static uint32_t remoteTelemetryLocalLost = 0;            // records that did not get into the ring
 static bool remoteTelemetryTaskStarted = false;
 
 static void remoteTelemetryTask(void *);
+static void remoteTelemetryStoreTask(void *);
 static void remoteTelemetryIdentity();
 
 static bool remoteTelemetryRingEnsure();
@@ -1415,6 +1420,12 @@ static bool remoteTelemetryInitCore() {
     remoteTelemetryLock = platformMutexCreate();
     remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     remoteTelemetryIdentity();
+  }
+  // ADR-417: the store task before the telemetry task, so that only one of the two ever empties staging. Without room for its
+  // stack in PSRAM it is not made: the telemetry task then empties staging between uploads, and health says so (store_stack_free 0).
+  if (!remoteTelemetryTaskStarted && !remoteTelemetryBufs->storeTask && remoteTelemetryLock && remoteTelemetryRingLock && platformHasPsram()) {
+    remoteTelemetryBufs->storeTask = platformTaskCreatePinnedPsramStackOnly(remoteTelemetryStoreTask, "telstore", REMOTE_TELEMETRY_STORE_STACK, nullptr, 1);
+    if (!remoteTelemetryBufs->storeTask) DebugTln(F("telemetry: no store task (no PSRAM for its stack)"));
   }
   if (!remoteTelemetryTaskStarted) {
     // poc.23: the 10 KB stack in PSRAM (Robert 2026-11-19). The task writes no flash itself: the one config write
@@ -1525,30 +1536,22 @@ static bool remoteTelemetryUpStartFresh() {
   return ok;
 }
 
-// Moves one staged record into the ring, LZ-coded when that is smaller, exactly as it will be sent. The telemetry task only.
-// A record that finds neither a user of the ring (upload on, local recording on) nor a ring is dropped here: after the
-// user's Off nothing captured before it stays in memory (M6).
-static void remoteTelemetryRingStore(rtel::Slot &q) {
+// Moves one staged record into the ring, LZ-coded when that is smaller, exactly as it will be sent. Only the task that empties
+// staging (ADR-417). A record that finds neither a user of the ring (upload on, local recording on) nor a ring is dropped here:
+// after the user's Off nothing captured before it stays in memory (M6). A busy lock or a ring held by a download is no loss:
+// the record stays in its slot and is tried again.
+static rtel::StoreResult remoteTelemetryRingStore(rtel::Slot &q) {
   rtel::Buf cnt;
   cnt.initSink(remoteTelemetryCountPut, nullptr);
   rtel::lzEncode(q.buf, q.len, cnt, remoteTelemetryLz);
   const bool lz = cnt.n < q.len;
   const size_t n = lz ? cnt.n : q.len;
-  if (!platformMutexLock(remoteTelemetryRingLock, 200)) {
-    remoteTelemetryLocalLost++;
-    if (remoteTelemetryWanted) {                            // the upload loses it too: the next record says so
-      remoteTelemetryDroppedRecords++;
-      __atomic_fetch_add(&remoteTelemetryRecordLossPending, 1u, __ATOMIC_RELAXED);
-    }
-    return;
-  }
-  if (remoteTelemetryRing.ready() && (remoteTelemetryWanted || remoteTelemetryLocalOn)) {
-    if (!remoteTelemetryRing.begin(lz ? 5 : 4, (uint32_t)n, q.seq, q.t0, millis())) {
-      remoteTelemetryLocalLost++;
-      if (remoteTelemetryWanted) {                          // the upload loses it too: the next record says so
-        remoteTelemetryDroppedRecords++;
-        __atomic_fetch_add(&remoteTelemetryRecordLossPending, 1u, __ATOMIC_RELAXED);
-      }
+  rtel::StoreResult r = rtel::STORE_DISCARD;
+  if (!platformMutexLock(remoteTelemetryRingLock, 200)) return rtel::STORE_RETRY;
+  // Wanted is read before discard: a Start marks the slot first and then sets Wanted, so an old record never enters after it.
+  if (remoteTelemetryRing.ready() && (remoteTelemetryWanted || remoteTelemetryLocalOn) && !q.discard) {
+    if (!remoteTelemetryRing.begin(lz ? 5 : 4, (uint32_t)n, q.seq, q.t0, millis())) {   // a record always fits, so this is the download's pin
+      r = rtel::STORE_RETRY;
     } else {
       if (lz) {
         rtel::Buf b;
@@ -1558,6 +1561,7 @@ static void remoteTelemetryRingStore(rtel::Slot &q) {
         for (size_t k = 0; k < q.len; k++) remoteTelemetryRing.byte(q.buf[k]);
       }
       remoteTelemetryRing.commit();
+      r = rtel::STORE_DONE;
       __atomic_fetch_add(&remoteTelemetryAppendBytes, (uint32_t)n + rtel::RING_HDR, __ATOMIC_RELAXED);   // TASK-3516: the append rate
     }
     const uint32_t lost = remoteTelemetryRing.lostUnsent;   // unsent entries the ring evicted to make room (ADR-315 decision 5)
@@ -1568,20 +1572,34 @@ static void remoteTelemetryRingStore(rtel::Slot &q) {
     }
   }
   platformMutexUnlock(remoteTelemetryRingLock);
+  return r;
 }
 
-// Staging to ring, oldest first. Each slot is freed once its record is in the ring (or dropped).
-static void remoteTelemetryDrainStage() {
+// Staging to ring, oldest first (ADR-417). A slot is freed once its record is in the ring or given up on purpose. A record that
+// could not be stored ends the round: a later one must not pass it, the upload reads forward only. False when a record waits
+// for another try.
+static bool remoteTelemetryDrainStage() {
   for (int guard = 0; guard < REMOTE_TELEMETRY_STAGE; guard++) {
-    rtel::Slot *q = nullptr;
-    if (platformMutexLock(remoteTelemetryLock, 200)) {
-      q = rtel::stageOldest(remoteTelemetryStage, remoteTelemetryStageCount);
-      platformMutexUnlock(remoteTelemetryLock);
-    }
-    if (!q) return;
-    remoteTelemetryRingStore(*q);
-    q->busy = false;
+    if (!platformMutexLock(remoteTelemetryLock, 200)) return false;
+    rtel::Slot *q = rtel::stageTake(remoteTelemetryStage, remoteTelemetryStageCount);
+    platformMutexUnlock(remoteTelemetryLock);
+    if (!q) return true;
+    const uint32_t t = micros();
+    const rtel::StoreResult r = remoteTelemetryRingStore(*q);
+    const uint32_t us = micros() - t;
+    if (us > remoteTelemetryBufs->storeMaxUs) remoteTelemetryBufs->storeMaxUs = us;
+    while (!platformMutexLock(remoteTelemetryLock, 200)) {}   // blocks, does not spin: without the lock the slot would stay taken
+    rtel::stageGiveBack(*q, r);
+    platformMutexUnlock(remoteTelemetryLock);
+    if (r == rtel::STORE_RETRY) return false;
   }
+  return true;
+}
+
+// TASK-3890, ADR-417: empties staging, also while an upload hangs. It opens no connection and writes no flash (its stack is in
+// PSRAM), and it waits for nothing but the two locks. Four slots last about 12 s on the busiest unit, so 100 ms is soon enough.
+static void remoteTelemetryStoreTask(void *) {
+  for (;;) platformTaskDelay(remoteTelemetryDrainStage() ? 100 : 500);
 }
 
 uint8_t remoteTelemetryLocalStart() {
@@ -1667,6 +1685,9 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.failBlock = remoteTelemetryFailBlock;
   h.evicted = remoteTelemetryEvictedRecords;
   h.dropped = remoteTelemetryDroppedRecords;
+  const int32_t storeFree = remoteTelemetryBufs && remoteTelemetryBufs->storeTask ? platformIpcStackHighWater("telstore") : 0;   // ADR-417
+  h.storeStackFree = storeFree > 0 ? (uint32_t)storeFree : 0;
+  h.storeMaxUs = remoteTelemetryBufs ? remoteTelemetryBufs->storeMaxUs : 0;
   h.refusedLost = remoteTelemetryRefusedLost;                // TASK-3363
   h.tlsRefused = remoteTelemetryTlsRefused;
   strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010; TASK-3833: made at boot, empty only when NVS fails
@@ -1988,7 +2009,7 @@ void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
 static void remoteTelemetryDropCaptured() {
   if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
     if (!remoteTelemetryLocalOn)
-      for (int i = 0; i < remoteTelemetryStageCount; i++) remoteTelemetryStage[i].busy = false;
+      rtel::stageDiscardAll(remoteTelemetryStage, remoteTelemetryStageCount);   // ADR-417: a slot in use is only marked
     if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     platformMutexUnlock(remoteTelemetryLock);
   }
@@ -2242,7 +2263,7 @@ static void remoteTelemetryTask(void *) {
       }
     }
     // Every closed record goes from staging into the ring; the upload reads the ring through its own cursor.
-    remoteTelemetryDrainStage();
+    if (!remoteTelemetryBufs->storeTask) remoteTelemetryDrainStage();   // ADR-417: the store task does it, also during an upload
     // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause drips out
     // instead of hitting the collection point in one burst; TASK-3516 (ADR-353 rule 7): scheduled tokens, burst B = 5.
     if (remoteTelemetrySvc == SVC_UP && !remoteTelemetryStopped && isNetworkUp() && remoteTelemetryMayUpload(millis())) {

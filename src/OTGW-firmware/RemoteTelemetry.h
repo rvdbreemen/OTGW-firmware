@@ -49,7 +49,9 @@ struct RemoteTelemetryHealth {
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
   uint32_t evicted;                            // unsent ring entries given up for room, oldest first (ADR-315)
-  uint32_t dropped;                            // records lost at the hand-off: no free staging slot, or the ring refused them
+  uint32_t dropped;                            // records lost at the hand-off: no free staging slot
+  uint32_t storeStackFree;                     // ADR-417: lowest free stack of the store task in bytes, 0 = there is no store task
+  uint32_t storeMaxUs;                         // ADR-417: the longest time one record took to code and store
   uint32_t refusedLost;                        // TASK-3363: ring entries given up after the collection point refused them 3 times (plain 400)
   uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
   char id[16];                                 // TASK-3010: the telemetry ID shown in the web UI

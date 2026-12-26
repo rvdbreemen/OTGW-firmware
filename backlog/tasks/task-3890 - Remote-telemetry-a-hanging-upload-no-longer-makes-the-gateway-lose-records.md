@@ -1,10 +1,14 @@
 ---
 id: TASK-3890
 title: 'Remote telemetry: a hanging upload no longer makes the gateway lose records'
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:33Z'
+updated_date: '2026-12-26T12:58:30Z'
+field_updated_at:
+  status: '2026-12-26T12:58:29.102Z'
+  content: '2026-12-26T12:58:30.660Z'
 labels:
   - firmware
   - bug
@@ -16,6 +20,9 @@ ordinal: 3846000
 workflow_history:
   - at: '2026-12-26T10:52:36Z'
     status: To Do
+  - at: '2026-12-26T12:58:29Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -45,3 +52,15 @@ Points to watch:
 - [ ] #5 Bench: a failure of about 3 minutes loses no record: dropped stays 0 and no record number is missing at the collection point
 - [ ] #6 Free memory and largest block during a hanging upload, and the image size, are measured against the build before it; python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. ADR-417. 2. A task of its own moves records from staging into the ring; a slot is freed only when its record is stored or its loss is counted. 3. Host test on the real functions, red on the old code. 4. Bench with a stand-in collection point that hangs for 3 minutes.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision: ADR-417, accepted by Robert on 2026-12-26.
+<!-- SECTION:NOTES:END -->

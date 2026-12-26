@@ -83,12 +83,15 @@ void *platformPsramAllocOnce(size_t n) {        // one PSRAM block, never freed
 }
 void *heap_caps_malloc(size_t n, int) { return std::malloc(n); }
 bool platformTaskCreatePinnedPsramStack(void (*)(void *), const char *, uint32_t, void *, int) { return true; }
+bool platformTaskCreatePinnedPsramStackOnly(void (*)(void *), const char *, uint32_t, void *, int) { return true; }
+static void remoteTelemetryStoreTask(void *) {}
+static const uint32_t REMOTE_TELEMETRY_STORE_STACK = 4096;
 static void remoteTelemetryTask(void *) {}
 static void remoteTelemetryIdentity() {}
 static uint64_t remoteTelemetryNowUs() { return 0; }
 struct RemoteTelemetryRec { void begin(uint64_t) {} };
 static RemoteTelemetryRec remoteTelemetry;
-struct RemoteTelemetryBufs { uint8_t b[4096]; };
+struct RemoteTelemetryBufs { uint8_t b[4096]; bool storeTask; };
 static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 static uint8_t remoteTelemetrySendBuf[rtel::REC_MAX_BYTES];
 static rtel::Slot remoteTelemetryStage[REMOTE_TELEMETRY_STAGE] = {};

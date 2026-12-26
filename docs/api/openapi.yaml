@@ -190,7 +190,9 @@ paths:
                           fail_heap: {type: integer, description: Free heap in bytes at the last failed connect}
                           fail_block: {type: integer, description: Largest free block in bytes at the last failed connect}
                           evicted: {type: integer, description: Unsent ring records given up for room, oldest first}
-                          dropped: {type: integer, description: Records lost at the hand-off, no free staging slot or the ring refused them}
+                          dropped: {type: integer, description: Records lost at the hand-off, no free staging slot}
+                          store_stack_free: {type: integer, description: "Lowest free stack in bytes of the task that moves finished records into the ring (ADR-417), 0 when there is no such task"}
+                          store_max_us: {type: integer, description: Longest time one record took to code and store in microseconds}
                           refused_lost: {type: integer, description: Ring records given up after the collection point refused them 3 times in a row (a plain 400)}
                           tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
                           ring_bytes: {type: integer, description: Capacity of the PSRAM ring in bytes, the one outage buffer (ADR-315); 0 without a ring}

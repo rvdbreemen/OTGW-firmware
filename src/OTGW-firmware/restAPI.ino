@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.982
+**  Version  : v2.0.0-beta.983
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4382,6 +4382,8 @@ void sendHealth()
       je.field(F("fail_block"), rt.failBlock);
       je.field(F("evicted"), rt.evicted);
       je.field(F("dropped"), rt.dropped);                  // TASK-2937
+      je.field(F("store_stack_free"), rt.storeStackFree);  // ADR-417: 0 = no store task, staging waits for the uploads
+      je.field(F("store_max_us"), rt.storeMaxUs);
       je.field(F("refused_lost"), rt.refusedLost);         // TASK-3363
       je.field(F("tls_refused"), rt.tlsRefused);           // TASK-3001
       je.field(F("id"), (const char *)rt.id);               // TASK-3010: the telemetry ID

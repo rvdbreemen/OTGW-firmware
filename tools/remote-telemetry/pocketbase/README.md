@@ -31,9 +31,10 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
   dashboard state `paused` sends no flag: the ingest gate answers 503 `otgw-paused` and the gateway backs off as for
   an unreachable service, capturing into its ring. Its `label`, `fw`, `board` and `updated`
   (last login) show which gateways log.
-- **Telemetry mode per gateway (TASK-2906):** a new gateway always starts in the default mode. To log more for a
-  while, set on its record: `mode` = `full` (every log flag but `sattrace`), `full+trace` (all ten) or `custom`
-  (the ticked `flags`); `mode_until` = when it goes back to default by itself (recommended, so it is never
+- **Telemetry mode per gateway (TASK-2906):** a new gateway always starts in the default mode. That records every
+  log flag but `mqttgate` (TASK-3892). Every MQTT message sent and received is in the record as an event, in every mode.
+  To also see why a value was not published, set on its record: `mode` = `full` or `full+trace` (all ten flags), or
+  `custom` (only the ticked `flags`, so tick what you still want to see); `mode_until` = when it goes back to default by itself (recommended, so it is never
   forgotten); `mode_note` = why (issue or Discord link, for you only). The gateway picks up a change within 15
   minutes (token refresh) and an expiry within a second; the extra debug lines also show on its telnet. It can set
   none of these fields itself, and the two simulation switches can never be set this way.

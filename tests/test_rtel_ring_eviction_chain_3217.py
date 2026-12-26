@@ -62,7 +62,9 @@ static Mutex g_recLock, g_ringLock;
 static PlatformMutex remoteTelemetryLock = &g_recLock, remoteTelemetryRingLock = &g_ringLock;
 static uint32_t g_now = 1000;
 static uint32_t millis() { return g_now; }
+static uint32_t micros() { return g_now * 1000; }
 static bool platformHasPsram() { return true; }
+static int32_t platformIpcStackHighWater(const char *) { return 1234; }
 static void copyText(char *d, const char *s, size_t n) { snprintf(d, n, "%s", s); }
 #define strlcpy copyText
 
@@ -206,8 +208,8 @@ def build(tmp, name, mutant=None):
                    if line.startswith(("static void remoteTelemetryCountPut(", "static void remoteTelemetryRingPut(")))
     code = (PRE + hs[:hs.index("\n};\n") + 4] + bufs + puts
             + extract(dev, "static void remoteTelemetryCloseLocked(int64_t reopenMs) {")
-            + extract(dev, "static void remoteTelemetryRingStore(rtel::Slot &q) {")
-            + extract(dev, "static void remoteTelemetryDrainStage() {") + keeps
+            + extract(dev, "static rtel::StoreResult remoteTelemetryRingStore(rtel::Slot &q) {")
+            + extract(dev, "static bool remoteTelemetryDrainStage() {") + keeps
             + extract(dev, "static void remoteTelemetryUploadDone(")
             + extract(dev, "void remoteTelemetryHealthRead(")
             + MAIN.replace("@ONLINE@", str(ONLINE)).replace("@AWAY@", str(AWAY)))

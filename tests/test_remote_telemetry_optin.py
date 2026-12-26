@@ -51,7 +51,7 @@ class OptIn(unittest.TestCase):
                      "remoteTelemetryRing.upStop();"):          # ADR-315 decision 7: the reader and its held copy go at the Off
             self.assertIn(need, stop)
         drop = body(DEV, "static void remoteTelemetryDropCaptured() {")   # M6: one helper shared by Start and Stop
-        for need in ("remoteTelemetryStage[i].busy = false;", "remoteTelemetry.begin("):
+        for need in ("rtel::stageDiscardAll(remoteTelemetryStage, remoteTelemetryStageCount);", "remoteTelemetry.begin("):
             self.assertIn(need, drop)
         for fn in ("static void remoteTelemetryResume() {", "static void remoteTelemetryBlocked() {",
                    "static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN) {"):
