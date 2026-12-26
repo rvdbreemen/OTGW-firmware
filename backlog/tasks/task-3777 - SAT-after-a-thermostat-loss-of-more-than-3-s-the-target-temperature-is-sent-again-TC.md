@@ -3,12 +3,15 @@ id: TASK-3777
 title: >-
   SAT: after a thermostat loss of more than 3 s the target temperature is sent
   again (TC=)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev'
 created_date: '2026-12-23T18:21:31Z'
-updated_date: '2026-12-26T09:12:26Z'
+updated_date: '2026-12-26T09:39:40Z'
 field_updated_at:
   content: '2026-12-26T09:12:26.453Z'
+  status: '2026-12-26T09:39:40.416Z'
+  assignee: '2026-12-26T09:39:40.416Z'
 labels:
   - firmware
   - sat
@@ -20,6 +23,9 @@ ordinal: 3736000
 workflow_history:
   - at: '2026-12-23T18:23:33Z'
     status: To Do
+  - at: '2026-12-26T09:39:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

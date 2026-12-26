@@ -3,12 +3,15 @@ id: TASK-3231
 title: >-
   Land ADR-301 static recursive mutex patch for ESPAsyncWebServer and the wsgate
   switch on dev (lane/ws-mutex-static)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev'
 created_date: '2026-12-03T19:10:00Z'
-updated_date: '2026-12-26T09:38:31Z'
+updated_date: '2026-12-26T09:39:33Z'
 field_updated_at:
   content: '2026-12-26T09:38:31.252Z'
+  status: '2026-12-26T09:39:33.906Z'
+  assignee: '2026-12-26T09:39:33.906Z'
 labels:
   - firmware
   - websocket
@@ -16,6 +19,10 @@ milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1232000
+workflow_history:
+  - at: '2026-12-26T09:39:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

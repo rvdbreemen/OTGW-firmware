@@ -3,12 +3,15 @@ id: TASK-3876
 title: >-
   OT-Direct: refuse nonsense in UI=, KI=, CR=, CM=, AA=, DA= and the REST
   overrides; UI= never switches off a mandatory Data-ID
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-dev'
 created_date: '2026-12-25T23:01:25Z'
-updated_date: '2026-12-26T07:20:49Z'
+updated_date: '2026-12-26T09:39:46Z'
 field_updated_at:
   content: '2026-12-26T07:20:49.071Z'
+  status: '2026-12-26T09:39:46.412Z'
+  assignee: '2026-12-26T09:39:46.412Z'
 labels:
   - opentherm
   - otdirect
@@ -23,6 +26,9 @@ ordinal: 3832000
 workflow_history:
   - at: '2026-12-25T23:01:29Z'
     status: To Do
+  - at: '2026-12-26T09:39:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
