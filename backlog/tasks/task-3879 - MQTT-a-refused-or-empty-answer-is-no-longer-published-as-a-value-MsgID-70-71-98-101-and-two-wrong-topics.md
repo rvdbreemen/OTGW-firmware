@@ -3,9 +3,14 @@ id: TASK-3879
 title: >-
   MQTT: a refused or empty answer is no longer published as a value (MsgID 70,
   71, 98, 101), and two wrong topics
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T23:01:40Z'
+updated_date: '2026-12-26T17:38:27Z'
+field_updated_at:
+  status: '2026-12-26T17:38:27.242Z'
+  assignee: '2026-12-26T17:38:27.242Z'
 labels:
   - opentherm
   - mqtt
@@ -20,6 +25,9 @@ ordinal: 3835000
 workflow_history:
   - at: '2026-12-25T23:01:44Z'
     status: To Do
+  - at: '2026-12-26T17:38:27Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
