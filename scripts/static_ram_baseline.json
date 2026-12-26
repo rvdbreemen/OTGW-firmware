@@ -1,10 +1,10 @@
 {
-  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.999+0cbe961.elf",
-  "note": "beta.999: 7704 B lower than beta.944; TASK-3754 (2880 B), TASK-3767 (1728 B) and TASK-3769 (3052 B) take buffers out of static RAM",
+  "image": "OTGW-firmware-esp32-combo-2.0.0-beta.999+e3f3b88.elf",
+  "note": "TASK-3745 (ADR-392): 9060 B lower than 0cbe961 of the same number; the ring buffer code runs from flash and unused flash drivers are left out",
   "sections": {
-    ".iram0.text": 101216,
-    ".dram0.data": 31284,
-    ".dram0.bss": 80816
+    ".iram0.text": 92868,
+    ".dram0.data": 30580,
+    ".dram0.bss": 80808
   },
-  "total": 213316
+  "total": 204256
 }

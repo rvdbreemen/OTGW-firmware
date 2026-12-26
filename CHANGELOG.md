@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - OTGW32 without a thermostat: `CL=` now also switches cooling on, and `C2=` the second heating circuit, as they already did with a thermostat. Before, the boiler got only the value. `CE=0` and `H2=0` switch them off (TASK-3877)
 - **BREAKING (OTGW32): the ventilation settings now reach the ventilation unit in the gateway's own message.** Before, they were stored but never sent. Check them before you update: a setting that is already on becomes a real command. The two bypass settings were hidden and now have a row under Settings, OT-Direct. Not tested on a real ventilation unit yet (TASK-3877)
 - OTGW32: the gateway no longer asks for the solar storage status by itself, because that request also told the solar system to switch off. When a thermostat asks, the answer is still shown and published. Without a thermostat that asks, this status is no longer updated (TASK-3877)
+- The gateway has about 9 KB more free internal memory: part of the code of the ESP32 framework now runs from flash, and drivers for flash chips that no supported board has are left out. Modules with octal flash (for example the ESP32-S3-WROOM-2) are not supported. (TASK-3745, ADR-392)
 
 ### Fixed
 

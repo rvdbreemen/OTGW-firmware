@@ -3,12 +3,15 @@ id: TASK-3745
 title: >-
   Move the ESP ring buffer code out of IRAM and drop drivers for flash chips our
   boards do not have, about 8.5 KB internal RAM
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-23T12:54:33Z'
-updated_date: '2026-12-26T16:08:27Z'
+updated_date: '2026-12-26T16:38:10Z'
 field_updated_at:
-  content: '2026-12-26T16:08:27.143Z'
+  status: '2026-12-26T16:37:55.266Z'
+  assignee: '2026-12-26T16:37:55.266Z'
+  content: '2026-12-26T16:38:10.505Z'
 labels:
   - heap
   - build
@@ -18,6 +21,8 @@ ordinal: 3704000
 workflow_history:
   - at: '2026-12-24T08:22:10Z'
     checked: {ac: [1]}
+  - at: '2026-12-26T16:38:10Z'
+    checked: {ac: [2, 4, 5]}
 ---
 
 ## Description
@@ -29,10 +34,10 @@ RAM 5. All boards. (a) ringbuf.c: 4202 B of IRAM to flash. (b) Octal flash and e
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 ADR-392 is accepted by Robert before the push
-- [ ] #2 A gate goes red when the IDF version changes or when a ring buffer user runs with the flash cache off
+- [x] #2 A gate goes red when the IDF version changes or when a ring buffer user runs with the flash cache off
 - [ ] #3 Bench: boot, OTA and LittleFS writes on every supported board type
-- [ ] #4 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
-- [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #4 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
+- [x] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -53,4 +58,12 @@ Old text of AC1: An ADR (new, or an extension of ADR-225) is accepted by Robert 
 Robert, typed in the coordinator session, 2026-12-26 17:06: "In 2.0.0 RC3 zou eigenlijk 3745 mee moeten.  Maar mag ook in stable mee." So the milestone is 2.0.0 again. Choice of the coordinator: not in RC3, but in the first beta after RC3, before the stable release.
 
 Robert, 2026-12-26 17:07, passed on by the coordinator (17:10): "Neem 3745 mee in RC3 als je kan publiceren voor 21:00." This replaces the choice of the coordinator above: the task goes into RC3 when RC3 can then still be published before 21:00.
+
+Plan as done, 2026-12-26: 24616b3d5 takes the one object file out of libesp_ringbuf.a and links it by itself, so its code goes to flash. 5652efad9 leaves out the drivers for octal flash and a second flash chip with ten linker options. e3f3b889c extends the check. No framework file and no file under src/ changed; safeboot does not use the options.
+
+Evidence 2026-12-26. AC2: scripts/iram_trim.py stops on another sha256 of the three framework libraries, another memory type or CONFIG_UART_ISR_IN_IRAM (scripts/ble_iram_ld.py already stops on another framework version); scripts/check_iram_trim.py is red on the image of 0cbe961, on a caller in internal memory, on a new user of the ring and on ESP_INTR_FLAG_IRAM in a source file, and green on the image of e3f3b88. tests/test_static_iram_trim_3745.py, 12 tests.
+
+AC4: check_static_ram.py 213316 B on 0cbe961, 204256 B on e3f3b88, 9060 B lower; the source under src/ is the same in both. The baseline is lowered in 06f25c7bc, in the same push. Image 2368512 to 2363776 B. AC5: 22 test files and evaluate.py --quick rc 0 on 06f25c7bc.
+
+No supported board has octal flash: .63, .76 and bench unit 2 were read with espefuse on 2026-12-24 (ADR-357). The planned OTGW32 with an N8R8 module (TASK-3528) has octal PSRAM and quad flash, so this change does not touch it. Modules with octal flash, for example the ESP32-S3-WROOM-2, are not supported; the changelog says so.
 <!-- SECTION:NOTES:END -->
