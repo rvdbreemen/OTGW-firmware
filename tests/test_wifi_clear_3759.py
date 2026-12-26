@@ -177,8 +177,9 @@ class ClearTheStoredWifi(m.NetSwitch):
         self.assertEqual(self.shown(rows, "ap")["ap"], "1", self.out)
         self.assertEqual(self.erased(rows)["ap"], "1", self.out)
 
+    # TASK-3881: our access point closes in the pass after the address, so the clear comes in the one pass with both.
     def test_own_access_point_open_and_the_router_back(self):
-        rows = self.go(WIFI_UP + "router=0 run=90 router=1 run=5 joined=1 show=ap hold=3 resetwifi=1 release=1 show=end")
+        rows = self.go(WIFI_UP + "router=0 run=90 router=1 run=3 joined=1 show=ap hold=3 resetwifi=1 release=1 show=end")
         ap = self.shown(rows, "ap")
         self.assertEqual((ap["ap"], ap["sta"]), ("1", "1"), self.out)
         self.assertEqual(self.erased(rows)["ap"], "1", self.out)

@@ -2310,7 +2310,7 @@ There is no AP fallback:
 - **MQTT**: disabled in fallback mode
 - **OTA update**: available from fallback mode so you can flash a corrected firmware without serial access
 
-In AP fallback mode the device keeps attempting to reconnect to the configured WiFi network every 5 minutes. When WiFi comes back, services (MQTT, Telnet, WebSocket) restart automatically and the AP is torn down. That happens at the next 5-minute check, so the access point can stay open next to the restored connection for up to 5 minutes (TASK-2933).
+In AP fallback mode the device keeps attempting to reconnect to the configured WiFi network every 5 minutes. When WiFi comes back, services (MQTT, Telnet, WebSocket) restart automatically and the AP is torn down. The AP closes as soon as the gateway has an address on your network again. The gateway looks for your network without a break until the first attempt from its access point has ended, about five and a half minutes after the access point opened. After that it looks for 30 seconds every 5 minutes, so a network that comes back later can take up to 5 minutes to be found. An attempt that has joined the network but has no address yet gets 30 seconds more (TASK-3881).
 
 **How to recover from fallback:**
 1. Connect to the `OTGW-XXXXXX` SSID using password `otgw1234`.
