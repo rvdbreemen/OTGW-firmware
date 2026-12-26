@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T15:12:14Z'
-updated_date: '2026-12-23T23:51:21Z'
+updated_date: '2026-12-26T08:55:37Z'
 field_updated_at:
-  content: '2026-12-23T23:51:21.101Z'
+  content: '2026-12-26T08:55:37.282Z'
 labels:
   - heap
   - mqtt
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - TASK-3792
@@ -37,3 +37,9 @@ Publish shadows of SAT topics (1296 B, sat-9 is part of it), last-sent slots tha
 - [ ] #4 scripts/check_static_ram.py before and after shows the saving, and the baseline is lowered in the same change
 - [ ] #5 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
+<!-- SECTION:NOTES:END -->

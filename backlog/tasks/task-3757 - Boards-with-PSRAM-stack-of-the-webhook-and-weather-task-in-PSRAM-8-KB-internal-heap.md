@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:02:58Z'
-updated_date: '2026-12-23T13:42:01Z'
+updated_date: '2026-12-26T08:55:10Z'
+field_updated_at:
+  content: '2026-12-26T08:55:10.310Z'
 labels:
   - heap
   - firmware
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 ordinal: 3716000
 ---
@@ -35,4 +37,6 @@ Classic with PSRAM only. Option A of TASK-3690, not built. ADR-263 limits PSRAM 
 Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
 
 Smaller first step: a stack of 6144 B in internal memory, after a measurement with the longest POST. The PSRAM variant needs a change of ADR-263.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 <!-- SECTION:NOTES:END -->

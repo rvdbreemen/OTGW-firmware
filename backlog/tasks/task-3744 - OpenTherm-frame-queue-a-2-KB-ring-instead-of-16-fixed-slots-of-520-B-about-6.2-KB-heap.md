@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T12:53:52Z'
-updated_date: '2026-12-24T08:22:07Z'
+updated_date: '2026-12-26T08:54:47Z'
 field_updated_at:
-  content: '2026-12-24T08:22:07.634Z'
+  content: '2026-12-26T08:54:47.877Z'
 labels:
   - heap
   - opentherm
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 ordinal: 3703000
 workflow_history:
@@ -45,4 +45,6 @@ Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugen
 Old text of AC1: An amendment of ADR-129 is accepted by Robert before the push
 
 Old text of AC2: Host test: order, full ring, longest line and return of every item on all paths; tests/test_replay_timing.py green
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 <!-- SECTION:NOTES:END -->

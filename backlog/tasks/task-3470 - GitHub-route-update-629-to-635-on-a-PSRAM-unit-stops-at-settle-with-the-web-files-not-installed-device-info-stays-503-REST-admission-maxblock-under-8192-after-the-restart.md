@@ -7,12 +7,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T14:55:22Z'
-updated_date: '2026-12-16T15:01:28Z'
+updated_date: '2026-12-26T08:56:39Z'
+field_updated_at:
+  content: '2026-12-26T08:56:39.615Z'
 labels:
   - firmware
   - update
   - bench-finding
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: high
 ordinal: 1380000
@@ -46,4 +48,6 @@ Contrast and scope (bench-tester): the same route on .76 (no PSRAM) worked in 97
 Stuck-state evidence (bench-tester, .63, 2026-12-16): /api/v2/health answered 200 in all 9 probes (UP, heap 23884 to 26240, rest_max_inflight 1); /api/v2/device/info answered 503 in all 9 probes and did not recover within 9 minutes after the restart. REST BUSY lines in the capture appear only at boot+4 s, +64 s and +70 s (maxblock 6132, 7156, 7156); the 9 later 503s left NO BUSY line. So the 503 may not come only from the admission rule: not established, to be read in code (which handlers answer 503 and with what log).
 
 Recovery (bench-tester): an fs-only OTA from the public 635 assets took 22 s, and device/info answered 200 30 s later. The bootcount read 1 after the fs write (it was 20 before); the cause is not established, an fs write resetting it is unverified.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". The new milestone is no waiver of criterion 3 of TASK-1740 (open bugs with a high priority).
 <!-- SECTION:NOTES:END -->

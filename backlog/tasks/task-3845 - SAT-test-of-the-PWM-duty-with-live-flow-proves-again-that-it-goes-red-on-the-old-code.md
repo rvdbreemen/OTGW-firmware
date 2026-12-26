@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T06:42:33Z'
-updated_date: '2026-12-25T06:45:09Z'
+updated_date: '2026-12-26T08:56:26Z'
 field_updated_at:
-  content: '2026-12-25T06:45:09.884Z'
+  content: '2026-12-26T08:56:26.327Z'
 labels:
   - sat
   - tests
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - TASK-2993
@@ -40,3 +40,9 @@ Advice of the SAT session: use a mutant of the current code, because that does n
 - [ ] #1 The old side builds again, or a mutant of the current code (the EMA held for 180 s instead of 30 s) takes its place, and the replay goes red on it
 - [ ] #2 When the old side or the mutant does not build, the test fails. It does not skip
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+<!-- SECTION:NOTES:END -->

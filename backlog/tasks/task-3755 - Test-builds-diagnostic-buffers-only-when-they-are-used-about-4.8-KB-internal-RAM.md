@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T13:01:28Z'
-updated_date: '2026-12-23T13:41:51Z'
+updated_date: '2026-12-26T08:55:03Z'
+field_updated_at:
+  content: '2026-12-26T08:55:03.454Z'
 labels:
   - heap
   - diagnostics
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 ordinal: 3714000
 ---
@@ -35,4 +37,6 @@ Prerelease builds only, no gain in a stable release: g_restRows 2828 B on demand
 Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". This replaces "De rest na RC2" of 13:49 for memory.
 
 Keep the 512 B rring until TASK-3692 AC3 is closed; g_tcpRing (480 B) can go without loss.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 <!-- SECTION:NOTES:END -->

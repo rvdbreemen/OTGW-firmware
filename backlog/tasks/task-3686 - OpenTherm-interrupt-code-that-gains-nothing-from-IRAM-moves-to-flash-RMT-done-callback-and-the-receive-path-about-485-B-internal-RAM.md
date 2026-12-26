@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T00:09:00Z'
-updated_date: '2026-12-23T15:30:18Z'
+updated_date: '2026-12-26T08:54:43Z'
 field_updated_at:
-  content: '2026-12-23T15:30:18.399Z'
+  content: '2026-12-26T08:54:43.501Z'
 labels:
   - opentherm
   - memory
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies:
   - TASK-3375
 priority: low
@@ -43,4 +43,6 @@ RMT driver rules to keep in this change, read in the ESP-IDF v5.5 guide for the 
 Milestone moved from 2.0.0 to 2.1.0 on the answer of Robert van den Breemen to the 2.0.0 scope question: "A. 66 plus die vier (Recommended)" (interactive, 12:40, 2026-12-22, relayed by the coordinator).
 
 2026-12-23, otgw-heap: moved from milestone 2.1.0 to 2.0.0. Robert, interactive 14:12, relayed by the coordinator: "Alle geheugenbesparingen gebeuren asap. na RC1" and "EN voor RC3". Lands after TASK-3743, whose block needs a fixed place in IRAM (ADR-373).
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst". This replaces the choice of 2026-12-24 to build the memory tasks before the stable 2.0.0.
 <!-- SECTION:NOTES:END -->

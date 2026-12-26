@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T17:37:53Z'
-updated_date: '2026-12-22T01:32:19Z'
+updated_date: '2026-12-26T08:56:19Z'
+field_updated_at:
+  content: '2026-12-26T08:56:19.085Z'
 labels:
   - docs
   - remote-telemetry
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - TASK-3369
@@ -35,4 +37,6 @@ Robert 2026-12-10 (relayed by the coordinator 18:36): on a board without PSRAM t
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22: this task file existed only in a local lane and is brought to dev unchanged by the agentic setup review (TASK-3684), so that it cannot get lost and its number stays taken. The code and evidence are still on the local branch docs/rtcard-hidden; the status above is the one of that lane and was not checked against dev.
+
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
 <!-- SECTION:NOTES:END -->

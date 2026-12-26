@@ -6,9 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:12Z'
+updated_date: '2026-12-26T08:56:03Z'
+field_updated_at:
+  content: '2026-12-26T08:56:03.256Z'
 labels:
   - heap
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 references:
   - OTGW-field-data/_comms/prioriteit_ruimte_2026-12-25.md
@@ -49,3 +52,9 @@ Points for the implementer (from the proposal, not run):
 - [ ] #5 The static RAM is measured before and after each part, and the limit in scripts/check_static_ram.py is lowered in the same change
 - [ ] #6 python evaluate.py --quick shows no new FAIL, and each test that changes is named in the notes with the reason
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26 otgw-docs: moved from milestone 2.0.0 to 2.0.1, with the fixed list for RC3. Robert, interactive in the BlueFlame session, 2026-12-26 between 09:32 and 09:51, passed on by the coordinator: "Akkoord met de lijst".
+<!-- SECTION:NOTES:END -->

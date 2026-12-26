@@ -3,8 +3,11 @@ id: TASK-3728
 title: OTGW32 display keeps the setup instructions while the setup portal is open
 status: To Do
 assignee:
-  - '@otgw-ux-designer'
+  - '@otgw-webui'
 created_date: '2026-12-23T07:51:17Z'
+updated_date: '2026-12-26T09:13:18Z'
+field_updated_at:
+  assignee: '2026-12-26T09:13:18.263Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
