@@ -4,10 +4,10 @@ title: SAT heating-curve samples as 16 bit values, about 2.9 KB internal RAM
 status: In Progress
 assignee: []
 created_date: '2026-12-23T13:00:51Z'
-updated_date: '2026-12-26T15:27:58Z'
+updated_date: '2026-12-26T16:29:08Z'
 field_updated_at:
-  content: '2026-12-26T15:27:58.531Z'
   status: '2026-12-26T15:27:58.531Z'
+  content: '2026-12-26T16:29:08.060Z'
 labels:
   - heap
   - sat
@@ -18,6 +18,8 @@ workflow_history:
   - at: '2026-12-26T15:27:58Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T16:29:08Z'
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -28,9 +30,9 @@ _hcr_samples holds 1440 floats, 5760 B; TASK-3687 removed only its sorted copy. 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test old against new on random samples
+- [x] #1 Host test old against new on random samples
 - [ ] #2 check_static_ram.py before and after on the same commit base is recorded and the baseline is lowered in the same change
-- [ ] #3 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #3 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,4 +49,8 @@ Robert, interactive 2026-12-23 14:12, relayed by the coordinator: "Alle geheugen
 The change is exact, not only close: satPidError() rounds the error to thousandths. The host test finds no difference for all 65,535 values that fit and for every target of 5.0..30.0 against every room temperature of -10.00..50.00, and the median equals that of the float ring bit for bit. The file keeps two decimals, 1440 slots and one sample per tick stay as they were.
 
 Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3.
+
+Evidence 2026-12-26. AC1: tests/test_sat_hcr_median_in_place.py gives the same median for the 16-bit ring and a float ring on random samples, and is red on the old code (rc 1). AC3: 52 test files that read SATcycles.ino rc 0, evaluate.py --quick rc 0. On dev since 16:42 as f4829404c.
+
+Measured in the ELF of beta.994 (df0f5c2) against beta.999 (0cbe961): _hcr_samples -2880 B; static RAM of the whole row 221004 -> 213316 B. AC2 stays open: the two builds do not share one commit base, and otgw-dev lowers the baseline in a separate commit after the build of the row. File: OTGW-field-data/_evidence/ram-994-vs-999_2026-12-26.txt.
 <!-- SECTION:NOTES:END -->

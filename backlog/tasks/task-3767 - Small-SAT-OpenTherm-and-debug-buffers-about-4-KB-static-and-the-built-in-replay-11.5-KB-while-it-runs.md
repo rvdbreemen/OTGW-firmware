@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-23T15:15:24Z'
-updated_date: '2026-12-26T15:28:00Z'
+updated_date: '2026-12-26T16:29:09Z'
 field_updated_at:
   status: '2026-12-26T14:37:10.175Z'
   assignee: '2026-12-26T14:37:10.175Z'
-  content: '2026-12-26T15:28:00.063Z'
+  content: '2026-12-26T16:29:09.937Z'
 labels:
   - heap
   - debug
@@ -25,6 +25,8 @@ workflow_history:
   - at: '2026-12-26T14:37:10Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T16:29:09Z'
+    checked: {ac: [3, 4, 6]}
 ---
 
 ## Description
@@ -37,10 +39,10 @@ Fourteen small items: working buffers of the other board type (1088 B), settings
 <!-- AC:BEGIN -->
 - [ ] #1 Every part has a host test that gives the same result before and after
 - [ ] #2 Robert has decided about the shorter simulation command trace, which changes an array in the SAT status answer, before that part starts
-- [ ] #3 ADR text that a part needs is accepted by Robert before that part is pushed
-- [ ] #4 The built-in replay gives the same bytes as tests/fixtures/otgw_simulation.builtin.log
+- [x] #3 ADR text that a part needs is accepted by Robert before that part is pushed
+- [x] #4 The built-in replay gives the same bytes as tests/fixtures/otgw_simulation.builtin.log
 - [ ] #5 scripts/check_static_ram.py before and after shows the saving, and the baseline is lowered in the same change
-- [ ] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
+- [x] #6 python evaluate.py --quick shows no new FAIL and the affected host tests pass
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -57,4 +59,8 @@ Stack: the three message buffers are 72 to 80 bytes. The path that ends a cycle 
 Left out of RC3: the shorter simulation command trace (criterion 2, coordinator 15:24, changes an API answer); pressure ring in 16 bits (242 B): the pressure alarm tests feed values finer than two decimals and then go red; settings parse buffers (521 B): updateSetting() can reach writeSettings(), which writes the shared buffer; buffers of the other board type (1088 B); per-message tables (134 B); forecast (192 B); built-in replay without inflating; telnet receive ring (252 B).
 
 Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." So this task goes into RC3 (milestone 2.0.1 becomes 2.0.0). Coordinator, 15:22: the shorter simulation command trace is left out of RC3. Criterion 2 stays open: Robert has not decided about that part.
+
+Evidence 2026-12-26. AC3: ADR-421 was Accepted (Robert's approval in advance) before the push of f4829404c. AC4: test_inflated_bytes_are_the_log_byte_for_byte in tests/test_sim_fixture_builtin.py, 21 tests rc 0 on f4829404c. AC6: 22 affected test files rc 0, evaluate.py --quick rc 0.
+
+Measured per part, ELF of beta.994 against beta.999: wsSafeBuf and its flag 513, replay line buffer 508, telnet 124 + 124, SAT message buffers 152 + 80, DallasrealDevice 128, daily buckets 96; together 1725 B (calculated 1728). Open: AC1, the telnet part has only a test that its line buffer is out of reach, no comparison before and after; AC2, the shorter command trace is not built and waits for Robert; AC5, the baseline is lowered by otgw-dev in a separate commit. A run on a unit is requested in _comms/bench-request-3754-3767-ram.md; it does not block RC3 (The Boss, 16:46).
 <!-- SECTION:NOTES:END -->
