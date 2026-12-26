@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T06:42:37Z'
-updated_date: '2026-12-25T23:54:19Z'
+updated_date: '2026-12-26T01:52:55Z'
 field_updated_at:
   status: '2026-12-25T07:23:20.944Z'
   assignee: '2026-12-25T06:45:13.213Z'
-  content: '2026-12-25T23:54:19.242Z'
+  content: '2026-12-26T01:52:55.626Z'
 labels:
   - network
   - otgw32
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-25T07:23:20Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T01:52:55Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -46,7 +48,7 @@ There is no cable on the test bench, so criterion 8 stays open and the task ends
 - [ ] #3 The linker map of the build shows that esp_eth_mac_w5500 comes from our file and not from libesp_eth.a. Shown with scripts/check_w5500_override.py, which fails on beta.883
 - [ ] #4 The build stops with a clear text when the core brings another version of ESP-IDF. Shown red once. The test compiles the copy against another version and expects the stop
 - [ ] #5 Image size and static RAM are measured against the build before it, and both stay under their limits
-- [ ] #6 An OTGW32 without a cable starts, and WiFi, the web page and MQTT work as before (test bench, .76)
+- [x] #6 An OTGW32 without a cable starts, and WiFi, the web page and MQTT work as before (test bench, .76)
 - [ ] #7 Release notes and manual do not say that this repairs a hang that users reported
 - [ ] #8 Field proof: a named public beta carries the code, and an OTGW32 that uses a cable reports through telemetry or a tester that all of this works over the cable: the web page and MQTT for a day, one firmware update, one large download from the gateway, the cable out for 10 seconds and back, the cable out for 1 minute and back
 <!-- AC:END -->
@@ -57,4 +59,6 @@ There is no cable on the test bench, so criterion 8 stays open and the task ends
 A good field report shows that the new driver works on a real chip. It does not show that the old fault ever happened to anybody. The large download is in criterion 8 because the newer driver file also changes a check before sending; during an update the gateway mostly receives (otgw-dev, 2026-12-25).
 
 2026-12-25, otgw-dev, beta.925. The firmware now carries its own copy of the W5500 driver of ESP-IDF v5.5.6 (esp_eth_mac_w5500.c and w5500.h, in src/OTGW-firmware/) with one extra line in the receive loop, between marks (ADR-402). Host test on the simulated chip: test_w5500_rx_loop.py 14 green. The same test shows that the driver of our core loops or stands still after a wrong length. scripts/check_w5500_override.py fails on beta.883, as it must, and passes on a build with this driver. Size, from one measuring build of these seven changes together, directly on beta.895+ede7828, on 2026-12-25 (never flashed): image 2364160 B against 2361392 B (+2768 B), static RAM 224292 B against 224280 B (+12 B). This task: 4 B of static RAM (interrupt code, in a place that was filling before, so the heap loses nothing) and by estimate no growth of the image (about -50 B). The figure per task is an estimate from function sizes and texts, not a measurement. Not shown: anything on a real network chip. The sending path of the new driver is not tested by hand or on a bench. No tick in this note.
+
+2026-12-26 otgw-docs, evidence opened and read. #6: an OTGW32 without a cable, updated over WiFi from beta.923 to 2.0.0-beta.934+888ed60, watched for 15 minutes: no restart, no crash log, no missed answer, MQTT connected, 178 settings equal, and Home, Settings, Monitor, SAT and Advanced open on the web page without an error. A cable was not tested. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, line of 02:35, and OTGW-field-data/bench-76/2026-12-26/934/run.out.
 <!-- SECTION:NOTES:END -->

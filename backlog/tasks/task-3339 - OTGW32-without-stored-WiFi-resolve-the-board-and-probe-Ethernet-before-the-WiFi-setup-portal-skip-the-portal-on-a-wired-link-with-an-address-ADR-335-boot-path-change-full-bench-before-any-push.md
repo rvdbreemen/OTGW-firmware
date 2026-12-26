@@ -8,9 +8,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-25T20:15:09Z'
+updated_date: '2026-12-26T01:52:59Z'
 field_updated_at:
-  content: '2026-12-25T20:15:09.450Z'
+  content: '2026-12-26T01:52:59.278Z'
 labels:
   - network
   - otdirect
@@ -21,6 +21,9 @@ references:
     docs/adr/ADR-335-an-otgw32-without-stored-wifi-tries-ethernet-before-the-wifi-setup-portal-amends-adr-127.md
 priority: high
 ordinal: 1300000
+workflow_history:
+  - at: '2026-12-26T01:52:59Z'
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -32,9 +35,9 @@ Re-scoped on 2026-12-16 by the coordinator's order after Robert's answers (this 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test on the real boot-decision code: the wire is taken at boot when link plus address are there, with stored WiFi and without; no link, or no address after the wait, gives today's order (stored WiFi: startWiFi; none: the portal); a forced portal and a Classic never take the path; red on origin/dev 1c848113e (no early path) and green on the fix, both runs quoted.
-- [ ] #2 Host test of the link rule and the boot wiring (ADR-369): no link waits at most 5 s and then continues (stored WiFi: startWiFi; none: the portal); link plus address takes the wire and skips the WiFi association and the portal; link without address continues 10 s after the link was first seen; the decision uses the physical link state, not only DHCP success; two named constants, the same with and without stored WiFi; the OpenTherm engine runs on every pass of the wait; the portal opens before our web server starts
-- [ ] #3 Host test of the boot-loop guard (ADR-335 Decision 5, Robert's answer B, DM 1580900184504672380): crash-only counting, one case per raw reset code, two crashed early boots then portal-first until a power-on, 120 s of uptime clears, wrong magic resets; scripts/check_rtc_layout.py passes on the built ELF; while the guard is closed the W5500 is not started by any route, and one log line says so (ADR-369).
-- [ ] #4 tests/test_w5500_otdirect_only_on_otgw32.py and tests/test_board_detect_persist_gate.py (ADR-201) are updated to the moved block, each with a red mutant, green on the fix; exactly one initEthernet() call site and one detection-block call site; only a positive PIC verdict is persisted.
+- [x] #2 Host test of the link rule and the boot wiring (ADR-369): no link waits at most 5 s and then continues (stored WiFi: startWiFi; none: the portal); link plus address takes the wire and skips the WiFi association and the portal; link without address continues 10 s after the link was first seen; the decision uses the physical link state, not only DHCP success; two named constants, the same with and without stored WiFi; the OpenTherm engine runs on every pass of the wait; the portal opens before our web server starts
+- [x] #3 Host test of the boot-loop guard (ADR-335 Decision 5, Robert's answer B, DM 1580900184504672380): crash-only counting, one case per raw reset code, two crashed early boots then portal-first until a power-on, 120 s of uptime clears, wrong magic resets; scripts/check_rtc_layout.py passes on the built ELF; while the guard is closed the W5500 is not started by any route, and one log line says so (ADR-369).
+- [x] #4 tests/test_w5500_otdirect_only_on_otgw32.py and tests/test_board_detect_persist_gate.py (ADR-201) are updated to the moved block, each with a red mutant, green on the fix; exactly one initEthernet() call site and one detection-block call site; only a positive PIC verdict is persisted.
 - [ ] #5 MQTT, mDNS and the WebSocket start once per boot on the wire path (host test or the telnet log of one boot quoted); the startWiFi() side effects the wire path skips (hostname re-apply, the DHCP-NTP rule) are checked on the Ethernet interface and the result noted.
 - [ ] #6 Bench by the bench-tester on .76 (OTGW32 without W5500, with and without stored WiFi) and .63 (Classic): both boot as before (portal when no WiFi is stored, stored WiFi connects), time to the network measured before and after and the no-cable delay stated, the PIC is not probed or reset before the portal on the Classic, a triple reset opens the portal, a Classic with an S3 module and no stored WiFi opens the portal as today; ledger lines.
 - [ ] #7 Bench on an OTGW32 with W5500 and cable (with and without stored WiFi; link without DHCP; link-up and DHCP time measured and the two constants set from it; crash-reset classification on hardware): WAIVED by Robert, interactive 2026-12-16 20:57 as relayed, his own sentence: "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." Risk and follow-up are in the notes; validation by a cabled tester after the beta that carries it, TASK-3482.
@@ -199,4 +202,8 @@ For a tester with a cable, two more checks: start the gateway on the cable, pull
 Host tests only; there is no unit with a network cable on the test bench. This part needs a signal from the field, so the task ends In Review at most.
 
 2026-12-25: public in 2.0.0-beta.883 (release commit 8b68c09f1, published 11:25). Change: 50006e66e, made as 2.0.0-beta.868.
+
+2026-12-26 otgw-dev: criteria 2, 3 and 4, run on the commit of beta.934 (888ed6024), all green: test_boot_wire_first_3339.py 17 tests, test_boot_guard_3339.py 12, test_boot_early_ethernet.py 38, test_w5500_otdirect_only_on_otgw32.py 6, test_board_detect_persist_gate.py 7. Criterion 2: no link waits 5 s and a link without an address goes on 10 s after the link was first seen, the same with and without a stored network; the engine runs on every pass of the wait; the portal opens before our web server starts. Criterion 3: crash-only counting with one case for each raw reset code, two crashed starts close the guard until a power-on, 120 s of uptime clear the count, a wrong magic resets it; with a closed guard the chip is not started by any route and one log line says so; each of eight wrong variants is seen; scripts/check_rtc_layout.py passes on the ELF of beta.934 (7 records). The guard test is red on beta.836, the code before the guard: 12 of 18 by assertion. Criterion 4: without its condition around initEthernet() 5 of the 6 tests of test_w5500_otdirect_only_on_otgw32.py are red; test_board_detect_persist_gate.py makes its own wrong variant (OT-Direct stored without a PIC) at each run and sees it; one call of initEthernet() and one of resolveHardwareMode() in setup(). Not shown by these tests: the wait on real hardware. None of our bench units has the network chip.
+
+2026-12-26 otgw-docs, evidence opened and read. The result files agree with the note above (OTGW-field-data/_comms/task-3339-20261224/results-20261226/, 847-guard-red-on-836.txt and 847-guard-green.txt one folder up). #1 stays open: its text names a commit on which the test cannot be built, and only Robert changes that text.
 <!-- SECTION:NOTES:END -->

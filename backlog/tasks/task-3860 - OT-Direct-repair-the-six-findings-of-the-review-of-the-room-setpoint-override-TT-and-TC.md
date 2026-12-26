@@ -3,12 +3,13 @@ id: TASK-3860
 title: >-
   OT-Direct: repair the six findings of the review of the room setpoint override
   (TT= and TC=)
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-25T14:18:54Z'
-updated_date: '2026-12-25T23:56:57Z'
+updated_date: '2026-12-26T01:52:52Z'
 field_updated_at:
-  content: '2026-12-25T23:56:57.288Z'
+  content: '2026-12-26T01:52:52.446Z'
+  status: '2026-12-26T01:52:52.446Z'
 labels:
   - bug
   - ot-direct
@@ -20,6 +21,10 @@ ordinal: 3816000
 workflow_history:
   - at: '2026-12-25T14:18:56Z'
     status: To Do
+  - at: '2026-12-26T01:52:52Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 10]}
 ---
 
 ## Description
@@ -43,7 +48,7 @@ Build number 919, otgw-dev.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Finding 2: a TT= or TC= that does not fit in the queue is not answered as done, and SAT sends its value again without a change of the target.
+- [x] #1 Finding 2: a TT= or TC= that does not fit in the queue is not answered as done, and SAT sends its value again without a change of the target.
 - [ ] #2 Finding 3: a second TT=0 or TC=0 in master mode without a thermostat sends the zero for MsgID 100 again.
 - [ ] #3 Finding 4: a TC= in the same pass as GW=2 stays in force or is reported as refused; it is never confirmed and then lost.
 - [ ] #4 Finding 5: after the switch to gateway mode no waiting write of MsgID 16 or 100 from an override goes to the boiler.
@@ -52,7 +57,7 @@ Build number 919, otgw-dev.
 - [ ] #7 Each of 1 to 6 has a host test on the real code that is red on the old code and green on the fix.
 - [ ] #8 The tests of TASK-3571 and TASK-1728 are green, and the PIC and OT-Direct gateway mode behave as before.
 - [ ] #9 evaluate.py --quick shows no new FAIL.
-- [ ] #10 Bench on an OTGW32 in master mode without a thermostat: TT= and TC= still write MsgID 16 and 100, and TT=0 ends that, also when it is sent twice.
+- [x] #10 Bench on an OTGW32 in master mode without a thermostat: TT= and TC= still write MsgID 16 and 100, and TT=0 ends that, also when it is sent twice.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -69,4 +74,8 @@ Tests of TASK-3571 and TASK-1728 on this code: test_otd_master_override_write_35
 A second reader went through the change (Opus, read only) and found no lost or doubled frame and no flag that stays on. Limits that stay, all rare: (a) a command that waits as text for the loop is answered as queued; when the queue is full at that later moment, SAT is not told until its target changes. (b) A MsgID 100 = 0 that waits is dropped by GW=R and at the end of the simulation; a second TT=0 sends it again. (c) BS= in master mode with a full queue is still answered as done; TASK-3862 (beta.933) repairs that. (d) When the push at a restart is refused, a dial change on the thermostat before the first step of SAT is not taken over, because no TC= was sent since the start. (e) A boiler that answers every write of MsgID 100 with Unknown-DataID gets that MsgID left out of the polling after three of them, until it gives another answer.
 
 Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (never flashed), against beta.923+6454054: image 2365728 B against 2362960 B (+2768 B), static RAM 221788 B against 221768 B (+20 B). None of those 20 B are for this task: it adds no variable. Not done: no run on a unit (criterion 10). No tick in this note.
+
+2026-12-26 otgw-docs, evidence opened and read. #1: tests/test_otd_override_queue_3860.py, red on the old code and green on the new code, also for the part that SAT sends its value again. Bench on an OTGW32 in master mode, no boiler, no thermostat, SAT off, 2.0.0-beta.934+888ed60: with a full queue TT=20 gets no answer; on beta.923 the same script got "done". Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, line of 02:35, and OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log.
+
+#10: bench on the same OTGW32 with 2.0.0-beta.934+888ed60, master mode, no boiler, no thermostat, SAT off. TT=20 writes MsgID 16 (1400) and MsgID 100 (0303); the first and the second TT=0 both write MsgID 100 0000. TC=20 writes MsgID 16 (1400) and MsgID 100 (0101); the first and the second TC=0 both write MsgID 100 0000 and nothing to MsgID 16. Old side: on beta.923 the second TT=0 wrote nothing; for TC=0 the old side was not run on a unit. Evidence: OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log and tc_twice_934.log, ledger lines of 02:35 and 02:51.
 <!-- SECTION:NOTES:END -->

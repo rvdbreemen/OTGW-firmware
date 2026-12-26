@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-12-25T15:26:46Z'
-updated_date: '2026-12-25T23:57:20Z'
+updated_date: '2026-12-26T01:52:54Z'
 field_updated_at:
   status: '2026-12-25T19:56:11.070Z'
   assignee: '2026-12-25T19:56:11.070Z'
-  content: '2026-12-25T23:57:20.133Z'
+  content: '2026-12-26T01:52:54.025Z'
 labels:
   - bug
   - ot-direct
@@ -25,6 +25,8 @@ workflow_history:
   - at: '2026-12-25T19:56:11Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T01:52:54Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -50,7 +52,7 @@ Build number 920, otgw-dev, before RC3.
 - [ ] #3 A host test on the real code is red on the old code and green on the fix, for criteria 1 and 2.
 - [ ] #4 BS= in gateway mode, BS=0, and BS= while a TT= or TC= is active behave as before.
 - [ ] #5 evaluate.py --quick shows no new FAIL.
-- [ ] #6 Bench on an OTGW32 in master mode: BS= with a full queue is reported as refused, or the notes say why this cannot be shown on a unit.
+- [x] #6 Bench on an OTGW32 in master mode: BS= with a full queue is reported as refused, or the notes say why this cannot be shown on a unit.
 - [ ] #7 A TP= that does not fit in the queue gets no normal answer and is reported as dropped. A host test on the real code is red on the old code and green on the fix.
 - [ ] #8 The static RAM of the image does not grow.
 <!-- AC:END -->
@@ -74,4 +76,6 @@ The way BS= was found: all callers of the function that queues a write were laid
 Limits that stay: (a) two TP= for different parameters within the same wait still replace each other in the queue, because it keeps one frame per MsgID, and both are answered as done. (b) A command that waits as text for the loop is answered as queued; when it is refused later the caller is not told.
 
 Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (never flashed), against beta.923+6454054: image 2365728 B against 2362960 B (+2768 B), static RAM 221788 B against 221768 B (+20 B). None of those 20 B are for this task: it adds no variable. Not done: no run on a unit (criterion 6). No tick in this note.
+
+2026-12-26 otgw-docs, evidence opened and read. #6: bench on an OTGW32 in master mode, no boiler, no thermostat, SAT off, 2.0.0-beta.934+888ed60: with a full queue (highest 11, one of the 12 places stays free) BS=21 gets no answer and no write of room setpoint 21 reaches the line; TP=11:0=5 gets no answer either. On beta.923 the same script got "done" for both. Evidence: OTGW-field-data/_builds/2.0.0-beta.934+888ed60.md, line of 02:35, and OTGW-field-data/bench-76/2026-12-26/934/queue_full_934.log.
 <!-- SECTION:NOTES:END -->
