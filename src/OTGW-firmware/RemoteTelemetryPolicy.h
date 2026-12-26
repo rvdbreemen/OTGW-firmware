@@ -210,14 +210,18 @@ inline Slot *stageOldest(Slot *s, int n) {
 // The maintainer sets mode (default | full | full+trace | custom), flags (for custom) and mode_until in the
 // gateway's device record; the gateway reads them from every login and token-refresh reply. The ten log flags of
 // debugFlags.h can be switched this way, never the simulation switches. TASK-2901 (Robert 2026-11-20: "default is
-// full mode", "ALLE SAT beslissingen"): default, an empty mode, a mode past mode_until, full and full+trace all mean
-// every log flag, sattrace included; custom = the chosen flags only. The stream holds nothing twice: the decoded OT
+// full mode", "ALLE SAT beslissingen"): full and full+trace mean every log flag, sattrace included; default, an empty mode
+// and a mode past mode_until mean every log flag but mqttgate (TASK-3892); custom = the chosen flags only. The stream holds nothing twice: the decoded OT
 // line of each frame and a SATTICK line stay out of the debug section (RemoteTelemetryDevice.h, remoteTelemetryMute).
 
 static const char *const REMOTE_FLAGS[] = {"otmsg", "restapi", "mqtt", "sensors", "sat", "otdirect", "satble",
                                            "sattrace", "mqttgate", "ntp"};
 static const int REMOTE_FLAG_COUNT = 10;
 static const uint16_t REMOTE_ALL = (1u << REMOTE_FLAG_COUNT) - 1;
+// TASK-3892 (Robert 2026-12-26: less debug text): the default mode records every category but mqttgate. Its lines, one per
+// value for every publish or skip, were 89 % of the debug bytes of a record. full, full+trace and custom can still ask for them.
+static const uint16_t REMOTE_MQTTGATE = 1u << 8;           // index of "mqttgate" in REMOTE_FLAGS
+static const uint16_t REMOTE_DEFAULT = REMOTE_ALL & (uint16_t)~REMOTE_MQTTGATE;
 
 enum RemoteMode : uint8_t { RM_DEFAULT, RM_FULL, RM_FULL_TRACE, RM_CUSTOM };
 
@@ -317,9 +321,9 @@ inline RemoteCfg parseRemote(const char *reply) {
 
 // The log flags this mode switches on at nowEpoch.
 inline uint16_t remoteEffective(const RemoteCfg &c, int64_t nowEpoch) {
-  if (c.untilEpoch && nowEpoch >= c.untilEpoch) return REMOTE_ALL;   // back to default, which is full
+  if (c.untilEpoch && nowEpoch >= c.untilEpoch) return REMOTE_DEFAULT;   // back to default
   if (c.mode == RM_CUSTOM) return (uint16_t)(c.flags & REMOTE_ALL);
-  return REMOTE_ALL;
+  return c.mode == RM_DEFAULT ? REMOTE_DEFAULT : REMOTE_ALL;
 }
 
 // ---- askNow begin (TASK-3092, ADR-299) ----

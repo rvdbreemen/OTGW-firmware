@@ -1046,8 +1046,8 @@ static void remoteTelemetryWriteJson(RemoteTelemetryTls &c, const char *method, 
 static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 15UL * 60UL * 1000UL;   // token refresh: picks up a changed mode
 static rtel::RemoteCfg remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};
 // TASK-2901 (Robert 2026-11-20, full mode "alleen opnemen"): the mode sets the categories the recorder records; it
-// never touches state.debug, so telnet shows only what the user switched on. Default = full = all ten.
-static volatile uint16_t remoteTelemetryRecMask = rtel::REMOTE_ALL;
+// never touches state.debug, so telnet shows only what the user switched on. Default = all but mqttgate (TASK-3892).
+static volatile uint16_t remoteTelemetryRecMask = rtel::REMOTE_DEFAULT;
 // TASK-3213 P4/P5 (ADR-317 part B): the maintainer stopped this gateway on its record. No capture for the upload and no send
 // until the flag is cleared; the records captured before the stop stay in the ring and go out after the resume (Robert
 // 2026-12-03, Q1 A).
@@ -1055,7 +1055,7 @@ static volatile bool remoteTelemetryStopped = false;
 static volatile bool remoteTelemetryBlockedNow = false;   // ADR-317: set by the block handler, cleared by a successful login or the user's Off
 static uint64_t remoteTelemetryStopSeq = 0;               // the first seq given after the stop; the resume skips from here
 static void remoteTelemetryApplyStop();
-static uint16_t remoteTelemetryRemoteApplied = rtel::REMOTE_ALL;
+static uint16_t remoteTelemetryRemoteApplied = rtel::REMOTE_DEFAULT;
 static uint32_t remoteTelemetryLastRefresh = 0;
 
 bool remoteTelemetryRecords(uint16_t bit) { return remoteTelemetryActive && (remoteTelemetryRecMask & bit); }

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.981
+**  Version  : v2.0.0-beta.982
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -2120,7 +2120,20 @@ static bool is_msgid_valid_for_master_topic_in_ps_summary(const OTlookup_t &look
 }
 
 // =====================[ MQTT throttle helpers ]==================
+// TASK-3892: every line of the MQTT gate goes through CoreMQTTDebugTf. The user's flag decides what telnet shows; the recorder
+// takes the line only when the telemetry mode asks for mqttgate, also while the flag is on (a prerelease build switches it on).
+static inline bool coreMQTTDebugOn() { return state.debug.bMQTTGate || DEBUG_REC(DBGREC_MQTTGATE); }
+#if HAS_REMOTE_TELEMETRY
+#define CoreMQTTDebugTf(...) \
+  ({ const bool _dbgRec = DEBUG_REC(DBGREC_MQTTGATE), _dbgTel = state.debug.bMQTTGate; \
+     if (_dbgTel || _dbgRec) { \
+       if (!_dbgRec) remoteTelemetryMute(true); \
+       DebugTfX(_dbgTel, __VA_ARGS__); \
+       if (!_dbgRec) remoteTelemetryMute(false); \
+     } })
+#else
 #define CoreMQTTDebugTf(...) DEBUG_GATED(bMQTTGate, DBGREC_MQTTGATE, DebugTfX, __VA_ARGS__)
+#endif
 
 static char mqttPublishSourceTag(byte masterslave)
 {
@@ -2140,8 +2153,8 @@ static void logMQTTValueGateDecision(byte id,
                                      bool allowPublish,
                                      const __FlashStringHelper *reason)
 {
-  if (!state.debug.bMQTTGate) return;
-  DebugTf(PSTR("MQTT gate id=%u src=%c slot=%u prev=0x%04X curr=0x%04X first=%s changed=%s interval=%s last=%u now=%u => %s [%S]\r\n"),
+  if (!coreMQTTDebugOn()) return;
+  CoreMQTTDebugTf(PSTR("MQTT gate id=%u src=%c slot=%u prev=0x%04X curr=0x%04X first=%s changed=%s interval=%s last=%u now=%u => %s [%S]\r\n"),
                   id,
                   mqttPublishSourceTag(masterslave),
                   idx,
@@ -2163,13 +2176,13 @@ static void logMQTTStatusBitDecision(uint8_t bitSlot,
                                      bool forcePublish,
                                      bool allowPublish)
 {
-  if (!state.debug.bMQTTGate) return;
+  if (!coreMQTTDebugOn()) return;
   if (!allowPublish) return;  // skips are not interesting
   if ((!settings.mqtt.bOnChangePublishing || settings.mqtt.iInterval == 0) && previousValue == currentValue && !forcePublish) return;  // legacy always-publish: only log actual changes
   const char *reason = forcePublish                    ? "force"
                      : (previousValue != currentValue) ? "changed"
                      :                                   "first-seen";
-  DebugTf(PSTR("MQTT bit[%u] %s %s->%s [%s]\r\n"),
+  CoreMQTTDebugTf(PSTR("MQTT bit[%u] %s %s->%s [%s]\r\n"),
                   bitSlot,
                   topic,
                   CBOOLEAN(previousValue),
@@ -2644,7 +2657,7 @@ static void publishMasterStatusState(uint8_t valueHB, const char *statusText)
   const uint8_t previousStatus = OTcurrentSystemState.MasterStatus;
   const bool forcePublish = shouldForceMasterStatusPublish();
   const bool publishCombined = shouldPublishStatusByte(0, valueHB, previousStatus, forcePublish);
-  if (state.debug.bMQTTGate) {
+  if (coreMQTTDebugOn()) {
     const bool logWorthy = forcePublish || (valueHB != previousStatus) || mqttOnChangePublishingActive();
     if (logWorthy) {
       char previousBitsText[9] {0};
@@ -2655,7 +2668,7 @@ static void publishMasterStatusState(uint8_t valueHB, const char *statusText)
                          : (valueHB != previousStatus) ? "changed"
                          : publishCombined             ? "interval"
                          :                              "no-change";
-      DebugTf(PSTR("MQTT gate status_master 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
+      CoreMQTTDebugTf(PSTR("MQTT gate status_master 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
               previousStatus, previousBitsText, valueHB, currentBitsText,
               publishCombined ? "publish" : "skip", reason);
     }
@@ -2688,7 +2701,7 @@ static void publishSlaveStatusState(uint8_t valueLB, const char *statusText)
   const uint8_t previousStatus = OTcurrentSystemState.SlaveStatus;
   const bool forcePublish = shouldForceSlaveStatusPublish();
   const bool publishCombined = shouldPublishStatusByte(1, valueLB, previousStatus, forcePublish);
-  if (state.debug.bMQTTGate) {
+  if (coreMQTTDebugOn()) {
     const bool logWorthy = forcePublish || (valueLB != previousStatus) || mqttOnChangePublishingActive();
     if (logWorthy) {
       char previousBitsText[9] {0};
@@ -2699,7 +2712,7 @@ static void publishSlaveStatusState(uint8_t valueLB, const char *statusText)
                          : (valueLB != previousStatus) ? "changed"
                          : publishCombined             ? "interval"
                          :                              "no-change";
-      DebugTf(PSTR("MQTT gate status_slave 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
+      CoreMQTTDebugTf(PSTR("MQTT gate status_slave 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
               previousStatus, previousBitsText, valueLB, currentBitsText,
               publishCombined ? "publish" : "skip", reason);
     }
@@ -2774,7 +2787,7 @@ static void publishMasterStatusVHState(uint8_t valueHB, const char *statusText)
   const uint8_t previousStatus = OTcurrentSystemState.MasterStatusVH;
   const bool forcePublish = shouldForceMasterStatusVHPublish();
   const bool publishCombined = shouldPublishStatusVHByte(0, valueHB, previousStatus, forcePublish);
-  if (state.debug.bMQTTGate) {
+  if (coreMQTTDebugOn()) {
     const bool logWorthy = forcePublish || (valueHB != previousStatus) || mqttOnChangePublishingActive();
     if (logWorthy) {
       char previousBitsText[9] {0};
@@ -2785,7 +2798,7 @@ static void publishMasterStatusVHState(uint8_t valueHB, const char *statusText)
                          : (valueHB != previousStatus) ? "changed"
                          : publishCombined             ? "interval"
                          :                              "no-change";
-      DebugTf(PSTR("MQTT gate status_vh_master 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
+      CoreMQTTDebugTf(PSTR("MQTT gate status_vh_master 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
               previousStatus, previousBitsText, valueHB, currentBitsText,
               publishCombined ? "publish" : "skip", reason);
     }
@@ -2814,7 +2827,7 @@ static void publishSlaveStatusVHState(uint8_t valueLB, const char *statusText)
   const uint8_t previousStatus = OTcurrentSystemState.SlaveStatusVH;
   const bool forcePublish = shouldForceSlaveStatusVHPublish();
   const bool publishCombined = shouldPublishStatusVHByte(1, valueLB, previousStatus, forcePublish);
-  if (state.debug.bMQTTGate) {
+  if (coreMQTTDebugOn()) {
     const bool logWorthy = forcePublish || (valueLB != previousStatus) || mqttOnChangePublishingActive();
     if (logWorthy) {
       char previousBitsText[9] {0};
@@ -2825,7 +2838,7 @@ static void publishSlaveStatusVHState(uint8_t valueLB, const char *statusText)
                          : (valueLB != previousStatus) ? "changed"
                          : publishCombined             ? "interval"
                          :                              "no-change";
-      DebugTf(PSTR("MQTT gate status_vh_slave 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
+      CoreMQTTDebugTf(PSTR("MQTT gate status_vh_slave 0x%02X[%s]->0x%02X[%s] => %s[%s]\r\n"),
               previousStatus, previousBitsText, valueLB, currentBitsText,
               publishCombined ? "publish" : "skip", reason);
     }

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : dhwWaterMeter.ino
-**  Version  : v2.0.0-beta.981
+**  Version  : v2.0.0-beta.982
 **
 **  Copyright (c) 2026 Robert van den Breemen
 **

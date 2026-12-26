@@ -1721,6 +1721,8 @@ The `bMQTTGate` flag (`state.debug.bMQTTGate`) enables verbose telnet debug outp
 
 Toggle via telnet debug console: press `g` to enable/disable MQTT gate logging.
 
+A remote telemetry record leaves these lines out, also while the flag is on (TASK-3892). They are recorded only when the telemetry mode of the gateway is `full`, `full+trace`, or `custom` with `mqttgate`.
+
 This flag is runtime-only and is not persisted across reboots.
 
 ---

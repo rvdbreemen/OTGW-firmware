@@ -3,8 +3,8 @@
 dubbele informatie bevat".
 
 1. Compiles the real rtel::remoteEffective() of RemoteTelemetryPolicy.h (only the mode part: the parser uses GCC
-   builtins) and checks: default, an empty mode, full and full+trace switch on all ten log flags, sattrace included;
-   custom switches on its flags only; any mode past mode_until falls back to default, i.e. all ten.
+   builtins) and checks: full and full+trace switch on all ten log flags, sattrace included; default and an empty mode
+   all but mqttgate (TASK-3892); custom switches on its flags only; any mode past mode_until falls back to default.
 2. Checks in the source that nothing reaches the stream twice:
    - the decoded OT line per frame (OTGW-Core.ino, OTDebugT(skipOTLogTimestamp(...))) is muted for the recorder,
      the frame itself is in the OT section;
@@ -72,15 +72,20 @@ class FullIsDefault(unittest.TestCase):
     ALL = (1 << 10) - 1
     SAT = 1 << 4
 
-    def test_default_full_and_trace_are_all_ten_flags(self):
-        for i in (0, 1, 2):
+    DEFAULT = ALL & ~(1 << 8)                                  # TASK-3892: without mqttgate
+
+    def test_default_is_all_flags_but_mqttgate(self):
+        self.assertEqual(self.v[0], (self.DEFAULT, self.DEFAULT))
+
+    def test_full_and_trace_are_all_ten_flags(self):
+        for i in (1, 2):
             self.assertEqual(self.v[i][0], self.ALL, i)
             self.assertEqual(self.v[i][1], self.ALL, i)
 
     def test_custom_is_its_flags_and_expires_to_default(self):
         self.assertEqual(self.v[3], (self.SAT, self.SAT))      # no mode_until: holds
-        self.assertEqual(self.v[4], (self.SAT, self.ALL))      # past mode_until: default = full
-        self.assertEqual(self.v[5], (self.ALL, self.ALL))
+        self.assertEqual(self.v[4], (self.SAT, self.DEFAULT))  # past mode_until: default
+        self.assertEqual(self.v[5], (self.ALL, self.DEFAULT))
 
 
 class NothingTwice(unittest.TestCase):

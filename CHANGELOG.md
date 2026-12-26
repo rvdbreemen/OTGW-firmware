@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **BREAKING (MQTT): `supports_pump_control` now says `ON` when the boiler allows it, and `supports_remote_reset` is now `supports_remote_water_filling`, `ON` when that function is available or unknown (TASK-3885, ADR-416).** In MsgID 3 a 1 in these bits means "not allowed" and "not available", so both topics said the opposite. Automations that use them must swap `ON` and `OFF`, and use the new name. The gateway removes the old Home Assistant entity. The names of 1.x (`master_low_off_pump_control_function`, `remote_water_filling_function`), `slave_configuration` and SAT are unchanged.
 - SAT saves its learned PID state at most once every 15 minutes, and only when something changed; it was every 5 minutes. That spares the flash. A power cut can now cost up to 15 minutes of learning. (TASK-3872)
 - SAT also saves its PID state when you restart the gateway from the web page, and no longer before the clock is set, so a good saved state cannot be overwritten just after a start. (TASK-3872)
+- Remote telemetry: a record no longer holds the debug lines that say for every value whether it goes to MQTT. Those lines were most of the debug text, so a gateway now needs fewer uploads. Telnet still shows them. (TASK-3892)
 
 ### Fixed
 

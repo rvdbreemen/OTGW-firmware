@@ -89,7 +89,7 @@ class RemoteTelemetryPolicyTest(unittest.TestCase):
     def rows(self, k):
         return [list(map(int, l.split()[1:])) for l in OUT if l.startswith(k + " ")]
 
-    # The backoff schedule (TASK-2901 poc.25: 1 min first, cap 15 min also while paused since TASK-3213 P6, 50-100 % spread) is checked by
+    # The backoff schedule (TASK-2901 poc.25: 1 min first, cap 10 min also while paused since TASK-3213 P6, 50-100 % spread) is checked by
     # tests/test_remote_telemetry_backoff.py; the 5 min / 24 h schedule these tests checked was replaced.
 
     def test_classify(self):
@@ -125,7 +125,7 @@ class RemoteTelemetryRemoteModeTest(unittest.TestCase):
         self.assertEqual(flags, self.SAT | self.MQTT)
         self.assertEqual(until, calendar.timegm((2030, 1, 2, 3, 4, 5)))   # the date, exact to the second
         self.assertEqual(int(self.row("eff-before")[0]), self.SAT | self.MQTT)
-        self.assertEqual(int(self.row("eff-after")[0]), (1 << 10) - 1)    # back to default (= full) at mode_until
+        self.assertEqual(int(self.row("eff-after")[0]), ((1 << 10) - 1) & ~(1 << 8))    # back to default at mode_until
 
     def test_stopped_flag(self):
         """TASK-3213 P4/P5 (Robert 2026-12-03): stopped is a boolean field of the record; text that merely contains it is not a stop."""
@@ -135,11 +135,12 @@ class RemoteTelemetryRemoteModeTest(unittest.TestCase):
     def test_variants(self):
         rows = {int(p[1]): list(map(int, p[2:])) for p in (l.split() for l in OUT) if p[:1] == ["V"]}
         all10 = (1 << 10) - 1
-        self.assertEqual(rows[0], [0, 0, 0, all10])                       # empty mode = default = full (TASK-2901)
+        default = all10 & ~(1 << 8)                                       # all but mqttgate (TASK-3892)
+        self.assertEqual(rows[0], [0, 0, 0, default])                     # empty mode = default
         self.assertEqual(rows[1][3], all10)                               # full: all ten, sattrace included (TASK-2901)
         self.assertEqual(rows[2][3], all10)                               # full+trace: all ten, flags ignored
         self.assertEqual(rows[3][3], self.NTP)                            # custom: simulation names never map
-        self.assertEqual(rows[4][3], all10)                               # default, and long expired: full
+        self.assertEqual(rows[4][3], default)                             # default, and long expired
         self.assertEqual(rows[5][2:], [0, all10])                         # unreadable date: no end, mode holds
 
 

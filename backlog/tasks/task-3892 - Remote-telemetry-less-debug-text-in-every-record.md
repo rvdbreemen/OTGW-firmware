@@ -1,13 +1,14 @@
 ---
 id: TASK-3892
 title: 'Remote telemetry: less debug text in every record'
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:44Z'
-updated_date: '2026-12-26T11:15:07Z'
+updated_date: '2026-12-26T12:58:27Z'
 field_updated_at:
-  content: '2026-12-26T11:15:07.986Z'
+  status: '2026-12-26T12:58:19.444Z'
+  content: '2026-12-26T12:58:27.593Z'
 labels:
   - firmware
   - telemetry
@@ -18,6 +19,9 @@ ordinal: 3848000
 workflow_history:
   - at: '2026-12-26T10:52:47Z'
     status: To Do
+  - at: '2026-12-26T12:58:19Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -39,8 +43,24 @@ Decision: Robert, typed in the coordinator session, 2026-12-26 11:46: "En ja, mi
 - [ ] #7 MQTT traffic can still be debugged through remote telemetry alone. The notes show how, on a recording of the new build: which messages went out and came in, and which failed
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Measure on recordings which debug lines fill a record. 2. Leave the lines about the MQTT publication decision out of the record and keep them on telnet. 3. Host test, red on the old code. 4. The same measurement on a unit before and after, and a recording of the new build with a failed publish in it.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs, Robert, typed in the coordinator session, 12:11: "Ja, als het MQTT verkeer maar via Remote Telemetry debug baar blijft." The question was whether six lines about MQTT may leave the standard recording mode. According to the coordinator they are 89 % of the debug text in a record (measured by otgw-heap) and they stay visible on telnet. His condition is the new criterion.
+
+Decisions: Robert, 2026-11-20, chose the full mode as the default (TASK-2901). Robert, 2026-12-26 11:46 and 11:51: less debug text, for RC3. 12:11, on leaving out the MQTT gate lines: "2. Ja, als het MQTT verkeer maar via Remote Telemetry debug baar blijft."
+
+Criterion 1, measured on recordings that were already there, not yet on the present build. Beta.823, 512 minutes, 3667 records, 7.16 records a minute, 2120 B a record before and 973 B after compression: debug text 78.5 %, events 16.7 %, SAT 0.8 %, the rest 4.1 %. Beta.750, 71 minutes, 662 records, 9.30 records a minute: debug text 82.7 %. The recordings of beta.861 hold only 19 records and are not used.
+
+Criterion 2, share of the debug bytes on beta.823: value gate decision 53.8 % (99.7 lines a minute), status_master 7.7 %, status_slave 7.7 %, value handed on to the status gates 7.5 %, nothing published 6.5 %, status bit 6.1 %. Together 89 %, on beta.750 also 89 %. Reason: each line only tells why a value was or was not published. Everything else stays.
+
+Why they were in every record: a prerelease build switches the MQTT gate debug on by itself, and the lines were written with the plain debug macro, so the mask of the recorder did not stop them.
+
+Criterion 7, on a recording of beta.823, so before the change: 4004 records in 555 minutes hold 49194 published messages (88.7 a minute, 372 topics), 126 incoming messages and 2 connection changes. These are events and do not depend on debug text. A publish that fails gives an error line, and that line stays. Not in the record, now and before: discovery messages. No longer in the record: the reason why a value was not published; that comes back per gateway with mode full in its device record. The recording of the new build is still to be made.
 <!-- SECTION:NOTES:END -->
