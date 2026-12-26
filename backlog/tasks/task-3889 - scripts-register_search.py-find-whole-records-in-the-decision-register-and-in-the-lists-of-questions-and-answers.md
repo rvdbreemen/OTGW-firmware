@@ -3,15 +3,15 @@ id: TASK-3889
 title: >-
   scripts/register_search.py: find whole records in the decision register and in
   the lists of questions and answers
-status: In Progress
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-26T10:32:06Z'
-updated_date: '2026-12-26T10:56:11Z'
+updated_date: '2026-12-26T10:58:15Z'
 field_updated_at:
-  status: '2026-12-26T10:55:45.684Z'
+  status: '2026-12-26T10:58:15.632Z'
   assignee: '2026-12-26T10:55:45.684Z'
-  content: '2026-12-26T10:56:11.557Z'
+  content: '2026-12-26T10:58:15.632Z'
 labels:
   - tooling
   - docs
@@ -26,6 +26,9 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-26T10:58:15Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -63,3 +66,20 @@ Not on the list for RC3. No firmware change.
 - #6: evaluate.py --quick 123 checks, 113 passed, 0 failed, 2 warnings (the header guard of w5500.h and the SAT reference that is not checked out; neither is about these files).
 Limits: the mark is a text match. Some marks are conditional, and no mark does not prove that an entry still holds. The index script itself misses 19 replacements that are only in a heading (counted by the builder): TASK-3891.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+scripts/register_search.py finds whole records in the SAT decision register, the question list and the local lists with answers. It uses the standard library only. On dev in 20c8f1080.
+
+- #1 whole records: tests/test_register_search.py, 19 tests OK, run by otgw-docs on 2026-12-26.
+- #2 a later record that replaces an earlier one is named: red on a copy that ignores headings, green on the script. On the real register entry 370 names entry 711.
+- #3 the same output twice: a test, and the same sha256 twice on the real registers.
+- #4 synthetic data only: the whole change was read; the test texts are invented.
+- #5 size and comparison with grep: in the notes.
+- #6 evaluate.py --quick: 123 checks, 0 failed.
+
+Limits: the mark for a replaced entry is a text match. No mark does not prove that an entry still holds, and some marks are for one case only. The comparison with grep is four searches, and the script shows the first 10 records.
+Not tested: Linux and macOS. The index script itself still misses replacements that are only in a heading: TASK-3891.
+Usage: docs/guides/discord-mcp-server.md and --help.
+<!-- SECTION:FINAL_SUMMARY:END -->
