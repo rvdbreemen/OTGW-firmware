@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T19:53:43Z'
-updated_date: '2026-12-26T09:55:16Z'
+updated_date: '2026-12-26T22:26:43Z'
 field_updated_at:
   status: '2026-12-26T09:55:16.331Z'
   assignee: '2026-12-26T02:40:55.030Z'
-  content: '2026-12-26T09:55:16.331Z'
+  content: '2026-12-26T22:26:43.334Z'
 labels:
   - otdirect
   - rest
@@ -69,6 +69,8 @@ Make the overrides route keep the action before it reads the value; the cause go
 Landed as beta.939. Cause: argCompat() returned one static buffer, so the action text was the value text by the time it was compared, and every request became RM=. Criterion 3, by reading every use: only the overrides route used two results at once. BLE roster: idx is a number before mac is read; Origin and Referer are copied; the settings route and the file explorer read one after the other; upgradepic copies. Host test: 1 of 5 red on the old code, 5 of 5 green. Not changed: a msgid that is not a number is read as 0. Evidence OTGW-field-data/_evidence/task-3868/.
 
 Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. REST action=sr runs as SR=, is listed under response and not under modify, 3 of 3 values; CR=18 clears it. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

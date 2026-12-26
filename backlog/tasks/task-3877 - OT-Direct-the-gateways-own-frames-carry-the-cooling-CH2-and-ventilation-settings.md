@@ -6,10 +6,10 @@ title: >-
 status: In Review
 assignee: []
 created_date: '2026-12-25T23:01:30Z'
-updated_date: '2026-12-26T16:32:23Z'
+updated_date: '2026-12-26T22:26:46Z'
 field_updated_at:
   status: '2026-12-26T16:32:23.809Z'
-  content: '2026-12-26T16:32:23.810Z'
+  content: '2026-12-26T22:26:46.490Z'
 labels:
   - opentherm
   - otdirect
@@ -78,4 +78,6 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #1 and #2: test_otd_cool_ch2_defaults.py 10 green, 3 red on the old code. #3 to #5: test_otd_own_vent_read.py 9 green, 3 red on the old code; 8 wrong variants are red (otd-new2/redgreen.txt, on an older base of the same change). #6: help texts and OTDirecttypes.h read. #7: otd-board-hints-3121.test.mjs 4 green, 1 red on the page of beta.994; i18n-lang 6 and i18n-placeholders 2 green.
 
 2026-12-26, bench-tester, on an OTGW32 with beta.999+0cbe961 (the RC3 binary): parts A and B PASS. With the simulated boiler each of the four ventilation settings gives only its own bit in the gateway's MsgID 70 within 0.3 s, and 0 when all are off; no own MsgID 101 in 11 minutes while the rest of the list went out. Without a boiler CL=50, CE=0, C2=40 and H2=0 switch bits 2 and 4 of the own MsgID 0 as expected. Both bypass rows are on the settings page. Not tested on a real ventilation unit or solar system. In Review: no field signal of a public beta yet.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. Loopback, ventilation and open bypass on: MsgID 70 goes out as 80460300, two times, 10 minutes apart; no read of MsgID 101 in 18 minutes. The cooling and CH2 bits were not tried here. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->

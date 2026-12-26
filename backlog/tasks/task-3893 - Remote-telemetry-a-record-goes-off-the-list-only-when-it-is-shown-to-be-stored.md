@@ -3,14 +3,14 @@ id: TASK-3893
 title: >-
   Remote telemetry: a record goes off the list only when it is shown to be
   stored
-status: In Review
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:55:34Z'
-updated_date: '2026-12-26T22:23:56Z'
+updated_date: '2026-12-26T22:55:54Z'
 field_updated_at:
-  status: '2026-12-26T13:37:51.805Z'
-  content: '2026-12-26T22:23:56.387Z'
+  status: '2026-12-26T22:55:54.713Z'
+  content: '2026-12-26T22:55:54.713Z'
 labels:
   - firmware
   - bug
@@ -32,6 +32,9 @@ workflow_history:
     status: In Review
   - at: '2026-12-26T22:23:54Z'
     checked: {ac: [8]}
+  - at: '2026-12-26T22:55:54Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -91,3 +94,9 @@ Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the buil
 
 Bench by otgw-bench-63 on an Original OTGW with an ESP32-S3 module and PSRAM, 2026-12-26 22:03 to 23:18, on trial build 2.0.0-beta.9899+05e860d (app sha256 7315a35749ebe24989e8ddaecfb6d473d81a6cc6389767d340bda545ed49d4fe). Its firmware code is that of RC3 (2.0.0-beta.999+e3f3b88); the differences are the version number, the switch that lets /telemetry.cfg set host and port, and one extra test certificate. The collection point was a stand-in server on the laptop, not the real one. The coordinator accepted this trial build as proof for this criterion (23:22). Criterion 8: one record was refused every time and the others were taken. It was offered three times, 5.4 and 9.8 minutes apart; then refused_lost was 1 in the gateway and exactly one number was missing at the server, the others in order. A record that was refused once was stored 6.0 minutes later. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:21) and OTGW-field-data/bench-63/389x-part2 (steps.out, report.txt, health.jsonl). otgw-docs counted the log of the stand-in server again: 179 records stored, none twice, one number missing in the whole run, and that is the record that was refused on purpose.  Limits: not the RC3 binary itself, not the real server, and about 2.4 records a minute stored over the run, so a unit with heavy traffic is not covered (TASK-3516 #6 and #10). The counter lost_cut (text cut inside a record) went up by about one in 8 minutes, before the trial on RC3 as well; it is no lost record and was not examined.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A record leaves the gateway only when the server shows that it is stored. A refused record waits 5 to 6 and then 9 to 10 minutes; only the third refusal drops it, and the loss is counted. Commit 2a465ef4a (beta.984), public in RC3 (v2.0.0-beta.999). #1: ADR-418, Accepted by Robert on 2026-12-26. #2 to #7: tests/test_telemetry_refused_record_waits_3893.py, 11 of 11 green on dev 38fa0b5e7 and eight wrong variants red; red on the code of beta.944 (_evidence/telemetry-rc3/tests.log). #8: bench on an Original OTGW with an ESP32-S3 module and PSRAM: one record refused three times, 5.4 and 9.8 minutes apart, refused_lost 1 and exactly that one number missing of 180 at the server (bench-63/389x-part2). #9: evaluate.py --quick on dev 38fa0b5e7: 0 failed; image size and static RAM are in the notes. Limits of the bench: a trial build with the code of RC3, not the RC3 binary; a stand-in server, not the real collection point; one unit with about 2.4 records a minute, no heavy traffic (TASK-3516 #6 and #10 stay open for that). No refusal by the real server was seen. Evidence of the runs on dev: OTGW-field-data/_evidence/docs-done-38fa0b5e7.
+<!-- SECTION:FINAL_SUMMARY:END -->

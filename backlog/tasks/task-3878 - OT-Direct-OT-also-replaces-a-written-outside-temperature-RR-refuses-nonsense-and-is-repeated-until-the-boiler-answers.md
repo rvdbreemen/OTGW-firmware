@@ -6,10 +6,10 @@ title: >-
 status: In Review
 assignee: []
 created_date: '2026-12-25T23:01:35Z'
-updated_date: '2026-12-26T16:32:25Z'
+updated_date: '2026-12-26T22:26:48Z'
 field_updated_at:
   status: '2026-12-26T16:32:25.322Z'
-  content: '2026-12-26T16:32:25.322Z'
+  content: '2026-12-26T22:26:48.255Z'
 labels:
   - opentherm
   - otdirect
@@ -73,4 +73,6 @@ Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 
 2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #1 and #2: test_otd_relay_rw.py 4 green, 1 red on the code of beta.994. #3 to #6: test_otd_remote_request_3878.py 10 green, red on the code of beta.994; the 12 wrong variants are red (task-3878/).
 
 2026-12-26, bench-tester, on an OTGW32 with beta.999+0cbe961 (the RC3 binary): RR=abc answers SE and RR=257 answers OR, without a MsgID 4 frame. RR=10 without a boiler goes out three times, then one log line, and MsgID 0 keeps going out. Not on the bench, only in the host tests: the repeat that stops at an answer, and OT= against a thermostat that writes MsgID 27. In Review: no field signal of a public beta yet.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. Master mode: RR=257 answers OR, RR=abc and RR=-1 answer SE, and no MsgID 4 goes out in 8 s after each. The repeat until the boiler answers was not tried. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->

@@ -1,15 +1,15 @@
 ---
 id: TASK-3895
 title: 'Remote telemetry: no waiting time of the upload is longer than 10 minutes'
-status: In Review
+status: Done
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
-updated_date: '2026-12-26T22:23:59Z'
+updated_date: '2026-12-26T22:55:57Z'
 field_updated_at:
-  status: '2026-12-26T13:37:56.956Z'
+  status: '2026-12-26T22:55:57.093Z'
   assignee: '2026-12-26T11:41:16.758Z'
-  content: '2026-12-26T22:23:59.117Z'
+  content: '2026-12-26T22:55:57.093Z'
 labels:
   - firmware
   - telemetry
@@ -31,6 +31,9 @@ workflow_history:
     status: In Review
   - at: '2026-12-26T22:23:57Z'
     checked: {ac: [5]}
+  - at: '2026-12-26T22:55:57Z'
+    from: In Review
+    status: Done
 ---
 
 ## Description
@@ -93,3 +96,9 @@ Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the buil
 
 Bench by otgw-bench-63 on an Original OTGW with an ESP32-S3 module and PSRAM, 2026-12-26 22:03 to 23:18, on trial build 2.0.0-beta.9899+05e860d (app sha256 7315a35749ebe24989e8ddaecfb6d473d81a6cc6389767d340bda545ed49d4fe). Its firmware code is that of RC3 (2.0.0-beta.999+e3f3b88); the differences are the version number, the switch that lets /telemetry.cfg set host and port, and one extra test certificate. The collection point was a stand-in server on the laptop, not the real one. The coordinator accepted this trial build as proof for this criterion (23:22). Criterion 5: the server was dead for 35 minutes. Seven attempts, with waits of 0.6, 1.1, 3.7, 7.2, 8.5 and 9.7 minutes between them. The first record was stored 4.4 minutes after the return of the server; 85 waiting records were stored in 3.5 minutes and none is missing. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:21) and OTGW-field-data/bench-63/389x-part2 (steps.out, report.txt, health.jsonl). otgw-docs counted the log of the stand-in server again: 179 records stored, none twice, one number missing in the whole run, and that is the record that was refused on purpose.  Limits: not the RC3 binary itself, not the real server, and about 2.4 records a minute stored over the run, so a unit with heavy traffic is not covered (TASK-3516 #6 and #10). The counter lost_cut (text cut inside a record) went up by about one in 8 minutes, before the trial on RC3 as well; it is no lost record and was not examined.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+No wait of the remote telemetry upload is longer than 10 minutes, whatever the reason. Commit 862f2dc02 (beta.985), public in RC3 (v2.0.0-beta.999). #1: ADR-419, Accepted by Robert on 2026-12-26, 12:47. #2: tests/test_remote_telemetry_backoff_cap.py on the real functions, nine reasons, 4 of 4 green on dev 38fa0b5e7; red on the code before it with a wait of 3339 s (_evidence/telemetry-rc3/tests.log). #3: tests/test_remote_telemetry_prng.py 6 of 6 green on dev; the figures of the simulation with 100 gateways are in the notes and were not run again for this summary. #4: four hours of silence in the same test, no record given up; records that a full buffer pushes out are not part of it. #5: bench on an Original OTGW with an ESP32-S3 module and PSRAM: server dead for 35 minutes, longest wait 9.7 minutes, first record stored 4.4 minutes after its return, nothing missing (bench-63/389x-part2). #6: evaluate.py --quick on dev 38fa0b5e7: 0 failed; image size and static RAM are in the notes. Limits of the bench: a trial build with the code of RC3, not the RC3 binary; a stand-in server, not the real collection point; one unit with about 2.4 records a minute, no heavy traffic (TASK-3516 #6 and #10 stay open for that). Evidence of the runs on dev: OTGW-field-data/_evidence/docs-done-38fa0b5e7.
+<!-- SECTION:FINAL_SUMMARY:END -->

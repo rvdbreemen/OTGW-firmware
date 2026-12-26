@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:25Z'
-updated_date: '2026-12-26T16:32:20Z'
+updated_date: '2026-12-26T22:26:44Z'
 field_updated_at:
   status: '2026-12-26T16:32:20.819Z'
   assignee: '2026-12-26T09:39:46.412Z'
-  content: '2026-12-26T16:32:20.819Z'
+  content: '2026-12-26T22:26:44.880Z'
 labels:
   - opentherm
   - otdirect
@@ -93,4 +93,6 @@ Not in this task, older: the web page shows nothing when the overrides call answ
 2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #1 to #6: test_otd_command_numbers_3876.py 21 green; the first version of the test on the code before 37dc3ab2e gives 166 failing subtests. #4 and #6, a command without a number: test_otd_command_line_end_3876.py 5 green, 12 failures on the code before 52dddb9c4. Bench on an OTGW32: beta.949, UI=, KI=, TP= and the REST overrides as expected (bench-76/2026-12-26/949/table.out); beta.994, empty commands and line ends (bench-76/2026-12-26/994/lineend.out). Not tried on a gateway: the restore of a stored list (#3), text or a number above 127 for KI=, CR=, CM=, AA= and DA= (#4), and a good TP= on a real boiler (#6).
 
 The second commit, 52dddb9c4, repairs a fault of the first. From beta.949 on, a value with a line end behind it, as `echo 34 | mosquitto_pub -s` sends it, did nothing over MQTT and in the REST command body. Bench: on beta.949 it did nothing (REST said queued), on beta.994 it works (bench-76/2026-12-26/949b/second/lineend.out and 994/lineend.out). In Review: no field signal of a public beta yet.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. UI=0 answers BV, UI=abc SE and UI=256 OR; REST ui with msgid abc gives HTTP 400 and with msgid 0 the answer BV. The status message goes on each time (11 or 12 in 12 s). UI=1 answers UI: 1 and is not stored, and CS=20 still goes out after it. The control UI=60 is stored and KI=60 clears it. REST action=sr stores 0100 as 0x0100 and 0014 as 0x0014. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->

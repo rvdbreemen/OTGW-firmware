@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-26T00:22:22Z'
+updated_date: '2026-12-26T22:26:49Z'
 field_updated_at:
   status: '2026-12-24T01:28:44.803Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-26T00:22:22.345Z'
+  content: '2026-12-26T22:26:49.851Z'
 labels:
   - ot-direct
   - firmware
@@ -79,4 +79,6 @@ Robert, interactive in the coordinator session, 2026-12-25 00:54, on the boiler 
 Consequence of the slower pace: a queue of twelve commands takes up to 24 s to go out, it was about 3 s. Until beta.932 and beta.933 land, a refused TT=, TC=, BS= or TP= is still answered as done.
 
 The push hook warned that tests still use the removed name otMinIntervalMs. Those are stand-in variables, so that the same test can run on old code; the four files named passed in the landing round of otgw-dev-2.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. For criterion 4, the side after the change: the stored interval of 100 became 1000 at the update. Master mode without a boiler, 4 minutes: 0.97 messages per second, median 1041 ms, longest 1055 ms, 0 of 229 above 1150 ms (beta.895: 0.89 per second, longest 1151 ms). Loopback, 8 minutes: 1.00 per second, longest 1042 ms (beta.895: 3.88 per second); longest wait MsgID 0 3.0 s, 25 15.1 s, 17 and 28 23.1 s, 18 44.2 s, within the table of ADR-378 plus 15 percent. The times are those of the log lines. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->

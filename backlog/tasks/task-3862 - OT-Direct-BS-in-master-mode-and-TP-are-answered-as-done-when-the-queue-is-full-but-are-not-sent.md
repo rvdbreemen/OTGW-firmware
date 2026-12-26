@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - otgw-dev
 created_date: '2026-12-25T15:26:46Z'
-updated_date: '2026-12-26T02:29:08Z'
+updated_date: '2026-12-26T22:26:41Z'
 field_updated_at:
   status: '2026-12-26T02:29:08.071Z'
   assignee: '2026-12-25T19:56:11.070Z'
-  content: '2026-12-26T02:29:08.071Z'
+  content: '2026-12-26T22:26:41.792Z'
 labels:
   - bug
   - ot-direct
@@ -88,4 +88,6 @@ Size, from one measuring build of the whole row up to beta.933 on 2026-12-25 (ne
 #1: test_1_a_bs_that_does_not_fit_is_not_confirmed. #2: test_2_a_refused_value_does_not_reach_the_boiler_later, test_2_a_refused_value_does_not_rewrite_a_thermostat_later, test_2_the_value_of_before_a_refused_one_stays. #3: the red run above. #4: the control tests in the same file, and the five files named at criterion 8 of TASK-3860. #5: evaluate.py --quick on dev: 0 failed. #7: test_tp_that_does_not_fit_is_not_confirmed.
 
 #8, measured by otgw-docs: the variables of the ELF files of beta.923 and beta.934 compared by name. Two are new, webRefusedMs and webRefusedSeen, both of TASK-2038. None is of this task.
+
+Bench by otgw-bench-unit2, 2026-12-26 22:57 to 23:23, on an OTGW32 without PSRAM with RC3 (2.0.0-beta.999+e3f3b88, app sha256 4855f2996424bd0c4e3da9ab569819577101e5f3ee5cf171a91ab0450400db1c; app only, the web files were of beta.803), SAT off, no boiler, no thermostat, one run. Master mode, MI=1275, queue full: BS=20.5 and TP=13:1 are logged as dropped, get no normal answer, and no MsgID 16 or 13 goes out in 12 s. REST still answers 202 to both, because it answers before the command runs. Evidence: ledger of 2.0.0-beta.999+e3f3b88 (23:24 and 23:25), OTGW-field-data/bench-unit2/rc3. Output read by otgw-docs, no tick.
 <!-- SECTION:NOTES:END -->
