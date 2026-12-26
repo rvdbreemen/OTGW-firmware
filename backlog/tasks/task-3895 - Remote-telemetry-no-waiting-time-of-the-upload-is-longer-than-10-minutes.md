@@ -2,8 +2,13 @@
 id: TASK-3895
 title: 'Remote telemetry: no waiting time of the upload is longer than 10 minutes'
 status: To Do
-assignee: []
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-26T11:24:54Z'
+updated_date: '2026-12-26T11:41:16Z'
+field_updated_at:
+  assignee: '2026-12-26T11:41:16.758Z'
+  content: '2026-12-26T11:41:16.759Z'
 labels:
   - firmware
   - telemetry
@@ -27,12 +32,15 @@ What it becomes: at most 10 minutes, also when the server gives no answer at all
 Decision of Robert, typed in the coordinator session, 2026-12-26:
 - 12:14, about a refused record: "Maximale wachttijd is 10min. Anders kan het teveel oplopen."
 - 12:22, on the question whether that maximum also holds when the server does not answer: "Ja Max 10min." The coordinator had told him that this turns back his own decision of 2026-12-17 (up to 4 hours), and advised to do it after RC3.
+- 12:39, on the question whether this task goes to 2.0.1: "Taak 3895 MOET mee met RC3."
 
 The question was about a server that does not answer. The coordinator reads the answer as: every waiting time of the upload. That also covers the cases that now wait up to 15 minutes: 401, 403, 409 and a gateway that is blocked or paused on the server (RemoteTelemetryPolicy.h, BACKOFF_MAX_MS and BACKOFF_PAUSE_MAX_MS). The ADR has to name these cases, so that Robert sees them when he accepts it.
 
 The waits after a refused record (HTTP 400) are in TASK-3893, before RC3.
 
 What it costs, as the coordinator told Robert: in a long failure every gateway tries 6 to 12 times an hour.
+
+Build number: beta.986.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
