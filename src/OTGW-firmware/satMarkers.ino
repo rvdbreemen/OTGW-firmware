@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : satMarkers.ino
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -17,8 +17,8 @@
 // pattern. GET/POST/DELETE /api/v2/sat/markers work on the copy under a mutex (503 when busy, fetchWithRetry retries),
 // so no LittleFS call runs on async_tcp. The loop task writes the file when the copy changed (temp file +
 // fsCommitTempFile, so a power cut keeps the old file), never while flashing, and doRestart() flushes it. The loop
-// flush holds the lock only to copy the next piece to the stack; the flash write runs without it, and a generation
-// counter keeps the copy dirty when an edit arrives during the write (TASK-3742: no second buffer). FSexplorer
+// flush holds the lock only to copy the next piece to the stack and for the rename; the text goes to flash without it.
+// A generation counter keeps the copy dirty when an edit arrives during the write (TASK-3742: no second buffer). FSexplorer
 // upload/delete of the file asks the loop task to reload it; the last action wins. The copy is the file's own text,
 // "[{...},{...}]", at most SAT_MARKERS_MAX_BYTES: 20 markers of at most ~110 B. It comes from PSRAM when the board has it,
 // otherwise from the internal heap (2561 B, allocated once at boot).
@@ -156,8 +156,8 @@ void loadSatMarkers() {
 }
 
 // Loop task: write the copy when it changed, in pieces of SM_CHUNK bytes. The lock is held to copy one
-// piece, never across a flash write. An edit between two pieces would make the file a mix of two versions: then the temp
-// file goes and the next pass writes, without the 30 s wait of a failed write.
+// piece and for the rename, never across the write of the text. An edit between two pieces would make the file a mix of
+// two versions: then the temp file goes and the next pass writes, without the 30 s wait of a failed write.
 static void writeChangedSatMarkers() {
   if (!LittleFSmounted) return;
   uint8_t chunk[SM_CHUNK];
@@ -178,7 +178,12 @@ static void writeChangedSatMarkers() {
     if (off >= len) break;
   }
   if (f) f.close();
+  // TASK-3817: the rename is under the lock. An upload reports itself under the same lock while its file is still open, so
+  // it is either seen here, or the rename over the open file is refused, or it starts after the rename and wins.
+  platformMutexLock(s_smMutex);
+  if (__atomic_load_n(&s_smReloadReq, __ATOMIC_ACQUIRE)) changed = true;
   const bool ok = fsCommitTempFile(kSatMarkersTmp, kSatMarkersFile, changed ? 0 : len);   // 0: only remove the temp file
+  platformMutexUnlock(s_smMutex);
   if (changed) return;
   if (!ok) DebugTln(F("SAT markers: write failed, the old file stays; retry in 30 s"));
 
@@ -194,7 +199,8 @@ void flushSatMarkers() {
   if (s_smBuf == nullptr) return;
   bool failed = false;
   platformMutexLock(s_smMutex);
-  if (s_smDirty && LittleFSmounted) {
+  const bool newer = s_smReloadReq && s_smReloadGen == s_smGen;   // the file is newer than the copy (TASK-3817)
+  if (s_smDirty && LittleFSmounted && !newer) {
     const size_t len = strlen(s_smBuf);
     File f = LittleFS.open(kSatMarkersTmp, "w");
     if (f) {
@@ -213,8 +219,10 @@ void satMarkersFileChanged(const char* path) {
   if (path == nullptr) return;
   while (*path == '/') path++;
   if (strcmp(path, kSatMarkersFile + 1) != 0) return;
+  platformMutexLock(s_smMutex);                                 // waits for a rename that is busy (TASK-3817)
   __atomic_store_n(&s_smReloadGen, __atomic_load_n(&s_smGen, __ATOMIC_ACQUIRE), __ATOMIC_RELAXED);
   __atomic_store_n(&s_smReloadReq, true, __ATOMIC_RELEASE);
+  platformMutexUnlock(s_smMutex);
 }
 
 // Loop task: take the file over, unless an edit came after the request. The file is read into the copy itself, so the
@@ -236,7 +244,7 @@ static void reloadSatMarkers() {
 void loopSatMarkers() {
   if (s_smBuf == nullptr) return;
   if (__atomic_exchange_n(&s_smReloadReq, false, __ATOMIC_ACQ_REL)) reloadSatMarkers();
-  if (!__atomic_load_n(&s_smDirty, __ATOMIC_ACQUIRE)) return;   // a hint only; the flush checks again under the lock
+  if (!__atomic_load_n(&s_smDirty, __ATOMIC_ACQUIRE)) return;   // a hint only: at worst the same text is written once more
   if (s_smRetryMs != 0 && (uint32_t)(millis() - s_smRetryMs) < 30000UL) return;
   writeChangedSatMarkers();
 }

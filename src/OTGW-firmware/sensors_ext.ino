@@ -1,6 +1,6 @@
 /*
 **  Program  : output_ext.ino
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Contributed by Sjorsjuhmaniac
@@ -37,12 +37,12 @@ const uint8_t DallasSimDeviceAddresses[SIM_SENSOR_COUNT][8] = {
 // The loop flush holds it only to copy the next piece of the labels to the stack: the flash write (up to ~1 s) runs
 // without it, so REST never waits on flash (TASK-3742: no second buffer of 2 KB). A generation counter tells the flush
 // whether a POST arrived during the write; then the copy stays dirty and the next pass writes it. Only doRestart(), the
-// default labels and the reload of a changed file hold the lock across a file access. The loop task logs only after
-// the unlock: a log line takes the telnet lock, and telnet key d takes that lock first and this one second.
+// rename at the end of a write and the reload of a changed file hold the lock across a file access. Every task logs only
+// after the unlock: a log line takes the telnet lock, and telnet key d takes that lock first and this one second.
 // FSexplorer can upload or delete the file directly (async_tcp). It calls dallasLabelsFileChanged(), which only
 // records a reload request and the generation at that moment; the loop task reads the file and takes it over unless
-// a POST came after the request (the last action wins). The reload runs before the flush in the same pass, so an
-// older pending edit never writes over the user's file.
+// a POST came after the request (the last action wins). The reload runs before the flush in the same pass, and the flush
+// looks for a request again before the rename, so an older edit never writes over the user's file (TASK-3817).
 static const size_t   DALLAS_LABELS_MAX = 2048;              // = the POST body limit in updateAllDallasLabels()
 static const char     kDallasLabelsFile[] = "/dallas_labels.ini";
 static const char     kDallasLabelsTmp[]  = "/dallas_labels.tmp";
@@ -52,6 +52,7 @@ static uint32_t       s_dlGen = 0;                           // counts replaceme
 static bool           s_dlReloadReq = false;                 // FSexplorer changed the file: reload on the loop task
 static uint32_t       s_dlReloadGen = 0;                     // s_dlGen when that request was made
 static bool           s_dlDirty = false;                     // the copy differs from the file
+static bool           s_dlUnread = false;                    // the file holds something that the copy does not: no default labels
 static uint32_t       s_dlRetryMs = 0;                       // a failed write waits before the next try
 static PlatformMutex  s_dlMutex = nullptr;
 
@@ -66,6 +67,7 @@ void dallasLabelsReplaceLocked(const char* json, size_t len) {
   s_dlBuf[len] = '\0';
   s_dlGen++;
   s_dlDirty = true;
+  s_dlUnread = false;
   s_dlRetryMs = 0;
 }
 
@@ -74,18 +76,26 @@ void dallasLabelsReplaceLocked(const char* json, size_t len) {
 // that after the unlock.
 static int32_t readDallasLabelsFile(char* buf) {
   strlcpy(buf, "{}", DALLAS_LABELS_MAX + 1);
+  s_dlUnread = !LittleFSmounted;
   if (!LittleFSmounted) return -1;
   File f = LittleFS.open(kDallasLabelsFile, "r");
-  if (!f) return -1;
+  if (!f) {
+    s_dlUnread = LittleFS.exists(kDallasLabelsFile);          // there, but no memory to open it
+    return -1;
+  }
   const size_t size = f.size();
   if (size == 0 || size > DALLAS_LABELS_MAX) {
     f.close();
+    s_dlUnread = size != 0;
     return (int32_t)size;
   }
   const size_t n = f.read(reinterpret_cast<uint8_t*>(buf), DALLAS_LABELS_MAX);
   f.close();
   buf[n] = '\0';
-  if (n != size || buf[0] != '{' || buf[n - 1] != '}') strlcpy(buf, "{}", DALLAS_LABELS_MAX + 1);
+  if (n != size || buf[0] != '{' || buf[n - 1] != '}') {
+    strlcpy(buf, "{}", DALLAS_LABELS_MAX + 1);
+    s_dlUnread = true;
+  }
   return -1;
 }
 
@@ -121,17 +131,18 @@ static bool writeDallasLabelsFile(const char* json, size_t len) {
   return fsCommitTempFile(kDallasLabelsTmp, kDallasLabelsFile, len);
 }
 
-// Caller holds the lock (ensureSensorDefaultLabels and flushDallasLabels).
+// Caller holds the lock (flushDallasLabels).
 static bool flushDallasLabelsLocked() {
   if (!s_dlDirty) return true;
+  if (s_dlReloadReq && s_dlReloadGen == s_dlGen) return true;   // the file is newer than the copy (TASK-3817)
   if (!writeDallasLabelsFile(s_dlBuf, strlen(s_dlBuf))) return false;
   s_dlDirty = false;
   return true;
 }
 
 // Loop task: write the copy when it changed, in pieces of DL_CHUNK bytes. The lock is held to copy one
-// piece, never across a flash write. A POST between two pieces would make the file a mix of two versions: then the temp
-// file goes and the next pass writes, without the 30 s wait of a failed write.
+// piece and for the rename, never across the write of the text. A POST between two pieces would make the file a mix of
+// two versions: then the temp file goes and the next pass writes, without the 30 s wait of a failed write.
 static void writeChangedDallasLabels() {
   if (!LittleFSmounted) return;
   uint8_t chunk[DL_CHUNK];
@@ -152,7 +163,12 @@ static void writeChangedDallasLabels() {
     if (off >= len) break;
   }
   if (f) f.close();
+  // TASK-3817: the rename is under the lock. An upload reports itself under the same lock while its file is still open, so
+  // it is either seen here, or the rename over the open file is refused, or it starts after the rename and wins.
+  platformMutexLock(s_dlMutex);
+  if (__atomic_load_n(&s_dlReloadReq, __ATOMIC_ACQUIRE)) changed = true;
   const bool ok = fsCommitTempFile(kDallasLabelsTmp, kDallasLabelsFile, changed ? 0 : len);   // 0: only remove the temp file
+  platformMutexUnlock(s_dlMutex);
   if (changed) return;
   if (!ok) DebugTln(F("Dallas labels: write failed, the old file stays; retry in 30 s"));
 
@@ -176,16 +192,19 @@ void dallasLabelsFileChanged(const char* path) {
   if (path == nullptr) return;
   while (*path == '/') path++;
   if (strcmp(path, kDallasLabelsFile + 1) != 0) return;
+  platformMutexLock(s_dlMutex);                                 // waits for a rename that is busy (TASK-3817)
   __atomic_store_n(&s_dlReloadGen, __atomic_load_n(&s_dlGen, __ATOMIC_ACQUIRE), __ATOMIC_RELAXED);
   __atomic_store_n(&s_dlReloadReq, true, __ATOMIC_RELEASE);
+  platformMutexUnlock(s_dlMutex);
 }
 
 // Loop task: take the file over, unless a POST came after the request. The file is read into the copy itself, so the lock
 // is held for that read: a REST call in that moment can get a 503 (only after an upload or delete of this file).
 static void reloadDallasLabels() {
-  const uint32_t gen = __atomic_load_n(&s_dlReloadGen, __ATOMIC_RELAXED);
   int32_t skipped = -1;
   platformMutexLock(s_dlMutex);
+  const uint32_t gen = __atomic_load_n(&s_dlReloadGen, __ATOMIC_RELAXED);
+  __atomic_store_n(&s_dlReloadReq, false, __ATOMIC_RELEASE);   // under the lock: the default labels look at it (TASK-3817)
   if (s_dlGen == gen) {
     skipped = loadDallasLabelsLocked();
     s_dlRetryMs = 0;
@@ -196,99 +215,43 @@ static void reloadDallasLabels() {
 
 // Loop task, from loopLittleFSStatus() (so never while flashing).
 void loopDallasLabels() {
-  if (__atomic_exchange_n(&s_dlReloadReq, false, __ATOMIC_ACQ_REL)) reloadDallasLabels();
-  if (!__atomic_load_n(&s_dlDirty, __ATOMIC_ACQUIRE)) return;   // a hint only; the flush checks again under the lock
+  if (__atomic_load_n(&s_dlReloadReq, __ATOMIC_ACQUIRE)) reloadDallasLabels();
+  if (!__atomic_load_n(&s_dlDirty, __ATOMIC_ACQUIRE)) return;   // a hint only: at worst the same text is written once more
   if (s_dlRetryMs != 0 && (uint32_t)(millis() - s_dlRetryMs) < 30000UL) return;
   writeChangedDallasLabels();
 }
 // --- dallasLabels end
 
-// Ensure all discovered sensors have default labels in /dallas_labels.ini
-// Works for both real and simulated sensors. TASK-1912: runs on the file under the labels lock (below).
-static void ensureSensorDefaultLabelsFile()
-{
-  if (DallasrealDeviceCount < 1) return;
-
-  // ── Pass 1: read existing key→label pairs from file via readJsonStringPair() ──
-  struct { char addr[17]; char label[24]; } existing[MAXDALLASDEVICES];
-  int existingCount = 0;
-
-  File labelsFile = LittleFS.open(F("/dallas_labels.ini"), "r");
-  if (labelsFile)
-  {
-    char key[17], val[24];
-    while (existingCount < MAXDALLASDEVICES &&
-           readJsonStringPair(labelsFile, key, sizeof(key), val, sizeof(val)))
-    {
-      strlcpy(existing[existingCount].addr,  key, sizeof(existing[0].addr));
-      strlcpy(existing[existingCount].label, val, sizeof(existing[0].label));
-      existingCount++;
-    }
-    labelsFile.close();
-  }
-
-  // ── Check whether any currently-found sensors are missing a label ──
-  bool changed = false;
-  for (int i = 0; i < DallasrealDeviceCount; i++)
-  {
-    const char* addr = getDallasAddress(DallasrealDevice[i].addr);
-    bool found = false;
-    for (int j = 0; j < existingCount; j++) {
-      if (strcmp(existing[j].addr, addr) == 0) { found = true; break; }
-    }
-    if (!found) { changed = true; break; }
-  }
-  if (!changed) return;
-
-  // ── Pass 2: rebuild the file ──
-  // Write all existing labels back first, then append defaults for new sensors.
-  File outFile = LittleFS.open(F("/dallas_labels.ini"), "w");
-  if (!outFile) return;
-
-  const char* prefix = state.debug.bSensorSim ? "Sim Sensor" : "Sensor";
-  outFile.print('{');
-  bool first = true;
-
-  // Preserve existing labels
-  for (int j = 0; j < existingCount; j++)
-  {
-    writeJsonStringPair(outFile, existing[j].addr, existing[j].label, !first);
-    first = false;
-  }
-
-  // Append defaults for sensors not yet in file
-  for (int i = 0; i < DallasrealDeviceCount; i++)
-  {
-    const char* addr = getDallasAddress(DallasrealDevice[i].addr);
-    bool found = false;
-    for (int j = 0; j < existingCount; j++) {
-      if (strcmp(existing[j].addr, addr) == 0) { found = true; break; }
-    }
-    if (found) continue;
-
-    char label[24];
-    snprintf_P(label, sizeof(label), PSTR("%s %d"), prefix, i + 1);
-    DebugTf(PSTR("Created default label '%s' for sensor %s\r\n"), label, addr);
-    writeJsonStringPair(outFile, addr, label, !first);
-    first = false;
-  }
-
-  outFile.print('}');
-  outFile.close();
-  DebugTf(PSTR("Saved %d sensor label(s) to dallas_labels.ini\r\n"), DallasrealDeviceCount);
-}
-
-// TASK-1912: the default labels go into the file and the RAM copy together. A pending REST edit is written first, so
-// the file is current; when that write fails the defaults wait for the next call, and the edit is kept.
+// Give every sensor (real or simulated) without a label a default one, in the RAM copy; the loop task writes it to flash
+// through the temp file (TASK-3817: no flash access and no log line under the lock). Not when an uploaded file waits to be
+// read or the file could not be loaded: the copy is then not what the user has on flash.
 void ensureSensorDefaultLabels()
 {
+  const char* prefix = state.debug.bSensorSim ? "Sim Sensor" : "Sensor";
+  uint16_t added = 0;                                        // one bit per sensor (MAXDALLASDEVICES is 16)
   platformMutexLock(s_dlMutex);
-  if (flushDallasLabelsLocked()) {
-    ensureSensorDefaultLabelsFile();
-    loadDallasLabelsLocked();
-    s_dlGen++;   // the copy is new: a loop flush that is between two pieces stops (TASK-3742)
+  if (!s_dlUnread && !__atomic_load_n(&s_dlReloadReq, __ATOMIC_ACQUIRE)) {
+    for (int i = 0; i < DallasrealDeviceCount; i++) {
+      char pair[52];
+      size_t n = snprintf_P(pair, sizeof(pair), PSTR(",\"%s\""), getDallasAddress(DallasrealDevice[i].addr));
+      if (strstr(s_dlBuf, pair + 1)) continue;               // this sensor has a label
+      n += snprintf_P(pair + n, sizeof(pair) - n, PSTR(":\"%s %d\"}"), prefix, i + 1);
+      const size_t skip = strchr(s_dlBuf, '"') ? 0 : 1;      // no comma before the first pair
+      const size_t at = strlen(s_dlBuf) - 1;                 // the closing brace
+      if (at + n - skip > DALLAS_LABELS_MAX) break;          // no room: the labels that are there stay
+      strlcpy(s_dlBuf + at, pair + skip, sizeof(s_dlBuf) - at);
+      added |= (uint16_t)(1u << i);
+    }
+    if (added) {
+      s_dlGen++;                                             // a loop flush that is between two pieces stops (TASK-3742)
+      s_dlDirty = true;
+      s_dlRetryMs = 0;
+    }
   }
   platformMutexUnlock(s_dlMutex);
+  for (int i = 0; i < DallasrealDeviceCount; i++) {
+    if (added & (1u << i)) DebugTf(PSTR("Created default label '%s %d' for sensor %s\r\n"), prefix, i + 1, getDallasAddress(DallasrealDevice[i].addr));
+  }
 }
 
 void initSimulatedDallasSensors()

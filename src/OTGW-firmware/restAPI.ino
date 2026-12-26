@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -300,15 +300,21 @@ static void sendApiBusy(const __FlashStringHelper* message) {
 // TASK-3710 (AC5): every web answer that did not fit in memory is counted here, with the heap at that moment, and logged with its route
 // (twice when the 503 or 500 that replaces it does not fit either).
 // Not gated by the REST debug flag: it is rare, and it is the only trace of a page that stayed empty. The route is the path without the query.
+// TASK-3817: a handler that answers while it holds the labels lock sets s_cutLater, and logs the line itself after the unlock.
+static WebHeapNow* s_cutLater = nullptr;
+static void webLogCut(size_t stored, const WebHeapNow& heap) {
+  DebugTf(PSTR("Web answer cut: %s %s stored=%u free=%lu block=%lu dram_block=%lu count=%u\r\n"),
+          httpMethodToStr(methodCompat()), uriCompat(), (unsigned)stored, (unsigned long)heap.freeHeap,
+          (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
+}
 void webNoteCut(size_t stored, const WebHeapNow& heap) {
   const auto cap16 = [](uint32_t v) { return (uint16_t)(v > 0xFFFFu ? 0xFFFFu : v); };
   if (restResponseStatus == 200) restResponseStatus = 503;   // for the REST log and telemetry: this answer did not arrive (restAnswerCut() may say 500)
   if (state.heapdiag.iWebCutCount < 0xFFFF) state.heapdiag.iWebCutCount++;
   state.heapdiag.iWebCutLastFree      = cap16(heap.freeHeap);
   state.heapdiag.iWebCutLastDramBlock = cap16(heap.dramBlock);
-  DebugTf(PSTR("Web answer cut: %s %s stored=%u free=%lu block=%lu dram_block=%lu count=%u\r\n"),
-          httpMethodToStr(methodCompat()), uriCompat(), (unsigned)stored, (unsigned long)heap.freeHeap,
-          (unsigned long)heap.block, (unsigned long)heap.dramBlock, (unsigned)state.heapdiag.iWebCutCount);
+  if (s_cutLater) *s_cutLater = heap;
+  else webLogCut(stored, heap);
 }
 
 // jsonChunked.h, RestPieces::fill(): an answer in pieces was broken off, because a value in the part already sent had changed. Expected
@@ -5587,8 +5593,12 @@ void postSettings()
 void getDallasLabels() {
   // TASK-1912: the RAM copy (sensors_ext.ino), so a read right after a POST returns that POST ("{}" without labels)
   if (!dallasLabelsLock(100)) { sendApiError(503, F("Labels busy, retry")); return; }
+  WebHeapNow cut;
+  s_cutLater = &cut;                                         // no log line under the lock (TASK-3817)
   webSend(200, F("application/json"), dallasLabelsJson());   // webSend copies the body before the unlock
+  s_cutLater = nullptr;
   dallasLabelsUnlock();
+  if (cut.freeHeap) webLogCut(0, cut);
 }
 
 // Update all Dallas sensor labels in file (bulk operation)

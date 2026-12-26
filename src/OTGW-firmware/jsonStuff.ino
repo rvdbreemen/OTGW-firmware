@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : jsonStuff
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -100,57 +100,6 @@ static void sendEscapedJsonStringContent(const char* src) {
   if (chunkIdx > 0) {
     chunk[chunkIdx] = '\0';
     restSendContent(chunk);
-  }
-}
-
-static void writeEscapedJsonStringContent(File& f, const char* src) {
-  if (!src) return;
-
-  char chunk[24];
-  size_t chunkIdx = 0;
-
-  for (const char* p = src; *p; p++) {
-    const char* esc = nullptr;
-    char hex[7];
-
-    switch (*p) {
-      case '"':  esc = "\\\""; break;
-      case '\\': esc = "\\\\"; break;
-      case '\b': esc = "\\b";  break;
-      case '\f': esc = "\\f";  break;
-      case '\n': esc = "\\n";  break;
-      case '\r': esc = "\\r";  break;
-      case '\t': esc = "\\t";  break;
-      default:
-        if (*p < 0x20) {
-          snprintf_P(hex, sizeof(hex), PSTR("\\u%04X"), (unsigned char)*p);
-          esc = hex;
-        }
-        break;
-    }
-
-    if (esc) {
-      const size_t escLen = strlen(esc);
-      if ((chunkIdx + escLen) >= sizeof(chunk)) {
-        chunk[chunkIdx] = '\0';
-        f.print(chunk);
-        chunkIdx = 0;
-      }
-      memcpy(chunk + chunkIdx, esc, escLen);
-      chunkIdx += escLen;
-    } else {
-      if ((chunkIdx + 1) >= sizeof(chunk)) {
-        chunk[chunkIdx] = '\0';
-        f.print(chunk);
-        chunkIdx = 0;
-      }
-      chunk[chunkIdx++] = *p;
-    }
-  }
-
-  if (chunkIdx > 0) {
-    chunk[chunkIdx] = '\0';
-    f.print(chunk);
   }
 }
 
@@ -852,74 +801,6 @@ bool extractJsonField(const String& json, const __FlashStringHelper* key,
   return extractJsonField(json.c_str(), key, result, resultSize);
 }
 // ==== host-testable JSON scanner: END ====
-
-//=======================================================================
-// Read one "key":"value" string pair from a flat JSON object file.
-// Advances the file position past the separator (comma or closing brace).
-// Both key and value must be quoted strings.
-// Returns false at end of object ('}') or on read error.
-// Used by ensureSensorDefaultLabels() to stream dallas_labels.ini without
-// loading the full file into RAM.
-//=======================================================================
-bool readJsonStringPair(File& f, char* key, size_t keySize,
-                        char* val, size_t valSize) {
-  if (!key || keySize == 0 || !val || valSize == 0) return false;
-  key[0] = val[0] = '\0';
-
-  // Skip whitespace, commas, and opening brace to reach first '"'
-  int ch;
-  do {
-    ch = f.read();
-    if (ch < 0) return false;
-  } while (ch == ' ' || ch == '\n' || ch == '\r' || ch == ',' || ch == '{');
-
-  if (ch == '}') return false; // end of object
-  if (ch != '"') return false; // unexpected character
-
-  // Read key until unescaped closing quote
-  size_t i = 0;
-  while ((ch = f.read()) >= 0 && ch != '"') {
-    if (ch == '\\') {
-      int esc = f.read(); if (esc < 0) break;
-      ch = unescapeJsonChar((char)esc);
-    }
-    if (i < keySize - 1) key[i++] = (char)ch;
-  }
-  key[i] = '\0';
-
-  // Skip whitespace and colon
-  do { ch = f.read(); } while (ch >= 0 && (ch == ' ' || ch == ':'));
-  if (ch != '"') return false; // value must be a quoted string
-
-  // Read value until unescaped closing quote
-  i = 0;
-  while ((ch = f.read()) >= 0 && ch != '"') {
-    if (ch == '\\') {
-      int esc = f.read(); if (esc < 0) break;
-      ch = unescapeJsonChar((char)esc);
-    }
-    if (i < valSize - 1) val[i++] = (char)ch;
-  }
-  val[i] = '\0';
-
-  return key[0] != '\0';
-}
-
-//=======================================================================
-// Write one "key":"value" pair to an open file.
-// Prepends a comma separator if 'addComma' is true (for all but the first pair).
-// Used by ensureSensorDefaultLabels() to rebuild dallas_labels.ini.
-//=======================================================================
-void writeJsonStringPair(File& f, const char* key, const char* val, bool addComma) {
-  if (!key || !val) return;
-
-  if (addComma) f.print(',');
-  f.print('"');
-  writeEscapedJsonStringContent(f, key);
-  f.print(F("\":\""));
-  writeEscapedJsonStringContent(f, val);
-  f.print('"');
-}
 
 /***************************************************************************
 *

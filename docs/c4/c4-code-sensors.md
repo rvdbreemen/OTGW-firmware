@@ -33,7 +33,7 @@
 - `void ensureSensorDefaultLabels(void)`
   - **Location**: `sensors_ext.ino:32`
   - **Signature**: Ensures all discovered sensors have default labels in `/dallas_labels.ini`
-  - **Description**: Two-pass algorithm. Pass 1 reads existing address/label pairs (address 17 chars, label 24 chars) from the LittleFS JSON object via `readJsonStringPair()`. If every detected sensor already has a label it returns without writing. Pass 2 rewrites the file, preserving existing labels and appending defaults ("Sensor N", or "Sim Sensor N" in simulation mode) for new addresses via `writeJsonStringPair()`. Uses a stack array of `MAXDALLASDEVICES` entries.
+  - **Description**: Adds a default label ("Sensor N", or "Sim Sensor N" in simulation mode) to the RAM copy of the labels for every detected sensor that has none; labels that are there stay as they are. The loop task writes the copy to `/dallas_labels.ini` through a temp file. It adds nothing while an uploaded file waits to be read, when the file could not be loaded, or when 2048 bytes would be exceeded. Log lines come after the unlock (TASK-3817).
   - **Acceptance Criteria Met**:
     - Reads and preserves user labels across reboots
     - Generates sensible defaults for new sensors
@@ -41,7 +41,6 @@
   - **Dependencies**:
     - `DallasrealDeviceCount`, `DallasrealDevice[]`
     - `getDallasAddress()`
-    - `readJsonStringPair()`, `writeJsonStringPair()` (both in `jsonStuff.ino`)
     - `state.debug.bSensorSim` (label prefix)
     - LittleFS `/dallas_labels.ini`
 
@@ -252,7 +251,6 @@
 | `MQTTHaDiscovery.cpp` | `streamDallasSensorDiscovery()`, id-245 table entries | Streaming discovery payloads |
 | `OTGW-Core.ino` | `OTcurrentSystemState` | Global OpenTherm state (temps, status flags) |
 | `OTGW-firmware.ino` | `loop()`, timers `timerpollsensor`, `timers0counter` | Calls `pollSensors()`, `sendS0Counters()`, `evalOutputs()`, `loopOLED()` |
-| `jsonStuff.ino` | `readJsonStringPair()`, `writeJsonStringPair()` | Label file I/O |
 | `SATcontrol.ino` | `satSetAreaTemp()` | Route a Dallas reading into a SAT area |
 | `networkStuff.ino` | `isNetworkUp()`, `networkModeName()`, `getActiveIP()`, `oledShowConfigMode()` caller | Network status for the OLED |
 | Settings (`Sensorstypes.h`, `S0types.h`, `Outputstypes.h`) | `settings.sensors.*`, `settings.s0.*`, `settings.outputs.*` | Configuration structs |

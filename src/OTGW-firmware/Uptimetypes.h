@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Uptimetypes.h
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

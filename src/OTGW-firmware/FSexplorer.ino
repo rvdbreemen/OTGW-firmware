@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.934
+**  Version  : v2.0.0-beta.935
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -806,7 +806,11 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
 #endif
+      char done[32];                                        // longer paths are neither of the two files below
+      strlcpy(done, request->_tempFile.path(), sizeof(done));
       request->_tempFile.close();
+      dallasLabelsFileChanged(done);                        // TASK-3817: again, the loop task may have read the file before
+      satMarkersFileChanged(done);                          // the close, and then it is still empty
       if (settingsUpload) s_uploadOk = settingsUploadCommit(s_uploadOk, index + len);
       if (settingsUpload && s_uploadOk) noteUploadedBoardMode();   // TASK-3709
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
