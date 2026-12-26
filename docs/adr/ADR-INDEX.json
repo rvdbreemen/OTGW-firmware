@@ -19319,6 +19319,57 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-423",
+      "title": "The frost guard also acts after a safety stop of SAT (amends ADR-334)",
+      "path": "ADR-423-the-frost-guard-also-acts-after-a-safety-stop-of-sat-amends-adr-334.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "A safety stop of SAT counts as a hand-back for the frost guard, so after it the guard works as with SAT switched off.",
+      "topics": [
+        "frost guard",
+        "safety stop",
+        "sat"
+      ],
+      "aliases": [
+        "frost protection after a safety stop",
+        "TASK-3780"
+      ],
+      "components": [
+        "SAT"
+      ],
+      "symbols": [
+        "bSafetyTripped",
+        "satFrostGuardService",
+        "satFrostOwnerInput"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Feed the safety stop into the owner input of the guard, next to the two hand-back flags."
+        ],
+        "must_not": [
+          "Change satOwnsControlSetpoint(): commands from outside stay refused while SAT is enabled (ADR-179).",
+          "Clear the safety stop from the guard."
+        ],
+        "exceptions": [
+          "A lost OpenTherm link stays outside this (ADR-334): without a link no command reaches the boiler."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -29577,6 +29628,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-334",
+      "target": "ADR-423",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-423",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-335",
       "target": "ADR-017",
       "type": "related",
@@ -29879,6 +29942,12 @@
     {
       "source": "ADR-344",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-423",
       "type": "related",
       "resolved": true
     },
@@ -31143,6 +31212,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-379",
+      "target": "ADR-423",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-380",
       "target": "ADR-179",
       "type": "related",
@@ -31205,6 +31280,12 @@
     {
       "source": "ADR-381",
       "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-381",
+      "target": "ADR-423",
       "type": "related",
       "resolved": true
     },
@@ -32249,6 +32330,30 @@
     {
       "source": "ADR-421",
       "target": "ADR-247",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-423",
+      "target": "ADR-381",
       "type": "related",
       "resolved": true
     }
