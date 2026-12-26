@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-25T18:07:08Z'
-updated_date: '2026-12-26T02:36:46Z'
+updated_date: '2026-12-26T11:27:53Z'
 field_updated_at:
-  content: '2026-12-26T02:36:46.962Z'
   status: '2026-12-26T02:36:46.962Z'
   assignee: '2026-12-26T02:36:46.962Z'
+  content: '2026-12-26T11:27:53.637Z'
 labels:
   - web
 milestone: 2.0.0
@@ -24,6 +24,16 @@ workflow_history:
   - at: '2026-12-26T02:36:46Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T11:27:47Z'
+    checked: {ac: [1]}
+  - at: '2026-12-26T11:27:49Z'
+    checked: {ac: [3]}
+  - at: '2026-12-26T11:27:50Z'
+    checked: {ac: [4]}
+  - at: '2026-12-26T11:27:52Z'
+    checked: {ac: [5]}
+  - at: '2026-12-26T11:27:53Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -47,12 +57,12 @@ Limits: this is about a settings.ini that a user uploads. A file with a good for
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A settings.ini with all settings on one line does not put the settings on default without a word: the gateway refuses it, or reports it before anything changes; a test on the real code is red on the old code and green on the fix
+- [x] #1 A settings.ini with all settings on one line does not put the settings on default without a word: the gateway refuses it, or reports it before anything changes; a test on the real code is red on the old code and green on the fix
 - [ ] #2 When the gateway refuses a file, the settings.ini that was there stays as it was, also after a restart, and settings can still be saved
-- [ ] #3 The user sees on the page where the file was uploaded that it was not accepted, and why
-- [ ] #4 The same holds for a file without any known setting, for example an empty object or a text file with the name settings.ini
-- [ ] #5 A settings.ini that the gateway wrote itself is still accepted, with LF and with CRLF line ends, and so is one of 1.x and one of an older 2.0.0 beta; shown by a test
-- [ ] #6 Bench on a real gateway: the file on one line is refused or reported and all settings are equal before and after; a normal settings.ini is restored as before
+- [x] #3 The user sees on the page where the file was uploaded that it was not accepted, and why
+- [x] #4 The same holds for a file without any known setting, for example an empty object or a text file with the name settings.ini
+- [x] #5 A settings.ini that the gateway wrote itself is still accepted, with LF and with CRLF line ends, and so is one of 1.x and one of an older 2.0.0 beta; shown by a test
+- [x] #6 Bench on a real gateway: the file on one line is refused or reported and all settings are equal before and after; a normal settings.ini is restored as before
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -67,4 +77,12 @@ Read the uploaded settings.ini with the reader of readSettings() before it repla
 2026-12-25 19:05, coordinator: implementer otgw-heap, build 924, before RC3.
 
 Landed as beta.938. Cause: readSettings() reads line by line in a buffer of 256 bytes, skips a line of 255 bytes or more without a word and takes only the first key of a line. The gateway now answers 400 with the reason. A hand-made partial file without hostname is refused too. Host test: 6 of 24 red on the old code, 24 of 24 green. Criterion 6 is the bench. Evidence OTGW-field-data/_evidence/task-3865/.
+
+Checked on beta.944. #1, #4 and #5: tests/test_migrate_settings_upload_guard.py on the real code (commit a8fcfddb0), 6 of 24 red on the old code, 24 of 24 green on the new code. #5 also with 17 settings.ini files that real gateways wrote, 3 of them by 1.x: all accepted, and every setting in them is read; run of 26 December, 24 of 24. The files hold passwords and stay local. CRLF line ends are in the same test.
+
+#3 and #6: on an OTGW32 with beta.944, through the file page of the gateway. A file on one line and an empty file are refused with 400 and the message on the page; the stored file and all settings stay equal. The untouched download is accepted and all settings are equal after the restart. Source: OTGW-field-data/_builds/2.0.0-beta.944+10f66d4.md.
+
+#2 is open on one point: after a refusal the stored file was read back and was the same, and a normal save worked, but the gateway was not restarted before another file was accepted. A short bench run is asked for.
+
+Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
 <!-- SECTION:NOTES:END -->

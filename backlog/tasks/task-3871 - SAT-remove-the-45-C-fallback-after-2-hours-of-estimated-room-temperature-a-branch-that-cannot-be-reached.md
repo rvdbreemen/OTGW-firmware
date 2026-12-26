@@ -3,12 +3,15 @@ id: TASK-3871
 title: >-
   SAT: remove the 45 C fallback after 2 hours of estimated room temperature, a
   branch that cannot be reached
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-25T21:17:35Z'
-updated_date: '2026-12-25T23:05:07Z'
+updated_date: '2026-12-26T11:13:25Z'
 field_updated_at:
-  content: '2026-12-25T23:05:07.110Z'
+  status: '2026-12-26T11:13:25.917Z'
+  assignee: '2026-12-26T11:13:15.513Z'
+  content: '2026-12-26T11:13:25.918Z'
 labels:
   - sat
   - heap
@@ -22,6 +25,13 @@ ordinal: 3827000
 workflow_history:
   - at: '2026-12-25T21:17:40Z'
     status: To Do
+  - at: '2026-12-26T11:13:15Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-26T11:13:25Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -45,13 +55,19 @@ Points for the implementer (from a search, not run):
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The branch at SATcontrol.ino:9346-9365 and everything that only this branch uses are gone; a search for the four names in src/ gives no hit
-- [ ] #2 A test on the real code shows before the removal that the branch is not reached: with a valid room temperature its age is 0 in the same pass, and without one the branch is skipped, except for a room temperature of exactly -10.0 or 50.0 C
-- [ ] #3 The commands that SAT sends are the same before and after, except for a room temperature of exactly -10.0 or 50.0 C: the existing SAT tests are green, and each test that changes is named in the notes with the reason
-- [ ] #4 docs/sat/firmware-sat-spec.md no longer describes the fallback as part of the code, and its line references near the removed lines are right
-- [ ] #5 otgw-architect has checked the ADRs that mention the fallback; the result is in the notes
-- [ ] #6 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
+- [x] #1 The branch at SATcontrol.ino:9346-9365 and everything that only this branch uses are gone; a search for the four names in src/ gives no hit
+- [x] #2 A test on the real code shows before the removal that the branch is not reached: with a valid room temperature its age is 0 in the same pass, and without one the branch is skipped, except for a room temperature of exactly -10.0 or 50.0 C
+- [x] #3 The commands that SAT sends are the same before and after, except for a room temperature of exactly -10.0 or 50.0 C: the existing SAT tests are green, and each test that changes is named in the notes with the reason
+- [x] #4 docs/sat/firmware-sat-spec.md no longer describes the fallback as part of the code, and its line references near the removed lines are right
+- [x] #5 otgw-architect has checked the ADRs that mention the fallback; the result is in the notes
+- [x] #6 Image size and static RAM are measured against the build before it, and evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Remove the branch and what only it uses; adapt the tests that name it; correct the SAT specification; notes in ADR-203 and ADR-250 with the text of otgw-architect.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -65,4 +81,18 @@ This corrects the title and the description, which say that the branch cannot be
 The judgement of the ADRs above rests on "the behaviour does not change". otgw-architect is told about this exception.
 
 2026-12-26, otgw-architect on this exception (message of 00:04): the judgement does not change. The decisions of ADR-203 and ADR-250 stay as they are and no new ADR is needed. One sentence in the note for ADR-203 was not exact about -10.0 and 50.0 C; the better text went to otgw-heap. The note for ADR-250 stays as it was.
+
+Landed as beta.942. The branch could only start with a room temperature of exactly -10.0 or 50.0 C for 2 hours during a takeover; Robert agreed to those two cases (interactive, 2026-12-25: "Ja, tak weg (Aanbevolen)"). The real SAT loop, old and new code: with a normal, a lost and an out-of-range room temperature all recorded events are equal and the branch is never reached; at exactly 50.0 and -10.0 C it is reached 139 times and the commands differ.
+
+Criterion 5, otgw-architect: "ADR-203 and ADR-250 get a note. ADR-253 and ADR-343 need none: they only refer to the exception in ADR-250, and its note covers them. ADR-350 and ADR-381 need none: they say that their decision does not touch this path, and that stays true. No new ADR is needed."
+
+Tests that changed: 18 test files that named the branch, its constants or its state in their stubs; test_sat_cmd_cache.py counts four tick paths in place of five; test_sat_room_loss.py checks that the takeover block is gone. New: test_sat_no_safe_setpoint_branch_3871.py. 182 older test files green, evaluate.py --quick 0 FAIL. Evidence OTGW-field-data/_evidence/task-3871/ (red-green.txt, two-tests-again.txt).
+
+Size, measured on the full build of beta.944 against beta.934, the eight RC3 tasks together: image 2365728 B, the same; static RAM 221020 B, 768 B lower.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The fixed setpoint of 45 C after 2 hours is gone. #1: git grep in src/ finds none of the names. #2 and #3: test_sat_no_safe_setpoint_branch_3871.py on the real loop, 4 of 4 red on the old code, 4 of 4 green; 182 older test files green, changed tests in the notes. #4: firmware-sat-spec.md, its line numbers point to a fixed commit. #5: notes in ADR-203 and ADR-250. #6: sizes in the notes, evaluate.py --quick 0 FAIL. Commit 4a63ee0ee.
+<!-- SECTION:FINAL_SUMMARY:END -->
