@@ -35,8 +35,8 @@ ENV = T.ENV
 _BASE_DRIVER = T.driver
 _exe = {}
 
-GLUE_NEW = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
-GLUE_OLD = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing,"
+GLUE_NEW = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing)"
+GLUE_OLD = "satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing)"
 OLD_GLUE = (GLUE_NEW, GLUE_OLD)     # the glue before this change: only the outside flag reaches the owner function
 
 
@@ -104,13 +104,13 @@ class FlowHandBackOpensTheFrostGuard(unittest.TestCase):
         self.assertIn("flowMissing=1", fr[0][1])
         self.assertIn("outMissing=0", fr[0][1])            # it is the flow flag alone that opens the guard here
 
-    def test_the_guard_ends_without_cs0_when_the_flow_is_back(self):         # case 5: SAT owns again, the guard drops and sends nothing
+    def test_the_guard_keeps_its_state_when_the_flow_is_back(self):          # ADR-381 point 8: SAT asks for heat again (its own CS), so no CS=30 and no CS=0
         r = self.r
         resume, end = r.mark("resume"), r.mark("end")
         after = cs_values(r, resume + 15000, end)
         self.assertNotIn(30.0, [v for _, v in after], "the guard still sends CS=30.0 after the flow is back: %r" % after)
         self.assertNotIn(0.0, [v for _, v in cs_values(r, resume, end)], "a CS=0 went out when the flow came back (the guard drop sends none): %r" % cs_values(r, resume, end))
-        self.assertIn("active=0", r.kind("FROST")[1][1])
+        self.assertIn("active=1", r.kind("FROST")[1][1])   # the room is still 5 C; before TASK-3780 the guard ended here
 
 
 class OldCodeGoesRed(unittest.TestCase):
@@ -123,7 +123,8 @@ class OldCodeGoesRed(unittest.TestCase):
         self.assertNotIn(30.0, [v for _, v in cs_values(r, hb, r.mark("resume"))], "the old glue opened the guard, so the mutant is not the old code")
         with self.assertRaises(AssertionError):
             check_flow_handback_opens_the_guard(self, r)
-        self.assertIn("active=0", r.kind("FROST")[0][1])
+        # The state is on (the room is cold), but the guard thinks SAT sends, so nobody sends CS=30: that is the fault (state 0 before TASK-3780)
+        self.assertIn("active=1", r.kind("FROST")[0][1])
 
 
 # ---- AC10: no boiler reply since boot ----------------------------------------------------------------------------------------------------
@@ -160,7 +161,7 @@ class FrostGapUntilTheFirstBoilerReply(unittest.TestCase):
         self.assertTrue(after, "SAT sent no CS= after the first boiler reply")
         self.assertNotIn(30.0, [v for _, v in after], "the guard opened although SAT controls: %r" % after)
         self.assertGreater(after[0][1], 30.0, after)
-        self.assertIn("active=0", r.kind("FROST")[3][1])
+        self.assertIn("active=1", r.kind("FROST")[3][1])   # ADR-381: the room is 5 C, so the state is on; SAT asks for heat and sends its own CS
 
     def test_first_reply_without_outside_temperature_the_guard_enters_within_the_first_evaluation(self):
         r = self.v2

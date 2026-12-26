@@ -240,6 +240,9 @@ class SourceChecks(unittest.TestCase):
                 fn = fn[:h] + fn[end:]
             # TASK-3033: the note of an accepted TT=/TC= override only reads the text; it is left out of this comparison.
             fn = "".join(l for l in fn.splitlines(True) if "otOverrideNoteCommand(buf, len);" not in l)
+            # TASK-3781: the refusal of outside commands is one gate before both board paths. Which commands it refuses is
+            # decided in satBlocksExternalCommand() (tests/test_rest_command_sat_refusal.py, tests/test_pic_pm_chain.py); its comment is left out here.
+            fn = re.sub(r"[ \t]*//[^\n]*", "", fn)
             return fn
         self.assertEqual(pic_part(CORE), pic_part(base))
 

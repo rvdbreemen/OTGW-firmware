@@ -64,7 +64,8 @@ class ChSignals(unittest.TestCase):
 
     def test_master_ch_enable_has_one_reader_the_cycle_sampler(self):
         found = [(p.name, f, n) for p in self.files() for n, f, _ in readers(p, MASTER)]
-        self.assertEqual([(p, f) for p, f, _ in found], [("SATcycles.ino", "_cycleTailSample")], found)
+        # TASK-3772: the frost guard reads the same bit, but only from the thermostat's own frame, never from the stored master status
+        self.assertEqual([(p, f) for p, f, _ in found], [("SATcontrol.ino", "satFrostOnThermostatFrame"), ("SATcycles.ino", "_cycleTailSample")], found)
 
     def test_slave_ch_mode_readers_are_the_three_classified_ones(self):
         found = {(p.name, f) for p in self.files() for _, f, _ in readers(p, SLAVE)}

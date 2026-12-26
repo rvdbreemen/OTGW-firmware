@@ -1238,7 +1238,7 @@ class ProgressWiring(unittest.TestCase):
 
     def test_loop_copies_the_progress_into_state(self):
         self.assertRegex(self.types, r"SatTuneProgress tuneProgress\s*=\s*\{\};")
-        self.assertRegex(self.src, r"if \(!_sat_tuneGatesPassed\) satCurveTuneNoteNotControlling\(\);[^\n]*\n"
+        self.assertRegex(self.src, r"if \(!_sat_tuneGatesPassed \|\| satFrostLifts\(\)\) satCurveTuneNoteNotControlling\(\);[^\n]*\n"
                                    r"  satCurveTuneGetProgress\(state\.sat\.tuneProgress\);")
 
     def test_rest_reads_the_snapshot_and_every_reason(self):
@@ -1286,7 +1286,7 @@ class SourceChecks(unittest.TestCase):
 
     def test_tick_passes_every_exclusion_input(self):
         for frag in ("ti.sunValid = state.sat.bSunElevationValid", "ti.sunElevation = state.sat.fSunElevation",
-                     "ti.pwm = pwmMode", "ti.chOn = (state.sat.iLastSentCH != 0)", "ti.flameOn = satIsFlameOn()",
+                     "ti.pwm = pwmMode", "ti.chOn = satOwnChOn();", "ti.flameOn = satIsFlameOn()",
                      "ti.relMod = (float)satGetActualModulation()",
                      "OTcurrentSystemState.MaxCapacityMinModLevel & 0xFF"):
             self.assertIn(frag, self.src)
@@ -1317,7 +1317,7 @@ class SourceChecks(unittest.TestCase):
     def test_every_early_return_path_marks_the_hour(self):
         # the gates (disabled / flashing, MQTT fallback, safety, OT link, restart) are covered by one pass flag
         self.assertIn("if (satRestartStep()) return;\n  _sat_tuneGatesPassed = true;", self.src)
-        self.assertIn("if (!_sat_tuneGatesPassed) satCurveTuneNoteNotControlling();", self.src)
+        self.assertIn("if (!_sat_tuneGatesPassed || satFrostLifts()) satCurveTuneNoteNotControlling();", self.src)   # TASK-3780: nor an hour in which the frost guard heats
         self.assertRegex(self.src, r"_sat_tuneGatesPassed = false;\r?\n  satControlLoopRun\(\);")
         # boiler fault, summer simmer, valves closed: each marks before it returns
         self.assertGreaterEqual(self.src.count("satCurveTuneNoteNotControlling();   // TASK-1525"), 4)

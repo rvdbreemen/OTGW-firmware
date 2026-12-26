@@ -538,6 +538,7 @@ The PID state file is written on a full tick at most once per 15 minutes and onl
 | Each full tick | `CS`, `MM`, `CH` (send rules in Phase F), `TC` on target change | `SATcontrol.ino:9688-9701`, `SATcontrol.ino:940-955` |
 | Disable, safety trip, fallback lift | hand-back plus restore; restore only while a gate hand-back stands | `SATcontrol.ino:4691-4708`, `SATcontrol.ino:9709`, `SATcontrol.ino:8798-8800` |
 | SAT off or handed back for outside or flow, nobody asks for heat (a thermostat may be connected), room at or below 6 °C | frost guard `CS=30.0`, `CH=1` (not in the first 60 s of uptime) | `SATcontrol.ino:3080-3087`, `SATcontrol.ino:3164-3211`, `SATcontrol.ino:3039-3041` |
+| SAT in control and asks for no heat (cold cutoff, tolerance band, summer mode, valves closed), room at or below 6 °C | SAT sends `CS=30.0` (or its own higher value), `CH=1` until 7 °C | `satFrostLifts()`, `satFrostLiftCS()` in `SATcontrol.ino` |
 
 **To MQTT:** core state topics on every pass, on change, while MQTT is connected (`SATcontrol.ino:5785-5824`); the full SAT set on ticks and early tick returns (`SATcontrol.ino:9268`, `SATcontrol.ino:9759`).
 
@@ -3011,7 +3012,7 @@ The integral freeze sits in the PID, not in the tick. With solar gain active and
 
 #### Frost guard during summer mode and closed valves
 
-The frost guard stands down while SAT owns the control setpoint, except during an outside-temperature or flow-temperature hand-back. It has no exception for summer mode or closed valves (SATcontrol.ino:3073-3076, SATcontrol.ino:3178-3179).
+In summer mode and with all valves closed the frost guard also acts: when the room is at or below 6 C, SAT sends `CS=30.0` with `CH=1` instead of `CS=10` with `CH=0`, until the room is 7 C (ADR-381, TASK-3780; `satFrostLifts()`, see [the frost guard](#s8-frost-guard)).
 
 #### Window
 
@@ -3563,13 +3564,15 @@ Simulation can only be switched on when no real boiler is present; a detected bo
 
 ##### Frost guard
 
-The guard (`satFrostGuardService()`, SATcontrol.ino) is evaluated every 5 s, also with SAT off, and at once when the thermostat starts asking for heat while the guard is on (ADR-379, ADR-398, TASK-3772; register entries 460, 461, 485 and 699).
+The guard (`satFrostGuardService()`, SATcontrol.ino) is evaluated every 5 s, also with SAT off, and at once when the thermostat starts asking for heat while the guard is on (ADR-379, ADR-381, ADR-398, TASK-3772, TASK-3780; register entries 460, 461, 485, 699 and 700).
 
-- **Conditions to act:** room at or below 6.0 (off at 7.0), a connected thermostat asks for no heat, no pending hand-back, at least 60 s uptime, not in monitor mode, not while flashing (`satFrostGuardDecide()`, `satFrostGuardStep()`).
+- **Conditions to act:** room at or below 6.0 (off at 7.0), a connected thermostat asks for no heat, no pending hand-back, not in monitor mode, not while flashing (`satFrostGuardDecide()`, `satFrostGuardStep()`). After a restart it waits 60 s of uptime with SAT off, and until the end of the boot silence with SAT on (`satBootSilenceOver()`).
+- **While SAT controls** the guard sends nothing and only keeps its state. When it is on and SAT asks for no heat, SAT sends `CS` = 30.0 or its own value when that is higher, never above the effective maximum, with `CH=1` (`satFrostLifts()`, `satFrostLiftCS()`). SAT asks for no heat in the cold cutoff, with CH off for the tolerance band, in summer simmer and with all valves closed (`state.sat.bNoHeatAsked`, set by the control tick); the off phase of PWM is not one of these. `fFinalSetpoint`, `MM`, PWM and the PID keep the values of SAT. What the thermostat asks does not count here. A boiler fault ends the guard: `CS=10`, `CH=0`. During a hot water draw nothing is sent. When the guard goes on or off, SAT sends its values again at once (`satFrostSatEdge()`).
+- **Not counted while the guard heats:** a burn with heat of the guard is dropped whole as a cycle, also when SAT asked for heat in another part of it; the ignition diagnostics and the tuner hour skip it (`_cycle_frostHeat`, `satFlameHeatRequested()`, `satCurveTuneNoteNotControlling()`).
 - **The thermostat asks for heat** when CH enable is on in its last MsgID 0 and its last MsgID 1 is above 10.0 C. While one of the two has not come in since it appeared, it counts as asking (`satFrostThermostatAsks()`). The values come from its own frames (`satFrostOnThermostatFrame()`), never from the stored bus values, which can hold what the gateway sent. A frame with a parity error and a replayed line do not count.
-- **It stays out** while SAT is enabled and has not handed back for a missing outside or flow temperature, or for 130 s after a user `CS=` of 8 or higher (`satFrostOwnerInput()`, `satFrostUserCsInForce()`). A user `CS=` below 8 does not keep it out, and overrules the thermostat: the guard then also acts when the thermostat asks for heat (`satFrostUserCsLow()`). A link-lost hand-back does not count as handed back here.
+- **It stays out** for 130 s after a user `CS=` of 8 or higher (`satFrostUserCsInForce()`). A user `CS=` below 8 does not keep it out, and overrules the thermostat: the guard then also acts when the thermostat asks for heat (`satFrostUserCsLow()`). SAT controls while it is enabled and has not handed back for a missing outside or flow temperature (`satFrostOwnerInput()`). A link-lost hand-back does not count as handed back here: the guard keeps its state, sends nothing and is not shown as on.
 - **Room temperature:** the chosen source when that is BLE, external or thermostat, then BLE, then external, then the thermostat's own MsgID 24 (`satFrostRoomTemp()`). The first valid one counts, not the coldest. The area average is not used. The external and the thermostat value are at most 300 s old, the external one less when `iSensorMaxAgeS` is smaller. Values outside -50 to 50 C do not count, and a MsgID 24 of exactly 0.0 is ignored. A retained MQTT value does not count for the guard, although SAT itself uses it (SATcontrol.ino:3627-3641, ADR-396).
-- **Action:** `CS=30.0` and `CH=1` on entry and every 30 s, and at the next evaluation after a user `CS=` below 8 or `CS=0` took the place of its own. On release `CS=0`, or the user's own `CS=` when that is below 8. When SAT or a user `CS=` of 8 or higher takes over, the guard drops without sending.
+- **Action with SAT off or handed back:** `CS=30.0` and `CH=1` on entry and every 30 s, and at the next evaluation after a user `CS=` below 8 or `CS=0` took the place of its own. On release `CS=0`, or the user's own `CS=` when that is below 8. When a user `CS=` of 8 or higher takes over, the guard drops without sending. When SAT is switched on or off or hands back, a guard that is on stays on.
 - **Reading lost while active:** the guard holds for at most 5 h 55 min after the last valid reading (SATcontrol.ino:3047, SATcontrol.ino:3083). When the source of the last valid reading is switched off, the hold ends at once (`satFrostRoomSourceOff()`).
 - **State:** REST `frost_guard_active`, `frost_guard_state` (`active`, `active_no_room_temp`, `ready`, `no_room_temp`, `off`), `frost_guard_room_temp` and `frost_guard_room_temp_source`. No MQTT topic and no Home Assistant entity (ADR-294).
 
@@ -3749,8 +3752,8 @@ Monitoring: core state topics are published on every pass on change, including `
 2. The MQTT fallback needs a connection since boot (SATcontrol.ino:8778-8781).
 3. A chosen maximum flow setpoint is not limited by the global maximum or the heat pump cap (SATcontrol.ino:373, SATcontrol.ino:384, SATcontrol.ino:444).
 4. An Immergas boiler detected automatically gets no `TP=` write (SATcontrol.ino:274-277).
-5. A frost guard that is active when SAT takes over sends no `CS=0` (SATcontrol.ino:3082, SATcontrol.ino:3204-3206).
-6. With SAT enabled and the OpenTherm link lost, the frost guard does not act (SATcontrol.ino:3178). Follows from the code, not run.
+5. A frost guard that is active when SAT takes over stays active and sends no `CS=0`; SAT sends the 30 C when it asks for no heat itself (`satFrostGuardDecide()`, TASK-3780).
+6. With SAT enabled and the OpenTherm link lost, the frost guard sends nothing and is not shown as on; it keeps its state for when the link is back (tests/test_sat_frost_sat_on_3780.py).
 7. Detection takes the first table entry with the MemberID, so ID 4 gives Atag and ID 27 gives Immergas. A Geminox detected automatically therefore gets neither the 10 percent minimum modulation nor the no-relative-modulation flag; the user has to select it (SATcontrol.ino:282-297, SATcontrol.ino:218-238).
 
 <a id="s8-not-found-in-the-code-unclear"></a>

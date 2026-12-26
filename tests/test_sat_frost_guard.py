@@ -72,8 +72,11 @@ int main(int argc, char** argv) {
     printf("%s\n", names[satFrostGuardStateOf(atoi(argv[2]) != 0, st)]);
     return 0;
   }
-  // decide: active room mayAct thermostatAsks otherOwner sinceSendMs sinceRoomMs userLowCs csReplaced
-  SatFrostIn in;
+  // decide: active room mayAct thermostatAsks otherOwner sinceSendMs sinceRoomMs userLowCs csReplaced satControls fault hold
+  SatFrostIn in = {};
+  in.satControls = argc > 11 && atoi(argv[11]) != 0;
+  in.fault       = argc > 12 && atoi(argv[12]) != 0;
+  in.hold        = argc > 13 && atoi(argv[13]) != 0;
   in.userLowCs   = argc > 9 && atoi(argv[9]) != 0;
   in.csReplaced  = argc > 10 && atoi(argv[10]) != 0;
   in.sinceRoomMs = argc > 8 ? (uint32_t)strtoul(argv[8], nullptr, 10) : 0;
@@ -117,8 +120,8 @@ class FrostGuard(unittest.TestCase):
         return subprocess.run([str(self.exe), *[str(a) for a in args]], capture_output=True, text=True,
                               check=True).stdout.strip()
 
-    def decide(self, active, room, may=1, asks=0, other=0, since=0, since_room=0, user_low=0, replaced=0):
-        return self.run_exe("decide", active, room, may, asks, other, since, since_room, user_low, replaced)
+    def decide(self, active, room, may=1, asks=0, other=0, since=0, since_room=0, user_low=0, replaced=0, sat=0, fault=0, hold=0):
+        return self.run_exe("decide", active, room, may, asks, other, since, since_room, user_low, replaced, sat, fault, hold)
 
     # AC1: SAT off, no thermostat, room <= 6.0 -> CS=30 + CH=1; >= 7.0 -> back to CH off (CS=0)
     def test_cold_room_without_thermostat_enters(self):
@@ -179,11 +182,34 @@ class FrostGuard(unittest.TestCase):
         self.assertEqual(self.decide(1, "nan", may=0, since_room=1000), "release")
         self.assertEqual(self.decide(1, "nan", other=1, since_room=1000), "drop")
 
-    def test_sat_or_user_cs_owns_the_setpoint(self):
+    def test_while_sat_controls_only_the_state_changes(self):       # ADR-381 points 5, 6 and 8 (TASK-3780)
+        self.assertEqual(self.decide(0, 6.0, sat=1), "enter")
+        self.assertEqual(self.decide(0, 6.1, sat=1), "none")
+        self.assertEqual(self.decide(1, 6.9, sat=1, since=99999, replaced=1), "none")    # no repeat: SAT sends
+        self.assertEqual(self.decide(1, 7.0, sat=1), "drop")                             # no CS=0: SAT sends its own values
+        self.assertEqual(self.decide(0, 5.0, sat=1, asks=1), "enter")                    # what the thermostat asks does not count
+        self.assertEqual(self.decide(1, 5.0, sat=1, asks=1), "none")
+        self.assertEqual(self.decide(1, 5.0, sat=1, fault=1), "drop")
+        self.assertEqual(self.decide(0, 5.0, sat=1, fault=1), "none")
+        self.assertEqual(self.decide(1, 5.0, sat=1, may=0), "drop")                      # monitor mode
+        limit = 21300000                                                                 # six hours minus the age of a reading, as with SAT off (TASK-3772)
+        self.assertEqual(self.decide(1, "nan", sat=1, since_room=limit - 1), "none")
+        self.assertEqual(self.decide(1, "nan", sat=1, since_room=limit), "drop")
+
+    def test_when_nobody_can_send_the_state_stays(self):            # a hand-back waits, or SAT has had no tick yet
+        for sat in (0, 1):
+            self.assertEqual(self.decide(0, 5.0, sat=sat, hold=1), "none")
+            self.assertEqual(self.decide(1, 5.0, sat=sat, hold=1, since=99999), "none")
+            self.assertEqual(self.decide(1, 7.5, sat=sat, hold=1), "none")
+
+    def test_a_fault_counts_only_while_sat_controls(self):
+        self.assertEqual(self.decide(0, 5.0, fault=1), "enter")
+
+    def test_a_user_cs_owns_the_setpoint(self):
         self.assertEqual(self.decide(0, 4.0, other=1), "none")
         self.assertEqual(self.decide(1, 4.0, other=1), "drop")    # no CS=0: their setpoint stays
 
-    def test_boot_grace_monitor_release_pending_wait(self):
+    def test_boot_grace_and_monitor_mode_wait(self):
         self.assertEqual(self.decide(0, 4.0, may=0), "none")
 
     def test_step_hysteresis(self):
@@ -268,8 +294,8 @@ class FrostGuardDecidedPoints(unittest.TestCase):
         self.assertNotIn("OTD", body)          # no board-specific path: the queue serves both
         self.assertNotIn("PICreturn", body)
 
-    # entry 460: SAT off. Entry 460: with SAT controlling the guard stays out
-    def test_sat_owning_the_setpoint_keeps_the_guard_out(self):
+    # ADR-381 (entry 700, replaces entry 460 here): with SAT controlling the guard only keeps its state
+    def test_sat_owning_the_setpoint_is_an_input_of_the_guard(self):
         j = self.sat.index("static void satFrostGuardService()")
         body = self.sat[j:self.sat.index("\n}\n", j)]
         self.assertIn("satOwnsControlSetpoint()", body)
@@ -310,9 +336,9 @@ class FrostGuardDecidedPoints(unittest.TestCase):
     def test_monitor_mode_flashing_and_pending_handback_block_it(self):
         j = self.sat.index("static void satFrostGuardService()")
         body = self.sat[j:self.sat.index("\n}\n", j)]
-        for part in ("!_sat_releasePending", "bootGraceOver", "!monitorMode", "!isFlashing()"):
+        for part in ("in.hold        = _sat_releasePending ||", "bootGraceOver", "!monitorMode", "!isFlashing()"):
             self.assertIn(part, body)
-        self.assertIn("bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;", body)   # TASK-3786
+        self.assertIn("bootGraceOver = satOn ? satBootSilenceOver() : platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;", body)   # TASK-3786
 
     def test_cs30_repeats_at_the_sat_cs_period_not_before(self):
         fg = FrostGuard
@@ -328,7 +354,8 @@ class FrostGuardDecidedPoints(unittest.TestCase):
 OWNER_PRE = PRE.replace("  const char* sc = argv[1];", """  const char* sc = argv[1];
   if (!strcmp(sc, "chain")) {           // satOwns handedBack userCs active room mayAct thermostat sinceSendMs
     SatFrostIn in = {};
-    in.otherOwner  = satFrostOwnerInput(atoi(argv[2]) != 0, atoi(argv[3]) != 0, atoi(argv[4]) != 0);
+    in.satControls = satFrostOwnerInput(atoi(argv[2]) != 0, atoi(argv[3]) != 0);
+    in.otherOwner  = atoi(argv[4]) != 0;
     in.active      = atoi(argv[5]) != 0;
     in.room        = (float)atof(argv[6]);
     in.mayAct      = atoi(argv[7]) != 0;
@@ -340,7 +367,7 @@ OWNER_PRE = PRE.replace("  const char* sc = argv[1];", """  const char* sc = arg
 
 
 class FrostGuardHandBack(unittest.TestCase):
-    """TASK-3336 (ADR-334, entries 608/609): the owner input is 'SAT enabled and not handed back' plus a user CS= in force.
+    """TASK-3336 (ADR-334, entries 608/609): SAT controls when it is 'enabled and not handed back'; a user CS= in force is an input of its own.
     The pure owner function and the real decision are compiled from the marked block; the glue line is a source guard.
     Case 2 (the flow hand-back flag of TASK-3036) is proved on the real control loop in tests/test_sat_frost_flow_handback_3336.py; the glue
     line that feeds both hand-back flags to the owner function is pinned below."""
@@ -368,12 +395,13 @@ class FrostGuardHandBack(unittest.TestCase):
     def test_case3_a_thermostat_on_the_bus_blocks_it(self):                # AC3
         self.assertEqual(self.chain(1, 1, 0, 0, 5.9, asks=1), "none")
 
-    def test_case4_sat_controlling_keeps_the_guard_out(self):              # AC4
-        self.assertEqual(self.chain(1, 0, 0, 0, 5.9), "none")
+    def test_case4_sat_controlling_the_guard_goes_on_too(self):            # AC4 as changed by ADR-381 (TASK-3780): it was "none"
+        self.assertEqual(self.chain(1, 0, 0, 0, 5.9), "enter")
 
-    def test_case5_the_handback_ends_drop_without_cs0(self):               # AC5 (the glue sends no CS=0 on drop: source guard below)
+    def test_case5_the_handback_ends_and_the_guard_stays_on(self):         # AC5 as changed by ADR-381 point 8: it was "drop"
         self.assertEqual(self.chain(1, 1, 0, 1, 5.9, since=1000), "none")
-        self.assertEqual(self.chain(1, 0, 0, 1, 5.9, since=1000), "drop")
+        self.assertEqual(self.chain(1, 0, 0, 1, 5.9, since=1000), "none")
+        self.assertEqual(self.chain(1, 0, 0, 1, 7.0, since=1000), "drop")
 
     def test_case6_a_pending_release_gives_no_action(self):                # AC6
         self.assertEqual(self.chain(1, 1, 0, 0, 5.9, may=0), "none")
@@ -390,9 +418,9 @@ class FrostGuardHandBack(unittest.TestCase):
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         j = sat.index("static void satFrostGuardService()")
         body = sat[j:sat.index("\n}\n", j)]
-        self.assertIn("satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,", body)
+        self.assertIn("satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing)", body)
         self.assertIn("satFrostUserCsInForce(", body)
-        self.assertNotIn("bOtLinkLost", body)   # ADR-334 OQ5: the OpenTherm-loss hand-back is not part of this change
+        self.assertEqual(body.count("bOtLinkLost"), 1)   # ADR-334 OQ5: a lost link is not a hand-back; it only takes "on" off the page (TASK-3780)
 
     def test_drop_sends_no_command(self):
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")

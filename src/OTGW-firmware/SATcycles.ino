@@ -990,8 +990,12 @@ static SATCycleClass _cycleClassify(float durationSec, SATCycleKind kind,
 // the tail ring slot (control-setpoint error, requested setpoint) and the cycle kind / DHW-in-tail counters
 // (TASK-1387; tracker.py:103-104 counts per sample). Taken by satCycleSample() in its 1 Hz gate and by the flame-on edge:
 // thermo-nova appends the flame-on sample too (tracker.py:71-72, entry 249), so it is sample k = 0 of the burn.
+static bool _cycle_frostHeat = false;   // TASK-3780 (ADR-381 point 7): the frost guard heated during this burn while SAT asked for no heat
+static bool _cycleFrostHeats() { return state.sat.bFrostGuardActive && state.sat.bNoHeatAsked && state.sat.bActive; }
+
 static void _cycleTailSample(uint32_t nowMs, float flowTemp)
 {
+  if (_cycleFrostHeats()) _cycle_frostHeat = true;
   {
     // Per-sample control setpoint error (TASK-1405); fFinalSetpoint <= 0 = no control setpoint, and a
     // non-finite flow is left out too (thermo-nova skips a sample without flow, tracker.py:268).
@@ -1081,7 +1085,7 @@ void satCycleOnFlameChange(bool flameOn)
     // flow temp), mirroring Python CycleTracker._compute_off_with_demand_duration.
     {
       float offSec = (_cycle_offGapKnown && _cycle_lastFlameOffMs > 0) ? (float)(now - _cycle_lastFlameOffMs) / 1000.0f : 0.0f;
-      bool demandPresent = (!state.sat.bDhwActive)
+      bool demandPresent = (!state.sat.bDhwActive) && !_cycleFrostHeats()
                         && ((OTcurrentSystemState.Statusflags & 0x02) != 0)  // Bit 1 = CH active
                         && (state.sat.fFinalSetpoint > satGetFlowTemp());
       state.sat.fOffWithDemandSec = demandPresent ? offSec : 0.0f;
@@ -1092,6 +1096,7 @@ void satCycleOnFlameChange(bool flameOn)
     _cycle_minFlowTemp = satGetFlowTemp();
     _cycle_setpointAtStart = state.sat.fFinalSetpoint;
     _cycle_overshootSec = 0.0f;
+    _cycle_frostHeat = false;
     _cycle_lastSampleMs = now;
     // A flame-on edge is not a PWM start: the per-hour counter holds PWM ON-phase starts only (TASK-1401)
     state.sat.iCyclesThisHour = _hourCountGet(now);
@@ -1160,9 +1165,10 @@ void satCycleOnFlameChange(bool flameOn)
     // cycle. Nothing is recorded: no history entry, count, class, kind, fractions, EMAs, duty, 4 h or daily window
     // entry and no last-cycle value; only this flame-off edge is remembered (tracker.py:106, _last_flame_off_timestamp
     // is set before the build), as the off gap of the next cycle.
-    if (_cycle_totalSamples < SAT_CYCLE_MIN_SAMPLES) {
-      SATDebugTf(PSTR("SAT cycle dropped: %lu samples (< %lu), dur=%.0fs\r\n"),
-                 (unsigned long)_cycle_totalSamples, (unsigned long)SAT_CYCLE_MIN_SAMPLES, durationSec);
+    // TASK-3780 (ADR-381 point 7): the same for a burn in which the frost guard heated, also when SAT asked for heat in another part of it.
+    if (_cycle_totalSamples < SAT_CYCLE_MIN_SAMPLES || _cycle_frostHeat) {
+      SATDebugTf(PSTR("SAT cycle dropped: %lu samples (min %lu), frost=%d, dur=%.0fs\r\n"),
+                 (unsigned long)_cycle_totalSamples, (unsigned long)SAT_CYCLE_MIN_SAMPLES, (int)_cycle_frostHeat, durationSec);
       _cycle_lastFlameOffMs = now;
       _cycle_offGapKnown = true;
       return;

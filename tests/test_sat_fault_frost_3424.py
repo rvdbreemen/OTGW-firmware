@@ -28,7 +28,7 @@ import test_sat_pwm_pause_3255 as P  # noqa: E402
 
 FIX = "    if (OTcurrentSystemState.SlaveStatus & 0x01) state.sat.bFlowTempMissing = false;"
 NO_FIX = (FIX, "")
-GUARD_ON = (F.GLUE_NEW, F.GLUE_NEW[:-1] + " || (OTcurrentSystemState.SlaveStatus & 0x01),")   # the guard acts on top of a working fault stop
+GUARD_ON = (F.GLUE_NEW, F.GLUE_NEW[:-1] + " || (OTcurrentSystemState.SlaveStatus & 0x01))")   # the guard acts on top of a working fault stop
 
 BOTH = ["noweather 1", "outside 12", "extroom 5", "mute25 1", "run 400000", "noweather 0", "runfor 20000", "noweather 1", "runfor 60000"]
 START = ["froststate", "gates", "mark fault_on", "fault 1"]

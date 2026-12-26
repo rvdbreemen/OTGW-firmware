@@ -699,9 +699,27 @@ static bool satEnqueueOwnCS(const char* cmd) {
   return r != CmdQueueResult::Dropped;
 }
 
+// TASK-3780 (ADR-381, register entry 700): while the frost guard is on and SAT asks for no heat, SAT sends CS=30 and CH=1 instead of its own
+// values. SAT stays the only sender: the values are raised in satSendCS(), satSendCH() and satEnqueueIfChangedCS(), so the repeats and the PIC
+// keepalive carry them too. fFinalSetpoint, PWM and the PID keep SAT's own values.
+static const float SAT_FROST_CS_C = 30.0f;
+static bool satFrostLifts()
+{
+  return state.sat.bFrostGuardActive && state.sat.bNoHeatAsked && state.sat.bActive;
+}
+static float satFrostLiftCS(float own)
+{
+  if (!satFrostLifts() || own >= SAT_FROST_CS_C) return own;
+  const float maxSp = satEffectiveMaxSetpoint();
+  return (maxSp < SAT_FROST_CS_C) ? maxSp : SAT_FROST_CS_C;
+}
+// The CH= of SAT itself: a CH=1 that only the frost guard asked for is not one.
+static bool satOwnChOn() { return state.sat.iLastSentCH != 0 && !satFrostLifts(); }
+
 // Enqueue CS=<setpoint> only if value changed (rounded to 0.1) or refresh
 // window elapsed. Returns true when an enqueue happened.
 static bool satEnqueueIfChangedCS(float setpoint) {
+  setpoint = satFrostLiftCS(setpoint);
   uint32_t now = millis();
   int16_t newQ = (int16_t)lroundf(setpoint * 10.0f);
   int16_t oldQ = (int16_t)lroundf(state.sat.fLastSentCS * 10.0f);
@@ -725,7 +743,7 @@ static bool satEnqueueIfChangedCS(float setpoint) {
 static bool _sat_cmdResendArmed = false;   // set by a tick send; the DHW and boiler-fault tick paths clear it
 static void satSendCS(float setpoint, bool force = false) {
   _sat_cmdResendArmed = true;
-  const float sent = satQuantizeTenths(setpoint);   // TASK-1738: the text and the cache use this one value
+  const float sent = satQuantizeTenths(satFrostLiftCS(setpoint));   // TASK-1738: the text and the cache use this one value
   const uint32_t now = millis();
   // TASK-1924: an unchanged CS= is not sent again until it is SAT_CS_REPEAT_MS old (a cache reset stamps it stale).
   if (!force && state.sat.bLastSentValid && lroundf(sent * 10.0f) == lroundf(state.sat.fLastSentCS * 10.0f) &&
@@ -809,6 +827,7 @@ static void satSendMM(uint8_t mm) {
 
 // ch is 0 or 1 (CH=0 / CH=1). Both string forms are 4 chars.
 static void satSendCH(uint8_t ch) {
+  if (satFrostLifts()) ch = 1;
   if (_sat_chSentValid && ch == state.sat.iLastSentCH &&             // TASK-1570: on change, repair as satSendMM
       (uint32_t)(millis() - state.sat.iLastSentCHMs) < SAT_MMCH_REPAIR_MS - SAT_MMCH_REPAIR_SLACK_MS) return;
   if (addCommandToQueue(ch ? "CH=1" : "CH=0", 4, false, 0, true) == CmdQueueResult::Dropped) return;   // TASK-1574 (commit-on-success)
@@ -1071,7 +1090,7 @@ static void satUpdateBoilerStatus()
   bool flame = satIsFlameOn();
   float mod = OTcurrentSystemState.RelModLevel;
   float boilerTemp = satGetFlowTemp();
-  float setpoint = state.sat.fFinalSetpoint;
+  float setpoint = satFrostLiftCS(state.sat.fFinalSetpoint);   // TASK-3780: what the boiler is asked
   uint32_t now = millis();
   SATBoilerStatus prev = state.sat.eBoilerStatus;
 
@@ -1554,7 +1573,7 @@ static bool satColdCutHoldStep(bool latched, bool sourceWaits, float requested)
   // The last CH sent is read on every tick of the wait, not only when it arms: a fault stop, closed valves or the summer simmer that
   // sent CH 0 during a running wait return before this helper, and the next tick here must not raise CH again.
   const uint32_t burnMs = (uint32_t)(millis() - satCycleGetFlameOnStartMs());
-  if (!state.sat.iLastSentCH || !satIsFlameOn() || state.sat.bDhwActive || burnMs >= satMinBurnMs()) {
+  if (!satOwnChOn() || !satIsFlameOn() || state.sat.bDhwActive || burnMs >= satMinBurnMs()) {
     satColdCutNoteApplied();
     return false;
   }
@@ -1869,6 +1888,7 @@ static void satPwmSuppressionRefresh()
 {
   if (!DUE(timerSATSuppress)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
+  if (satFrostLifts()) return;          // the flame is the frost guard's (TASK-3780)
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return;
   // Hot water is read live (the bit below; the simulation's draw through bDhwActive): bDhwActive is only refreshed by the control tick
   // and stays set after a draw until the next one, which kept the refresh out after a relight (TASK-1371).
@@ -2027,7 +2047,7 @@ bool satNoReturnFloodActive() { return _flood_active; }   // TASK-3774: OT-Direc
 // clears bDhwActive, so only the live boiler bits (fault, DHW active) count.
 static bool satNoReturnFloodAllowed()
 {
-  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return false;
+  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped || satFrostLifts()) return false;
   // TASK-1942 (entry 348, open point 1 read as yes): a CH start in continuous mode floods too
   if (!((state.sat.eControlMode == SAT_MODE_PWM && state.sat.bPwmFlameRequested) ||
         state.sat.eControlMode == SAT_MODE_CONTINUOUS)) return false;
@@ -2849,6 +2869,7 @@ static void satContinuousClampRefresh()
 {
   if (!DUE(timerSATContClamp)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
+  if (satFrostLifts()) return;          // the flame is the frost guard's (TASK-3780)
   if (state.sat.eControlMode != SAT_MODE_CONTINUOUS) return;
   if (_flood_active) return;                                      // TASK-1942: the no-return start-up flood owns CS for its 20 s
   if (settings.sat.bSimulation && state.sat.bDhwActive) return;
@@ -3031,13 +3052,14 @@ float satRoomForHistory()
 // TASK-3021 (entries 460, 461, 485), TASK-3772 (ADR-379, entry 699): the frost guard. When the room is at or below 6.0 C and no request for
 // heat reaches the boiler, the gateway asks for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. "No request" means: SAT is off
 // or has handed the boiler back, no user CS= of 8 C or more is in force, and a connected thermostat asks for no heat or is overruled by a user
-// CS= below 8 C. It never starts without a valid room temperature; when that falls away, a guard that is on goes on until 6 hours after the
+// CS= below 8 C. While SAT controls, the guard only keeps its state and SAT sends the 30 C (ADR-381, entry 700: satFrostLifts()).
+// It never starts without a valid room temperature; when that falls away, a guard that is on goes on until 6 hours after the
 // last reading (ADR-379 point 8).
 // One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
 // PIC (gateway.asm 6.6 readstatus :2712-2742, CH enable only while a CS= is in force) and OT-Direct (otdEffectiveMasterFlags,
 // the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Fixed values without a setting (entry 485).
 // Implementation choices (NOT in the register; ours, TASK-3021): monitor mode does nothing; a 60 s grace after boot for a
-// thermostat to show itself; a user CS= of 8 C or more wins for 130 s; no action while a hand-back
+// thermostat to show itself (with SAT on its own boot silence); a user CS= of 8 C or more wins for 130 s; no action while a hand-back
 // is pending or while flashing; evaluation every 5 s; CS=30 and CH=1 repeated about every 30 s.
 static const float    SAT_FROST_ON_C          = 6.0f;
 static const float    SAT_FROST_OFF_C         = 7.0f;
@@ -3074,13 +3096,12 @@ static bool satFrostUserCsLow(bool seen, float value)
   return seen && value > 0.0f && value < 8.0f;
 }
 
-// Who owns the control setpoint for the guard (ADR-334, entries 608/609, TASK-3336): SAT while it is enabled and has not handed the boiler
-// back (outside temperature missing, or flow temperature missing since TASK-3036), or a user CS= in force. During a hand-back SAT sends
-// nothing, so the guard acts as with SAT off.
+// Whether SAT controls the setpoint (ADR-334, entries 608/609, TASK-3336): it is enabled and has not handed the boiler back (outside
+// temperature missing, or flow temperature missing since TASK-3036). During a hand-back SAT sends nothing, so the guard acts as with SAT off.
 // The OpenTherm-loss hand-back is not part of this (ADR-334 OQ5): without a link a CS=30 cannot reach the boiler.
-static bool satFrostOwnerInput(bool satOwns, bool handedBack, bool userCsInForce)
+static bool satFrostOwnerInput(bool satOwns, bool handedBack)
 {
-  return (satOwns && !handedBack) || userCsInForce;
+  return satOwns && !handedBack;
 }
 
 // Whether a connected thermostat asks for heat (ADR-379 point 1): CH enable on and a setpoint above 10.0 C. While one of the two has not
@@ -3092,13 +3113,21 @@ static bool satFrostThermostatAsks(bool connected, bool statusSeen, bool chOn, b
   return chOn && setpoint > SAT_FROST_ASK_C;
 }
 
-// One decision per evaluation. SAT or a user CS= of 8 C or more owning the setpoint ends the guard without a command, so their setpoint
-// stays. A thermostat that asks for heat, a room back at 7 C or a room temperature lost for SAT_FROST_HOLD_MS end it with a release.
+// One decision per evaluation, for SAT on, SAT off and handed back. While SAT controls, ENTER and DROP only change the state: SAT sends
+// (ADR-381 point 5); a boiler fault ends it, and what a thermostat asks does not count. When SAT is turned on or off or hands back, a guard
+// that is on stays on (point 8). A user CS= of 8 C or more owning the setpoint ends the guard without a command, so that setpoint stays.
+// A thermostat that asks for heat, a room back at 7 C or a room temperature lost for SAT_FROST_HOLD_MS end it with a release.
 // A user CS= that took the place of our CS=30 is answered here, so at most once per evaluation.
 static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
 {
-  if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
   const bool cold = (in.active && isnan(in.room)) ? in.sinceRoomMs < SAT_FROST_HOLD_MS : satFrostGuardStep(in.active, in.room);
+  if (in.satControls) {
+    if (!in.mayAct || in.fault) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
+    if (in.hold || cold == in.active) return SAT_FROST_NONE;
+    return cold ? SAT_FROST_ENTER : SAT_FROST_DROP;
+  }
+  if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
+  if (in.hold) return SAT_FROST_NONE;
   const bool want = in.mayAct && (!in.thermostatAsks || in.userLowCs) && cold;
   if (!in.active) return want ? SAT_FROST_ENTER : SAT_FROST_NONE;
   if (!want) return SAT_FROST_RELEASE;
@@ -3110,7 +3139,7 @@ static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
 static SatFrostState satFrostGuardStateOf(bool active, const SatFrostIn& in)
 {
   if (active) return isnan(in.room) ? SAT_FROST_ST_ACTIVE_NO_ROOM : SAT_FROST_ST_ACTIVE;
-  if (in.otherOwner || !in.mayAct) return SAT_FROST_ST_OFF;
+  if (in.otherOwner || !in.mayAct || in.hold || (in.satControls && in.fault)) return SAT_FROST_ST_OFF;
   return isnan(in.room) ? SAT_FROST_ST_NO_ROOM : SAT_FROST_ST_READY;
 }
 // --- satFrostGuard end
@@ -3139,7 +3168,7 @@ static const char* satFrostRoomSourceName(uint8_t src)
 static volatile bool     _sat_frostUserCsSeen     = false;
 static volatile float    _sat_frostUserCsValue    = 0.0f;
 static volatile uint32_t _sat_frostUserCsMs       = 0;
-static volatile bool     _sat_frostUserCsReplaced = false;   // it came in after the guard's last CS=30
+static volatile bool     _sat_frostUserCsReplaced = false;   // it came in after the guard's last CS=30, or SAT let go of the setpoint
 static SatFrostThermostat _sat_frostTh;
 
 // Called by addCommandToQueue() for every CS= that is not SAT's own (any task; single-word stores).
@@ -3242,6 +3271,19 @@ static bool satFrostSendHeat()
   return false;
 }
 
+// The guard went on or off while SAT controls: SAT sends its values again now, raised or not, instead of at its next tick. Same gates as
+// satCmdResend(). In the four states without a request SAT's own CS is fFinalSetpoint and its own CH is 0.
+static void satFrostSatEdge()
+{
+  if (!state.sat.bNoHeatAsked || !_sat_cmdResendArmed || !state.sat.bLastSentValid || !state.sat.bActive || !hasOTCommandInterface()) return;
+  if (OTcurrentSystemState.SlaveStatus & 0x05) return;
+  satSendCS(satCapRepeatCS(state.sat.fFinalSetpoint));
+  satSendCH(0);
+}
+
+static bool satBootSilenceOver();   // defined in the satRestart block below
+static bool satBoilerFaultNow() { return (OTcurrentSystemState.SlaveStatus & 0x01) != 0; }
+
 // Loop task, every satControlLoop() pass; evaluates every 5 s, and at once when the thermostat starts asking for heat while the guard is on.
 static void satFrostGuardService()
 {
@@ -3263,12 +3305,19 @@ static void satFrostGuardService()
   in.room        = satFrostRoomTemp(&roomSrc);
   const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
   // The boot clock, not millis(): that starts again at 0 every 49.7 days and paused a running guard for 60 s (TASK-3786).
-  const bool bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
-  in.mayAct      = !_sat_releasePending && bootGraceOver && !monitorMode && !isFlashing();
+  // With SAT enabled its own silence counts, from the first message to the boiler (entries 388 and 703; TASK-3780 AC5).
+  const bool satOn = satOwnsControlSetpoint();
+  const bool bootGraceOver = satOn ? satBootSilenceOver() : platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
+  in.mayAct      = bootGraceOver && !monitorMode && !isFlashing();
+  in.satControls = satFrostOwnerInput(satOn, state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing);
+  in.fault       = satBoilerFaultNow();
+  in.hold        = _sat_releasePending || (in.satControls && !state.sat.bActive);
+  static bool prevSatControls = false;
+  if (prevSatControls && !in.satControls) _sat_frostUserCsReplaced = true;   // SAT let go: a guard that is on sends at once
+  prevSatControls = in.satControls;
   in.thermostatAsks = asks;
   const float userCs = _sat_frostUserCsValue;
-  in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
-                   satFrostUserCsInForce(_sat_frostUserCsSeen, userCs, now - _sat_frostUserCsMs));
+  in.otherOwner  = satFrostUserCsInForce(_sat_frostUserCsSeen, userCs, now - _sat_frostUserCsMs);
   in.userLowCs   = satFrostUserCsLow(_sat_frostUserCsSeen, userCs);
   in.csReplaced  = _sat_frostUserCsReplaced;
   in.sinceSendMs = now - _sat_frostSendMs;
@@ -3277,11 +3326,11 @@ static void satFrostGuardService()
 
   switch (satFrostGuardDecide(in)) {
     case SAT_FROST_ENTER:
-      if (satFrostSendHeat()) {
+      if (in.satControls || satFrostSendHeat()) {
         _sat_frostActive = true;
         _sat_frostSendMs = now;
-        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C (%s) <= %.1f C, nobody asks for heat: CS=30 CH=1\r\n"),
-                   in.room, satFrostRoomSourceName(roomSrc), SAT_FROST_ON_C);
+        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C (%s) <= %.1f C, %s asks for heat: CS=30 CH=1\r\n"),
+                   in.room, satFrostRoomSourceName(roomSrc), SAT_FROST_ON_C, in.satControls ? "when SAT does not" : "nobody");
       }
       break;
     case SAT_FROST_REPEAT:
@@ -3300,13 +3349,17 @@ static void satFrostGuardService()
     }
     case SAT_FROST_DROP:
       _sat_frostActive = false;
-      SATDebugTln(F("SAT: frost guard off: SAT or a user CS= controls the setpoint (no CS=0)"));
+      if (in.satControls) SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, fault=%d\r\n"), in.room, (int)in.fault);
+      else SATDebugTln(F("SAT: frost guard off: a user CS= controls the setpoint (no CS=0)"));
       break;
     default:
       break;
   }
-  state.sat.bFrostGuardActive  = _sat_frostActive;
-  state.sat.eFrostGuardState   = satFrostGuardStateOf(_sat_frostActive, in);
+  const bool shown = _sat_frostActive && !(in.satControls && state.sat.bOtLinkLost);   // no link: nobody can send CS=30, so it is not shown as on
+  const bool edge = in.satControls && state.sat.bFrostGuardActive != shown;
+  state.sat.bFrostGuardActive  = shown;
+  if (edge) satFrostSatEdge();
+  state.sat.eFrostGuardState   = satFrostGuardStateOf(shown, in);
   state.sat.fFrostGuardRoom    = in.room;
   state.sat.iFrostGuardRoomSrc = roomSrc;
 }
@@ -4817,6 +4870,7 @@ void satDisable(bool persistPid, bool keepPwm)
   _sat_lastControlCS = 0.0f;
   _sat_requestedSetpoint = 0.0f;
   state.sat.bActive = false;
+  state.sat.bNoHeatAsked = false;
   state.sat.fFinalSetpoint = 0.0f;
   state.sat.bHeatingOff = false;       // TASK-3311: no control setpoint, no marker
   satResetControlState();              // zone integrals too (thermo-nova HVAC OFF, climate.py:583), applied on the loop task: satDisable() also runs on the async_tcp task (updateSetting)
@@ -4975,6 +5029,7 @@ static uint32_t _sat_bootStartMs      = 0;
 // Boot only: enabling SAT later is not delayed. thermo-nova has no gateway boot (see above), so this is a firmware rule.
 static const uint32_t SAT_BOOT_SILENCE_MS = 60000UL;
 static bool _sat_bootSilenceDone = false;
+static bool satBootSilenceOver() { return _sat_bootSilenceDone; }   // TASK-3780: the frost guard waits with SAT
 
 // Entry 703 (TASK-3339): without a thermostat the 60 s count from our first message to the boiler. The gateway may wait up to 15 s for the
 // network cable before initSAT() (ADR-369) and already talks to the boiler then. The earlier of the two moments counts, so the silence is never
@@ -7118,8 +7173,8 @@ static void satUpdateModulationReliability()
 //=====================================================================
 static void satCheckSetpointSync()
 {
-  // Compare what we sent (fFinalSetpoint) vs what boiler reports (Tset)
-  float sent = state.sat.fFinalSetpoint;
+  // Compare what we sent (fFinalSetpoint, or the CS of the frost guard) vs what boiler reports (Tset)
+  float sent = satFrostLiftCS(state.sat.fFinalSetpoint);
   float reported = OTcurrentSystemState.TSet;
   uint32_t now = millis();
 
@@ -7165,7 +7220,7 @@ static void satFlameRequestBreak()
 // command) may set the shared bLastSentValid again, so a stale CH=1 from before a reset never counts as a request.
 static bool satFlameHeatRequested()
 {
-  return state.sat.bLastSentValid && _sat_chSentValid && state.sat.iLastSentCH != 0 &&
+  return state.sat.bLastSentValid && _sat_chSentValid && satOwnChOn() &&   // not the frost guard's heat (ADR-381 point 7)
          state.sat.fLastSentCS > satColdThreshold();
 }
 
@@ -7384,7 +7439,7 @@ static void satUpdateSimulation()
   // configured fDhwSetpoint when valid, else a sane 55 °C default. This effective
   // sp feeds the flame SM + modulation below, so the whole flow model follows it.
   const bool dhwDraw = (state.sat.iSimDhwExpiryMs != 0);
-  float sp = state.sat.fFinalSetpoint;
+  float sp = satFrostLiftCS(state.sat.fFinalSetpoint);
   if (dhwDraw) {
     sp = (settings.sat.fDhwSetpoint >= (float)SAT_DHW_SETPOINT_MIN && settings.sat.fDhwSetpoint <= (float)SAT_DHW_SETPOINT_MAX)
            ? settings.sat.fDhwSetpoint : 55.0f;
@@ -9065,7 +9120,7 @@ void satControlLoop()
 #ifdef OTGW_CONN_PROBE
   OTGW_CONN_PROBE(CPROBE_SAT_CORE);  // TASK-1757 AC3: the first pass after a connect publishes the whole core set
 #endif
-  if (!_sat_tuneGatesPassed) satCurveTuneNoteNotControlling();   // TASK-1525: a gate held SAT back this pass: the tuner hour does not count
+  if (!_sat_tuneGatesPassed || satFrostLifts()) satCurveTuneNoteNotControlling();   // TASK-1525: a gate held SAT back this pass, or the frost guard heats (TASK-3780): the tuner hour does not count
   satCurveTuneGetProgress(state.sat.tuneProgress);   // TASK-1881: REST (state snapshot) and MQTT read this copy
 }
 
@@ -9480,6 +9535,7 @@ static void satControlLoopRun()
     SATDebugTln(F("SAT: boiler fault flag detected, stopping the boiler (CH=0, CS=10)"));
     satCurveTuneNoteNotControlling();   // TASK-1525
     satPwmPauseOnHeaterOff();   // ADR-347, TASK-3386 (entries 641, 642)
+    state.sat.bNoHeatAsked = false;   // the fault stop wins over the frost guard (ADR-381 point 6)
     if (hasOTCommandInterface()) {
       satSendCS(10.0f);   // TASK-1370, TASK-1924: called every tick, an unchanged CS goes out again after about 30 s
       satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops
@@ -9508,6 +9564,7 @@ static void satControlLoopRun()
   satUpdateSummerSimmer();
   if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {
     state.sat.fFinalSetpoint = SAT_MIN_SETPOINT;
+    state.sat.bNoHeatAsked = true;
     satPwmPauseOnHeaterOff();   // heater OFF like the cold cutoff and valves-closed paths: PWM paused, MM to max (TASK-1362, TASK-3255)
     _sat_lastControlCS = SAT_MIN_SETPOINT;   // the CS sent below is the previous CS (entry 112, TASK-1381)
     satCurveTuneNoteNotControlling();   // TASK-1525
@@ -9525,6 +9582,7 @@ static void satControlLoopRun()
   // --- TRV valve detection (Task #29): skip heating when all valves closed ---
   if (!state.sat.bValvesOpen) {
     state.sat.fFinalSetpoint = SAT_MIN_SETPOINT;
+    state.sat.bNoHeatAsked = true;
     satCurveTuneNoteNotControlling();   // TASK-1525
     satPwmPauseOnHeaterOff();   // heater state OFF in thermo-nova too (heating_control.py:69-70); PWM paused (TASK-3255)
     if (hasOTCommandInterface()) {
@@ -9657,7 +9715,7 @@ static void satControlLoopRun()
       // The minimum counts from the moment the band turns CH off (entry 403). When CH was already off (boot, the cold cutoff,
       // heater OFF), the band turns nothing off and there is no burn to protect: the minimum counts as already passed
       // (our reading of entry 403, recorded as an interpretation).
-      _sat_tolOffSinceMs = state.sat.iLastSentCH ? tolNowMs : (uint32_t)(tolNowMs - SAT_TOL_MIN_OFF_MS);
+      _sat_tolOffSinceMs = satOwnChOn() ? tolNowMs : (uint32_t)(tolNowMs - SAT_TOL_MIN_OFF_MS);
       _sat_tolMinNarrated = false;
       satNarratef_P(PSTR("Heating paused (CH off, PWM stays active): the rooms are at least %.2f above their target (band %.1f)"),
                     -_sat_tolErr, SAT_TOL_HOT_C);
@@ -9768,6 +9826,7 @@ static void satControlLoopRun()
   // cold setpoint => no heating needed; command the boiler OFF (CS=MINIMUM => CH=0, MM=100 restore).
   // At or below, like thermo-nova (heating_control.py:72, :385) and the satApplyPWM gate.
   const bool coldCutoff = satColdCutActive() && !coldCutHeld;   // the cutoff has taken effect: latched above and not held for the minimum burn of a heat pump or hybrid (ADR-350)
+  state.sat.bNoHeatAsked = coldCutoff || _sat_tolBandOff;   // ADR-381 points 2 and 3: the off phase of PWM is not one of them
   if (coldCutoff != _sat_narrCold) {   // TASK-1521: narrate the edge, with the numbers that decided it
     _sat_narrCold = coldCutoff;
     if (coldCutoff) satNarratef_P(PSTR("Heating off: requested %.1f is at or below the cold setpoint %.1f"),
@@ -9849,7 +9908,7 @@ static void satControlLoopRun()
     ti.roomLost = !roomValid;
     ti.diagEvent = state.sat.bNoIgnition || state.sat.bHeatingFailure;   // TASK-1882: entry 358, the hour is left out
     ti.error = roomValid ? state.sat.fError : NAN;   // ADR-228 phase: the held PID error (target - room) the deadband acts on
-    ti.chOn = (state.sat.iLastSentCH != 0); ti.flameOn = satIsFlameOn();
+    ti.chOn = satOwnChOn(); ti.flameOn = satIsFlameOn();
     ti.relMod = (float)satGetActualModulation();   // same source as satIsFlameOn(): the simulated value in SAT simulation
     ti.minMod = settings.sat.bSimulation ? (float)satSimMinMod()   // TASK-1532: the simulated boiler's minimum, not a replayed MsgID 15
                                          : (float)(OTcurrentSystemState.MaxCapacityMinModLevel & 0xFF);   // MsgID 15 low byte; 0 = never seen

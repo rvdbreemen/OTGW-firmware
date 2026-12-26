@@ -70,7 +70,7 @@ struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; float
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };   // TASK-1440: ECO gate on the zones and the solar offset
 struct Settings { SatSettings sat; };
-struct SatState { uint8_t iLastSentCH=0; int iCurrentModulation=0; unsigned iModSuppressionSinceMs=0; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bModSuppressed=false, bPwmFlameRequested=false, bDhwActive=false,
+struct SatState { bool bNoHeatAsked=false; /* TASK-3780 */ uint8_t iLastSentCH=0; int iCurrentModulation=0; unsigned iModSuppressionSinceMs=0; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bModSuppressed=false, bPwmFlameRequested=false, bDhwActive=false,
                   bActive=true, bSafetyTripped=false, bValvesOpen=true, bSummerActive=false, bSolarGainActive=false,
                   bHeatingOff=false;   // TASK-3311: the heating-off marker the control tick keeps (SATRuntimeSection::bHeatingOff)
                   int eControlMode=SAT_MODE_PWM; };
@@ -78,6 +78,8 @@ struct State { SatState sat; };
 struct OTSys { int SlaveStatus = 0; };
 static Settings settings; static State state; static OTSys OTcurrentSystemState;
 static bool satIsEnabled() { return settings.sat.bEnabled; }   // TASK-1345
+static bool satFrostLifts() { return false; }   // TASK-3780: no frost guard here, tests/test_sat_frost_sat_on_3780.py runs the real one
+static bool satOwnChOn() { return state.sat.iLastSentCH != 0; }
 static bool satColdCutSourceWaits() { return false; }   // TASK-3502 (ADR-350): the harness source is a gas boiler, its cold cutoff acts at once; tests/test_sat_cold_cut_min_burn.py swaps in the real one
 static uint32_t g_ms = 1000000; static bool g_flame = false; static float g_flow = 33, g_ret = 30;
 static uint32_t g_flameOnStart = 0, g_flameOffStart = 0; static bool g_due = true; static bool g_hourLimit = false; static int g_pwmStarts = 0;
