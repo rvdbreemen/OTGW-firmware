@@ -1,14 +1,14 @@
 ---
 id: TASK-3890
 title: 'Remote telemetry: a hanging upload no longer makes the gateway lose records'
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-26T10:52:33Z'
-updated_date: '2026-12-26T13:16:04Z'
+updated_date: '2026-12-26T13:37:45Z'
 field_updated_at:
-  status: '2026-12-26T12:58:29.102Z'
-  content: '2026-12-26T13:16:04.024Z'
+  status: '2026-12-26T13:37:45.049Z'
+  content: '2026-12-26T13:37:42.614Z'
 labels:
   - firmware
   - bug
@@ -25,6 +25,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T13:16:04Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-26T13:37:45Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -77,4 +80,6 @@ Not shown on a unit: the trial with a stand-in collection point was called off o
 Size of the build of beta.985 (862f2dc02) against beta.981, the four telemetry tasks together: image 2366928 B, 784 B more; static RAM 221004 B, 8 B less (limit 221020 B). evaluate.py --quick: 0 FAIL.
 
 Test results: OTGW-field-data/_evidence/telemetry-rc3/tests.log
+
+Bench on the unit with PSRAM, 2.0.0-beta.985+862f2dc, 15.5 minutes with the built-in replay, against beta.949 under the same load: 37 records stored, none missing, 38 uploads all HTTP 200, median 2.27 s (before 2.28 s), dropped, evicted, failed and refused_lost 0, no restart, 165 settings equal. store_stack_free 2944 B of 4096, store_max_us 38322 (an upper bound, waiting for the ring included). Free memory median 49084 B (before 49340), largest block 31732 B in both. No hanging upload was run. Field signal still needed: a named public beta that carries this code, and its remote telemetry read back.
 <!-- SECTION:NOTES:END -->
