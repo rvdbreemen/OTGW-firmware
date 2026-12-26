@@ -10496,6 +10496,7 @@
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
       // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
       var failed = false;
+      if (st.regOn) regOff = !st.reg;
       var regWas = regShared(setData), regHttp = 0; st.telFailed = false; st.regErr = '';
       function fail(p) { failed = true; if (p[0] === 'remotetelemetry') st.telFailed = true; }
       kv.reduce(function (c, p) {
@@ -11489,6 +11490,8 @@
   var REG_TIMEOUT_MS = 6000, REG_START_MS = 10000, REG_AGAIN_MS = 15000, REG_TRIES = 8, REG_ANSWER_MS = 60000;
   var regSent = false, regTries = 0;   // regSent: one attempt per page load, and one more after each time the user turns it on
   var regForce = false, regSending = false, regSource = 'card';   // regForce: the user has just turned it on, so do not wait for a wizard that is still open
+  // The last choice given on this page is off. A settings answer from just before that choice still says on, so this counts too: it only holds a report back.
+  var regOff = false;
   function regShared(s) { return telFlag(s, 'statistics') && telFlag(s, 'statisticsasked'); }
   function regRelease(d) { return ('' + ((d && d.fwversion) || '')).split('+')[0]; }
   function regDue(s, d) { var rel = regRelease(d); return !!rel && regShared(s) && !!s.statisticsreported && ('' + s.statisticsreported.value) !== rel; }
@@ -11542,7 +11545,7 @@
   }
   // The report after a firmware change: no question, and quiet when it fails (the next page load tries again).
   function maybeRegister() {
-    if (regSent) return;
+    if (regSent || regOff) return;
     function again() { if (++regTries < REG_TRIES) setTimeout(maybeRegister, REG_AGAIN_MS); }
     if (!regForce && (document.hidden || document.getElementById('onbBack'))) { setTimeout(maybeRegister, REG_AGAIN_MS); return; }   // waiting, no request
     if (!setData.ui_onboarded) { again(); return; }   // the settings are not in yet
@@ -11552,7 +11555,7 @@
       if (!regRecord(d, setData, rtel)) { again(); return; }
       regReadSettings().then(function () {
         var rec = regRecord(d, setData, rtel);
-        if (regSent || !rec || !regDue(setData, d)) return;
+        if (regSent || regOff || !rec || !regDue(setData, d)) return;
         regSent = regSending = true; regForce = false;
         return regSend(rec).then(function (ok) {
           return ok ? regPost('statisticsreported', rec.fw, regSource).then(function () { setData.statisticsreported.value = rec.fw; }) : null;
@@ -11589,6 +11592,7 @@
     });
   }
   function regAnswer(on, source) {
+    regOff = !on;
     var timer, slow = new Promise(function (r, no) { timer = setTimeout(function () { no({ net: true }); }, 15000); });
     return Promise.race([regPost('statistics', on, source), slow]).then(function () { clearTimeout(timer); return regStored(on, source); }, function (e) {
       clearTimeout(timer); if (e && e.http) return regRefused(e.http);
@@ -11616,6 +11620,8 @@
     root.querySelector('.reg-hint').textContent = t(on ? 'reg.hint_on' : 'reg.hint_off');
   }
   // Gateways already in use: a header chip, and the card only after a click. Closing the card is "not now": nothing is stored, the chip stays.
+  // The switch keeps its position while the page is open, also in the new card after a choice that was not stored: off never turns into on by itself.
+  var regAskOn = true;
   function regAsk() {
     var grp = updHdrGroup(); if (!grp || document.getElementById('regAsk')) return;
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'regAsk';
@@ -11623,12 +11629,11 @@
     q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'regAskPop');
     var pop = document.createElement('div'); pop.id = 'regAskPop'; pop.className = 'sim-modal'; pop.hidden = true;
     pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'regAskTitle');   // not modal: the page behind stays usable
-    var open = false, on = true;
+    var open = false;
     function show(v) {
       open = v; pop.hidden = !v; box.classList.toggle('open', v); q.setAttribute('aria-expanded', v ? 'true' : 'false');
       if (!v) { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onOut, true); return; }
-      on = true;
-      pop.innerHTML = '<h3 id="regAskTitle" tabindex="-1">' + locEsc(t('reg.title')) + '</h3>' + regBodyHtml('reg.intro_ok') + regSwitchHtml(on) +
+      pop.innerHTML = '<h3 id="regAskTitle" tabindex="-1">' + locEsc(t('reg.title')) + '</h3>' + regBodyHtml('reg.intro_ok') + regSwitchHtml(regAskOn) +
         '<div class="acts"><button type="button" class="primary" data-act="reg-ok">' + locEsc(t('reg.ok')) + '</button></div>';
       pop.style.left = '0px';   // keep the card inside the screen; 16 px on both sides of a phone, as its width in v2.css
       var vw = document.documentElement.clientWidth, bl = box.getBoundingClientRect().left, pw = pop.getBoundingClientRect().width;
@@ -11641,9 +11646,9 @@
     q.addEventListener('click', function () { show(!open); });
     pop.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
-      if (b.getAttribute('data-act') === 'reg-toggle') { on = !on; regSwitchSet(pop, on); return; }
+      if (b.getAttribute('data-act') === 'reg-toggle') { regAskOn = !regAskOn; regSwitchSet(pop, regAskOn); return; }
       show(false); box.parentNode.removeChild(box);
-      regAnswer(on, 'card').then(refreshRegCard, function (err) { bleToast(regFailText(err), true, 5000); refreshRegCard(); if (!telFlag(setData, 'statisticsasked')) regAsk(); });
+      regAnswer(regAskOn, 'card').then(refreshRegCard, function (err) { bleToast(regFailText(err), true, 5000); refreshRegCard(); if (!telFlag(setData, 'statisticsasked')) regAsk(); });
     });
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);

@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-25T17:28:05Z'
+updated_date: '2026-12-26T13:38:04Z'
 field_updated_at:
   status: '2026-12-25T16:28:45.501Z'
-  content: '2026-12-25T17:28:05.487Z'
+  content: '2026-12-26T13:38:04.573Z'
 labels:
   - telemetry
   - registration
@@ -159,4 +159,10 @@ Still open on a unit: a report after an update between two versions that both ha
 #2 stays open: the wizard with the switch off sent nothing, but the short time in which a report can still go out is in this build; the repair is build 916. #13 to #17 wait for build 916.
 
 2026-12-25 otgw-docs, addition on #9: the check on a gateway that was never asked does have files. The saved settings from before and after it (bench-unit2/3835/at895, neverasked, restored and na2, settings.local.json) all hold off, not asked and an empty release, over the starts 75 to 78. The same rule is tested on the real code in tests/test_statistics_share_3835.py, 15 of 15.
+
+2026-12-26 otgw-webui, build 916 (page part, version in the commit of this note): the card behind "Register gateway" keeps the last position of its switch while the page is open (regAskOn), also after a save that failed. The last choice "off" on this page holds back a report that is already being prepared (regOff), from the card, from Settings > System and from the wizard. Tests on the repair, headless Chrome, no real server: registration-ui-3835 25 of 25, registration-3835 13 of 13, registration-phone-3835 10 of 10.
+
+Red and green for build 916. On the page of beta.895 exactly four cases are red: C5 (#14, #16), C6 (#15), S7 (#2, from Settings) and S8 (#2, from the wizard run again). W7 (#10: 404, 403 and no answer while the wizard is open) and W8 (#6: the answer about remote telemetry of a moment ago is in the report) are green on beta.895 too, so they are proven with two broken copies: a page with a message after a refused report makes only W7 red, a page without the line for the latest answer makes only W8 red.
+
+Known and not repaired, read in the code and not tested: a settings answer that was made before the click on "off" but arrives later can show the switch as on until the next read. Nothing is sent, because the choice on the page counts. Not tested: a real gateway with build 916.
 <!-- SECTION:NOTES:END -->

@@ -14,6 +14,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Web page, gateway registration: the card behind "Register gateway" keeps the switch off when you close it and open it again, or when the gateway could not save your choice. Before, it went back to on, and OK would then have registered the gateway (TASK-3835)
+- Web page, gateway registration: when you switch it off just as the page is about to send its report, that report is no longer sent (TASK-3835)
 - **OTGW32: a boiler that does not know the hot water setpoint no longer clears it (TASK-3886).** When the boiler answered MsgID 56 with Unknown-DataID, the gateway dropped the `SW=` value, also the stored one. It now keeps the value, as the PIC does, and a thermostat that reads MsgID 56 gets that value instead of the upper bound. Data-Invalid still clears the value, now also after a restart. `CS=` (MsgID 1) is unchanged.
 - Remote telemetry: a slow or hanging upload no longer costs records. A finished record now goes into the large buffer straight away, also while an upload is still waiting for an answer. A record that cannot be stored at that moment is kept and tried again. (TASK-3890)
 - Remote telemetry: a record now leaves the gateway's buffer only when the collection point confirms that it is stored. If a record is refused, the gateway tries the same record again after about 5 minutes and once more after about 10. Only a third refusal drops it, and the loss is counted. A short failure of the collection point therefore costs nothing. (TASK-3893)

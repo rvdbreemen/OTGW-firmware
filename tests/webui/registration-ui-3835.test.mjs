@@ -13,6 +13,9 @@ const FW = '2.0.0-beta.900';
 // Only the long waits after page load are shortened: the chip (35 s, again after 20 s) and the report (10 s). The read back runs in real time.
 const FAST = `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 35000 ? 2000 : ms === 20000 ? 1000 : ms === 10000 ? 1500 : ms, ...a); })();`;
 
+// The same, and the report waits until the test starts it with __report(), so a settings answer can be held up around it.
+const HAND = FAST + `(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => { if (f && f.name === 'maybeRegister' && !window.__report) { window.__report = f; return 0; } return st(f, ms, ...a); }; })();`;
+
 function gateway(over = {}) {
   const g = Object.assign({ share: 'never', reported: '', keys: true, onboarded: true, sat: false, tel: false, id: 'abcdefg234', psram: true,
     status: 200, stores: true, delay: 300, lost: false, posts: [], storedAt: 0 }, over);
@@ -37,6 +40,10 @@ function gateway(over = {}) {
       updatecheck: b(false), updatecheckasked: b(true), ledblink: b(true), hostname: { value: 'otgw', type: 's', maxlen: 32 } };
     if (g.tel) Object.assign(s, { remotetelemetry: b(false), remotetelemetryasked: b(false), remotetelemetrypsram: b(true) });
     if (g.keys) Object.assign(s, { statistics: b(g.share === 'on'), statisticsasked: b(g.share !== 'never'), statisticsreported: { value: g.reported, type: 'r', maxlen: 32 } });
+    if (g.hold) {   // this answer is made now and arrives when the test releases it
+      g.hold = false;
+      return { __raw: (q, r) => { g.release = () => { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ settings: s })); }; } };
+    }
     return { settings: s };
   };
   return g;
@@ -46,7 +53,7 @@ const reports = (h) => h.collected.filter((r) => r.method === 'POST');
 const names = (rec) => [...rec.body.matchAll(/name="([^"]+)"/g)].map((m) => m[1]).sort();
 const click = (h, act) => h.evalJs(`document.querySelector('[data-act="${act}"]').click()`);
 const key = async (h, k, code) => { for (const type of ['keyDown', 'keyUp']) await h.send('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: code }); };
-async function open(g) { return startPage({ api: g.api, collector: () => 201, beforeScript: FAST }); }
+async function open(g) { return startPage({ api: g.api, collector: () => g.server || 201, beforeScript: g.script || FAST }); }
 async function waitFor(fn, ms = 15000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(100); } return !!fn(); }
 async function withPage(over, fn) { const g = gateway(over), h = await open(g); try { await fn(h, g); assert.deepEqual(h.exceptions, []); } finally { await h.close(); } }
 
@@ -115,6 +122,28 @@ test('registration in the first-run wizard', { skip: !CHROME && 'no Chrome' }, a
       });
     }
   });
+  await t.test('W7 the server refuses, has no path or does not answer: the wizard is not held up and shows no error', async () => {
+    for (const server of [404, 403, 'silent']) {
+      await withPage(WIZ({ server }), async (h, g) => {
+        await toStep(h); await click(h, 'finish-reg');
+        assert.ok(await h.until(`!!document.querySelector('#onbBack [data-act="go"]')`, 3000), 'Done at once, at ' + server);
+        assert.ok(await waitFor(() => reports(h).length === 1), 'a report was tried at ' + server);
+        await sleep(server === 'silent' ? 7000 : 1500);
+        assert.equal((await h.evalJs(STEP)).row, 'On'); assert.equal(await h.evalJs(`document.getElementById('toast').classList.contains('show')`), false, 'no message');
+        await click(h, 'go'); assert.ok(await h.until(`!document.getElementById('onbBack')`, 5000), 'the wizard closes');
+        assert.equal(reports(h).length, 1, 'one attempt'); assert.equal(g.reported, '', 'not stored as reported');
+      });
+    }
+  });
+  await t.test('W8 the answer about remote telemetry of a moment ago is in the report, while health still has the old one', async () => {
+    for (const [act, want] of [['tel-yes', 'yes'], ['tel-no', 'no']]) {
+      await withPage(WIZ({ tel: true }), async (h) => {
+        await toMqtt(h); await click(h, 'finish'); await click(h, act); await click(h, 'finish-tel'); await click(h, 'finish-reg');
+        assert.ok(await waitFor(() => reports(h).length === 1), 'a report');
+        assert.match(reports(h)[0].body, new RegExp('name="consent"\\r\\n\\r\\n' + want + '\\r\\n'), act);
+      });
+    }
+  });
   await t.test('W6 a run again that turns registration off, and that is not stored: the row says that it is still on', async () => {
     for (const [over, re] of [[{ status: 409 }, /^Still on\. Turn it off in Settings > System\.$/], [{ stores: false }, /^Still on\./], [{ deaf: true }, /^No answer from the gateway\. Registration may still be on\./]]) {
       await withPage(WIZ(Object.assign({ share: 'on', reported: FW }, over)), async (h) => {
@@ -162,6 +191,31 @@ test('registration for a gateway in use: the header chip and its card', { skip: 
   await t.test('C3 no chip when answered or on an older firmware; it waits while the wizard is open', async () => {
     for (const over of [{ share: 'on', reported: FW }, { share: 'off' }, { keys: false }]) await withPage(over, async (h) => { await sleep(7000); assert.equal(await h.evalJs(CHIP), false, JSON.stringify(over)); });
     await withPage(WIZ(), async (h) => { await h.until(`!!document.getElementById('onbBack')`, 20000); await sleep(4000); assert.equal(await h.evalJs(CHIP), false); });
+  });
+  await t.test('C5 the card keeps off when it is closed and opened again; the first time it is on', async () => {
+    await withPage({}, async (h, g) => {
+      const sw = `document.querySelector('#regAskPop .reg-switch').getAttribute('aria-checked')`, hint = `document.querySelector('#regAskPop .reg-hint').textContent`;
+      const chip = () => h.evalJs(`document.querySelector('#regAsk > button').click()`);
+      assert.ok(await h.until(CHIP, 20000)); await chip(); assert.equal(await h.evalJs(sw), 'true', 'on at the first opening');
+      await click(h, 'reg-toggle'); await key(h, 'Escape', 27); assert.equal(await h.evalJs(OPEN), false);
+      await chip(); assert.equal(await h.evalJs(sw), 'false', 'after Escape'); assert.equal(await h.evalJs(hint), 'Nothing is sent. You can turn this on later in Settings > System.');
+      await h.evalJs(`document.querySelector('main, body').click()`); assert.equal(await h.evalJs(OPEN), false);
+      await chip(); assert.equal(await h.evalJs(sw), 'false', 'after a click outside');
+      await click(h, 'reg-toggle'); await key(h, 'Escape', 27); await chip(); assert.equal(await h.evalJs(sw), 'true', 'on again is kept as well');
+      assert.deepEqual(answers(g), []); assert.deepEqual(h.collected, []);
+    });
+  });
+  await t.test('C6 off is not stored: the new card is off, and OK sends off again', async () => {
+    for (const [over, re] of [[{ status: 409 }, /^Could not save \(HTTP 409\)/], [{ stores: false }, /^Save failed/]]) {
+      await withPage(over, async (h, g) => {
+        const chip = () => h.evalJs(`document.querySelector('#regAsk > button').click()`), no = { name: 'statistics', value: false, source: 'card' };
+        assert.ok(await h.until(CHIP, 20000)); await chip(); await click(h, 'reg-toggle'); await click(h, 'reg-ok');
+        assert.ok(await h.until(`${re}.test(document.getElementById('toast').textContent)`, 16000), 'message'); assert.ok(await h.until(CHIP, 3000), 'the button is back');
+        await chip(); assert.equal(await h.evalJs(`document.querySelector('#regAskPop .reg-switch').getAttribute('aria-checked')`), 'false', JSON.stringify(over));
+        await click(h, 'reg-ok'); assert.ok(await waitFor(() => answers(g).length === 2)); assert.deepEqual(answers(g), [no, no]);
+        await sleep(2500); assert.deepEqual(h.collected, []);
+      });
+    }
   });
   await t.test('C4 not stored: a message, the chip is back, nothing is sent', async () => {
     await withPage({ status: 409 }, async (h) => {
@@ -231,6 +285,32 @@ test('registration in Settings > System', { skip: !CHROME && 'no Chrome' }, asyn
         const c = await h.evalJs(CARD); assert.match(c.err, re); assert.equal(c.on, true, 'the switch shows what the gateway had'); assert.equal(c.off, false);
       });
     }
+  });
+  // The page reads the settings just before a report. That answer can still say on when the user has just chosen off.
+  await t.test('S7 off while the last read before a report is under way: nothing is sent; on again sends', async () => {
+    const DUE = { share: 'on', reported: '2.0.0-beta.800', script: HAND };
+    const start = async (h, g) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regSwitch') && !!document.getElementById('regId')`, 20000)); await sleep(1500);
+      g.hold = true; await h.evalJs(`window.__report(); 1`); assert.ok(await waitFor(() => !!g.release), 'the read before the report');
+    };
+    await withPage(DUE, async (h, g) => { await start(h, g); g.release(); assert.ok(await waitFor(() => reports(h).length === 1), 'control: without a click the report goes out'); });
+    for (const over of [{}, { status: 409 }]) {
+      await withPage(Object.assign({}, DUE, over), async (h, g) => {
+        await start(h, g); await h.evalJs(`document.getElementById('regSwitch').click()`); assert.ok(await waitFor(() => answers(g).length === 1), 'off is given');
+        g.release(); await sleep(4000); assert.deepEqual(h.collected, [], 'nothing is sent ' + JSON.stringify(over));
+        if (over.status) return;
+        assert.ok(await status(h, '/^Off\\./')); await h.evalJs(`document.getElementById('regSwitch').click()`);
+        assert.ok(await waitFor(() => reports(h).length === 1), 'on again: one report');
+      });
+    }
+  });
+  await t.test('S8 the same when the wizard is run again and ends with off', async () => {
+    await withPage({ share: 'on', reported: '2.0.0-beta.800', script: HAND }, async (h, g) => {
+      await openSystem(h); assert.ok(await h.until(`!!document.getElementById('regId')`, 20000)); await sleep(1500);
+      g.hold = true; await h.evalJs(`window.__report(); 1`); assert.ok(await waitFor(() => !!g.release), 'the read before the report');
+      await click(h, 'onboarding'); await toStep(h); await click(h, 'reg-toggle'); await click(h, 'finish-reg');
+      assert.ok(await waitFor(() => answers(g).length === 1), 'off is given'); g.release(); await sleep(4000); assert.deepEqual(h.collected, []);
+    });
   });
   // Which line on the screen stands for which field. A new field in the report, or a line that goes away, fails here.
   await t.test('S4 the list on the screen names every field that is really sent', async () => {
