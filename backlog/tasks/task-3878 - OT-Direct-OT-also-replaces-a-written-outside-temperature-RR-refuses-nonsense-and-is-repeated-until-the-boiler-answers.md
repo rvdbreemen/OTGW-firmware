@@ -3,12 +3,13 @@ id: TASK-3878
 title: >-
   OT-Direct: OT= also replaces a written outside temperature; RR= refuses
   nonsense and is repeated until the boiler answers
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-25T23:01:35Z'
-updated_date: '2026-12-26T14:21:14Z'
+updated_date: '2026-12-26T15:12:35Z'
 field_updated_at:
   content: '2026-12-26T14:21:14.740Z'
+  status: '2026-12-26T15:12:35.958Z'
 labels:
   - opentherm
   - otdirect
@@ -23,6 +24,9 @@ ordinal: 3834000
 workflow_history:
   - at: '2026-12-25T23:01:39Z'
     status: To Do
+  - at: '2026-12-26T15:12:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

@@ -3,12 +3,13 @@ id: TASK-3877
 title: >-
   OT-Direct: the gateway's own frames carry the cooling, CH2 and ventilation
   settings
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-25T23:01:30Z'
-updated_date: '2026-12-26T14:21:11Z'
+updated_date: '2026-12-26T15:12:33Z'
 field_updated_at:
   content: '2026-12-26T14:21:11.747Z'
+  status: '2026-12-26T15:12:33.682Z'
 labels:
   - opentherm
   - otdirect
@@ -23,6 +24,9 @@ ordinal: 3833000
 workflow_history:
   - at: '2026-12-25T23:01:34Z'
     status: To Do
+  - at: '2026-12-26T15:12:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
