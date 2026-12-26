@@ -7,12 +7,12 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T09:48:00Z'
-updated_date: '2026-12-26T13:56:43Z'
+updated_date: '2026-12-26T16:32:28Z'
 field_updated_at:
-  labels: '2026-12-25T10:21:47.638Z'
-  content: '2026-12-26T13:56:43.990Z'
   status: '2026-12-26T13:56:43.990Z'
   assignee: '2026-12-26T13:56:43.990Z'
+  labels: '2026-12-25T10:21:47.638Z'
+  content: '2026-12-26T16:32:28.411Z'
 labels:
   - webui
   - sat
@@ -103,4 +103,6 @@ The test now allows only that one point to be empty and also demands that the SA
 2026-12-26 otgw-webui: all 77 page tests that need no Chrome were run on this change; two tests that cut code out of the page (ws-silence-watchdog, ws-reconnect-backoff-3124) missed a name of this change and were repaired. The page itself did not change.
 
 2026-12-26 otgw-docs, logs opened and read, on dev in 01cf39785 (beta.987). hidden-tab-keeps-data-3854: 11 of 11 green; on the page of beta.895 9 of 11 red (OTGW-field-data/_builds/artifacts-b2b/tests-895/3854-old-s1b.log; cases 4 and 7 are green there). #1: cases 1 to 3. #3: cases 5 and 6. #6: cases 1 and 8. #5: poll-spread-hidden 6 of 6, outside-weather-dropped 3 of 3, sat-stale-3321 4 of 4; the reasons for the changed tests are in the notes above. The 'shown again' case was red now and then because of one empty SAT point; see the note above. Open: #2 (screenshot of a real gateway) and #4 (count of the 503 answers on a gateway), both for the bench-tester.
+
+2026-12-26 otgw-docs: the sizes of the builds with this work are in the note on #13 of TASK-3835.
 <!-- SECTION:NOTES:END -->

@@ -9,10 +9,10 @@ assignee:
   - '@otgw-webui'
   - '@otgw-ux-designer'
 created_date: '2026-12-24T21:49:49Z'
-updated_date: '2026-12-26T13:56:38Z'
+updated_date: '2026-12-26T16:32:26Z'
 field_updated_at:
   status: '2026-12-26T13:56:38.324Z'
-  content: '2026-12-26T13:56:38.324Z'
+  content: '2026-12-26T16:32:26.928Z'
 labels:
   - telemetry
   - registration
@@ -38,6 +38,8 @@ workflow_history:
     from: In Progress
     status: In Review
     checked: {ac: [2, 14, 15, 16, 17]}
+  - at: '2026-12-26T16:32:26Z'
+    checked: {ac: [13]}
 ---
 
 ## Description
@@ -76,7 +78,7 @@ Decided by Robert, interactive in the coordinator session on 2026-12-24, 22:52 a
 - [x] #10 A missing server path, no internet or a refusal does not delay or break the wizard.
 - [x] #11 Settings > System shows the switch, the id and the last reported release, also without PSRAM.
 - [x] #12 Telemetry opt-in, consent text and `consent_ver` are unchanged.
-- [ ] #13 Every rule has a red and green test; the size gates pass.
+- [x] #13 Every rule has a red and green test; the size gates pass.
 - [x] #14 When the user switches off, closes the card with Escape or a click outside it, and opens it again, the switch is still off and the line below it says "Nothing is sent. You can turn this on later in Settings > System."
 - [x] #15 When the user switches off and presses OK, and the gateway does not store it (refused, or accepted but never stored), the error message shows, the button comes back, and its card has the switch off; OK then posts statistics = false again and nothing goes to the server
 - [x] #16 The first opening of the card after a page load has the switch on, as now; closing the card without OK stores nothing
@@ -175,4 +177,6 @@ Known and not repaired, read in the code and not tested: a settings answer that 
 Tests on this page, 2026-12-26: registration-3835 12 of 12 cases and registration-ui-3835 23 of 23 cases green (13:28 and 13:30). On the page before this repair only W9 is red ("off does not turn into on", true instead of false), the other cases are green. Before that, registration-phone-3835 was 10 of 10 green (12:04). Not tested: a real gateway.
 
 2026-12-26 otgw-docs, logs opened and read, on dev in 9a21cc848 (beta.986) and fecbd7c81 (beta.989). Green on the RC3 pages: registration-3835 12 of 12, registration-ui-3835 23 of 23, registration-phone-3835 10 of 10 on c5e4d3768 (14:52, a simulated phone in Chrome, five languages, light and dark). Red on the page of beta.895 (OTGW-field-data/_builds/artifacts-b2b/tests-895/916-ui-old.log): C5, C6, S7 and S8, the other cases green. Red on the page before beta.989: only W9. #2: W2, C2, S2, S7, S8, R7 and R9. #14 and #16: C1 and C5. #15: C6 tries both cases, refused with 409 and accepted but not stored. #17: C5 and C6. Open: #13, the size gates need the end build. Not tested: a real phone, and this version of the page on a gateway.
+
+2026-12-26 otgw-docs, #13: the size gates pass on the build 2.0.0-beta.999+0cbe961: image 2368512 B (limit 2376335), static RAM 213316 B (limit 221020), LittleFS 480 KiB, budget OK (build ledger, 16:40). Red and green per rule: the notes above, with W8 and W9 of registration-ui-3835. Sizes of the web work: image 2366928 B on beta.985 and 2367376 B on beta.994, 448 B for nine commits together, six of them for TASK-3835, TASK-3854, TASK-3880, TASK-3791 and TASK-3840; static RAM equal. Not measured per task.
 <!-- SECTION:NOTES:END -->

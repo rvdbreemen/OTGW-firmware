@@ -3,15 +3,15 @@ id: TASK-3876
 title: >-
   OT-Direct: refuse nonsense in UI=, KI=, CR=, CM=, AA=, DA= and the REST
   overrides; UI= never switches off a mandatory Data-ID
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:25Z'
-updated_date: '2026-12-26T14:15:42Z'
+updated_date: '2026-12-26T16:32:20Z'
 field_updated_at:
-  status: '2026-12-26T09:39:46.412Z'
+  status: '2026-12-26T16:32:20.819Z'
   assignee: '2026-12-26T09:39:46.412Z'
-  content: '2026-12-26T14:15:42.962Z'
+  content: '2026-12-26T16:32:20.819Z'
 labels:
   - opentherm
   - otdirect
@@ -29,6 +29,10 @@ workflow_history:
   - at: '2026-12-26T09:39:46Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T16:32:20Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -51,12 +55,12 @@ Definition of done, next to the project default:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real command code, first red on the old code: `UI=0`, `UI=abc`, `UI=256` and `UI=5x` are refused with the code the PIC gives (SE, OR or BV); no mark is stored and every schedule entry keeps its state.
-- [ ] #2 `UI=` with 1, 3, 14, 17 or 25 answers as the PIC (`UI: 1`), but stores no mark and leaves the schedule entry on. `UI=` with another ID works as before.
-- [ ] #3 A stored list that already holds a mandatory ID, for example "0,1,27", restores only 27 at start.
-- [ ] #4 KI=, CR=, CM=, AA= and DA= refuse text, a number above 127 and text after the number, and then change nothing. Valid values, including 0 for KI=, CR= and CM=, give the same answer as before.
-- [ ] #5 REST overrides: `msgid` other than 1 to 3 digits up to 127 gives 400 and queues nothing. `action=sr&msgid=18&value=0100` gives the thermostat 0x0100, and 0014 gives 0x0014, followed in the test up to the answer frame. `action=rm` keeps its hexadecimal value.
-- [ ] #6 TP= refuses text, a missing number and text after a number with SE, and then sends nothing to the boiler. Host test on the real command code, first red on the old code. Well-formed TP= commands, such as those of SAT, work as before.
+- [x] #1 Host test on the real command code, first red on the old code: `UI=0`, `UI=abc`, `UI=256` and `UI=5x` are refused with the code the PIC gives (SE, OR or BV); no mark is stored and every schedule entry keeps its state.
+- [x] #2 `UI=` with 1, 3, 14, 17 or 25 answers as the PIC (`UI: 1`), but stores no mark and leaves the schedule entry on. `UI=` with another ID works as before.
+- [x] #3 A stored list that already holds a mandatory ID, for example "0,1,27", restores only 27 at start.
+- [x] #4 KI=, CR=, CM=, AA= and DA= refuse text, a number above 127 and text after the number, and then change nothing. Valid values, including 0 for KI=, CR= and CM=, give the same answer as before.
+- [x] #5 REST overrides: `msgid` other than 1 to 3 digits up to 127 gives 400 and queues nothing. `action=sr&msgid=18&value=0100` gives the thermostat 0x0100, and 0014 gives 0x0014, followed in the test up to the answer frame. `action=rm` keeps its hexadecimal value.
+- [x] #6 TP= refuses text, a missing number and text after a number with SE, and then sends nothing to the boiler. Host test on the real command code, first red on the old code. Well-formed TP= commands, such as those of SAT, work as before.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -85,4 +89,8 @@ Evidence. Old code = beta.981 (764fb2c11). tests/test_otd_command_line_end_3876.
 Bench of the first commit on beta.949+37dc3ab, 2026-12-26: all 17 steps right on the OTGW32, 12 of them wrong on beta.944 just before. TP=11 and msgid=128 were already refused on beta.944, so they prove nothing about the repair. Image 2365968 B (beta.944: 2365728 B), static RAM 221012 B (beta.944: 221020 B). Measured on the same unit with beta.949 before this commit: 34 with a line feed does nothing over MQTT (unknownid, knownid, command) and over REST ({"command":"UI=34\n"} answers 202 and does nothing), and the seven commands without a number get no answer (six of them tried, not CM=). The two repairs of this commit were not on a gateway yet.
 
 Not in this task, older: the web page shows nothing when the overrides call answers 400 (v2.js), and SR=0: is accepted where the PIC answers BV.
+
+2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #1 to #6: test_otd_command_numbers_3876.py 21 green; the first version of the test on the code before 37dc3ab2e gives 166 failing subtests. #4 and #6, a command without a number: test_otd_command_line_end_3876.py 5 green, 12 failures on the code before 52dddb9c4. Bench on an OTGW32: beta.949, UI=, KI=, TP= and the REST overrides as expected (bench-76/2026-12-26/949/table.out); beta.994, empty commands and line ends (bench-76/2026-12-26/994/lineend.out). Not tried on a gateway: the restore of a stored list (#3), text or a number above 127 for KI=, CR=, CM=, AA= and DA= (#4), and a good TP= on a real boiler (#6).
+
+The second commit, 52dddb9c4, repairs a fault of the first. From beta.949 on, a value with a line end behind it, as `echo 34 | mosquitto_pub -s` sends it, did nothing over MQTT and in the REST command body. Bench: on beta.949 it did nothing (REST said queued), on beta.994 it works (bench-76/2026-12-26/949b/second/lineend.out and 994/lineend.out). In Review: no field signal of a public beta yet.
 <!-- SECTION:NOTES:END -->

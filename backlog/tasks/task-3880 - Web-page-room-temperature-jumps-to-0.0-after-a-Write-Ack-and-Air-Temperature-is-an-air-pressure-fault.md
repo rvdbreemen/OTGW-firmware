@@ -7,11 +7,11 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T23:01:46Z'
-updated_date: '2026-12-26T13:56:48Z'
+updated_date: '2026-12-26T16:32:29Z'
 field_updated_at:
-  content: '2026-12-26T13:56:48.926Z'
   status: '2026-12-26T13:56:48.926Z'
   assignee: '2026-12-26T13:56:48.926Z'
+  content: '2026-12-26T16:32:29.816Z'
 labels:
   - webui
   - opentherm
@@ -70,4 +70,6 @@ Red and green, tests/webui/ot-write-ack-room.test.mjs, which runs the real apply
 Not tested: a real boiler that answers with a Write-Ack of 0.0. Only the web page changed. What the firmware itself does with these frames (MQTT, REST, SAT) was not part of this task.
 
 2026-12-26 otgw-docs, on dev in 4a50e3c38 (beta.988). ot-write-ack-room run by otgw-docs at 14:55 on the real page function: 6 of 6 green on c5e4d3768, 5 of 6 red on the page before the change; the green one there is #2, as expected (OTGW-field-data/_evidence/task-3880-docs/run.txt). #3: 'Air Pressure Fault' is in both places in v2.js, and no 'Air Temperature' is left in the page, the language packs or docs/api as the name of the fault. #4: opened the pictures of the Home page after the Write-Ack, 0.0 on the old page and 20.5 on the new one. Not tested: a real boiler. The German, Greek and Italian texts were not read by a native speaker.
+
+2026-12-26 otgw-docs: the sizes of the builds with this work are in the note on #13 of TASK-3835.
 <!-- SECTION:NOTES:END -->

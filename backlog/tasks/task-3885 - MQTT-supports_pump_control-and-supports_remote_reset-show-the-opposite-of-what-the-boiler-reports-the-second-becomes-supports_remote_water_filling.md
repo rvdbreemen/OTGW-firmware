@@ -3,14 +3,14 @@ id: TASK-3885
 title: >-
   MQTT: supports_pump_control and supports_remote_reset show the opposite of
   what the boiler reports; the second becomes supports_remote_water_filling
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev-2'
 created_date: '2026-12-26T10:29:50Z'
-updated_date: '2026-12-26T13:09:07Z'
+updated_date: '2026-12-26T16:32:19Z'
 field_updated_at:
-  status: '2026-12-26T10:33:22.640Z'
-  content: '2026-12-26T13:09:07.072Z'
+  status: '2026-12-26T16:32:19.298Z'
+  content: '2026-12-26T16:32:19.298Z'
 labels:
   - firmware
   - bug
@@ -31,6 +31,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T13:09:07Z'
     checked: {ac: [1]}
+  - at: '2026-12-26T16:32:19Z'
+    from: In Progress
+    status: In Review
+    checked: {ac: [2, 3, 4, 5, 6, 7, 8, 10]}
 ---
 
 ## Description
@@ -58,19 +62,25 @@ Source: the OpenTherm audit of 2026-12-25; the bits and the code were read again
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 ADR-416, which amends ADR-106, is accepted by Robert: it turns both values around, renames the second one, names the difference with Home Assistant core and says what 0 in bit 6 means
-- [ ] #2 Host test on the real decoder, first red on the old code: supports_pump_control is ON when bit 4 is 0 and OFF when it is 1
-- [ ] #3 supports_remote_reset is now called supports_remote_water_filling, on MQTT and in Home Assistant. It is ON when bit 6 is 0 (available or unknown) and OFF when it is 1. Host test, first red on the old code
-- [ ] #4 The old entity and the old topic supports_remote_reset are cleared on the broker. The new entity stays, and so does remote_water_filling_function. Host test
-- [ ] #5 With the old topic names on, master_low_off_pump_control_function and remote_water_filling_function keep the raw bit, and slave_configuration and the other names of MsgID 3 do not change. Host test
-- [ ] #6 A Data-Invalid or Unknown-DataID answer to MsgID 3 publishes none of these topics. Host test
-- [ ] #7 SAT still reads the raw bit 4: slave_low_off_denied in REST does not change. Host test
-- [ ] #8 docs/api/MQTT.md gives the old and the new name and the meaning of both topics, and says that control_type (old name control_type_modulation) is ON for on/off control and OFF for modulating control
+- [x] #2 Host test on the real decoder, first red on the old code: supports_pump_control is ON when bit 4 is 0 and OFF when it is 1
+- [x] #3 supports_remote_reset is now called supports_remote_water_filling, on MQTT and in Home Assistant. It is ON when bit 6 is 0 (available or unknown) and OFF when it is 1. Host test, first red on the old code
+- [x] #4 The old entity and the old topic supports_remote_reset are cleared on the broker. The new entity stays, and so does remote_water_filling_function. Host test
+- [x] #5 With the old topic names on, master_low_off_pump_control_function and remote_water_filling_function keep the raw bit, and slave_configuration and the other names of MsgID 3 do not change. Host test
+- [x] #6 A Data-Invalid or Unknown-DataID answer to MsgID 3 publishes none of these topics. Host test
+- [x] #7 SAT still reads the raw bit 4: slave_low_off_denied in REST does not change. Host test
+- [x] #8 docs/api/MQTT.md gives the old and the new name and the meaning of both topics, and says that control_type (old name control_type_modulation) is ON for on/off control and OFF for modulating control
 - [ ] #9 docs/BREAKING_CHANGES.md, the release notes and the CHANGELOG list it as a breaking change, with the old name, the new name and what to do with an existing automation
-- [ ] #10 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
+- [x] #10 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-26 otgw-docs, #1: ADR-416 is on dev as Accepted (764fb2c11). It amends ADR-106, turns both values around, renames supports_remote_reset to supports_remote_water_filling, names the difference with Home Assistant core, and says that 0 in bit 6 means available or unknown. Accepted on Robert's decisions of 2026-12-26 (11:18 and 11:46) and his advance approval for ADRs, quoted in the ADR. Read by otgw-docs in the ADR on dev at f07331d85.
+
+2026-12-26, otgw-dev-2: test/host/test_ha_discovery_json.py was red on this change and is repaired in 85264e65f. It read only the rows with the RETIRED-SAT-ENTITY mark from the table of retired entities, and the renamed entity is not from SAT. It now reads every row; that adds only the four topics of supports_remote_reset. f07331d85 repairs three more: test_ha_binary_device_class.py knows the one renamed entity, test_otd_command_numbers_3876.py declares otdDhwSetF88, and test_ha_discovery_json.cpp allows that a repeated empty retained clear goes out twice (agreed by The Boss, 13:26).
+
+2026-12-26 otgw-docs, logs opened and read, and the tests run again on dev 7324b39e0 (17:26 to 17:30, OTGW-field-data/_evidence/task-3876-3884-docs/): #2 to #6: test_mqtt_slave_config_flags.py 7 green, 5 of 7 red on the old code (task-980/a_old.log). #7: test_sat_slave_lowload.py 12 green. test_ha_binary_device_class.py 4 green and test_discovery_drip_per_entity.py 13 green after f07331d85. #8: docs/api/MQTT.md read. #10: the same numbers as TASK-3886 #6. #9 stays open until the release notes of RC3 are on dev; BREAKING_CHANGES.md and the CHANGELOG have it.
+
+2026-12-26, otgw-bench-63, on an Original OTGW with beta.999+0cbe961 (the RC3 binary) and the test broker: PASS. Boiler configuration 01000001 from the built-in recording. From RC2 (beta.835) to beta.999: supports_pump_control OFF to ON, supports_remote_reset ON to gone, supports_remote_water_filling new and OFF, slave_configuration the same. With the old 1.x topic names on, both values stay the same (OFF and ON). The discovery config of supports_remote_reset that RC2 had left on the broker is gone. Not looked at in Home Assistant itself, not tested with a real boiler.
 <!-- SECTION:NOTES:END -->

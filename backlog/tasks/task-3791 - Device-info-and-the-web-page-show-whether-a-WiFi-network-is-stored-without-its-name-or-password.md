@@ -7,10 +7,10 @@ status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T23:50:47Z'
-updated_date: '2026-12-26T13:56:50Z'
+updated_date: '2026-12-26T16:32:31Z'
 field_updated_at:
   status: '2026-12-26T13:56:50.875Z'
-  content: '2026-12-26T13:56:50.875Z'
+  content: '2026-12-26T16:32:31.560Z'
 labels:
   - network
   - web-ui
@@ -75,4 +75,6 @@ The line on the web page (#4, #5) is part of RC3. Robert, interactive in the coo
 Repeated on the RC3 stack, 2026-12-26 13:41: wifi-stored-3791 6 of 6 green. An independent review found no blocker; the designer approved the pictures.
 
 2026-12-26 otgw-docs, #4 and #5, log opened and read, on dev in 9fee2ffbf (beta.990; the number beta.956 in an older note lapsed). wifi-stored-3791: 6 of 6 green, five languages and one case with older firmware; 0 of 6 on the page before it (OTGW-field-data/_builds/artifacts-b2b/tests-3791/old.log). Pictures of both cases with synthetic data are in OTGW-field-data/_builds/artifacts-b2b/tests-3791/shots, approved by otgw-ux-designer. The field is only true or false, and the line is only yes or no. Not tested: the line on a real gateway.
+
+2026-12-26 otgw-docs: the sizes of the builds with this work are in the note on #13 of TASK-3835.
 <!-- SECTION:NOTES:END -->

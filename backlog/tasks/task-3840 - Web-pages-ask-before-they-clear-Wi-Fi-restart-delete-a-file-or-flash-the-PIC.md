@@ -5,10 +5,10 @@ status: In Review
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-25T06:42:18Z'
-updated_date: '2026-12-26T13:56:52Z'
+updated_date: '2026-12-26T16:32:33Z'
 field_updated_at:
-  content: '2026-12-26T13:56:52.855Z'
   status: '2026-12-26T13:56:52.855Z'
+  content: '2026-12-26T16:32:33.295Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -58,4 +58,6 @@ Robert, interactive in the coordinator session, 2026-12-25 about 07:38, on the c
 2026-12-26 otgw-webui, on the RC3 stack: pic-flash-confirm-3840 10 of 10 (13:47), confirm-before-loss-3840 3 of 3 (13:51), diyless-power-cut-3709 22 of 22 (14:04), all green. An independent review found no blocker; the designer approved the ten questions. For later: shortly after a newer hex file was fetched, the question can still name the old file version, because the page reads the list only once, 2 s after the request; the right file is flashed. Not tested: a real gateway.
 
 2026-12-26 otgw-docs, logs opened and read, on dev in c5e4d3768 (beta.991). confirm-before-loss-3840: 3 of 3 green, 0 of 3 on the old page. pic-flash-confirm-3840: 10 of 10 green, 0 of 10 on the old page (OTGW-field-data/_builds/artifacts-b2b/tests-3840/). Each test tries Cancel (no request) and OK (one request). #5: the question about the PIC is there in five languages; File Explorer has no language packs, so its questions are English. No PIC was flashed. Not tested: a real gateway.
+
+2026-12-26 otgw-docs: the sizes of the builds with this work are in the note on #13 of TASK-3835.
 <!-- SECTION:NOTES:END -->
