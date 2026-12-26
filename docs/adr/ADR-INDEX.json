@@ -18667,6 +18667,59 @@
       }
     },
     {
+      "id": "ADR-411",
+      "title": "The body of a web request is kept only when 4096 bytes in one block stay free (amends ADR-406)",
+      "path": "ADR-411-the-body-of-a-web-request-is-kept-only-when-4096-bytes-in-one-block-stay-free-amends-adr-406.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks...",
+      "topics": [
+        "memory",
+        "rest-api",
+        "web-server"
+      ],
+      "aliases": [
+        "free memory for the answer",
+        "TASK-3859"
+      ],
+      "components": [
+        "The memory check before a request body is kept"
+      ],
+      "symbols": [
+        "REST_BUSY_MIN_MAXBLOCK",
+        "WEB_BODY_ROOM_LEFT",
+        "webCaptureBody"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Check the largest free block before the allocation, with the size of that allocation included.",
+          "Break the connection off when the check fails, and do nothing else for that request."
+        ],
+        "must_not": [
+          "Refuse a request without a body in this check."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "test/host/testrestbodystale.py, cases M1 to M4: exactly enough memory, one byte less, a second body, and a request without a body."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-416",
       "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
       "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
@@ -27887,6 +27940,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-300",
+      "target": "ADR-411",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-301",
       "target": "ADR-147",
       "type": "related",
@@ -31655,6 +31714,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-406",
+      "target": "ADR-411",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-407",
       "target": "ADR-318",
       "type": "related",
@@ -31711,6 +31776,18 @@
     {
       "source": "ADR-410",
       "target": "ADR-378",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-411",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-411",
+      "target": "ADR-406",
       "type": "related",
       "resolved": true
     },
