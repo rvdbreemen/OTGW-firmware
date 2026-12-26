@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:35Z'
+updated_date: '2026-12-26T14:21:14Z'
+field_updated_at:
+  content: '2026-12-26T14:21:14.740Z'
 labels:
   - opentherm
   - otdirect
@@ -51,3 +54,9 @@ Definition of done, next to the project default:
 - [ ] #5 The repeating stops at a Write-Ack with the same request code, at Data-Invalid and at Unknown-DataID. A new RR= replaces a waiting one, and a mode change clears it.
 - [ ] #6 While a request is repeated, the status frame (MsgID 0) keeps going out on time.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." "1." answers the coordinator's question about TASK-3877 and TASK-3878, as passed on by the coordinator (15:21): both go into RC3.
+<!-- SECTION:NOTES:END -->

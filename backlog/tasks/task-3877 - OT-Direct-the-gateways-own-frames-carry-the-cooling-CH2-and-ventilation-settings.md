@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T23:01:30Z'
-updated_date: '2026-12-26T07:20:54Z'
+updated_date: '2026-12-26T14:21:11Z'
 field_updated_at:
-  content: '2026-12-26T07:20:54.072Z'
+  content: '2026-12-26T14:21:11.747Z'
 labels:
   - opentherm
   - otdirect
@@ -62,4 +62,6 @@ Definition of done, next to the project default:
 #7 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "Zichtbaar maken (Aanbevolen)". The question named what follows: a ventilation setting that was already on sends a real command after the update, and the gateway no longer asks for MsgID 101 by itself. Say both in the release notes.
 
 For #7: the page hides the rows otdopenbypass and otdautobypass with SET_HIDE_ROW (v2.js:5494 on cdf01c505). TASK-3121 did that because nothing in the firmware read them. The third row there, otdhasbypassrelay, is another setting and is not part of this answer.
+
+Robert, typed in the coordinator session, 2026-12-26 15:18: "Pak 3868,3869,3741 en 3742 plus 3767, 3754 en 3769. 1. Ja, de echte fouten moeten er opgelost worden, dus pak ze. En het geheugen ook. Zorg dan dat ze in RC3 meekomen." "1." answers the coordinator's question about TASK-3877 and TASK-3878, as passed on by the coordinator (15:21): both go into RC3.
 <!-- SECTION:NOTES:END -->
