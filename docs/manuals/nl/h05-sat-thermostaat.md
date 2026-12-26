@@ -248,10 +248,10 @@ De PWM AAN-tijd begint opnieuw elke keer dat SAT PWM ingaat en wanneer PWM eindi
 
 ### 5.6 Het veiligheidssysteem
 
-SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van een veiligheidslaag stuurt SAT `CS=0` naar de PIC, waarmee het setpoint-override wordt vrijgegeven en de wandthermostaat de ketel opnieuw direct bestuurt.
+SAT implementeert zes onafhankelijke verdedigingslagen. Alleen Laag 6 is een veiligheidsafsluiting, die SAT uitschakelt. De andere gevallen staan per laag beschreven.
 
 **Fundamentele veiligheidsprincipes:**
-- **Veilig bij falen:** elke fout resulteert in `CS=0`. De ketel valt terug op de wandthermostaat.
+- **Veilig bij falen:** als SAT niet kan regelen, stuurt het `CS=0`. De ketel valt terug op de wandthermostaat.
 - **Geen automatisch herstel na een veiligheidsafsluiting:** SAT blijft uitgeschakeld totdat de gebruiker het expliciet opnieuw inschakelt. Een verloren OpenTherm-verbinding is geen veiligheidsafsluiting; zie "OpenTherm weg" hieronder.
 - **Onafhankelijke lagen:** een bug in een laag raakt de andere lagen niet.
 
@@ -259,13 +259,13 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 **Laag 2: Uitschakel-veiligheid.** Wanneer SAT wordt uitgeschakeld (via instellingen, MQTT of REST API), wordt onmiddellijk `CS=0` gestuurd, de PID wordt gereset en alle toestandsvariabelen worden gewist.
 
-**Laag 3: Verlopen sensorwaarden.** Een externe ruimtetemperatuur vervalt na 5 minuten zonder update (`satsensormaxage`), een ruimtetemperatuur van een BLE-sensor na 5 minuten en een externe buitentemperatuur na 1 uur. Voor de ruimte valt SAT terug op de waarde van de OpenTherm-bus, zonder alarm; is ook die er niet, dan activeert Laag 5. Voor de buitentemperatuur neemt SAT de volgende geldige bron, zie "Buitentemperatuur ontbreekt" hieronder.
+**Laag 3: Verlopen sensorwaarden.** Een externe ruimtetemperatuur vervalt na 5 minuten zonder update (`satsensormaxage`), een ruimtetemperatuur van een BLE-sensor na 5 minuten en een externe buitentemperatuur na 1 uur. Voor de ruimte valt SAT terug op de waarde van de OpenTherm-bus, zonder alarm; is ook die er niet, zie dan Laag 5. Voor de buitentemperatuur neemt SAT de volgende geldige bron, zie "Buitentemperatuur ontbreekt" hieronder.
 
 **Laag 4: Harde temperatuurgrens.** Na elke berekening wordt het setpoint hard begrensd: vloerverwarming max 50 C, radiatoren max 80 C, globaal veiligheidsplafond instelbaar (standaard 65 C). Minimum: 10 C.
 
-**Laag 5: Aaneengesloten sensor-mislukkingen.** Als de ruimtetemperatuur 10 opeenvolgende keren ongeldig of ontbrekend is, activeert SAT een veiligheidsafsluiting. Elke geldige meting reset de teller.
+**Laag 5: Geen ruimtetemperatuur.** Dit stopt SAT niet en is geen veiligheidsafsluiting. Als geen enkele bron een geldige ruimtetemperatuur geeft, regelt SAT verder op alleen de stooklijn, met de buitentemperatuur, tot er weer een ruimtetemperatuur binnenkomt (TASK-1364).
 
-**Laag 6: PIC-communicatiefout.** Als de PIC-co-processor 5 opeenvolgende regelcycli niet bereikbaar is, activeert SAT een veiligheidsafsluiting. Een geslaagde `CS=`-opdracht reset de teller.
+**Laag 6: Geen weg om opdrachten te sturen.** Als de gateway 5 regelrondes achter elkaar geen werkende PIC en ook geen OT-Direct heeft, activeert SAT een veiligheidsafsluiting en schakelt het zichzelf uit. Eén ronde met verbinding zet de teller terug. Dit is de enige oorzaak van een veiligheidsafsluiting.
 
 #### Herstel na veiligheidsafsluiting
 
@@ -825,7 +825,7 @@ Na dat uur neemt SAT de volgende geldige bron: de buitentemperatuur van OpenTher
 | Ketel schakelt te vaak aan en uit | Coefficient te hoog of PWM-modus nodig | Verlaag de coefficient of schakel over op PWM. Verlaag `satcyclesperhour`. |
 | SAT stuurt geen setpoints | PIC niet bereikbaar | Controleer de seriele verbinding; controleer `otgw-pic/picavailable` via MQTT. |
 | Veiligheidslaag activeert herhaaldelijk | Ruimtetemperatuur ontbreekt | Controleer MQTT-push of OpenTherm ID 24. |
-| SAT schakelt zichzelf uit | Veiligheidslaag 5 of 6 | Controleer sensorgeldigheid en PIC-communicatie; zie `sat/safety_tripped`. |
+| SAT schakelt zichzelf uit | Veiligheidslaag 6: 5 regelrondes zonder PIC of OT-Direct | Controleer de verbinding met de PIC; zie `sat/safety_tripped`. |
 | Temperatuur schommelt sterk | Slechte ketelmodulatie (de ketel kan niet laag genoeg draaien) | Gebruik PWM. De PID-deadband staat vast op 0,1 C en is niet instelbaar. Bij het doel zet de tolerantieband (paragraaf 5.5) CH uit bij doel + 0,1 C en houdt hem minstens 10 minuten uit. |
 | Setpoint stijgt niet ver genoeg bij vriesweer | Coefficient te laag | Verhoog coefficient; controleer buitentemperatuurmeting. |
 | Home Assistant klimaatentiteit verschijnt niet | Auto-discovery uitgeschakeld of MQTT niet verbonden | Controleer MQTT-verbinding en HA-discovery instelling. |

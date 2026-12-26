@@ -1690,10 +1690,10 @@ The PWM ON time starts over every time SAT enters PWM and whenever PWM ends (as 
 
 ### 5.7 Safety System
 
-SAT implements six independent safety layers. Any single layer tripping sends `CS=0`, releasing the setpoint override and returning control to the wall thermostat immediately.
+SAT implements six independent safety layers. Only Layer 6 is a safety trip, which switches SAT off. The other cases are described per layer.
 
 **Fundamental safety principles:**
-- Fail-safe: every error results in `CS=0`. The boiler falls back to the wall thermostat.
+- Fail-safe: when SAT cannot control, it sends `CS=0`. The boiler falls back to the wall thermostat.
 - No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
@@ -1701,13 +1701,13 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 
-**Layer 3: Stale sensor fallback.** A room temperature from outside expires after 5 minutes (`satsensormaxage`), a BLE room temperature after 5 minutes, and an outside temperature after 1 hour. For the room SAT falls back to the OT bus value without alarming; if that is also unavailable, Layer 5 activates. For the outside temperature SAT takes the next valid source, see "Outside temperature missing" below.
+**Layer 3: Stale sensor fallback.** A room temperature from outside expires after 5 minutes (`satsensormaxage`), a BLE room temperature after 5 minutes, and an outside temperature after 1 hour. For the room SAT falls back to the OT bus value without alarming; if that is also unavailable, see Layer 5. For the outside temperature SAT takes the next valid source, see "Outside temperature missing" below.
 
 **Layer 4: Hard temperature ceiling.** After every calculation, the setpoint is clamped: underfloor max 50 C, radiators max 80 C, global safety ceiling configurable (default 65 C). Minimum is 10 C.
 
-**Layer 5: Consecutive sensor failure counter.** 10 consecutive invalid room temperature readings trips the safety.
+**Layer 5: Room temperature missing.** This does not stop SAT and is not a safety trip. When no source gives a valid room temperature, SAT goes on with the heating curve only, from the outside temperature, until a room temperature comes in again (TASK-1364).
 
-**Layer 6: PIC communication check.** 5 consecutive failed `CS=` commands trips the safety.
+**Layer 6: No way to send commands.** When the gateway has neither a working PIC nor OT-Direct in 5 control passes in a row, SAT trips the safety and switches itself off. One pass with a connection resets the counter. This is the only cause of a safety trip.
 
 **Recovery after safety shutdown:**
 1. The `safety_tripped` field is visible in the web interface (red badge), MQTT (`sat/safety_tripped`), and REST API.
