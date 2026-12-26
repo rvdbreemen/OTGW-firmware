@@ -7,15 +7,19 @@ binding: false
 gate: null
 documents_shipped: false
 verified_in: []
-superseded_by: null
 supersedes:
   - "ADR-105"
+superseded_by: null
+related:
+  - "ADR-416"
 ---
 # ADR-106: MQTT Topic Naming Mode — New Self-Describing Names by Default, Legacy OT-Spec Names via `settings.mqtt.bUseLegacyOtTopics` (Mutually Exclusive)
 
 ## Status
 
 Accepted, 2026-05-21.
+
+Amended by ADR-416 (Accepted 2026-12-26): `supports_pump_control` and `supports_remote_water_filling` (until now `supports_remote_reset`) are ON when their bit is 0, because in the specification a 1 means "not"; the old names keep the bit as it is.
 
 ## Context
 

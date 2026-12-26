@@ -385,3 +385,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-407 | Accepted | - | As long as a registration has not succeeded, the open web page tries again every 5 minutes. |
 | ADR-408 | Accepted | - | This record decides nothing new. |
 | ADR-409 | Accepted | - | While a tolerance band pause holds heating off, the 5 minute count from PWM to continuous does not run. |
+| ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |

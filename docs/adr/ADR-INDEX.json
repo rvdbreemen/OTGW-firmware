@@ -18610,6 +18610,67 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-416",
+      "title": "The MQTT topics for pump control and remote water filling say ON when the boiler supports it, and supports_remote_reset is renamed (amends ADR-106)",
+      "path": "ADR-416-the-mqtt-topics-for-pump-control-and-remote-water-filling-say-on-when-the-boiler-supports-it-and-supports-remote-reset-is-renamed-amends-adr-106.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp...",
+      "topics": [
+        "home assistant",
+        "mqtt",
+        "opentherm"
+      ],
+      "aliases": [
+        "MsgID 3 bit 4 and bit 6",
+        "supports_pump_control",
+        "supports_remote_reset",
+        "supports_remote_water_filling"
+      ],
+      "components": [
+        "MQTT topics of the boiler configuration (MsgID 3)"
+      ],
+      "symbols": [
+        "bUseLegacyOtTopics",
+        "print_slavememberid"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Turn only bits 4 and 6 round, and only under their new names.",
+          "Change the name and the direction of bit 6 in the same release, so that no version has one without the other.",
+          "Empty the old announcement in both forms of the device layout, with and without the device in the name.",
+          "Name the change in docs/BREAKINGCHANGES.md, in docs/api/MQTT.md and in the release notes, with the old and the new name and meaning."
+        ],
+        "must_not": [
+          "Change slaveconfiguration, the old names, or what SAT does with bit 4.",
+          "Use the name supportsremotereset for MsgID 5, bit 1, or for anything else.",
+          "Turn another topic round because of this record."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "printslavememberid(): supportspumpcontrol and supportsremotewaterfilling are ON with their bit at 0 and OFF with it at 1, each bit on its own.",
+          "With the old names: ON exactly when the bit is 1.",
+          "The other bits and slaveconfiguration give the same before and after.",
+          "The cleanup empties the old announcement of supportsremotereset in both forms, and leaves supportsremotewaterfilling and remotewaterfillingfunction alone."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21149,6 +21210,18 @@
       "source": "ADR-106",
       "target": "ADR-105",
       "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-106",
+      "target": "ADR-416",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-106",
+      "target": "ADR-416",
+      "type": "related",
       "resolved": true
     },
     {
@@ -31114,6 +31187,18 @@
     {
       "source": "ADR-409",
       "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-416",
+      "target": "ADR-105",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-416",
+      "target": "ADR-106",
       "type": "related",
       "resolved": true
     }
