@@ -54,7 +54,7 @@ class OptIn(unittest.TestCase):
         for need in ("rtel::stageDiscardAll(remoteTelemetryStage, remoteTelemetryStageCount);", "remoteTelemetry.begin("):
             self.assertIn(need, drop)
         for fn in ("static void remoteTelemetryResume() {", "static void remoteTelemetryBlocked() {",
-                   "static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN, uint32_t refusedWait = 0) {"):
+                   "static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool uidClash, uint32_t refusedWait = 0) {"):
             self.assertIn("if (!remoteTelemetryWanted) return;", body(DEV, fn), fn)
         task = body(DEV, "static void remoteTelemetryTask(void *) {")
         self.assertIn("if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;", task)

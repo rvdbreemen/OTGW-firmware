@@ -1,9 +1,13 @@
 ---
 id: TASK-3895
 title: 'Remote telemetry: no waiting time of the upload is longer than 10 minutes'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T11:24:54Z'
+updated_date: '2026-12-26T12:58:38Z'
+field_updated_at:
+  status: '2026-12-26T12:58:35.358Z'
+  content: '2026-12-26T12:58:38.496Z'
 labels:
   - firmware
   - telemetry
@@ -15,6 +19,9 @@ ordinal: 3851000
 workflow_history:
   - at: '2026-12-26T11:25:03Z'
     status: To Do
+  - at: '2026-12-26T12:58:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -44,3 +51,17 @@ What it costs, as the coordinator told Robert: in a long failure every gateway t
 - [ ] #5 Bench: a failure of the collection point that is longer than the old first waits; the time between the return of the server and the first stored record is at most 10 minutes and is in the notes
 - [ ] #6 python evaluate.py --quick shows no new FAIL; the image size and the static RAM are in the notes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. ADR-419. 2. One maximum of 10 minutes for every reason, and the regular check every 10 minutes; the measurement of how fast the buffer fills goes away. 3. Host test on the real functions, red on the code before. 4. Simulation of 100 gateways with the old and the new maximum. 5. Bench with a stand-in collection point.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision: ADR-419, accepted by Robert, typed on 2026-12-26 at 12:47: "Accept ADR 419. En taak 3895 klopt met 10min." The regular check goes from 15 to 10 minutes too.
+
+Limit of criterion 4: the host test makes records in the first twelve minutes of a silence of four hours. It shows that waiting shorter costs no record. Records that a full buffer pushes out are not part of it.
+<!-- SECTION:NOTES:END -->

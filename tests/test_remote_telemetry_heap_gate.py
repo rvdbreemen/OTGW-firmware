@@ -37,7 +37,7 @@ class HeapGate(unittest.TestCase):
             gate = body[body.index("rtel::heapGateOk("):body.index(".connect(")]
             self.assertIn("remoteTelemetryLastSkipped = true", gate, sig)
         self.assertIn("static bool remoteTelemetryLastSkipped", SRC[:SRC.index("static int remoteTelemetryRefresh(")])
-        self.assertIn("remoteTelemetryLastSkipped && !maxWait", fn(SRC, "static void remoteTelemetryBackoff("))
+        self.assertIn("remoteTelemetryLastSkipped && !uidClash", fn(SRC, "static void remoteTelemetryBackoff("))
 
     def test_old_refresh_that_looked_like_a_server_failure_is_caught(self):
         old = SRC.replace("remoteTelemetryHeapSkips++; remoteTelemetryLastSkipped = true; return 0; }", "remoteTelemetryHeapSkips++; return 0; }", 1)

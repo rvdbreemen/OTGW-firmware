@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""TASK-3516 AC1 (ADR-353 rule 1, Robert "A: accepteer" 2026-12-17): the backoff cap of an unreachable service is half the
-buffer time of this unit, clamped to 15..240 minutes, and the ladder can reach it.
+"""TASK-3895, ADR-419: no wait of the remote telemetry upload is longer than 10 minutes, whatever the reason.
 
-Compiles the REAL backoff part of src/OTGW-firmware/RemoteTelemetryPolicy.h (from BACKOFF_FIRST_MS up to enum Outcome, the
-same slice tests/test_remote_telemetry_backoff.py uses) and checks:
-  1  capFor() for the field classes of the 17 Dec report (3.1 to 13.8 KB a minute appended to a 1536 KB ring, the 20 byte
-     entry header counted in the rate): half the buffer time, 55 to 240 minutes; the 15 minute floor before 10 minutes of
-     rate data, for an empty ring or a zero rate; the 240 minute ceiling for a quiet unit
-  2  the ladder: BACKOFF_STEPS lets the base reach 256 minutes, so backoffMs() reaches a 240 minute cap (9 steps, 0..8)
-  3  the append-rate average: a running mean over the first hour, then an average over about 60 minutes; ten minutes of
-     data before the cap may grow
-  4  the blocked, stopped and refresh cap stays 15 minutes (ADR-317 part A, ADR-353 rule 2)
+Compiles the REAL remoteTelemetryUploadDone, remoteTelemetryOutcomeKeeps, remoteTelemetryBackoff and remoteTelemetryBlocked of
+src/OTGW-firmware/RemoteTelemetryDevice.h with the REAL RemoteTelemetryPolicy.h, and lets every kind of failure happen 40 times in a
+row, for the smallest, the largest and many random values. The clock, the capture and the ring are stubs.
+A second part runs the send path of test_telemetry_refused_record_waits_3893.py against a collection point that is silent for four
+hours, with a new record every 3.1 s in the first twelve minutes: no record may be given up.
+
+The code before ADR-419: OTGW_SRC_DIR=<old src/OTGW-firmware> runs the same cases on it.
+Replaces the test of the cap "half the buffer time" (TASK-3516, ADR-353 rule 1), which ADR-419 takes away.
 Run: python tests/test_remote_telemetry_backoff_cap.py
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,110 +21,140 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import test_remote_telemetry_backoff_reset as reset  # noqa: E402
+import test_telemetry_refused_record_waits_3893 as send  # noqa: E402
+from test_remote_telemetry_local_start_leak import extract  # noqa: E402
 from test_sat_pwm_override import compile_cpp  # noqa: E402
 
-POLICY = (HERE.parent / "src" / "OTGW-firmware" / "RemoteTelemetryPolicy.h").read_text(encoding="utf-8")
+SRC = Path(os.environ.get("OTGW_SRC_DIR", HERE.parent / "src" / "OTGW-firmware")).resolve()
 MIN = 60000
-RING = 1536 * 1024
+STEPS = [1 * MIN, 2 * MIN, 4 * MIN, 8 * MIN] + [10 * MIN] * 36
+
+GATE = '{\\"data\\":{},\\"message\\":\\"otgw-paused\\",\\"status\\":503}'
+CASES = {   # name: what happens after a good login, or instead of one
+    "silent": "remoteTelemetryUploadDone(1, rtel::OUT_DOWN, false);",
+    "http 429": 'remoteTelemetryUploadDone(1, rtel::classifyReply(429, ""), false);',
+    "http 502": 'remoteTelemetryUploadDone(1, rtel::classifyReply(502, ""), false);',
+    "http 401": 'remoteTelemetryUploadDone(1, rtel::classifyReply(401, ""), false);',
+    "paused by the server": f'remoteTelemetryUploadDone(1, rtel::classifyReply(503, "{GATE}"), false);',
+    "blocked": "remoteTelemetryUploadDone(1, rtel::OUT_BLOCKED, true);",
+    "blocked, and silent": 'remoteTelemetryBlockedNow = true; remoteTelemetryBackoff(F("x"), false);',
+    "stopped, and silent": 'remoteTelemetryStopped = true; remoteTelemetryBackoff(F("x"), false);',
+    "id with another secret": 'remoteTelemetryBackoff(F("x"), true);',
+}
 
 MAIN = r"""
-#include <cstdio>
+static void go(int c) { switch (c) { @CASES@ } }
 int main() {
-  const uint32_t ring = 1536u * 1024u;
-  const uint32_t rates[] = {3174u, 6000u, 10000u, 14131u, 100u};      // bytes a minute: 3.1 KB, ..., 13.8 KB, a quiet unit
-  for (uint32_t r : rates) printf("CAP %u %u\n", r, rtel::capFor(ring, r, true));
-  printf("WARM %u\n", rtel::capFor(ring, 3174u, false));
-  printf("EMPTY %u %u\n", rtel::capFor(0, 3174u, true), rtel::capFor(ring, 0, true));
-  printf("STEPS %u\n", (unsigned)rtel::BACKOFF_STEPS);
-  uint32_t hi = 0;
-  for (int step = 0; step < 20; step++) {
-    uint32_t w = rtel::backoffMs((uint8_t)step, 10000u, rtel::capFor(ring, 3174u, true));   // rnd 10000: 100 % of the base
-    printf("LADDER %d %u\n", step, w);
+  for (int c = 0; c < @N@; c++) for (int k = 0; k < 40; k++) {
+    uint32_t lo = 0xFFFFFFFFu, hi = 0;
+    for (uint32_t r = 0; r < 600; r++) {
+      g_rnd = r < 2 ? r * 10000u : r * 2654435761u;      // 50 %, 100 % and values in between
+      remoteTelemetryBackoffStep = (uint8_t)k; remoteTelemetryStopped = remoteTelemetryBlockedNow = false;
+      go(c);
+      const uint32_t w = remoteTelemetryNextProbe - g_now;
+      if (w < lo) lo = w;
+      if (w > hi) hi = w;
+    }
+    printf("M %d %d %u %u %d\n", c, k, (unsigned)lo, (unsigned)hi, (int)remoteTelemetryBackoffStep - k);
   }
-  rtel::RateAvg a;
-  for (int m = 1; m <= 9; m++) rtel::rateUpdate(a, 10000u);
-  printf("AVG9 %u %d\n", a.perMin, (int)rtel::rateReady(a));
-  rtel::rateUpdate(a, 10000u);
-  printf("AVG10 %u %d\n", a.perMin, (int)rtel::rateReady(a));
-  for (int m = 0; m < 50; m++) rtel::rateUpdate(a, 10000u);
-  for (int m = 0; m < 60; m++) rtel::rateUpdate(a, 4000u);                                // the rate falls to 4000 for an hour
-  printf("AVGDROP %u\n", a.perMin);
-  rtel::RateAvg b;
-  for (int m = 0; m < 30; m++) rtel::rateUpdate(b, (m % 2) ? 2000u : 6000u);             // records close unevenly: mean 4000
-  printf("AVGMEAN %u\n", b.perMin);
-  printf("PAUSE %u %u\n", rtel::BACKOFF_PAUSE_MAX_MS, rtel::BACKOFF_MAX_MS);
   return 0;
 }
 """
 
+SILENT = "  if (is(\"down\") && t < 240u * 60000u) return 0;\n"
 
-class BackoffCap(unittest.TestCase):
-    @staticmethod
-    def rows_for(policy, tmp, name):
-        cpp = Path(tmp) / f"{name}.cpp"
-        a = policy.index("static const uint32_t BACKOFF_FIRST_MS")
-        b = policy.index("enum Outcome", a)
-        body = "namespace rtel {\n" + policy[a:b] + "}\n"
-        cpp.write_text("#include <cstddef>\n#include <cstdint>\n" + body + MAIN, encoding="utf-8")
-        exe = compile_cpp(cpp, Path(tmp) / (f"{name}.exe" if os.name == "nt" else name))
-        if exe is None:
-            raise unittest.SkipTest("no host compiler")
-        out = subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout
-        return out, [l.split() for l in out.splitlines()]
 
+def source(text, policy_path):
+    old = "static uint32_t remoteTelemetryCapMs() {" in text
+    pre = reset.OUT_PRE.replace("@HDR@", str(policy_path).replace("\\", "/"))
+    pre = pre.replace("static int g_blocked = 0;\nstatic void remoteTelemetryBlocked() { g_blocked++; }\n",
+                      "static rtel::RemoteCfg remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};\nstatic void remoteTelemetryApplyRemote() {}\n")
+    pre, n = re.subn(r"static uint32_t remoteTelemetryRandom\(\) \{[^\n]*\n", "static uint32_t g_rnd = 0;\nstatic uint32_t remoteTelemetryRandom() { return g_rnd; }\n", pre)
+    assert n == 1 and "g_blocked" not in pre
+    if old:
+        pre += "static rtel::RateAvg remoteTelemetryRate = {14131u, 60};      // the busiest class: half its buffer is about 55 minutes\n"
+    a = text.index("static const uint8_t REMOTE_TELEMETRY_REFUSE_MAX")
+    body = text[a:text.index("static bool remoteTelemetryOutcomeKeeps(", a)]
+    for h in (["static uint32_t remoteTelemetryCapMs() {"] if old else []) + ["static void remoteTelemetryBackoff(", "static void remoteTelemetryBlocked() {",
+              "static bool remoteTelemetryOutcomeKeeps(", "static void remoteTelemetryUploadDone("]:
+        body += extract(text, h)
+    cases = " ".join(f"case {i}: {{ {c} }} break;" for i, c in enumerate(CASES.values()))
+    return pre + body + MAIN.replace("@CASES@", cases).replace("@N@", str(len(CASES)))
+
+
+def table(tmp, name, change=lambda f, s: s):
+    text = {f: change(f, (SRC / f).read_text(encoding="utf-8").replace("\r\n", "\n")) for f in ("RemoteTelemetryDevice.h", "RemoteTelemetryPolicy.h")}
+    d = Path(tmp) / name
+    d.mkdir()
+    (d / "RemoteTelemetryPolicy.h").write_text(text["RemoteTelemetryPolicy.h"], encoding="utf-8")
+    cpp = d / "cap.cpp"
+    cpp.write_text(source(text["RemoteTelemetryDevice.h"], d / "RemoteTelemetryPolicy.h"), encoding="utf-8")
+    exe = compile_cpp(cpp, d / ("cap.exe" if os.name == "nt" else "cap"))
+    if exe is None:
+        return None
+    rows = {}
+    for line in subprocess.run([str(exe)], capture_output=True, text=True, check=True).stdout.splitlines():
+        c, _, lo, hi, step = (int(x) for x in line.split()[1:])
+        rows.setdefault(list(CASES)[c], []).append((lo, hi, step))
+    return rows
+
+
+class NoWaitAboveTenMinutes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        out, cls.rows = cls.rows_for(POLICY, cls.tmp.name, "cap")
-        print(out)
+        cls.rows = table(cls.tmp.name, "real")
+        if cls.rows is None:
+            raise unittest.SkipTest("no host compiler")
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def get(self, tag):
-        return [r[1:] for r in self.rows if r[0] == tag]
+    def test_every_reason_and_any_number_of_failures(self):
+        self.assertEqual(list(self.rows), list(CASES))
+        for name, rows in self.rows.items():
+            with self.subTest(name):
+                print(f"  {name}: longest {max(hi for _, hi, _ in rows) / MIN:.1f} min")
+                self.assertEqual([hi for _, hi, _ in rows], STEPS)
+                self.assertEqual([lo for lo, _, _ in rows], [s // 2 for s in STEPS], "a random part of 50 to 100 %")
+                self.assertEqual({s for _, _, s in rows}, {1}, "every failure counts one step")
 
-    def test_1_cap_is_half_the_buffer_time_clamped(self):
-        cap = {int(r): int(c) for r, c in self.get("CAP")}
-        half = lambda rate: RING / 2 / rate * MIN
-        self.assertAlmostEqual(cap[14131], half(14131), delta=MIN)        # heaviest class: about 55 min
-        self.assertTrue(54 * MIN <= cap[14131] <= 57 * MIN, cap[14131])
-        self.assertAlmostEqual(cap[10000], half(10000), delta=MIN)
-        self.assertAlmostEqual(cap[6000], half(6000), delta=MIN)
-        self.assertEqual(cap[3174], 240 * MIN, "3.1 KB a minute gives about 248 min: clamped to 240")
-        self.assertEqual(cap[100], 240 * MIN, "a quiet unit: the 240 minute ceiling")
+    def test_a_maximum_of_15_minutes_goes_red(self):
+        def change(f, s):
+            if f.endswith("Policy.h"):
+                s, n = re.subn(r"BACKOFF_MAX_MS( *)= 10UL", r"BACKOFF_MAX_MS\1= 15UL", s)
+                self.assertEqual(n, 1)
+            return s
+        rows = table(self.tmp.name, "m15", change)
+        self.assertEqual(max(hi for r in rows.values() for _, hi, _ in r), 15 * MIN)
 
-    def test_1b_floor_before_ten_minutes_and_for_no_data(self):
-        self.assertEqual(int(self.get("WARM")[0][0]), 15 * MIN)
-        self.assertEqual([int(v) for v in self.get("EMPTY")[0]], [15 * MIN, 15 * MIN])
+    def test_the_regular_check_is_ten_minutes_too(self):
+        dev = (SRC / "RemoteTelemetryDevice.h").read_text(encoding="utf-8")
+        self.assertRegex(dev, r"REMOTE_TELEMETRY_REFRESH_MS = 10UL \* 60UL \* 1000UL;")
 
-    def test_2_ladder_reaches_the_cap_in_nine_steps(self):
-        self.assertEqual(int(self.get("STEPS")[0][0]), 8)
-        lad = {int(s): int(w) for s, w in self.get("LADDER")}
-        for s in range(0, 8):
-            self.assertEqual(lad[s], MIN << s, s)                          # 1, 2, 4, ... 128 min
-        self.assertEqual(lad[8], 240 * MIN, "step 8: base 256 min, capped at 240")
-        self.assertEqual(lad[19], 240 * MIN)
-
-    def test_2b_red_on_the_old_six_step_ladder(self):
-        import re
-        mut, n = re.subn(r"BACKOFF_STEPS\s*=\s*8;", "BACKOFF_STEPS = 6;", POLICY)
-        self.assertEqual(n, 1)
-        _, rows = self.rows_for(mut, self.tmp.name, "six")
-        lad = {int(r[1]): int(r[2]) for r in rows if r[0] == "LADDER"}
-        print(f"  mutant 6 steps: step 8 waits {lad[8] // 60000} min")
-        self.assertLess(lad[8], 240 * 60000, "with 6 steps the ladder stops at 64 min and never reaches the cap")
-
-    def test_3_rate_average(self):
-        self.assertEqual(self.get("AVG9")[0], ["10000", "0"], "nine minutes: not ready, the cap stays at the floor")
-        self.assertEqual(self.get("AVG10")[0], ["10000", "1"], "ten minutes: ready")
-        drop = int(self.get("AVGDROP")[0][0])
-        self.assertTrue(4000 < drop < 7000, f"an hour at 4000 after 10000: the average follows over about an hour ({drop})")
-        self.assertEqual(int(self.get("AVGMEAN")[0][0]), 4000, "the first hour is a plain running mean")
-
-    def test_4_blocked_and_capturing_caps_stay_15_min(self):
-        self.assertEqual([int(v) for v in self.get("PAUSE")[0]], [15 * MIN, 15 * MIN])
+    def test_four_hours_of_silence_cost_no_record(self):
+        old_server, old_main = send.SERVER, send.MAIN
+        try:
+            at = "  if (is(\"window\")"
+            self.assertEqual(send.SERVER.count(at), 1)
+            send.SERVER = send.SERVER.replace(at, SILENT + at)
+            self.assertEqual(send.MAIN.count("pass < 4 * 7200"), 1)
+            send.MAIN = send.MAIN.replace("pass < 4 * 7200", "pass < 6 * 7200")
+            exe = send.build(self.tmp.name, "down")
+        finally:
+            send.SERVER, send.MAIN = old_server, old_main
+        for rnd in (0, 3333, 10000):
+            with self.subTest(rnd=rnd):
+                offers, end, _ = send.run(exe, "down", rnd)
+                gaps = [b[1] - a[1] for a, b in zip(offers, offers[1:]) if a[2] == 0]
+                first = next(t for _, t, st in offers if st == 200) - 240 * MIN
+                print(f"  random {rnd}: {len(gaps)} attempts in four hours, longest wait {max(gaps) / MIN:.2f} min, first record {first / MIN:.2f} min after the return")
+                self.assertLessEqual(max(gaps), 10 * MIN + 1500)      # the task looks every 500 ms
+                self.assertLessEqual(first, 10 * MIN + 1500)
+                send.all_stored(end, "no record is given up")
+                send.in_order(offers)
 
 
 if __name__ == "__main__":

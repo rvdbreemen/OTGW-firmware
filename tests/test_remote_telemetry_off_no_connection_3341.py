@@ -59,15 +59,15 @@ static bool platformMutexLock(PlatformMutex, uint32_t) { return true; }
 static void platformMutexUnlock(PlatformMutex) {}
 static volatile bool remoteTelemetryActive = false, remoteTelemetryWanted = false, remoteTelemetryStopped = false;
 static volatile RemoteTelemetrySvc remoteTelemetrySvc = SVC_OFF;
-static uint32_t remoteTelemetryNextProbe = 0, remoteTelemetryLastRefresh = 0, remoteTelemetryAppendBytes = 0;
-static rtel::RateAvg remoteTelemetryRate;
+static uint32_t remoteTelemetryNextProbe = 0, remoteTelemetryLastRefresh = 0;
 static char remoteTelemetrySecret[33] = "0123", remoteTelemetryToken[8] = "T";
-static const uint32_t REMOTE_TELEMETRY_INTERVAL_MS = 10000UL, REMOTE_TELEMETRY_REFRESH_MS = 15UL * 60UL * 1000UL;
+static const uint32_t REMOTE_TELEMETRY_INTERVAL_MS = 10000UL, REMOTE_TELEMETRY_REFRESH_MS = 10UL * 60UL * 1000UL;
 static bool g_budget = true;
 static void remoteTelemetryUpdateActive() {}
 static void remoteTelemetryEvMinute() {}
 static int64_t remoteTelemetryNowUs() { return (int64_t)g_now * 1000; }
 static void remoteTelemetryCloseLocked(int64_t) { g_closed++; }
+static struct { void *storeTask; } g_bufs, *remoteTelemetryBufs = &g_bufs;   // ADR-417: no store task here
 static void remoteTelemetryDrainStage() {}
 static bool remoteTelemetryMayUpload(uint32_t) { return g_budget; }
 static void remoteTelemetrySendBurst() { g_burst++; }
@@ -79,7 +79,7 @@ static void remoteTelemetryApplyStop() {}
 static void remoteTelemetryApplyRemote() {}
 static void remoteTelemetryBlocked() {}
 static void remoteTelemetryResume() { if (remoteTelemetryWanted) remoteTelemetrySvc = SVC_UP; }
-static void remoteTelemetryBackoff(const __FlashStringHelper *, bool, rtel::Outcome = rtel::OUT_DOWN, uint32_t = 0) {}
+static void remoteTelemetryBackoff(const __FlashStringHelper *, bool, uint32_t = 0) {}
 """
 
 MAIN = r"""

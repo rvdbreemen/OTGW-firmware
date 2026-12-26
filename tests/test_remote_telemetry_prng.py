@@ -63,7 +63,6 @@ static char remoteTelemetryUid[16] = "testunit01";
 static void remoteTelemetryPause(bool) {}
 static void remoteTelemetryUpdateActive() {}
 static void remoteTelemetryEvUploadPause(bool, const char *) {}
-static uint32_t remoteTelemetryCapMs() { return rtel::BACKOFF_MAX_MS; }
 """
 
 MAIN = r"""
@@ -130,7 +129,7 @@ class Prng(unittest.TestCase):
     def test_3_equal_jitter_50_to_100_percent(self):
         for u in range(20):
             for step, w in schedule(self.exe, u, 4242 + u):
-                base = min(60000 << min(step, 8), 15 * 60000)
+                base = min(60000 << min(step, 4), 10 * 60000)
                 self.assertTrue(base // 2 <= w <= base, (u, step, w, base))
 
     def test_4_the_state_stays_inside(self):
@@ -144,8 +143,7 @@ class Prng(unittest.TestCase):
         self.assertEqual(len(re.findall(r"remoteTelemetryRng\b", tree)), len(uses), "no other file touches it")
         for line in DEV[fn:end].splitlines():
             self.assertNotRegex(line, r"Debug|prefs|je\.field|printf", "no debug line, NVS key or health field in the generator")
-        self.assertNotIn("platformHardwareRandom(), cap", DEV, "every backoff wait draws from the per-unit generator")
-        self.assertNotIn("platformHardwareRandom(), rtel::BACKOFF_PAUSE_MAX_MS", DEV)
+        self.assertNotRegex(DEV, r"(backoffMs|refusedWaitMs)\([^;]*platformHardwareRandom", "every backoff wait draws from the per-unit generator")
 
     def test_5_mutant_mac_only_seed_repeats_at_every_boot(self):
         exe = self.mutant_exe("maconly", "x ^= (uint64_t)hw << 16;", "")

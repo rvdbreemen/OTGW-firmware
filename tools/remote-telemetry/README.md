@@ -163,7 +163,7 @@ reinstall the normal Arduino ESP32 framework and SDK libraries before using that
   events, health every minute, mode changes and the port 25238 bridge commands. `decode_all.py` writes them to
   `events.log` (one line per event: time, type, fields as JSON). Every call site is inside `#if HAS_REMOTE_TELEMETRY`.
 - **Telemetry mode (TASK-2906):** the device record's `mode` / `flags` / `mode_until` (set by the maintainer) switch
-  the log flags of `debugFlags.h` from the login and the token refresh every 15 minutes (`rtel::parseRemote`,
+  the log flags of `debugFlags.h` from the login and the token refresh every 10 minutes (`rtel::parseRemote`,
   `rtel::remoteEffective`, `remoteTelemetryApplyRemote`); flags the user had on stay on afterwards.
 - **Send queue (TASK-2905):** one record slot; a second one in PSRAM on PSRAM boards, oldest sent first.
 - **SATTICK (TASK-2905):** with SAT debug off the SATTICK lines go only to the recorder (`SATTickTf` in

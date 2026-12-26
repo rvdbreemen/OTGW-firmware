@@ -5,10 +5,9 @@
 **  status from the collection point means. No Arduino dependencies, so tests/test_remote_telemetry_policy.py
 **  compiles this header as it is.
 **
-**  Backoff while the service is unreachable: 5 min after the first failure, doubling per failure, capped at
-**  24 h; each wait is stretched by a random 0 to 20 % so that gateways that lost the service at the same
-**  moment do not all come back in the same minute. Base waits: 5, 10, 20, 40, 80, 160, 320, 640, 1280 min,
-**  then 24 h for every failure after that. Reset to step 0 on the first success.
+**  Backoff after a failed attempt (ADR-419): steps of 1, 2, 4, 8 and then 10 minutes, whatever the reason. The real
+**  wait is a random part of the step, 50 to 100 %, so gateways that lost the service at the same moment do not all
+**  come back together. Back to the first step only after a stored record.
 ***************************************************************************
 */
 #pragma once
@@ -19,18 +18,17 @@
 namespace rtel {
 
 // TASK-2901 (Robert 2026-11-19): after a failed delivery the next attempt follows after about a minute, then the wait
-// doubles per failure up to 15 minutes while capture runs, and also up to 15 minutes while capture is paused (blocked,
-// uid clash, send queue full; was 60 minutes before TASK-3213 P6, ADR-317 part A, kept by ADR-353 rule 2). Each wait is spread at random over 50-100 % of its base ("equal jitter"), so gateways that
-// lost the collection point together come back spread out instead of all at once.
+// doubles per failure up to 10 minutes, the same for every reason (Robert 2026-12-26: "Ja Max 10min.", ADR-419). Each wait
+// is spread at random over 50-100 % of its base ("equal jitter"), so gateways that lost the collection point together come
+// back spread out instead of all at once.
 static const uint32_t BACKOFF_FIRST_MS     = 60UL * 1000UL;
-static const uint32_t BACKOFF_MAX_MS       = 15UL * 60UL * 1000UL;   // while capturing
-static const uint32_t BACKOFF_PAUSE_MAX_MS = 15UL * 60UL * 1000UL;   // while paused: a block, pause or stop on the server is noticed within about 15 min
-static const uint8_t  BACKOFF_STEPS        = 8;    // 1, 2, 4, ... 256 min before the cap (ADR-353 rule 1: the ladder reaches 240 min)
+static const uint32_t BACKOFF_MAX_MS       = 10UL * 60UL * 1000UL;
+static const uint8_t  BACKOFF_STEPS        = 4;    // 1, 2, 4, 8 min, then the maximum
 
-// Wait before the next attempt after failure number step + 1, capped at capMs. rnd is any 32-bit random value.
-inline uint32_t backoffMs(uint8_t step, uint32_t rnd, uint32_t capMs = BACKOFF_MAX_MS) {
+// Wait before the next attempt after failure number step + 1, never longer than BACKOFF_MAX_MS. rnd is any 32-bit random value.
+inline uint32_t backoffMs(uint8_t step, uint32_t rnd) {
   uint64_t base = (uint64_t)BACKOFF_FIRST_MS << (step < BACKOFF_STEPS ? step : BACKOFF_STEPS);
-  if (base > capMs) base = capMs;
+  if (base > BACKOFF_MAX_MS) base = BACKOFF_MAX_MS;
   return (uint32_t)(base / 2 + base / 2 * (rnd % 10001u) / 10000u);   // 50.00 to 100.00 % of base
 }
 
@@ -56,35 +54,6 @@ inline uint32_t prngNext(uint32_t &s) {
   s ^= s << 5;
   return s;
 }
-
-// TASK-3516, ADR-353 rule 1 (Robert 2026-12-17, "A: accepteer"): an unreachable service may hold a unit back for up to half
-// of its own buffer time, at least 15 and at most 240 minutes. The buffer time is the ring size over the rate at which this
-// unit appends to it (entry header included), averaged over about an hour. Before 10 minutes of rate data, for an empty ring
-// or a zero rate, the cap is the floor. Every other outcome keeps BACKOFF_MAX_MS (ADR-353 rule 2).
-static const uint32_t CAP_FLOOR_MS = 15UL * 60UL * 1000UL;
-static const uint32_t CAP_CEIL_MS  = 240UL * 60UL * 1000UL;
-
-inline uint32_t capFor(uint32_t ringBytes, uint32_t bytesPerMin, bool rateReady) {
-  if (!rateReady || !ringBytes || !bytesPerMin) return CAP_FLOOR_MS;
-  const uint64_t ms = (uint64_t)(ringBytes / 2) * 60000ULL / bytesPerMin;
-  if (ms < CAP_FLOOR_MS) return CAP_FLOOR_MS;
-  if (ms > CAP_CEIL_MS) return CAP_CEIL_MS;
-  return (uint32_t)ms;
-}
-
-// The append rate in bytes a minute: a plain running mean over the first hour, then an average over about 60 minutes
-// (each new minute weighs 1/60). Fed once a minute with the bytes appended to the ring in that minute.
-struct RateAvg { uint32_t perMin = 0; uint16_t minutes = 0; };
-static const uint16_t RATE_WINDOW_MIN = 60;
-static const uint16_t RATE_READY_MIN  = 10;
-
-inline void rateUpdate(RateAvg &a, uint32_t bytesThisMinute) {
-  if (a.minutes < 0xFFFF) a.minutes++;
-  const uint32_t n = a.minutes < RATE_WINDOW_MIN ? a.minutes : RATE_WINDOW_MIN;
-  const int64_t d = (int64_t)bytesThisMinute - (int64_t)a.perMin;
-  a.perMin = (uint32_t)((int64_t)a.perMin + d / (int64_t)n);
-}
-inline bool rateReady(const RateAvg &a) { return a.minutes >= RATE_READY_MIN; }
 
 // TASK-3516, ADR-353 rule 7 (Robert 2026-12-17, "A: accepteer"; B read as "at most B back to back" by the architect
 // 2026-12-19): the catch-up after an outage is a scheduled token bucket, the same for every unit. One token every
@@ -124,7 +93,7 @@ enum Outcome : uint8_t {
   OUT_DUPLICATE, // 400 whose body names a unique-index violation on seq (TASK-3199): the collection point already holds this batch
   OUT_PAUSED     // 503 whose message starts with "otgw-": a deliberate answer of the ingest gate (OTGW-dashboard otgw_dash_lib.js:
                  // paused, stopped, disk guard, restart ramp; otgw_dash_gate.pb.js: gate error). The copy stays held and the wait
-                 // keeps the 15 minute cap (TASK-3516, ADR-353 rule 2 as clarified 2026-12-19: an answer is not silence)
+                 // is the one of every other failure (ADR-419)
 };
 
 inline Outcome classify(int status) {

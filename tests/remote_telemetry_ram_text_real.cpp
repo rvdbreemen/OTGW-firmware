@@ -139,6 +139,7 @@ struct RemoteTelemetryRecOnly {
   size_t write(const uint8_t *buf, size_t size);
 };
 RemoteTelemetryTee remoteTelemetryTee;
+static uint32_t remoteTelemetryLocalLost = 0;             // ADR-417: counted where a record finds no staging slot
 
 // ---- the REAL recorder text -------------------------------------------------------------------------------------------------------
 #define SAT_BLE_MAX_ROSTER 8   // SATtypes.h; the known BLE sensors are words of the filter (TASK-3793), none here

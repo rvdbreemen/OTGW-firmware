@@ -357,14 +357,14 @@ class Wiring(unittest.TestCase):
     def test_blocked_keeps_the_opt_in_on_and_backs_off(self):
         """TASK-2904 AC2 (rewritten 2026-12-20: ADR-299 Must Not, kept by ADR-317 part A): a 403 otgw-blocked reply never turns the opt-in
         off. remoteTelemetryBlocked() does not touch the opt-in (no ApplyOptIn, no Wanted = false, no cache or config write) and
-        pauses with a spread backoff that is capped at the pause maximum. Text pin on device code that cannot be compiled on the
+        pauses with a spread backoff of at most 10 minutes (ADR-419). Text pin on device code that cannot be compiled on the
         host: it proves what the function contains, not what a unit does after a real 403 (that is a bench or field row)."""
         b = seq.extract(self.dev, "static void remoteTelemetryBlocked() {")
         for never in ("remoteTelemetryApplyOptIn(", "remoteTelemetryWanted = false", "remoteTelemetryOptInCache =",
                       "remoteTelemetrySetOptIn(", "remoteTelemetryWriteCfg(", "/telemetry.cfg"):
             self.assertNotIn(never, b, never)
         self.assertIn("remoteTelemetryPause(true);", b)
-        self.assertIn("rtel::BACKOFF_PAUSE_MAX_MS", b)
+        self.assertIn("rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom())", b)
         self.assertIn("remoteTelemetryBackoffStep++", b)
         self.assertIn("remoteTelemetrySvc = SVC_BACKOFF;", b)
 

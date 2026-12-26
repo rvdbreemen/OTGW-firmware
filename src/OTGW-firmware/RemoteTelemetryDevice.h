@@ -17,7 +17,7 @@
 **  in NVS (survives a filesystem flash), then logs in with those. While the upload is paused (service unreachable,
 **  or the maintainer blocked the gateway: 403 "otgw-blocked", TASK-2904) capture goes on into the send queue, a full
 **  queue gives up its oldest record, and the next attempt waits the backoff of RemoteTelemetryPolicy.h (up to
-**  15 min unreachable, 60 min blocked).
+**  10 min, whatever the reason).
 **
 **  Built in the esp32-combo env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
 **  ESPHome uses it), with remoteTelemetryInstallTlsAllocator() putting EVERY mbedTLS block (minimum size 0, for all mbedTLS users incl. the WiFi
@@ -1082,7 +1082,7 @@ static void remoteTelemetryWriteJson(RemoteTelemetryTls &c, const char *method, 
 
 // ---------------------------------------------------------------- TASK-2906: telemetry mode set centrally
 
-static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 15UL * 60UL * 1000UL;   // token refresh: picks up a changed mode
+static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 10UL * 60UL * 1000UL;   // token refresh: picks up a changed mode, and the end of a stop (ADR-419)
 static rtel::RemoteCfg remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};
 // TASK-2901 (Robert 2026-11-20, full mode "alleen opnemen"): the mode sets the categories the recorder records; it
 // never touches state.debug, so telnet shows only what the user switched on. Default = all but mqttgate (TASK-3892).
@@ -1406,13 +1406,6 @@ static int remoteTelemetryProbe(bool &blocked) {
 static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;
 static const uint32_t REMOTE_TELEMETRY_RING_HEAP = 8192u;
 static rtel::RecRing remoteTelemetryRing;
-// TASK-3516, ADR-353 rule 1: bytes appended to the ring (entry header included), summed per minute into the append-rate
-// average that sets the backoff cap of an unreachable service (half the buffer time, 15..240 min).
-static uint32_t remoteTelemetryAppendBytes = 0;
-static rtel::RateAvg remoteTelemetryRate;
-static uint32_t remoteTelemetryCapMs() {
-  return rtel::capFor(remoteTelemetryRing.cap, remoteTelemetryRate.perMin, rtel::rateReady(remoteTelemetryRate));
-}
 static PlatformMutex remoteTelemetryRingLock = nullptr;
 static volatile bool remoteTelemetryLocalOn = false;
 static uint8_t remoteTelemetryLocalLastStart = DIAG_START_OK;
@@ -1599,7 +1592,6 @@ static rtel::StoreResult remoteTelemetryRingStore(rtel::Slot &q) {
       }
       remoteTelemetryRing.commit();
       r = rtel::STORE_DONE;
-      __atomic_fetch_add(&remoteTelemetryAppendBytes, (uint32_t)n + rtel::RING_HDR, __ATOMIC_RELAXED);   // TASK-3516: the append rate
     }
     const uint32_t lost = remoteTelemetryRing.lostUnsent;   // unsent entries the ring evicted to make room (ADR-315 decision 5)
     if (lost) {
@@ -1875,22 +1867,17 @@ static uint32_t remoteTelemetryRandom() {
   return rtel::prngNext(remoteTelemetryRng);
 }
 
-// o is what the collection point answered (ADR-353 rule 2): only a silent service (OUT_DOWN: no answer, timeout, 429, 5xx) may
-// back off up to half the buffer time; an answer (401, 403, 400, a maintainer pause or stop at the gate), a uid clash (maxWait)
-// and a unit that is stopped or blocked keep the 15 minute cap, so a resume or an unblock is seen within 15 minutes.
+// No wait is longer than 10 minutes, whatever the reason (ADR-419). uidClash: the server answered, so never the short retry of
+// a low heap.
 // refusedWait (ADR-418): the wait after a refused record, in ms. It has its own two steps, so it leaves the backoff step alone.
-static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN, uint32_t refusedWait = 0) {
+static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool uidClash, uint32_t refusedWait = 0) {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryPause(true);
-  const bool skipped = remoteTelemetryLastSkipped && !maxWait && !refusedWait;   // poc.22: low local heap, not a server failure
+  const bool skipped = remoteTelemetryLastSkipped && !uidClash && !refusedWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
-  // an unreachable backend: up to 15 min between attempts (Robert); a block too (remoteTelemetryBlocked, TASK-3213 P6)
-  const bool silent = !maxWait && o == rtel::OUT_DOWN && !remoteTelemetryStopped && !remoteTelemetryBlockedNow;
-  const uint32_t cap = silent ? remoteTelemetryCapMs() : rtel::BACKOFF_MAX_MS;
-  uint32_t wait = refusedWait ? refusedWait
-                : maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap)
-                : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
-                          : rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap);
+  const uint32_t wait = refusedWait ? refusedWait
+                      : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
+                                : rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom());
   if (!skipped && !refusedWait && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetryNextProbe = millis() + wait;
   remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue
@@ -1910,17 +1897,16 @@ static void remoteTelemetryWriteConfig() {
 
 // TASK-2901 (Robert 2026-11-19): the collection point can never turn remote telemetry off. "blocked" is only learnt from
 // the reply to a delivery attempt and is handled like any delivery that does not get through: capture goes on into the
-// send queue, the next attempt follows after the spread backoff (15 min cap, also while paused: TASK-3213 P6, ADR-317
-// part A), nothing is thrown away, and /telemetry.cfg stays as the user set it on the device. Once the block is
-// lifted the next attempt logs in, the queue goes out oldest first and capture resumes.
+// send queue, the next attempt follows after the spread backoff (at most 10 min, ADR-419), nothing is thrown away, and
+// /telemetry.cfg stays as the user set it on the device. Once the block is lifted the next attempt logs in, the queue goes
+// out oldest first and capture resumes.
 static void remoteTelemetryBlocked() {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryBlockedNow = true;
   remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};   // any central telemetry mode ends with it, and a stop (blocked beats stopped)
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
-  // a pause (the block) backs off to at most 15 min, spread at random (TASK-3213 P6; was 60 min)
-  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
+  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom());
   if (remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue; full = oldest out
   remoteTelemetryUpdateActive();
@@ -2230,8 +2216,8 @@ static void remoteTelemetryUploadDone(uint64_t seq, rtel::Outcome o, bool blocke
   if (blocked) { remoteTelemetryBlocked(); return; }
   if (remoteTelemetryOutcomeKeeps(seq, o)) {
     // the copy stays held and the cursor stays (Robert: never thrown away); newer records wait in the ring
-    if (o == rtel::OUT_REFUSED) remoteTelemetryBackoff(F("record refused"), false, o, rtel::refusedWaitMs(remoteTelemetryRefusedRun, remoteTelemetryRandom()));
-    else remoteTelemetryBackoff(F("upload failed"), false, o);
+    if (o == rtel::OUT_REFUSED) remoteTelemetryBackoff(F("record refused"), false, rtel::refusedWaitMs(remoteTelemetryRefusedRun, remoteTelemetryRandom()));
+    else remoteTelemetryBackoff(F("upload failed"), false);
     return;
   }
   if (o == rtel::OUT_OK || o == rtel::OUT_DUPLICATE) remoteTelemetryBackoffStep = 0;
@@ -2286,15 +2272,9 @@ static void remoteTelemetrySendBurst() {
 
 static void remoteTelemetryTask(void *) {
   uint32_t lastClose = millis();
-  uint32_t lastRate = millis();
   for (;;) {
     platformTaskDelay(500);
     remoteTelemetryUpdateActive();                       // local recording on, or the clock just became valid
-    if (millis() - lastRate >= 60000UL) {                // TASK-3516: one minute of appended bytes into the append-rate average
-      lastRate = millis();
-      const uint32_t b = __atomic_exchange_n(&remoteTelemetryAppendBytes, 0u, __ATOMIC_RELAXED);
-      if (remoteTelemetryActive) rtel::rateUpdate(remoteTelemetryRate, b);
-    }
     if (remoteTelemetryActive && millis() - lastClose >= REMOTE_TELEMETRY_INTERVAL_MS) {
       lastClose = millis();
       remoteTelemetryEvMinute();                         // TASK-1473: health and GET counts, then the record closes
@@ -2331,7 +2311,7 @@ static void remoteTelemetryTask(void *) {
       if (blocked) remoteTelemetryBlocked();
       else if (st == 200) { remoteTelemetryResume(); }
       else if (st == 409) remoteTelemetryBackoff(F("uid enrolled with another secret (delete it on the server)"), true);
-      else remoteTelemetryBackoff(F("service unreachable"), false, rtel::classify(st));   // ADR-353 rule 2: 401/403 keep 15 min
+      else remoteTelemetryBackoff(F("service unreachable"), false);
       continue;
     }
     remoteTelemetryApplyRemote();                        // a mode past its mode_until ends here, within a second

@@ -74,13 +74,13 @@ static bool remoteTelemetryActive = true, remoteTelemetryWanted = true, remoteTe
 static bool remoteTelemetryStopped = false, remoteTelemetryBlockedNow = false;
 static uint32_t remoteTelemetryConnects, remoteTelemetryConnectFails, remoteTelemetryHeapSkips, remoteTelemetrySent, remoteTelemetryFailed,
   remoteTelemetryDuplicates, remoteTelemetryLastStatus, remoteTelemetryConnHeap, remoteTelemetryConnBlock, remoteTelemetryConnPsram,
-  remoteTelemetryFailHeap, remoteTelemetryFailBlock, remoteTelemetryTlsRefused, remoteTelemetryLocalLost, remoteTelemetryAppendBytes,
+  remoteTelemetryFailHeap, remoteTelemetryFailBlock, remoteTelemetryTlsRefused, remoteTelemetryLocalLost,
   remoteTelemetryDroppedRecords, remoteTelemetryEvictedRecords, remoteTelemetryRecordLossPending, remoteTelemetryLostPending,
   remoteTelemetryLostRecordsPending, remoteTelemetryRefusedLost;
 static uint64_t remoteTelemetrySeqNext = 0;
 static uint8_t remoteTelemetryBackoffStep = 0, remoteTelemetryRingWhy = 0;
 static char remoteTelemetryUid[18] = "";
-static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 900000;
+static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 600000;
 enum { LOSE_LOCK = 0, LOSE_FULL = 1, LOSE_CUT = 2, LOSE_REASONS = 3 };
 static uint32_t remoteTelemetryLostBy[LOSE_REASONS];
 static struct { uint32_t failCount; } remoteTelemetryLoc;
@@ -89,7 +89,7 @@ static bool remoteTelemetryAsk() { return false; }
 static uint8_t remoteTelemetryConsentVersion() { return 1; }
 static uint32_t remoteTelemetryConsentEpoch() { return 0; }
 static int g_backoffs = 0;
-static void remoteTelemetryBackoff(const char *, bool, rtel::Outcome, uint32_t = 0) { g_backoffs++; }
+static void remoteTelemetryBackoff(const char *, bool, uint32_t = 0) { g_backoffs++; }
 static uint32_t remoteTelemetryRandom() { return 0; }
 static void remoteTelemetryBlocked() { die("blocked"); }
 
