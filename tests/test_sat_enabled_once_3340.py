@@ -121,6 +121,7 @@ static void satResetControlStateIfTargetChanged(float) { g_ctrlReset++; }
 void satPresetClearForUserTarget();
 static void satSyncPresetTopic(SATPreset) { g_syncCalls++; }
 static void satTCNoteAdopted(float) { }
+static uint8_t _sat_tcAgain = 0; static int16_t _sat_tcOwn = 0; static bool _sat_tcPushed = false;   // TASK-3777: used in satOnThermostatSetpoint()
 // settingStuff.ino statics and the helpers the SATenabled setter calls
 static bool g_sawSatFollowKey = false;
 static bool g_loadingSettingsFile = false;

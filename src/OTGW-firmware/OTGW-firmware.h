@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.1009
+**  Version  : v2.0.0-beta.1010
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -608,6 +608,7 @@ void satNarrate_P(PGM_P msg_P);
 void satNarratef_P(PGM_P fmt_P, ...);
 bool satSimulationBlocksBusTx(const char* cmd, const __FlashStringHelper* source);  // TASK-795 plan §4.1: bus-tx isolation gate
 void satNotifyPicRestart();       // TASK-1570: PIC banner seen -> SAT resends its on-change MM=/CH=
+void satNotifyThermostat(bool connected);   // TASK-3777: "Thermostat connected"/"disconnected" seen -> SAT resends its TC= after a return
 void satMaxTSetSendAgain();       // TASK-3775: OT-Direct cleared its values -> SAT sends its SH= again
 void satNotifyBoilerFrameSeen();  // TASK-795 plan §4.2: slave-frame edge hook → deferred auto-disable
 bool satIsEnabled();              // SATcontrol.ino; used by OTDirect.ino (TASK-1759 MsgID 28 slot)

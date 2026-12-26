@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1009
+**  Version  : v2.0.0-beta.1010
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6004,6 +6004,7 @@ static bool handlePICStatusToken(const char *buf) {
       char sev = (char) pgm_read_byte(&kPICStatusTokens[i].severity);
       Debugln(reinterpret_cast<const __FlashStringHelper*>(msg));
       reportOTGWEvent_P(msg, sev, true);
+      if (tok == picTok_TDis || tok == picTok_TCon) satNotifyThermostat(tok == picTok_TCon);   // TASK-3777: a pushed TC= is forgotten at the loss
       return true;
     }
   }

@@ -986,6 +986,51 @@ static void satTCPushOff() {
   state.sat.bPushRefused      = false;
 }
 
+// TASK-3777, entries 709 and 712, the one exception to "TC= only when the target changes" above: the gateway forgets a TC= when it loses the
+// thermostat (PIC: Disconnect, gateway.asm 6.8 :1776-1789; OT-Direct: checkThermostatTimeout()), so the returned thermostat shows its own
+// setpoint. Both report "Thermostat disconnected" and "Thermostat connected"; after such a pair SAT sends its target once more. Only for a
+// value SAT pushed itself: not after a refusal (entry 16), and not for a value adopted from the thermostat (entry 14).
+// With follow thermostat on, a setpoint the user changed on the thermostat meanwhile wins: the first MsgID 16 after the return decides
+// (satOnThermostatSetpoint()). Still the thermostat's own setpoint from before: send. Another value: Follow adopts it, nothing is sent.
+// Until then satPushWaits() also holds the push of the control tick. When no value comes the target goes out after 5 minutes: thermostats in
+// our recordings write MsgID 16 at most 113 s apart, and Follow needs two of them.
+// A thermostat that refuses is only known as such after 5 minutes. One that is lost sooner gets one extra push and no more, until it has
+// shown a pushed value itself: else it would get one at every return.
+// A TC= sent while the thermostat is away stays in force on both boards. satNotifyThermostat() and satOnThermostatSetpoint() run under
+// processOT()'s lock, so they only set flags; satPushAgainStep() sends.
+static const uint32_t SAT_TC_RETURN_WAIT_MS = 300000UL;
+static uint8_t _sat_tcAgain = 0;   // 0 = nothing to do, 1 = the thermostat was lost with a pushed TC= in force, 2 = it is back, 3 = send, 4 = sent once more, not followed yet
+static int16_t _sat_tcOwn   = 0;   // the thermostat's own setpoint in 0.01 C, not an echo of a TC=; 0 = not known
+void satNotifyThermostat(bool connected) {
+  if (connected) {
+    if (_sat_tcAgain != 1) return;
+    _sat_tcAgain                = 2;
+    state.sat.bTCAccountedValid = false;
+    state.sat.iTCPushMs         = millis() ? millis() : 1;   // the wait in satPushWaits() counts from here
+  } else if (_sat_tcAgain == 2 || _sat_tcAgain == 3) {
+    _sat_tcAgain                = 1;               // lost again before the push went out: it is still to be sent
+    state.sat.bTCAccountedValid = _sat_tcPushed;   // but not by the control tick while it is away: that TC= would be in force at the return
+  } else if (_sat_tcAgain != 4) {
+    // Decided anew at every loss: an earlier loss may never have got its "connected" (a PIC restart).
+    const bool pushed = state.sat.bTCAccountedValid && state.sat.iTCPushMs != 0 && !state.sat.bPushRefused;
+    _sat_tcAgain = pushed ? 1 : 0;
+  }
+}
+// The thermostat is back and its first setpoint is still to come. No wait when Follow is off, or when this thermostat never wrote MsgID 16.
+static bool satPushWaits() {
+  const bool back = _sat_tcAgain == 2 && settings.sat.bFollowThermostat && state.sat.bThermostatTrSetValid;
+  return back && (uint32_t)(millis() - state.sat.iTCPushMs) < SAT_TC_RETURN_WAIT_MS;
+}
+// satLoop(), past its gates: at once and not at the next control tick (10 to 300 s). A TC= the queue drops goes out at the control tick.
+// Nothing is sent when Push setpoint is off, when SAT was switched off in between (its TC=0 cleared _sat_tcPushed), or when a TC= or an
+// adopted value came first.
+static void satPushAgainStep() {
+  if ((_sat_tcAgain != 2 && _sat_tcAgain != 3) || satPushWaits()) return;
+  _sat_tcAgain = 0;
+  if (!settings.sat.bPushSetpoint || !_sat_tcPushed || state.sat.bTCAccountedValid) return;
+  if (satEnqueueIfChangedTC(settings.sat.fTargetTemp)) _sat_tcAgain = 4;
+}
+
 // --- Thermal Drop Learning State (Task #21) ---
 static float    _thermal_prevRoom     = 0.0f;
 static uint32_t _thermal_prevMs       = 0;
@@ -2619,12 +2664,22 @@ void satOnThermostatSetpoint(float tr)
   const bool active = satIsEnabled() && settings.sat.bFollowThermostat;
   const bool hadBaseline = state.sat.bThermostatTrSetValid;
   const float baseline   = state.sat.fThermostatTrSet;
+  if (_sat_tcAgain == 2 && settings.sat.bPushSetpoint && tr >= 5.0f && tr <= 30.0f &&
+      (fabsf(tr - _sat_tcOwn * 0.01f) < 0.095f || fabsf(tr - state.sat.fLastSentTC) <= 0.25f)) {
+    // TASK-3777: back, and nobody changed it: its own setpoint from before, or still the pushed one. It becomes the baseline, so Follow
+    // does not take it for a change while the TC= is on its way.
+    state.sat.fThermostatTrSet = tr;
+    _sat_tcAgain = 3;
+  }
+  bool adopted = false;
   if (satFollowAdoptNow(tr, active, state.sat.bFollowAdoptPending, state.sat.fThermostatTrSet,
                         state.sat.bThermostatTrSetValid, state.sat.bThermostatTrSetCandValid) ||
       satFollowThermostatDecide(tr, active, settings.sat.bPushSetpoint, state.sat.fLastSentTC,
                                 state.sat.fThermostatTrSet, state.sat.bThermostatTrSetValid,
                                 state.sat.fThermostatTrSetCand, state.sat.bThermostatTrSetCandValid)) {
     satAdoptThermostatSetpoint(tr);
+    adopted      = true;
+    _sat_tcAgain = 0;                   // TASK-3777: the thermostat's value counts, SAT's old target is not sent any more
   } else if (active && state.sat.bThermostatTrSetValid &&
              (!hadBaseline || state.sat.fThermostatTrSet != baseline)) {
     // TASK-1521: a new thermostat value was recorded but not adopted (first value, echo of SAT's TC=, or no TC=
@@ -2633,6 +2688,12 @@ void satOnThermostatSetpoint(float tr)
                state.sat.fLastSentTC, (int)settings.sat.bPushSetpoint);
   }
   // processOT() holds the OT lock: only a state flag is set here, no MQTT publish and no enqueue.
+  if (_sat_tcAgain == 4 && fabsf(tr - state.sat.fLastSentTC) <= 0.25f) _sat_tcAgain = 0;   // TASK-3777: it follows, so a next return counts again
+  // Its own setpoint, for the next loss: a value it wrote with no TC= in force, a changed one, or a first one that is no echo of the TC=.
+  if (state.sat.bThermostatTrSetValid &&
+      (adopted || !_sat_tcPushed || (!hadBaseline && fabsf(tr - state.sat.fLastSentTC) > 0.25f))) {
+    _sat_tcOwn = (int16_t)lroundf(state.sat.fThermostatTrSet * 100.0f);
+  }
   const bool wasRefused = state.sat.bPushRefused;
   state.sat.bPushRefused = satPushRefusedDecide(settings.sat.bPushSetpoint,
       state.sat.bTCAccountedValid && state.sat.iTCPushMs != 0 && state.sat.fLastSentTC > 0.0f,
@@ -9371,6 +9432,7 @@ static void satControlLoopRun()
   _sat_tuneGatesPassed = true;   // TASK-1525: every gate above (disabled, flashing, MQTT fallback, safety, OT link, restart) let SAT control this pass
   satMaxTSetSendStep();   // TASK-1373: SH= on a change of the user MaxTSet and once after a restart
   satMiStep();            // TASK-1371: MI=500 once, PIC boards only
+  satPushAgainStep();     // TASK-3777: TC= once more when the thermostat was lost and is back
   satPm25PollStep();      // TASK-1653: PM=25 when the thermostat does not read the flow temperature, PIC boards only
   satPm28PollStep();      // TASK-1759 part C (entry 296): PM=28 when no valid return temperature came for 30 s, PIC boards only
   satPwmSaveStep();       // TASK-1482, entry 121
@@ -9904,7 +9966,8 @@ static void satControlLoopRun()
     // Immergas: its TP=11:12 goes with every MM= inside satSendMM() (entry 233, TASK-1537).
     // Push SAT target to thermostat display via TC= command (Task #31)
     if (settings.sat.bPushSetpoint) {
-      satEnqueueIfChangedTC(settings.sat.fTargetTemp);
+      // TASK-3777: not before the returned thermostat's first setpoint
+      if (!satPushWaits()) satEnqueueIfChangedTC(settings.sat.fTargetTemp);
     } else {
       satTCPushOff();
     }

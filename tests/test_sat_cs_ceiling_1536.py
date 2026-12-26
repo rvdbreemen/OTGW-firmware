@@ -30,7 +30,8 @@ SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "
 
 PRELUDE = cc.STUBS.split("@BODY@")[0].replace(
     "static float satEffectiveMaxSetpoint() { return 1000.0f; }",
-    "static float g_max = 62.0f;\nstatic float satEffectiveMaxSetpoint() { return g_max; }")
+    "static float g_max = 62.0f;\nstatic float satEffectiveMaxSetpoint() { return g_max; }") + (
+    "\nstatic struct { struct { bool bPushSetpoint = false, bFollowThermostat = false; float fTargetTemp = 20.0f; } sat; } settings;   // satPushAgainStep(), TASK-3777\n")
 
 MAIN = r"""
 int main(int argc, char** argv) {

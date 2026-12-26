@@ -123,7 +123,7 @@ static bool satIsEnabled() { return true; }
 """
 
 SAT_STATE = ("struct SatState { bool bFrostGuardActive=false, bNoHeatAsked=false; bool bActive=true; bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0;"
-             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false;"
+             " bool bTCAccountedValid=false; uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0; uint32_t iTCPushMs=0; bool bPushRefused=false, bThermostatTrSetValid=false;"
              " uint8_t iShVerdict=0; };\n")
 
 MAIN = r"""
@@ -344,6 +344,7 @@ def build_source() -> str:
     # the part of the prelude before the Core body (prototypes), the Core body, the SAT stubs, the SAT body, the main
     pre_proto, _, _ = pre.partition("@BODY@")
     head, _, rest = MAIN.partition("// ---- the PIC and the clock")
+    head += "static struct { struct { bool bPushSetpoint = false, bFollowThermostat = false; float fTargetTemp = 20.0f; } sat; } settings;   // satPushAgainStep(), TASK-3777\n"
     return "#define HAS_SAT_OWN_PARAM\n" + pre_proto + core + "\n" + SAT_STUBS + "\n" + head + sat + "\n// ---- the PIC and the clock" + rest
 
 

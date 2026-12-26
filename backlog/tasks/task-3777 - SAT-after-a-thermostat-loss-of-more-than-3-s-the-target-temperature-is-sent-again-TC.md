@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-23T18:21:31Z'
-updated_date: '2026-12-26T19:27:29Z'
+updated_date: '2026-12-26T22:06:18Z'
 field_updated_at:
   status: '2026-12-26T09:39:40.416Z'
   assignee: '2026-12-26T09:39:40.416Z'
-  content: '2026-12-26T19:27:29.939Z'
+  content: '2026-12-26T22:06:18.307Z'
 labels:
   - firmware
   - sat
@@ -51,4 +51,20 @@ Robert, interactive in the coordinator session, 2026-12-26, asked between about 
 Robert, interactive in the coordinator session, 2026-12-26, before 20:21, passed on by the coordinator: "Draai overnemen (Recommended)", to the question what happens when somebody turned the thermostat while it was disconnected: SAT sends nothing and takes over the value of the thermostat. #3 added for this, text by otgw-docs. It replaces the limit in the note above, which said that such a change is lost. "Ja, één keer" stays for a return without a change (#1).
 
 Register entry 712 (local, not pushed yet) holds this choice; it amends entry 709. With Follow thermostat off, entry 709 stays: SAT sends its target once.
+
+beta.1010 (note of otgw-dev, 2026-12-26). What it does. The status code of the PIC and of OT-Direct tells SAT when the thermostat is lost and when it is back (satNotifyThermostat()). At the loss SAT marks its value, after the return satPushAgainStep() sends TC= once more. When the gates of the control loop hold SAT back, the step waits until SAT regulates again. A full queue: the value goes with the next control tick.
+
+When not. Push setpoint off; a value that SAT adopted from the thermostat; SAT switched off in between; a thermostat that had refused the value (push_refused, known 300 s after the push). A thermostat that is lost before that verdict gets one extra push, and no further one until it has shown a pushed value. On OT-Direct a start without a thermostat also counts as a loss, so one extra TC= with SAT's own target can follow when the thermostat appears for the first time.
+
+With Follow thermostat on. The first MsgID 16 after the return decides. SAT remembers the setpoint the thermostat had by itself, so not an echo of a TC=. The same value (within 0.095 C) or still the pushed one (within 0.25 C): the target goes out. Another value: the normal Follow rule takes it over after two equal frames, and nothing is sent. Until then the control tick sends no TC= either; lost again during that wait, the same rule starts once more at the next return. No usable value in 5 minutes: the target goes out. A thermostat that never wrote MsgID 16 is not waited for.
+
+Decisions. Entry 709 and Robert 2026-12-26: "Ja, één keer" (only with Push setpoint on, no second try for a thermostat that refuses). Entry 712 and Robert 2026-12-26: "Draai overnemen (Recommended)".
+
+Limits. 1) Turned back to exactly the old own setpoint, or to within 0.25 C of SAT's target: not seen as a change, SAT sends its target. 2) The thermostat's own schedule moved on during the loss: counts as a change. 3) After a restart of the gateway the own setpoint is not known when the first value it reads is an echo of SAT's TC=: then the value of the thermostat is taken over, as without this change. 4) A TC= that goes out while the thermostat is away (the target changed on the web page, or a restart of the PIC) is in force at the return, and a thermostat that follows it shows that value instead of the changed one.
+
+Static RAM. 3 bytes more for this change; state.debug.iRestCap (one byte) moves next to the one-byte flags of DebugSection, which saves 4 bytes. Sums, not yet measured in a build.
+
+Evidence. Old code = 87a88d30f (beta.1006); nothing in this part changed between that and the base of this commit. tests/test_sat_push_after_return_3777.py runs the real SAT, OT-Direct and PIC status code together, for every second between the control tick and the MsgID 16 of the thermostat. 51 tests green, with 30 wrong variants that must fail; on the code without this change 22 of the tests fail, without an error. On the code of beta.1012, with TASK-3900 on top: 51 tests green as well. evaluate.py --quick: 114 checks passed, 1 warning (as before), 0 failed.
+
+Not proven. A real thermostat on a gateway: no bench unit has one.
 <!-- SECTION:NOTES:END -->
