@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-26T19:19:42Z'
-updated_date: '2026-12-26T19:24:17Z'
+updated_date: '2026-12-26T20:29:27Z'
 field_updated_at:
-  content: '2026-12-26T19:24:17.018Z'
   assignee: '2026-12-26T19:24:17.018Z'
+  content: '2026-12-26T20:29:27.195Z'
 labels:
   - sat
   - bug
@@ -47,4 +47,6 @@ Robert, interactive in the coordinator session, 2026-12-26, before 20:17, passed
 Simulation by otgw-dev with the real functions of SATcontrol.ino and OTDirect.ino of 41bb67910, thermostat at 18.0, old target of SAT 21.0. Push off: 8 of 8 runs end at 18.0, no TC= sent. Push on, thermostat that takes the value over: 3 of 4 runs end at 21.0. Push on, thermostat that refuses: 4 of 4 end at 18.0, but in 3 of 4 the old target was sent. The control tick that is due at once is a model from reading the code. Files: OTGW-field-data/_comms/sat-switch-on-push/.
 
 For otgw-dev, planned as beta.1009 (coordinator, 20:22).
+
+The version number is beta.1011, not beta.1009 (coordinator, 20:53).
 <!-- SECTION:NOTES:END -->
