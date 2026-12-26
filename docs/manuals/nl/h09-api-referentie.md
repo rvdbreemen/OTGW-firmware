@@ -690,12 +690,14 @@ Retourneert alle actieve stored response overrides en response modifiers. Gebrui
 Overrides beheren per bericht-ID.
 
 **Query parameters:**
-- `action=sr&msgid=X&value=HHHH` : stored response instellen
+- `action=sr&msgid=X&value=HHHH` : stored response instellen op een hexadecimale waarde van 1 tot 4 cijfers
 - `action=cr&msgid=X` : stored response wissen
 - `action=rm&msgid=X&value=HHHH` : response modifier instellen
 - `action=cm&msgid=X` : response modifier wissen
 - `action=ui&msgid=X` : bericht-ID markeren als onbekend
 - `action=ki&msgid=X` : bericht-ID markeren als bekend
+
+`msgid` is een getal van 1 tot 3 cijfers, van 0 tot en met 127. Iets anders geeft `400` en verandert niets. `action=ui` markeert nooit de bericht-ID's die elke ketel moet kennen: 0, 1, 3, 14, 17 en 25.
 
 ---
 
@@ -1071,7 +1073,7 @@ Publiceer een platte-tekstpayload naar deze topics. Deze tabel is een snelle ref
 | `addalternative` / `delalternative` | `"34"` | `AA=…` / `DA=…` | OT-MsgID toevoegen aan/verwijderen uit alternatieve-rotatie |
 | `unknownid` / `knownid` | `"34"` | `UI=…` / `KI=…` | MsgID als onbekend / bekend markeren |
 | `priomsg` | `"5"` | `PM=5` | Prioriteitsbericht instellen |
-| `setresponse` / `clearrespons` | `"34:0000"` / `"34"` | `SR=…` / `CR=…` | Stored response zetten / wissen |
+| `setresponse` / `clearrespons` | `"18:1,230"` / `"18"` | `SR=…` / `CR=…` | Stored response zetten / wissen |
 | `resetcounter` | `"HBS"` | `RS=HBS` | Een ketelteller resetten (`HBS`, `HBH`, `HPS`, `HPH`, `WBS`, `WBH`, `WPS`, `WPH`); elke andere waarde wordt geweigerd |
 | `gpioa` / `gpiob` | `"0".."7"` | `GA=…` / `GB=…` | GPIO A/B functie instellen |
 | `leda`..`ledf` | letter | `LA=…`..`LF=…` | LED A..F functie (B/C/E/F/H/M/O/P/R/T/W/X) |

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.944
+**  Version  : v2.0.0-beta.949
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -117,6 +117,7 @@ bool otdCmdTextPush(const char* buf, int len, bool satOwn);   // TASK-1761: a co
 void otdCmdTextDrain();                                        // TASK-1761: run the queued commands, in order (loop task)
 bool otdCmdTextMustWait();                                     // TASK-1761: queued commands wait for the frame in flight
 void sendOTDirectOverridesJSON();
+const char* otdPicDataIdArg(const char* s, uint8_t lowest, uint8_t &id);   // TASK-3876: nullptr = id holds the Data-ID, else the PIC error code
 bool sendPICSerial(const char* buf, int len);
 uint32_t otdOwnFirstFrameMs();   // TASK-3339: our first message to the boiler, ms; 0 = none yet, or a thermostat is served
 bool otDirectBoilerPresent();  // TASK-795 §4.2: real boiler answered MsgID 3 (excludes loopback)

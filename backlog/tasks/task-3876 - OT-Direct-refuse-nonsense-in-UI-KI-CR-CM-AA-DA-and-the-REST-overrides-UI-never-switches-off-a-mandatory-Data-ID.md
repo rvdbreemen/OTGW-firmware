@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:01:25Z'
-updated_date: '2026-12-26T09:39:46Z'
+updated_date: '2026-12-26T11:34:57Z'
 field_updated_at:
-  content: '2026-12-26T07:20:49.071Z'
   status: '2026-12-26T09:39:46.412Z'
   assignee: '2026-12-26T09:39:46.412Z'
+  content: '2026-12-26T11:34:57.733Z'
 labels:
   - opentherm
   - otdirect
@@ -63,4 +63,16 @@ Definition of done, next to the project default:
 
 <!-- SECTION:NOTES:BEGIN -->
 #6 added. Robert, interactive in the coordinator session, 2026-12-26, about 08:13, passed on by the coordinator: "TP= weigeren (Aanbevolen)". Text by otgw-dev. Without this check `TP=11:5=abc` writes 0 to a boiler parameter (read in the code, not run).
+
+What it does. The numbers in UI=, KI=, CR=, CM=, AA= and DA= now go through otdPicDecimalArg(), in the order of the PIC (gateway.asm 6.8: number, range, text after it) and with its codes SE, OR and BV. TP= follows SlaveParameter of the PIC. UI= never marks Data-ID 0, 1, 3, 14, 17 or 25: 0 is refused with BV, the others answer like the PIC and mark nothing. A stored list from an older version loses such an ID at the start. POST /api/v2/otdirect/overrides refuses a msgid that is not a number of 1 to 3 digits from 0 to 127 with 400, and sends an SR= value as two decimal bytes.
+
+Changed answers. TP=12 gives BV (was SE), TP=300:1 gives OR (was BV), TP=13:5=300 gives SE (was OR). action=ui with msgid 0 still answers 200 and is then refused with BV on telnet and port 25238. The text command SR= is not changed (TASK-441), and VR= still reads its number with atoi(): it reaches no bus.
+
+On the old code, seen in the host test: TP=11:5=abc sent the frame 100B0500, a write of 0 into parameter 5 of the boiler, and msgid=0005 was cut to 000, so Data-ID 0.
+
+Callers, from the code graph. otdPicDataIdArg() is called by handleOTDirectCommand() and handleOTDirect() (REST). handleOTDirectCommand() runs for commands from port 25238, MQTT and REST through the queue, for the commands at the start (otdRestorePersistedCommands()), and for SAT, which sends TP=11:12= with a number (SATcontrol.ino:787).
+
+Evidence. Old code = beta.944 (10f66d44c). tests/test_otd_command_numbers_3876.py runs the real commands, the real restore and the real REST route. On the code of beta.944 it has 166 failing subtests and no errors, on this commit all 19 tests are green, and seven wrong variants are each refused. The tests that cut code from the changed files: 132 test files green, none red or skipped as a file. evaluate.py --quick: 115 passed, 0 failed, 1 warning (header guard of w5500.h, not from this task).
+
+Still open. Image size and static RAM follow with the build. Criterion 5 on a gateway: a unit on beta.895 stored 0100 as 0x0064 (measured 2026-12-26 by the bench-tester); the same check on this version is asked for. TP= is not tried on a real boiler.
 <!-- SECTION:NOTES:END -->

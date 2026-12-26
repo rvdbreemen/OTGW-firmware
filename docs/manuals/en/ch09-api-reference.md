@@ -801,12 +801,14 @@ Returns all active stored response overrides and response modifiers. Uses chunke
 Manage per-message-ID overrides.
 
 **Query parameters:**
-- `action=sr&msgid=X&value=HHHH` : set stored response for message ID X to 4-hex-digit value
+- `action=sr&msgid=X&value=HHHH` : set stored response for message ID X to a hex value of 1 to 4 digits
 - `action=cr&msgid=X` : clear stored response for message ID X
 - `action=rm&msgid=X&value=HHHH` : set response modifier (mask applied to boiler response)
 - `action=cm&msgid=X` : clear response modifier
 - `action=ui&msgid=X` : mark message ID as unknown (gateway returns UNKNOWN_DATA_ID)
 - `action=ki&msgid=X` : mark message ID as known again
+
+`msgid` is a number of 1 to 3 digits, from 0 to 127. Anything else gives `400` and changes nothing. `action=ui` never marks the message IDs that every boiler must know: 0, 1, 3, 14, 17 and 25.
 
 ---
 
@@ -1276,7 +1278,7 @@ Publish a plain text payload to these topics. This table is a quick reference fo
 | `delalternative` | `"34"` | `DA=34` | Remove OT MsgID from alternative-request rotation |
 | `unknownid` / `knownid` | `"34"` | `UI=34` / `KI=34` | Mark MsgID as unknown / known |
 | `priomsg` | `"5"` | `PM=5` | Set priority message |
-| `setresponse` | `"34:0000"` | `SR=34:0000` | Set stored response |
+| `setresponse` | `"18:1,230"` | `SR=18:1,230` | Set stored response |
 | `clearrespons` | `"34"` | `CR=34` | Clear stored response |
 | `resetcounter` | `"HBS"` | `RS=HBS` | Reset a boiler counter (`HBS`, `HBH`, `HPS`, `HPH`, `WBS`, `WBH`, `WPS`, `WPH`); any other value is refused |
 | `gpioa` / `gpiob` | `"0".."7"` | `GA=…` / `GB=…` | Set GPIO A / B function |

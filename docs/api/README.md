@@ -1535,16 +1535,16 @@ Add, clear, or manage override entries. All actions require `action` and `msgid`
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `action` | Yes | One of: `sr`, `cr`, `rm`, `cm`, `ui`, `ki` |
-| `msgid` | Yes | OpenTherm Message ID (0-127) |
-| `value` | For `sr`/`rm` | 4-hex-digit data word (e.g., `3C00`) |
+| `msgid` | Yes | OpenTherm Message ID (0-127), 1 to 3 digits; anything else gives `400` and nothing is queued |
+| `value` | For `sr`/`rm` | Data word, 1 to 4 hex digits (e.g., `3C00`) |
 
 | Action | OT command | Description |
 |--------|------------|-------------|
-| `sr` | `SR=MsgID:HHHH` | Set stored response (gateway answers thermostat with fixed data for this MsgID) |
+| `sr` | `SR=MsgID:high,low` | Set stored response (gateway answers thermostat with fixed data for this MsgID). The hex `value` goes out as two decimal bytes: `0100` is `1,0` |
 | `cr` | `CR=MsgID` | Clear stored response |
 | `rm` | `RM=MsgID:HHHH` | Set response modifier (replace the data word of the boiler's answer sent to the thermostat; value 1 to 4 hex digits) |
 | `cm` | `CM=MsgID` | Clear response modifier |
-| `ui` | `UI=MsgID` | Mark MsgID as unknown (gateway replies UNKNOWN_DATAID) |
+| `ui` | `UI=MsgID` | Mark MsgID as unknown (gateway replies UNKNOWN_DATAID). The MsgIDs that every boiler must know (0, 1, 3, 14, 17 and 25) are never marked |
 | `ki` | `KI=MsgID` | Mark MsgID as known again (restore normal forwarding) |
 
 **Response** `200 OK`: Updated override list.

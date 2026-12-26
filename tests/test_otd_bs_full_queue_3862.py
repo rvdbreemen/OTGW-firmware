@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import otd_pic_decimal_block as opd  # noqa: E402  (TASK-3876: TP= reads its numbers with otdPicDecimalArg())
 import test_otd_override_queue_3860 as q  # noqa: E402  (module import: its TestCase is not collected here)
 
 BS_HEAD = "  else if (cmd0 == 'B' && cmd1 == 'S') {"
@@ -40,7 +41,7 @@ def source(mutants=()):
         raise RuntimeError("no place for the BS= and TP= branches")
     s = s.replace(VALUE, "char text[64]; snprintf(text, sizeof text, \"%s\", buf + 3); char* value = text;")
     s = s.replace(IDS, "(idOf(f) != 16 && idOf(f) != 100 && idOf(f) != 11)")
-    return s.replace(LAST, q.late.braced(otd, BS_HEAD) + "\n" + q.late.braced(otd, TP_HEAD) + "\n" + LAST)
+    return opd.with_block(s.replace(LAST, q.late.braced(otd, BS_HEAD) + "\n" + q.late.braced(otd, TP_HEAD) + "\n" + LAST))
 
 
 class BsFullQueue(unittest.TestCase):

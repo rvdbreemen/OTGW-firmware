@@ -976,10 +976,10 @@ On standard PIC firmware, only `0` (monitor) and `1` (gateway) are recognized.
 | `temperaturesensor` | `"O=21.5"` | `TS=O=21.5` | Temperature sensor function (`O`=outside, `R`=return) |
 | `addalternative` | `"12"` | `AA=12` | Re-enable a previously disabled schedule entry (MsgID 1-127) |
 | `delalternative` | `"12"` | `DA=12` | Disable a schedule entry (MsgID 1-127) |
-| `unknownid` | `"12"` | `UI=12` | Mark MsgID as unknown: gateway responds UNKNOWN_DATAID to thermostat |
+| `unknownid` | `"12"` | `UI=12` | Mark MsgID as unknown: gateway responds UNKNOWN_DATAID to thermostat. MsgIDs 0, 1, 3, 14, 17 and 25 are never marked |
 | `knownid` | `"12"` | `KI=12` | Mark MsgID as known again; restore normal forwarding |
 | `priomsg` | `"12"` | `PM=12` | Send MsgID on next cycle with priority (force immediate poll) |
-| `setresponse` | `"12:0000"` | `SR=12:0000` | Set stored response override: gateway answers thermostat for MsgID with given 4-hex-digit data word |
+| `setresponse` | `"18:1,230"` | `SR=18:1,230` | Set stored response override: gateway answers thermostat for MsgID with this data word, given as two decimal bytes (high, low). One value without a comma is a decimal byte up to 255; above that, or with a letter A-F, it is read as a hex data word |
 | `clearrespons` | `"12"` | `CR=12` | Clear stored response override for MsgID |
 | `setresponsemod` | `"12:0000"` | `RM=12:0000` | Set response modifier: the data word of the boiler's answer to this MsgID is replaced by this value before the thermostat gets it. ID 0-127 (1 to 3 digits), value 1 to 4 hex digits; anything else answers `BV` |
 | `clearresponsemod` | `"12"` | `CM=12` | Clear response modifier for MsgID |
@@ -989,7 +989,7 @@ On standard PIC firmware, only `0` (monitor) and `1` (gateway) are recognized.
 | `forcethermostat` | `"I"` | `FT=I` | Force thermostat detection mode (mirrors PIC FT= command) |
 | `voltageref` | `"3"` | `VR=3` | Voltage reference setting (stored locally, returned by PR=V) |
 | `debugptr` | `"00"` | `DP=00` | Debug pointer: 2 or 3 hex digits, any other value answers `SE` as on the PIC (no-op; acknowledged as 3 digits, `DP: 000`, but has no effect on OTGW32) |
-| `thermostatslaveparam` | `"11:0"` | `TP=11:0` | Read TSP/FHB thermostat slave parameter. Format: `MsgID:Index` (read) or `MsgID:Index=Value` (write). Valid MsgIDs: 11/13 (HC), 89/91 (DHW), 106/108 (solar). FHB entries (13, 91, 108) are read-only. |
+| `thermostatslaveparam` | `"11:0"` | `TP=11:0` | Read TSP/FHB thermostat slave parameter. Format: `MsgID:Index` (read) or `MsgID:Index=Value` (write). Valid MsgIDs: 11/13 (HC), 89/91 (DHW), 106/108 (solar). FHB entries (13, 91, 108) are read-only. A wrong number is refused and nothing is sent to the boiler. |
 
 **Reset counter codes (`resetcounter` topic / `RS=` command)**
 

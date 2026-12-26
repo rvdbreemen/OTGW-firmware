@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.944
+**  Version  : v2.0.0-beta.949
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -792,14 +792,12 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
       if (!hasArgCompat("action") || !hasArgCompat("msgid")) {
         sendApiError(400, F("Missing 'action' and/or 'msgid' parameter")); return;
       }
-      // Validate msgid is numeric 0-127
+      // TASK-3876: 1 to 3 digits up to 127, checked as the command checks it. Read before the next argCompat(), which may reuse the buffer.
       const char* msgidRaw = argCompat("msgid");
-      long msgidVal = strtol(msgidRaw, nullptr, 10);
-      if (msgidVal < 0 || msgidVal > 127) {
+      uint8_t msgid = 0;
+      if (strlen(msgidRaw) > 3 || otdPicDataIdArg(msgidRaw, 0, msgid)) {
         sendApiError(400, F("Invalid msgid (0-127)")); return;
       }
-      char msgidBuf[4];
-      strlcpy(msgidBuf, msgidRaw, sizeof(msgidBuf));
 
       char action[4];   // room for one character too many
       strlcpy(action, argCompat("action"), sizeof(action));
@@ -813,8 +811,12 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
         for (size_t i = 0; i < vLen; i++) {
           if (!isxdigit((unsigned char)valRaw[i])) { sendApiError(400, F("Invalid value (hex chars only)")); return; }
         }
-        const char* prefix = (strcmp_P(action, PSTR("sr")) == 0) ? "SR=" : "RM=";
-        snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s:%s"), prefix, msgidBuf, valRaw);
+        if (action[0] == 's') {   // SR= reads decimal bytes: its hex form takes a value without a letter as decimal, so 0100 became 100
+          const unsigned data = (unsigned)strtoul(valRaw, nullptr, 16);
+          snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("SR=%u:%u,%u"), msgid, data >> 8, data & 0xFF);
+        } else {
+          snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("RM=%u:%s"), msgid, valRaw);
+        }
       } else if (strcmp_P(action, PSTR("cr")) == 0 || strcmp_P(action, PSTR("cm")) == 0 ||
                  strcmp_P(action, PSTR("ui")) == 0 || strcmp_P(action, PSTR("ki")) == 0) {
         const char* prefix;
@@ -822,7 +824,7 @@ static void handleOTDirect(const char words[][API_WORD_LEN], uint8_t wc, HTTPMet
         else if (strcmp_P(action, PSTR("cm")) == 0)  prefix = "CM=";
         else if (strcmp_P(action, PSTR("ui")) == 0)  prefix = "UI=";
         else                                        prefix = "KI=";
-        snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%s"), prefix, msgidBuf);
+        snprintf_P(cmdBuf, sizeof(cmdBuf), PSTR("%s%u"), prefix, msgid);
       } else {
         sendApiError(400, F("Invalid action. Use: sr, cr, rm, cm, ui, ki")); return;
       }

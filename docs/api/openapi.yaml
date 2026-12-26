@@ -2983,15 +2983,15 @@ paths:
       description: |
         Add, clear, or manage override entries in the OT-direct engine.
         All actions require `msgid` (0-127). Actions `sr` and `rm` additionally
-        require `value` (4-hex-digit data word).
+        require `value` (data word, 1 to 4 hex digits).
 
         | Action | OT command | Description |
         |--------|------------|-------------|
-        | `sr` | `SR=MsgID:HHHH` | Set stored response  - gateway answers thermostat with fixed data for this MsgID |
+        | `sr` | `SR=MsgID:high,low` | Set stored response  - gateway answers thermostat with fixed data for this MsgID (the hex `value` goes out as two decimal bytes: `0100` is `1,0`) |
         | `cr` | `CR=MsgID` | Clear stored response |
         | `rm` | `RM=MsgID:HHHH` | Set response modifier  - replace the data word of the boiler's answer to this MsgID (value 1 to 4 hex digits) |
         | `cm` | `CM=MsgID` | Clear response modifier |
-        | `ui` | `UI=MsgID` | Mark MsgID as unknown  - gateway responds UNKNOWN_DATAID to thermostat |
+        | `ui` | `UI=MsgID` | Mark MsgID as unknown  - gateway responds UNKNOWN_DATAID to thermostat. The MsgIDs that every boiler must know (0, 1, 3, 14, 17 and 25) are never marked |
         | `ki` | `KI=MsgID` | Mark MsgID as known again  - restore normal forwarding |
 
         Returns the updated override list after the command is queued.
@@ -3016,11 +3016,11 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 127
-                  description: OpenTherm Message ID (0-127)
+                  description: OpenTherm Message ID (0-127), 1 to 3 digits
                 value:
                   type: string
-                  pattern: '^[0-9A-Fa-f]{4}$'
-                  description: 4-hex-digit data word (required for `sr` and `rm` actions)
+                  pattern: '^[0-9A-Fa-f]{1,4}$'
+                  description: Data word, 1 to 4 hex digits (required for `sr` and `rm` actions)
                   example: "3C00"
       responses:
         '200':
@@ -3034,9 +3034,9 @@ paths:
           description: |
             Invalid or missing parameters. Possible causes:
             - `action` parameter missing or not one of the valid values
-            - `msgid` missing or out of range (0-127)
+            - `msgid` missing, or not a number of 1 to 3 digits from 0 to 127; nothing is queued
             - `value` missing for `sr` or `rm` actions
-            - `value` format invalid (must be exactly 4 hex digits)
+            - `value` format invalid (must be 1 to 4 hex digits)
           content:
             application/json:
               schema:

@@ -4571,12 +4571,14 @@ Returns all active stored response overrides and response modifiers. Uses chunke
 Manage per-message-ID overrides.
 
 **Query parameters:**
-- `action=sr&msgid=X&value=HHHH` : set stored response for message ID X to 4-hex-digit value
+- `action=sr&msgid=X&value=HHHH` : set stored response for message ID X to a hex value of 1 to 4 digits
 - `action=cr&msgid=X` : clear stored response for message ID X
 - `action=rm&msgid=X&value=HHHH` : set response modifier (mask applied to boiler response)
 - `action=cm&msgid=X` : clear response modifier
 - `action=ui&msgid=X` : mark message ID as unknown (gateway returns UNKNOWN_DATA_ID)
 - `action=ki&msgid=X` : mark message ID as known again
+
+`msgid` is a number of 1 to 3 digits, from 0 to 127. Anything else gives `400` and changes nothing. `action=ui` never marks the message IDs that every boiler must know: 0, 1, 3, 14, 17 and 25.
 
 ---
 
@@ -5046,7 +5048,7 @@ Publish a plain text payload to these topics. This table is a quick reference fo
 | `delalternative` | `"34"` | `DA=34` | Remove OT MsgID from alternative-request rotation |
 | `unknownid` / `knownid` | `"34"` | `UI=34` / `KI=34` | Mark MsgID as unknown / known |
 | `priomsg` | `"5"` | `PM=5` | Set priority message |
-| `setresponse` | `"34:0000"` | `SR=34:0000` | Set stored response |
+| `setresponse` | `"18:1,230"` | `SR=18:1,230` | Set stored response |
 | `clearrespons` | `"34"` | `CR=34` | Clear stored response |
 | `resetcounter` | `"HBS"` | `RS=HBS` | Reset a boiler counter (`HBS`, `HBH`, `HPS`, `HPH`, `WBS`, `WBH`, `WPS`, `WPH`); any other value is refused |
 | `gpioa` / `gpiob` | `"0".."7"` | `GA=…` / `GB=…` | Set GPIO A / B function |
@@ -5741,13 +5743,13 @@ These are the commands sent by the firmware to the PIC co-processor over UART (o
 
 | Command | Description |
 |---------|-------------|
-| `SR=ID:HHHH` | Set stored response for message ID (4-hex data word) |
+| `SR=ID:HIGH,LOW` | Set stored response for message ID: two decimal bytes, 0-255 each. One value without a comma is a decimal byte up to 255; above that, or with a letter A-F, it is read as a hex data word |
 | `CR=ID` | Clear stored response override |
 | `RM=ID:HHHH` | Replace the data word of the boiler's answer to this ID (0-127) for the thermostat; 1 to 4 hex digits, anything else answers `BV` |
 | `CM=ID` | Clear response modifier |
 | `AA=ID` | Re-enable a disabled schedule entry (MsgID 1-127) |
 | `DA=ID` | Disable a schedule entry |
-| `UI=ID` | Mark message ID as unknown (gateway responds UNKNOWN_DATA_ID) |
+| `UI=ID` | Mark message ID as unknown (gateway responds UNKNOWN_DATA_ID). IDs 1, 3, 14, 17 and 25 are answered but never marked: every boiler must know them |
 | `KI=ID` | Mark message ID as known again |
 | `PM=ID` | Priority message: poll this ID on the next cycle |
 

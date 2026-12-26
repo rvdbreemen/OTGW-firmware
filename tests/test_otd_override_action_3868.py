@@ -19,6 +19,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import otd_pic_decimal_block as opd  # TASK-3876: the route checks msgid with otdPicDataIdArg()
 from test_settings_decimal_comma_3733 import base, cut, text
 
 FW = Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware"
@@ -89,7 +90,7 @@ class OverrideAction(unittest.TestCase):
         compat = text(COMPAT)
         acc = cut(compat, "inline const char* argCompat(const char* name)") + cut(compat, "inline bool hasArgCompat(const char* name)")
         cpp = Path(cls.dir.name) / "override.cpp"
-        cpp.write_text(CPP.replace("@@ACCESSORS@@", acc).replace("@@ROUTE@@", route(text(RESTAPI))), encoding="utf-8")
+        cpp.write_text(opd.with_block(CPP.replace("@@ACCESSORS@@", acc).replace("@@ROUTE@@", route(text(RESTAPI)))), encoding="utf-8")
         cls.exe = base.compile_cpp(cpp, Path(cls.dir.name) / "override.exe")
         if cls.exe is None:
             raise unittest.SkipTest("no host C++ compiler, or the code does not compile")
@@ -101,7 +102,8 @@ class OverrideAction(unittest.TestCase):
         return out
 
     def test_stored_response_is_queued_as_sr(self):
-        self.assertEqual(self.ask("q action=sr&msgid=25&value=1A00", "p action=sr&msgid=25&value=1A00"), [("200", "SR=25:1A00")] * 2)
+        # as two decimal bytes since TASK-3876: 1A00 is 26 and 0
+        self.assertEqual(self.ask("q action=sr&msgid=25&value=1A00", "p action=sr&msgid=25&value=1A00"), [("200", "SR=25:26,0")] * 2)
 
     def test_response_modifier_is_queued_as_rm(self):
         self.assertEqual(self.ask("q action=rm&msgid=127&value=F"), [("200", "RM=127:F")])

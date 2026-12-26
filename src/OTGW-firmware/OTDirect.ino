@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.944
+**  Version  : v2.0.0-beta.949
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4582,6 +4582,17 @@ static const char* otdPicDecimalArg(const char* s, uint8_t &out, const char** en
   if (end) *end = s;   // the first character after the number
   return nullptr;
 }
+// TASK-3876: the Data-ID of UI=, KI=, CR=, CM=, AA=, DA= and of the REST overrides: the number, its range, then the end of the
+// text, in the order of the PIC. With atoi() "abc" was 0, "5x" was 5 and 261 was 5, so a typing error changed another Data-ID.
+const char* otdPicDataIdArg(const char* s, uint8_t lowest, uint8_t &id) {
+  const char* end = nullptr;
+  uint8_t n = 0;
+  if (const char* err = otdPicDecimalArg(s, n, &end)) return err;
+  if (n < lowest || n > 127) return "BV";
+  if (*end) return "SE";
+  id = n;
+  return nullptr;
+}
 // --- otdPicDecimal end
 // --- otdPicFloat begin
 // uint8_t, not an enum: the Arduino prototype generator puts the prototype above any type declared in this file.
@@ -4813,7 +4824,7 @@ static void otdRestorePersistedCommands() {
     const long id = strtol(p, &end, 10);
     if (end == p) { p++; continue; }
     p = end;
-    if (id < 0 || id > 127 || isUnknownId((uint8_t)id)) continue;
+    if (id < 0 || id > 127 || otdPicMandatoryId((uint8_t)id) || isUnknownId((uint8_t)id)) continue;   // TASK-3876: an older version stored 0 as well
     otUnknownIds[otUnknownIdCount++] = (uint8_t)id;
     for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
       if (otSchedule[i].msgId == (uint8_t)id) { otSchedule[i].disabled = true; break; }
@@ -5617,10 +5628,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   // Deliberate deviation: otSchedule already covers all relevant MsgIDs; EEPROM ring not needed.
   // If MsgID is not in otSchedule, returns "NF" (PIC would add it to the ring).
   else if (cmd0 == 'A' && cmd1 == 'A') {
-    uint8_t msgId = atoi(value);
-    if (msgId == 0 || msgId > 127) {
-      otDirectBridgeProcessStatus("BV"); return false;
-    }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 1, msgId)) { otDirectBridgeProcessStatus(err); return false; }
     bool found = false;
     for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
       if (otSchedule[i].msgId == msgId) {
@@ -5637,10 +5646,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   // PIC semantic: removes MsgID from the EEPROM ring buffer.
   // OTDirect semantic: sets disabled=true in otSchedule[] (entry stays in table).
   else if (cmd0 == 'D' && cmd1 == 'A') {
-    uint8_t msgId = atoi(value);
-    if (msgId == 0 || msgId > 127) {
-      otDirectBridgeProcessStatus("BV"); return false;
-    }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 1, msgId)) { otDirectBridgeProcessStatus(err); return false; }
     bool found = false;
     for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
       if (otSchedule[i].msgId == msgId) {
@@ -5753,8 +5760,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   }
   // CR=MsgID — Clear response override
   else if (cmd0 == 'C' && cmd1 == 'R') {
-    uint8_t msgId = atoi(value);
-    if (msgId > 127) { otDirectBridgeProcessStatus("BV"); return false; }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 0, msgId)) { otDirectBridgeProcessStatus(err); return false; }
     bool found = false;
     for (uint8_t i = 0; i < OT_RESPONSE_OVERRIDE_MAX; i++) {
       if (otResponseOverrides[i].active && otResponseOverrides[i].msgId == msgId) {
@@ -5769,24 +5776,27 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
 
   // UI=MsgID — Mark as unknown (gateway responds UNKNOWN_DATAID to thermostat)
   else if (cmd0 == 'U' && cmd1 == 'I') {
-    uint8_t msgId = atoi(value);
-    if (msgId > 127) { otDirectBridgeProcessStatus("BV"); return false; }
-    if (!isUnknownId(msgId)) {
-      if (otUnknownIdCount >= OT_UNKNOWN_ID_MAX) { otDirectBridgeProcessStatus("NS"); return false; }
-      otUnknownIds[otUnknownIdCount++] = msgId;
-      otdPersistUnknownIds();   // TASK-1836
-    }
-    // Also disable from schedule so we stop polling it
-    for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
-      if (otSchedule[i].msgId == msgId) { otSchedule[i].disabled = true; break; }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 1, msgId)) { otDirectBridgeProcessStatus(err); return false; }
+    // A mandatory Data-ID is answered and nothing changes: on the PIC such a mark never holds (MandatoryID, gateway.asm 6.8:3409-3416).
+    if (!otdPicMandatoryId(msgId)) {
+      if (!isUnknownId(msgId)) {
+        if (otUnknownIdCount >= OT_UNKNOWN_ID_MAX) { otDirectBridgeProcessStatus("NS"); return false; }
+        otUnknownIds[otUnknownIdCount++] = msgId;
+        otdPersistUnknownIds();   // TASK-1836
+      }
+      // Also disable from schedule so we stop polling it
+      for (uint8_t i = 0; i < OT_SCHEDULE_SIZE; i++) {
+        if (otSchedule[i].msgId == msgId) { otSchedule[i].disabled = true; break; }
+      }
     }
     snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%d"), msgId);
     synthesizeResponse(buf, rspBuf);
   }
   // KI=MsgID — Mark as known again (restore normal forwarding)
   else if (cmd0 == 'K' && cmd1 == 'I') {
-    uint8_t msgId = atoi(value);
-    if (msgId > 127) { otDirectBridgeProcessStatus("BV"); return false; }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 0, msgId)) { otDirectBridgeProcessStatus(err); return false; }
     for (uint8_t i = 0; i < otUnknownIdCount; i++) {
       if (otUnknownIds[i] == msgId) {
         otUnknownIds[i] = otUnknownIds[--otUnknownIdCount];
@@ -5826,8 +5836,8 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   }
   // CM=MsgID — Clear response modifier
   else if (cmd0 == 'C' && cmd1 == 'M') {
-    uint8_t msgId = atoi(value);
-    if (msgId > 127) { otDirectBridgeProcessStatus("BV"); return false; }
+    uint8_t msgId = 0;
+    if (const char* err = otdPicDataIdArg(value, 0, msgId)) { otDirectBridgeProcessStatus(err); return false; }
     clearResponseModifier(msgId);
     snprintf_P(rspBuf, sizeof(rspBuf), PSTR("%d"), msgId);
     synthesizeResponse(buf, rspBuf);
@@ -5925,27 +5935,21 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   }
   // TP=MsgID:Index[=Value] — Thermostat slave parameters (TSP/FHB)
   else if (cmd0 == 'T' && cmd1 == 'P') {
-    unsigned int tpMsgId = 0, tpIndex = 0, tpValue = 0;
-    bool isWrite = false;
-    // Parse "MsgID:Index" or "MsgID:Index=Value"
-    char* colonPos = strchr(value, ':');
-    if (!colonPos) { otDirectBridgeProcessStatus("SE"); return false; }
-    tpMsgId = atoi(value);
-    char* afterColon = colonPos + 1;
-    tpIndex = atoi(afterColon);
-    char* eqPos = strchr(afterColon, '=');
-    if (eqPos) {
-      isWrite = true;
-      tpValue = atoi(eqPos + 1);
+    // TASK-3876: read as the PIC's SlaveParameter (gateway.asm 6.8:4496-4559), which refuses a wrong number and sends nothing.
+    // With atoi() TP=11:5=abc wrote 0 into parameter 5 of the boiler.
+    uint8_t tpMsgId = 0, tpIndex = 0, tpValue = 0;
+    const char* p = value;
+    const char* err = otdPicDecimalArg(p, tpMsgId, &p);
+    const bool tpWritable = tpMsgId == 11 || tpMsgId == 89 || tpMsgId == 106;   // the parameters; 13, 91 and 108 are the fault history, read only
+    if (!err && !tpWritable && tpMsgId != 13 && tpMsgId != 91 && tpMsgId != 108) err = "BV";
+    if (!err && *p++ != ':') err = "SE";
+    if (!err) err = otdPicDecimalArg(p, tpIndex, &p);
+    const bool isWrite = !err && *p != '\0';
+    if (isWrite) {
+      err = (*p == '=' && tpWritable) ? otdPicDecimalArg(p + 1, tpValue, &p) : "SE";
+      if (!err && *p) err = "SE";   // text after the value
     }
-    // Validate MsgID: 11/13 (main HC), 89/91 (DHW), 106/108 (solar)
-    // Odd = TSP r/w, Even+2 = FHB read-only
-    if (tpMsgId != 11 && tpMsgId != 13 &&
-        tpMsgId != 89 && tpMsgId != 91 &&
-        tpMsgId != 106 && tpMsgId != 108) { otDirectBridgeProcessStatus("BV"); return false; }
-    if (tpIndex > 255 || tpValue > 255) { otDirectBridgeProcessStatus("OR"); return false; }
-    // FHB entries (13, 91, 108) are read-only
-    if (isWrite && (tpMsgId == 13 || tpMsgId == 91 || tpMsgId == 108)) { otDirectBridgeProcessStatus("SE"); return false; }
+    if (err) { otDirectBridgeProcessStatus(err); return false; }
     // Build and queue the frame
     uint16_t tpData = ((uint16_t)tpIndex << 8) | (isWrite ? (uint16_t)tpValue : 0);
     OpenThermMessageType tpType = isWrite ?
