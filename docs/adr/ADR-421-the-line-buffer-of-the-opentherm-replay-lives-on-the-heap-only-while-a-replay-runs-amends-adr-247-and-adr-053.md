@@ -1,7 +1,7 @@
 ---
 id: "ADR-421"
 title: "The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-26"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-26.
+Accepted, 2026-12-26.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-26
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen gave approval in advance for decisions and ADRs, typed 2026-12-26 12:52 (2026-12-26T11:52:27Z): 'Je hebt mijn akkoord voor besluiten en ADRs.' Agent: Claude (The Boss) read the text and confirmed it on 2026-12-26. Robert has not read the text"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

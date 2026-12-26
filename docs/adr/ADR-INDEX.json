@@ -18873,7 +18873,7 @@
       "title": "The small graph ring comes from the internal heap at boot, only when there is no PSRAM ring (amends ADR-193 and ADR-053)",
       "path": "ADR-420-the-small-graph-ring-comes-from-the-internal-heap-at-boot-only-when-there-is-no-psram-ring-amends-adr-193-and-adr-053.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-26",
       "decision_summary": "On a boot where the large PSRAM ring cannot be allocated, graphHistoryInit() takes the small ring as one block of 226...",
       "topics": [
@@ -18934,7 +18934,7 @@
       "title": "The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053)",
       "path": "ADR-421-the-line-buffer-of-the-opentherm-replay-lives-on-the-heap-only-while-a-replay-runs-amends-adr-247-and-adr-053.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-26",
       "decision_summary": "The line buffer of the OpenTherm replay is allocated on the heap when a replay starts and freed when that replay ends.",
       "topics": [

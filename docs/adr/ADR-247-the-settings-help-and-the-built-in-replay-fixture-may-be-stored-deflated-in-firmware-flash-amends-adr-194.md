@@ -41,7 +41,7 @@ format: "canonical"
 
 Accepted, 2026-11-15.
 
-Amended by ADR-421 (Proposed 2026-12-26): the 512-byte line buffer of the replay is a second heap buffer that lives only while a replay runs, freed only when the replay ends.
+Amended by ADR-421 (Accepted 2026-12-26): the 512-byte line buffer of the replay is a second heap buffer that lives only while a replay runs, freed only when the replay ends.
 
 ## Status History
 
