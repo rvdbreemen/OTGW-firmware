@@ -388,3 +388,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |
 | ADR-418 | Accepted | - | The upload ticks a record off only when the collection point proves that it has it; after a refusal the upload waits... |
+| ADR-419 | Accepted | - | No wait of the remote telemetry upload is longer than 10 minutes, whatever the reason, and the random part never goes... |

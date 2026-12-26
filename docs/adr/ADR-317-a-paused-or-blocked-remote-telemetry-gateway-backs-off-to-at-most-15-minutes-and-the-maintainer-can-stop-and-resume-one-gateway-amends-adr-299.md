@@ -14,6 +14,7 @@ related:
   - "ADR-302"
   - "ADR-315"
   - "ADR-353"
+  - "ADR-419"
 topics:
   - "remote-telemetry"
   - "backoff"
@@ -50,6 +51,8 @@ Part A (the 15 minute cap) describes code that is committed on a lane (5d34836cf
 Part B (remote stop and resume) holds Robert's answers of 2026-12-03 (DM, relayed by the coordinator at 18:17) and
 is approved for implementation (TASK-3213 P4/P5). Nothing of Part B is built or benched yet. Acceptance of this ADR
 is a separate step after poc-dev's bench, with its own yes from Robert.
+
+Amended by ADR-419 (Accepted 2026-12-26): Part A: a paused or blocked gateway waits at most 10 minutes, not 15. Part B: a stopped gateway checks every 10 minutes.
 
 ## Status History
 

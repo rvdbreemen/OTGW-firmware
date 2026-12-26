@@ -13,6 +13,7 @@ related:
   - "ADR-315"
   - "ADR-353"
   - "ADR-417"
+  - "ADR-419"
 topics:
   - "remote-telemetry"
   - "recorder"

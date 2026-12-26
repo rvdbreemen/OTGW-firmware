@@ -16,6 +16,7 @@ related:
   - "ADR-317"
   - "ADR-417"
   - "ADR-418"
+  - "ADR-419"
 topics:
   - "remote-telemetry"
   - "upload-retry"
@@ -50,6 +51,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-17.
+
+Amended by ADR-419 (Accepted 2026-12-26): rules 1, 2 and 9: every wait is at most 10 minutes, the calculation per buffer goes away, and Retry-After is not read.
 
 Amended by ADR-418 (Accepted 2026-12-26): rule 2, the row for a 400: the waits after the first and the second refusal are 5 to 6 and 9 to 10 minutes. It changes no other wait.
 

@@ -18804,6 +18804,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-419",
+      "title": "No wait of the remote telemetry upload is longer than 10 minutes (amends ADR-353 and ADR-317)",
+      "path": "ADR-419-no-wait-of-the-remote-telemetry-upload-is-longer-than-10-minutes-amends-adr-353-and-adr-317.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "No wait of the remote telemetry upload is longer than 10 minutes, whatever the reason, and the random part never goes...",
+      "topics": [
+        "backoff",
+        "remote-telemetry",
+        "upload"
+      ],
+      "aliases": [
+        "maximum wait of the telemetry upload",
+        "retry wait of remote telemetry",
+        "ten minutes at most"
+      ],
+      "components": [
+        "Remote telemetry uploader"
+      ],
+      "symbols": [
+        "backoffMs",
+        "capFor",
+        "REMOTE_TELEMETRY_REFRESH_MS",
+        "remoteTelemetryBackoff",
+        "remoteTelemetryBlocked"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the random part and the generator per gateway (ADR-353 rules 1 and 5).",
+          "Go back to the first step only after a stored record (ADR-353 rule 3).",
+          "Keep the limits on the speed of the catch-up (ADR-353 rules 7 and 8).",
+          "Keep every unsent record as long as the buffer has room (ADR-315)."
+        ],
+        "must_not": [
+          "Add the random part on top of the 10 minutes.",
+          "Use another maximum for one reason without a new decision.",
+          "Wait shorter than ADR-418 says after a refused record."
+        ],
+        "exceptions": [
+          "An attempt itself takes time: a connection can hang for 10 seconds or more. That comes on top of the wait.",
+          "Without a network or a valid clock there is no attempt, however long that lasts."
+        ],
+        "verification": [
+          "For every row of the table and any number of failures the wait is never above 10 minutes, and it differs between gateways.",
+          "A failure of 4 hours, then an answer: the next attempt comes within 10 minutes, and no record is given up because of the shorter waits.",
+          "The simulation of ADR-353 with 100 gateways that come back together, with the new maximum: the number of requests and logins stays below the ceiling of ADR-353 rule 8. On the bench: the time between the return of the collection point and..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -28300,6 +28363,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-315",
+      "target": "ADR-419",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-316",
       "target": "ADR-191",
       "type": "related",
@@ -28356,6 +28425,18 @@
     {
       "source": "ADR-317",
       "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-419",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-419",
       "type": "related",
       "resolved": true
     },
@@ -29526,6 +29607,18 @@
     {
       "source": "ADR-353",
       "target": "ADR-418",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-419",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-419",
       "type": "related",
       "resolved": true
     },
@@ -31434,6 +31527,36 @@
     {
       "source": "ADR-418",
       "target": "ADR-417",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-418",
+      "target": "ADR-419",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-419",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-419",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-419",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-419",
+      "target": "ADR-418",
       "type": "related",
       "resolved": true
     }
