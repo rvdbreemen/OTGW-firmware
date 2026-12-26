@@ -170,8 +170,7 @@ def cut(src: str, start: str, end: str) -> str:
 def build(workdir: Path):
     src = SAT_INO.read_text(encoding="utf-8")
     consts = "\n".join(re.search(r"^static const float\s+" + n + r"\b.*$", src, re.M).group(0)
-                       for n in ("SAT_HARD_MAX_FLOOR", "SAT_HARD_MAX_RAD", "SAT_GLOBAL_MAX_SETPOINT", "SAT_MAX_SETPOINT_DEFAULT",
-                                 "SAT_THERMAL_SAFE_FLOW")
+                       for n in ("SAT_HARD_MAX_FLOOR", "SAT_HARD_MAX_RAD", "SAT_GLOBAL_MAX_SETPOINT", "SAT_MAX_SETPOINT_DEFAULT")
                        if re.search(r"^static const float\s+" + n + r"\b", src, re.M))
     block = cut(src, "// --- User Max flow setpoint", "// Returns heating curve base offset")   # block + satEffectiveMaxSetpoint()
     types = SATTYPES_H.read_text(encoding="utf-8")

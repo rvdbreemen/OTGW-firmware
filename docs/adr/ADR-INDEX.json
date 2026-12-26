@@ -7342,7 +7342,7 @@
       "path": "ADR-203-sat-sends-cs-mm-and-ch-on-every-control-update-supersedes-adr-199-decision-4.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-11-14",
+      "date": "2026-12-26",
       "decision_summary": "While SAT is the active controller, a 5 s resend timer sends the latest CS=, MM= and CH= values again, unchanged valu...",
       "topics": [
         "ch-enable",
@@ -10173,7 +10173,7 @@
       "path": "ADR-250-sat-tolerance-band-at-target-0-1-c-the-ch-bit-goes-off-while-pwm-stays-active-after-a-180-s-minimum-burn-heating-resumes-below-target-0-1-c.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "decision_summary": "While the tolerance band says stop, the CH-enable bit SAT sends is 0, and nothing else changes: the control setpoint,...",
       "topics": [
         "ch enable bit",

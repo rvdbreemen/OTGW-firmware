@@ -165,8 +165,6 @@ static const float    SAT_THERMAL_COEFF_MIN   = 0.005f;  // Minimum plausible co
 static const float    SAT_THERMAL_COEFF_MAX   = 0.3f;    // Maximum plausible coefficient
 static const float    SAT_THERMAL_EST_MIN     = 5.0f;    // Minimum estimated room temp
 static const float    SAT_THERMAL_EST_MAX     = 35.0f;   // Maximum estimated room temp
-static const float    SAT_THERMAL_SAFE_FLOW   = 45.0f;   // Fixed safe setpoint after 2h estimation
-static const uint32_t SAT_THERMAL_MAX_EST_MS  = 7200000UL; // 2h: max estimation before safe setpoint
 
 // --- Multi-area Constants (Task #25) ---
 static const uint8_t  SAT_MAX_AREAS           = 4;         // Maximum number of temperature areas
@@ -444,12 +442,6 @@ static float satEffectiveMaxSetpoint()
   const float globalMax = satGlobalMaxSetpoint();
   if (!chosen && maxSetpoint > globalMax) maxSetpoint = globalMax;
   return maxSetpoint;
-}
-
-// TASK-1536: the thermal-safe fallback CS (SAT_THERMAL_SAFE_FLOW), capped like every other CS.
-static float satThermalSafeSetpoint() {
-  const float maxSp = satEffectiveMaxSetpoint();
-  return (SAT_THERMAL_SAFE_FLOW > maxSp) ? maxSp : SAT_THERMAL_SAFE_FLOW;
 }
 
 // Returns heating curve base offset for the current heating system
@@ -1274,7 +1266,6 @@ static uint32_t _pwm_lastUpdateMs          = 0;    // thermo-nova _last_update: 
 static bool        _pwm_onUncounted = false;
 static float    _sat_requestedSetpoint      = 0.0f;  // Requested setpoint of the last control tick: PID output after the multi-zone block and the solar offset, clamped (thermo-nova requested_setpoint, climate.py:370-394). state.sat.fPidOutput stays the raw PID output.
 static float    _sat_lastControlCS          = 0.0f;  // Control setpoint of the last control tick or refresh (the "previous CS": PWM keeps it without an override, satApplyContinuous() clamps against it, entry 112, TASK-1381)
-static bool     _sat_thermalSafeActive      = false; // The thermal safe fallback owns CS: the 3 s PWM refresh stays out
 // Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const, const.py:17 at 5.1.0): the minimum flame-on hold and the start-up window.
 static const uint32_t PWM_HEATER_STARTUP_MS = 180000UL;   // 180 s
 // TASK-3151.4, point h (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 pwm.py:262, PWM_IGNITION_TIMEOUT_SECONDS const.py:18):
@@ -1868,7 +1859,6 @@ static void satPwmSuppressionRefresh()
 {
   if (!DUE(timerSATSuppress)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
-  if (_sat_thermalSafeActive) return;                             // the thermal safe fallback owns CS
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return;
   // Hot water is read live (the bit below; the simulation's draw through bDhwActive): bDhwActive is only refreshed by the control tick
   // and stays set after a draw until the next one, which kept the refresh out after a relight (TASK-1371).
@@ -2027,7 +2017,7 @@ bool satNoReturnFloodActive() { return _flood_active; }   // TASK-3774: OT-Direc
 // clears bDhwActive, so only the live boiler bits (fault, DHW active) count.
 static bool satNoReturnFloodAllowed()
 {
-  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped || _sat_thermalSafeActive) return false;
+  if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return false;
   // TASK-1942 (entry 348, open point 1 read as yes): a CH start in continuous mode floods too
   if (!((state.sat.eControlMode == SAT_MODE_PWM && state.sat.bPwmFlameRequested) ||
         state.sat.eControlMode == SAT_MODE_CONTINUOUS)) return false;
@@ -2849,7 +2839,6 @@ static void satContinuousClampRefresh()
 {
   if (!DUE(timerSATContClamp)) return;
   if (!satIsEnabled() || !state.sat.bActive || state.sat.bSafetyTripped) return;
-  if (_sat_thermalSafeActive) return;                             // the thermal safe fallback owns CS
   if (state.sat.eControlMode != SAT_MODE_CONTINUOUS) return;
   if (_flood_active) return;                                      // TASK-1942: the no-return start-up flood owns CS for its 20 s
   if (settings.sat.bSimulation && state.sat.bDhwActive) return;
@@ -4676,7 +4665,6 @@ void satDisable(bool persistPid, bool keepPwm)
   if (!pausePwm) satPwmReset();        // also when the mode was not PWM: a safety trip must leave no stale PWM state
   _sat_lastControlCS = 0.0f;
   _sat_requestedSetpoint = 0.0f;
-  _sat_thermalSafeActive = false;
   state.sat.bActive = false;
   state.sat.fFinalSetpoint = 0.0f;
   state.sat.bHeatingOff = false;       // TASK-3311: no control setpoint, no marker
@@ -8162,7 +8150,7 @@ static void satTuneRestoreWindow()
   if (days == 0) satTuneFileRemove();
 }
 
-// Tick paths that return early from the control loop (boiler fault, thermal-safe, summer simmer, valves closed, OT link, restart
+// Tick paths that return early from the control loop (boiler fault, summer simmer, valves closed, OT link, restart
 // hold, MQTT fallback, safety): SAT is not controlling, the hour does not count (ADR-205 decision 2, "for the whole hour").
 static bool _sat_tuneGatesPassed = false;   // set by satControlLoopRun() once it is past its gates, read by satControlLoop()
 static void satCurveTuneNoteNotControlling()
@@ -9202,7 +9190,7 @@ static void satControlLoopRun()
 
   // The PID steps on its own 60 s timer plus a start-up step (TASK-1368, entries 42, 111; thermo-nova
   // climate.py:712-716), whatever the control tick does: it sits before every return of the tick (hot
-  // water, boiler fault, thermal-safe fallback, summer simmer, valves closed). It is reached only while SAT
+  // water, boiler fault, summer simmer, valves closed). It is reached only while SAT
   // is enabled (an MQTT takeover counts: satIsEnabled() is true then), not tripped, not flashing, with a live
   // OpenTherm link: the returns above end SAT's control (satDisable() resets the PID), so the PID has nothing to regulate.
   satPidService(millis());
@@ -9346,31 +9334,6 @@ static void satControlLoopRun()
   }
 
   outsideTemp = satOutsideTempOrDefault(outsideTemp);
-
-  // --- Task #21: Thermal estimation fallback ---
-  // AC#5: After 2+ hours of estimation without real data, switch to fixed safe setpoint
-  _sat_thermalSafeActive = false;
-  // Not while the room temperature is lost: entries 38/46 (curve only) outrank this takeover safeguard.
-  if (roomValid && state.sat.bFallbackActive && state.sat.iLastKnownRoomMs > 0) {
-    uint32_t estElapsed = millis() - state.sat.iLastKnownRoomMs;
-    if (estElapsed >= SAT_THERMAL_MAX_EST_MS) {
-      _sat_thermalSafeActive = true;     // the 3 s PWM refresh must not overwrite this safe CS
-      // Too long without real data -- use fixed safe flow setpoint
-      state.sat.fFinalSetpoint = satThermalSafeSetpoint();   // TASK-1536: boiler MaxTSet included
-      state.sat.bHeatingOff = false;                          // TASK-3311: a real control setpoint
-      _sat_lastControlCS = (float)(int)state.sat.fFinalSetpoint;   // the CS sent below is the previous CS (entry 112, TASK-1381)
-      satCurveTuneNoteNotControlling();   // TASK-1525
-      if (hasOTCommandInterface()) {
-        // TASK-1370: sent every tick. Thermal safe-fallback path.
-        satSendCS((float)(int)state.sat.fFinalSetpoint);
-        satSendMM(settings.sat.iMaxRelModulation);
-        satSendCH(1);
-      }
-      satCycleSkipAutoSwitch();   // thermal-safe fallback: no overshoot sample this tick (firmware-only path, TASK-1367)
-      satPublishMQTT();
-      return;
-    }
-  }
 
   // --- Window detection timer check ---
   _satCheckWindowTimer();

@@ -471,7 +471,7 @@ float satPidOutput(float heatingCurveValue)
 //=== PID service: the 60 s timer (TASK-1368, entry 42, entry 111) ===
 // Called every loop pass of satControlLoopRun() while SAT is enabled and not tripped, flashing or
 // waiting on a lost OpenTherm link. It sits before the control tick's early returns (hot water, boiler
-// fault, thermal-safe fallback, summer simmer, valves closed): thermo-nova steps its PID on its own timer
+// fault, summer simmer, valves closed): thermo-nova steps its PID on its own timer
 // whatever the heating control does (climate.py:712-716), and Sergeant D chose the same (entry 111).
 // It stops only when SAT stops; an OpenTherm loss turns SAT off (satDisable() -> satPidReset()), so the
 // next pass after the link returns takes a start-up step again.

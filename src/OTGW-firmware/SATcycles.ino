@@ -258,7 +258,7 @@ void satCycleResetSustainGuards()
 // qualifying sample counts its time from scratch. thermo-nova does the same for hot water (heating_control.py:
 // :268-270, :313-315), the DHW guard (:272-274), heater off or a requested setpoint at or below the cold
 // setpoint (:276-282, :317-319) and PWM enabled or not (:264-266, :308-311). The other callers are firmware
-// choices without a thermo-nova counterpart: boiler fault, thermal-safe fallback, summer simmer, and SAT off /
+// choices without a thermo-nova counterpart: boiler fault, summer simmer, and SAT off /
 // OT loss / re-enable (thermo-nova keeps the start there: climate.py:544-545 returns before update()). The exit
 // starts are cleared here too: a start kept across a skipped tick would count the skipped time (TASK-1420).
 void satCycleSkipAutoSwitch()

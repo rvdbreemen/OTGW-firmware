@@ -9,7 +9,7 @@ Rule: flame on, valid flow above the request -> minAllowed = flow - offset;
       Bypasses (flame off, no/invalid flow, flow <= request) -> request.
 
 Where the previous CS comes from (0 after enable/boot, 10 after heater-off, cold cutoff, valves closed; the CS
-sent by thermal-safe and summer simmer) lives in satControlLoop()/satDisable(); those are asserted on the source
+sent by summer simmer) lives in satControlLoop()/satDisable(); those are asserted on the source
 because the control loop cannot be sliced.
 
 OTGW_SAT_INO points at another copy (`git show HEAD:src/OTGW-firmware/SATcontrol.ino`) for the old-vs-fix run.
@@ -139,10 +139,6 @@ class PreviousCsClamp(unittest.TestCase):
         simmer = loop[loop.index("if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {"):]
         simmer = simmer[:simmer.index("return; // Skip rest")]
         self.assertIn("_sat_lastControlCS = SAT_MIN_SETPOINT;", simmer, "summer simmer sends CS=10")
-        safe = loop[loop.index("_sat_thermalSafeActive = true;"):]
-        safe = safe[:safe.index("return;")]
-        self.assertIn("_sat_lastControlCS = (float)(int)state.sat.fFinalSetpoint;", safe,
-                      "thermal-safe writes the CS it sends")
         valves = loop[loop.index("if (!state.sat.bValvesOpen) {"):]
         valves = valves[:valves.index("return;")]
         self.assertIn("satPwmPauseOnHeaterOff();", valves, "valves closed -> heater-off (previous CS 10)")

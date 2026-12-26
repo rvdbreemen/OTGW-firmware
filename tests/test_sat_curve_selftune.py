@@ -1319,7 +1319,7 @@ class SourceChecks(unittest.TestCase):
         self.assertIn("if (satRestartStep()) return;\n  _sat_tuneGatesPassed = true;", self.src)
         self.assertIn("if (!_sat_tuneGatesPassed) satCurveTuneNoteNotControlling();", self.src)
         self.assertRegex(self.src, r"_sat_tuneGatesPassed = false;\r?\n  satControlLoopRun\(\);")
-        # boiler fault, thermal-safe fallback, summer simmer, valves closed: each marks before it returns
+        # boiler fault, summer simmer, valves closed: each marks before it returns
         self.assertGreaterEqual(self.src.count("satCurveTuneNoteNotControlling();   // TASK-1525"), 4)
         self.assertIn("ti.roomLost = !roomValid;", self.src)
         # TASK-1882 (entry 358): the active diagnostic events feed the tuner tick

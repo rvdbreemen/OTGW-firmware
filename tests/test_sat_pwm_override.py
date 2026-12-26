@@ -142,7 +142,7 @@ static void reset() {
   settings = Settings(); state = State(); OTcurrentSystemState = OTSys();
   g_flame = false; g_flow = 33; g_ret = 30; g_due = true; g_hourLimit = false; g_csSent = 0; g_csLast = 0; g_hasOT = true; g_cold = 28.2f;
   _pwm_waitingForFlame = false; _pwm_flameOffHoldSetpoint = 0; _pwm_flameOnMs = 0; _pwm_lastOffTimeMs = 1;
-  _pwm_effectiveBoilerTemp = 0; _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _pwm_effectiveBoilerTemp = 0; _sat_lastControlCS = 0;
 }
 #ifdef HAS_REQSP
 #define SETREQ(v) (_sat_requestedSetpoint = (v))
@@ -436,7 +436,6 @@ int main(int argc, char** argv) {
       if (!strcmp(argv[3], "cold")) { state.sat.fPidOutput = 20.0f; SETREQ(20.0f); }
       if (!strcmp(argv[3], "solar")) { state.sat.bSolarGainActive = true; settings.sat.bSolarGainEnable = true; }
       if (!strcmp(argv[3], "closed")) state.sat.bValvesOpen = false;
-      if (!strcmp(argv[3], "thermal")) _sat_thermalSafeActive = true;
       if (!strcmp(argv[3], "noot")) g_hasOT = false;
     }
     g_flow = 41.0f;
@@ -571,7 +570,6 @@ def build(workdir: Path):
         ("satPwmReset", "static void satPwmReset(){ }"),
         ("satSetControlMode", "static void satSetControlMode(int m){ state.sat.eControlMode = m; }"),
         ("_sat_lastControlCS", "static float _sat_lastControlCS = 0;"),
-        ("_sat_thermalSafeActive", "static bool _sat_thermalSafeActive = false;"),
         ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(bool handBack = false){ }"),   # HEAD: no cutoff reaction
         ("satCurveTuneNoteNotControlling", "static void satCurveTuneNoteNotControlling(){ }"),   # TASK-1525 tuner hook, not under test here
     ):
@@ -1004,9 +1002,6 @@ class SatPwmOverride(unittest.TestCase):
     def test_summer_end_starts_a_fresh_decision_not_the_stale_held_cs(self):
         r = self.run_sc("summer", 0)
         self.assertEqual(float(r["recovery"]), 40.0)       # TASK-3255: a fresh decision after the summer (the request), not the held 45 of the old PWM phase
-
-    def test_refresh_idle_while_thermal_safe_fallback_active(self):
-        self.assertEqual(self.run_sc("refresh", 1, "thermal")["sent"], "0")
 
     def test_refresh_updates_final_setpoint_without_ot_interface(self):
         r = self.run_sc("refresh", 1, "noot")

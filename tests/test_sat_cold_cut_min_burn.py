@@ -28,7 +28,7 @@ TASK-3502 (ADR-350; entries 667, 669, 682 to 688, 691): for a heat pump and a hy
 the flame has burned satMinBurnMs() (600 s, hybrid 180 s) since the flame-on edge of the cycle tracker; gas boiler and AUTO keep acting at
 once. For these cases the real head of the control tick (the state.sat.bActive edge) and the real hot-water branch are compiled in as well
 (extract_head_and_dhw()). NOT compiled in, so not proven here: the fault stop, the valves-closed path and the summer simmer (the driver
-models them as "CS 10, CH 0, return", event `stop`), the thermal-safe path, and the real satApplyContinuous() (a stub returns the value
+models them as "CS 10, CH 0, return", event `stop`), and the real satApplyContinuous() (a stub returns the value
 the case sets, event `contret`); the 60 s flow follow of continuous mode is therefore not pinned. Those are bench cases.
 
 OTGW_SAT_INO points at another copy for old-vs-fix runs. Run: python tests/test_sat_cold_cut_min_burn.py
@@ -78,7 +78,7 @@ int main() {
   g_flameOnStart = base - 1500000UL; g_flameOffStart = base - 1400000UL;   // last burn long ago
   satPwmReset();   // settings.sat.iHeatingSource starts at AUTO, the firmware default
 
-  _pwm_effectiveBoilerTemp = 50.0f; _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _pwm_effectiveBoilerTemp = 50.0f; _sat_lastControlCS = 0;
   state.sat.eControlMode = SAT_MODE_PWM;
   _pwm_entryPending = true; _pwm_lastUpdateMs = base;     // PWM just entered: the first tick starts ON (entry 43)
   _sat_tolErr = 0.5f;                                      // the room is below target: the band wants heat
@@ -146,8 +146,8 @@ def extract_full_tick(src: str) -> str:
 def extract_head_and_dhw(src: str, have: str) -> str:
     """TASK-3502 (ADR-350 Verification, 'reach of the host harness'): the real head of the control tick, from the tick clock to the end
     of the SAT_MODE_OFF branch (the state.sat.bActive false-to-true edge is in it), as tickHead(), and the real hot-water branch as
-    dhwTick(). The fault stop, the valves-closed path, the summer simmer and the thermal-safe path are NOT cut in: the driver models the
-    first three as 'CS 10, CH 0, return' (event `stop`); the thermal-safe path is not reached."""
+    dhwTick(). The fault stop, the valves-closed path and the summer simmer are NOT cut in: the driver models
+    them as 'CS 10, CH 0, return' (event `stop`)."""
     loop = src[src.index("void satControlLoopRun"):]
     a = loop.index("  _sat_tickMs = millis();\n")
     b = loop.index("  if (state.sat.eControlMode == SAT_MODE_OFF) {", a)

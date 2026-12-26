@@ -68,7 +68,7 @@ int main() {
   const uint32_t base = 100000000UL; g_ms = base;
   g_flameOnStart = base - 1500000UL; g_flameOffStart = base - 1400000UL;
   satPwmReset();
-  _pwm_effectiveBoilerTemp = 50.0f; _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
+  _pwm_effectiveBoilerTemp = 50.0f; _sat_lastControlCS = 0;
   state.sat.eControlMode = SAT_MODE_CONTINUOUS;
   float pid = 45.0f;
   for (int sec = 0; sec <= dur; sec++) {
