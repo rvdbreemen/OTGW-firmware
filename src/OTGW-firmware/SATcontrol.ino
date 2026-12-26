@@ -3028,21 +3028,20 @@ float satRoomForHistory()
   return satRoomTempUsable(v) ? v : NAN;
 }
 
-// TASK-3021 (entries 460, 461): the frost guard. While SAT is off and no thermostat is seen on the bus, a room at or below
-// 6.0 C makes the gateway ask the boiler for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. It never starts without a
-// valid room temperature; when that falls away, a guard that is on goes on until 6 hours after the last reading (ADR-379 point 8).
+// TASK-3021 (entries 460, 461, 485), TASK-3772 (ADR-379, entry 699): the frost guard. When the room is at or below 6.0 C and no request for
+// heat reaches the boiler, the gateway asks for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. "No request" means: SAT is off
+// or has handed the boiler back, no user CS= of 8 C or more is in force, and a connected thermostat asks for no heat or is overruled by a user
+// CS= below 8 C. It never starts without a valid room temperature; when that falls away, a guard that is on goes on until 6 hours after the
+// last reading (ADR-379 point 8).
 // One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
 // PIC (gateway.asm 6.6 readstatus :2712-2742, CH enable only while a CS= is in force) and OT-Direct (otdEffectiveMasterFlags,
-// the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Reference only (ADR-292): Alex's develop
-// ba515c8 demand_control.py:610-622 (on at <= threshold, off at >= threshold + 1, no room -> off) and :815-828 (30 C).
-// Decided by Sergeant D / Robert (register entries 460, 461, 485): SAT off, no thermostat seen, room <= 6 C, a 30 C flow
-// (CS=30 + CH=1) until the room is back at 7 C, both boards, fixed values without a setting.
+// the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Fixed values without a setting (entry 485).
 // Implementation choices (NOT in the register; ours, TASK-3021): monitor mode does nothing; a 60 s grace after boot for a
-// thermostat to show itself; a user CS= of 8 C or more wins for 130 s (below 8 C until a CS=0); no action while a hand-back
-// is pending or while flashing; evaluation every 5 s; CS=30 repeated about every 30 s; the room temperature comes from
-// the chosen BLE sensor or the external MQTT sensor only (entries 457/458), see satFrostRoomTemp().
+// thermostat to show itself; a user CS= of 8 C or more wins for 130 s; no action while a hand-back
+// is pending or while flashing; evaluation every 5 s; CS=30 and CH=1 repeated about every 30 s.
 static const float    SAT_FROST_ON_C          = 6.0f;
 static const float    SAT_FROST_OFF_C         = 7.0f;
+static const float    SAT_FROST_ASK_C         = 10.0f;     // a thermostat that wants nothing sends 10 C or less, or CH enable off (ADR-379 point 1)
 static const uint32_t SAT_FROST_BOOT_GRACE_MS = 60000UL;   // a thermostat that is there gets 60 s to show itself after boot
 static const uint32_t SAT_FROST_USER_CS_MS    = 130000UL;  // a user CS= of 8 C or more counts this long (PIC expiry is up to ~126 s)
 static const uint32_t SAT_FROST_EVAL_MS       = 5000UL;
@@ -3061,14 +3060,18 @@ static bool satFrostGuardStep(bool active, float room)
   return active;
 }
 
-// Whether a CS= from someone else (REST, MQTT, telnet) is in force now: a value of 8 C or more for SAT_FROST_USER_CS_MS after
-// it was sent (it expires on both boards unless it is repeated), a value below 8 until a CS=0 (it never expires: PIC
-// gateway.asm CommandExpiry, OT-Direct otdCsc2ExpiryStamp).
+// Whether a CS= of 8 C or more from someone else (REST, MQTT, telnet) is in force now: SAT_FROST_USER_CS_MS after it was sent (it
+// expires on both boards unless it is repeated).
 static bool satFrostUserCsInForce(bool seen, float value, uint32_t ageMs)
 {
-  if (!seen || !(value > 0.0f)) return false;
-  if (value < 8.0f) return true;
-  return ageMs < SAT_FROST_USER_CS_MS;
+  return seen && value >= 8.0f && ageMs < SAT_FROST_USER_CS_MS;
+}
+
+// A user CS= below 8 C asks for no heat and never expires (PIC gateway.asm CommandExpiry, OT-Direct otdCsc2ExpiryStamp); a CS=0 ends it.
+// It does not keep the guard out, and the guard puts it back when it stops (ADR-379 point 5).
+static bool satFrostUserCsLow(bool seen, float value)
+{
+  return seen && value > 0.0f && value < 8.0f;
 }
 
 // Who owns the control setpoint for the guard (ADR-334, entries 608/609, TASK-3336): SAT while it is enabled and has not handed the boiler
@@ -3080,29 +3083,90 @@ static bool satFrostOwnerInput(bool satOwns, bool handedBack, bool userCsInForce
   return (satOwns && !handedBack) || userCsInForce;
 }
 
-// One decision per evaluation. Someone else owning the setpoint (SAT, a user CS=) ends the guard without a CS=0, so their
-// setpoint stays; a thermostat that appears, a room back at 7 C or a room temperature lost for SAT_FROST_HOLD_MS end it with CS=0.
+// Whether a connected thermostat asks for heat (ADR-379 point 1): CH enable on and a setpoint above 10.0 C. While one of the two has not
+// come in since it appeared, it counts as asking, so the guard keeps its hands off.
+static bool satFrostThermostatAsks(bool connected, bool statusSeen, bool chOn, bool setpointSeen, float setpoint)
+{
+  if (!connected) return false;
+  if (!statusSeen || !setpointSeen) return true;
+  return chOn && setpoint > SAT_FROST_ASK_C;
+}
+
+// One decision per evaluation. SAT or a user CS= of 8 C or more owning the setpoint ends the guard without a command, so their setpoint
+// stays. A thermostat that asks for heat, a room back at 7 C or a room temperature lost for SAT_FROST_HOLD_MS end it with a release.
+// A user CS= that took the place of our CS=30 is answered here, so at most once per evaluation.
 static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
 {
   if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
   const bool cold = (in.active && isnan(in.room)) ? in.sinceRoomMs < SAT_FROST_HOLD_MS : satFrostGuardStep(in.active, in.room);
-  const bool want = in.mayAct && !in.thermostat && cold;
+  const bool want = in.mayAct && (!in.thermostatAsks || in.userLowCs) && cold;
   if (!in.active) return want ? SAT_FROST_ENTER : SAT_FROST_NONE;
   if (!want) return SAT_FROST_RELEASE;
-  return (in.sinceSendMs >= SAT_CS_REPEAT_MS) ? SAT_FROST_REPEAT : SAT_FROST_NONE;
+  return (in.csReplaced || in.sinceSendMs >= SAT_CS_REPEAT_MS) ? SAT_FROST_REPEAT : SAT_FROST_NONE;
+}
+
+// What the page shows (ADR-379 point 6), after the decision; active = the guard is on now. A thermostat that asks for heat does not count
+// as "off": the guard is ready for the moment it stops asking.
+static SatFrostState satFrostGuardStateOf(bool active, const SatFrostIn& in)
+{
+  if (active) return isnan(in.room) ? SAT_FROST_ST_ACTIVE_NO_ROOM : SAT_FROST_ST_ACTIVE;
+  if (in.otherOwner || !in.mayAct) return SAT_FROST_ST_OFF;
+  return isnan(in.room) ? SAT_FROST_ST_NO_ROOM : SAT_FROST_ST_READY;
 }
 // --- satFrostGuard end
 
-static volatile bool     _sat_frostUserCsSeen  = false;
-static volatile float    _sat_frostUserCsValue = 0.0f;
-static volatile uint32_t _sat_frostUserCsMs    = 0;
+static const char* satFrostStateName(SatFrostState st)
+{
+  switch (st) {
+    case SAT_FROST_ST_ACTIVE:         return "active";
+    case SAT_FROST_ST_ACTIVE_NO_ROOM: return "active_no_room_temp";
+    case SAT_FROST_ST_READY:          return "ready";
+    case SAT_FROST_ST_NO_ROOM:        return "no_room_temp";
+    default:                          return "off";
+  }
+}
 
-// Called by addCommandToQueue() for every CS= that is not SAT's own (any task; three single-word stores).
+static const char* satFrostRoomSourceName(uint8_t src)
+{
+  switch (src) {
+    case SAT_ROOMSRC_BLE:        return "ble";
+    case SAT_ROOMSRC_EXTERNAL:   return "external";
+    case SAT_ROOMSRC_THERMOSTAT: return "thermostat";
+    default:                     return "none";
+  }
+}
+
+static volatile bool     _sat_frostUserCsSeen     = false;
+static volatile float    _sat_frostUserCsValue    = 0.0f;
+static volatile uint32_t _sat_frostUserCsMs       = 0;
+static volatile bool     _sat_frostUserCsReplaced = false;   // it came in after the guard's last CS=30
+static SatFrostThermostat _sat_frostTh;
+
+// Called by addCommandToQueue() for every CS= that is not SAT's own (any task; single-word stores).
 void satNoteExternalCS(const char* value)
 {
-  _sat_frostUserCsValue = (value != nullptr) ? strtof(value, nullptr) : 0.0f;
-  _sat_frostUserCsMs    = millis();
-  _sat_frostUserCsSeen  = true;
+  _sat_frostUserCsValue    = (value != nullptr) ? strtof(value, nullptr) : 0.0f;
+  _sat_frostUserCsMs       = millis();
+  _sat_frostUserCsSeen     = true;
+  _sat_frostUserCsReplaced = true;
+}
+
+// Called by processOT() for a MsgID 0, 1 or 24 frame of the thermostat itself (a T line; ADR-379 point 2). It also arrives while the
+// gateway sends something else to the boiler.
+void satFrostOnThermostatFrame(uint8_t id, uint8_t type, uint16_t value)
+{
+  const float f88 = (float)(int16_t)value / 256.0f;
+  if (id == OT_Statusflags && type == OT_READ_DATA) {
+    _sat_frostTh.chOn       = (value & 0x0100) != 0;
+    _sat_frostTh.statusSeen = true;
+  } else if (id == OT_TSet && type == OT_WRITE_DATA) {
+    _sat_frostTh.setpoint     = f88;
+    _sat_frostTh.setpointSeen = true;
+  } else if (id == OT_Tr && type == OT_WRITE_DATA && value != 0) {   // exactly 0.0 can be a thermostat that measured nothing (ADR-398)
+    _sat_frostTh.room     = f88;
+    _sat_frostTh.roomMs   = millis();
+    _sat_frostTh.roomSeen = true;
+  }
 }
 
 // TASK-3771: the guard's own copy of the external room temperature. Only a live message writes it: REST, or MQTT without the retained flag. A
@@ -3120,39 +3184,43 @@ static bool satFrostRoomSourceOff()
          (_sat_frostRoomSrc == SAT_ROOMSRC_BLE      && !settings.sat.bBleEnable);
 }
 
-// The room temperature the guard uses (implementation choice, entries 457/458): only a chosen BLE sensor or the external MQTT
-// sensor, a measured value without simulation or fallback estimate, and without changing _sat_roomSrc
-// (sat/room_temp_source reports SAT's own choice). An explicit primary of BLE or external goes first. No averaged areas and
-// no thermostat MsgID 24: the guard only acts with no thermostat on the bus, and an average over areas can hide a cold room.
-// No room temperature means NAN: the guard does not start. An external value counts for 5 minutes here, also when SATsensormaxage is
-// longer (ADR-379 point 4). Both external times are checked on every evaluation, also when another source is first: a value that nobody
-// asks for would look new again when millis() is back at its time, 49.7 days later.
-static float satFrostRoomTemp()
+// The room temperature the guard uses (ADR-379 point 4): the source the user chose, if that is BLE, external or thermostat, then the
+// chosen BLE sensor, the external value, the thermostat's own MsgID 24. A measured value without simulation or fallback estimate, and
+// without changing _sat_roomSrc (sat/room_temp_source reports SAT's own choice). The first valid one counts, not the coldest. No averaged
+// areas: an average can hide a cold room. NAN with *srcOut 0 when there is none: the guard does not start. Each counts for 5 minutes, the
+// external value also when SATsensormaxage is longer. Every time is checked on every evaluation, also when another source is first: a value
+// that nobody asks for would look new again when millis() is back at its time, 49.7 days later.
+static float satFrostRoomTemp(uint8_t* srcOut)
 {
   const char keepSrc = _sat_roomSrc;
   float v = NAN;
-  bool found = false;
+  *srcOut = 0;
   satEndOldExternalTemp();                 // SAT's value
   const uint32_t extMs    = _sat_frostExtMs;   // the guard's own; read before millis(), see satExternalTempExpired()
   const uint32_t extMaxMs = (settings.sat.iSensorMaxAgeS < SAT_FROST_READING_MS / 1000UL) ? settings.sat.iSensorMaxAgeS * 1000UL : SAT_FROST_READING_MS;
   if (_sat_frostExtSeen && (uint32_t)(millis() - extMs) > extMaxMs) _sat_frostExtSeen = false;
+  const uint32_t thMs = _sat_frostTh.roomMs;
+  if (_sat_frostTh.roomSeen && (uint32_t)(millis() - thMs) > SAT_FROST_READING_MS) _sat_frostTh.roomSeen = false;
   auto tryFresh = [&v](uint8_t src) {
-    if (src != SAT_ROOMSRC_EXTERNAL) return satTryRoomSource(src, &v);
-    if (!settings.sat.bUseExternalTemp || !_sat_frostExtSeen) return false;
-    v = _sat_frostExtTemp;
-    return true;
+    if (src == SAT_ROOMSRC_THERMOSTAT) {
+      if (!_sat_frostTh.roomSeen) return false;
+      v = _sat_frostTh.room;
+    } else if (src == SAT_ROOMSRC_EXTERNAL) {
+      if (!settings.sat.bUseExternalTemp || !_sat_frostExtSeen) return false;
+      v = _sat_frostExtTemp;
+    } else if (!satTryRoomSource(src, &v)) {
+      return false;
+    }
+    return v > -50.0f && v <= 50.0f;   // wider than satRoomTempValid(): a room below -10 C is no reason to stay off
   };
-  const uint8_t primary = settings.sat.iRoomSource;
-  uint8_t src = primary;
-  if (primary == SAT_ROOMSRC_BLE || primary == SAT_ROOMSRC_EXTERNAL) found = tryFresh(primary);
-  static const uint8_t kOrder[2] = { SAT_ROOMSRC_BLE, SAT_ROOMSRC_EXTERNAL };
-  for (uint8_t k = 0; k < 2 && !found; k++) {
-    if (kOrder[k] != primary) { src = kOrder[k]; found = tryFresh(src); }
+  const uint8_t order[4] = { settings.sat.iRoomSource, SAT_ROOMSRC_BLE, SAT_ROOMSRC_EXTERNAL, SAT_ROOMSRC_THERMOSTAT };
+  for (uint8_t k = 0; k < 4 && *srcOut == 0; k++) {
+    const uint8_t src = order[k];
+    if (src != SAT_ROOMSRC_BLE && src != SAT_ROOMSRC_EXTERNAL && src != SAT_ROOMSRC_THERMOSTAT) continue;   // auto or areas chosen
+    if (tryFresh(src)) *srcOut = src;
   }
   _sat_roomSrc = keepSrc;
-  if (!found || !satRoomTempValid(v)) return NAN;
-  _sat_frostRoomSrc = src;
-  return v;
+  return *srcOut ? v : NAN;
 }
 
 static bool     _sat_frostActive  = false;
@@ -3165,47 +3233,71 @@ static bool satFrostSend(const char* cmd)
   return addCommandToQueue(cmd, strlen(cmd), false, 0, true) != CmdQueueResult::Dropped;
 }
 
-// Loop task, every satControlLoop() pass; evaluates every 5 s.
+// CH=1 goes with every CS=30 (ADR-379 point 9): a CH=0 from someone else stays in force on both boards until a CH=1.
+static bool satFrostSendHeat()
+{
+  _sat_frostUserCsReplaced = false;   // before the send: a CS= that comes in meanwhile sets it again
+  if (satFrostSend("CS=30.0") && satFrostSend("CH=1")) return true;
+  _sat_frostUserCsReplaced = true;    // one of the two was refused (queue full): again at the next evaluation, not after the 30 s repeat
+  return false;
+}
+
+// Loop task, every satControlLoop() pass; evaluates every 5 s, and at once when the thermostat starts asking for heat while the guard is on.
 static void satFrostGuardService()
 {
+  static bool prevAsks = false;
   const uint32_t now = millis();
-  if (_sat_frostEvalMs != 0 && (uint32_t)(now - _sat_frostEvalMs) < SAT_FROST_EVAL_MS) return;
+  if (!state.otBus.bThermostatState) _sat_frostTh.statusSeen = _sat_frostTh.setpointSeen = false;   // gone: what it asked is forgotten
+  const bool asks = satFrostThermostatAsks(state.otBus.bThermostatState, _sat_frostTh.statusSeen, _sat_frostTh.chOn,
+                                           _sat_frostTh.setpointSeen, _sat_frostTh.setpoint);
+  const bool startsAsking = asks && !prevAsks;
+  prevAsks = asks;
+  // SAT sends its own CS= (or a CS=0 at a hand-back), so a user CS= from before is not in force any more.
+  if (satOwnsControlSetpoint()) _sat_frostUserCsSeen = false;
+  if (!(startsAsking && _sat_frostActive) && _sat_frostEvalMs != 0 && (uint32_t)(now - _sat_frostEvalMs) < SAT_FROST_EVAL_MS) return;
   _sat_frostEvalMs = (now == 0) ? 1 : now;
 
   SatFrostIn in;
+  uint8_t roomSrc = 0;
   in.active      = _sat_frostActive;
-  in.room        = satFrostRoomTemp();
+  in.room        = satFrostRoomTemp(&roomSrc);
   const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
   // The boot clock, not millis(): that starts again at 0 every 49.7 days and paused a running guard for 60 s (TASK-3786).
   const bool bootGraceOver = platformUptimeSeconds() >= SAT_FROST_BOOT_GRACE_MS / 1000UL;
   in.mayAct      = !_sat_releasePending && bootGraceOver && !monitorMode && !isFlashing();
-  in.thermostat  = state.otBus.bThermostatState;
+  in.thermostatAsks = asks;
+  const float userCs = _sat_frostUserCsValue;
   in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
-                   satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs));
+                   satFrostUserCsInForce(_sat_frostUserCsSeen, userCs, now - _sat_frostUserCsMs));
+  in.userLowCs   = satFrostUserCsLow(_sat_frostUserCsSeen, userCs);
+  in.csReplaced  = _sat_frostUserCsReplaced;
   in.sinceSendMs = now - _sat_frostSendMs;
-  if (!isnan(in.room)) _sat_frostRoomMs = now;
+  if (!isnan(in.room)) { _sat_frostRoomMs = now; _sat_frostRoomSrc = roomSrc; }
   in.sinceRoomMs = satFrostRoomSourceOff() ? SAT_FROST_HOLD_MS : now - _sat_frostRoomMs;   // switched off: the hold is over
 
   switch (satFrostGuardDecide(in)) {
     case SAT_FROST_ENTER:
-      if (satFrostSend("CS=30.0") && satFrostSend("CH=1")) {
+      if (satFrostSendHeat()) {
         _sat_frostActive = true;
         _sat_frostSendMs = now;
-        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C <= %.1f C, no thermostat, SAT off: CS=30 CH=1\r\n"),
-                   in.room, SAT_FROST_ON_C);
+        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C (%s) <= %.1f C, nobody asks for heat: CS=30 CH=1\r\n"),
+                   in.room, satFrostRoomSourceName(roomSrc), SAT_FROST_ON_C);
       }
       break;
     case SAT_FROST_REPEAT:
-      if (satFrostSend("CS=30.0")) _sat_frostSendMs = now;   // CS= expires on both boards unless repeated
+      if (satFrostSendHeat()) _sat_frostSendMs = now;   // CS= expires on both boards unless repeated
       break;
-    case SAT_FROST_RELEASE:
-      if (satFrostSend("CS=0")) {
+    case SAT_FROST_RELEASE: {
+      char cmd[12] = "CS=0";                             // a user CS= below 8 C goes back, so "off" stays off; cut to tenths, 7.99 must not become 8.0
+      if (in.userLowCs) snprintf_P(cmd, sizeof(cmd), PSTR("CS=%.1f"), floorf(userCs * 10.0f) / 10.0f);
+      if (satFrostSend(cmd)) {
         _sat_frostActive = false;
-        if (in.thermostat) SATDebugTln(F("SAT: frost guard off: a thermostat is connected, CS=0"));
-        else if (isnan(in.room)) SATDebugTln(F("SAT: frost guard off: no room temperature, CS=0"));
-        else SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, CS=0\r\n"), in.room);
+        if (asks && !in.userLowCs) SATDebugTf(PSTR("SAT: frost guard off: the thermostat asks for heat, %s\r\n"), cmd);
+        else if (isnan(in.room)) SATDebugTf(PSTR("SAT: frost guard off: no room temperature, %s\r\n"), cmd);
+        else SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, %s\r\n"), in.room, cmd);
       }
       break;
+    }
     case SAT_FROST_DROP:
       _sat_frostActive = false;
       SATDebugTln(F("SAT: frost guard off: SAT or a user CS= controls the setpoint (no CS=0)"));
@@ -3213,7 +3305,10 @@ static void satFrostGuardService()
     default:
       break;
   }
-  state.sat.bFrostGuardActive = _sat_frostActive;
+  state.sat.bFrostGuardActive  = _sat_frostActive;
+  state.sat.eFrostGuardState   = satFrostGuardStateOf(_sat_frostActive, in);
+  state.sat.fFrostGuardRoom    = in.room;
+  state.sat.iFrostGuardRoomSrc = roomSrc;
 }
 
 // TASK-3011: SATroomsource as a name (MQTT state sat/room_source, REST) and back. A number 0..4 or a name is accepted;
@@ -5600,7 +5695,10 @@ void satSendStatusJSON()
     je.field(F("no_ignition_events"),   snap->st.sat.iNoIgnitionEvents);
     je.field(F("heating_failure"),      snap->st.sat.bHeatingFailure);     // TASK-1882, diagnostic only
     je.field(F("heating_failure_events"), snap->st.sat.iHfEvents);
-    je.field(F("frost_guard_active"),   snap->st.sat.bFrostGuardActive);   // TASK-3021: SAT off, no thermostat, room <= 6 C
+    je.field(F("frost_guard_active"),   snap->st.sat.bFrostGuardActive);   // TASK-3021
+    je.field(F("frost_guard_state"),    satFrostStateName(snap->st.sat.eFrostGuardState));   // TASK-3772 (ADR-379 point 6), these three from one evaluation
+    je.field(F("frost_guard_room_temp"), snap->st.sat.fFrostGuardRoom);      // null when there is none
+    je.field(F("frost_guard_room_temp_source"), satFrostRoomSourceName(snap->st.sat.iFrostGuardRoomSrc));
     je.field(F("heating_failure_room_start"), snap->st.sat.fHfRoomStart);  // the last 15 min window
     je.field(F("heating_failure_room_end"),   snap->st.sat.fHfRoomEnd);
     je.field(F("outside_temp_missing"), snap->st.sat.bOutsideTempMissing);   // TASK-1390

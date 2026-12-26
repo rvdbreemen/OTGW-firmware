@@ -537,7 +537,7 @@ The PID state file is written on a full tick at most once per 15 minutes and onl
 | PIC board, flow or return not read | `PM=25`, `PM=28` | `SATcontrol.ino:2128-2170`, `SATcontrol.ino:9145` |
 | Each full tick | `CS`, `MM`, `CH` (send rules in Phase F), `TC` on target change | `SATcontrol.ino:9688-9701`, `SATcontrol.ino:940-955` |
 | Disable, safety trip, fallback lift | hand-back plus restore; restore only while a gate hand-back stands | `SATcontrol.ino:4691-4708`, `SATcontrol.ino:9709`, `SATcontrol.ino:8798-8800` |
-| SAT off or handed back for outside or flow, no thermostat, room at or below 6 °C | frost guard `CS=30.0`, `CH=1` (not in the first 60 s of uptime) | `SATcontrol.ino:3080-3087`, `SATcontrol.ino:3164-3211`, `SATcontrol.ino:3039-3041` |
+| SAT off or handed back for outside or flow, nobody asks for heat (a thermostat may be connected), room at or below 6 °C | frost guard `CS=30.0`, `CH=1` (not in the first 60 s of uptime) | `SATcontrol.ino:3080-3087`, `SATcontrol.ino:3164-3211`, `SATcontrol.ino:3039-3041` |
 
 **To MQTT:** core state topics on every pass, on change, while MQTT is connected (`SATcontrol.ino:5785-5824`); the full SAT set on ticks and early tick returns (`SATcontrol.ino:9268`, `SATcontrol.ino:9759`).
 
@@ -3563,13 +3563,15 @@ Simulation can only be switched on when no real boiler is present; a detected bo
 
 ##### Frost guard
 
-The guard is evaluated every 5 s, also with SAT off (SATcontrol.ino:8909, SATcontrol.ino:3164-3168).
+The guard (`satFrostGuardService()`, SATcontrol.ino) is evaluated every 5 s, also with SAT off, and at once when the thermostat starts asking for heat while the guard is on (ADR-379, ADR-398, TASK-3772; register entries 460, 461, 485 and 699).
 
-- **Conditions to act:** room at or below 6.0 (off at 7.0), no thermostat connected, no pending hand-back, at least 60 s uptime, not in monitor mode, not while flashing (SATcontrol.ino:3039-3041, SATcontrol.ino:3170-3177, SATcontrol.ino:3080-3087).
-- **It stays out** while SAT is enabled and has not handed back for a missing outside or flow temperature, or while a user `CS=` is in force (SATcontrol.ino:3073-3076, SATcontrol.ino:3178-3179). A user `CS=` below 8 counts without time limit, 8 or higher for 130 s (SATcontrol.ino:3062-3067, SATcontrol.ino:3042). A link-lost hand-back does not count as handed back here (SATcontrol.ino:3178).
-- **Room temperature:** the chosen source when that is BLE or external, then BLE, then external. The thermostat value and the area average are not used. The external value is at most 300 s old, or less when `iSensorMaxAgeS` is smaller (SATcontrol.ino:3125-3150, SATcontrol.ino:3046). A retained MQTT value does not count for the guard, although SAT itself uses it (SATcontrol.ino:3627-3641, ADR-396).
-- **Action:** `CS=30.0` and `CH=1` on entry, `CS=30.0` every 30 s, `CS=0` on release. When SAT or a user takes over, the guard drops without sending (SATcontrol.ino:3184-3208).
-- **Reading lost while active:** the guard holds for at most 5 h 55 min after the last valid reading (SATcontrol.ino:3047, SATcontrol.ino:3083). When the source of the last valid reading is switched off, the hold ends at once (SATcontrol.ino:3112-3116, SATcontrol.ino:3182).
+- **Conditions to act:** room at or below 6.0 (off at 7.0), a connected thermostat asks for no heat, no pending hand-back, at least 60 s uptime, not in monitor mode, not while flashing (`satFrostGuardDecide()`, `satFrostGuardStep()`).
+- **The thermostat asks for heat** when CH enable is on in its last MsgID 0 and its last MsgID 1 is above 10.0 C. While one of the two has not come in since it appeared, it counts as asking (`satFrostThermostatAsks()`). The values come from its own frames (`satFrostOnThermostatFrame()`), never from the stored bus values, which can hold what the gateway sent. A frame with a parity error and a replayed line do not count.
+- **It stays out** while SAT is enabled and has not handed back for a missing outside or flow temperature, or for 130 s after a user `CS=` of 8 or higher (`satFrostOwnerInput()`, `satFrostUserCsInForce()`). A user `CS=` below 8 does not keep it out, and overrules the thermostat: the guard then also acts when the thermostat asks for heat (`satFrostUserCsLow()`). A link-lost hand-back does not count as handed back here.
+- **Room temperature:** the chosen source when that is BLE, external or thermostat, then BLE, then external, then the thermostat's own MsgID 24 (`satFrostRoomTemp()`). The first valid one counts, not the coldest. The area average is not used. The external and the thermostat value are at most 300 s old, the external one less when `iSensorMaxAgeS` is smaller. Values outside -50 to 50 C do not count, and a MsgID 24 of exactly 0.0 is ignored. A retained MQTT value does not count for the guard, although SAT itself uses it (SATcontrol.ino:3627-3641, ADR-396).
+- **Action:** `CS=30.0` and `CH=1` on entry and every 30 s, and at the next evaluation after a user `CS=` below 8 or `CS=0` took the place of its own. On release `CS=0`, or the user's own `CS=` when that is below 8. When SAT or a user `CS=` of 8 or higher takes over, the guard drops without sending.
+- **Reading lost while active:** the guard holds for at most 5 h 55 min after the last valid reading (SATcontrol.ino:3047, SATcontrol.ino:3083). When the source of the last valid reading is switched off, the hold ends at once (`satFrostRoomSourceOff()`).
+- **State:** REST `frost_guard_active`, `frost_guard_state` (`active`, `active_no_room_temp`, `ready`, `no_room_temp`, `off`), `frost_guard_room_temp` and `frost_guard_room_temp_source`. No MQTT topic and no Home Assistant entity (ADR-294).
 
 <a id="s8-formulas"></a>
 

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.1002
+**  Version  : v2.0.0-beta.1003
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -176,14 +176,31 @@ struct SatDiagIn {
 // --- satFrostTypes begin
 enum SatFrostAction : uint8_t { SAT_FROST_NONE = 0, SAT_FROST_ENTER, SAT_FROST_REPEAT, SAT_FROST_RELEASE, SAT_FROST_DROP };
 
+// What the page says about the guard (ADR-379 point 6), REST field frost_guard_state.
+enum SatFrostState : uint8_t { SAT_FROST_ST_OFF = 0, SAT_FROST_ST_ACTIVE, SAT_FROST_ST_ACTIVE_NO_ROOM, SAT_FROST_ST_READY, SAT_FROST_ST_NO_ROOM };
+
 struct SatFrostIn {
   bool     active;        // the guard holds CS=30 now
   float    room;          // a measured room temperature, NaN when none
-  bool     mayAct;        // SAT off, no hand-back pending, past the boot grace, not in monitor mode, not flashing
-  bool     thermostat;    // a thermostat frame within the bus window (state.otBus.bThermostatState)
-  bool     otherOwner;    // SAT controls the setpoint or a user CS= is in force
+  bool     mayAct;        // no hand-back pending, past the boot grace, not in monitor mode, not flashing
+  bool     thermostatAsks;   // a connected thermostat asks for heat, or what it asks is not known yet (satFrostThermostatAsks())
+  bool     otherOwner;    // SAT controls the setpoint or a user CS= of 8 C or more is in force
+  bool     userLowCs;     // a user CS= below 8 C is in force: it overrules the thermostat, and the guard overrules it
+  bool     csReplaced;    // a user CS= came in after the guard's last CS=30
   uint32_t sinceSendMs;   // time since the guard's last CS=30
   uint32_t sinceRoomMs;   // time since the last evaluation with a valid room temperature; counts only while active
+};
+
+// What a connected thermostat itself sends (ADR-379 points 1, 2 and 4): from its own frames, never from the stored bus values, which can
+// hold what the gateway sent instead (CS=, RT=). satFrostOnThermostatFrame() writes it, the guard reads it.
+struct SatFrostThermostat {
+  volatile bool     statusSeen = false;     // MsgID 0
+  volatile bool     chOn = false;           // CH enable, bit 0 of the master status
+  volatile bool     setpointSeen = false;   // MsgID 1
+  volatile float    setpoint = 0.0f;
+  volatile bool     roomSeen = false;       // MsgID 24
+  volatile float    room = 0.0f;
+  volatile uint32_t roomMs = 0;
 };
 // --- satFrostTypes end
 
@@ -452,7 +469,10 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bOtLinkLost            = false;  // no boiler reply for 30 s: SAT handed the boiler back once and sends nothing until a reply returns (TASK-1365)
   // TASK-1882: diagnostic events, no control action (satDiagEventsStep in SATcontrol.ino)
   bool     bNoIgnition            = false;  // CH asked (PWM ON phase or CS above the cold cutoff) for 180 s, flow below CS, no flame
-  bool     bFrostGuardActive      = false;  // TASK-3021: the frost guard holds CS=30 (SAT off, no thermostat, room <= 6 C until 7 C)
+  bool     bFrostGuardActive      = false;  // TASK-3021: the frost guard holds CS=30 (nobody asks for heat, room <= 6 C until 7 C)
+  SatFrostState eFrostGuardState  = SAT_FROST_ST_OFF;   // TASK-3772 (ADR-379 point 6)
+  uint8_t  iFrostGuardRoomSrc     = 0;      // SAT_ROOMSRC_*, 0 = no room temperature
+  float    fFrostGuardRoom        = NAN;    // the room temperature the guard looks at
   bool     bHeatingFailure        = false;  // SAT at the maximum (setpoint or PWM duty) for 15 min while the room rose < 0.5 C
   float    fHfRoomStart           = 0.0f;   // last heating-failure window: room at its start
   float    fHfRoomEnd             = 0.0f;   //   and at its end (the window is 15 min)

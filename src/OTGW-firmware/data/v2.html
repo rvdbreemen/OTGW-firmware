@@ -80,6 +80,9 @@
 <!-- ════════════════ PAGE: HOME ════════════════ -->
 <div id="page-home" class="page active">
   <h2 class="sr-only" data-i18n="nav.home">Home</h2>
+  <!-- TASK-3772: frost protection is on; the status element stays in the page and holds only the first sentence -->
+  <span class="sr-only" role="status" id="homeFrostSay"></span>
+  <div class="fs-banner" id="homeFrost" hidden></div>
 <div class="viewpick" id="viewPick">
   <button type="button" class="viewpick-btn" id="viewPickBtn" aria-haspopup="true" aria-expanded="false" title="Choose home view" data-i18n-title="h_home.viewpick_title">
     <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="1" width="5.5" height="5.5" rx="1"/><rect x="1" y="8.5" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="8.5" width="5.5" height="5.5" rx="1"/></svg>
@@ -390,6 +393,8 @@
           <div class="sat-state-sub" id="satStateSub" aria-live="polite" hidden></div>
           <div class="sat-why" id="satWhy" hidden></div>
           <div class="sat-ble-pin" id="satBlePin" role="status" hidden></div>
+          <span class="sr-only" role="status" id="satFrostSay"></span>
+          <div class="sat-hint" id="satFrost" hidden></div>   <!-- TASK-3772: not a message of SAT, so not in the panel below -->
           <!-- TASK-1884 U3: every active message in one panel; it opens by itself while a warning is active -->
           <div class="sat-msgs" id="satMsgs" hidden>
           <!-- TASK-3605: most severe first: OT lost and outside missing, room lost, CS not delivered, push refused (tests/webui/sat-msg-order-3605.test.mjs) -->

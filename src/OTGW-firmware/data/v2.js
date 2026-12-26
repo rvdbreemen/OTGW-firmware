@@ -1918,6 +1918,18 @@
       "sat_room_src_simulation": "simulation",
       "sat_room_src_estimate": "estimate",
       "sat_room_src_none": "none",
+      "frost_on": "Frost protection is on.",
+      "frost_on_room": "The room is {{temp}} ({{src}}). The gateway asks the boiler for heat until the room is 7 °C.",
+      "frost_on_noval": "The gateway asks the boiler for heat until the room is 7 °C.",
+      "frost_lost": "Frost protection is on, but the room temperature is missing.",
+      "frost_lost_more": "It stops at most 6 hours after the last reading. Check the room sensor or the thermostat. Switching a sensor off can stop it at once.",
+      "frost_none": "The gateway gives no frost protection now: it has no room temperature that it can use. It needs a reading of at most 5 minutes old from a BLE sensor, an MQTT/REST sensor or the thermostat.",
+      "kv_frost": "Frost protection",
+      "kv_frost_active": "On, room {{temp}}",
+      "kv_frost_lost": "On, no room temperature",
+      "kv_frost_ready": "Ready, room {{temp}}",
+      "kv_frost_none": "No room temperature",
+      "kv_frost_off": "Not active now",
       "sat_ble_pin": "SAT uses BLE sensor {{name}} for the room temperature. Confirm it, or choose another sensor.",
       "sat_ble_pin_confirm": "Confirm",
       "sat_ble_pin_change": "Change",
@@ -2455,7 +2467,7 @@
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
      locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
-     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner,
+     renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar, renderFsBanner, renderHomeFrost,
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
   }
@@ -7393,7 +7405,51 @@
       sat.roomLost = !!(st.enabled && st.room_temp_lost);   // TASK-1546
       applyApplianceToggle();
       if (activeDesign() === 'a') renderA();
-    }).catch(function () { });
+      homeFrostData = st;
+    }).catch(function () { }).then(renderHomeFrost);   // also after a failed request: an old answer must not stay on the page
+  }
+  // TASK-3772 (ADR-379 point 6): frost protection. State, temperature and source are the guard's own fields, never SAT's room temperature.
+  // A firmware without the fields, or a state this page does not know, shows nothing.
+  var homeFrostData = null;
+  function frostTexts(d) {
+    if (d.frost_guard_state === 'active_no_room_temp') return [t('tools.frost_lost'), t('tools.frost_lost_more')];
+    if (d.frost_guard_state !== 'active') return null;
+    var temp = d.frost_guard_room_temp, src = d.frost_guard_room_temp_source;
+    var known = typeof temp === 'number' && !isNaN(temp) && (src === 'ble' || src === 'external' || src === 'thermostat');
+    return [t('tools.frost_on'), known ? t('tools.frost_on_room', { temp: satFmt(temp, 1, ' °C'), src: t('tools.sat_room_src_' + src) }) : t('tools.frost_on_noval')];
+  }
+  // sayId: a role="status" element that stays in the page and holds only the first sentence, so a change of 0.1 °C is not read aloud.
+  function frostDraw(box, sayId, texts) {
+    var say = document.getElementById(sayId), first = texts ? texts[0] : '';
+    if (say && say.textContent !== first) say.textContent = first;
+    var sig = texts ? texts.join('|') : '';
+    if (box.getAttribute('data-sig') === sig) return;
+    box.setAttribute('data-sig', sig);
+    box.textContent = '';
+    if (!texts) return;
+    var b = document.createElement('b'); b.setAttribute('aria-hidden', 'true');
+    b.textContent = (texts[2] ? texts[2] + ' ' : '') + texts[0];
+    box.appendChild(b); box.appendChild(document.createTextNode(' ' + texts[1]));
+  }
+  function renderHomeFrost() {
+    var box = document.getElementById('homeFrost'); if (!box) return;
+    var x = homeFrostData && satFresh() ? frostTexts(homeFrostData) : null;
+    if (x) x.push(homeFrostData.frost_guard_state === 'active' ? '❄' : '⚠');
+    frostDraw(box, 'homeFrostSay', x);
+    box.hidden = !x;
+  }
+  function satRenderFrost(d) {
+    var box = document.getElementById('satFrost'); if (!box) return;
+    var x = frostTexts(d), none = d.frost_guard_state === 'no_room_temp';
+    if (x) x.push(d.frost_guard_state === 'active' ? '❄' : '⚠');
+    frostDraw(box, 'satFrostSay', x);
+    if (none) { box.textContent = t('tools.frost_none'); box.removeAttribute('data-sig'); }
+    box.className = x ? 'pic-banner warn' : 'sat-hint';
+    box.hidden = !x && !none;
+  }
+  function frostRow(d) {
+    var v = { active: 'kv_frost_active', active_no_room_temp: 'kv_frost_lost', ready: 'kv_frost_ready', no_room_temp: 'kv_frost_none', off: 'kv_frost_off' }[d.frost_guard_state];
+    return v ? [t('tools.kv_frost'), t('tools.' + v, { temp: satFmt(d.frost_guard_room_temp, 1, ' °C') })] : null;
   }
 
   // TASK-954: wire the OUTSIDE reading to the actual weather-data API. When
@@ -9322,6 +9378,7 @@
     satRenderAge('satRoomAge', d.room_temp_age_s);
     satRenderRoomSource(d);   // TASK-3011
     satRenderBlePin(d);
+    satRenderFrost(d);
     txt('satTargetT', satFmt(d.target_temp, 1, '°'));
     satRenderDhw(d);
     satRenderMaxTSet(d);
@@ -9365,6 +9422,7 @@
     satKv('satSmartKv', [
       [t('tools.kv_solar_gain'), d.solar_gain_active ? t('tools.active') : t('tools.inactive')],
       [t('tools.kv_summer_mode'), summer],
+      frostRow(d),   // TASK-3772; no row on older firmware
       [t('tools.kv_thermal_learning'), thermal],
       [t('tools.kv_pv_boost'), d.pv_boost_active ? t('tools.sat_pv_boost_active', { value: satFmt(d.pv_boost_applied_c, 1, ' °C') }) : t('tools.off')],
       [t('tools.kv_window_detection'), d.window_detection ? t('tools.on') : t('tools.off')]

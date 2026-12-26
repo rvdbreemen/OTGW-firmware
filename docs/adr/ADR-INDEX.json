@@ -17888,6 +17888,48 @@
       }
     },
     {
+      "id": "ADR-398",
+      "title": "The page gets the room temperature of the frost guard, and a user CS= below 8 is answered within 5 seconds (amends ADR-379)",
+      "path": "ADR-398-the-page-gets-the-room-temperature-of-the-frost-guard-and-a-user-cs-below-8-is-answered-within-5-seconds-amends-adr-379.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-24",
+      "decision_summary": "/api/v2/sat/status gets two more read-only fields, a thermostat that asks for heat is not a reason for off, a user CS...",
+      "topics": [
+        "frost protection",
+        "rest api"
+      ],
+      "aliases": [
+        "frost guard state fields"
+      ],
+      "components": [
+        "frost guard",
+        "SAT"
+      ],
+      "symbols": [
+        "satFrostGuardStateOf",
+        "satFrostRoomTemp"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-399",
       "title": "On the cable, a gateway without memory that answers no web request restarts after 8 checks (amends ADR-364 and ADR-330)",
       "path": "ADR-399-on-the-cable-a-gateway-without-memory-that-answers-no-web-request-restarts-after-8-checks-amends-adr-364-and-adr-330.md",
@@ -30951,6 +30993,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-379",
+      "target": "ADR-398",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-380",
       "target": "ADR-179",
       "type": "related",
@@ -31475,6 +31523,18 @@
     {
       "source": "ADR-397",
       "target": "ADR-394",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-398",
+      "target": "ADR-379",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-398",
+      "target": "ADR-390",
       "type": "related",
       "resolved": true
     },

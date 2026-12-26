@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1002
+**  Version  : v2.0.0-beta.1003
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6468,6 +6468,11 @@ static void printAndPublishOTframe(){
   if (OTdata.id == OT_TrSet && OTdata.rsptype == OTGW_THERMOSTAT && OTdata.type == OT_WRITE_DATA
       && !OTdata.skipthis && !OTdata.bReplayed) {
     satOnThermostatSetpoint(roundf(OTdata.f88() * 100.0f) / 100.0f);
+  }
+  // TASK-3772 (ADR-379 point 2): what the thermostat itself asks and measures, for the frost guard. The same filter as above.
+  if ((OTdata.id == OT_Statusflags || OTdata.id == OT_TSet || OTdata.id == OT_Tr) && OTdata.rsptype == OTGW_THERMOSTAT
+      && !OTdata.skipthis && !OTdata.bReplayed) {
+    satFrostOnThermostatFrame(OTdata.id, OTdata.type, OTdata.u16());
   }
   // TASK-3601 (GH 709): a MsgID 1 frame to the boiler (R) or from it (B) stamps SAT's setpoint delivery watch.
   if (OTdata.id == OT_TSet && (OTdata.rsptype == OTGW_REQUEST_BOILER || OTdata.rsptype == OTGW_BOILER)

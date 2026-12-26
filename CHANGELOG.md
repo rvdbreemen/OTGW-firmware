@@ -16,6 +16,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - **While SAT is on, the gateway refuses eight more commands from outside: `SH=`, `SM=`, `CE=`, `CL=`, `CC=`, `MH=`, `M2=` and `BS=`.** This holds for MQTT, the REST API (answer 409), the stored boot commands and port 25238. The MQTT topic `otgw32/room_setpoint`, which sets the same value as `BS=`, is refused too. An automation that sends one of these must turn SAT off first. Hot water (`HW=`, `SW=`, `BW=`, `MW=`) stays free. A room setpoint from `BS=` or `otgw32/room_setpoint` that was set before SAT was turned on is cleared when SAT is turned on. The other values from before stay in force until SAT is off (TASK-3781)
+- **Frost protection also works with a thermostat connected.** With SAT off and a room of 6 °C or colder, the gateway asks the boiler for heat until the room is 7 °C, unless the thermostat itself asks for heat. The room temperature of the thermostat now counts too, except a value of exactly 0.0. Before, a connected thermostat switched it off, also when that thermostat asked for no heat. A `CS=` below 8 no longer switches it off either; a `CS=` of 8 or higher still goes first (TASK-3772, ADR-379)
+- The page says when frost protection is on, on Home and on the SAT page. The SAT page also says when the gateway has no room temperature for it. New REST fields: `frost_guard_state`, `frost_guard_room_temp` and `frost_guard_room_temp_source` (TASK-3772)
+- Frost protection repeats its request for heating every 30 seconds, so a `CH=0` from somewhere else no longer leaves the boiler off while it is on (TASK-3772)
 
 ## [2.0.0-beta.999] - 2026-12-26
 
