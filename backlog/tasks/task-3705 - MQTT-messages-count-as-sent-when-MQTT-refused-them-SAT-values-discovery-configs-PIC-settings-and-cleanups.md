@@ -4,11 +4,13 @@ title: >-
   MQTT messages count as sent when MQTT refused them: SAT values, discovery
   configs, PIC settings and cleanups
 status: To Do
-assignee: []
+assignee:
+  - '@otgw-heap'
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-26T19:06:48Z'
+updated_date: '2026-12-26T19:24:10Z'
 field_updated_at:
-  content: '2026-12-26T19:06:48.274Z'
+  content: '2026-12-26T19:24:10.474Z'
+  assignee: '2026-12-26T19:24:10.474Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -73,4 +75,6 @@ Two limits of that fix, recorded here on the coordinator's order. (1) Without PS
 (2) A config that was given up can be missing in Home Assistant for about a day, or longer when the daily re-announce is off. It goes out again after a restart of the unit, more than 5 minutes offline, a rediscovery by hand or by a settings change, or the daily re-announce; a Home Assistant restart does not do it. The log says "given up" and "incomplete", also with MQTT debug off. Decide here, after the bench figures of 731, whether an earlier retry is worth it.
 
 Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
+
+2026-12-26: from otgw-dev-2 to otgw-heap, order of the coordinator (20:17), planned as beta.1006.
 <!-- SECTION:NOTES:END -->
