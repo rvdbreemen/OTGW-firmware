@@ -6,7 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:17:44Z'
-updated_date: '2026-12-22T10:07:32Z'
+updated_date: '2026-12-26T19:06:48Z'
+field_updated_at:
+  content: '2026-12-26T19:06:48.274Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -69,4 +71,6 @@ This changes when a SAT value is sent, not how SAT controls the boiler.
 Two limits of that fix, recorded here on the coordinator's order. (1) Without PSRAM discovery waits while less than 26880 B is free (23808 + 3072), and that wait has no end. It shows as "[HEAP] drip id=N ok=0" at the first wait and in the number of pending ids. Not seen as a steady state: .76, 1.58 million log lines over about 19 hours and many builds, median 40324 B, 1.2 percent below the limit, 10 s in a row at most; one field unit without PSRAM, 26246 lines, lowest 49040 B. That is only two units.
 
 (2) A config that was given up can be missing in Home Assistant for about a day, or longer when the daily re-announce is off. It goes out again after a restart of the unit, more than 5 minutes offline, a rediscovery by hand or by a settings change, or the daily re-announce; a Home Assistant restart does not do it. The log says "given up" and "incomplete", also with MQTT debug off. Decide here, after the bench figures of 731, whether an earlier retry is worth it.
+
+Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
 <!-- SECTION:NOTES:END -->

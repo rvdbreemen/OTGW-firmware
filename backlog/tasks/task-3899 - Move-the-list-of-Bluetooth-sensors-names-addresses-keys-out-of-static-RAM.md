@@ -4,13 +4,13 @@ title: Move the list of Bluetooth sensors (names, addresses, keys) out of static
 status: To Do
 assignee: []
 created_date: '2026-12-26T18:36:12Z'
-updated_date: '2026-12-26T18:36:20Z'
+updated_date: '2026-12-26T19:06:55Z'
 field_updated_at:
-  content: '2026-12-26T18:36:20.475Z'
+  content: '2026-12-26T19:06:55.725Z'
 labels:
   - ble
   - memory
-milestone: 2.0.0
+milestone: 2.0.1
 dependencies: []
 priority: medium
 ordinal: 3855000
@@ -43,4 +43,6 @@ An ADR comes first; it is not written yet.
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, interactive in the session of otgw-docs, 2026-12-26, between 18:10 and 19:30: "Ja, maar voor 2.0.0", to the question whether this task may be made; the advice was 2.0.1. The question named the risk for names and keys, and that a change in the firmware restarts the count of three working days after RC3. For otgw-heap, after TASK-3879 and TASK-3575 (The Boss, 19:33). The criteria are a proposal of otgw-docs.
+
+Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "In 2.0.1 (Recommended)". This replaces "Ja, maar voor 2.0.0" of earlier that evening; milestone 2.0.0 becomes 2.0.1.
 <!-- SECTION:NOTES:END -->
