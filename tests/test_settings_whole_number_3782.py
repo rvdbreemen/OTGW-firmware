@@ -101,7 +101,9 @@ int main() {
     else if (r == "post") { g_body = std::string("{\"name\":\"") + key + "\",\"value\":" + tok + "}"; postSettings(); }
     else if (r == "ini") {
       char k[64], v[201]; const std::string l = std::string("  \"") + key + "\": " + tok;
+      g_loadingSettingsFile = true;   // as readSettings() does
       if (parseJsonKVLine(l.c_str(), k, sizeof k, v, sizeof v)) updateSetting(k, v);
+      g_loadingSettingsFile = false;
     }
     else if (r == "otd") {
       g_args.clear(); std::string rest(tok);
@@ -144,6 +146,8 @@ class Harness(dec.Harness):
         head = setting[s:setting.index("  // TASK-564: per-field no-op detection", s)]
         helpers = "" if "intSettings[]" not in setting else (
             cut(setting, "static const char* const PROGMEM intSettings[]", "};\n") + cut(setting, "static bool isIntSetting(") + cut(setting, "static bool isWholeNumberText("))
+        if "static bool satBleMacValid(" in setting:   # TASK-3850
+            helpers += cut(setting, "static bool satBleMacValid(") + cut(setting, "const __FlashStringHelper* sensorAddressError(")
         store = ('  g_updates++; std::string k; for (const char* p = field; *p; p++) k += (char)tolower((unsigned char)*p);\n'
                  '  if (k == "satzonecount") g_sawSatZoneCountKey = true;\n  g_val[k] = (float)%s;\n}\n')
         store %= '((k == "otdsetbacktemp" || k == "satflowoffset" || k == "sattargettemp") ? clampSettingFloat(newValue, NAN, -INFINITY, INFINITY) : atoi(newValue))'
@@ -151,7 +155,7 @@ class Harness(dec.Harness):
             code = code.replace(helpers, "")
             a = code.index("static void updateSetting(const char* field, const char* newValue) {")
             b = code.index("\n}\n", a) + 3
-        code = code[:a] + "static bool g_sawSatZoneCountKey = false;\n" + helpers + "static " + head + store + cut(setting, "static bool parseJsonKVLine(") + code[b:]
+        code = code[:a] + "static bool g_sawSatZoneCountKey = false, g_loadingSettingsFile = false;\n" + helpers + "static " + head + store + cut(setting, "static bool parseJsonKVLine(") + code[b:]
         sat = text(dec.FW / "SATcontrol.ino")
         handlers = cut(sat, "bool satHandleTargetTemp(const char* value)") + cut(sat, "bool satHandleExternalTemp(const char* value, bool retained)").replace("bool retained)", "bool retained = false)", 1)
 

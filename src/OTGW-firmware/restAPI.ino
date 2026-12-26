@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.936
+**  Version  : v2.0.0-beta.937
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1301,15 +1301,6 @@ static bool satBleParseRosterIdx(const char* s, int& out) {
   long v = strtol(s, &endp, 10);
   if (*endp != '\0' || v < 0 || v >= SAT_BLE_MAX_ROSTER) return false;
   out = (int)v;
-  return true;
-}
-static bool satBleMacValid(const char* m) {           // empty (clear) or 17-char colon-hex
-  if (!m || m[0] == '\0') return true;
-  if (strlen(m) != 17) return false;
-  for (int p = 0; p < 17; p++) {
-    if (p == 2 || p == 5 || p == 8 || p == 11 || p == 14) { if (m[p] != ':') return false; }
-    else if (!isxdigit((unsigned char)m[p])) return false;
-  }
   return true;
 }
 static bool satBleBindkeyValid(const char* k) {       // empty (clear) or exactly 32 hex
@@ -5458,6 +5449,10 @@ static bool refuseSettingValue(const char* field, const char* value) {
   }
   if (isIntSetting(field) && !isWholeNumberText(value)) {
     sendApiError(400, F("value must be a whole number, such as 30; 5.7 and 1.000 are refused"));
+    return true;
+  }
+  if (const __FlashStringHelper* error = sensorAddressError(field, value)) {   // TASK-3850
+    sendApiError(400, error);
     return true;
   }
   return false;

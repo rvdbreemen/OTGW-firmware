@@ -179,6 +179,8 @@ class Harness:
         if "intSettings[]" in setting:   # TASK-3782: refuseSettingValue() checks whole numbers too
             clamp += (cut(setting, "static const char* const PROGMEM intSettings[]", "};\n") + cut(setting, "static bool isIntSetting(")
                       + cut(setting, "static bool isWholeNumberText("))
+        if "static bool satBleMacValid(" in setting:   # TASK-3850: and the address of the chosen BLE sensor
+            clamp += cut(setting, "static bool satBleMacValid(") + cut(setting, "const __FlashStringHelper* sensorAddressError(")
         start = re.search(r"^static const char.*knownSettings\[\] = \{", rest, re.M).start()
         rest_part = rest[start:rest.index("} // postSettings()", start)] + "}\n"
         src = CPP.replace("@@JSON@@", json_part).replace("@@CLAMP@@", clamp).replace("@@SETTERS@@", setters).replace("@@REST@@", rest_part)

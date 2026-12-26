@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.936
+**  Version  : v2.0.0-beta.937
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -441,6 +441,7 @@ bool writeSettings(bool show);
 void updateSetting(const char *field, const char *newValue);
 bool checkGPIOConflict(int pin, GPIOConflictCaller caller);
 const __FlashStringHelper* getStatusMessageText();
+const __FlashStringHelper* sensorAddressError(const char* field, const char* value);
 void escapeJsonStringTo(const char* src, char* dest, size_t destSize);
 void GetVersion(const char* hexfile, char* version, size_t destSize);
 void startWebSocket();
