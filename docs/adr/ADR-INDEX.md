@@ -390,6 +390,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-411 | Accepted | - | The gateway keeps the body of a web request only when 4096 bytes in one block stay free after it; otherwise it breaks... |
 | ADR-412 | Accepted | - | After a target change of 0.5 C or more, no tick counts for the self-tune until 2 hours have passed and the room is wi... |
 | ADR-413 | Accepted | - | While SAT is enabled it also refuses the MQTT topic otgw32/roomsetpoint, and when SAT is switched on it clears a room... |
+| ADR-414 | Accepted | - | When the user sets the location, the page also proposes the time zone of that place, and after the user's yes the gat... |
 | ADR-415 | Accepted | - | After a failure the page waits 1, 3, 5 and 10 minutes and then 15 minutes each time, and a report that the server acc... |
 | ADR-416 | Accepted | - | The topics for pump control and remote water filling say ON when their bit is 0, so that ON means supported, and supp... |
 | ADR-417 | Accepted | - | A small task of its own moves finished telemetry records from staging into the ring, also while an upload runs, and a... |

@@ -20,6 +20,7 @@ related:
   - "ADR-345"
   - "ADR-362"
   - "ADR-401"
+  - "ADR-414"
 topics:
   - "web-ui"
   - "location"
@@ -51,6 +52,8 @@ format: "canonical"
 ## Status
 
 Accepted, 2026-12-04 (proposed 2026-12-03).
+
+Amended by ADR-414 (Accepted 2026-12-26): the location dialog also proposes the time zone, from the same two services or from the browser, and the gateway keeps the zone that the user chose (Decision, point 5 and the Must line on storing).
 
 Decision maker: Robert van den Breemen (maintainer). Quoted verbatim:
 - 2026-12-04, DM 1578297959026790413 (06:32:36 UTC): "A", the reply to question DM 1578297668591947837 (06:31:27 UTC,

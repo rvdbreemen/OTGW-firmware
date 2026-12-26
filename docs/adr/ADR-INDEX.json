@@ -18879,6 +18879,62 @@
       }
     },
     {
+      "id": "ADR-414",
+      "title": "The location dialog also proposes the time zone and the gateway keeps the one the user chose (amends ADR-318)",
+      "path": "ADR-414-the-location-dialog-also-proposes-the-time-zone-and-the-gateway-keeps-the-one-the-user-chose-amends-adr-318.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-26",
+      "decision_summary": "When the user sets the location, the page also proposes the time zone of that place, and after the user's yes the gat...",
+      "topics": [
+        "location",
+        "time zone",
+        "web-ui"
+      ],
+      "aliases": [
+        "TASK-3883",
+        "time zone from the location"
+      ],
+      "components": [
+        "Location dialog and first setup of the web page",
+        "Time zone setting"
+      ],
+      "symbols": [
+        "locSave",
+        "ntptimezone"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ask before a time zone is written, and name the source when that is the browser.",
+          "Look the name up with a read-only search in the zone list (indexForZoneName()). The setting can be written from another task than the main loop, and creating a zone object there is not safe (SATcontrol.ino:7179).",
+          "Treat the zone name of a service as untrusted text: show it as text, never as HTML.",
+          "Decide from the setting that was read back whether the time zone was stored, not from the status code alone."
+        ],
+        "must_not": [
+          "Add a service, a request or a field to a request for the time zone.",
+          "Guess a zone from the country or from the coordinates.",
+          "Undo the saved location because the time zone failed.",
+          "Use extra static RAM for the check."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-415",
       "title": "A failed registration is tried again with growing waits, and the browser remembers an accepted one (amends ADR-407)",
       "path": "ADR-415-a-failed-registration-is-tried-again-with-growing-waits-and-the-browser-remembers-an-accepted-one-amends-adr-407.md",
@@ -29408,6 +29464,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-414",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-414",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -29674,6 +29742,12 @@
     {
       "source": "ADR-327",
       "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-327",
+      "target": "ADR-414",
       "type": "related",
       "resolved": true
     },
@@ -30062,6 +30136,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-336",
+      "target": "ADR-414",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-337",
       "target": "ADR-302",
       "type": "related",
@@ -30340,6 +30420,12 @@
     {
       "source": "ADR-346",
       "target": "ADR-345",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-414",
       "type": "related",
       "resolved": true
     },
@@ -32566,6 +32652,30 @@
     {
       "source": "ADR-413",
       "target": "ADR-380",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-327",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-414",
+      "target": "ADR-346",
       "type": "related",
       "resolved": true
     },
