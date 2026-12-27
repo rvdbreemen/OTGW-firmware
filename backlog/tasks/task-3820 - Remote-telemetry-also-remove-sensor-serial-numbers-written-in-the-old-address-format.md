@@ -3,13 +3,14 @@ id: TASK-3820
 title: >-
   Remote telemetry: also remove sensor serial numbers written in the old address
   format
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T23:28:56Z'
-updated_date: '2026-12-27T05:40:21Z'
+updated_date: '2026-12-27T05:41:48Z'
 field_updated_at:
-  content: '2026-12-27T05:40:21.523Z'
+  content: '2026-12-27T05:41:48.445Z'
+  status: '2026-12-27T05:41:48.445Z'
 labels:
   - remote-telemetry
   - privacy
@@ -21,6 +22,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T05:40:21Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-27T05:41:48Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -54,4 +58,6 @@ Known gap that stays: the short number of a sensor that was not found at the las
 Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #1: tests/test_remote_telemetry_short_sensor_number_3820.py compiles the real getDallasAddress() and the real filter; it covers a debug line, an MQTT topic, an MQTT value, a Home Assistant config and a request body. Old code: red (OTGW-field-data/_comms/rc3-net-20261225/results/r1/wt-rc3-net_old3820.txt). New code: 14 of 14 green on f07e5796e (OTGW-field-data/_evidence/rc4-full/result.txt). #2: test_words_counters_and_time_stamps_of_the_same_length, in the same green run. #3: commit 5ff758e77 changes three lines of docs/telemetry/field-list.md; CONSENT_VER_CURRENT is 1 before that commit and on dev, and the commit does not touch the consent text.
 
 Limit, also in field-list.md: the short number of a sensor that is no longer connected stays readable.
+
+In Review, 2026-12-27, on the decision of the coordinator (06:44). Not proven: that a real gateway with a wired sensor and the old address format sends its text without the number. There are only host tests on the real code. No signal from the field was read back.
 <!-- SECTION:NOTES:END -->

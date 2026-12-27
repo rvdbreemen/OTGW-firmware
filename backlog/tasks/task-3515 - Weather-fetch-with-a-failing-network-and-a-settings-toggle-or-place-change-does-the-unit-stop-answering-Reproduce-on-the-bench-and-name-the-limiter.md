@@ -3,12 +3,13 @@ id: TASK-3515
 title: >-
   Weather fetch with a failing network and a settings toggle or place change:
   does the unit stop answering? Reproduce on the bench and name the limiter
-status: To Do
+status: In Review
 assignee: []
 created_date: '2026-12-17T19:59:05Z'
-updated_date: '2026-12-27T05:40:18Z'
+updated_date: '2026-12-27T05:41:45Z'
 field_updated_at:
-  content: '2026-12-27T05:40:18.482Z'
+  content: '2026-12-27T05:41:45.378Z'
+  status: '2026-12-27T05:41:45.378Z'
 labels:
   - bug
   - needs-info
@@ -21,6 +22,9 @@ workflow_history:
     checked: {ac: [1, 2]}
   - at: '2026-12-27T05:40:18Z'
     checked: {ac: [3, 4, 5]}
+  - at: '2026-12-27T05:41:45Z'
+    from: To Do
+    status: In Review
 ---
 
 ## Description
@@ -104,4 +108,6 @@ AC1 and AC2 ticked by otgw-docs after reading w.py, part1.out, part2.out, part1.
 Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #3: both parts are green and the note of 2026-12-24 says "not reproduced", with the table. Files: OTGW-field-data/bench-76/3515/part1.out (94 REST probes, none bad, slowest 0.104 s, ping lost 0) and part2.out (99 probes, none bad, slowest 0.122 s, ping lost 0). #4: the list "NOT covered (AC4)" in the same note.
 
 #5: not applicable, AC1 and AC2 were green (decision of the coordinator, 2026-12-27, 06:41: this criterion holds only when a run is red). No fix options were written and nothing was measured for it. Still not proven: the report came from a gateway on a cable, and there is no such bench unit.
+
+In Review, 2026-12-27, on the decision of the coordinator (06:44). Not proven: the case of the report itself. That gateway was on a cable, and the bench unit was on WiFi. Also not run: a connect that gets no answer, a server that takes the connection and then says nothing, Home Assistant and other programs that ask for data at the same time. One run per part, on beta.855 and not on RC4. "Not reproduced" does not say that the fault is gone; its cause is not known.
 <!-- SECTION:NOTES:END -->

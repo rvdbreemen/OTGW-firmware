@@ -3,14 +3,14 @@ id: TASK-3851
 title: >-
   A dead cable that is pulled and put back still leads to a restart when it gets
   no address
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-25T07:23:24Z'
-updated_date: '2026-12-27T05:40:22Z'
+updated_date: '2026-12-27T05:41:50Z'
 field_updated_at:
-  status: '2026-12-26T02:29:04.638Z'
-  content: '2026-12-27T05:40:22.999Z'
+  status: '2026-12-27T05:41:50.112Z'
+  content: '2026-12-27T05:41:50.112Z'
 labels:
   - network
   - otgw32
@@ -31,6 +31,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4, 5, 6]}
   - at: '2026-12-27T05:40:22Z'
     checked: {ac: [7]}
+  - at: '2026-12-27T05:41:50Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -77,4 +80,6 @@ Built after TASK-3846, TASK-3838, TASK-2038 and TASK-3790.
 #7 stays open: the release notes of RC3 do not exist yet. Not shown on a real gateway with a cable.
 
 Evidence per criterion, 2026-12-27, collected by otgw-dev-2 and checked in the files by otgw-docs. #7: the release notes of beta.934, 999 and 1017 say that the restart may help with a gateway that dropped off the network, "but we do not know that"; 999 and 1017 say that the cause of the reports is not known. The manual (docs/manuals/en/ch06-network.md and nl/h06-netwerk.md) says what the gateway does and names no report. The other chapters were searched by word, not read in full.
+
+In Review, 2026-12-27, on the decision of the coordinator (06:44). Not proven: the restart on a real gateway with a cable; there is no such bench unit, so there are only host tests. No signal from the field was read back. That this repairs a hang that testers reported is not known, and the texts say so.
 <!-- SECTION:NOTES:END -->
