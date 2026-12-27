@@ -4,9 +4,9 @@ title: 'Review PR #750: boot id and control revision on GET /api/v2/otgw/overrid
 status: To Do
 assignee: []
 created_date: '2026-12-25T08:54:21Z'
-updated_date: '2026-12-27T08:57:36Z'
+updated_date: '2026-12-27T09:01:08Z'
 field_updated_at:
-  content: '2026-12-27T08:57:36.077Z'
+  content: '2026-12-27T09:01:08.426Z'
 labels:
   - github
   - pr
@@ -53,4 +53,6 @@ Robert, typed in the coordinator session, 2026-12-27, 09:06: "Om PR750 te mergen
 Robert, interactive in the session of otgw-dev-2, 2026-12-27, 09:46, on PR #750: "Overnemen zoals hij is (Recommended)". The text of that choice: "Kost 8 bytes en past. Ik maak de merge klaar voor RC5: vijf testbestanden aanpassen, volledige testronde, build en bench. Is dat groen, dan geldt dit als je ja om PR #750 te mergen." So #5 is met only when the full test run, the build and the bench are green.
 
 From otgw-dev-2, 2026-12-27: merge prepared for RC5 as beta.1026, local merge commit f360a3d5e with the commits of the author in it, not on dev yet. Static RAM +8 B and image +512 B, measured on the source of beta.1017. Together with TASK-3738 and TASK-3908: 204352 B, 8 B less than the baseline. The bench steps are written. ADR-427 (Proposed) describes the two new fields and waits for Robert.
+
+2026-12-27, 10:00: the merge for RC5 is now d445231a0. The firmware equals f360a3d5e; only the API README, the C4 text and the CHANGELOG changed. They now say that the counter does not go up when the thermostat itself ends a TT= or TC=, for example because somebody turns it. So GH #737 is solved only in part. ADR-427 says the same and was read against the code by otgw-docs.
 <!-- SECTION:NOTES:END -->
