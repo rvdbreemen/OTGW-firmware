@@ -105,7 +105,9 @@ test('older firmware and an unknown state show nothing', { skip }, async () => {
 });
 
 test('a change of 0.1 °C is not announced again, and an old answer takes the banner away', { skip }, async () => {
-  const { h, ref } = await open(ON);
+  // The first repeated request for the SAT status comes 37.5 s plus a random 0 to 15 s after the page opens (TAB_PHASE_MS in v2.js).
+  // With a high number it came after the wait of 45 s below, so the number is fixed here. OTGW_PHASE=0.999 shows that case.
+  const { h, ref } = await open(ON, { beforeScript: `Math.random = function () { return ${Number(process.env.OTGW_PHASE) || 0}; };` });
   try {
     await toSat(h);
     assert.ok(await h.until(`!!${SAT}`, 12000));
@@ -117,7 +119,7 @@ test('a change of 0.1 °C is not announced again, and an old answer takes the ba
     assert.ok(await h.until(`!!${HOME}`, 12000));
     ref.sat = null;                                                        // the gateway no longer answers this request with a status
     await h.evalJs(`(function () { var real = Date.now; Date.now = function () { return real() + 151000; }; })()`);
-    assert.ok(await h.until(`document.getElementById('homeFrost').hidden`, 45000), 'gone at the next poll');   // the poll of Home is 30 s
+    assert.ok(await h.until(`document.getElementById('homeFrost').hidden`, 45000), 'gone at the next poll');
   } finally { await h.close(); }
 });
 
