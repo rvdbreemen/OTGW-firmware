@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-27T08:21:47Z'
-updated_date: '2026-12-27T20:31:34Z'
+updated_date: '2026-12-27T20:33:59Z'
 field_updated_at:
   status: '2026-12-27T10:19:02.471Z'
   assignee: '2026-12-27T08:28:31.960Z'
-  content: '2026-12-27T20:31:34.267Z'
+  content: '2026-12-27T20:33:59.490Z'
 labels:
   - heap
   - build
@@ -118,4 +118,12 @@ Waiver AC3, only for the load limit (Robert, interactive 18:14, 2026-12-27T17:14
 2026-12-27, 21:28: this change is taken out again and does not go out with RC5. Robert, typed in the coordinator session (2026-12-27T20:28:36Z): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." RC5 becomes beta.1043+4feebba, the same program without this change. The waiver of 18:14 for limit 3 of ADR-426 no longer holds. Criterion 5 is open again, because the limit of 181776 B holds only with this change; without it the limit is 188400 B. The status of ADR-426 stays Accepted until Robert decides; what happens with this task is not decided.
 
 Measured before that decision, on an OTGW32 without PSRAM, 10 minutes of uploads of 60 kB per run: 436 and 435 uploads with this change (beta.1042) against 502 and 485 without it (beta.1043), about 12 % fewer, while the computer was busy with other tests; 96 and 102 OpenTherm gaps over 1.15 s with it, 98 and 96 without it. By the rule written down beforehand an effect on the gaps is not shown; a small effect is not ruled out. The page and REST were not measured apart. Evidence: OTGW-field-data/bench-unit2/ram/rc5/ctrl.json.
+
+Closed on 2026-12-27. Robert, interactive in the coordinator session (2026-12-27T20:31:15Z): "Intrekken, taak sluiten (Recommended)", on the question what to do with ADR-426 and this task. The option said: the ADR is withdrawn with the figures, this task lapses, and nobody tries this again without seeing the figures. ADR-426 is now Deprecated. This replaces the line above that the status stays Accepted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped, not Done: the change was built and measured, and taken out again before any public release. Reason, in the words of Robert (2026-12-27): "Kunnen we 3906 terugdraaien want het lijkt erop dat dit slecht werkt." and "Intrekken, taak sluiten (Recommended)". It gained about 6.6 kB of internal memory. The price on an OTGW32: malloc and free took 1.2 % of one core at rest and 6.0 % under load (limit 1 %), and 8 to 35 times as long on average. In 10 minutes of uploads there were about 12 % fewer uploads with it; the cause of that was not measured. Criteria 3, 5 and 6 are open and lapse with the task. RC5 (beta.1043) goes out without this change; TASK-3905 stays in.
+<!-- SECTION:FINAL_SUMMARY:END -->
