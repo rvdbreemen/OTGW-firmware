@@ -19439,7 +19439,7 @@
       "title": "The tables of the connection measurement live on the heap only while it measures (amends ADR-053)",
       "path": "ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-27",
       "decision_summary": "The two tables of the connection measurement are allocated on the heap when a measurement starts and freed after its...",
       "topics": [],
@@ -19482,7 +19482,7 @@
       "title": "Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)",
       "path": "ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-27",
       "decision_summary": "Without an own choice the page shows the first language of the browser that it has, wherever the pack comes from, and...",
       "topics": [
@@ -20951,6 +20951,12 @@
     {
       "source": "ADR-053",
       "target": "ADR-421",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-053",
+      "target": "ADR-425",
       "type": "related",
       "resolved": true
     },

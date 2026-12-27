@@ -1016,8 +1016,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-361: The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)](ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-362.md)**: Accepted 2026-12-18 (Robert, interactive 12:38). LittleFS is full; the three OFL fonts (about 69 KiB of v2.html.gz) move to https://otgw.vandenbreemen.net/fonts/, and without internet the system fonts show (Robert, interactive 11:19, "A) ... met een terugval optie naar b)"). The browser asks GitHub for the fonts on every page load. TASK-3570.
 - **[ADR-362: Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)](ADR-362-language-packs-that-do-not-fit-on-littlefs-are-fetched-by-the-browser-from-github-pages-after-the-user-chooses-them-amends-adr-219-and-adr-318.md)**: Accepted 2026-12-18 (Robert, interactive 10:04). LittleFS had 4 KiB headroom, so the Italian pack broke the build; Robert chose remote packs ("C") and consent by the menu choice ("A"), both interactive. i18n/packs.json lists local and remote packs; the release flow publishes remote ones at releases/<tag>/i18n/ on Pages. TASK-3566.
   **Amended by ADR-401** (Accepted 2026-12-24): the page may also call the collection point for the registration.
-  **Amended by ADR-428** (Proposed 2026-12-27): without an own choice the page follows the browser language, also for a remote pack.
-- **[ADR-428: Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)](ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md)** 🆕 *(Proposed 2026-12-27)*  
+  **Amended by ADR-428** (Accepted 2026-12-27): without an own choice the page follows the browser language, also for a remote pack.
+- **[ADR-428: Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)](ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md)** 🆕 *(Accepted 2026-12-27)*  
   An Italian browser gets Italian without a choice in the menu. Only an own choice is kept in the browser, at once, and it goes first (TASK-3912).
 
 - **[ADR-363: An OTGW32 tries wired Ethernet first at every boot with a 5 s wire-loss fallback to WiFi (amends ADR-335 and ADR-127)](ADR-363-an-otgw32-tries-wired-ethernet-first-at-every-boot-with-a-5-s-wire-loss-fallback-to-wifi-amends-adr-335-and-adr-127.md)**: Accepted 2026-12-21 by Robert (interactive 10:41, "Accepteerr ADR 363"). Widens ADR-335 (wired first only without stored WiFi) to every boot, from his 2026-12-16 directive and answers (relayed from his CLI session, TASK-3339 commit 4fa93e2cd). Decided by him: release 2.0.0, flap rule 3 ETH_DISCONNECTED in 30 s, link-only probe before startWiFi with a 10 s DHCP wait. TASK-3339.
@@ -1115,8 +1115,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Stubs for prebuilt libraries and checked patches for the others take out PPP, NAPT, the I2C slave driver, hidden setup pages and more.
 - **[ADR-392: The ring buffer code runs from flash and unused flash chip drivers are left out by linker options](ADR-392-the-ring-buffer-code-runs-from-flash-and-unused-flash-chip-drivers-are-left-out-by-linker-options.md)** 🆕 *(Accepted)*  
   Frees about 8.5 KB of internal memory without copying framework code: one object file is linked by itself, and ten linker options leave out drivers for flash chips that no board has.
-- **[ADR-425: The tables of the connection measurement live on the heap only while it measures (amends ADR-053)](ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md)** 🆕 *(Proposed 2026-12-27)*  
-  The two tables of the connection measurement exist only while it measures. Robert chose "Ja, in RC5" on 2026-12-27; the ADR waits for his acceptance, and without it the commit goes out. TASK-3755.
+- **[ADR-425: The tables of the connection measurement live on the heap only while it measures (amends ADR-053)](ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md)** 🆕 *(Accepted 2026-12-27)*  
+  The two tables of the connection measurement exist only while it measures. In test builds the table of the REST requests is made at the first question for it. TASK-3755.
 - **[ADR-373: Link with a generated copy of the linker script and give unused BLE code memory to the heap on boards without PSRAM](ADR-373-link-with-a-generated-copy-of-the-linker-script-and-give-unused-ble-code-memory-to-the-heap-on-boards-without-psram.md)**: the build makes its own copy of the framework's linker script, so that a board without PSRAM can add the unused BLE code memory (about 16 KB, calculated) to the heap at boot; a framework update stops the build until somebody has looked at the change.
 
 - **[ADR-226: Use acorn and eslint-scope as test-only dependencies for a parser-based undefined-name gate on the web UI](ADR-226-use-acorn-and-eslint-scope-as-test-only-dependencies-for-a-parser-based-undefined-name-gate-on-the-web-ui.md)** 🆕 *(Accepted)*  
@@ -1538,9 +1538,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 396 |
-| Accepted | 329 |
+| Accepted | 331 |
 | Amended | 2 |
-| Proposed | 6 |
+| Proposed | 4 |
 | Rejected | 6 |
 | Superseded | 53 |
 | Duplicate IDs | 0 |
@@ -1942,7 +1942,7 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-421 | The line buffer of the OpenTherm replay lives on the heap only while a replay runs (amends ADR-247 and ADR-053) | Accepted | 2026-12-26 | - | ADR-421-the-line-buffer-of-the-opentherm-replay-lives-on-the-heap-only-while-a-replay-runs-amends-adr-247-and-adr-053.md |
 | ADR-422 | The gateway's own read of the flow temperature waits 45 s for the thermostat, tries again after 10 s and stops after three Unknown-DataID answers (amends ADR-383 and ADR-224) | Accepted | 2026-12-27 | - | ADR-422-the-gateway-s-own-read-of-the-flow-temperature-waits-45-s-for-the-thermostat-tries-again-after-10-s-and-stops-after-three-unknown-dataid-answers-amends-adr-383-and-adr-224.md |
 | ADR-423 | The frost guard also acts after a safety stop of SAT (amends ADR-334) | Accepted | 2026-12-26 | - | ADR-423-the-frost-guard-also-acts-after-a-safety-stop-of-sat-amends-adr-334.md |
-| ADR-425 | The tables of the connection measurement live on the heap only while it measures (amends ADR-053) | Proposed | 2026-12-27 | - | ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md |
-| ADR-428 | Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362) | Proposed | 2026-12-27 | - | ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md |
+| ADR-425 | The tables of the connection measurement live on the heap only while it measures (amends ADR-053) | Accepted | 2026-12-27 | - | ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md |
+| ADR-428 | Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362) | Accepted | 2026-12-27 | - | ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md |
 | ADR-429 | A gateway with remote telemetry on is always registered by the browser, and the registration goes first (amends ADR-401) | Proposed | 2026-12-27 | - | ADR-429-a-gateway-with-remote-telemetry-on-is-always-registered-by-the-browser-and-the-registration-goes-first-amends-adr-401.md |
 <!-- adr-kit-index:end -->

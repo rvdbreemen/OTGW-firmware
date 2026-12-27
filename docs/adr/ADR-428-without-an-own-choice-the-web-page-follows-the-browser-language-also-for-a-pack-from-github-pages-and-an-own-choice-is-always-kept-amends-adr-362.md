@@ -1,7 +1,7 @@
 ---
 id: "ADR-428"
 title: "Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-27.
+Accepted, 2026-12-27.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-webui)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it, interactive in the coordinator session on 2026-12-27 at 11:22 (2026-12-27T10:22:36Z): 'Accepteren (Recommended)'. The option said: with one more sentence, about the address of the gateway in the home network; that sentence is in chapter 3 of the manual. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

@@ -1,7 +1,7 @@
 ---
 id: "ADR-425"
 title: "The tables of the connection measurement live on the heap only while it measures (amends ADR-053)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-27"
 binding: false
 gate: null
@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-053"
 format: "canonical"
 topics: ["internal memory", "MQTT connection", "diagnostics", "heap"]
 aliases: ["connection measurement on the heap", "connect probe tables"]
@@ -23,7 +25,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-27.
+Accepted, 2026-12-27.
 
 ## Status History
 
@@ -34,6 +36,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-heap)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-27
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert accepted it, interactive in the coordinator session on 2026-12-27 at 11:22 (2026-12-27T10:22:36Z): 'Accepteren (Recommended)'. The question named both parts, the tables of the connection measurement and, in test builds, the table of the REST requests, and the 984 B that is measured in the build and not yet on a unit. Robert is told when a measurement on a unit shows nothing. Robert has not read the text of this ADR"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
