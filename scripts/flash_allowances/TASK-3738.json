@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3738",
+  "bytes": 710,
+  "reason": "SAT gets a setting for what happens after a heating stop: continue in PWM (as before) or start in continuous mode. About 560 B in code and text: log lines and names 220 B, the help text of the setting 116 B, updateSetting +80 B, the rest in the status, MQTT, REST and settings code. Read from the symbols and the texts in the .elf files of beta.1017+322dde92c and beta.1020+13d6712. The image grew 1296 B (2370640 B against 2369344 B) with TASK-3738 and TASK-3779 in one build. About 270 B of that belongs to no single task (exception tables, alignment, functions that the compiler divided differently), and it is divided here in proportion, so the split per task is an estimate.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}

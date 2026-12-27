@@ -1,0 +1,6 @@
+{
+  "task": "TASK-3779",
+  "bytes": 586,
+  "reason": "On the OTGW32 the gateway asks the flow temperature itself, in the place of a question that the thermostat repeats, for SAT with a thermostat that never asks it. About 460 B in code and text: the choice of the slot (otdRetSlotTaken) 150 B net, satPm25PollStep +168 B, the MsgIDs that may not give their slot 57 B, the rest in the answer and status code. Read from the symbols and the texts in the .elf files of beta.1017+322dde92c and beta.1020+13d6712. The image grew 1296 B (2370640 B against 2369344 B) with TASK-3738 and TASK-3779 in one build. About 270 B of that belongs to no single task (exception tables, alignment, functions that the compiler divided differently), and it is divided here in proportion, so the split per task is an estimate.",
+  "agreed": "otgw-dev; under 1024 B, so no agreement of the coordinator is needed (ADR-390)"
+}
