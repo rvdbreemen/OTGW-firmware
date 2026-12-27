@@ -7,16 +7,16 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T07:54:21Z'
+updated_date: '2026-12-27T08:05:02Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T07:54:21.760Z'
+  content: '2026-12-27T08:05:02.192Z'
 labels:
   - firmware
   - sat
   - ot-direct
-milestone: 2.0.1
+milestone: 2.0.0
 dependencies: []
 priority: high
 type: bug
@@ -80,4 +80,6 @@ Checked in the code of beta.1014: SATcontrol.ino:3606 (60 s), :3610 (360 s), :22
 State on 2026-12-27 01:25: the code is ready on its own branch (lane/rc4-3779), not committed, not pushed, not run on a gateway. The targeted tests are green, except tests/test_sat_cs_delivery.py: 8 of its 17 tests did not run because Windows Defender stops the compiled program. The text that this test compiles is the same with and without this change. It gets the first free beta number after 1017 when it lands. Then it needs a merge with the new tip and a new run of its own tests and of the web tests.
 
 Robert, interactive in the coordinator session, 2026-12-27, 08:49, to the question which version: "2.0.1 (Recommended)". The option said: with a line at the known limitations in the release notes. Milestone 2.0.0 to 2.0.1. So 2.0.0 goes out with this high priority fault open; risk that stays: SAT gives the boiler back to the thermostat when that never asks MsgID 25 and leaves no place for our own read. The release notes of beta.1017 have this line under the known issues; it stays in the notes of 2.0.0.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:03: "Ja, in RC5 (Recommended)". The question said that his choice of 08:49 (2.0.1) was made without knowing that RC5 brings a new build and test round anyway, and that the code is ready. This replaces the choice of 08:49. Milestone back to 2.0.0. It goes into RC5 with TASK-3738, with an extra bench run on an OTGW32 and an Original OTGW; that static RAM stays about the same is an estimate, to be confirmed. The known issue in the notes of beta.1017 is left out of the notes of RC5, when the fix is in that build.
 <!-- SECTION:NOTES:END -->
