@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-25T20:48:49Z'
-updated_date: '2026-12-26T19:24:07Z'
+updated_date: '2026-12-27T00:46:41Z'
 field_updated_at:
   status: '2026-12-25T21:17:35.299Z'
   assignee: '2026-12-25T21:17:35.299Z'
-  content: '2026-12-26T19:24:07.359Z'
+  content: '2026-12-27T00:46:41.377Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -80,4 +80,8 @@ An independent review before the landing found that the page could send without 
 Known limit of ADR-415 point 4: browser A reported 900, browser B reported 901, then the gateway goes back to 900. Browser A still holds 900 and sends nothing, so the server keeps showing 901 until a version is reported again. Found in a simulation, not on a gateway. Accepted by otgw-architect: rare, and the number of gateways stays right.
 
 Known limit, older than this change: when the gateway stores "on" later than 10 seconds after the click, the page says that saving failed and does not report until it is loaded again. Not tested: a real gateway, the real server, a browser other than Chrome.
+
+2026-12-27 otgw-webui, repair in beta.1017 of a fault of beta.1005, never in a public beta. When the settings did not load at the start, the page asked for them again after 8 tries, also in a hidden tab. That answer starts the requests for the Bluetooth sensors and the 1-Wire labels, two at the same time; a hidden tab may have one. Now a hidden tab waits without a request, and asks again once it is in view.
+
+Found by otgw-heap in the test round of RC4. Red: hidden-tab-keeps-data-3854 on f07e5796e, 4 of 11 cases, log OTGW-field-data/_evidence/rc4-full/hidden-tab-keeps-data-3854.test.mjs.log (01:19). Green on the repair: 11 of 11 (01:44), and in registration-3835 R18, R24 and the new case R27 (01:45). R27 is red on f07e5796e: 3 requests for the settings while hidden (01:46). The other Chrome tests on beta.1017 are run by otgw-heap in the round of RC4. I had not repeated that test after the change of beta.1005. otgw-heap read the repair and agreed. Not tested on a real gateway.
 <!-- SECTION:NOTES:END -->

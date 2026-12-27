@@ -259,6 +259,19 @@ test('registration, unit 1: the report after a firmware change', { skip: !CHROME
       assert.ok(await until(() => sentPosts(h).length === 1), 'sent once the settings are in');
     } finally { await h.close(); }
   });
+  await t.test('R27 the settings did not load at the start and the tab is hidden by then: they are asked for again only once it is in view', async () => {
+    const g = gateway(); g.fail.settings = true; let asked = 0; g.onSettings = () => { asked++; };
+    const h = await startPage({ api: g.api, collector: () => 201, beforeScript: retryAfter(1000) + `window.__hid = false; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__hid });` });
+    try {
+      let waits = 0; for (let i = 0; i < 80 && !waits; i++) { await sleep(500); waits = await h.evalJs('window.__waits.length'); }
+      assert.ok(waits, 'the quick looks are over');
+      await h.evalJs(`window.__hid = true; document.dispatchEvent(new Event('visibilitychange')); 1`); await sleep(7000);   // a request that already ran ends first
+      g.fail.settings = false; const n = asked; await sleep(6000);
+      assert.equal(asked, n, 'no request for the settings while hidden'); assert.deepEqual(h.collected, []);
+      await h.evalJs(`window.__hid = false; document.dispatchEvent(new Event('visibilitychange')); 1`);
+      assert.ok(await until(() => sentPosts(h).length === 1), 'reported once in view');
+    } finally { await h.close(); }
+  });
   await t.test('R19 the waits grow: 1, 3, 5, 10, 15 and 15 minutes; a new page load starts again at 1', async () => {
     await failed({}, async (g, h) => {
       assert.ok(await until(() => sentPosts(h).length >= 6, 40000), 'six attempts'); await sleep(500);
