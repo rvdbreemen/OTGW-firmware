@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.1024
+**  Version  : v2.0.0-beta.1026
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -27,6 +27,7 @@
 
 #include "version.h"
 #include "OTGW-firmware.h"
+#include "controlRevision.h"
 
 // ADR-191: on the 4MB safeboot layout a new image stays PENDING_VERIFY until the
 // health gate in loop() confirms it (safebootMarkAppValid()), so an image that
@@ -525,6 +526,7 @@ void setup() {
     (int)psramFound(), (unsigned)ESP.getPsramSize(), psramFound() ? "ON" : "gated (no PSRAM)");
 
   //setup randomseed the right way
+  controlBootId = platformHardwareRandom();
   randomSeed(platformHardwareRandom()); // Hardware RNG to seed the Random PRNG
 
   // TASK-865.5 (ADR-123 Phase-1): create the OT-frame queue + OTGWState mutex

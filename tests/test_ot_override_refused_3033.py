@@ -107,7 +107,7 @@ class Override(unittest.TestCase):
         cls.dir = tempfile.TemporaryDirectory()
         d = Path(cls.dir.name)
         cpp = d / "t.cpp"
-        cpp.write_text(MAIN.replace("@BODY@", instrument(extract(CORE_INO.read_text(encoding="utf-8")))))
+        cpp.write_text(f'#include "{REPO}/src/OTGW-firmware/controlRevision.h"\n' + MAIN.replace("@BODY@", instrument(extract(CORE_INO.read_text(encoding="utf-8")))))
         cls.exe = compile_cpp(cpp, d / "t.exe")
 
     @classmethod

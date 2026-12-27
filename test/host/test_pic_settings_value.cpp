@@ -77,6 +77,8 @@ static bool picTempSensorHasData() { return false; }
 static void setMQTTConfigPending(uint8_t) {}
 static bool picSettingsMqttDirty = false;   // TASK-3705: the handler sets it on a refused publish; storage only, no case reads it
 
+#include "../../src/OTGW-firmware/controlRevision.h"
+static bool isPICEnabled() { return true; }
 #include "pic_settings_handler.inc"
 
 // ---- cases -------------------------------------------------------------

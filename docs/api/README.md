@@ -514,6 +514,25 @@ Retrieve the current value for an OpenTherm message by its human-readable label 
 
 **Response** `200 OK`: Same format as `/api/v2/otgw/messages/{msgid}`
 
+#### `GET /api/v2/otgw/overrides`
+
+Returns the values that the gateway puts in the place of a value of the thermostat or the boiler at this moment, for example after `TT=` or `OT=`. Two fields help a program that sends commands itself and wants to know whether something changed since its last request.
+
+**Authentication**: Not required
+
+**Response** `200 OK` (example without an active override):
+
+```json
+{"boot_id":"00000abc","control_revision":17,"overrides":[]}
+```
+
+- `boot_id`: a random number for each start of the gateway, eight hexadecimal digits.
+- `control_revision`: goes up when the gateway accepts a `TT=`, `TC=` or `GW=` command, when the gateway changes mode and when the PIC restarts. It starts at 0 after each start of the gateway.
+
+Compare both with your last answer. When one of them differs, check the state again; the size of the difference has no meaning. On a gateway with a PIC the command can still be on its way, so check again after a few seconds.
+
+**Not counted**: the thermostat itself ends a `TT=` or `TC=`, for example because somebody turns it. Follow the room setpoint for that.
+
 ---
 
 ### Commands

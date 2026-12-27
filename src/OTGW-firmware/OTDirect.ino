@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.1024
+**  Version  : v2.0.0-beta.1026
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -4334,7 +4334,9 @@ static void applyOTDirectMode(OTDirectMode newMode, bool keepState) {
   // those still clears the transient state.
   if (otdModeKeepsState(otCurrentMode, newMode)) otdFlushCmdQueue();
   else if (!keepState) resetTransientState();
+  const bool modeChanged = newMode != otCurrentMode;
   otCurrentMode  = newMode;
+  if (modeChanged) controlBump();
 
   switch (newMode) {
     case OTD_MODE_BYPASS:
@@ -5546,6 +5548,7 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
       // Full reset: clear all transient state (mirrors PIC hardware reset)
       OTDDebugTln(F("OTD: full gateway reset"));
       resetTransientState();
+      controlBump();  // GW=R clears TT/TC without a mode change or a new boot ID.
       // TASK-1800: a PIC reset clears its RAM: the PS=1 store, the pending summary and HideReports
       memset(otdPsValues, 0, sizeof(otdPsValues));
       otHideReports = false;
