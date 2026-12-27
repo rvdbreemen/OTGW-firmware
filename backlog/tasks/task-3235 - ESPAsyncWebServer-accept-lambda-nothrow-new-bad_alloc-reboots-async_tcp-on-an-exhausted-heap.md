@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@otgw-heap'
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-26T23:14:33Z'
+updated_date: '2026-12-26T23:24:08Z'
 field_updated_at:
   status: '2026-12-24T18:37:34.961Z'
   assignee: '2026-12-24T18:37:34.961Z'
-  content: '2026-12-26T23:14:33.825Z'
+  content: '2026-12-26T23:24:08.096Z'
 labels:
   - firmware
   - heap
@@ -26,6 +26,8 @@ workflow_history:
     checked: {ac: [1, 2, 5, 6]}
   - at: '2026-12-26T23:14:29Z'
     checked: {ac: [3]}
+  - at: '2026-12-26T23:24:06Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -41,7 +43,7 @@ new (std::nothrow) alone is not enough. In our image it calls the normal new and
 - [x] #1 Red host test on the real accept lambda text from the library WebServer.cpp: with an allocator that fails, the unpatched lambda throws bad_alloc (uncaught = would terminate); the patched lambda returns, aborts and deletes the client
 - [x] #2 Build-time patch of WebServer.cpp:50 as in ADR-393, sha256-keyed, in a module next to scripts/espasyncws_parse_patch.py; it does not wait for TASK-3231. An unknown upstream file stops the build.
 - [x] #3 esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused). After the load stops, within 5 minutes the page loads, ws_clients and the counters of running REST requests and page files are back at their values from before, and free memory is back at about its level. A unit that stays up but does not answer is a fail.
-- [ ] #4 Decision recorded on the accept-time heap floor (refuse before allocating when maxblock is under a floor): needs bench numbers, separate task if wanted
+- [x] #4 Decision recorded on the accept-time heap floor (refuse before allocating when maxblock is under a floor): needs bench numbers, separate task if wanted
 - [x] #5 Our own operator new and operator new[] with std::nothrow_t are in the image. The build stops when the linker map shows them from libstdc++.a or has no cross reference table; red on a map of today's build.
 - [x] #6 On a test unit, with a build that is never released: all free memory is taken for a moment, new (std::nothrow) returns null and the unit keeps running; the same test restarts the old code.
 <!-- AC:END -->
@@ -110,4 +112,9 @@ Within 5 minutes after each run: the page loads completely, ws_clients 0, page f
 Limits of criterion 3: the lowest free memory was 11160 B, so memory was tight but did not run out, and the repaired path for a failed allocation was not reached in these runs; criterion 6 shows that path. After run 3 there are about 4 minutes of ping log, because the unit was then restarted on purpose. No boiler, one unit.
 The first series (2026-12-26, 22:22 to 22:48) was red on memory and does not count for that: the reader of /health of the bench itself ran only after the load and takes about 7 kB, shown with a control without load. In that first series /api/v2/health gave one 503 while the page loaded; the cause is not known, and it did not come back in the repeat.
 Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (e2.out, E2, ping76.log) and the build ledger of 2.0.0-beta.999+e3f3b88, lines of 00:10 and 00:13. Criterion 4 stays open: no decision.
+
+Criterion 4, decision of the coordinator (technique, 2026-12-27, 00:17): no fixed memory floor when a connection is accepted, also not in 2.0.0.
+Why: there is no defect. Without memory the unit refuses the connection and keeps running (ADR-393), and a REST request above the limit gets a 503 (ADR-300). Measured on an OTGW32 without PSRAM with RC3, 3 x 60 s, 8 clients, restcap 2: lowest free memory 11160 B, back at 124600 B afterwards, the same as at rest; no restart; longest time without an answer 2.9 s. A floor would also refuse the gateway's own web page earlier, and it needs one more patch of the library.
+Not measured: more than 8 clients, and this load on an Original OTGW with an ESP32-S3 module.
+Look at it again when the 20 deep memory holds on RC4 or a user show a restart or a long silence while a connection is accepted; that is then a separate task.
 <!-- SECTION:NOTES:END -->

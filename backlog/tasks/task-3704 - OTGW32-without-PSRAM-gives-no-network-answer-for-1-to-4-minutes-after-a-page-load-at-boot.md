@@ -6,14 +6,17 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-22T09:01:58Z'
-updated_date: '2026-12-25T08:53:55Z'
+updated_date: '2026-12-27T00:26:27Z'
 field_updated_at:
-  content: '2026-12-25T08:53:55.908Z'
+  content: '2026-12-27T00:26:27.216Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 3680000
+workflow_history:
+  - at: '2026-12-27T00:26:27Z'
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -37,9 +40,9 @@ Open questions:
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A capture names the layer that stops: WiFi driver, tcpip task or memory shortage, with the state per second from the start of the silence
-- [ ] #2 The outage is reproduced with a fixed load script, and a control series without page load is reported next to it
-- [ ] #3 After the fix the same load gives no silence of 10 s or longer in at least 5 boots; the old build shows it in the same series
-- [ ] #4 The notes say whether TASK-3628 has the same cause, with the evidence
+- [x] #2 The outage is reproduced with a fixed load script, and a control series without page load is reported next to it
+- [x] #3 After the fix the same load gives no silence of 10 s or longer in at least 5 boots; the old build shows it in the same series
+- [x] #4 The notes say whether TASK-3628 has the same cause, with the evidence
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -96,4 +99,14 @@ Per-second record (key T) of the two silent runs: after the memory was released,
 A second finding, in the three runs without a drop: 7 connections stayed open, 4 of them on port 80 with data that the other side never confirmed, until at least 3.5 minutes after the load. Free memory was 7.7 to 10.2 kB lower than at rest in that time. In a silent run the drop removed 6 connections and 8.1 kB came free at that second. So the memory is held by the remains of broken web connections; it did not grow per run. How long they stay without a drop was not measured. On 861 the only run without a drop shows the same direction (2.9 kB lower), but there was no key T reading there.
 
 Sources: OTGW-field-data/bench-76/2026-12-25/run_855.out, ping_855.log and s855.py. The telnet log next to them holds network data: do not share it.
+
+2026-12-27, bench, an OTGW32 without PSRAM on WiFi, same load script on both builds. Old build beta.723+35c7628 (part G): 1 start, silent for 135.2 s, from 23.9 s after the start; ping gone from 00:14:49 to 00:17:04; lowest free heap 844 B; no restart, no crash log. RC3 2.0.0-beta.999+e3f3b88 (part A): 10 starts, longest silence 1.1 to 1.2 s, lowest free heap 64732 B. Control on RC3 without page or load (part B): 5 starts, longest silence 1.0 to 1.1 s, lowest free heap 100412 B. So starts with a silence of 10 s or longer: 1 of 1 before, 0 of 10 after.
+
+Limits of this series: one start on 723, with one WiFi loss in that same start; only the app of 723 was installed, on the file system of RC3; one unit. The cause of the silence is not proven: no measurement names the layer that stops. The lowest free heap is much higher on RC3, but that the memory is the cause is a reading, not a measurement. No field signal is part of this.
+
+Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (ab13.out, part2.out, part3.out, g.out, folders A, B, G, ping76.log) and the ledger _builds/2.0.0-beta.999+e3f3b88.md.
+
+Same cause as TASK-3628? Not shown, and the two look different. TASK-3628: OTGW32 on a network cable, all network services stop at once with a healthy heap, and the unit does not come back by itself. TASK-3704: WiFi, during a heavy page load with very little free memory at the start, and it ended by itself, in the known cases at a WiFi drop with reason 16. The cause is unknown in both, so a shared cause is not ruled out either. TASK-3628 has no reproduction and no measurement of the layer (its criteria 2 and 3 are open). Source: notes of both tasks, read on 2026-12-27.
+
+Asked by otgw-heap, agreed by the coordinator (2026-12-27, 00:20); otgw-docs compared the figures with the raw files.
 <!-- SECTION:NOTES:END -->

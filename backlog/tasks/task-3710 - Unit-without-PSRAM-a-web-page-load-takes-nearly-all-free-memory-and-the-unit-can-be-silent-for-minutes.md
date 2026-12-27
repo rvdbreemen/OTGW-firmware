@@ -7,9 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-22T12:28:08Z'
-updated_date: '2026-12-26T02:25:22Z'
+updated_date: '2026-12-27T00:26:28Z'
 field_updated_at:
-  content: '2026-12-26T02:25:22.865Z'
+  content: '2026-12-27T00:26:28.965Z'
 labels:
   - bug
   - heap
@@ -24,6 +24,8 @@ ordinal: 3681000
 workflow_history:
   - at: '2026-12-24T01:23:49Z'
     checked: {ac: [5, 6]}
+  - at: '2026-12-27T00:26:28Z'
+    checked: {ac: [7]}
 ---
 
 ## Description
@@ -77,7 +79,7 @@ Related: TASK-3704, TASK-3299, TASK-3375, TASK-3628.
 - [ ] #4 No web answer is sent as a 200 with cut content. When memory is short the browser gets an error that it can retry, and the page loads completely in the end. For files and answers sent in pieces this also holds when the browser can see that the answer is broken and tries again until the page is complete; short answers keep the text above. A test shows this red on the old code and green on the new.
 - [x] #5 The firmware counts cut web answers and records route, free heap and largest block per cut answer, readable in device info or the log. A test shows the count on a forced failure.
 - [x] #6 The page load on a board with PSRAM does not get slower: the same load on .63 before and after, with the spread.
-- [ ] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
+- [x] #7 The silence is handled: the notes name its cause from a measurement, or show with TASK-3704 that it is a separate fault that is followed there. They give the number of boots with a silence of 10 s or longer before and after the change, in the same series. No silence after the change is not a proof by itself.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -153,4 +155,14 @@ AC4 stays open for one part: answers sent in pieces (settings, device/info, sat/
 2026-12-24 (otgw-dev-2), low heap of 4428 B on .76 in the third restart with 783, from the logs: two low points within one second while the page file (181,854 B) was being sent, no cut answer, all requests around it answered with 200. What held the last 8 to 10 KB is not known. Earlier restarts on the same unit with the same requests: 723 716 to 11,096 B (39 restarts), 731 1160 to 8476 B (33 restarts), 774 9232 to 14,004 B (3 restarts).
 
 2026-12-26, otgw-dev, criterion 4, the part about answers sent in pieces, test only: tests/test_rest_pieces_no_memory_3710.py, 9 tests. Memory is refused at every allocation of an answer of about 8 KB, once, for good or until a later round, with three sizes of the TCP window. The browser gets the complete answer or a connection that is broken off, never a closing piece after wrong content. After one refused allocation the library asks again in the next round and the answer arrives in full. Red on 914e28fa8, the code before the repair of beta.808, in exactly two tests: the settings answer with a WiFi name of 15 characters or more, and a value that needs memory for each piece. Criterion 4 stays open: when there is no memory for the answer object itself, at the start, nothing catches that; it is counted in the output of the test (start=) and belongs to TASK-3226. Not reached: lwIP, the real heap, a real browser. No tick in this note.
+
+2026-12-27, bench, an OTGW32 without PSRAM on WiFi, same load script on both builds. Old build beta.723+35c7628 (part G): 1 start, silent for 135.2 s, from 23.9 s after the start; ping gone from 00:14:49 to 00:17:04; lowest free heap 844 B; no restart, no crash log. RC3 2.0.0-beta.999+e3f3b88 (part A): 10 starts, longest silence 1.1 to 1.2 s, lowest free heap 64732 B. Control on RC3 without page or load (part B): 5 starts, longest silence 1.0 to 1.1 s, lowest free heap 100412 B. So starts with a silence of 10 s or longer: 1 of 1 before, 0 of 10 after.
+
+Limits of this series: one start on 723, with one WiFi loss in that same start; only the app of 723 was installed, on the file system of RC3; one unit. The cause of the silence is not proven: no measurement names the layer that stops. The lowest free heap is much higher on RC3, but that the memory is the cause is a reading, not a measurement. No field signal is part of this.
+
+Evidence: OTGW-field-data/bench-76/2026-12-26/rc3 (ab13.out, part2.out, part3.out, g.out, folders A, B, G, ping76.log) and the ledger _builds/2.0.0-beta.999+e3f3b88.md.
+
+The silence is a separate fault that is followed in TASK-3704. #3 stays open until the same loads have run on RC4.
+
+Asked by otgw-heap, agreed by the coordinator (2026-12-27, 00:20); otgw-docs compared the figures with the raw files.
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-26T20:29:25Z'
+updated_date: '2026-12-27T00:26:21Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-26T20:29:25.356Z'
+  content: '2026-12-27T00:26:21.439Z'
 labels:
   - firmware
   - sat
@@ -73,4 +73,9 @@ The line numbers in the note of 2026-12-24 11:22 are of an older commit.
 Robert, interactive in the coordinator session, 2026-12-26, asked between about 19:47 and 20:04, passed on by the coordinator: "Wat 27 dec klaar is (Recommended)", to the question what happens with TASK-3705, TASK-3777, TASK-3779 and TASK-3881 in 2.0.0. The option said: what is done and tested on 27 December goes into 2.0.0; the rest goes to 2.0.1, with his waiver and as a known issue. So this task stays on 2.0.0 until the end of 27 December.
 
 Criterion 3 has a new text. Robert, 2026-12-26 21:29, interactive with the coordinator: "Nieuwe tekst (Recommended)". The option said: with lost answers of the boiler the thermostat gets up to four values from memory per 30 s instead of two; in return SAT keeps control when one or two answers are lost. The old text and ADR-383 contradicted each other for a thermostat that asks MsgID 25 itself with pauses above 30 s. ADR-422 (concept by the architect) amends ADR-383 and ADR-224 and needs its own yes from Robert. To be built after TASK-3777, TASK-3881 and TASK-3900; not ready and tested on 27 December means 2.0.1. Old text: A thermostat that asks MsgID 25 itself gets no read replaced for it. With one that never asks it, at most two reads per 30 seconds are answered with the boiler's last value for that same question, never older than 30 seconds. MsgID 0, 9 and 100, writes, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
+
+Draft for the known limitations, NOT approved for a release text: "On the OTGW32, SAT needs the flow temperature (MsgID 25). The gateway can ask it itself only in the place of a question that the boiler does not support. When a thermostat never asks MsgID 25 and also leaves no such place, SAT gives control back to the thermostat after about a minute without a flow temperature (six minutes after a start), and it cannot take over again as long as that is so. The Original OTGW has the same limit in its PIC; there it shows as `pm25_no_slot` on MQTT and in the SAT status of the REST API."
+Checked in the code of beta.1014: SATcontrol.ino:3606 (60 s), :3610 (360 s), :2245 and :6075 (`pm25_no_slot`, PIC only). The SAT page does not show it yet; that line comes with this task.
+
+State on 2026-12-27 01:25: the code is ready on its own branch (lane/rc4-3779), not committed, not pushed, not run on a gateway. The targeted tests are green, except tests/test_sat_cs_delivery.py: 8 of its 17 tests did not run because Windows Defender stops the compiled program. The text that this test compiles is the same with and without this change. It gets the first free beta number after 1017 when it lands. Then it needs a merge with the new tip and a new run of its own tests and of the web tests.
 <!-- SECTION:NOTES:END -->
