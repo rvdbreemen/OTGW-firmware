@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-23T18:25:14Z'
-updated_date: '2026-12-27T08:24:13Z'
+updated_date: '2026-12-27T08:27:06Z'
 field_updated_at:
   status: '2026-12-24T00:01:43.114Z'
   assignee: '2026-12-24T00:01:43.115Z'
-  content: '2026-12-27T08:24:13.327Z'
+  content: '2026-12-27T08:27:06.436Z'
 labels:
   - firmware
   - sat
@@ -41,7 +41,7 @@ Robert, interactive, 2026-12-23 19:12: "Ja, in 2.0.0". SAT hands control back wh
 <!-- AC:BEGIN -->
 - [x] #1 The present behaviour on both boards is written down with file:line, and what TASK-1653 already covers
 - [ ] #2 On an OTGW32 in gateway mode, with SAT on and a thermostat that never asks MsgID 25 but repeats another supported read, MsgID 25 reaches the boiler often enough for SAT to keep control (never 60 s without it); red on the old code, green on the fix. On a PIC board the web page says why SAT cannot regulate there.
-- [ ] #3 While the thermostat has asked MsgID 25 itself in the last 45 seconds, no read is replaced for it. Otherwise at most two reads per 30 seconds are answered with the boiler's last value for that same question, never 30 seconds old or older. While the boiler does not answer our reads, that can be at most four per 30 seconds. MsgID 0, 9 and 100, writes, questions with an index, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
+- [ ] #3 While the thermostat has asked MsgID 25 itself in the last 45 seconds, no read is replaced for it. Otherwise at most two reads per 30 seconds are answered with the boiler's last value for that same question, never 30 seconds old or older. While the boiler does not answer our reads, that can be at most four per 30 seconds. MsgID 0, 9, 70, 100 and 101, writes, questions with an index, and values with an SR= or UI= rule are never replaced, and no read waits longer than before. Shown by a host test.
 - [ ] #4 Bench on an OTGW32 and on a Classic with an S3 module, on the test broker
 <!-- AC:END -->
 
@@ -88,4 +88,6 @@ Criterion 4, Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09
 Correction on the known issue: only the part on the OTGW32 leaves the notes of RC5, when the fix is in that build. On the Original OTGW the limit stays: the PIC decides which questions go to the boiler, and the page only says why SAT cannot regulate. So the line stays there for the Original OTGW.
 
 Robert, interactive in the coordinator session, 2026-12-27, 09:19: "Ja, meenemen (Recommended)". The question: when the thermostat sends a change for ventilation (MsgID 70) or the solar boiler (MsgID 101), it now sometimes arrives only with the next question; one line of code in RC5 solves that, and ADR-422 gets these two numbers. No complaints are known; it was found in the code. So MsgID 70 and 101 join 0, 9 and 100 as questions that are never replaced. The text of #3 does not name them yet.
+
+Robert, interactive in the coordinator session, 2026-12-27, 09:26, on the text of #3: "Ja, toevoegen (Recommended)". MsgID 70 and 101 are added to the questions that are never replaced; the old text named "MsgID 0, 9 and 100".
 <!-- SECTION:NOTES:END -->

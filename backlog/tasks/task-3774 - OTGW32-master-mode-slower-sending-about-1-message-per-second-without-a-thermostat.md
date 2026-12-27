@@ -3,15 +3,15 @@ id: TASK-3774
 title: >-
   OTGW32 master mode: slower sending, about 1 message per second without a
   thermostat
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-23T17:49:15Z'
-updated_date: '2026-12-27T08:22:17Z'
+updated_date: '2026-12-27T08:27:08Z'
 field_updated_at:
-  status: '2026-12-24T01:28:44.803Z'
+  status: '2026-12-27T08:27:08.178Z'
   assignee: '2026-12-24T01:28:44.803Z'
-  content: '2026-12-27T08:22:17.992Z'
+  content: '2026-12-27T08:27:08.178Z'
 labels:
   - ot-direct
   - firmware
@@ -37,6 +37,9 @@ workflow_history:
     checked: {ac: [3, 5]}
   - at: '2026-12-27T08:22:17Z'
     checked: {ac: [2]}
+  - at: '2026-12-27T08:27:08Z'
+    from: In Progress
+    status: In Review
 ---
 
 ## Description
@@ -107,4 +110,6 @@ Robert, interactive in the coordinator session, 2026-12-27, 08:57, asked which c
 Robert, interactive in the coordinator session, 2026-12-27, 09:03, to the question whether the text "at once" may change, because with a full queue one command goes first (measured within 2.0 s): "Ja, binnen 2 s (Recommended)". Old text of #2: "Host test on the real scheduler shows the intervals of section 3 and never more than 1150 ms between two frames, or 1155 ms when the loop is delayed; a change of the CH, DHW or cooling bit is sent at once" Still not ticked: the test has no limit yet on the 1155 ms with a delayed loop.
 
 2026-12-27 otgw-docs: #2 ticked with the text approved by Robert. The limits are in the test on dev, fe8f5585c (tests/test_otd_slow_sending_3774.py, the real scheduler of OTDirect.ino, 14 tests OK): at most 1150 ms between two messages, 1155 ms with a loop delay of at most 140 ms (measured 1155), and a changed CH, DHW or cooling bit within 2000 ms with a full queue (measured 2000 for all three). Red on three wrong versions: 10 ms longer between messages (1160 ms), a changed bit that waits its turn, and only the cooling bit that waits. Output read: OTGW-field-data/_evidence/task-3774-limit/red.out. A computer test with a made-up boiler and a made-up delay; the bench is under criterion 4.
+
+2026-12-27 otgw-docs: In Review on the word of the coordinator (09:25). All criteria are ticked and the change is public since beta.934. Missing for Done: a signal from the field that is read back.
 <!-- SECTION:NOTES:END -->
