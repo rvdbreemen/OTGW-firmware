@@ -73,6 +73,7 @@ struct { struct { bool bThermostatConnected = true; bool bSetbackActive = false;
 static int g_forget = 0, g_ovr1 = 0, g_cache1 = 0, g_clear1 = 0;
 static uint16_t g_ovr1Val = 0;
 static void otdForgetThermostatWrites() { g_forget++; }
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 enum { OT_OVERRIDE_NONE = 0 };   // TASK-1804 A3 (tested in tests/test_otd_thermostat_lines.py)
 static struct { int mode; } otRemoteOverride = { OT_OVERRIDE_NONE };
 static void clearRemoteOverride() { otRemoteOverride.mode = OT_OVERRIDE_NONE; }

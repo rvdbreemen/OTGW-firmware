@@ -113,6 +113,7 @@ static void otDirectBridgeWriteLine(const char*, size_t) {}
 static void processOT(const char*, int) {}
 static void sendWebSocketJSON(const char*) {}
 static void otdForgetThermostatWrites() {}
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 static void otdPsNoteFrame(char, unsigned long) {}
 enum { OTFRAME_SRC_OTDIRECT, OTFRAME_SRC_OTDIRECT_LOCAL };
 static std::vector<std::string> g_frames;                        // stands for the frame queue to processOT()

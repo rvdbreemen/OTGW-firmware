@@ -70,6 +70,7 @@ static void otDirectBridgeWriteLine(const char *l, size_t n) { g_lines.push_back
 static void processOT(const char *l, int n) { g_processed.push_back(std::string(l, (size_t)n)); }
 static void sendWebSocketJSON(const char *) {}
 static void otdForgetThermostatWrites() {}
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 // TASK-1804 A3: the loss forgets a TT=/TC= override (clearRemoteOverride), recorded here
 enum { OT_OVERRIDE_NONE = 0, OT_OVERRIDE_TEMPORARY = 1 };
 static struct { int mode; } otRemoteOverride = { OT_OVERRIDE_NONE };

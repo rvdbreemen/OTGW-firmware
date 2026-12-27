@@ -46,6 +46,7 @@ static void processOT(const char*, int) {}
 static void sendWebSocketJSON(const char*) {}
 static std::string g_forget;
 static void otdForgetThermostatWrites() { g_forget += "F"; }
+static void controlBump() {}   // TASK-3852, real in tests/test_control_revision.py
 static uint32_t otLastThermostatMs = 0;
 enum OTRemoteOverrideMode { OT_OVERRIDE_NONE = 0, OT_OVERRIDE_TEMPORARY = 1, OT_OVERRIDE_CONSTANT = 2 };
 struct OTRemoteOverrideState { OTRemoteOverrideMode mode; uint16_t f88Value; uint32_t setAtMs; uint32_t lastThermostatMs;

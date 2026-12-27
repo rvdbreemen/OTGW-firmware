@@ -102,6 +102,12 @@ static void sendMQTTData(...) {} static void setMsgLastUpdated(...) {}
 static bool shouldPublishMQTTForID(...) { return false; } static bool is_value_valid(...) { return true; }
 static void evaluateOTBusLiveness(...) {} static bool handleOTGWErrorCode(...) { return false; } static void reportOTGWEvent(...) {}
 static void enterPSMode(...) {} static void leavePSMode(...) {} static void processPSSummary(...) {}
+static void controlPicAnswer9(...) {} static void controlPicSetpoint(...) {} static void controlPicThermostatGone() {}
+static bool isOTDirectEnabled() { return false; }
+static const char picTok_TDis[] = "Thermostat disconnected";
+#ifndef strcmp_P
+#define strcmp_P strcmp
+#endif
 static void handlePRresponse(...) {} static void checkOTGWcmdqueue(...) {} static void removeFromCmdQueue(...) {}
 static bool isOTGWStartupQuietPeriodActive() { return false; }
 static uint32_t getFreeHeap() { return 30000; }

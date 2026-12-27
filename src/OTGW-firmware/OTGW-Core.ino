@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.1026
+**  Version  : v2.0.0-beta.1028
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6482,6 +6482,11 @@ static void printAndPublishOTframe(){
       && !OTdata.skipthis && !OTdata.bReplayed) {
     satOnThermostatSetpoint(roundf(OTdata.f88() * 100.0f) / 100.0f);
   }
+  // TASK-3852: on a PIC, follow whether the thermostat ends a TT=/TC=. OT-Direct counts that itself.
+  if (!OTdata.skipthis && !OTdata.bReplayed && !isOTDirectEnabled()) {
+    if (OTdata.id == 9 && OTdata.rsptype == OTGW_ANSWER_THERMOSTAT && OTdata.type == OT_READ_ACK) controlPicAnswer9(OTdata.u16());
+    if (OTdata.id == 16 && OTdata.rsptype == OTGW_THERMOSTAT && OTdata.type == OT_WRITE_DATA) controlPicSetpoint(OTdata.u16());
+  }
   // TASK-3772 (ADR-379 point 2): what the thermostat itself asks and measures, for the frost guard. The same filter as above.
   if ((OTdata.id == OT_Statusflags || OTdata.id == OT_TSet || OTdata.id == OT_Tr) && OTdata.rsptype == OTGW_THERMOSTAT
       && !OTdata.skipthis && !OTdata.bReplayed) {
@@ -6911,6 +6916,7 @@ static void processOTnonFrameLine(const char *buf, int len, bool replayed){
     Debugln(buf);
     reportOTGWEvent(buf, '<', true);
   } else if (handlePICStatusToken(buf)) {
+    if (!replayed && !isOTDirectEnabled() && strcmp_P(buf, picTok_TDis) == 0) controlPicThermostatGone();   // TASK-3852
     // handled inside lookup table — see kPICStatusTokens above
   // cMsg SAFETY NOTE: snprintf_P(cMsg,...) → sendEventToWebSocket('!', cMsg) is safe here.
   // sendEventToWebSocket copies cMsg into ot_log_buffer synchronously (AddLog call) before

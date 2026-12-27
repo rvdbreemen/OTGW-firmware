@@ -43,7 +43,7 @@ int main(int, char** argv) {
 
 
 def source():
-    text = late.source(alt.OTD_INO)
+    text = "static void controlBump() {}\n" + late.source(alt.OTD_INO)
     text = late.swap(text, "static void otdCmdTextDrain() {}",
                      "static bool g_waiting = false; static int g_inFlight = 0;\nstatic void otdCmdTextDrain();")
     return text[:text.index("\nint main(")] + MAIN
