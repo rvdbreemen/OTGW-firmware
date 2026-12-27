@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.1032
+**  Version  : v2.0.0-beta.1033
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -1283,6 +1283,8 @@ static uint32_t    sBootHeapMin     = 0xFFFFFFFFu;   // running boot-phase minim
 // 16 drops are kept (the phase minimum is the last drop) and printed when the
 // phase closes, with a check that the trace minimum equals the phase minimum.
 // Heap values are stored in 4-byte units to keep the table at 16 x 22 B.
+// The table is on the heap while the phase runs and is freed after the print (TASK-3755). Without memory for it the trace
+// still counts and prints its end line, with entries=0.
 // Diagnostic only, loop task only.
 // ---------------------------------------------------------------------
 struct ConnTraceRec {
@@ -1293,7 +1295,7 @@ struct ConnTraceRec {
   uint8_t  pOutbox, pFiles, pRest; // previous sample
   uint8_t  gen;                    // low byte of platformHeapWinGen(): a restart between samples shows here
 };
-static ConnTraceRec sConnTrace[16];
+static ConnTraceRec *sConnTrace = nullptr;   // 16 records, only while a trace runs
 static uint8_t  sConnTraceN = 0, sConnTraceHead = 0;
 static bool     sConnTraceOn = false;
 static uint32_t sConnTraceT0 = 0, sConnTraceLastMs = 0, sConnTraceMin = 0xFFFFFFFFu, sConnTraceGen = 0;
@@ -1323,12 +1325,13 @@ struct ConnProbeRec {
   uint16_t mqttTxBytes;
   uint8_t  tag, pTag, outbox, ws, gen;
 };
-static ConnProbeRec sConnProbe[32];
+static ConnProbeRec *sConnProbe = nullptr;   // 32 records, from connProbeReset() until connProbePrint() (TASK-3755)
 static uint8_t  sConnProbeN = 0, sConnProbePTag = 0;
 static uint32_t sConnProbePMs = 0, sConnProbePFree = 0, sConnProbePW = 0, sConnProbePGen = 0;
 static uint16_t sConnProbeCalls = 0;
 
 static void connProbeReset() {
+  if (!sConnProbe) sConnProbe = (ConnProbeRec *)malloc(32 * sizeof(ConnProbeRec));   // before the first heap reading below
   sConnProbeN = 0; sConnProbePTag = 0; sConnProbeCalls = 0;
   sConnProbePMs = millis(); sConnProbePFree = platformFreeHeap();
   sConnProbePW = platformHeapWindowMin(); sConnProbePGen = platformHeapWinGen();
@@ -1354,7 +1357,7 @@ void connProbe(uint8_t tag) {
   const bool slow = (now - sConnProbePMs) >= 20U;
   // TASK-2019: the takeover trace keeps drops only, so its 32 slots are not filled by slow passes before the dip
   const bool keep = sConnTraceOn ? (fell || slow) : fell;
-  if (keep && sConnProbeN < 32) {
+  if (keep && sConnProbe && sConnProbeN < 32) {
     ConnProbeRec &r = sConnProbe[sConnProbeN++];
     r.tMs = connTraceCap16(now - (sConnTraceOn ? sConnTraceT0 : sSatTraceT0));  r.dtMs = connTraceCap16(now - sConnProbePMs);
     r.min4 = connTraceCap16(w / 4);              r.free4 = connTraceCap16(freeNow / 4);
@@ -1376,6 +1379,7 @@ static void connProbePrint(PGM_P label) {
             (unsigned long)r.pFree4 * 4, (unsigned long)r.maxblk4 * 4, r.outbox, r.ws, r.mqttTxBytes, r.gen);
   }
   DebugTf(PSTR("[HEAP] %s end kept=%u calls=%u\r\n"), label, (unsigned)sConnProbeN, (unsigned)sConnProbeCalls);
+  free(sConnProbe); sConnProbe = nullptr; sConnProbeN = 0;
 }
 
 // --- satHeapTrace begin
@@ -1436,6 +1440,7 @@ void satTakeoverHeapTraceTick() {
 static void connTraceBegin() {
   satTakeoverHeapTraceYield();   // TASK-2019: print the takeover trace before the reset below takes its records
   sConnTraceOn = true;
+  if (!sConnTrace) sConnTrace = (ConnTraceRec *)malloc(16 * sizeof(ConnTraceRec));
   sConnTraceN = sConnTraceHead = 0;
   sConnTraceT0 = sConnTraceLastMs = millis();
   sConnTraceMin = 0xFFFFFFFFu;
@@ -1461,18 +1466,20 @@ static void connTraceSample() {
   const uint8_t rest   = restInFlightNow();
   if (w != 0 && w < sConnTraceMin) {
     sConnTraceMin = w;
-    const PlatformTcpHoldSnapshot t = platformTcpHoldSnapshot(80);  // core-lock walk: only on a new low
-    ConnTraceRec &r = sConnTrace[sConnTraceHead];
-    r.tMs = connTraceCap16(now - sConnTraceT0);   r.dtMs = connTraceCap16(now - sConnTraceLastMs);
-    r.min4 = connTraceCap16(w / 4);               r.free4 = connTraceCap16(platformFreeHeap() / 4);
-    r.maxblk4 = connTraceCap16(platformMaxFreeBlock() / 4);
-    r.txBytes = connTraceCap16(t.txBytes);
-    r.mqttTxBytes = connTraceCap16(platformTcpTxBytesToRemotePort(settings.mqtt.iBrokerPort));
-    r.outbox = outbox; r.files = files; r.rest = rest; r.ws = connTraceCap8(webSocketClientCount());
-    r.pOutbox = sConnTracePOutbox; r.pFiles = sConnTracePFiles; r.pRest = sConnTracePRest;
-    r.gen = (uint8_t)gen;
-    sConnTraceHead = (uint8_t)((sConnTraceHead + 1) % 16);
-    if (sConnTraceN < 16) sConnTraceN++;
+    if (sConnTrace) {
+      const PlatformTcpHoldSnapshot t = platformTcpHoldSnapshot(80);  // core-lock walk: only on a new low
+      ConnTraceRec &r = sConnTrace[sConnTraceHead];
+      r.tMs = connTraceCap16(now - sConnTraceT0);   r.dtMs = connTraceCap16(now - sConnTraceLastMs);
+      r.min4 = connTraceCap16(w / 4);               r.free4 = connTraceCap16(platformFreeHeap() / 4);
+      r.maxblk4 = connTraceCap16(platformMaxFreeBlock() / 4);
+      r.txBytes = connTraceCap16(t.txBytes);
+      r.mqttTxBytes = connTraceCap16(platformTcpTxBytesToRemotePort(settings.mqtt.iBrokerPort));
+      r.outbox = outbox; r.files = files; r.rest = rest; r.ws = connTraceCap8(webSocketClientCount());
+      r.pOutbox = sConnTracePOutbox; r.pFiles = sConnTracePFiles; r.pRest = sConnTracePRest;
+      r.gen = (uint8_t)gen;
+      sConnTraceHead = (uint8_t)((sConnTraceHead + 1) % 16);
+      if (sConnTraceN < 16) sConnTraceN++;
+    }
   }
   sConnTracePOutbox = outbox; sConnTracePFiles = files; sConnTracePRest = rest;
   sConnTraceLastMs = now;
@@ -1493,6 +1500,7 @@ static void connTraceEnd(uint32_t phaseMin) {
   DebugTf(PSTR("[HEAP] connect-trace end entries=%u samples=%u restarts=%u traceMin=%lu phaseMin=%lu match=%u\r\n"),
           (unsigned)sConnTraceN, (unsigned)sConnTraceSamples, (unsigned)sConnTraceRestarts,
           (unsigned long)tmin, (unsigned long)phaseMin, (tmin == phaseMin) ? 1u : 0u);
+  free(sConnTrace); sConnTrace = nullptr; sConnTraceN = 0;
   connProbePrint(PSTR("connect-probe"));  // TASK-1757 AC3
 }
 

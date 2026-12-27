@@ -19435,6 +19435,49 @@
       }
     },
     {
+      "id": "ADR-425",
+      "title": "The tables of the connection measurement live on the heap only while it measures (amends ADR-053)",
+      "path": "ADR-425-the-tables-of-the-connection-measurement-live-on-the-heap-only-while-it-measures-amends-adr-053.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-27",
+      "decision_summary": "The two tables of the connection measurement are allocated on the heap when a measurement starts and freed after its...",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Check the pointer at every place that reads or writes a record.",
+          "The two tables of the connection measurement: free each one only after the last line of its result is printed, and set the pointer to null and the count to 0.",
+          "The table of the REST requests: make it once, never free it, and only in test builds."
+        ],
+        "must_not": [
+          "Allocate per record.",
+          "Use these exceptions for another buffer."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testmqttconnectprobe.py: one block during a measurement, none before and after; the measurement ends as usual without memory; the printed lines are the same as before.",
+          "tests/testrestgatediag.py: the table of the REST requests exists only after the first question for it."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-428",
       "title": "Without an own choice the web page follows the browser language, also for a pack from GitHub Pages, and an own choice is always kept (amends ADR-362)",
       "path": "ADR-428-without-an-own-choice-the-web-page-follows-the-browser-language-also-for-a-pack-from-github-pages-and-an-own-choice-is-always-kept-amends-adr-362.md",
@@ -32529,6 +32572,18 @@
     {
       "source": "ADR-423",
       "target": "ADR-381",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-425",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-425",
+      "target": "ADR-421",
       "type": "related",
       "resolved": true
     },

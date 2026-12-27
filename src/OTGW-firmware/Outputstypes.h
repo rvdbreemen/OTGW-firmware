@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Outputstypes.h
-**  Version  : v2.0.0-beta.1032
+**  Version  : v2.0.0-beta.1033
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
